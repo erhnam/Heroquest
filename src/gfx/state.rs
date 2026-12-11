@@ -40,6 +40,8 @@ pub enum Modal {
     PrayerChoice,
     /// Opciones de sesión (mazo, velocidad, contraste).
     Options,
+    /// Elegir un objeto de la mochila para tirarlo.
+    DropItem,
     /// Ventana de grupo: intercambio de oro y objetos entre héroes.
     Group {
         hero: usize,

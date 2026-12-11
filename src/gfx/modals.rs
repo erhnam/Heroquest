@@ -292,6 +292,9 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
         Modal::Options => {
             draw_options(game, ui);
         }
+        Modal::DropItem => {
+            draw_drop_item(game, ui);
+        }
         Modal::Help => {
             let lines: Vec<String> = vec![
                 format!("Objetivo: {}", game.objective_text()),
@@ -1061,13 +1064,17 @@ fn draw_character_sheet(game: &mut GameState, ui: &mut UiState, assets: &Assets)
     // --- Botones inferiores ---
     let footer_y = area.y + area.h - 48.0;
     super::menu::text(
-        "1-9 empuñar · V poción · C magia · Y anillo · Esc cerrar",
+        "1-9 empuñar · X tirar · V poción · C magia · Y anillo · Esc cerrar",
         area.x + 10.0,
         footer_y + 20.0,
         13.0,
         super::menu::MUTED,
     );
-    let mut buttons = vec![("Poción (V)", "potion"), ("Magia (C)", "spells")];
+    let mut buttons = vec![
+        ("Tirar (X)", "drop"),
+        ("Poción (V)", "potion"),
+        ("Magia (C)", "spells"),
+    ];
     if hero.artifacts.iter().any(|a| a == "retorno") {
         buttons.push(("Anillo (Y)", "ring"));
     }
@@ -1091,6 +1098,10 @@ fn draw_character_sheet(game: &mut GameState, ui: &mut UiState, assets: &Assets)
         super::menu::text_centered(label, r.x + r.w / 2.0, r.y + 20.0, 13.0, super::menu::GOLD);
         if hover && clicked {
             match *action {
+                "drop" => {
+                    ui.modal = Modal::DropItem;
+                    return;
+                }
                 "potion" if hero.potions.is_empty() => {
                     ui.status = "No llevas pociones.".to_string();
                 }
@@ -1132,6 +1143,10 @@ fn draw_character_sheet(game: &mut GameState, ui: &mut UiState, assets: &Assets)
             ui.push(crate::Action::EquipWeapon { weapon: i });
             return;
         }
+    }
+    if is_key_pressed(KeyCode::X) {
+        ui.modal = Modal::DropItem;
+        return;
     }
     if is_key_pressed(KeyCode::V) {
         if hero.potions.is_empty() {
@@ -1856,6 +1871,60 @@ fn draw_group(game: &mut GameState, ui: &mut UiState) {
         gold_step,
         return_shop,
     };
+}
+
+fn draw_drop_item(game: &mut GameState, ui: &mut UiState) {
+    use crate::game::event::InventorySlot;
+    let Some(hero) = game.current_hero() else {
+        ui.close_modal();
+        return;
+    };
+    let mut names: Vec<String> = Vec::new();
+    let mut slots: Vec<InventorySlot> = Vec::new();
+    let equipped = hero.weapon.as_ref().map(|w| w.name.clone());
+    for (i, w) in hero.weapons.iter().enumerate() {
+        let mark = if Some(&w.name) == equipped.as_ref() { " (equipada)" } else { "" };
+        names.push(format!("Arma: {}{mark}", w.name));
+        slots.push(InventorySlot::Weapon(i));
+    }
+    for (i, p) in hero.potions.iter().enumerate() {
+        names.push(format!("Poción: {}", p.name));
+        slots.push(InventorySlot::Potion(i));
+    }
+    for (i, s) in hero.scrolls.iter().enumerate() {
+        names.push(format!("Pergamino: {s}"));
+        slots.push(InventorySlot::Scroll(i));
+    }
+    for (i, a) in hero.artifacts.iter().enumerate() {
+        names.push(format!("Artefacto: {a}"));
+        slots.push(InventorySlot::Artifact(i));
+    }
+    for (i, a) in hero.armor_items.iter().enumerate() {
+        names.push(format!("Armadura: {a}"));
+        slots.push(InventorySlot::Armor(i));
+    }
+    if hero.has_tools {
+        names.push("Herramientas de trampas".to_string());
+        slots.push(InventorySlot::Tools);
+    }
+    if hero.holy_water > 0 {
+        names.push(format!("Agua Bendita: {}", hero.holy_water));
+        slots.push(InventorySlot::HolyWater);
+    }
+    if names.is_empty() {
+        ui.status = "No llevas nada que tirar.".to_string();
+        ui.modal = Modal::Equipment;
+        return;
+    }
+    let title = format!("Tirar objeto — {}", hero.name());
+    modal_list(ui, &title, &names, |ui, i| {
+        if let Some(slot) = slots.get(i).copied() {
+            ui.push(crate::Action::DropItem {
+                hero: hero.id,
+                slot,
+            });
+        }
+    });
 }
 
 fn draw_options(game: &mut GameState, ui: &mut UiState) {

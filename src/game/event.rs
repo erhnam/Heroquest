@@ -113,6 +113,11 @@ pub enum Action {
         to: crate::entity::EntityId,
         slot: InventorySlot,
     },
+    /// Tirar/soltar un objeto del inventario (se pierde).
+    DropItem {
+        hero: crate::entity::EntityId,
+        slot: InventorySlot,
+    },
     /// Sacerdote Guerrero: elige sus 3 Plegarias al empezar la misión.
     ChoosePrayers {
         hero: crate::entity::EntityId,

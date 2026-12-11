@@ -535,6 +535,11 @@ impl GameState {
                 self.commit(events);
                 return self.events.clone();
             }
+            crate::game::Action::DropItem { hero, slot } => {
+                events.extend(self.board.drop_item(*hero, *slot));
+                self.commit(events);
+                return self.events.clone();
+            }
             crate::game::Action::ChoosePrayers { hero, names } => {
                 events.extend(self.choose_prayers(*hero, names));
                 self.commit(events);
@@ -613,6 +618,7 @@ impl GameState {
         match action {
             crate::game::Action::TransferGold { .. }
             | crate::game::Action::TransferItem { .. }
+            | crate::game::Action::DropItem { .. }
             | crate::game::Action::ChoosePrayers { .. }
             | crate::game::Action::ChooseElfSpells { .. }
             | crate::game::Action::ChooseMageSpells { .. } => {

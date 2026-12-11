@@ -2513,6 +2513,110 @@ impl Board {
         events
     }
 
+    /// Tira un objeto del inventario. El equipo pesado se pierde (no hay
+    /// montones de armadura en el mapa).
+    pub fn drop_item(
+        &mut self,
+        hero: EntityId,
+        slot: crate::game::event::InventorySlot,
+    ) -> Vec<Event> {
+        use crate::game::event::InventorySlot;
+        let mut events = Vec::new();
+        let Some(entity) = self.entity_mut(hero) else {
+            events.push(Event::Info("Héroe no disponible.".into()));
+            return events;
+        };
+        let name = entity.name().to_string();
+        let item = match slot {
+            InventorySlot::Potion(i) => {
+                if i < entity.potions.len() {
+                    Some(entity.potions.remove(i).name)
+                } else {
+                    None
+                }
+            }
+            InventorySlot::Scroll(i) => {
+                if i < entity.scrolls.len() {
+                    Some(entity.scrolls.remove(i))
+                } else {
+                    None
+                }
+            }
+            InventorySlot::Artifact(i) => {
+                if i < entity.artifacts.len() {
+                    Some(entity.artifacts.remove(i))
+                } else {
+                    None
+                }
+            }
+            InventorySlot::Armor(i) => {
+                if i < entity.armor_items.len() {
+                    let piece = entity.armor_items.remove(i);
+                    Some(match piece.as_str() {
+                        "helmet" => "Yelmo".to_string(),
+                        "shield" => "Escudo".to_string(),
+                        "mail" => "Cota de Malla".to_string(),
+                        "bracers" => "Brazaletes".to_string(),
+                        "plate" => "Coraza".to_string(),
+                        "borin" => "Armadura de Borin".to_string(),
+                        other => other.to_string(),
+                    })
+                } else {
+                    None
+                }
+            }
+            InventorySlot::Weapon(i) => {
+                if entity.weapons.is_empty() {
+                    if let Some(w) = entity.weapon.clone() {
+                        entity.weapons.push(w);
+                    }
+                }
+                let removed = if i < entity.weapons.len() {
+                    Some(entity.weapons.remove(i).name)
+                } else {
+                    None
+                };
+                if let Some(weapon_name) = &removed {
+                    let equipped_missing = entity
+                        .weapon
+                        .as_ref()
+                        .is_some_and(|w| &w.name == weapon_name);
+                    if equipped_missing {
+                        let best = entity
+                            .weapons
+                            .iter()
+                            .max_by_key(|w| w.attack_dice)
+                            .cloned();
+                        entity.combat.attack = best.as_ref().map(|w| w.attack_dice).unwrap_or(1);
+                        entity.weapon = best;
+                    }
+                }
+                removed
+            }
+            InventorySlot::Tools => {
+                if entity.has_tools {
+                    entity.has_tools = false;
+                    Some("Conjunto de herramientas".to_string())
+                } else {
+                    None
+                }
+            }
+            InventorySlot::HolyWater => {
+                if entity.holy_water > 0 {
+                    entity.holy_water -= 1;
+                    Some("Agua Bendita".to_string())
+                } else {
+                    None
+                }
+            }
+        };
+        match item {
+            Some(name_item) => events.push(Event::Info(format!("{name} tira {name_item}."))),
+            None => events.push(Event::Info("Ese objeto ya no está.".into())),
+        }
+        events
+    }
+
     pub fn search_treasure(
         &mut self,
         hero: EntityId,

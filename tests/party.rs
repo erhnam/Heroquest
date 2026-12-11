@@ -656,3 +656,25 @@ fn old_save_versions_are_migrated_by_defaults() {
     let loaded = GameState::from_save_data(data).expect("guardado antiguo aceptado");
     assert_eq!(loaded.mission_index, game.mission_index);
 }
+
+#[test]
+fn hero_can_drop_items() {
+    let mut game = GameState::single_mission_with_heroes(
+        "maps/base/mision01.txt",
+        &[],
+    )
+    .unwrap();
+    let hero = game.board.living_heroes()[0];
+    let gold_before = game.board.entity(hero).unwrap().gold;
+    game.board
+        .entity_mut(hero)
+        .unwrap()
+        .potions
+        .push(healing_potion());
+    game.apply(Action::DropItem {
+        hero,
+        slot: rolegame::game::event::InventorySlot::Potion(0),
+    });
+    assert!(game.board.entity(hero).unwrap().potions.is_empty());
+    assert_eq!(game.board.entity(hero).unwrap().gold, gold_before);
+}
