@@ -2,8 +2,8 @@
 
 use rolegame::dice::{DiceFace, ScriptedDice};
 use rolegame::entity::Position;
-use rolegame::entity::shared::SpellEffect;
 use rolegame::entity::hero::{HERO_ARCHETYPES, archetype, normalize_class};
+use rolegame::entity::shared::SpellEffect;
 use rolegame::entity::{EntityId, EntityType};
 use rolegame::game::{Action, Board, Direction, DungeonCard, Event, GameState, Phase};
 use rolegame::map::{Map, Tile, TrapType};
@@ -531,8 +531,8 @@ fn game_state_advances_and_wins() {
 // el Monje solo habilidades, y el Mago/Elfo solo hechizos.
 #[test]
 fn spells_and_abilities_are_split() {
-    use rolegame::entity::hero::{new_hero, HERO_ARCHETYPES};
     use rolegame::entity::Position;
+    use rolegame::entity::hero::{HERO_ARCHETYPES, new_hero};
     assert!(HERO_ARCHETYPES.len() >= 12);
     let pos = Position::new(0, 0);
     let knight = new_hero("H", "Knight", None, pos, 0);
@@ -561,8 +561,8 @@ fn spells_and_abilities_are_split() {
 // Restricciones de equipo oficiales en tienda.
 #[test]
 fn shop_class_restrictions() {
-    use rolegame::entity::hero::new_hero;
     use rolegame::entity::Position;
+    use rolegame::entity::hero::new_hero;
     use rolegame::game::shop::{apply_purchase, find};
     let pos = Position::new(0, 0);
     let mut rogue = new_hero("P", "Rogue", None, pos, 0);
@@ -681,19 +681,23 @@ fn rogue_skills_from_hero_card() {
     let mut rogue2 = new_hero("P", "Rogue", None, pos, 0);
     rogue2.gold = 1000;
     // Ya la lleva de serie: no se puede volver a comprar.
-    assert!(rolegame::game::shop::apply_purchase(
-        &mut rogue2,
-        &rolegame::game::shop::find("bandolier").unwrap()
-    )
-    .is_err());
+    assert!(
+        rolegame::game::shop::apply_purchase(
+            &mut rogue2,
+            &rolegame::game::shop::find("bandolier").unwrap()
+        )
+        .is_err()
+    );
     assert!(rogue2.has_tools && rogue2.bandolier);
     let mut mage = new_hero("M", "Mage", None, pos, 0);
     mage.gold = 1000;
-    assert!(rolegame::game::shop::apply_purchase(
-        &mut mage,
-        &rolegame::game::shop::find("bandolier").unwrap()
-    )
-    .is_err());
+    assert!(
+        rolegame::game::shop::apply_purchase(
+            &mut mage,
+            &rolegame::game::shop::find("bandolier").unwrap()
+        )
+        .is_err()
+    );
 }
 
 // Ataque de Oportunidad: +1 dado si el objetivo está junto a otro héroe.
@@ -767,9 +771,7 @@ fn falling_block_exit_without_movement() {
     // Salir hacia el Este (tercera casilla) sin movimiento restante.
     let exit = board.move_step(hero, Direction::East, &mut turn, &mut dice);
     assert!(
-        !exit
-            .iter()
-            .any(|e| matches!(e, Event::Blocked { .. })),
+        !exit.iter().any(|e| matches!(e, Event::Blocked { .. })),
         "debe poder salir de los escombros sin movimiento"
     );
     assert_eq!(board.entity(hero).unwrap().position, Position::new(3, 1));
@@ -895,7 +897,13 @@ fn altar_scroll_found_and_cast() {
         state.board.entity(hero).unwrap().scrolls.is_empty(),
         "el pergamino es de un solo uso"
     );
-    assert!(state.board.entity(enemy).map(|e| !e.is_alive()).unwrap_or(true));
+    assert!(
+        state
+            .board
+            .entity(enemy)
+            .map(|e| !e.is_alive())
+            .unwrap_or(true)
+    );
 }
 
 // Arma escondida (directiva Weapon): se equipa al registrar.
@@ -941,7 +949,14 @@ fn weapon_cache_equip_on_search() {
     );
     let hero = state.current_hero_id().unwrap();
     assert_eq!(
-        state.board.entity(hero).unwrap().weapon.as_ref().unwrap().name,
+        state
+            .board
+            .entity(hero)
+            .unwrap()
+            .weapon
+            .as_ref()
+            .unwrap()
+            .name,
         "Daga"
     );
 }
@@ -985,7 +1000,11 @@ fn move_choice_roll_shows_faces() {
     let started = events
         .iter()
         .find_map(|e| match e {
-            Event::TurnStarted { movement, move_faces, .. } => Some((*movement, move_faces.clone())),
+            Event::TurnStarted {
+                movement,
+                move_faces,
+                ..
+            } => Some((*movement, move_faces.clone())),
             _ => None,
         })
         .expect("debería empezar el turno al tirar");
@@ -1025,7 +1044,12 @@ fn attack_event_carries_faces() {
                 attack_faces,
                 defense_faces,
                 ..
-            } => Some((*attack_dice, *attack_hits, attack_faces.clone(), defense_faces.clone())),
+            } => Some((
+                *attack_dice,
+                *attack_hits,
+                attack_faces.clone(),
+                defense_faces.clone(),
+            )),
             _ => None,
         })
         .expect("debería resolverse el ataque");
@@ -1061,9 +1085,11 @@ fn move_choice_adjust_dice() {
     let started = events
         .iter()
         .find_map(|e| match e {
-            Event::TurnStarted { movement, move_faces, .. } => {
-                Some((*movement, move_faces.clone()))
-            }
+            Event::TurnStarted {
+                movement,
+                move_faces,
+                ..
+            } => Some((*movement, move_faces.clone())),
             _ => None,
         })
         .expect("debería empezar el turno al tirar");
@@ -1124,11 +1150,13 @@ fn dying_hero_casts_healing_spell() {
     let events = board.remove_dead(&mut dice);
     let hero_after = board.entity(hero).unwrap();
     assert!(hero_after.is_alive(), "Fuerza Vital debería salvarlo");
-    assert!(hero_after
-        .spells
-        .iter()
-        .zip(hero_after.spell_used.iter())
-        .any(|(s, used)| s.name == "Fuerza Vital" && *used));
+    assert!(
+        hero_after
+            .spells
+            .iter()
+            .zip(hero_after.spell_used.iter())
+            .any(|(s, used)| s.name == "Fuerza Vital" && *used)
+    );
     assert!(events.iter().any(|e| matches!(
         e,
         Event::SpellCast { spell, .. } if spell == "Fuerza Vital"
@@ -1350,7 +1378,10 @@ fn explored_stretch_shows_doors_but_not_secrets() {
     assert!(
         matches!(
             board.map.tile_at(5, 2),
-            Some(rolegame::map::Tile::SecretDoor { discovered: false, .. })
+            Some(rolegame::map::Tile::SecretDoor {
+                discovered: false,
+                ..
+            })
         ),
         "la secreta sigue sin descubrir: hay que buscarla"
     );
@@ -1403,17 +1434,29 @@ fn opening_door_places_whole_room_and_corridor_does_not() {
         e.position = Position::new(3, 2);
     }
     game.board.update_visibility();
-    assert!(!game.board.map.active_rooms[2], "la sala no se coloca desde el pasillo");
-    assert!(!game.board.map.is_visible(7, 2), "el interior no se ve desde el pasillo");
+    assert!(
+        !game.board.map.active_rooms[2],
+        "la sala no se coloca desde el pasillo"
+    );
+    assert!(
+        !game.board.map.is_visible(7, 2),
+        "el interior no se ve desde el pasillo"
+    );
     // Abrir la puerta desde (6,2) coloca la sala 2 completa.
     if let Some(e) = game.board.entity_mut(hero) {
         e.position = Position::new(6, 2);
     }
     game.board.update_visibility();
     game.apply(Action::OpenDoor(Direction::East));
-    assert!(game.board.map.active_rooms[2], "abrir la puerta coloca la sala");
+    assert!(
+        game.board.map.active_rooms[2],
+        "abrir la puerta coloca la sala"
+    );
     for (x, y) in [(7, 1), (8, 1), (7, 2), (8, 2), (7, 3), (8, 3)] {
-        assert!(game.board.map.is_visible(x, y), "({x},{y}) debe verse al colocar la sala");
+        assert!(
+            game.board.map.is_visible(x, y),
+            "({x},{y}) debe verse al colocar la sala"
+        );
     }
     // La sala 1 no se ha colocado por mirar desde el pasillo.
     assert!(game.board.map.active_rooms[1]);
@@ -1437,8 +1480,10 @@ fn closed_border_door_blocks_line_of_sight() {
     )
     .unwrap();
     let board = Board::new(map);
-    assert!(!board.line_of_sight(Position::new(3, 2), Position::new(7, 2)),
-        "puerta cerrada bloquea la vista");
+    assert!(
+        !board.line_of_sight(Position::new(3, 2), Position::new(7, 2)),
+        "puerta cerrada bloquea la vista"
+    );
     let mut map = Map::parse(
         "[TILES]\n\
          ##########\n\
@@ -1454,8 +1499,10 @@ fn closed_border_door_blocks_line_of_sight() {
     .unwrap();
     map.doors[0].open = true;
     let board = Board::new(map);
-    assert!(board.line_of_sight(Position::new(3, 2), Position::new(7, 2)),
-        "puerta abierta deja ver");
+    assert!(
+        board.line_of_sight(Position::new(3, 2), Position::new(7, 2)),
+        "puerta abierta deja ver"
+    );
 }
 
 // Al andar contra una puerta de borde cerrada se abre y se atraviesa.
@@ -1490,7 +1537,10 @@ fn walking_through_closed_border_door_opens_it() {
         "debe registrarse la apertura: {:?}",
         events.iter().map(|e| e.text()).collect::<Vec<_>>()
     );
-    assert_eq!(game.board.entity(hero).unwrap().position, Position::new(7, 2));
+    assert_eq!(
+        game.board.entity(hero).unwrap().position,
+        Position::new(7, 2)
+    );
     assert!(game.board.map.active_rooms[2]);
 }
 
@@ -1531,8 +1581,15 @@ fn monsters_leave_room_through_open_door() {
             _ => None,
         })
         .collect();
-    assert!(!moved.is_empty(), "el monstruo debe moverse: {:?}", events.iter().map(|e| e.text()).collect::<Vec<_>>());
-    assert!(moved.iter().all(|(f, t)| f != t), "origen y destino deben diferir");
+    assert!(
+        !moved.is_empty(),
+        "el monstruo debe moverse: {:?}",
+        events.iter().map(|e| e.text()).collect::<Vec<_>>()
+    );
+    assert!(
+        moved.iter().all(|(f, t)| f != t),
+        "origen y destino deben diferir"
+    );
     assert_ne!(
         game.board.entity(enemy).unwrap().position,
         Position::new(1, 2),
@@ -1571,18 +1628,24 @@ fn equip_weapon_from_inventory() {
         .unwrap();
     let events = game.apply(Action::EquipWeapon { weapon: idx });
     assert_eq!(
-        game.board.entity(hero).unwrap().weapon.as_ref().map(|w| w.name.as_str()),
+        game.board
+            .entity(hero)
+            .unwrap()
+            .weapon
+            .as_ref()
+            .map(|w| w.name.as_str()),
         Some("Hacha de Batalla")
     );
     assert!(events.iter().any(|e| e.text().contains("dos manos")));
     // El arma anterior sigue en la mochila.
-    assert!(game
-        .board
-        .entity(hero)
-        .unwrap()
-        .weapons
-        .iter()
-        .any(|w| w.name == "Espada Ancha"));
+    assert!(
+        game.board
+            .entity(hero)
+            .unwrap()
+            .weapons
+            .iter()
+            .any(|w| w.name == "Espada Ancha")
+    );
 }
 
 // 0 Puntos Mentales = inconsciente: 1 dado rojo para mover, ataca con 1,
@@ -1613,9 +1676,11 @@ fn zero_mind_is_unconscious_not_dead() {
     game.apply(Action::EndTurn);
     assert_eq!(game.turn.pending_move, Some(1));
     let events = game.apply(Action::RollMove { faces: Vec::new() });
-    assert!(events
-        .iter()
-        .any(|e| matches!(e, Event::TurnStarted { movement: 3, .. })));
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::TurnStarted { movement: 3, .. }))
+    );
     // Al recuperar Mente vuelve a la normalidad.
     if let Some(e) = game.board.entity_mut(hero) {
         e.vitality.mind = 1;
@@ -1736,15 +1801,16 @@ fn dungeon_events_do_not_trigger_with_monsters_in_sight() {
          Enemy, 4, 1, 1, Goblin, Minion, -",
     )
     .unwrap();
-    let mut game =
-        GameState::with_dice(map, Box::new(ScriptedDice::new(vec![]).with_d6(vec![1])));
+    let mut game = GameState::with_dice(map, Box::new(ScriptedDice::new(vec![]).with_d6(vec![1])));
     game.board.kill_all = false;
     game.dungeon.enabled = true;
     game.dungeon.threshold = 1;
     let events = game.apply(Action::EndTurn);
-    assert!(!events
-        .iter()
-        .any(|e| matches!(e, Event::DungeonEventCheck { .. })));
+    assert!(
+        !events
+            .iter()
+            .any(|e| matches!(e, Event::DungeonEventCheck { .. }))
+    );
 }
 
 #[test]
@@ -1765,15 +1831,18 @@ fn dungeon_events_trigger_with_only_hidden_monsters() {
          1, 1, 1",
     )
     .unwrap();
-    let mut game =
-        GameState::with_dice(map, Box::new(ScriptedDice::new(vec![]).with_d6(vec![1])));
+    let mut game = GameState::with_dice(map, Box::new(ScriptedDice::new(vec![]).with_d6(vec![1])));
     game.board.kill_all = false;
     game.dungeon.enabled = true;
     game.dungeon.threshold = 1;
     game.dungeon.draw = vec![DungeonCard::KindGhost];
     game.dungeon.discard.clear();
     let events = game.apply(Action::EndTurn);
-    assert!(events.iter().any(|e| matches!(e, Event::DungeonEventCheck { .. })));
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::DungeonEventCheck { .. }))
+    );
     assert!(events.iter().any(|e| matches!(
         e,
         Event::DungeonEventShow {
@@ -1837,15 +1906,15 @@ fn magic_door_teleports_to_numbered_cell() {
          3, 2, E",
     )
     .unwrap();
-    let mut game = GameState::with_dice(
-        map,
-        Box::new(ScriptedDice::new(vec![]).with_d6(vec![1, 2])),
-    );
+    let mut game =
+        GameState::with_dice(map, Box::new(ScriptedDice::new(vec![]).with_d6(vec![1, 2])));
     let hero = game.current_hero_id().unwrap();
-    let events = game.apply(Action::RollMove {
-        faces: vec![6, 6],
-    });
-    assert!(events.iter().any(|e| matches!(e, Event::TurnStarted { .. })));
+    let events = game.apply(Action::RollMove { faces: vec![6, 6] });
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::TurnStarted { .. }))
+    );
     let events = game.apply(Action::Step(Direction::East));
     assert!(events.iter().any(|e| matches!(
         e,
@@ -1885,9 +1954,7 @@ fn magic_door_chain_moves_occupant() {
     );
     let hero = game.current_hero_id().unwrap();
     let monster = game.board.living_enemies()[0];
-    game.apply(Action::RollMove {
-        faces: vec![6, 6],
-    });
+    game.apply(Action::RollMove { faces: vec![6, 6] });
     let events = game.apply(Action::Step(Direction::East));
     assert_eq!(
         game.board.position_of(hero).map(|p| (p.x, p.y)),
@@ -1897,10 +1964,7 @@ fn magic_door_chain_moves_occupant() {
         game.board.position_of(monster).map(|p| (p.x, p.y)),
         Some((5, 1))
     );
-    assert_eq!(
-        game.board.entity(monster).map(|e| e.vitality.body),
-        Some(1)
-    );
+    assert_eq!(game.board.entity(monster).map(|e| e.vitality.body), Some(1));
     assert_eq!(
         events
             .iter()
@@ -1930,9 +1994,17 @@ fn mine_gold_is_cursed_and_vanishes_when_dropped() {
     let mut game = GameState::with_dice(map, Box::new(ScriptedDice::new(vec![])));
     let hero = game.current_hero_id().unwrap();
     let events = game.apply(Action::RollMove { faces: vec![6, 6] });
-    assert!(events.iter().any(|e| matches!(e, Event::TurnStarted { .. })));
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::TurnStarted { .. }))
+    );
     let events = game.apply(Action::Step(Direction::South));
-    assert!(events.iter().any(|e| matches!(e, Event::MineGoldTaken { amount: 5000, .. })));
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::MineGoldTaken { amount: 5000, .. }))
+    );
     let e = game.board.entity(hero).unwrap();
     assert!(e.carrying_mine_gold);
     assert_eq!(e.gold, 5000);
@@ -1940,7 +2012,11 @@ fn mine_gold_is_cursed_and_vanishes_when_dropped() {
     assert_eq!(e.defense_dice(), 0);
     // G suelta el oro y desaparece.
     let events = game.apply(Action::PickUp);
-    assert!(events.iter().any(|e| matches!(e, Event::MineGoldDropped { amount: 5000, .. })));
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::MineGoldDropped { amount: 5000, .. }))
+    );
     let e = game.board.entity(hero).unwrap();
     assert!(!e.carrying_mine_gold);
     assert_eq!(e.gold, 0);
@@ -2023,7 +2099,14 @@ fn magic_stairs_exit_needs_two_or_twelve() {
         GameState::with_dice(map, Box::new(ScriptedDice::new(vec![]).with_d6(vec![1, 1])));
     game.board.mission_started = true;
     let events = game.apply(Action::EndTurn);
-    assert!(events.iter().any(|e| matches!(e, Event::ExitRoll { total: 2, success: true, .. })));
+    assert!(events.iter().any(|e| matches!(
+        e,
+        Event::ExitRoll {
+            total: 2,
+            success: true,
+            ..
+        }
+    )));
     assert!(matches!(game.phase, Phase::Victory | Phase::Shop));
 }
 
@@ -2044,8 +2127,7 @@ fn entrance_summon_appears_near_stairs_and_visible() {
          1, 1, 1",
     )
     .unwrap();
-    let mut game =
-        GameState::with_dice(map, Box::new(ScriptedDice::new(vec![]).with_d6(vec![1])));
+    let mut game = GameState::with_dice(map, Box::new(ScriptedDice::new(vec![]).with_d6(vec![1])));
     game.dungeon.enabled = true;
     game.dungeon.threshold = 1;
     game.dungeon.draw = vec![DungeonCard::Assassins];
@@ -2064,7 +2146,9 @@ fn entrance_summon_appears_near_stairs_and_visible() {
         let d = (enemy.position.x - 1).abs() + (enemy.position.y - 1).abs();
         assert!(d <= 3, "monstruo demasiado lejos: {enemy:?}");
         assert!(
-            game.board.map.is_visible(enemy.position.x, enemy.position.y),
+            game.board
+                .map
+                .is_visible(enemy.position.x, enemy.position.y),
             "monstruo no visible en {:?}",
             enemy.position
         );
@@ -2089,8 +2173,10 @@ fn phantasmagoria_spell_sacrifice_is_optional() {
         .unwrap()
     };
     // Sin sacrificio: pierde 1 PM.
-    let mut game =
-        GameState::with_dice(map(()), Box::new(ScriptedDice::new(vec![]).with_d6(vec![1])));
+    let mut game = GameState::with_dice(
+        map(()),
+        Box::new(ScriptedDice::new(vec![]).with_d6(vec![1])),
+    );
     game.dungeon.enabled = true;
     game.dungeon.threshold = 1;
     game.dungeon.draw = vec![DungeonCard::Phantasmagoria];
@@ -2112,11 +2198,21 @@ fn phantasmagoria_spell_sacrifice_is_optional() {
     assert!(options.len() > 1);
     game.apply(Action::ResolveEvent { choice: 0 });
     assert_eq!(game.board.entity(hero).unwrap().vitality.mind, mind - 1);
-    assert!(!game.board.entity(hero).unwrap().spell_used.iter().any(|u| *u));
+    assert!(
+        !game
+            .board
+            .entity(hero)
+            .unwrap()
+            .spell_used
+            .iter()
+            .any(|u| *u)
+    );
 
     // Sacrificando el primer hechizo disponible: conserva la mente.
-    let mut game =
-        GameState::with_dice(map(()), Box::new(ScriptedDice::new(vec![]).with_d6(vec![1])));
+    let mut game = GameState::with_dice(
+        map(()),
+        Box::new(ScriptedDice::new(vec![]).with_d6(vec![1])),
+    );
     game.dungeon.enabled = true;
     game.dungeon.threshold = 1;
     game.dungeon.draw = vec![DungeonCard::Phantasmagoria];
@@ -2132,7 +2228,14 @@ fn phantasmagoria_spell_sacrifice_is_optional() {
     game.apply(Action::EndTurn);
     game.apply(Action::ResolveEvent { choice: 1 });
     assert_eq!(game.board.entity(hero).unwrap().vitality.mind, mind);
-    assert!(game.board.entity(hero).unwrap().spell_used.iter().any(|u| *u));
+    assert!(
+        game.board
+            .entity(hero)
+            .unwrap()
+            .spell_used
+            .iter()
+            .any(|u| *u)
+    );
 }
 
 // El Rey Antiguo: la momia surge sin foso y sus 100 monedas las cobra
@@ -2151,8 +2254,7 @@ fn ancient_king_mummy_spawns_without_pit_and_direct_loot() {
          1, 1, 1",
     )
     .unwrap();
-    let mut game =
-        GameState::with_dice(map, Box::new(ScriptedDice::new(vec![]).with_d6(vec![1])));
+    let mut game = GameState::with_dice(map, Box::new(ScriptedDice::new(vec![]).with_d6(vec![1])));
     game.dungeon.enabled = true;
     game.dungeon.threshold = 1;
     game.dungeon.draw = vec![DungeonCard::AncientKing];
@@ -2188,11 +2290,10 @@ fn direct_loot_goes_to_killer() {
          3, 2, 1",
     )
     .unwrap();
-    let mut game =
-        GameState::with_dice(
-            map,
-            Box::new(ScriptedDice::new(vec![DiceFace::Skull, DiceFace::Skull])),
-        );
+    let mut game = GameState::with_dice(
+        map,
+        Box::new(ScriptedDice::new(vec![DiceFace::Skull, DiceFace::Skull])),
+    );
     let hero = game.current_hero_id().unwrap();
     let enemy = game.board.living_enemies()[0];
     if let Some(e) = game.board.entity_mut(enemy) {
@@ -2202,15 +2303,12 @@ fn direct_loot_goes_to_killer() {
         e.direct_loot = true;
         e.loot_gold = 100;
     }
-    game.apply(Action::RollMove {
-        faces: vec![6, 6],
-    });
+    game.apply(Action::RollMove { faces: vec![6, 6] });
     let events = game.apply(Action::Attack(enemy));
     assert!(
-        events.iter().any(|e| matches!(
-            e,
-            Event::GoldFound { amount: 100, .. }
-        )),
+        events
+            .iter()
+            .any(|e| matches!(e, Event::GoldFound { amount: 100, .. })),
         "eventos: {events:?}, oro: {}",
         game.board.entity(hero).unwrap().gold
     );
@@ -2369,10 +2467,7 @@ fn jump_roll_is_shown_on_success() {
         e,
         Event::JumpRoll { success: true, faces, .. } if faces == &[DiceFace::WhiteShield]
     )));
-    assert_eq!(
-        board.position_of(hero).map(|p| (p.x, p.y)),
-        Some((3, 1))
-    );
+    assert_eq!(board.position_of(hero).map(|p| (p.x, p.y)), Some((3, 1)));
 }
 
 // Si falla, se queda en la trampa y esta se activa.
@@ -2395,13 +2490,12 @@ fn jump_roll_failure_stays_on_trap_and_triggers_it() {
         e,
         Event::JumpRoll { success: false, faces, .. } if faces == &[DiceFace::Skull]
     )));
-    assert!(events
-        .iter()
-        .any(|e| matches!(e, Event::TrapTriggered { dodged: false, .. })));
-    assert_eq!(
-        board.position_of(hero).map(|p| (p.x, p.y)),
-        Some((2, 1))
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::TrapTriggered { dodged: false, .. }))
     );
+    assert_eq!(board.position_of(hero).map(|p| (p.x, p.y)), Some((2, 1)));
     assert_eq!(board.entity(hero).unwrap().vitality.body, 7);
 }
 
@@ -2542,13 +2636,7 @@ fn mission07_armory_contains_borin_armor() {
     let room_enemies: Vec<_> = board
         .entities
         .iter()
-        .filter(|e| {
-            e.is_enemy()
-                && board
-                    .map
-                    .room_id_at(e.position.x, e.position.y)
-                    == 4
-        })
+        .filter(|e| e.is_enemy() && board.map.room_id_at(e.position.x, e.position.y) == 4)
         .map(|e| e.id)
         .collect();
     for id in room_enemies {
@@ -2564,12 +2652,14 @@ fn mission07_armory_contains_borin_armor() {
         e,
         Event::ArmorFound { armor, .. } if armor == "Armadura de Borin"
     )));
-    assert!(board
-        .entity(hero)
-        .unwrap()
-        .armor_items
-        .iter()
-        .any(|item| item == "borin"));
+    assert!(
+        board
+            .entity(hero)
+            .unwrap()
+            .armor_items
+            .iter()
+            .any(|item| item == "borin")
+    );
 }
 
 // Misión 10: el Anillo del Retorno aparece en la sala A tras limpiarla y
@@ -2586,10 +2676,7 @@ fn mission10_ring_of_return_is_loot_and_works() {
     let enemies: Vec<_> = board
         .entities
         .iter()
-        .filter(|e| {
-            e.is_enemy()
-                && board.map.room_id_at(e.position.x, e.position.y) == 10
-        })
+        .filter(|e| e.is_enemy() && board.map.room_id_at(e.position.x, e.position.y) == 10)
         .map(|e| e.id)
         .collect();
     assert_eq!(enemies.len(), 2);
@@ -2606,20 +2693,23 @@ fn mission10_ring_of_return_is_loot_and_works() {
         e,
         Event::ArtifactFound { artifact, .. } if artifact == "Anillo del Retorno"
     )));
-    assert!(board
-        .entity(hero)
-        .unwrap()
-        .artifacts
-        .iter()
-        .any(|a| a == "retorno"));
+    assert!(
+        board
+            .entity(hero)
+            .unwrap()
+            .artifacts
+            .iter()
+            .any(|a| a == "retorno")
+    );
 
     let mut turn = turn_with(6);
     let events = board.use_ring_of_return(hero, &mut turn);
-    assert!(events.iter().any(|e| matches!(e, Event::ArtifactUsed { .. })));
-    assert_eq!(
-        board.position_of(hero).map(|p| (p.x, p.y)),
-        Some((2, 17))
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::ArtifactUsed { .. }))
     );
+    assert_eq!(board.position_of(hero).map(|p| (p.x, p.y)), Some((2, 17)));
     assert!(board.entity(hero).unwrap().artifacts.is_empty());
 }
 
@@ -2635,10 +2725,7 @@ fn mission11_armory_gives_shield() {
     let enemies: Vec<_> = board
         .entities
         .iter()
-        .filter(|e| {
-            e.is_enemy()
-                && board.map.room_id_at(e.position.x, e.position.y) == 5
-        })
+        .filter(|e| e.is_enemy() && board.map.room_id_at(e.position.x, e.position.y) == 5)
         .map(|e| e.id)
         .collect();
     for id in enemies {
@@ -2695,10 +2782,7 @@ fn mission11_terrorwarrior_drops_azote_de_orcos() {
         .find(|e| e.is_enemy() && e.loot_weapon.is_some())
         .map(|e| e.id)
         .expect("guerrero con Azote");
-    let (ex, ey) = board
-        .position_of(enemy)
-        .map(|p| (p.x, p.y))
-        .unwrap();
+    let (ex, ey) = board.position_of(enemy).map(|p| (p.x, p.y)).unwrap();
     if let Some(entity) = board.entity_mut(hero) {
         entity.position = Position::new(ex - 1, ey);
     }
@@ -2714,12 +2798,14 @@ fn mission11_terrorwarrior_drops_azote_de_orcos() {
         e,
         Event::WeaponFound { weapon, .. } if weapon == "Azote de Orcos"
     )));
-    assert!(board
-        .entity(hero)
-        .unwrap()
-        .weapons
-        .iter()
-        .any(|w| w.name == "Azote de Orcos"));
+    assert!(
+        board
+            .entity(hero)
+            .unwrap()
+            .weapons
+            .iter()
+            .any(|w| w.name == "Azote de Orcos")
+    );
 }
 
 // Azote de Orcos: contra un orco se ataca dos veces.
@@ -2761,12 +2847,16 @@ fn azote_de_orcos_attacks_twice_against_orcs() {
 #[test]
 fn mission12_notes_b_d_e_are_present() {
     let map = Map::load("maps/base/mision12.txt").unwrap();
-    assert!(map.special_treasures.iter().any(|s| {
-        s.room == 3 && s.artifact.as_deref() == Some("estrella")
-    }));
-    assert!(map.special_treasures.iter().any(|s| {
-        s.room == 5 && s.weapon.as_deref() == Some("Báculo Mágico")
-    }));
+    assert!(
+        map.special_treasures
+            .iter()
+            .any(|s| { s.room == 3 && s.artifact.as_deref() == Some("estrella") })
+    );
+    assert!(
+        map.special_treasures
+            .iter()
+            .any(|s| { s.room == 5 && s.weapon.as_deref() == Some("Báculo Mágico") })
+    );
     let lord = map
         .entity_placements
         .iter()
@@ -2783,12 +2873,16 @@ fn mission12_notes_b_d_e_are_present() {
 #[test]
 fn mission13_notes_a_b_are_present() {
     let map = Map::load("maps/base/mision13.txt").unwrap();
-    assert!(map.special_treasures.iter().any(|s| {
-        s.room == 9 && s.weapon.as_deref() == Some("Filo del Espíritu")
-    }));
-    assert!(map.special_treasures.iter().any(|s| {
-        s.room == 2 && s.gold == 200
-    }));
+    assert!(
+        map.special_treasures
+            .iter()
+            .any(|s| { s.room == 9 && s.weapon.as_deref() == Some("Filo del Espíritu") })
+    );
+    assert!(
+        map.special_treasures
+            .iter()
+            .any(|s| { s.room == 2 && s.gold == 200 })
+    );
     assert!(map.tiles.iter().any(|t| matches!(
         t,
         Tile::Trap {
@@ -2819,10 +2913,7 @@ fn moving_block_special_does_not_block() {
         e,
         Event::DungeonRedRoll { faces, .. } if faces == &[4]
     )));
-    assert_eq!(
-        board.position_of(hero).map(|p| (p.x, p.y)),
-        Some((2, 1))
-    );
+    assert_eq!(board.position_of(hero).map(|p| (p.x, p.y)), Some((2, 1)));
     assert_eq!(board.entity(hero).unwrap().vitality.body, 7);
     assert!(matches!(
         board.map.tile_at(2, 1),
@@ -2856,19 +2947,22 @@ fn spirit_blade_gets_extra_die_vs_undead() {
     let mut turn = turn_with(6);
     let mut dice = ScriptedDice::new(vec![DiceFace::BlackShield; 6]);
     let events = board.attack_action(hero, enemy, Some(&mut turn), &mut dice);
-    assert!(events.iter().any(|e| matches!(
-        e,
-        Event::AttackResolved { attack_dice: 4, .. }
-    )));
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::AttackResolved { attack_dice: 4, .. }))
+    );
 }
 
 // Misión 14: Señor fortalecido, solo el Filo le daña y Anillo de Hechizos.
 #[test]
 fn mission14_witch_lord_notes() {
     let map = Map::load("maps/base/mision14.txt").unwrap();
-    assert!(map.special_treasures.iter().any(|s| {
-        s.room == 5 && s.artifact.as_deref() == Some("hechizos")
-    }));
+    assert!(
+        map.special_treasures
+            .iter()
+            .any(|s| { s.room == 5 && s.artifact.as_deref() == Some("hechizos") })
+    );
     let lord = map
         .entity_placements
         .iter()
@@ -2913,8 +3007,9 @@ fn witch_lord_is_only_hurt_by_spirit_blade() {
         Event::Blocked { reason, .. } if reason.contains("Filo del Espíritu")
     )));
     // Con el Filo, el ataque se resuelve.
-    let mut board = Board::new(Map::parse(
-        "[TILES]\n\
+    let mut board = Board::new(
+        Map::parse(
+            "[TILES]\n\
          #######\n\
          #1111##\n\
          #1111##\n\
@@ -2922,8 +3017,9 @@ fn witch_lord_is_only_hurt_by_spirit_blade() {
          [ENTITIES]\n\
          Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
          Enemy, 2, 1, 1, ChaosSorcerer, Mage, -, -, solo_filo=1",
-    )
-    .unwrap());
+        )
+        .unwrap(),
+    );
     let hero = hero_id(&board);
     let enemy = enemy_id(&board);
     if let Some(e) = board.entity_mut(hero) {
@@ -2932,7 +3028,9 @@ fn witch_lord_is_only_hurt_by_spirit_blade() {
     let mut turn = turn_with(6);
     let mut dice = ScriptedDice::new(vec![DiceFace::Skull; 6]);
     let events = board.attack_action(hero, enemy, Some(&mut turn), &mut dice);
-    assert!(events
-        .iter()
-        .any(|e| matches!(e, Event::AttackResolved { .. })));
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::AttackResolved { .. }))
+    );
 }

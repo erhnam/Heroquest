@@ -33,7 +33,11 @@ fn tsqt_fourteen_missions_parse() {
     assert_eq!(paths.len(), TSQT_MISSIONS, "faltan misiones: {paths:?}");
     let maps = tsqt_maps();
     for (path, map) in maps {
-        assert_eq!((map.width, map.height), (28, 21), "{path}: tablero 26x19 + borde");
+        assert_eq!(
+            (map.width, map.height),
+            (28, 21),
+            "{path}: tablero 26x19 + borde"
+        );
         assert_eq!(map.hero_spawns.len(), 4, "{path}: 4 héroes");
         assert!(
             map.intro.as_deref().is_some_and(|s| !s.trim().is_empty()),

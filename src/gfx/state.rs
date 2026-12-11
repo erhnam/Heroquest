@@ -1,5 +1,5 @@
-use crate::game::Event;
 use crate::Action;
+use crate::game::Event;
 use macroquad::prelude::Color;
 use std::collections::VecDeque;
 

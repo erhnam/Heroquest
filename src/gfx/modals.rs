@@ -30,9 +30,14 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
                 .map(|(_, _, name, desc)| format!("{name} — {desc}"))
                 .collect();
             let mut picked: Option<usize> = None;
-            modal_list(ui, "Hechizo o pergamino (luego elige objetivo)", &names, |_ui, i| {
-                picked = Some(i);
-            });
+            modal_list(
+                ui,
+                "Hechizo o pergamino (luego elige objetivo)",
+                &names,
+                |_ui, i| {
+                    picked = Some(i);
+                },
+            );
             // modal_list cierra al elegir; reabrimos como objetivo si hubo pick.
             if ui.modal == Modal::None {
                 if let Some(i) = picked {
@@ -57,7 +62,12 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
                 CastKind::Scroll => "Objetivo del pergamino (C)",
             };
             modal_list(ui, title, &names, |ui, i| {
-                if game.valid_cast_targets(kind, spell).get(i).copied().is_some() {
+                if game
+                    .valid_cast_targets(kind, spell)
+                    .get(i)
+                    .copied()
+                    .is_some()
+                {
                     let target = game.valid_cast_targets(kind, spell)[i];
                     match kind {
                         CastKind::Spell => ui.push(crate::Action::Cast {
@@ -181,7 +191,6 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
                 _ => "Abrir puerta: elige dirección (flechas)",
             };
             super::menu::message_modal("Dirección", &[title.to_string()], "Cancelar (Esc)");
-
         }
         Modal::MoveChoice => {
             let title = game
@@ -204,8 +213,7 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
             let per_row = 4usize;
             let rows = n.div_ceil(per_row).max(1);
             let w = 560.0_f32.min(screen_width() - 40.0);
-            let h = (24.0 + rows as f32 * (die + 10.0) + 96.0)
-                .clamp(180.0, screen_height() - 70.0);
+            let h = (24.0 + rows as f32 * (die + 10.0) + 96.0).clamp(180.0, screen_height() - 70.0);
             let area = super::menu::modal_frame(&title, w, h);
             let mouse = mouse_position();
             let mp = vec2(mouse.0, mouse.1);
@@ -243,10 +251,7 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
 
             if landed {
                 let r = Rect::new(area.x + area.w / 2.0 - 120.0, y + 16.0, 240.0, 42.0);
-                let hover = mp.x >= r.x
-                    && mp.x <= r.x + r.w
-                    && mp.y >= r.y
-                    && mp.y <= r.y + r.h;
+                let hover = mp.x >= r.x && mp.x <= r.x + r.w && mp.y >= r.y && mp.y <= r.y + r.h;
                 super::menu::panel_public(r, hover, true);
                 super::menu::text_centered(
                     "Vale (Enter)",
@@ -298,7 +303,8 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
                 "U: puertas secretas · R: trampas · G: recoger".to_string(),
                 "V: poción · B: agua bendita · P: grupo · D/J/O + flecha".to_string(),
                 "E: personaje · P: grupo · F3: opciones · F5: guardar · F9: cargar".to_string(),
-                "El turno empieza sin tirar movimiento: anda el mínimo gratis o pulsa M.".to_string(),
+                "El turno empieza sin tirar movimiento: anda el mínimo gratis o pulsa M."
+                    .to_string(),
             ];
             if super::menu::message_modal("Ayuda", &lines, "Cerrar (Esc)") {
                 ui.close_modal();
@@ -331,17 +337,13 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
             let rows = options.len().max(1);
             let h = (lines.len() as f32 * 24.0 + rows as f32 * 44.0 + 190.0)
                 .clamp(230.0, screen_height() - 70.0);
-            let area = super::menu::modal_frame(
-                &format!("Evento de mazmorra: {}", card.name()),
-                width,
-                h,
-            );
+            let area =
+                super::menu::modal_frame(&format!("Evento de mazmorra: {}", card.name()), width, h);
             let mouse = mouse_position();
             let mp = vec2(mouse.0, mouse.1);
             let clicked = is_mouse_button_pressed(MouseButton::Left);
-            let inside = |r: Rect| {
-                mp.x >= r.x && mp.x <= r.x + r.w && mp.y >= r.y && mp.y <= r.y + r.h
-            };
+            let inside =
+                |r: Rect| mp.x >= r.x && mp.x <= r.x + r.w && mp.y >= r.y && mp.y <= r.y + r.h;
             let mut y = area.y + 18.0;
             for line in &lines {
                 super::menu::text(line, area.x + 4.0, y, 18.0, WHITE);
@@ -529,7 +531,13 @@ fn draw_dice_tray(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
         } else {
             super::menu::MUTED
         };
-        super::menu::text_centered(label, rect.x + rect.w / 2.0, rect.y + rect.h / 2.0 + 8.0, 22.0, color);
+        super::menu::text_centered(
+            label,
+            rect.x + rect.w / 2.0,
+            rect.y + rect.h / 2.0 + 8.0,
+            22.0,
+            color,
+        );
         hover && clicked
     }
 
@@ -547,8 +555,7 @@ fn draw_dice_tray(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
             let label = if ri == 0 { "ATAQUE" } else { "DEFENSA" };
             super::menu::text(
                 label,
-                area.x + area.w / 2.0
-                    - measure_text(label, None, 15, 1.0).width / 2.0,
+                area.x + area.w / 2.0 - measure_text(label, None, 15, 1.0).width / 2.0,
                 y + 2.0,
                 15.0,
                 super::menu::GOLD,
@@ -788,13 +795,7 @@ fn draw_character_sheet(game: &mut GameState, ui: &mut UiState, assets: &Assets)
         );
     }
     let mut y = portrait_y + portrait + 20.0;
-    super::menu::text_centered(
-        &class,
-        left.x + left.w / 2.0,
-        y,
-        20.0,
-        super::menu::GOLD,
-    );
+    super::menu::text_centered(&class, left.x + left.w / 2.0, y, 20.0, super::menu::GOLD);
     y += 24.0;
     // Barras de Cuerpo y Mente.
     let bar_w = left.w - 40.0;
@@ -822,12 +823,21 @@ fn draw_character_sheet(game: &mut GameState, ui: &mut UiState, assets: &Assets)
         );
         y += 8.0;
         draw_rectangle(bar_x, y, bar_w, 9.0, Color::new(0.08, 0.07, 0.10, 1.0));
-        let ratio = if max > 0 { value as f32 / max as f32 } else { 0.0 };
+        let ratio = if max > 0 {
+            value as f32 / max as f32
+        } else {
+            0.0
+        };
         draw_rectangle(bar_x, y, bar_w * ratio.clamp(0.0, 1.0), 9.0, color);
         y += 22.0;
     }
     super::menu::text(
-        &format!("Ataque {}D · Defensa {}D · Oro {}", hero.attack_dice(), hero.defense_dice(), hero.gold),
+        &format!(
+            "Ataque {}D · Defensa {}D · Oro {}",
+            hero.attack_dice(),
+            hero.defense_dice(),
+            hero.gold
+        ),
         bar_x,
         y,
         14.0,
@@ -869,11 +879,23 @@ fn draw_character_sheet(game: &mut GameState, ui: &mut UiState, assets: &Assets)
     let text_w = right.w - 24.0;
 
     // Equipo / armas.
-    super::menu::text("EQUIPO (1-9 para empuñar)", text_x, y, 14.0, super::menu::GOLD);
+    super::menu::text(
+        "EQUIPO (1-9 para empuñar)",
+        text_x,
+        y,
+        14.0,
+        super::menu::GOLD,
+    );
     y += 20.0;
     let equipped = hero.weapon.as_ref().map(|w| w.name.clone());
     if hero.weapons.is_empty() {
-        super::menu::text("  (sin armas en la mochila)", text_x, y, 14.0, super::menu::MUTED);
+        super::menu::text(
+            "  (sin armas en la mochila)",
+            text_x,
+            y,
+            14.0,
+            super::menu::MUTED,
+        );
         y += 20.0;
     } else {
         for (i, weapon) in hero.weapons.iter().enumerate().take(9) {
@@ -894,8 +916,16 @@ fn draw_character_sheet(game: &mut GameState, ui: &mut UiState, assets: &Assets)
             let details = format!(
                 "{}D{}{}",
                 weapon.attack_dice,
-                if weapon.allows_diagonal { " · diagonal" } else { "" },
-                if weapon.is_ranged() { " · distancia" } else { "" }
+                if weapon.allows_diagonal {
+                    " · diagonal"
+                } else {
+                    ""
+                },
+                if weapon.is_ranged() {
+                    " · distancia"
+                } else {
+                    ""
+                }
             );
             super::menu::text(
                 &format!(
@@ -945,7 +975,13 @@ fn draw_character_sheet(game: &mut GameState, ui: &mut UiState, assets: &Assets)
                 "borin" => "Armadura de Borin",
                 other => other,
             };
-            super::menu::text(&format!("  {name}"), text_x, y, 15.0, macroquad::prelude::WHITE);
+            super::menu::text(
+                &format!("  {name}"),
+                text_x,
+                y,
+                15.0,
+                macroquad::prelude::WHITE,
+            );
             y += 20.0;
         }
     }
@@ -998,7 +1034,13 @@ fn draw_character_sheet(game: &mut GameState, ui: &mut UiState, assets: &Assets)
         backpack_rows += 1;
     }
     if hero.has_tools {
-        super::menu::text("  Herramientas de trampas", text_x, y, 14.0, macroquad::prelude::WHITE);
+        super::menu::text(
+            "  Herramientas de trampas",
+            text_x,
+            y,
+            14.0,
+            macroquad::prelude::WHITE,
+        );
         y += 18.0;
         backpack_rows += 1;
     }
@@ -1039,16 +1081,14 @@ fn draw_character_sheet(game: &mut GameState, ui: &mut UiState, assets: &Assets)
             r.y,
             r.w,
             r.h,
-            if hover { super::menu::PANEL_HOVER } else { super::menu::PANEL },
+            if hover {
+                super::menu::PANEL_HOVER
+            } else {
+                super::menu::PANEL
+            },
         );
         draw_rectangle_lines(r.x, r.y, r.w, r.h, 1.0, super::menu::EDGE);
-        super::menu::text_centered(
-            label,
-            r.x + r.w / 2.0,
-            r.y + 20.0,
-            13.0,
-            super::menu::GOLD,
-        );
+        super::menu::text_centered(label, r.x + r.w / 2.0, r.y + 20.0, 13.0, super::menu::GOLD);
         if hover && clicked {
             match *action {
                 "potion" if hero.potions.is_empty() => {
@@ -1239,7 +1279,12 @@ fn draw_mage_choice(ui: &mut UiState) {
             toggle_mage_group(ui, i);
         }
     }
-    let btn = Rect::new(area.x + area.w / 2.0 - 120.0, area.y + area.h - 52.0, 240.0, 40.0);
+    let btn = Rect::new(
+        area.x + area.w / 2.0 - 120.0,
+        area.y + area.h - 52.0,
+        240.0,
+        40.0,
+    );
     let hover = mp.x >= btn.x && mp.x <= btn.x + btn.w && mp.y >= btn.y && mp.y <= btn.y + btn.h;
     let ready = ui.mage_selection.len() == 3;
     draw_rectangle(
@@ -1253,7 +1298,18 @@ fn draw_mage_choice(ui: &mut UiState) {
             super::menu::PANEL
         },
     );
-    draw_rectangle_lines(btn.x, btn.y, btn.w, btn.h, 2.0, if ready { super::menu::GOLD } else { super::menu::EDGE });
+    draw_rectangle_lines(
+        btn.x,
+        btn.y,
+        btn.w,
+        btn.h,
+        2.0,
+        if ready {
+            super::menu::GOLD
+        } else {
+            super::menu::EDGE
+        },
+    );
     super::menu::text_centered(
         "Confirmar (Enter)",
         btn.x + btn.w / 2.0,
@@ -1275,14 +1331,9 @@ fn draw_mage_choice(ui: &mut UiState) {
     if is_key_pressed(KeyCode::Space) {
         toggle_mage_group(ui, ui.modal_index);
     }
-    for (i, code) in [
-        KeyCode::Key1,
-        KeyCode::Key2,
-        KeyCode::Key3,
-        KeyCode::Key4,
-    ]
-    .into_iter()
-    .enumerate()
+    for (i, code) in [KeyCode::Key1, KeyCode::Key2, KeyCode::Key3, KeyCode::Key4]
+        .into_iter()
+        .enumerate()
     {
         if is_key_pressed(code) {
             ui.modal_index = i;
@@ -1407,7 +1458,12 @@ fn draw_prayer_choice(game: &mut GameState, ui: &mut UiState) {
         }
     }
     // Botón confirmar.
-    let btn = Rect::new(area.x + area.w / 2.0 - 120.0, area.y + area.h - 52.0, 240.0, 40.0);
+    let btn = Rect::new(
+        area.x + area.w / 2.0 - 120.0,
+        area.y + area.h - 52.0,
+        240.0,
+        40.0,
+    );
     let hover = mp.x >= btn.x && mp.x <= btn.x + btn.w && mp.y >= btn.y && mp.y <= btn.y + btn.h;
     let ready = ui.prayer_selection.len() == 3;
     draw_rectangle(
@@ -1421,7 +1477,18 @@ fn draw_prayer_choice(game: &mut GameState, ui: &mut UiState) {
             super::menu::PANEL
         },
     );
-    draw_rectangle_lines(btn.x, btn.y, btn.w, btn.h, 2.0, if ready { super::menu::GOLD } else { super::menu::EDGE });
+    draw_rectangle_lines(
+        btn.x,
+        btn.y,
+        btn.w,
+        btn.h,
+        2.0,
+        if ready {
+            super::menu::GOLD
+        } else {
+            super::menu::EDGE
+        },
+    );
     super::menu::text_centered(
         "Confirmar (Enter)",
         btn.x + btn.w / 2.0,
@@ -1505,14 +1572,9 @@ fn draw_group(game: &mut GameState, ui: &mut UiState) {
     if dest >= heroes.len() || dest == hero {
         dest = (hero + 1) % heroes.len();
     }
-    for (i, code) in [
-        KeyCode::Key1,
-        KeyCode::Key2,
-        KeyCode::Key3,
-        KeyCode::Key4,
-    ]
-    .into_iter()
-    .enumerate()
+    for (i, code) in [KeyCode::Key1, KeyCode::Key2, KeyCode::Key3, KeyCode::Key4]
+        .into_iter()
+        .enumerate()
     {
         if i < heroes.len() && is_key_pressed(code) {
             hero = i;
@@ -1569,19 +1631,23 @@ fn draw_group(game: &mut GameState, ui: &mut UiState) {
         return;
     };
     let mut rows: Vec<(String, Option<InventorySlot>)> = Vec::new();
-    rows.push((
-        format!("Oro: {} (pasa {})", source.gold, gold_step),
-        None,
-    ));
+    rows.push((format!("Oro: {} (pasa {})", source.gold, gold_step), None));
     for (i, p) in source.potions.iter().enumerate() {
-        rows.push((format!("Poción: {}", p.name), Some(InventorySlot::Potion(i))));
+        rows.push((
+            format!("Poción: {}", p.name),
+            Some(InventorySlot::Potion(i)),
+        ));
     }
     for (i, s) in source.scrolls.iter().enumerate() {
         rows.push((format!("Pergamino: {}", s), Some(InventorySlot::Scroll(i))));
     }
     let equipped = source.weapon.as_ref().map(|w| w.name.clone());
     for (i, w) in source.weapons.iter().enumerate() {
-        let mark = if Some(&w.name) == equipped.as_ref() { " (equipada)" } else { "" };
+        let mark = if Some(&w.name) == equipped.as_ref() {
+            " (equipada)"
+        } else {
+            ""
+        };
         rows.push((
             format!("Arma: {}{}", w.name, mark),
             Some(InventorySlot::Weapon(i)),
@@ -1589,7 +1655,10 @@ fn draw_group(game: &mut GameState, ui: &mut UiState) {
     }
     if let (Some(w), true) = (
         source.weapon.as_ref(),
-        !source.weapons.iter().any(|x| Some(&x.name) == equipped.as_ref()),
+        !source
+            .weapons
+            .iter()
+            .any(|x| Some(&x.name) == equipped.as_ref()),
     ) {
         rows.push((
             format!("Arma: {} (equipada)", w.name),
@@ -1666,7 +1735,13 @@ fn draw_group(game: &mut GameState, ui: &mut UiState) {
                     super::menu::EDGE
                 },
             );
-            super::menu::text(&label, r.x + 10.0, r.y + 20.0, 15.0, macroquad::prelude::WHITE);
+            super::menu::text(
+                &label,
+                r.x + 10.0,
+                r.y + 20.0,
+                15.0,
+                macroquad::prelude::WHITE,
+            );
             if hover && clicked {
                 hero = i;
                 item = 0;
@@ -1726,7 +1801,13 @@ fn draw_group(game: &mut GameState, ui: &mut UiState) {
                 super::menu::EDGE
             },
         );
-        super::menu::text(label, r.x + 12.0, r.y + 19.0, 16.0, macroquad::prelude::WHITE);
+        super::menu::text(
+            label,
+            r.x + 12.0,
+            r.y + 19.0,
+            16.0,
+            macroquad::prelude::WHITE,
+        );
         if hover && clicked {
             item = i;
         }
@@ -1785,11 +1866,19 @@ fn draw_options(game: &mut GameState, ui: &mut UiState) {
     let labels = [
         format!(
             "Mazo de eventos: {}",
-            if game.dungeon.enabled { "Activado" } else { "Desactivado" }
+            if game.dungeon.enabled {
+                "Activado"
+            } else {
+                "Desactivado"
+            }
         ),
         format!(
             "Velocidad de Zargon: {}",
-            if ui.enemy_anim_dur < 0.2 { "Rápida" } else { "Normal" }
+            if ui.enemy_anim_dur < 0.2 {
+                "Rápida"
+            } else {
+                "Normal"
+            }
         ),
         format!(
             "Alto contraste: {}",
@@ -1928,8 +2017,29 @@ fn draw_shop(game: &mut GameState, ui: &mut UiState) {
             let bw = measure_text(&label, None, 15, 1.0).width + 26.0;
             let r = macroquad::math::Rect::new(hx, y, bw, 30.0);
             let hover = mp.x >= r.x && mp.x <= r.x + r.w && mp.y >= r.y && mp.y <= r.y + r.h;
-            draw_rectangle(r.x, r.y, r.w, r.h, if i == hero_pos || hover { super::menu::PANEL_HOVER } else { super::menu::PANEL });
-            draw_rectangle_lines(r.x, r.y, r.w, r.h, 1.0, if i == hero_pos { super::menu::GOLD } else { super::menu::EDGE });
+            draw_rectangle(
+                r.x,
+                r.y,
+                r.w,
+                r.h,
+                if i == hero_pos || hover {
+                    super::menu::PANEL_HOVER
+                } else {
+                    super::menu::PANEL
+                },
+            );
+            draw_rectangle_lines(
+                r.x,
+                r.y,
+                r.w,
+                r.h,
+                1.0,
+                if i == hero_pos {
+                    super::menu::GOLD
+                } else {
+                    super::menu::EDGE
+                },
+            );
             super::menu::text(&label, r.x + 12.0, r.y + 21.0, 15.0, WHITE);
             if hover && clicked {
                 hero_pos = i;
@@ -1953,9 +2063,36 @@ fn draw_shop(game: &mut GameState, ui: &mut UiState) {
     for (i, shop_item) in catalog.iter().enumerate() {
         let r = macroquad::math::Rect::new(area.x, y, area.w, 32.0);
         let hover = mp.x >= r.x && mp.x <= r.x + r.w && mp.y >= r.y && mp.y <= r.y + r.h;
-        draw_rectangle(r.x, r.y, r.w, r.h, if i == item || hover { super::menu::PANEL_HOVER } else { super::menu::PANEL });
-        draw_rectangle_lines(r.x, r.y, r.w, r.h, 1.0, if i == item { super::menu::GOLD } else { super::menu::EDGE });
-        super::menu::text(&format!("{}", i + 1), r.x + 10.0, r.y + 22.0, 16.0, super::menu::MUTED);
+        draw_rectangle(
+            r.x,
+            r.y,
+            r.w,
+            r.h,
+            if i == item || hover {
+                super::menu::PANEL_HOVER
+            } else {
+                super::menu::PANEL
+            },
+        );
+        draw_rectangle_lines(
+            r.x,
+            r.y,
+            r.w,
+            r.h,
+            1.0,
+            if i == item {
+                super::menu::GOLD
+            } else {
+                super::menu::EDGE
+            },
+        );
+        super::menu::text(
+            &format!("{}", i + 1),
+            r.x + 10.0,
+            r.y + 22.0,
+            16.0,
+            super::menu::MUTED,
+        );
         super::menu::text(
             &format!("{} — {} oro", shop_item.name, shop_item.price),
             r.x + 36.0,
@@ -1980,9 +2117,25 @@ fn draw_shop(game: &mut GameState, ui: &mut UiState) {
     // Pie: siguiente misión y ayuda.
     let btn = macroquad::math::Rect::new(area.x, area.y + area.h - 46.0, 220.0, 38.0);
     let hover = mp.x >= btn.x && mp.x <= btn.x + btn.w && mp.y >= btn.y && mp.y <= btn.y + btn.h;
-    draw_rectangle(btn.x, btn.y, btn.w, btn.h, if hover { super::menu::PANEL_HOVER } else { super::menu::PANEL });
+    draw_rectangle(
+        btn.x,
+        btn.y,
+        btn.w,
+        btn.h,
+        if hover {
+            super::menu::PANEL_HOVER
+        } else {
+            super::menu::PANEL
+        },
+    );
     draw_rectangle_lines(btn.x, btn.y, btn.w, btn.h, 1.0, super::menu::EDGE);
-    super::menu::text_centered("Siguiente misión (N)", btn.x + btn.w / 2.0, btn.y + 25.0, 17.0, super::menu::MUTED);
+    super::menu::text_centered(
+        "Siguiente misión (N)",
+        btn.x + btn.w / 2.0,
+        btn.y + 25.0,
+        17.0,
+        super::menu::MUTED,
+    );
     if hover && clicked {
         next = true;
     }

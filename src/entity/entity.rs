@@ -230,10 +230,7 @@ impl Entity {
             0
         };
         // Combate sin armas del Monje: +1 dado.
-        let unarmed = if self.is_hero()
-            && self.weapon.is_none()
-            && self.identity.class == "Monk"
-        {
+        let unarmed = if self.is_hero() && self.weapon.is_none() && self.identity.class == "Monk" {
             1
         } else {
             0
@@ -472,8 +469,7 @@ impl Entity {
             .enumerate()
             .filter(|(i, s)| {
                 s.element.is_ability()
-                    && (s.mind_cost > 0
-                        || !self.spell_used.get(*i).copied().unwrap_or(true))
+                    && (s.mind_cost > 0 || !self.spell_used.get(*i).copied().unwrap_or(true))
             })
             .collect()
     }

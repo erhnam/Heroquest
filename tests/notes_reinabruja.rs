@@ -164,9 +164,7 @@ fn cada_sala_tiene_puerta() {
 fn m01_nota_b() {
     let map = load();
     assert_eq!(
-        treasure(&map, 8, "Estante de armas de B")
-            .weapon
-            .as_deref(),
+        treasure(&map, 8, "Estante de armas de B").weapon.as_deref(),
         Some("Bastón")
     );
     assert_eq!(treasure(&map, 8, "Diadema con zafiros").gold, 50);
@@ -230,11 +228,7 @@ fn m01_nota_g() {
     let boss = enemy(&map, "Sarcófago de Kessandria");
     assert_eq!(stats(boss), (0, 3, 3, 4, 3));
     assert_eq!(boss.terror_spells.len(), 3);
-    let nombres: Vec<&str> = boss
-        .terror_spells
-        .iter()
-        .map(|t| t.name.as_str())
-        .collect();
+    let nombres: Vec<&str> = boss.terror_spells.iter().map(|t| t.name.as_str()).collect();
     for esperado in ["Bola en Llamas", "Rayo Mortífero", "Dormir"] {
         assert!(
             nombres.contains(&esperado),

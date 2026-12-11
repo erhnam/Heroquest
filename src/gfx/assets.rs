@@ -224,7 +224,9 @@ pub fn furniture_icon(name: &str) -> Option<&'static str> {
         }
         "mesa arcana" => "images/Furniture/ArcaneSorcerersTable.png",
         "cofre" => "images/Furniture/Chest.png",
-        "sarcofago" | "tumba" | "ataud" | "tumba real" | "sarcofago real" | "sarcófago real" => "images/Furniture/Tomb.png",
+        "sarcofago" | "tumba" | "ataud" | "tumba real" | "sarcofago real" | "sarcófago real" => {
+            "images/Furniture/Tomb.png"
+        }
         "trono" => "images/Furniture/Throne.png",
         "trono grande" => "images/Furniture/Throne_Large.png",
         "chimenea" | "hoguera" | "fogata" => "images/Furniture/Fireplace.png",
@@ -238,9 +240,7 @@ pub fn furniture_icon(name: &str) -> Option<&'static str> {
         // Sin arte en el lote (no hay Tonel ni Banco): bloque neutro.
         "banco" | "banca" | "tonel" | "barril" | "barrica" => return None,
         "prision arcana" | "prisión arcana" => "images/Furniture/Arcane_prison.png",
-        "banco del alquimista" | "mesa del alquimista" => {
-            "images/Furniture/alchemists_bench.png"
-        }
+        "banco del alquimista" | "mesa del alquimista" => "images/Furniture/alchemists_bench.png",
         // Piezas sueltas de expansiones (images/Items/).
         "columna" | "columna inestable" => "images/Items/Column.png",
         "estatua" => "images/Items/Statue.png",
@@ -578,14 +578,7 @@ pub fn draw_icon(assets: &Assets, path: &str, px: f32, py: f32, tile: f32) -> bo
 
 /// Encaja un PNG en un rectángulo conservando proporción, centrado.
 /// Devuelve false si no está cargado.
-pub fn draw_fit(
-    assets: &Assets,
-    path: &str,
-    px: f32,
-    py: f32,
-    w: f32,
-    h: f32,
-) -> bool {
+pub fn draw_fit(assets: &Assets, path: &str, px: f32, py: f32, w: f32, h: f32) -> bool {
     if let Some(tex) = assets.get(path) {
         let (tw, th) = (tex.width(), tex.height());
         if tw <= 0.0 || th <= 0.0 {
@@ -610,27 +603,13 @@ pub fn draw_fit(
 }
 
 /// Dibuja un PNG en un rectángulo de píxeles (alias de `draw_fit`).
-pub fn draw_icon_sized(
-    assets: &Assets,
-    path: &str,
-    px: f32,
-    py: f32,
-    w: f32,
-    h: f32,
-) -> bool {
+pub fn draw_icon_sized(assets: &Assets, path: &str, px: f32, py: f32, w: f32, h: f32) -> bool {
     draw_fit(assets, path, px, py, w, h)
 }
 
 /// Puerta: el arte ya es una barra horizontal a casilla completa.
 /// Si el muro es vertical (`rotate`) se gira 90° para cubrir el hueco.
-pub fn draw_door(
-    assets: &Assets,
-    path: &str,
-    px: f32,
-    py: f32,
-    tile: f32,
-    rotate: bool,
-) -> bool {
+pub fn draw_door(assets: &Assets, path: &str, px: f32, py: f32, tile: f32, rotate: bool) -> bool {
     if let Some(tex) = assets.get(path) {
         draw_texture_ex(
             tex,
@@ -678,7 +657,11 @@ pub fn draw_furniture(
         // Giro base para encajar arte horizontal en una huella vertical (o
         // al revés), más los cuartos de vuelta pedidos por el mapa.
         let mismatch = (tex_landscape && rect_portrait) || (tex_portrait && rect_landscape);
-        let base = if mismatch { -std::f32::consts::FRAC_PI_2 } else { 0.0 };
+        let base = if mismatch {
+            -std::f32::consts::FRAC_PI_2
+        } else {
+            0.0
+        };
         let rotation = base + quarter_turns as f32 * std::f32::consts::FRAC_PI_2;
         let (dw, dh) = if mismatch { (fh, fw) } else { (fw, fh) };
         let cx = px + fw / 2.0;

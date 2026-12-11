@@ -86,7 +86,9 @@ fn m01_notas() {
     assert!(map.intro.as_deref().is_some_and(|s| !s.trim().is_empty()));
 
     assert_eq!(
-        treasure(&map, 7, "Hacha de Batalla dorada").weapon.as_deref(),
+        treasure(&map, 7, "Hacha de Batalla dorada")
+            .weapon
+            .as_deref(),
         Some("Hacha de Batalla")
     );
     assert_eq!(
@@ -104,7 +106,10 @@ fn m01_notas() {
         Some("bracers")
     );
     assert!(map.stairs().len() >= 4, "nota E: escalera de salida");
-    assert!(map.doors.iter().any(|d| d.secret), "puerta secreta de la nota B");
+    assert!(
+        map.doors.iter().any(|d| d.secret),
+        "puerta secreta de la nota B"
+    );
     assert!(count_traps(&map, TrapType::Spear) >= 1);
     assert_eq!(map.wandering, vec!["Abominación".to_string()]);
 }

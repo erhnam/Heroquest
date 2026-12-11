@@ -283,9 +283,9 @@ pub fn find_weapon_item(weapon_name: &str) -> Option<ShopItem> {
     catalog().into_iter().find(|item| match &item.effect {
         ShopEffect::Weapon(w) => {
             w.name.eq_ignore_ascii_case(weapon_name.trim())
-                || w.name.replace(' ', "_").eq_ignore_ascii_case(
-                    &weapon_name.trim().replace(' ', "_"),
-                )
+                || w.name
+                    .replace(' ', "_")
+                    .eq_ignore_ascii_case(&weapon_name.trim().replace(' ', "_"))
         }
         _ => false,
     })
@@ -330,8 +330,8 @@ pub(crate) fn class_deny_reason(entity: &crate::entity::Entity, item: &ShopItem)
         },
         "WarriorPriest" => match item.id {
             // Solo armas contundentes y nada de cascos.
-            "staff" | "warhammer" | "hammer" | "tools" | "holy_water" | "shield"
-            | "mail" | "bracers" | "plate" | "borin" => None,
+            "staff" | "warhammer" | "hammer" | "tools" | "holy_water" | "shield" | "mail"
+            | "bracers" | "plate" | "borin" => None,
             _ if item.id.starts_with("potion") => None,
             "helmet" => Some(format!("{name} no puede utilizar cascos.")),
             _ => Some(format!("{name} solo puede utilizar armas contundentes.")),

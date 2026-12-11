@@ -167,10 +167,7 @@ fn m03_notas() {
         .filter(|p| p.entity.is_enemy() && p.entity.identity.race == "Zombie")
         .count();
     assert!(zombies >= 3, "nota B: faltan zombis del pasaje");
-    assert!(
-        map.doors.iter().any(|d| d.secret),
-        "nota B: puerta secreta"
-    );
+    assert!(map.doors.iter().any(|d| d.secret), "nota B: puerta secreta");
 
     let bruja = enemy(&map, "Bruja del pantano");
     assert_eq!(bruja.identity.race, "ChaosSorcerer");
@@ -304,9 +301,11 @@ fn m07_notas() {
         .filter_map(|f| f.trap.as_ref())
         .collect();
     assert_eq!(agujas.len(), 2, "notas A/C: dos cofres con aguja");
-    assert!(agujas
-        .iter()
-        .all(|t| t.name == "Aguja envenenada" && t.damage == 2));
+    assert!(
+        agujas
+            .iter()
+            .all(|t| t.name == "Aguja envenenada" && t.damage == 2)
+    );
 
     let cieno = furniture(&map, "Estante", 2)
         .trap
@@ -365,7 +364,10 @@ fn m08_notas() {
 #[test]
 fn m09_notas() {
     let map = load(9);
-    assert!(!map.stairs().is_empty(), "los héroes empiezan en la escalera");
+    assert!(
+        !map.stairs().is_empty(),
+        "los héroes empiezan en la escalera"
+    );
     let calaveras = map
         .entity_placements
         .iter()
@@ -381,12 +383,7 @@ fn m09_notas() {
     assert_eq!(kedrick.identity.race, "ChaosSorcerer");
     assert_eq!(stats(kedrick), (7, 5, 5, 4, 4), "nota C: estadísticas");
     let spells = terror(kedrick);
-    for spell in [
-        "Nube de Terror",
-        "Miedo",
-        "Tormenta de Fuego",
-        "Dominación",
-    ] {
+    for spell in ["Nube de Terror", "Miedo", "Tormenta de Fuego", "Dominación"] {
         assert!(spells.contains(&spell), "nota C: falta {spell}");
     }
     assert_eq!(
@@ -412,7 +409,11 @@ fn m10_notas() {
         count_traps(&map, TrapType::Acid) >= 8,
         "faltan los pozos de ácido"
     );
-    assert_eq!(count_traps(&map, TrapType::Spear), 1, "nota A: deslizamiento");
+    assert_eq!(
+        count_traps(&map, TrapType::Spear),
+        1,
+        "nota A: deslizamiento"
+    );
     assert!(
         map.doors.iter().any(|d| d.secret),
         "nota C: puerta secreta de la guarida"

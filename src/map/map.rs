@@ -242,7 +242,9 @@ impl Map {
         let mut mine_gold_lines: Vec<String> = Vec::new();
         let mut mission_lines: Vec<String> = Vec::new();
         let mut no_shop = false;
-        let edge_walls = content.lines().any(|l| l.trim().eq_ignore_ascii_case("[DOORS]"));
+        let edge_walls = content
+            .lines()
+            .any(|l| l.trim().eq_ignore_ascii_case("[DOORS]"));
 
         for raw in content.lines() {
             let line = raw.trim();
@@ -271,9 +273,7 @@ impl Map {
                 section = "TELEPORT".into();
                 continue;
             }
-            if line.eq_ignore_ascii_case("[MINE_GOLD]")
-                || line.eq_ignore_ascii_case("[ORO_MINA]")
-            {
+            if line.eq_ignore_ascii_case("[MINE_GOLD]") || line.eq_ignore_ascii_case("[ORO_MINA]") {
                 section = "MINE_GOLD".into();
                 continue;
             }
@@ -647,9 +647,15 @@ impl Map {
             if parts.len() < 3 {
                 return Err(format!("Escalera inválida: '{line}' (x, y, sala)"));
             }
-            let x: i32 = parts[0].parse().map_err(|_| format!("x inválida en '{line}'"))?;
-            let y: i32 = parts[1].parse().map_err(|_| format!("y inválida en '{line}'"))?;
-            let room: u32 = parts[2].parse().map_err(|_| format!("sala inválida en '{line}'"))?;
+            let x: i32 = parts[0]
+                .parse()
+                .map_err(|_| format!("x inválida en '{line}'"))?;
+            let y: i32 = parts[1]
+                .parse()
+                .map_err(|_| format!("y inválida en '{line}'"))?;
+            let room: u32 = parts[2]
+                .parse()
+                .map_err(|_| format!("sala inválida en '{line}'"))?;
             if x < 0 || y < 0 || x as usize >= width || y as usize >= height {
                 return Err(format!("Escalera fuera del mapa en '{line}'"));
             }
@@ -737,8 +743,12 @@ impl Map {
             if parts.len() < 3 {
                 return Err(format!("Puerta inválida: '{line}' (x, y, E|S[, secreta])"));
             }
-            let x: i32 = parts[0].parse().map_err(|_| format!("x inválida en '{line}'"))?;
-            let y: i32 = parts[1].parse().map_err(|_| format!("y inválida en '{line}'"))?;
+            let x: i32 = parts[0]
+                .parse()
+                .map_err(|_| format!("x inválida en '{line}'"))?;
+            let y: i32 = parts[1]
+                .parse()
+                .map_err(|_| format!("y inválida en '{line}'"))?;
             let dir = match parts[2].to_ascii_uppercase().as_str() {
                 "E" | "ESTE" => 0u8,
                 "S" | "SUR" => 1u8,
@@ -750,16 +760,20 @@ impl Map {
             if x < 0 || y < 0 || x as usize >= width || y as usize >= height {
                 return Err(format!("Puerta fuera del mapa en '{line}'"));
             }
-            doors.push(DoorEdge { x, y, dir, open: false, secret });
+            doors.push(DoorEdge {
+                x,
+                y,
+                dir,
+                open: false,
+                secret,
+            });
         }
 
         let mut teleport_cells = Vec::new();
         for line in &teleport_lines {
             let parts: Vec<&str> = line.split(',').map(str::trim).collect();
             if parts.len() < 3 {
-                return Err(format!(
-                    "Teletransporte inválido: '{line}' (número, x, y)"
-                ));
+                return Err(format!("Teletransporte inválido: '{line}' (número, x, y)"));
             }
             let x: i32 = parts[1]
                 .parse()
@@ -776,7 +790,9 @@ impl Map {
                     .parse()
                     .map_err(|_| format!("número inválido en '{line}'"))?;
                 if !(2..=12).contains(&number) {
-                    return Err(format!("número de teletransporte fuera de 2-12 en '{line}'"));
+                    return Err(format!(
+                        "número de teletransporte fuera de 2-12 en '{line}'"
+                    ));
                 }
                 teleport_cells.push(TeleportCell { number, x, y });
             }
@@ -883,10 +899,9 @@ impl Map {
             return false;
         }
         match (self.tile_at(ax, ay), self.tile_at(bx, by)) {
-            (_, Some(Tile::Wall))
-            | (_, Some(Tile::Blocked))
-            | (_, None)
-            | (None, _) => return true,
+            (_, Some(Tile::Wall)) | (_, Some(Tile::Blocked)) | (_, None) | (None, _) => {
+                return true;
+            }
             _ => {}
         }
         let door_cell = |px: i32, py: i32| {
@@ -1256,29 +1271,39 @@ fn parse_entity_line(
                     let value = value.trim();
                     match key.as_str() {
                         "ataque" | "atk" => {
-                            ov_attack = Some(value.parse::<u8>().map_err(|_| {
-                                format!("Ataque inválido: '{value}'")
-                            })?)
+                            ov_attack = Some(
+                                value
+                                    .parse::<u8>()
+                                    .map_err(|_| format!("Ataque inválido: '{value}'"))?,
+                            )
                         }
                         "defensa" | "def" => {
-                            ov_defense = Some(value.parse::<u8>().map_err(|_| {
-                                format!("Defensa inválida: '{value}'")
-                            })?)
+                            ov_defense = Some(
+                                value
+                                    .parse::<u8>()
+                                    .map_err(|_| format!("Defensa inválida: '{value}'"))?,
+                            )
                         }
                         "cuerpo" | "pc" => {
-                            ov_body = Some(value.parse::<u8>().map_err(|_| {
-                                format!("Cuerpo inválido: '{value}'")
-                            })?)
+                            ov_body = Some(
+                                value
+                                    .parse::<u8>()
+                                    .map_err(|_| format!("Cuerpo inválido: '{value}'"))?,
+                            )
                         }
                         "mente" | "pm" => {
-                            ov_mind = Some(value.parse::<u8>().map_err(|_| {
-                                format!("Mente inválida: '{value}'")
-                            })?)
+                            ov_mind = Some(
+                                value
+                                    .parse::<u8>()
+                                    .map_err(|_| format!("Mente inválida: '{value}'"))?,
+                            )
                         }
                         "mov" | "movimiento" => {
-                            ov_move = Some(value.parse::<u32>().map_err(|_| {
-                                format!("Movimiento inválido: '{value}'")
-                            })?)
+                            ov_move = Some(
+                                value
+                                    .parse::<u32>()
+                                    .map_err(|_| format!("Movimiento inválido: '{value}'"))?,
+                            )
                         }
                         "nombre" | "name" => ov_name = Some(value.to_string()),
                         "terror" | "hechizos_terror" => {
@@ -1287,12 +1312,8 @@ fn parse_entity_line(
                         "inmune_fuego" | "fuego_inmune" => {
                             ov_fire_immune = Some(parse_bool(value)?)
                         }
-                        "huida" | "escape" => {
-                            ov_escape_to = Some(parse_position(value)?)
-                        }
-                        "inerte" | "dormido" | "dormant" => {
-                            ov_dormant = Some(parse_bool(value)?)
-                        }
+                        "huida" | "escape" => ov_escape_to = Some(parse_position(value)?),
+                        "inerte" | "dormido" | "dormant" => ov_dormant = Some(parse_bool(value)?),
                         "botin" | "loot" | "arma_botin" => {
                             let weapon = crate::entity::shared::weapon::by_name(value)
                                 .ok_or_else(|| format!("Arma de botín desconocida: '{value}'"))?;

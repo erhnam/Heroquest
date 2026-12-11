@@ -26,8 +26,19 @@ fn campaign_maps(key: &str) -> Vec<String> {
 #[test]
 fn all_finished_campaigns_pass_the_validator() {
     let campaigns = [
-        "base", "ltdk", "trowl", "ttp", "tsqt", "toh", "nc", "rogar", "xorxel",
-        "norte", "caida", "cripta", "reinabruja",
+        "base",
+        "ltdk",
+        "trowl",
+        "ttp",
+        "tsqt",
+        "toh",
+        "nc",
+        "rogar",
+        "xorxel",
+        "norte",
+        "caida",
+        "cripta",
+        "reinabruja",
     ];
     let mut failures = Vec::new();
     for key in campaigns {
@@ -59,8 +70,19 @@ fn all_finished_campaigns_pass_the_validator() {
 #[ignore]
 fn reachability_report() {
     let campaigns = [
-        "base", "ltdk", "trowl", "ttp", "tsqt", "toh", "nc", "rogar", "xorxel",
-        "norte", "caida", "cripta", "reinabruja",
+        "base",
+        "ltdk",
+        "trowl",
+        "ttp",
+        "tsqt",
+        "toh",
+        "nc",
+        "rogar",
+        "xorxel",
+        "norte",
+        "caida",
+        "cripta",
+        "reinabruja",
     ];
     let mut failures = Vec::new();
     for key in campaigns {
@@ -106,11 +128,17 @@ fn editor_exports_doors_and_new_tiles_without_corrupting_rooms() {
     });
     let text = ed.render_map().expect("render");
     let map = Map::parse(&text).expect("parse");
-    assert!(matches!(map.tile_at(2, 2), Some(Tile::Door { open: false })));
+    assert!(matches!(
+        map.tile_at(2, 2),
+        Some(Tile::Door { open: false })
+    ));
     assert!(matches!(map.tile_at(3, 2), Some(Tile::Door { open: true })));
     assert!(matches!(
         map.tile_at(4, 2),
-        Some(Tile::SecretDoor { discovered: false, open: false })
+        Some(Tile::SecretDoor {
+            discovered: false,
+            open: false
+        })
     ));
     assert!(matches!(
         map.tile_at(2, 3),
@@ -121,8 +149,5 @@ fn editor_exports_doors_and_new_tiles_without_corrupting_rooms() {
     ));
     assert!(matches!(map.tile_at(3, 3), Some(Tile::Stairs)));
     assert!(matches!(map.tile_at(4, 3), Some(Tile::Pit { .. })));
-    assert!(map
-        .doors
-        .iter()
-        .any(|d| d.x == 5 && d.y == 2 && d.dir == 1));
+    assert!(map.doors.iter().any(|d| d.x == 5 && d.y == 2 && d.dir == 1));
 }

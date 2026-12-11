@@ -1,12 +1,17 @@
 //! Validación de la campaña de La Torre de Kellar (`maps/ltdk`).
 
 use rolegame::game::LTDK_CAMPAIGN;
-use rolegame::map::{furniture_size, Map, Tile};
+use rolegame::map::{Map, Tile, furniture_size};
 
 fn ltdk_maps() -> Vec<(&'static str, Map)> {
     LTDK_CAMPAIGN
         .iter()
-        .map(|path| (*path, Map::load(path).unwrap_or_else(|e| panic!("{path}: {e}"))))
+        .map(|path| {
+            (
+                *path,
+                Map::load(path).unwrap_or_else(|e| panic!("{path}: {e}")),
+            )
+        })
         .collect()
 }
 
@@ -15,9 +20,16 @@ fn ltdk_ten_missions_parse() {
     assert_eq!(LTDK_CAMPAIGN.len(), 10);
     let maps = ltdk_maps();
     for (path, map) in maps {
-        assert_eq!((map.width, map.height), (28, 21), "{path}: tablero 26x19 + borde");
+        assert_eq!(
+            (map.width, map.height),
+            (28, 21),
+            "{path}: tablero 26x19 + borde"
+        );
         assert_eq!(map.hero_spawns.len(), 4, "{path}: 4 héroes");
-        assert!(map.intro.as_deref().is_some_and(|s| !s.trim().is_empty()), "{path}: texto de misión");
+        assert!(
+            map.intro.as_deref().is_some_and(|s| !s.trim().is_empty()),
+            "{path}: texto de misión"
+        );
         assert!(!map.doors.is_empty(), "{path}: sin puertas");
     }
 }
@@ -141,10 +153,13 @@ fn new_furniture_sizes() {
 
 #[test]
 fn new_furniture_icons() {
-    use rolegame::gfx::assets::{furniture_icon, tile_icon, TileIcon};
+    use rolegame::gfx::assets::{TileIcon, furniture_icon, tile_icon};
     assert_eq!(furniture_icon("forja"), Some("images/Items/forge.png"));
     assert_eq!(furniture_icon("roca"), Some("images/Items/stone.png"));
-    assert_eq!(furniture_icon("escombros"), Some("images/Items/rubble_1x1.png"));
+    assert_eq!(
+        furniture_icon("escombros"),
+        Some("images/Items/rubble_1x1.png")
+    );
     assert_eq!(furniture_icon("borde"), Some("images/Items/cliff_edge.png"));
     assert_eq!(
         furniture_icon("escalera corta"),
@@ -154,5 +169,8 @@ fn new_furniture_icons() {
         furniture_icon("escalera larga"),
         Some("images/Items/stairway_long.png")
     );
-    assert_eq!(tile_icon(TileIcon::CliffEdge), "images/Items/cliff_edge.png");
+    assert_eq!(
+        tile_icon(TileIcon::CliffEdge),
+        "images/Items/cliff_edge.png"
+    );
 }

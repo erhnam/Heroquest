@@ -20,198 +20,197 @@ impl Board {
     /// Turno de un solo monstruo (para escalonar la fase de Zargon en el gfx).
     pub fn act_enemy(&mut self, enemy_id: EntityId, dice: &mut dyn Dice) -> Vec<Event> {
         let mut events = Vec::new();
-            let (alive, active, dormant, stunned, sleeping, cowering, hypnotized, name) =
-                match self.entity(enemy_id) {
-                    Some(enemy) => (
-                        enemy.is_alive(),
-                        enemy.active,
-                        enemy.dormant,
-                        enemy.stunned_turns,
-                        enemy.sleeping,
-                        enemy.cowering,
-                        enemy.hypnotized,
-                        enemy.name().to_string(),
-                    ),
-                    None => return events,
-                };
-            if !alive || !active || dormant {
-                return events;
+        let (alive, active, dormant, stunned, sleeping, cowering, hypnotized, name) =
+            match self.entity(enemy_id) {
+                Some(enemy) => (
+                    enemy.is_alive(),
+                    enemy.active,
+                    enemy.dormant,
+                    enemy.stunned_turns,
+                    enemy.sleeping,
+                    enemy.cowering,
+                    enemy.hypnotized,
+                    enemy.name().to_string(),
+                ),
+                None => return events,
+            };
+        if !alive || !active || dormant {
+            return events;
+        }
+        // Hipnotizado: no actúa hasta el próximo turno de Zargon (se consume).
+        if hypnotized {
+            if let Some(e) = self.entity_mut(enemy_id) {
+                e.hypnotized = false;
             }
-            // Hipnotizado: no actúa hasta el próximo turno de Zargon (se consume).
-            if hypnotized {
+            events.push(Event::MonsterStunned {
+                enemy: enemy_id,
+                name,
+            });
+            return events;
+        }
+
+        // Aturdido: pierde el turno.
+        if stunned > 0 {
+            if let Some(e) = self.entity_mut(enemy_id) {
+                e.stunned_turns = e.stunned_turns.saturating_sub(1);
+            }
+            events.push(Event::MonsterStunned {
+                enemy: enemy_id,
+                name,
+            });
+            return events;
+        }
+        // Dormido o acobardado: tira 1 rojo por mente; con 6 se libera.
+        if sleeping || cowering {
+            let freed = self.mind_break(enemy_id, dice);
+            if freed {
                 if let Some(e) = self.entity_mut(enemy_id) {
-                    e.hypnotized = false;
+                    e.sleeping = false;
+                    e.cowering = false;
                 }
-                events.push(Event::MonsterStunned {
-                    enemy: enemy_id,
-                    name,
-                });
-                return events;
-            }
-
-            // Aturdido: pierde el turno.
-            if stunned > 0 {
-                if let Some(e) = self.entity_mut(enemy_id) {
-                    e.stunned_turns = e.stunned_turns.saturating_sub(1);
-                }
-                events.push(Event::MonsterStunned {
-                    enemy: enemy_id,
-                    name,
-                });
-                return events;
-            }
-            // Dormido o acobardado: tira 1 rojo por mente; con 6 se libera.
-            if sleeping || cowering {
-                let freed = self.mind_break(enemy_id, dice);
-                if freed {
-                    if let Some(e) = self.entity_mut(enemy_id) {
-                        e.sleeping = false;
-                        e.cowering = false;
-                    }
-                } else {
-                    events.push(Event::MonsterAsleep {
-                        enemy: enemy_id,
-                        name,
-                    });
-                    return events;
-                }
-            }
-
-            let enemy_pos = self.position_of(enemy_id).unwrap_or(Position::new(0, 0));
-            let movement = self
-                .entity(enemy_id)
-                .map(|e| e.movement_points())
-                .unwrap_or(0);
-            // Héroes visibles (LOS).
-            let visible_heroes: Vec<EntityId> = self
-                .living_heroes()
-                .into_iter()
-                .filter(|hero| self.can_see(enemy_id, *hero))
-                .collect();
-
-            // Objetivo: héroes a la vista; si no hay, el más cercano que esté
-            // en una zona ya descubierta (pasillo o sala colocada). Se reparte:
-            // primero los que tienen menos enemigos encima, luego el más cerca.
-            let candidates: Vec<EntityId> = if visible_heroes.is_empty() {
-                self.living_heroes()
-                    .into_iter()
-                    .filter(|hero| {
-                        self.position_of(*hero)
-                            .is_some_and(|p| self.map.is_visible(p.x, p.y))
-                    })
-                    .collect()
             } else {
-                visible_heroes.clone()
-            };
-            if candidates.is_empty() {
+                events.push(Event::MonsterAsleep {
+                    enemy: enemy_id,
+                    name,
+                });
                 return events;
             }
-            let engaged = |hero: EntityId| {
-                let Some(hp) = self.position_of(hero) else {
-                    return 0;
-                };
-                self.living_enemies()
-                    .into_iter()
-                    .filter(|id| {
-                        self.position_of(*id)
-                            .is_some_and(|p| p.is_orthogonal_adjacent(&hp))
-                    })
-                    .count()
-            };
-            let target = candidates
-                .iter()
-                .copied()
-                .min_by_key(|hero| {
-                    let d = self
-                        .position_of(*hero)
-                        .map(|p| p.manhattan(&enemy_pos))
-                        .unwrap_or(i32::MAX);
-                    (engaged(*hero), d, hero.0)
+        }
+
+        let enemy_pos = self.position_of(enemy_id).unwrap_or(Position::new(0, 0));
+        let movement = self
+            .entity(enemy_id)
+            .map(|e| e.movement_points())
+            .unwrap_or(0);
+        // Héroes visibles (LOS).
+        let visible_heroes: Vec<EntityId> = self
+            .living_heroes()
+            .into_iter()
+            .filter(|hero| self.can_see(enemy_id, *hero))
+            .collect();
+
+        // Objetivo: héroes a la vista; si no hay, el más cercano que esté
+        // en una zona ya descubierta (pasillo o sala colocada). Se reparte:
+        // primero los que tienen menos enemigos encima, luego el más cerca.
+        let candidates: Vec<EntityId> = if visible_heroes.is_empty() {
+            self.living_heroes()
+                .into_iter()
+                .filter(|hero| {
+                    self.position_of(*hero)
+                        .is_some_and(|p| self.map.is_visible(p.x, p.y))
                 })
-                .unwrap();
-            let sees_target = visible_heroes.contains(&target);
+                .collect()
+        } else {
+            visible_heroes.clone()
+        };
+        if candidates.is_empty() {
+            return events;
+        }
+        let engaged = |hero: EntityId| {
+            let Some(hp) = self.position_of(hero) else {
+                return 0;
+            };
+            self.living_enemies()
+                .into_iter()
+                .filter(|id| {
+                    self.position_of(*id)
+                        .is_some_and(|p| p.is_orthogonal_adjacent(&hp))
+                })
+                .count()
+        };
+        let target = candidates
+            .iter()
+            .copied()
+            .min_by_key(|hero| {
+                let d = self
+                    .position_of(*hero)
+                    .map(|p| p.manhattan(&enemy_pos))
+                    .unwrap_or(i32::MAX);
+                (engaged(*hero), d, hero.0)
+            })
+            .unwrap();
+        let sees_target = visible_heroes.contains(&target);
 
-            let mut attacked = false;
+        let mut attacked = false;
 
-            // Hechizo de Terror en lugar de atacar (un solo uso por misión;
-            // un monstruo que sobrevivió a un ataque tampoco puede lanzar).
-            if sees_target
-                && self
-                    .entity(enemy_id)
-                    .is_some_and(|e| e.has_available_terror())
-            {
-                if let Some((spell_index, spell_target)) = self.choose_terror(enemy_id, target) {
-                    events.extend(self.cast_terror(enemy_id, spell_index, spell_target, dice));
-                    attacked = true;
-                }
-            }
-
-            // Primero atacar si ya está en alcance (salvo bloqueo por sobrevivir).
-            if sees_target && !attacked && self.can_attack(enemy_id, target) {
-                events.extend(self.attack_action(enemy_id, target, None, dice));
+        // Hechizo de Terror en lugar de atacar (un solo uso por misión;
+        // un monstruo que sobrevivió a un ataque tampoco puede lanzar).
+        if sees_target
+            && self
+                .entity(enemy_id)
+                .is_some_and(|e| e.has_available_terror())
+        {
+            if let Some((spell_index, spell_target)) = self.choose_terror(enemy_id, target) {
+                events.extend(self.cast_terror(enemy_id, spell_index, spell_target, dice));
                 attacked = true;
             }
+        }
 
-            if !attacked {
-                let path = self.monster_path(enemy_id, target);
-                if let Some(path) = path {
-                    let mut current = enemy_pos;
-                    for next in path.into_iter().skip(1).take(movement as usize) {
-                        if !self.monster_can_enter(enemy_id, next, target)
-                            || self.map.edge_blocked(current.x, current.y, next.x, next.y)
-                        {
-                            break;
-                        }
-                        // Los monstruos ignoran trampas y saltan fosos.
-                        let is_pit = matches!(
-                            self.map.tile_at(next.x, next.y),
-                            Some(Tile::Pit { active: true, .. })
-                        );
-                        if let Some(e) = self.entity_mut(enemy_id) {
-                            e.position = next;
-                            e.in_pit = is_pit;
-                        }
-                        events.push(Event::MonsterMoved {
-                            enemy: enemy_id,
-                            name: self
-                                .entity(enemy_id)
-                                .map(|e| e.name().to_string())
-                                .unwrap_or_default(),
-                            from: current,
-                            to: next,
-                        });
-                        current = next;
+        // Primero atacar si ya está en alcance (salvo bloqueo por sobrevivir).
+        if sees_target && !attacked && self.can_attack(enemy_id, target) {
+            events.extend(self.attack_action(enemy_id, target, None, dice));
+            attacked = true;
+        }
 
-                        if self.can_attack(enemy_id, target) {
-                            events.extend(self.attack_action(enemy_id, target, None, dice));
-                            break;
-                        }
+        if !attacked {
+            let path = self.monster_path(enemy_id, target);
+            if let Some(path) = path {
+                let mut current = enemy_pos;
+                for next in path.into_iter().skip(1).take(movement as usize) {
+                    if !self.monster_can_enter(enemy_id, next, target)
+                        || self.map.edge_blocked(current.x, current.y, next.x, next.y)
+                    {
+                        break;
                     }
-                }
-            }
-
-            // Si acaba junto a un héroe pero no ataca (diagonal, alcance...),
-            // dilo para que no parezca que se ha saltado el ataque.
-            if !attacked {
-                if let (Some(enemy_pos), Some(target_pos)) = (
-                    self.position_of(enemy_id),
-                    self.position_of(target),
-                ) {
-                    if enemy_pos.is_adjacent(&target_pos) {
-                        let target_name = self
-                            .entity(target)
-                            .map(|e| e.name().to_string())
-                            .unwrap_or_else(|| "el héroe".to_string());
-                        let name = self
+                    // Los monstruos ignoran trampas y saltan fosos.
+                    let is_pit = matches!(
+                        self.map.tile_at(next.x, next.y),
+                        Some(Tile::Pit { active: true, .. })
+                    );
+                    if let Some(e) = self.entity_mut(enemy_id) {
+                        e.position = next;
+                        e.in_pit = is_pit;
+                    }
+                    events.push(Event::MonsterMoved {
+                        enemy: enemy_id,
+                        name: self
                             .entity(enemy_id)
                             .map(|e| e.name().to_string())
-                            .unwrap_or_else(|| name.clone());
-                        events.push(Event::Info(format!(
-                            "{name} se detiene junto a {target_name}, pero no puede atacar desde esa casilla."
-                        )));
+                            .unwrap_or_default(),
+                        from: current,
+                        to: next,
+                    });
+                    current = next;
+
+                    if self.can_attack(enemy_id, target) {
+                        events.extend(self.attack_action(enemy_id, target, None, dice));
+                        break;
                     }
                 }
             }
+        }
+
+        // Si acaba junto a un héroe pero no ataca (diagonal, alcance...),
+        // dilo para que no parezca que se ha saltado el ataque.
+        if !attacked {
+            if let (Some(enemy_pos), Some(target_pos)) =
+                (self.position_of(enemy_id), self.position_of(target))
+            {
+                if enemy_pos.is_adjacent(&target_pos) {
+                    let target_name = self
+                        .entity(target)
+                        .map(|e| e.name().to_string())
+                        .unwrap_or_else(|| "el héroe".to_string());
+                    let name = self
+                        .entity(enemy_id)
+                        .map(|e| e.name().to_string())
+                        .unwrap_or_else(|| name.clone());
+                    events.push(Event::Info(format!(
+                            "{name} se detiene junto a {target_name}, pero no puede atacar desde esa casilla."
+                        )));
+                }
+            }
+        }
         events
     }
 

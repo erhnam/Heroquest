@@ -94,10 +94,7 @@ impl Board {
             });
             return events;
         }
-        if self
-            .entity(target)
-            .is_some_and(|t| t.only_spirit_blade)
-        {
+        if self.entity(target).is_some_and(|t| t.only_spirit_blade) {
             let has_blade = self
                 .entity(attacker)
                 .and_then(|e| e.weapon.as_ref())
@@ -165,10 +162,7 @@ impl Board {
                     .and_then(|e| e.weapon.as_ref())
                     .is_some_and(|w| w.name == "Filo del Espíritu")
                     && self.entity(target).is_some_and(|t| {
-                        matches!(
-                            t.identity.race.as_str(),
-                            "Skeleton" | "Zombie" | "Mummy"
-                        )
+                        matches!(t.identity.race.as_str(), "Skeleton" | "Zombie" | "Mummy")
                     })
                 {
                     dice_count = dice_count.saturating_add(1);
@@ -198,7 +192,8 @@ impl Board {
                                     h.is_alive()
                                         && (h.position.is_orthogonal_adjacent(
                                             &self.entity(target).unwrap().position,
-                                        ) || h.position
+                                        ) || h
+                                            .position
                                             .is_diagonal(&self.entity(target).unwrap().position))
                                 })
                         })
@@ -276,7 +271,9 @@ impl Board {
             let parried = self.try_parry(target, damage);
             if parried {
                 damage = 0;
-                events.push(Event::Info("¡Parada con Escudo! El daño queda cancelado.".into()));
+                events.push(Event::Info(
+                    "¡Parada con Escudo! El daño queda cancelado.".into(),
+                ));
             }
 
             if stunned {
@@ -298,14 +295,8 @@ impl Board {
             // El contraataque responde con 3 dados al atacante.
             if countering {
                 let counter_hits = roll_attack(dice, 3);
-                let attacker_def = self
-                    .entity(attacker)
-                    .map(|e| e.defense_dice())
-                    .unwrap_or(0);
-                let attacker_is_hero = self
-                    .entity(attacker)
-                    .map(|e| e.is_hero())
-                    .unwrap_or(false);
+                let attacker_def = self.entity(attacker).map(|e| e.defense_dice()).unwrap_or(0);
+                let attacker_is_hero = self.entity(attacker).map(|e| e.is_hero()).unwrap_or(false);
                 let counter_blocks = if counter_hits == 0 {
                     0
                 } else {
@@ -378,8 +369,7 @@ impl Board {
             let (defense_faces, defense_blocks) = if attack_hits == 0 {
                 (Vec::new(), 0)
             } else {
-                let faces =
-                    crate::dice::roll_defense_faces(dice, defense_dice, defender_is_hero);
+                let faces = crate::dice::roll_defense_faces(dice, defense_dice, defender_is_hero);
                 let blocks = faces
                     .iter()
                     .filter(|f| {
@@ -490,12 +480,10 @@ impl Board {
             });
         }
         if let Some(weapon) = loot_weapon {
-            let blocked = self
-                .entity(attacker)
-                .is_some_and(|e| {
-                    weapon.name == "Azote de Orcos"
-                        && matches!(e.identity.class.as_str(), "Mage" | "Warlock")
-                });
+            let blocked = self.entity(attacker).is_some_and(|e| {
+                weapon.name == "Azote de Orcos"
+                    && matches!(e.identity.class.as_str(), "Mage" | "Warlock")
+            });
             if blocked {
                 events.push(Event::Info(format!(
                     "{name} no puede usar el Azote de Orcos; queda en el suelo."
@@ -535,7 +523,14 @@ fn large_race(race: &str) -> bool {
     key.starts_with("ogre")
         || matches!(
             key.as_str(),
-            "troll" | "greattroll" | "gargoyle" | "yeti" | "dragon" | "giant"
-                | "minotaur" | "manticore" | "fimir"
+            "troll"
+                | "greattroll"
+                | "gargoyle"
+                | "yeti"
+                | "dragon"
+                | "giant"
+                | "minotaur"
+                | "manticore"
+                | "fimir"
         )
 }

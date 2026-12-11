@@ -601,7 +601,11 @@ fn mission1_loads_and_validates() {
         .iter()
         .filter(|p| p.entity.is_enemy())
         .collect();
-    assert_eq!(enemies.len(), 24, "24 monstruos en La Prueba (plano oficial)");
+    assert_eq!(
+        enemies.len(),
+        24,
+        "24 monstruos en La Prueba (plano oficial)"
+    );
     assert_eq!(map.wandering, vec!["Orco".to_string()]);
     assert_eq!(map.special_treasures.len(), 4);
     // La Momia guardiana ataca con 4 dados.

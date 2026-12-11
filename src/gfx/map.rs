@@ -4,8 +4,8 @@ use crate::map::{Tile, TrapType};
 use macroquad::prelude::*;
 
 use super::assets::{
-    draw_door, draw_fit, draw_furniture, draw_icon, furniture_icon, hero_icon, monster_icon,
-    tile_icon, token_icon, TileIcon,
+    TileIcon, draw_door, draw_fit, draw_furniture, draw_icon, furniture_icon, hero_icon,
+    monster_icon, tile_icon, token_icon,
 };
 use super::state::UiState;
 
@@ -94,7 +94,9 @@ fn tile_color(map: &crate::map::Map, x: i32, y: i32, ux: usize, uy: usize) -> Co
                 checker(x, y)
             }
         }
-        Some(Tile::Pit { discovered, active, .. }) => {
+        Some(Tile::Pit {
+            discovered, active, ..
+        }) => {
             if *active && *discovered {
                 Color::new(0.15, 0.15, 0.35, 1.0)
             } else {
@@ -258,12 +260,7 @@ fn stairs_art(w: u32, h: u32) -> Option<TileIcon> {
     }
 }
 
-pub fn draw(
-    game: &GameState,
-    ui: &UiState,
-    layout: &BoardLayout,
-    assets: &super::assets::Assets,
-) {
+pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super::assets::Assets) {
     let map = &game.board.map;
     let tile = layout.tile;
     // Escaleras: un solo PNG por bloque rectangular visible (2x2, 5x1...).
@@ -271,7 +268,9 @@ pub fn draw(
     let mut covered: std::collections::HashSet<(i32, i32)> = std::collections::HashSet::new();
     let mut spanning: Vec<(i32, i32, u32, u32, TileIcon)> = Vec::new();
     for (bx, by, w, h) in blocks {
-        let Some(art) = stairs_art(w, h) else { continue };
+        let Some(art) = stairs_art(w, h) else {
+            continue;
+        };
         let mut all_visible = true;
         for y in by..by + h as i32 {
             for x in bx..bx + w as i32 {
@@ -322,14 +321,8 @@ pub fn draw(
                     } else {
                         TileIcon::DoorClosed
                     });
-                    icon_done = draw_door(
-                        assets,
-                        path,
-                        px,
-                        py,
-                        tile,
-                        door_should_rotate(map, x, y),
-                    );
+                    icon_done =
+                        draw_door(assets, path, px, py, tile, door_should_rotate(map, x, y));
                 }
                 if !icon_done {
                     if let Some(path) = icon_for_tile(map, x, y) {
@@ -398,10 +391,7 @@ pub fn draw(
                 // dibujar igualmente el filo para cerrar la sala.
                 if !map.edge_walls
                     && (matches!(map.tile_at(x, y), Some(Tile::Wall) | Some(Tile::Blocked))
-                        || matches!(
-                            map.tile_at(nx, ny),
-                            Some(Tile::Wall) | Some(Tile::Blocked)
-                        ))
+                        || matches!(map.tile_at(nx, ny), Some(Tile::Wall) | Some(Tile::Blocked)))
                 {
                     continue;
                 }
@@ -437,7 +427,10 @@ pub fn draw(
             continue;
         }
         if furniture.room_id > 0
-            && !game.board.map.active_rooms
+            && !game
+                .board
+                .map
+                .active_rooms
                 .get(furniture.room_id as usize)
                 .copied()
                 .unwrap_or(false)
@@ -464,8 +457,10 @@ pub fn draw(
             } else if fname.contains("trono") {
                 let wall = |dx: i32, dy: i32| {
                     let (nx, ny) = (furniture.x + dx, furniture.y + dy);
-                    matches!(map.tile_at(nx, ny), Some(Tile::Wall) | Some(Tile::Blocked) | None)
-                        || map.edge_blocked(furniture.x, furniture.y, nx, ny)
+                    matches!(
+                        map.tile_at(nx, ny),
+                        Some(Tile::Wall) | Some(Tile::Blocked) | None
+                    ) || map.edge_blocked(furniture.x, furniture.y, nx, ny)
                 };
                 if wall(0, -1) {
                     0
@@ -520,13 +515,7 @@ pub fn draw(
                     } else {
                         Color::new(0.35, 0.65, 1.0, 0.16)
                     };
-                    draw_rectangle(
-                        px + 2.0,
-                        py + 2.0,
-                        tile - 4.0,
-                        tile - 4.0,
-                        reach_color,
-                    );
+                    draw_rectangle(px + 2.0, py + 2.0, tile - 4.0, tile - 4.0, reach_color);
                 }
             }
             for id in game.valid_attack_targets() {
@@ -729,10 +718,7 @@ fn draw_combat_tooltip(game: &GameState, ui: &UiState, layout: &BoardLayout) {
     let attack = hero.attack_dice();
     let defense = enemy.defense_dice();
     let reachable = game.valid_attack_targets().contains(&enemy.id);
-    let blunt = hero
-        .weapon
-        .as_ref()
-        .is_some_and(|w| w.blunt);
+    let blunt = hero.weapon.as_ref().is_some_and(|w| w.blunt);
     let expected = (attack as f32 / 3.0 - defense as f32 / 3.0).max(0.0);
     let mut lines = vec![
         enemy.name().to_string(),
@@ -811,11 +797,7 @@ fn draw_entity(
             }
         }
         let initial = enemy_letter(entity);
-        if let Some(token) = initial
-            .chars()
-            .next()
-            .and_then(token_icon)
-        {
+        if let Some(token) = initial.chars().next().and_then(token_icon) {
             if draw_icon(assets, token, px, py, tile) {
                 draw_enemy_overlays(entity, px, py, tile);
                 return;
@@ -900,13 +882,7 @@ fn draw_hero_overlays(
 /// Anillos de foso/sueño + barra de vida sobre el PNG del monstruo.
 fn draw_enemy_overlays(entity: &Entity, px: f32, py: f32, tile: f32) {
     if entity.in_pit {
-        draw_circle_lines(
-            px + tile / 2.0,
-            py + tile / 2.0,
-            tile * 0.42,
-            2.0,
-            SKYBLUE,
-        );
+        draw_circle_lines(px + tile / 2.0, py + tile / 2.0, tile * 0.42, 2.0, SKYBLUE);
     }
     if entity.sleeping {
         draw_text("z", px + tile * 0.62, py + tile * 0.38, tile * 0.35, WHITE);

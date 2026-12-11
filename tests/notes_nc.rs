@@ -386,9 +386,11 @@ fn nota_i_prision_y_anillo() {
     let map = load();
     let skeletons = enemies_of_race(&map, "Skeleton");
     assert_eq!(skeletons.len(), 2, "nota I: dos captores no muertos");
-    assert!(skeletons
-        .iter()
-        .all(|e| map.room_id_at(e.position.x, e.position.y) == 9));
+    assert!(
+        skeletons
+            .iter()
+            .all(|e| map.room_id_at(e.position.x, e.position.y) == 9)
+    );
     furniture(&map, "Prisión arcana", 9);
     assert_eq!(treasure(&map, 9, "Anillo de boda").gold, 40);
 }

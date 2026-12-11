@@ -10,8 +10,8 @@ pub mod toolbar;
 
 use std::collections::VecDeque;
 
-use crate::game::{Event, GameState, Phase};
 use crate::game::profile::{self, ProfileData};
+use crate::game::{Event, GameState, Phase};
 use macroquad::prelude::*;
 
 use state::{Modal, UiState};
@@ -207,9 +207,8 @@ pub async fn run() {
 fn campaign_label(starter: &Starter) -> String {
     match starter {
         Starter::Missions { missions, from } => {
-            let key = profile::campaign_key_from_path(
-                missions.first().map(String::as_str).unwrap_or(""),
-            );
+            let key =
+                profile::campaign_key_from_path(missions.first().map(String::as_str).unwrap_or(""));
             format!(
                 "{} · desde la misión {}",
                 profile::campaign_label(&key),
@@ -353,17 +352,15 @@ fn heroes_frame(
     use menu::HeroChoice;
     match menu::draw_heroes(picker, &campaign_label(starter), assets)? {
         HeroChoice::Back => Some(Screen::Menu(fresh_menu())),
-        HeroChoice::Start(classes) => match GameScreen::start_with_heroes(
-            starter.clone(),
-            &classes,
-            picker.events_enabled,
-        ) {
-            Ok(game) => Some(Screen::Game(game)),
-            Err(err) => {
-                eprintln!("No se pudo empezar: {err}");
-                None
+        HeroChoice::Start(classes) => {
+            match GameScreen::start_with_heroes(starter.clone(), &classes, picker.events_enabled) {
+                Ok(game) => Some(Screen::Game(game)),
+                Err(err) => {
+                    eprintln!("No se pudo empezar: {err}");
+                    None
+                }
             }
-        },
+        }
     }
 }
 
@@ -385,16 +382,11 @@ fn dice_rolls_for(events: &[Event]) -> VecDeque<state::DiceRoll> {
                 ..
             } => {
                 if !move_faces.is_empty() {
-                    let faces: Vec<DiceFaceView> = move_faces
-                        .iter()
-                        .map(|d| DiceFaceView::Red(*d))
-                        .collect();
+                    let faces: Vec<DiceFaceView> =
+                        move_faces.iter().map(|d| DiceFaceView::Red(*d)).collect();
                     rolls.push_back(DiceRoll {
                         after_steps: moves,
-                        title: format!(
-                            "Movimiento de {name} ({} dados)",
-                            move_faces.len()
-                        ),
+                        title: format!("Movimiento de {name} ({} dados)", move_faces.len()),
                         faces,
                         faces2: Vec::new(),
                         result: format!("Mueves {movement}."),
@@ -456,10 +448,8 @@ fn dice_rolls_for(events: &[Event]) -> VecDeque<state::DiceRoll> {
                 ..
             } => {
                 if !faces.is_empty() {
-                    let faces: Vec<DiceFaceView> = faces
-                        .iter()
-                        .map(|f| DiceFaceView::Combat(*f))
-                        .collect();
+                    let faces: Vec<DiceFaceView> =
+                        faces.iter().map(|f| DiceFaceView::Combat(*f)).collect();
                     rolls.push_back(DiceRoll {
                         after_steps: moves,
                         title: format!(
@@ -478,7 +468,7 @@ fn dice_rolls_for(events: &[Event]) -> VecDeque<state::DiceRoll> {
             }
             Event::TrapDisarmed { name, face, .. } => {
                 rolls.push_back(DiceRoll {
-                        after_steps: moves,
+                    after_steps: moves,
                     title: format!("{name} desactiva la trampa"),
                     faces: vec![DiceFaceView::Combat(*face)],
                     faces2: Vec::new(),
@@ -489,7 +479,7 @@ fn dice_rolls_for(events: &[Event]) -> VecDeque<state::DiceRoll> {
                 name, face, damage, ..
             } => {
                 rolls.push_back(DiceRoll {
-                        after_steps: moves,
+                    after_steps: moves,
                     title: format!("{name} falla al desactivar"),
                     faces: vec![DiceFaceView::Combat(*face)],
                     faces2: Vec::new(),
@@ -605,10 +595,8 @@ fn dice_rolls_for(events: &[Event]) -> VecDeque<state::DiceRoll> {
                 total,
                 to,
             } => {
-                let faces: Vec<DiceFaceView> = faces
-                    .iter()
-                    .map(|d| DiceFaceView::Red(*d))
-                    .collect();
+                let faces: Vec<DiceFaceView> =
+                    faces.iter().map(|d| DiceFaceView::Red(*d)).collect();
                 let result = match to {
                     Some(pos) => {
                         format!("{total}: puerta mágica a ({},{})", pos.x, pos.y)
@@ -649,7 +637,9 @@ fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen
             screen.game.board.update_visibility();
             screen.ui.debug_revealed = false;
             screen.ui.debug_coords = false;
-            screen.ui.status = "Depuración desactivada: el panel vuelve a mostrar solo objetivo y controles.".to_string();
+            screen.ui.status =
+                "Depuración desactivada: el panel vuelve a mostrar solo objetivo y controles."
+                    .to_string();
         } else {
             if let Ok(fresh) = screen.restart() {
                 screen.game = fresh.game;
@@ -668,8 +658,7 @@ fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen
             screen.ui.debug_revealed = true;
             screen.ui.debug_coords = true;
             screen.ui.status =
-                "DEPURACIÓN: misión recargada y mapa revelado (F2 de nuevo oculta)."
-                    .to_string();
+                "DEPURACIÓN: misión recargada y mapa revelado (F2 de nuevo oculta).".to_string();
         }
         return None;
     }
@@ -800,11 +789,17 @@ fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen
                 }
             }
         }
-        if events.iter().any(|e| matches!(e, Event::MonsterTurnStarted)) {
+        if events
+            .iter()
+            .any(|e| matches!(e, Event::MonsterTurnStarted))
+        {
             ui.enemy_steps_done = 0;
         }
         for event in &events {
-            if let Event::MonsterMoved { enemy, from, to, .. } = event {
+            if let Event::MonsterMoved {
+                enemy, from, to, ..
+            } = event
+            {
                 ui.enemy_queue.push_back(state::EnemyStep {
                     id: *enemy,
                     from: (from.x, from.y),
@@ -815,10 +810,7 @@ fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen
         let mut rolls = dice_rolls_for(&events);
         if !rolls.is_empty() {
             for (id, x, y, race, class) in before {
-                let still = game
-                    .board
-                    .entity(id)
-                    .is_some_and(|e| e.is_alive());
+                let still = game.board.entity(id).is_some_and(|e| e.is_alive());
                 if !still {
                     ui.dead_ghosts.push((id, x, y, race, class));
                 }
@@ -855,7 +847,10 @@ fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen
     // La bandeja se abre cuando los monstruos ya se han colocado (sus
     // ataques se resuelven tras el desplazamiento).
     if ui.modal != Modal::Dice
-        && ui.dice_queue.front().is_some_and(|r| r.after_steps <= ui.enemy_steps_done)
+        && ui
+            .dice_queue
+            .front()
+            .is_some_and(|r| r.after_steps <= ui.enemy_steps_done)
     {
         ui.modal = Modal::Dice;
     }
@@ -908,4 +903,3 @@ fn editor_frame(ed: &mut editor::EditorState) -> Option<Screen> {
         EditorOutcome::Play(path) => Some(heroes_screen(Starter::Mission(path))),
     }
 }
-

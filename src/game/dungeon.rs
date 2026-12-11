@@ -10,10 +10,8 @@
 use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
 
-use crate::dice::{roll_attack_faces, roll_defense_faces, roll_movement_faces, DiceFace};
-use crate::entity::shared::{
-    modifier::Duration, weapon, SpellElement,
-};
+use crate::dice::{DiceFace, roll_attack_faces, roll_defense_faces, roll_movement_faces};
+use crate::entity::shared::{SpellElement, modifier::Duration, weapon};
 use crate::entity::{EntityId, Position};
 use crate::game::event::Event;
 use crate::game::state::{GameState, Phase};
@@ -173,52 +171,144 @@ impl DungeonCard {
 
     pub fn text(self) -> &'static str {
         match self {
-            DungeonCard::Food => "Un héroe al azar encuentra un asado abandonado. Puede comerlo (1d6: 1-2 pierde 1 PC; 3 nada; 4-6 recupera 2 PC) o pasarlo.",
-            DungeonCard::Ambush => "Aparecen tantos monstruos errantes como héroes, cada uno en una zona distinta, y actúan de inmediato.",
-            DungeonCard::Ancestors => "Un héroe al azar recibe la inspiración de sus ancestros y elige una bendición.",
-            DungeonCard::KindGhost => "El espíritu de un héroe antiguo bendice al grupo: todos recuperan 1 PC y 1 PM perdidos.",
-            DungeonCard::RockTrap => "Una roca rueda por la zona con más héroes: cada uno pierde 1 PC salvo que saque 5-6 con 1d6.",
-            DungeonCard::CollapsedWall => "Una pared se derrumba y crea un nuevo pasaje hacia otra zona.",
-            DungeonCard::DemonicPact => "Una aparición ofrece un pacto a un héroe al azar: reduce 1 su PM máximo a cambio de fuerza, riqueza o poder.",
-            DungeonCard::Massacre => "Hasta el final de la misión, todos los héroes y monstruos tiran +1 dado de ataque.",
-            DungeonCard::Madness => "Zargon controla a un héroe al azar este turno y lo usa como si fuera un monstruo.",
-            DungeonCard::Panic => "Un héroe al azar tira tantos dados rojos como PM tenga; si no saca ningún 6, pierde 1 PM.",
-            DungeonCard::Terror => "Cada héroe tira tantos dados rojos como PM tenga; quien no saque ningún 6 pierde 1 PM.",
-            DungeonCard::Turbulence => "Desde ahora los eventos ocurren con 4 o más en el dado. Conserva esta carta y roba otra inmediatamente.",
-            DungeonCard::DoubleTrouble => "Roba inmediatamente dos cartas más del mazo y resuélvelas en orden.",
-            DungeonCard::Earthquake => "La mazmorra tiembla: todos pierden 1 PC salvo que un héroe sacrifique un hechizo de tierra.",
-            DungeonCard::KindFairy => "Un hada ofrece a un héroe al azar curar todos sus PC y PM perdidos a cambio de 100 monedas de oro.",
-            DungeonCard::HelpfulGhost => "El espíritu de un aventurero revela la ubicación exacta del objetivo principal de la misión.",
-            DungeonCard::HungryRats => "Cada héroe pierde 1 PC salvo que saque un escudo blanco con sus dados de defensa.",
-            DungeonCard::InfernalHeat => "Un calor sofocante hace que todos pierdan 1 PC salvo que un héroe sacrifique un hechizo de agua.",
-            DungeonCard::LethalStench => "Un miasma pestilente hace que todos pierdan 1 PC salvo que un héroe sacrifique un hechizo de aire.",
-            DungeonCard::LooseStone => "Un héroe al azar tropieza: tira un dado menos para moverse el resto de la misión (mínimo 1).",
-            DungeonCard::LooseStoneSurprise => "Un héroe al azar se tuerce el tobillo (-1 dado de movimiento) y encuentra un arma bajo la piedra.",
-            DungeonCard::NoisyMonsters => "Zargon revela cuántos monstruos hay en una zona aún sin explorar.",
-            DungeonCard::Mimic => "Un mueble cobra vida: sillas y cofres usan estadísticas de zombi; el resto, de momia.",
-            DungeonCard::FairyMischief => "Cada héroe tira dados rojos igual a sus PM; sin ningún 6, pierde la mitad de su oro.",
-            DungeonCard::MonsterPatrol => "Dos monstruos errantes aparecen en una zona sin héroes y actúan de inmediato.",
-            DungeonCard::Mushroom => "Un héroe al azar come un hongo y tira 1d6: 1 pierde 1 PM y 1 PC pero recupera un hechizo; 2 pierde 1 PC y recupera 1 PM; 3 pierde 1 PM y recupera 1 PC; 4 recupera 1 PM y 1 PC; 5 cura todo; 6 +1 PM máximo permanente.",
-            DungeonCard::MysteryPotion => "Un héroe al azar bebe una poción y tira 1d6: 1 pierde 1 PC pero +1 ataque; 2 nada; 3 recupera 1 PM y 1 PC; 4 +1 dado de movimiento; 5 cura todo; 6 +1 PC máximo permanente.",
-            DungeonCard::Phantasmagoria => "Ilusiones engañosas rodean al grupo: todos pierden 1 PM salvo que un héroe sacrifique cualquier hechizo.",
-            DungeonCard::PoisonGas => "Todos pierden 1 PC salvo que un enano (u otro héroe con herramientas) desactive la trampa.",
-            DungeonCard::RabidRats => "Cada héroe pierde 1 PC salvo que saque 2 escudos blancos con sus dados de defensa.",
-            DungeonCard::RestlessDead => "Tres casillas visibles se convierten en fosos y de cada uno emerge un esqueleto que actúa de inmediato.",
-            DungeonCard::SleepingDart => "Un héroe al azar necesita 2 escudos blancos o pierde su siguiente turno.",
-            DungeonCard::SurpriseAttack => "Zargon abre una puerta cerrada y juega de inmediato todos los monstruos de esa zona.",
-            DungeonCard::AncientKing => "Una casilla visible se derrumba en un foso del que surge una momia de 4 PC; al morir deja 100 monedas.",
-            DungeonCard::GoblinApprentice => "Un goblin se convierte en aprendiz de un héroe al azar y le ayuda a defenderse.",
-            DungeonCard::GoblinThief => "Cada héroe ataca a un goblin ladrón: cada calavera hace caer 2d6 monedas de oro.",
-            DungeonCard::HiredThugs => "Tres orcos aparecen en la entrada y actúan de inmediato; cada uno lleva 3d6 monedas.",
-            DungeonCard::Hunters => "Dos abominaciones aparecen en la entrada y actúan de inmediato.",
-            DungeonCard::Assassins => "Cuatro goblins con dagas aparecen en la entrada y actúan de inmediato.",
-            DungeonCard::Assassin => "Un temible guerrero con ballesta aparece en la entrada y actúa; al morir suelta la ballesta.",
-            DungeonCard::TooCalm => "Desde ahora los eventos solo ocurren con 6, pero se roban tres cartas por activación. Conserva esta carta.",
-            DungeonCard::TrapMap => "Un mapa rústico revela la ubicación exacta de una trampa aún no descubierta.",
-            DungeonCard::TreasureMap => "Revela la ubicación exacta del tesoro más grande de la misión.",
-            DungeonCard::UnnaturalCold => "Un frío helador hace que todos pierdan 1 PC salvo que un héroe sacrifique un hechizo de fuego.",
-            DungeonCard::VampireBat => "Un murciélago gigante ataca a un héroe al azar con 3 dados de ataque y luego huye.",
-            DungeonCard::WindsOfMagic => "Vientos mágicos permiten que cada héroe recupere una carta de hechizo ya utilizada.",
+            DungeonCard::Food => {
+                "Un héroe al azar encuentra un asado abandonado. Puede comerlo (1d6: 1-2 pierde 1 PC; 3 nada; 4-6 recupera 2 PC) o pasarlo."
+            }
+            DungeonCard::Ambush => {
+                "Aparecen tantos monstruos errantes como héroes, cada uno en una zona distinta, y actúan de inmediato."
+            }
+            DungeonCard::Ancestors => {
+                "Un héroe al azar recibe la inspiración de sus ancestros y elige una bendición."
+            }
+            DungeonCard::KindGhost => {
+                "El espíritu de un héroe antiguo bendice al grupo: todos recuperan 1 PC y 1 PM perdidos."
+            }
+            DungeonCard::RockTrap => {
+                "Una roca rueda por la zona con más héroes: cada uno pierde 1 PC salvo que saque 5-6 con 1d6."
+            }
+            DungeonCard::CollapsedWall => {
+                "Una pared se derrumba y crea un nuevo pasaje hacia otra zona."
+            }
+            DungeonCard::DemonicPact => {
+                "Una aparición ofrece un pacto a un héroe al azar: reduce 1 su PM máximo a cambio de fuerza, riqueza o poder."
+            }
+            DungeonCard::Massacre => {
+                "Hasta el final de la misión, todos los héroes y monstruos tiran +1 dado de ataque."
+            }
+            DungeonCard::Madness => {
+                "Zargon controla a un héroe al azar este turno y lo usa como si fuera un monstruo."
+            }
+            DungeonCard::Panic => {
+                "Un héroe al azar tira tantos dados rojos como PM tenga; si no saca ningún 6, pierde 1 PM."
+            }
+            DungeonCard::Terror => {
+                "Cada héroe tira tantos dados rojos como PM tenga; quien no saque ningún 6 pierde 1 PM."
+            }
+            DungeonCard::Turbulence => {
+                "Desde ahora los eventos ocurren con 4 o más en el dado. Conserva esta carta y roba otra inmediatamente."
+            }
+            DungeonCard::DoubleTrouble => {
+                "Roba inmediatamente dos cartas más del mazo y resuélvelas en orden."
+            }
+            DungeonCard::Earthquake => {
+                "La mazmorra tiembla: todos pierden 1 PC salvo que un héroe sacrifique un hechizo de tierra."
+            }
+            DungeonCard::KindFairy => {
+                "Un hada ofrece a un héroe al azar curar todos sus PC y PM perdidos a cambio de 100 monedas de oro."
+            }
+            DungeonCard::HelpfulGhost => {
+                "El espíritu de un aventurero revela la ubicación exacta del objetivo principal de la misión."
+            }
+            DungeonCard::HungryRats => {
+                "Cada héroe pierde 1 PC salvo que saque un escudo blanco con sus dados de defensa."
+            }
+            DungeonCard::InfernalHeat => {
+                "Un calor sofocante hace que todos pierdan 1 PC salvo que un héroe sacrifique un hechizo de agua."
+            }
+            DungeonCard::LethalStench => {
+                "Un miasma pestilente hace que todos pierdan 1 PC salvo que un héroe sacrifique un hechizo de aire."
+            }
+            DungeonCard::LooseStone => {
+                "Un héroe al azar tropieza: tira un dado menos para moverse el resto de la misión (mínimo 1)."
+            }
+            DungeonCard::LooseStoneSurprise => {
+                "Un héroe al azar se tuerce el tobillo (-1 dado de movimiento) y encuentra un arma bajo la piedra."
+            }
+            DungeonCard::NoisyMonsters => {
+                "Zargon revela cuántos monstruos hay en una zona aún sin explorar."
+            }
+            DungeonCard::Mimic => {
+                "Un mueble cobra vida: sillas y cofres usan estadísticas de zombi; el resto, de momia."
+            }
+            DungeonCard::FairyMischief => {
+                "Cada héroe tira dados rojos igual a sus PM; sin ningún 6, pierde la mitad de su oro."
+            }
+            DungeonCard::MonsterPatrol => {
+                "Dos monstruos errantes aparecen en una zona sin héroes y actúan de inmediato."
+            }
+            DungeonCard::Mushroom => {
+                "Un héroe al azar come un hongo y tira 1d6: 1 pierde 1 PM y 1 PC pero recupera un hechizo; 2 pierde 1 PC y recupera 1 PM; 3 pierde 1 PM y recupera 1 PC; 4 recupera 1 PM y 1 PC; 5 cura todo; 6 +1 PM máximo permanente."
+            }
+            DungeonCard::MysteryPotion => {
+                "Un héroe al azar bebe una poción y tira 1d6: 1 pierde 1 PC pero +1 ataque; 2 nada; 3 recupera 1 PM y 1 PC; 4 +1 dado de movimiento; 5 cura todo; 6 +1 PC máximo permanente."
+            }
+            DungeonCard::Phantasmagoria => {
+                "Ilusiones engañosas rodean al grupo: todos pierden 1 PM salvo que un héroe sacrifique cualquier hechizo."
+            }
+            DungeonCard::PoisonGas => {
+                "Todos pierden 1 PC salvo que un enano (u otro héroe con herramientas) desactive la trampa."
+            }
+            DungeonCard::RabidRats => {
+                "Cada héroe pierde 1 PC salvo que saque 2 escudos blancos con sus dados de defensa."
+            }
+            DungeonCard::RestlessDead => {
+                "Tres casillas visibles se convierten en fosos y de cada uno emerge un esqueleto que actúa de inmediato."
+            }
+            DungeonCard::SleepingDart => {
+                "Un héroe al azar necesita 2 escudos blancos o pierde su siguiente turno."
+            }
+            DungeonCard::SurpriseAttack => {
+                "Zargon abre una puerta cerrada y juega de inmediato todos los monstruos de esa zona."
+            }
+            DungeonCard::AncientKing => {
+                "Una casilla visible se derrumba en un foso del que surge una momia de 4 PC; al morir deja 100 monedas."
+            }
+            DungeonCard::GoblinApprentice => {
+                "Un goblin se convierte en aprendiz de un héroe al azar y le ayuda a defenderse."
+            }
+            DungeonCard::GoblinThief => {
+                "Cada héroe ataca a un goblin ladrón: cada calavera hace caer 2d6 monedas de oro."
+            }
+            DungeonCard::HiredThugs => {
+                "Tres orcos aparecen en la entrada y actúan de inmediato; cada uno lleva 3d6 monedas."
+            }
+            DungeonCard::Hunters => {
+                "Dos abominaciones aparecen en la entrada y actúan de inmediato."
+            }
+            DungeonCard::Assassins => {
+                "Cuatro goblins con dagas aparecen en la entrada y actúan de inmediato."
+            }
+            DungeonCard::Assassin => {
+                "Un temible guerrero con ballesta aparece en la entrada y actúa; al morir suelta la ballesta."
+            }
+            DungeonCard::TooCalm => {
+                "Desde ahora los eventos solo ocurren con 6, pero se roban tres cartas por activación. Conserva esta carta."
+            }
+            DungeonCard::TrapMap => {
+                "Un mapa rústico revela la ubicación exacta de una trampa aún no descubierta."
+            }
+            DungeonCard::TreasureMap => {
+                "Revela la ubicación exacta del tesoro más grande de la misión."
+            }
+            DungeonCard::UnnaturalCold => {
+                "Un frío helador hace que todos pierdan 1 PC salvo que un héroe sacrifique un hechizo de fuego."
+            }
+            DungeonCard::VampireBat => {
+                "Un murciélago gigante ataca a un héroe al azar con 3 dados de ataque y luego huye."
+            }
+            DungeonCard::WindsOfMagic => {
+                "Vientos mágicos permiten que cada héroe recupere una carta de hechizo ya utilizada."
+            }
         }
     }
 
@@ -734,8 +824,7 @@ impl GameState {
                 &visible_cells
             };
             if !pool.is_empty() {
-                let i =
-                    ((self.dice.d6() as usize) * 6 + self.dice.d6() as usize) % pool.len();
+                let i = ((self.dice.d6() as usize) * 6 + self.dice.d6() as usize) % pool.len();
                 return Some(pool[i]);
             }
         }
@@ -762,7 +851,11 @@ impl GameState {
         if room > 0 {
             self.board.activate_room(room);
         }
-        events.push(Event::WanderingMonster { enemy: id, name, pos });
+        events.push(Event::WanderingMonster {
+            enemy: id,
+            name,
+            pos,
+        });
         Some(id)
     }
 
@@ -805,8 +898,7 @@ impl GameState {
     fn add_attack_modifier(&mut self, id: EntityId, label: &str, amount: i8) {
         if let Some(entity) = self.board.entity_mut(id) {
             entity.add_modifier(
-                crate::entity::shared::Modifier::new(label, Duration::Mission)
-                    .attack_bonus(amount),
+                crate::entity::shared::Modifier::new(label, Duration::Mission).attack_bonus(amount),
             );
         }
     }
@@ -894,11 +986,7 @@ impl GameState {
                 .board
                 .living_enemies()
                 .into_iter()
-                .filter(|id| {
-                    self.board
-                        .entity(*id)
-                        .is_some_and(|e| e.room_id == room)
-                })
+                .filter(|id| self.board.entity(*id).is_some_and(|e| e.room_id == room))
                 .count();
             if count > 0 {
                 best = Some(room);
@@ -980,11 +1068,15 @@ impl GameState {
                     }
                     2 => {
                         self.add_attack_modifier(id, "Inspiración de los ancestros", 1);
-                        out.push(format!("{name} ataca con +1 dado hasta el final de la misión."));
+                        out.push(format!(
+                            "{name} ataca con +1 dado hasta el final de la misión."
+                        ));
                     }
                     _ => {
                         self.add_defense_modifier(id, "Inspiración de los ancestros", 1);
-                        out.push(format!("{name} defiende con +1 dado hasta el final de la misión."));
+                        out.push(format!(
+                            "{name} defiende con +1 dado hasta el final de la misión."
+                        ));
                     }
                 }
             }
@@ -1003,11 +1095,9 @@ impl GameState {
                     .alive_hero_ids()
                     .into_iter()
                     .filter(|id| {
-                        self.board
-                            .entity(*id)
-                            .is_some_and(|e| {
-                                self.board.map.room_id_at(e.position.x, e.position.y) == room
-                            })
+                        self.board.entity(*id).is_some_and(|e| {
+                            self.board.map.room_id_at(e.position.x, e.position.y) == room
+                        })
                     })
                     .collect();
                 for id in targets {
@@ -1039,7 +1129,10 @@ impl GameState {
                         door.x, door.y
                     ));
                 } else if let Some(pos) = self.break_wall_passage() {
-                    out.push(format!("¡Se abre un nuevo pasaje en ({},{})!", pos.x, pos.y));
+                    out.push(format!(
+                        "¡Se abre un nuevo pasaje en ({},{})!",
+                        pos.x, pos.y
+                    ));
                 } else {
                     out.push("El ruido no abre ningún paso nuevo.".into());
                 }
@@ -1131,7 +1224,9 @@ impl GameState {
                         "¡Zargon controla a {name}! Ataca a {ally_name}: {dmg} de daño."
                     ));
                 } else {
-                    out.push(format!("Zargon controla a {name}, pero no alcanza a ningún aliado."));
+                    out.push(format!(
+                        "Zargon controla a {name}, pero no alcanza a ningún aliado."
+                    ));
                 }
             }
             DungeonCard::Panic => {
@@ -1139,11 +1234,7 @@ impl GameState {
                     return "No hay héroes.".into();
                 };
                 let name = self.hero_name(id);
-                let mind = self
-                    .board
-                    .entity(id)
-                    .map(|e| e.vitality.mind)
-                    .unwrap_or(0);
+                let mind = self.board.entity(id).map(|e| e.vitality.mind).unwrap_or(0);
                 if mind == 0 {
                     out.push(format!("{name} ya está inconsciente."));
                 } else {
@@ -1170,11 +1261,7 @@ impl GameState {
                 let heroes = self.alive_hero_ids();
                 for id in heroes {
                     let name = self.hero_name(id);
-                    let mind = self
-                        .board
-                        .entity(id)
-                        .map(|e| e.vitality.mind)
-                        .unwrap_or(0);
+                    let mind = self.board.entity(id).map(|e| e.vitality.mind).unwrap_or(0);
                     if mind == 0 {
                         continue;
                     }
@@ -1183,7 +1270,11 @@ impl GameState {
                     events.push(Event::DungeonRedRoll {
                         title: format!("{name} resiste el terror"),
                         faces: faces.clone(),
-                        result: if safe { "Resiste.".into() } else { "Pierde 1 PM.".into() },
+                        result: if safe {
+                            "Resiste.".into()
+                        } else {
+                            "Pierde 1 PM.".into()
+                        },
                     });
                     if safe {
                         out.push(format!("{name} resiste."));
@@ -1261,7 +1352,11 @@ impl GameState {
                     events.push(Event::DungeonDiceRoll {
                         title: format!("{name} se defiende de las ratas"),
                         faces,
-                        result: if hurt { "¡Le muerden! -1 PC.".into() } else { "Las espanta.".into() },
+                        result: if hurt {
+                            "¡Le muerden! -1 PC.".into()
+                        } else {
+                            "Las espanta.".into()
+                        },
                     });
                     if hurt {
                         self.lose_body(id, 1);
@@ -1299,11 +1394,7 @@ impl GameState {
                         .board
                         .living_enemies()
                         .into_iter()
-                        .filter(|id| {
-                            self.board
-                                .entity(*id)
-                                .is_some_and(|e| e.room_id == room)
-                        })
+                        .filter(|id| self.board.entity(*id).is_some_and(|e| e.room_id == room))
                         .count();
                     out.push(format!(
                         "En la zona sin explorar de la sala {room} hay {count} monstruo(s)."
@@ -1319,15 +1410,16 @@ impl GameState {
                 } else {
                     let i = (self.dice.d6() as usize - 1) % self.board.map.furniture.len();
                     let furniture = self.board.map.furniture.remove(i);
-                    let race = if furniture.name.contains("Silla") || furniture.name.contains("Cofre")
-                    {
-                        "Zombie"
-                    } else {
-                        "Mummy"
-                    };
+                    let race =
+                        if furniture.name.contains("Silla") || furniture.name.contains("Cofre") {
+                            "Zombie"
+                        } else {
+                            "Mummy"
+                        };
                     let pos = Position::new(furniture.x, furniture.y);
                     let room = self.board.map.room_id_at(pos.x, pos.y);
-                    let mut enemy = crate::entity::enemy::new_enemy(race, "Minion", None, pos, room);
+                    let mut enemy =
+                        crate::entity::enemy::new_enemy(race, "Minion", None, pos, room);
                     enemy.active = true;
                     let name = enemy.name().to_string();
                     let id = self.board.add_entity(enemy);
@@ -1335,7 +1427,11 @@ impl GameState {
                         "¡El {} cobra vida como {} en ({},{})!",
                         furniture.name, name, pos.x, pos.y
                     ));
-                    events.push(Event::WanderingMonster { enemy: id, name, pos });
+                    events.push(Event::WanderingMonster {
+                        enemy: id,
+                        name,
+                        pos,
+                    });
                     self.monsters_act(events);
                 }
             }
@@ -1353,7 +1449,11 @@ impl GameState {
                     events.push(Event::DungeonRedRoll {
                         title: format!("{name} resiste la travesura"),
                         faces,
-                        result: if safe { "Resiste.".into() } else { "Pierde la mitad de su oro.".into() },
+                        result: if safe {
+                            "Resiste.".into()
+                        } else {
+                            "Pierde la mitad de su oro.".into()
+                        },
                     });
                     if safe {
                         out.push(format!("{name} resiste."));
@@ -1454,7 +1554,9 @@ impl GameState {
                     }
                     4 => {
                         self.add_move_modifier(id, "Poción misteriosa", 1);
-                        out.push(format!("{name} mueve con +1 dado hasta el final de la misión."));
+                        out.push(format!(
+                            "{name} mueve con +1 dado hasta el final de la misión."
+                        ));
                     }
                     5 => {
                         self.full_heal(id);
@@ -1471,7 +1573,9 @@ impl GameState {
             }
             DungeonCard::Phantasmagoria => {
                 if let Some((name, spell)) = self.sacrifice_by_choice(None, choice) {
-                    out.push(format!("{name} sacrifica {spell} y disuelve las ilusiones."));
+                    out.push(format!(
+                        "{name} sacrifica {spell} y disuelve las ilusiones."
+                    ));
                 } else {
                     for id in self.alive_hero_ids() {
                         self.lose_mind(id, 1);
@@ -1481,9 +1585,9 @@ impl GameState {
             }
             DungeonCard::PoisonGas => {
                 let sapper = self.alive_hero_ids().into_iter().find(|id| {
-                    self.board.entity(*id).is_some_and(|e| {
-                        e.identity.race == "Dwarf" || e.has_tools
-                    })
+                    self.board
+                        .entity(*id)
+                        .is_some_and(|e| e.identity.race == "Dwarf" || e.has_tools)
                 });
                 if let Some(id) = sapper {
                     let name = self.hero_name(id);
@@ -1590,7 +1694,9 @@ impl GameState {
             DungeonCard::SurpriseAttack => {
                 if let Some(room) = self.unexplored_room_with_monsters() {
                     self.board.activate_room(room);
-                    out.push(format!("¡Zargon abre la sala {room} y sus monstruos atacan!"));
+                    out.push(format!(
+                        "¡Zargon abre la sala {room} y sus monstruos atacan!"
+                    ));
                     self.monsters_act(events);
                 } else {
                     out.push("No quedan puertas cerradas con monstruos.".into());
@@ -1604,8 +1710,7 @@ impl GameState {
                 // El foso de esta carta es simbólico: no se coloca en el
                 // tablero (la momia surge directamente en la casilla).
                 let room = self.board.map.room_id_at(pos.x, pos.y);
-                let mut mummy =
-                    crate::entity::enemy::new_enemy("Mummy", "Minion", None, pos, room);
+                let mut mummy = crate::entity::enemy::new_enemy("Mummy", "Minion", None, pos, room);
                 mummy.vitality.body = 4;
                 mummy.vitality.max_body = 4;
                 mummy.loot_gold = 100;
@@ -1613,7 +1718,11 @@ impl GameState {
                 mummy.active = true;
                 let name = mummy.name().to_string();
                 let id = self.board.add_entity(mummy);
-                events.push(Event::WanderingMonster { enemy: id, name, pos });
+                events.push(Event::WanderingMonster {
+                    enemy: id,
+                    name,
+                    pos,
+                });
                 out.push(format!(
                     "De la casilla ({},{}) surge una momia de 4 PC con 100 monedas.",
                     pos.x, pos.y
@@ -1636,11 +1745,7 @@ impl GameState {
                 let mut magic = false;
                 for id in heroes {
                     let name = self.hero_name(id);
-                    let dice_count = self
-                        .board
-                        .entity(id)
-                        .map(|e| e.attack_dice())
-                        .unwrap_or(1);
+                    let dice_count = self.board.entity(id).map(|e| e.attack_dice()).unwrap_or(1);
                     let faces = roll_attack_faces(&mut *self.dice, dice_count);
                     let skulls = faces.iter().filter(|f| f.is_skull()).count();
                     events.push(Event::DungeonDiceRoll {
@@ -1672,9 +1777,7 @@ impl GameState {
                     if let Some(id) = self.random_hero() {
                         let weapon = self.random_weapon();
                         let weapon_name = self.give_weapon(id, weapon);
-                        out.push(format!(
-                            "¡Un objeto mágico cae del saco: {weapon_name}!"
-                        ));
+                        out.push(format!("¡Un objeto mágico cae del saco: {weapon_name}!"));
                     }
                 }
             }
@@ -1733,7 +1836,9 @@ impl GameState {
                         spawned += 1;
                     }
                 }
-                out.push(format!("{spawned} goblin(es) asesinos aparecen en la entrada."));
+                out.push(format!(
+                    "{spawned} goblin(es) asesinos aparecen en la entrada."
+                ));
                 if spawned > 0 {
                     self.monsters_act(events);
                 }
@@ -1741,13 +1846,7 @@ impl GameState {
             DungeonCard::Assassin => {
                 if let Some(pos) = self.entrance_cell() {
                     let spawned = self
-                        .spawn_card_enemy(
-                            "Orc",
-                            pos,
-                            0,
-                            Some(weapon::crossbow()),
-                            events,
-                        )
+                        .spawn_card_enemy("Orc", pos, 0, Some(weapon::crossbow()), events)
                         .is_some();
                     if spawned {
                         out.push("Un asesino con ballesta aparece en la entrada.".into());
@@ -1761,7 +1860,9 @@ impl GameState {
                 self.dungeon.threshold = 6;
                 self.dungeon.cards_per_activation = 3;
                 self.dungeon.too_calm = true;
-                out.push("Desde ahora los eventos solo ocurren con 6, pero se roban 3 cartas.".into());
+                out.push(
+                    "Desde ahora los eventos solo ocurren con 6, pero se roban 3 cartas.".into(),
+                );
             }
             DungeonCard::TrapMap => {
                 let mut found = None;
@@ -1786,7 +1887,10 @@ impl GameState {
                         }
                     }
                     self.reveal_position(pos);
-                    out.push(format!("El mapa señala una trampa en ({},{})", pos.x, pos.y));
+                    out.push(format!(
+                        "El mapa señala una trampa en ({},{})",
+                        pos.x, pos.y
+                    ));
                 } else {
                     out.push("No quedan trampas por descubrir.".into());
                     self.queue_extra_cards(1);
@@ -1892,10 +1996,10 @@ impl GameState {
                 if !matches!(self.board.map.tile_at(x, y), Some(Tile::Wall)) {
                     continue;
                 }
-                let horizontal = self.board.map.is_walkable(x - 1, y)
-                    && self.board.map.is_walkable(x + 1, y);
-                let vertical = self.board.map.is_walkable(x, y - 1)
-                    && self.board.map.is_walkable(x, y + 1);
+                let horizontal =
+                    self.board.map.is_walkable(x - 1, y) && self.board.map.is_walkable(x + 1, y);
+                let vertical =
+                    self.board.map.is_walkable(x, y - 1) && self.board.map.is_walkable(x, y + 1);
                 if !horizontal && !vertical {
                     continue;
                 }

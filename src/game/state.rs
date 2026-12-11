@@ -642,8 +642,8 @@ impl GameState {
                 if self.board.sharing_violation(hero_id) || self.board.on_wall(hero_id) {
                     // Compartir casilla (o estar en un muro) no termina el turno
                     // si aún puede apartarse a una casilla libre.
-                    let must_step_off = self.board.on_wall(hero_id)
-                        || self.board.can_recover_from_sharing(hero_id);
+                    let must_step_off =
+                        self.board.on_wall(hero_id) || self.board.can_recover_from_sharing(hero_id);
                     if must_step_off {
                         events.push(Event::Blocked {
                             hero: hero_id,
@@ -677,13 +677,9 @@ impl GameState {
             }
             crate::game::Action::Move { dir, steps } => {
                 self.take_pending_move(hero_id, &mut events);
-                let moved = self.board.move_steps(
-                    hero_id,
-                    dir,
-                    steps,
-                    &mut self.turn,
-                    &mut *self.dice,
-                );
+                let moved =
+                    self.board
+                        .move_steps(hero_id, dir, steps, &mut self.turn, &mut *self.dice);
                 let crossed =
                     crate::game::teleport::crossed_door(&moved, &self.board.map).is_some();
                 events.extend(moved);
@@ -843,14 +839,16 @@ impl GameState {
                     }
                     events.push(Event::Info(format!("Movimiento: {next} dados.")));
                 } else {
-                    events.push(Event::Info("No hay movimiento pendiente de ajustar.".into()));
+                    events.push(Event::Info(
+                        "No hay movimiento pendiente de ajustar.".into(),
+                    ));
                 }
             }
             crate::game::Action::TakeEight => {
                 // Los 8 sin tirar solo valen sin enemigos descubiertos y con
                 // tirada estándar (2 dados); si no, hay que tirar.
-                let ok = matches!(self.turn.pending_move, Some(2))
-                    && !self.board.has_visible_enemies();
+                let ok =
+                    matches!(self.turn.pending_move, Some(2)) && !self.board.has_visible_enemies();
                 if ok {
                     self.turn.pending_move = None;
                     self.turn.movement_total = 8;
@@ -1193,7 +1191,11 @@ impl GameState {
         };
         let price = item.price;
         let name = item.name.to_string();
-        if !self.board.entity(hero).is_some_and(|e| e.is_hero() && e.is_alive()) {
+        if !self
+            .board
+            .entity(hero)
+            .is_some_and(|e| e.is_hero() && e.is_alive())
+        {
             events.push(Event::Info("Héroe no disponible.".into()));
             return events;
         }
@@ -1219,9 +1221,8 @@ impl GameState {
             .filter_map(|id| self.board.entity(id).map(|e| (id, e.gold)))
             .collect();
         // Reúne el oro en el comprador si le falta.
-        let mut missing = price.saturating_sub(
-            self.board.entity(hero).map(|e| e.gold).unwrap_or(0),
-        );
+        let mut missing =
+            price.saturating_sub(self.board.entity(hero).map(|e| e.gold).unwrap_or(0));
         if missing > 0 {
             let others: Vec<EntityId> = self
                 .board
@@ -1466,16 +1467,12 @@ impl GameState {
 
     /// Sacerdote Guerrero que aún no ha elegido sus 3 plegarias.
     pub fn needs_prayer_choice(&self) -> Option<EntityId> {
-        self.board
-            .living_heroes()
-            .into_iter()
-            .find(|id| {
-                self.board.entity(*id).is_some_and(|e| {
-                    crate::entity::hero::normalize_class(&e.identity.class)
-                        == "WarriorPriest"
-                        && e.spells.is_empty()
-                })
+        self.board.living_heroes().into_iter().find(|id| {
+            self.board.entity(*id).is_some_and(|e| {
+                crate::entity::hero::normalize_class(&e.identity.class) == "WarriorPriest"
+                    && e.spells.is_empty()
             })
+        })
     }
 
     /// Asigna las 3 Plegarias elegidas al Sacerdote Guerrero.
@@ -1500,7 +1497,10 @@ impl GameState {
                 events.push(Event::Info(format!("Plegaria desconocida: {name}.")));
                 return events;
             };
-            if chosen.iter().any(|s: &crate::entity::shared::Spell| s.name == spell.name) {
+            if chosen
+                .iter()
+                .any(|s: &crate::entity::shared::Spell| s.name == spell.name)
+            {
                 events.push(Event::Info("No puedes repetir plegarias.".into()));
                 return events;
             }
@@ -1530,14 +1530,11 @@ impl GameState {
 
     /// Elfo base que aún no ha elegido grupo de hechizos.
     pub fn needs_elf_choice(&self) -> Option<EntityId> {
-        self.board
-            .living_heroes()
-            .into_iter()
-            .find(|id| {
-                self.board.entity(*id).is_some_and(|e| {
-                    normalize_class(&e.identity.class) == "Elfo" && e.spells.is_empty()
-                })
+        self.board.living_heroes().into_iter().find(|id| {
+            self.board.entity(*id).is_some_and(|e| {
+                normalize_class(&e.identity.class) == "Elfo" && e.spells.is_empty()
             })
+        })
     }
 
     /// Elfo elige grupo elemental (fire/water/earth/air) o los 3 élficos.
@@ -1546,15 +1543,11 @@ impl GameState {
         use crate::entity::shared::spell::{SpellElement, by_element};
         let mut events = Vec::new();
         let key = element.trim().to_lowercase();
-        let elf = self
-            .board
-            .living_heroes()
-            .into_iter()
-            .find(|id| {
-                self.board
-                    .entity(*id)
-                    .is_some_and(|e| normalize_class(&e.identity.class) == "Elfo")
-            });
+        let elf = self.board.living_heroes().into_iter().find(|id| {
+            self.board
+                .entity(*id)
+                .is_some_and(|e| normalize_class(&e.identity.class) == "Elfo")
+        });
         let Some(elf) = elf else {
             events.push(Event::Info("No hay Elfo en el grupo.".into()));
             return events;
@@ -1573,7 +1566,10 @@ impl GameState {
         let elf_spells = match normal {
             Some(element) => by_element(element),
             // Opción élfica: 3 hechizos élficos de la lista disponible.
-            None => by_element(SpellElement::Elven).into_iter().take(3).collect(),
+            None => by_element(SpellElement::Elven)
+                .into_iter()
+                .take(3)
+                .collect(),
         };
         let elf_name = self
             .board
@@ -1585,15 +1581,11 @@ impl GameState {
             entity.spell_used = vec![false; elf_spells.len()];
         }
         // El Mago recibe los grupos normales restantes.
-        let mage = self
-            .board
-            .living_heroes()
-            .into_iter()
-            .find(|id| {
-                self.board
-                    .entity(*id)
-                    .is_some_and(|e| normalize_class(&e.identity.class) == "Mage")
-            });
+        let mage = self.board.living_heroes().into_iter().find(|id| {
+            self.board
+                .entity(*id)
+                .is_some_and(|e| normalize_class(&e.identity.class) == "Mage")
+        });
         if let Some(mage) = mage {
             if let Some(chosen) = normal {
                 // El Elfo cogió un elemento: el Mago recibe los otros 3.
@@ -1634,14 +1626,11 @@ impl GameState {
 
     /// Mago que aún no ha elegido sus 3 grupos (sin Elfo o Elfo élfico).
     pub fn needs_mage_choice(&self) -> Option<EntityId> {
-        self.board
-            .living_heroes()
-            .into_iter()
-            .find(|id| {
-                self.board.entity(*id).is_some_and(|e| {
-                    normalize_class(&e.identity.class) == "Mage" && e.spells.is_empty()
-                })
+        self.board.living_heroes().into_iter().find(|id| {
+            self.board.entity(*id).is_some_and(|e| {
+                normalize_class(&e.identity.class) == "Mage" && e.spells.is_empty()
             })
+        })
     }
 
     /// Asigna al Mago exactamente 3 de los 4 grupos elementales.
@@ -1673,15 +1662,11 @@ impl GameState {
             ));
             return events;
         }
-        let mage = self
-            .board
-            .living_heroes()
-            .into_iter()
-            .find(|id| {
-                self.board
-                    .entity(*id)
-                    .is_some_and(|e| normalize_class(&e.identity.class) == "Mage")
-            });
+        let mage = self.board.living_heroes().into_iter().find(|id| {
+            self.board
+                .entity(*id)
+                .is_some_and(|e| normalize_class(&e.identity.class) == "Mage")
+        });
         let Some(mage) = mage else {
             events.push(Event::Info("No hay Mago en el grupo.".into()));
             return events;
@@ -1848,9 +1833,7 @@ impl GameState {
                 .into_iter()
                 .filter(|id| *id == hero_id || self.board.can_see(hero_id, *id))
                 .collect(),
-            SpellEffect::HealingSong | SpellEffect::HealingHands => {
-                self.board.living_heroes()
-            }
+            SpellEffect::HealingSong | SpellEffect::HealingHands => self.board.living_heroes(),
             SpellEffect::PrayerHeal => self
                 .board
                 .living_heroes()

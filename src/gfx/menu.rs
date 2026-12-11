@@ -4,7 +4,7 @@
 use crate::entity::hero::HERO_ARCHETYPES;
 use macroquad::prelude::*;
 
-use super::assets::{draw_fit, hero_icon, Assets};
+use super::assets::{Assets, draw_fit, hero_icon};
 
 pub const BG: Color = Color::new(0.08, 0.07, 0.11, 1.0);
 pub const PANEL: Color = Color::new(0.13, 0.12, 0.17, 1.0);
@@ -175,11 +175,23 @@ pub fn draw_profiles(p: &mut ProfilePicker, assets: &Assets) -> Option<ProfileCh
     // Renombrado: campo de texto modal.
     if let Some((path, mut name)) = p.rename.clone() {
         let area = modal_frame("Renombrar grupo", 560.0, 220.0);
-        text("Nombre del grupo:", area.x + 8.0, area.y + 20.0, 17.0, MUTED);
+        text(
+            "Nombre del grupo:",
+            area.x + 8.0,
+            area.y + 20.0,
+            17.0,
+            MUTED,
+        );
         let field = Rect::new(area.x, area.y + 34.0, area.w, 42.0);
         draw_rectangle(field.x, field.y, field.w, field.h, PANEL);
         draw_rectangle_lines(field.x, field.y, field.w, field.h, 2.0, GOLD);
-        text(&format!("{name}_"), field.x + 12.0, field.y + 28.0, 24.0, WHITE);
+        text(
+            &format!("{name}_"),
+            field.x + 12.0,
+            field.y + 28.0,
+            24.0,
+            WHITE,
+        );
         if let Some(ch) = get_char_pressed() {
             if !ch.is_control() && name.chars().count() < 28 {
                 name.push(ch);
@@ -234,7 +246,13 @@ pub fn draw_profiles(p: &mut ProfilePicker, assets: &Assets) -> Option<ProfileCh
         let r = Rect::new(x, y0 + i as f32 * (row_h + 10.0), area_w, row_h);
         let hover = point_in(r, mp);
         panel(r, hover, i == p.index);
-        text(&prof.name, r.x + 20.0, r.y + 30.0, 26.0, if hover || i == p.index { GOLD } else { WHITE });
+        text(
+            &prof.name,
+            r.x + 20.0,
+            r.y + 30.0,
+            26.0,
+            if hover || i == p.index { GOLD } else { WHITE },
+        );
         let campaign = crate::game::profile::campaign_label(&prof.campaign);
         text(
             &format!(
@@ -267,7 +285,13 @@ pub fn draw_profiles(p: &mut ProfilePicker, assets: &Assets) -> Option<ProfileCh
         }
         let del = Rect::new(r.x + area_w - 110.0, r.y + 18.0, 92.0, 38.0);
         let del_hover = point_in(del, mp);
-        draw_rectangle(del.x, del.y, del.w, del.h, if del_hover { PANEL_HOVER } else { PANEL });
+        draw_rectangle(
+            del.x,
+            del.y,
+            del.w,
+            del.h,
+            if del_hover { PANEL_HOVER } else { PANEL },
+        );
         draw_rectangle_lines(del.x, del.y, del.w, del.h, 1.0, EDGE);
         text_centered(
             if p.confirm.as_deref() == Some(prof.path.as_str()) {
@@ -373,12 +397,10 @@ fn discover_campaigns() -> Vec<CampaignInfo> {
                     .map(|sub| {
                         sub.flatten()
                             .filter(|e| {
-                                e.file_name()
-                                    .to_str()
-                                    .is_some_and(|n| {
-                                        n.to_ascii_lowercase().starts_with("mision")
-                                            && n.ends_with(".txt")
-                                    })
+                                e.file_name().to_str().is_some_and(|n| {
+                                    n.to_ascii_lowercase().starts_with("mision")
+                                        && n.ends_with(".txt")
+                                })
                             })
                             .count()
                     })
@@ -417,7 +439,10 @@ fn discover_campaigns() -> Vec<CampaignInfo> {
 /// Lista ordenada de misiones de una campaña (descubierta o corta).
 pub fn campaign_missions(key: &str) -> Vec<String> {
     if key == "short" {
-        return crate::game::CAMPAIGN.iter().map(|s| s.to_string()).collect();
+        return crate::game::CAMPAIGN
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
     }
     let mut dirs = vec![
         std::path::PathBuf::from("maps").join(key),
@@ -478,7 +503,12 @@ pub fn draw_campaigns(p: &mut CampaignPicker, _assets: &Assets) -> Option<Campai
     let clicked = is_mouse_button_pressed(MouseButton::Left);
     let mut chosen = None;
     for (i, campaign) in campaigns.iter().enumerate() {
-        let r = Rect::new((w - card_w) / 2.0, y0 + i as f32 * (card_h + gap), card_w, card_h);
+        let r = Rect::new(
+            (w - card_w) / 2.0,
+            y0 + i as f32 * (card_h + gap),
+            card_w,
+            card_h,
+        );
         let hovered = point_in(r, mp);
         panel(r, hovered, i == p.index);
         text(
@@ -522,9 +552,7 @@ pub fn draw_campaigns(p: &mut CampaignPicker, _assets: &Assets) -> Option<Campai
             chosen = Some(CampaignChoice::Pick(campaigns[i].key.clone()));
         }
     }
-    if (is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::Space))
-        && !campaigns.is_empty()
-    {
+    if (is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::Space)) && !campaigns.is_empty() {
         chosen = Some(CampaignChoice::Pick(campaigns[p.index].key.clone()));
     }
     if is_key_pressed(KeyCode::Escape) {
@@ -562,7 +590,11 @@ pub fn draw_start(menu: &mut StartMenu, assets: &Assets) -> Option<StartChoice> 
         menu.index = 0;
     }
     let narrow = w < 1020.0;
-    let card_w = if narrow { (w - 80.0).min(420.0) } else { (w * 0.34).min(400.0) };
+    let card_w = if narrow {
+        (w - 80.0).min(420.0)
+    } else {
+        (w * 0.34).min(400.0)
+    };
     let info_w = if narrow { 0.0 } else { (w * 0.32).min(440.0) };
     let card_h = 62.0;
     let gap = 12.0;
@@ -604,7 +636,13 @@ pub fn draw_start(menu: &mut StartMenu, assets: &Assets) -> Option<StartChoice> 
         info_w,
         (card_h + gap) * opts.len() as f32,
     );
-    draw_rectangle(info.x, info.y, info.w, info.h, Color::new(0.10, 0.09, 0.14, 0.9));
+    draw_rectangle(
+        info.x,
+        info.y,
+        info.w,
+        info.h,
+        Color::new(0.10, 0.09, 0.14, 0.9),
+    );
     draw_rectangle_lines(info.x, info.y, info.w, info.h, 1.0, EDGE);
     let sel = &opts[menu.index];
     text(sel.label, info.x + 24.0, info.y + 40.0, 28.0, GOLD);
@@ -638,7 +676,14 @@ pub fn draw_start(menu: &mut StartMenu, assets: &Assets) -> Option<StartChoice> 
         y += 16.0;
     }
     if let Some(p) = hero_icon("Barbarian") {
-        draw_fit(assets, p, info.x + info.w - 130.0, info.y + info.h - 150.0, 110.0, 110.0);
+        draw_fit(
+            assets,
+            p,
+            info.x + info.w - 130.0,
+            info.y + info.h - 150.0,
+            110.0,
+            110.0,
+        );
     }
 
     finish_start(menu, &opts, chosen, w, h)
@@ -706,8 +751,17 @@ pub struct MapEntry {
 fn mission_number(path: &str) -> usize {
     let name = path.rsplit('/').next().unwrap_or(path);
     let stem = name.rsplit_once('.').map(|(s, _)| s).unwrap_or(name);
-    let digits: String = stem.chars().rev().take_while(|c| c.is_ascii_digit()).collect();
-    digits.chars().rev().collect::<String>().parse().unwrap_or(0)
+    let digits: String = stem
+        .chars()
+        .rev()
+        .take_while(|c| c.is_ascii_digit())
+        .collect();
+    digits
+        .chars()
+        .rev()
+        .collect::<String>()
+        .parse()
+        .unwrap_or(0)
 }
 
 /// Texto de introducción `[MISSION]` de un mapa, si lo tiene.
@@ -729,7 +783,11 @@ pub fn map_intro(path: &str) -> Option<String> {
         }
     }
     let joined = lines.join("\n").trim().to_string();
-    if joined.is_empty() { None } else { Some(joined) }
+    if joined.is_empty() {
+        None
+    } else {
+        Some(joined)
+    }
 }
 
 /// Título legible de un mapa (primera línea de comentario del fichero).
@@ -892,7 +950,11 @@ pub fn draw_missions(b: &mut MissionBrowser, assets: &Assets) -> Option<MissionC
         b.index = b.entries.len().saturating_sub(1);
     }
     let narrow = w < 980.0;
-    let list_w = if narrow { w - 80.0 } else { (w * 0.58).min(760.0) };
+    let list_w = if narrow {
+        w - 80.0
+    } else {
+        (w * 0.58).min(760.0)
+    };
     let list_x = if narrow { 40.0 } else { (w - list_w) * 0.42 };
     let top = 130.0;
     let row_h = 46.0;
@@ -1016,7 +1078,13 @@ pub fn draw_heroes(p: &mut HeroPicker, campaign: &str, assets: &Assets) -> Optio
     let n = HERO_ARCHETYPES.len();
     // Columnas según el ancho disponible: tarjetas amplias para que el texto
     // no se salga.
-    let cols = if w >= 1180.0 { 4 } else if w >= 860.0 { 3 } else { 2 };
+    let cols = if w >= 1180.0 {
+        4
+    } else if w >= 860.0 {
+        3
+    } else {
+        2
+    };
     let gap = 14.0;
     let cw = ((w - 40.0 - (cols as f32 - 1.0) * gap) / cols as f32).min(320.0);
     let grid_w = cols as f32 * (cw + gap) - gap;
@@ -1032,32 +1100,52 @@ pub fn draw_heroes(p: &mut HeroPicker, campaign: &str, assets: &Assets) -> Optio
     let mut toggled = None;
     for i in 0..n {
         let (cx, cy) = (i % cols, i / cols);
-        let r = Rect::new(x0 + cx as f32 * (cw + gap), y0 + cy as f32 * (ch + gap), cw, ch);
+        let r = Rect::new(
+            x0 + cx as f32 * (cw + gap),
+            y0 + cy as f32 * (ch + gap),
+            cw,
+            ch,
+        );
         let hovered = point_in(r, mp);
         let on = p.selected.contains(&i);
         panel(r, hovered, on);
         let a = &HERO_ARCHETYPES[i];
         let portrait = (ch - 20.0).min(96.0).max(52.0);
         if let Some(path) = hero_icon(a.class) {
-            draw_fit(assets, path, r.x + 8.0, r.y + (ch - portrait) / 2.0, portrait, portrait);
+            draw_fit(
+                assets,
+                path,
+                r.x + 8.0,
+                r.y + (ch - portrait) / 2.0,
+                portrait,
+                portrait,
+            );
         }
         let tx = r.x + portrait + 18.0;
         let tw = r.x + cw - tx - 14.0;
         let name_size = if ch < 110.0 { 16.0 } else { 20.0 };
-        text(&ellipsis(a.display, tw, name_size as u16), tx, r.y + name_size + 10.0, name_size, WHITE);
+        text(
+            &ellipsis(a.display, tw, name_size as u16),
+            tx,
+            r.y + name_size + 10.0,
+            name_size,
+            WHITE,
+        );
         let stats_y = r.y + name_size + 26.0;
         text(
-            &ellipsis(
-                &format!("Cuerpo {} · Mente {}", a.body, a.mind),
-                tw,
-                12,
-            ),
+            &ellipsis(&format!("Cuerpo {} · Mente {}", a.body, a.mind), tw, 12),
             tx,
             stats_y,
             13.0,
             MUTED,
         );
-        text(&format!("Defensa {}", a.defense), tx, stats_y + 16.0, 13.0, MUTED);
+        text(
+            &format!("Defensa {}", a.defense),
+            tx,
+            stats_y + 16.0,
+            13.0,
+            MUTED,
+        );
         let mut sy = stats_y + 34.0;
         let lines = wrap(&a.special, tw, 13);
         let last = lines.len().saturating_sub(1);
@@ -1135,9 +1223,28 @@ pub fn draw_heroes(p: &mut HeroPicker, campaign: &str, assets: &Assets) -> Optio
     );
     let btn = Rect::new(w / 2.0 - 180.0, h - 70.0, 360.0, 42.0);
     let hover = point_in(btn, mp) && ok;
-    draw_rectangle(btn.x, btn.y, btn.w, btn.h, if hover { PANEL_HOVER } else { PANEL });
-    draw_rectangle_lines(btn.x, btn.y, btn.w, btn.h, 2.0, if ok { GOLD } else { EDGE });
-    text_centered("¡EMPEZAR!", w / 2.0, btn.y + 29.0, 26.0, if ok { GOLD } else { MUTED });
+    draw_rectangle(
+        btn.x,
+        btn.y,
+        btn.w,
+        btn.h,
+        if hover { PANEL_HOVER } else { PANEL },
+    );
+    draw_rectangle_lines(
+        btn.x,
+        btn.y,
+        btn.w,
+        btn.h,
+        2.0,
+        if ok { GOLD } else { EDGE },
+    );
+    text_centered(
+        "¡EMPEZAR!",
+        w / 2.0,
+        btn.y + 29.0,
+        26.0,
+        if ok { GOLD } else { MUTED },
+    );
     text_centered(
         "Clic o Espacio: elegir/quitar   ·   Enter: empezar   ·   E: eventos   ·   Esc: volver",
         w / 2.0,
@@ -1240,12 +1347,24 @@ pub fn modal_frame(title: &str, w: f32, h: f32) -> Rect {
     let h = h.min(sh - 60.0);
     draw_rectangle(0.0, 0.0, sw, sh, Color::new(0.0, 0.0, 0.0, 0.55));
     let r = Rect::new((sw - w) / 2.0, (sh - h) / 2.0, w, h);
-    draw_rectangle(r.x + 4.0, r.y + 6.0, r.w, r.h, Color::new(0.0, 0.0, 0.0, 0.5));
+    draw_rectangle(
+        r.x + 4.0,
+        r.y + 6.0,
+        r.w,
+        r.h,
+        Color::new(0.0, 0.0, 0.0, 0.5),
+    );
     draw_rectangle(r.x, r.y, r.w, r.h, Color::new(0.11, 0.10, 0.15, 1.0));
     draw_rectangle_lines(r.x, r.y, r.w, r.h, 2.0, EDGE);
     draw_rectangle(r.x, r.y, r.w, 44.0, Color::new(0.17, 0.14, 0.20, 1.0));
     draw_line(r.x, r.y + 44.0, r.x + r.w, r.y + 44.0, 2.0, GOLD);
-    text(&ellipsis(title, r.w - 32.0, 22), r.x + 16.0, r.y + 30.0, 22.0, GOLD);
+    text(
+        &ellipsis(title, r.w - 32.0, 22),
+        r.x + 16.0,
+        r.y + 30.0,
+        22.0,
+        GOLD,
+    );
     Rect::new(r.x + 16.0, r.y + 54.0, r.w - 32.0, r.h - 66.0)
 }
 
@@ -1256,11 +1375,7 @@ pub enum ListResult {
 }
 
 /// Lista de opciones con hover, teclado (↑↓/1-9), scroll y botón Cancelar.
-pub fn list_modal(
-    ui: &mut super::state::UiState,
-    title: &str,
-    names: &[String],
-) -> ListResult {
+pub fn list_modal(ui: &mut super::state::UiState, title: &str, names: &[String]) -> ListResult {
     let row_h = 40.0;
     let content_h = (names.len() as f32 * row_h).max(row_h);
     let h = (content_h + 130.0).clamp(200.0, screen_height() - 70.0);
@@ -1303,16 +1418,21 @@ pub fn list_modal(
                 PANEL
             },
         );
-        draw_rectangle_lines(
-            r.x,
-            r.y,
-            r.w,
-            r.h,
-            1.0,
-            if sel { GOLD } else { EDGE },
+        draw_rectangle_lines(r.x, r.y, r.w, r.h, 1.0, if sel { GOLD } else { EDGE });
+        text(
+            &format!("{}", i + 1),
+            r.x + 14.0,
+            r.y + 26.0,
+            18.0,
+            if sel { GOLD } else { MUTED },
         );
-        text(&format!("{}", i + 1), r.x + 14.0, r.y + 26.0, 18.0, if sel { GOLD } else { MUTED });
-        text(&ellipsis(name, r.w - 60.0, 19), r.x + 44.0, r.y + 27.0, 19.0, WHITE);
+        text(
+            &ellipsis(name, r.w - 60.0, 19),
+            r.x + 44.0,
+            r.y + 27.0,
+            19.0,
+            WHITE,
+        );
         if hover && clicked {
             result = ListResult::Pick(i);
         }
@@ -1334,9 +1454,21 @@ pub fn list_modal(
 
     let btn = Rect::new(area.x, area.y + area.h - 66.0, 170.0, 38.0);
     let hover = point_in(btn, mp);
-    draw_rectangle(btn.x, btn.y, btn.w, btn.h, if hover { PANEL_HOVER } else { PANEL });
+    draw_rectangle(
+        btn.x,
+        btn.y,
+        btn.w,
+        btn.h,
+        if hover { PANEL_HOVER } else { PANEL },
+    );
     draw_rectangle_lines(btn.x, btn.y, btn.w, btn.h, 1.0, EDGE);
-    text_centered("Cancelar (Esc)", btn.x + btn.w / 2.0, btn.y + 25.0, 17.0, MUTED);
+    text_centered(
+        "Cancelar (Esc)",
+        btn.x + btn.w / 2.0,
+        btn.y + 25.0,
+        17.0,
+        MUTED,
+    );
     if hover && clicked {
         result = ListResult::Cancel;
     }
@@ -1386,10 +1518,7 @@ pub fn list_modal(
 pub fn message_modal(title: &str, lines: &[String], close_hint: &str) -> bool {
     let width = (screen_width() - 40.0).min(720.0);
     let wrap_w = width - 60.0;
-    let wrapped: Vec<String> = lines
-        .iter()
-        .flat_map(|l| wrap_all(l, wrap_w, 18))
-        .collect();
+    let wrapped: Vec<String> = lines.iter().flat_map(|l| wrap_all(l, wrap_w, 18)).collect();
     let h = (wrapped.len() as f32 * 24.0 + 150.0).clamp(200.0, screen_height() - 70.0);
     let area = modal_frame(title, width, h);
     let mut y = area.y + 20.0;
@@ -1403,9 +1532,20 @@ pub fn message_modal(title: &str, lines: &[String], close_hint: &str) -> bool {
     let mouse = mouse_position();
     let mp = vec2(mouse.0, mouse.1);
     let clicked = is_mouse_button_pressed(MouseButton::Left);
-    let btn = Rect::new(area.x + area.w / 2.0 - 110.0, area.y + area.h - 54.0, 220.0, 40.0);
+    let btn = Rect::new(
+        area.x + area.w / 2.0 - 110.0,
+        area.y + area.h - 54.0,
+        220.0,
+        40.0,
+    );
     let hover = point_in(btn, mp);
-    draw_rectangle(btn.x, btn.y, btn.w, btn.h, if hover { PANEL_HOVER } else { PANEL });
+    draw_rectangle(
+        btn.x,
+        btn.y,
+        btn.w,
+        btn.h,
+        if hover { PANEL_HOVER } else { PANEL },
+    );
     draw_rectangle_lines(btn.x, btn.y, btn.w, btn.h, 2.0, GOLD);
     text_centered(close_hint, btn.x + btn.w / 2.0, btn.y + 27.0, 19.0, GOLD);
     (hover && clicked)

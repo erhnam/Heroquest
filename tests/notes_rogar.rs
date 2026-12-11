@@ -23,11 +23,7 @@ fn enemy<'a>(map: &'a Map, name: &str) -> &'a Entity {
         .unwrap_or_else(|| panic!("falta el enemigo {name}"))
 }
 
-fn treasure<'a>(
-    map: &'a Map,
-    room: u32,
-    label: &str,
-) -> &'a rolegame::map::SpecialTreasure {
+fn treasure<'a>(map: &'a Map, room: u32, label: &str) -> &'a rolegame::map::SpecialTreasure {
     map.special_treasures
         .iter()
         .find(|t| t.room == room && t.label == label)
@@ -52,7 +48,9 @@ fn stats(entity: &Entity) -> (u32, u8, u8, u8, u8) {
 }
 
 fn has_door(map: &Map, x: i32, y: i32, dir: u8) -> bool {
-    map.doors.iter().any(|d| d.x == x && d.y == y && d.dir == dir)
+    map.doors
+        .iter()
+        .any(|d| d.x == x && d.y == y && d.dir == dir)
 }
 
 /// Salas tocadas por una puerta (las dos casillas del borde).
@@ -72,7 +70,11 @@ fn m01_parseo_y_tablero() {
     // Borde de roca de una casilla.
     for x in 0..28 {
         assert_eq!(map.tiles[x], Tile::Wall, "borde superior ({x},0)");
-        assert_eq!(map.tiles[20 * 28 + x], Tile::Wall, "borde inferior ({x},20)");
+        assert_eq!(
+            map.tiles[20 * 28 + x],
+            Tile::Wall,
+            "borde inferior ({x},20)"
+        );
     }
     for y in 0..21 {
         assert_eq!(map.tiles[y * 28], Tile::Wall, "borde oeste (0,{y})");
@@ -99,7 +101,10 @@ fn m01_cuatro_heroes_en_las_x() {
         .collect();
     assert_eq!(heroes.len(), 4, "nota A: cuatro héroes en las X");
 
-    let mut positions: Vec<(i32, i32)> = heroes.iter().map(|h| (h.position.x, h.position.y)).collect();
+    let mut positions: Vec<(i32, i32)> = heroes
+        .iter()
+        .map(|h| (h.position.x, h.position.y))
+        .collect();
     positions.sort();
     assert_eq!(positions, vec![(12, 13), (13, 13), (14, 13), (15, 13)]);
 
@@ -111,10 +116,7 @@ fn m01_cuatro_heroes_en_las_x() {
         ));
     }
 
-    let classes: Vec<&str> = heroes
-        .iter()
-        .map(|h| h.identity.class.as_str())
-        .collect();
+    let classes: Vec<&str> = heroes.iter().map(|h| h.identity.class.as_str()).collect();
     for class in ["Barbarian", "Dwarf", "Elfo", "Mage"] {
         assert!(classes.contains(&class), "falta la clase {class}");
     }
@@ -236,9 +238,7 @@ fn m01_notas_a_d() {
         .iter()
         .map(|p| &p.entity)
         .filter(|e| {
-            e.is_enemy()
-                && e.identity.race == "Orc"
-                && map.is_stairs(e.position.x, e.position.y)
+            e.is_enemy() && e.identity.race == "Orc" && map.is_stairs(e.position.x, e.position.y)
         })
         .collect();
     assert_eq!(orcos.len(), 4, "nota B: cuatro Orcos en la escalera");
@@ -269,9 +269,18 @@ fn m01_notas_a_d() {
     assert_eq!(furniture(&map, "Cofre", 1).name, "Cofre");
     assert_eq!(furniture(&map, "Cofre", 4).name, "Cofre");
     assert_eq!(furniture(&map, "Cofre", 7).name, "Cofre");
-    assert_eq!(treasure(&map, 1, "Cofre D").artifact.as_deref(), Some("retorno"));
-    assert_eq!(treasure(&map, 4, "Cofre D").artifact.as_deref(), Some("hechizos"));
-    assert_eq!(treasure(&map, 7, "Cofre D").artifact.as_deref(), Some("estrella"));
+    assert_eq!(
+        treasure(&map, 1, "Cofre D").artifact.as_deref(),
+        Some("retorno")
+    );
+    assert_eq!(
+        treasure(&map, 4, "Cofre D").artifact.as_deref(),
+        Some("hechizos")
+    );
+    assert_eq!(
+        treasure(&map, 7, "Cofre D").artifact.as_deref(),
+        Some("estrella")
+    );
     assert_eq!(map.special_treasures.len(), 3);
 }
 
@@ -284,7 +293,11 @@ fn m01_notas_e_g_y_ambiente() {
     assert_eq!(gor.identity.race, "Gargoyle");
     assert_eq!(stats(gor), (6, 4, 5, 3, 4));
     assert!(!gor.dormant, "Gor-Garak no es una estatua");
-    assert_eq!(gor.terror_spells.len(), 12, "nota E: todos los Hechizos de Terror");
+    assert_eq!(
+        gor.terror_spells.len(),
+        12,
+        "nota E: todos los Hechizos de Terror"
+    );
     for spell in ["Miedo", "Dormir", "Tempestad", "Bola en Llamas"] {
         assert!(
             gor.terror_spells.iter().any(|s| s.name == spell),
@@ -294,10 +307,11 @@ fn m01_notas_e_g_y_ambiente() {
     assert_eq!(map.room_id_at(gor.position.x, gor.position.y), 7);
 
     // F: la sala de Gor-Garak es la que activa la despedida de Mentor.
-    assert!(map
-        .entity_placements
-        .iter()
-        .any(|p| p.declared_room == 7 && p.entity.identity.name == "Gor-Garak"));
+    assert!(
+        map.entity_placements
+            .iter()
+            .any(|p| p.declared_room == 7 && p.entity.identity.name == "Gor-Garak")
+    );
 
     // Fosos naranjas del plano (trampas detectables) y escombros.
     let pits: Vec<(i32, i32)> = map
@@ -316,14 +330,22 @@ fn m01_notas_e_g_y_ambiente() {
     let skeletons = map
         .entity_placements
         .iter()
-        .filter(|p| p.entity.is_enemy() && p.entity.identity.race == "Skeleton" && p.declared_room == 6)
+        .filter(|p| {
+            p.entity.is_enemy() && p.entity.identity.race == "Skeleton" && p.declared_room == 6
+        })
         .count();
     assert_eq!(skeletons, 4, "cripta de la sala 6");
     assert_eq!(map.wandering, vec!["Goblin".to_string()]);
 
     // El mobiliario singular del plano está presente.
-    assert_eq!(furniture(&map, "Banco del alquimista", 7).name, "Banco del alquimista");
+    assert_eq!(
+        furniture(&map, "Banco del alquimista", 7).name,
+        "Banco del alquimista"
+    );
     assert_eq!(furniture(&map, "Sarcófago", 8).name, "Sarcófago");
     assert_eq!(furniture(&map, "Trono grande", 7).name, "Trono grande");
-    assert_eq!(furniture(&map, "Estante de armas", 2).name, "Estante de armas");
+    assert_eq!(
+        furniture(&map, "Estante de armas", 2).name,
+        "Estante de armas"
+    );
 }

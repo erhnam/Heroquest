@@ -178,7 +178,9 @@ fn short_line(event: &Event) -> Option<String> {
         Event::HeroDied { name, .. } => Some(format!("¡{name} HA MUERTO!")),
         Event::EnemyDied { name, .. } => Some(format!("{name} derrotado.")),
         Event::SearchResult(text) | Event::Info(text) => Some(text.clone()),
-        Event::DungeonEventCheck { roll, threshold, .. } => {
+        Event::DungeonEventCheck {
+            roll, threshold, ..
+        } => {
             if roll >= threshold {
                 Some(format!("Dado de eventos: {roll}. ¡Carta!"))
             } else {
@@ -191,15 +193,9 @@ fn short_line(event: &Event) -> Option<String> {
             format!("Evento: {} — {outcome}", card.name())
         }),
         Event::DungeonEventChoice { card } => Some(format!("Evento: {} (elige).", card.name())),
-        Event::DungeonRedRoll {
-            title, result, ..
-        }
-        | Event::DungeonDiceRoll {
-            title, result, ..
-        } => Some(format!("{title}: {result}")),
-        Event::SpellRoll {
-            spell, result, ..
-        } => Some(format!("{spell}: {result}")),
+        Event::DungeonRedRoll { title, result, .. }
+        | Event::DungeonDiceRoll { title, result, .. } => Some(format!("{title}: {result}")),
+        Event::SpellRoll { spell, result, .. } => Some(format!("{spell}: {result}")),
         Event::TeleportRoll {
             name, total, to, ..
         } => Some(match to {
@@ -209,9 +205,9 @@ fn short_line(event: &Event) -> Option<String> {
         Event::Teleported { name, to, .. } => {
             Some(format!("{name} aparece en ({},{})", to.x, to.y))
         }
-        Event::MineGoldTaken { name, amount, .. } => {
-            Some(format!("{name} coge {amount} oro de la mina (G para soltarlo)."))
-        }
+        Event::MineGoldTaken { name, amount, .. } => Some(format!(
+            "{name} coge {amount} oro de la mina (G para soltarlo)."
+        )),
         Event::MineGoldDropped { name, .. } => Some(format!("{name} suelta el oro de la mina.")),
         Event::ExitRoll { total, success, .. } => Some(if *success {
             format!("Salida mágica: {total}. ¡Misión completada!")
@@ -272,8 +268,7 @@ pub fn draw(game: &GameState, ui: &mut UiState) {
     // en el panel (las nuevas empujan a las viejas hacia arriba).
     let line_h = 20.0;
     let used_above = 380.0;
-    let capacity = ((screen_height() - 20.0 - used_above) / line_h)
-        .clamp(4.0, 40.0) as usize;
+    let capacity = ((screen_height() - 20.0 - used_above) / line_h).clamp(4.0, 40.0) as usize;
     let debug_revealed = ui.debug_revealed;
     let log_lines: Vec<String> = ui
         .log_view
@@ -395,10 +390,7 @@ pub fn draw(game: &GameState, ui: &mut UiState) {
                         .count();
                     let spells_left = hero.available_spells().len();
                     if spells_total > 0 {
-                        ui.label(
-                            None,
-                            &format!("Hechizos (C): {spells_left}/{spells_total}"),
-                        );
+                        ui.label(None, &format!("Hechizos (C): {spells_left}/{spells_total}"));
                     }
                     let abilities_total = hero
                         .spells
@@ -413,10 +405,7 @@ pub fn draw(game: &GameState, ui: &mut UiState) {
                         );
                     }
                     if !hero.scrolls.is_empty() {
-                        ui.label(
-                            None,
-                            &format!("Pergaminos (C): {}", hero.scrolls.len()),
-                        );
+                        ui.label(None, &format!("Pergaminos (C): {}", hero.scrolls.len()));
                     }
                 }
                 ui.label(

@@ -175,10 +175,7 @@ fn m01_nota_e() {
         .collect();
     assert_eq!(weapons, vec!["Bastón", "Ballesta"]);
     assert_eq!(
-        map.special_treasures
-            .iter()
-            .filter(|t| t.room == 6)
-            .count(),
+        map.special_treasures.iter().filter(|t| t.room == 6).count(),
         2,
         "no hay otros tesoros en la armería"
     );
@@ -262,9 +259,7 @@ fn m01_nota_j() {
         .entity_placements
         .iter()
         .filter(|p| {
-            p.entity.is_enemy()
-                && p.entity.room_id == 11
-                && p.entity.identity.race == "Skeleton"
+            p.entity.is_enemy() && p.entity.room_id == 11 && p.entity.identity.race == "Skeleton"
         })
         .count();
     assert_eq!(skeletons, 3);

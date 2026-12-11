@@ -1,5 +1,5 @@
-use crate::game::{GameState, Phase};
 use crate::Action;
+use crate::game::{GameState, Phase};
 use macroquad::prelude::*;
 
 use super::state::{Modal, UiState};
@@ -39,9 +39,7 @@ fn open_spells(game: &GameState, ui: &mut UiState, only_scrolls: bool) {
         return;
     }
     if only_scrolls {
-        let has = game
-            .current_hero()
-            .is_some_and(|h| !h.scrolls.is_empty());
+        let has = game.current_hero().is_some_and(|h| !h.scrolls.is_empty());
         if !has {
             ui.status = "Sin pergaminos (se lanzan con C).".to_string();
             return;
@@ -54,7 +52,6 @@ fn open_spells(game: &GameState, ui: &mut UiState, only_scrolls: bool) {
     ui.modal = Modal::SpellList;
 }
 
-
 struct Btn {
     id: &'static str,
     label: String,
@@ -62,9 +59,8 @@ struct Btn {
 }
 
 fn buttons(game: &GameState, ui: &UiState) -> Vec<Btn> {
-    let hero_turn = game.phase == Phase::HeroTurn
-        && ui.modal == Modal::None
-        && ui.dice_queue.is_empty();
+    let hero_turn =
+        game.phase == Phase::HeroTurn && ui.modal == Modal::None && ui.dice_queue.is_empty();
     let pending = game.turn.pending_move;
     let move_label = match pending {
         Some(2) if !game.board.has_visible_enemies() => "Mover: 8".into(),
@@ -79,18 +75,66 @@ fn buttons(game: &GameState, ui: &UiState) -> Vec<Btn> {
         ),
     };
     vec![
-        Btn { id: "mover", label: move_label, enabled: hero_turn && pending.is_some() },
-        Btn { id: "dec", label: "-".into(), enabled: hero_turn && pending.is_some_and(|n| n > 1) },
-        Btn { id: "count", label: pending.map(|n| n.to_string()).unwrap_or_else(|| "-".into()), enabled: false },
-        Btn { id: "inc", label: "+".into(), enabled: hero_turn && pending.is_some_and(|n| n < 8) },
-        Btn { id: "magia", label: "Magia".into(), enabled: hero_turn },
-        Btn { id: "pergam", label: "Pergamino".into(), enabled: hero_turn },
-        Btn { id: "potion", label: "Poción".into(), enabled: hero_turn },
-        Btn { id: "equipo", label: "Equipo".into(), enabled: hero_turn },
-        Btn { id: "trampa", label: "Desactivar".into(), enabled: hero_turn },
-        Btn { id: "buscar", label: "Buscar".into(), enabled: hero_turn },
-        Btn { id: "fin", label: "Fin".into(), enabled: hero_turn },
-        Btn { id: "menu", label: "Menú".into(), enabled: true },
+        Btn {
+            id: "mover",
+            label: move_label,
+            enabled: hero_turn && pending.is_some(),
+        },
+        Btn {
+            id: "dec",
+            label: "-".into(),
+            enabled: hero_turn && pending.is_some_and(|n| n > 1),
+        },
+        Btn {
+            id: "count",
+            label: pending.map(|n| n.to_string()).unwrap_or_else(|| "-".into()),
+            enabled: false,
+        },
+        Btn {
+            id: "inc",
+            label: "+".into(),
+            enabled: hero_turn && pending.is_some_and(|n| n < 8),
+        },
+        Btn {
+            id: "magia",
+            label: "Magia".into(),
+            enabled: hero_turn,
+        },
+        Btn {
+            id: "pergam",
+            label: "Pergamino".into(),
+            enabled: hero_turn,
+        },
+        Btn {
+            id: "potion",
+            label: "Poción".into(),
+            enabled: hero_turn,
+        },
+        Btn {
+            id: "equipo",
+            label: "Equipo".into(),
+            enabled: hero_turn,
+        },
+        Btn {
+            id: "trampa",
+            label: "Desactivar".into(),
+            enabled: hero_turn,
+        },
+        Btn {
+            id: "buscar",
+            label: "Buscar".into(),
+            enabled: hero_turn,
+        },
+        Btn {
+            id: "fin",
+            label: "Fin".into(),
+            enabled: hero_turn,
+        },
+        Btn {
+            id: "menu",
+            label: "Menú".into(),
+            enabled: true,
+        },
     ]
 }
 
@@ -203,8 +247,21 @@ pub fn poll(game: &GameState, ui: &mut UiState) -> Option<Action> {
 pub fn draw_hero_bar(game: &GameState, ui: &UiState) {
     let (x0, x1) = bar_span(ui.debug_revealed);
     let y = BAR_H + 2.0;
-    draw_rectangle(x0, y, x1 - x0, HERO_BAR_H, Color::new(0.10, 0.09, 0.14, 1.0));
-    draw_rectangle_lines(x0, y, x1 - x0, HERO_BAR_H, 1.0, Color::new(0.33, 0.30, 0.40, 1.0));
+    draw_rectangle(
+        x0,
+        y,
+        x1 - x0,
+        HERO_BAR_H,
+        Color::new(0.10, 0.09, 0.14, 1.0),
+    );
+    draw_rectangle_lines(
+        x0,
+        y,
+        x1 - x0,
+        HERO_BAR_H,
+        1.0,
+        Color::new(0.33, 0.30, 0.40, 1.0),
+    );
     let cy = y + HERO_BAR_H * 0.5;
     let (mx, _my) = mouse_position();
     let mut x = x0 + 12.0;
@@ -251,7 +308,12 @@ pub fn draw_hero_bar(game: &GameState, ui: &UiState) {
         17.0,
         Color::new(0.95, 0.45, 0.40, 1.0),
     ) + 5.0;
-    x += draw_pips(x, hero.vitality.body, hero.vitality.max_body, Color::new(0.90, 0.25, 0.22, 1.0)) + 12.0;
+    x += draw_pips(
+        x,
+        hero.vitality.body,
+        hero.vitality.max_body,
+        Color::new(0.90, 0.25, 0.22, 1.0),
+    ) + 12.0;
 
     x += text_at(
         &format!("PM {}/{}", hero.vitality.mind, hero.vitality.max_mind),
@@ -259,12 +321,22 @@ pub fn draw_hero_bar(game: &GameState, ui: &UiState) {
         17.0,
         Color::new(0.95, 0.85, 0.35, 1.0),
     ) + 5.0;
-    x += draw_pips(x, hero.vitality.mind, hero.vitality.max_mind, Color::new(0.92, 0.80, 0.20, 1.0)) + 14.0;
+    x += draw_pips(
+        x,
+        hero.vitality.mind,
+        hero.vitality.max_mind,
+        Color::new(0.92, 0.80, 0.20, 1.0),
+    ) + 14.0;
 
     // Movimiento: texto + pips.
     let total = game.turn.movement_total.max(1);
     let left = game.turn.movement_remaining.min(total);
-    x += text_at(&format!("MOV {left}/{total}"), x, 17.0, if alive { ICON } else { GRAY }) + 6.0;
+    x += text_at(
+        &format!("MOV {left}/{total}"),
+        x,
+        17.0,
+        if alive { ICON } else { GRAY },
+    ) + 6.0;
     for i in 0..total.min(12) {
         let filled = i < left;
         draw_rectangle(
@@ -272,12 +344,14 @@ pub fn draw_hero_bar(game: &GameState, ui: &UiState) {
             cy - 12.0,
             7.0,
             12.0,
-            if filled { Color::new(0.55, 0.75, 0.45, 1.0) } else { Color::new(0.22, 0.21, 0.26, 1.0) },
+            if filled {
+                Color::new(0.55, 0.75, 0.45, 1.0)
+            } else {
+                Color::new(0.22, 0.21, 0.26, 1.0)
+            },
         );
     }
     x += total.min(12) as f32 * 9.0 + 18.0;
-
-
 
     // Ataque y Defensa con el número en color, y oro.
     x += text_at("Ataque", x, 17.0, name_color) + 5.0;
@@ -303,7 +377,11 @@ pub fn draw_hero_bar(game: &GameState, ui: &UiState) {
     ) + 12.0;
 
     if x < x1 - 120.0 {
-        let pips = if game.turn.pending_move.is_some() { " · sin tirar movimiento (M)" } else { "" };
+        let pips = if game.turn.pending_move.is_some() {
+            " · sin tirar movimiento (M)"
+        } else {
+            ""
+        };
         if !pips.is_empty() {
             text_at(pips, x, 15.0, Color::new(0.95, 0.60, 0.25, 1.0));
         }
@@ -324,12 +402,24 @@ fn icon(id: &str, cx: f32, cy: f32, s: f32, color: Color) {
             draw_rectangle(cx - h, cy - h, s, s, color);
             draw_rectangle_lines(cx - h, cy - h, s, s, 2.0, Color::new(0.12, 0.10, 0.14, 1.0));
             for (dx, dy) in [(-0.24, -0.24), (0.24, 0.24), (0.0, 0.0)] {
-                draw_circle(cx + dx * s, cy + dy * s, s * 0.09, Color::new(0.12, 0.10, 0.14, 1.0));
+                draw_circle(
+                    cx + dx * s,
+                    cy + dy * s,
+                    s * 0.09,
+                    Color::new(0.12, 0.10, 0.14, 1.0),
+                );
             }
         }
         // Varita con chispa.
         "magia" => {
-            draw_line(cx - h * 0.7, cy + h * 0.7, cx + h * 0.2, cy - h * 0.2, 2.5, color);
+            draw_line(
+                cx - h * 0.7,
+                cy + h * 0.7,
+                cx + h * 0.2,
+                cy - h * 0.2,
+                2.5,
+                color,
+            );
             draw_circle(cx + h * 0.42, cy - h * 0.42, s * 0.16, color);
             for (dx, dy) in [(1.0, 0.0), (-1.0, 0.0), (0.0, 1.0), (0.0, -1.0)] {
                 draw_line(
@@ -345,7 +435,14 @@ fn icon(id: &str, cx: f32, cy: f32, s: f32, color: Color) {
         // Pergamino con rollos.
         "pergam" => {
             draw_rectangle(cx - h * 0.6, cy - h * 0.8, s * 0.6, s * 0.8, color);
-            draw_line(cx - h * 0.85, cy - h * 0.8, cx + h * 0.1, cy - h * 0.8, 3.0, color);
+            draw_line(
+                cx - h * 0.85,
+                cy - h * 0.8,
+                cx + h * 0.1,
+                cy - h * 0.8,
+                3.0,
+                color,
+            );
             draw_line(cx - h * 0.85, cy, cx + h * 0.1, cy, 3.0, color);
             for i in 0..3 {
                 draw_line(
@@ -377,23 +474,58 @@ fn icon(id: &str, cx: f32, cy: f32, s: f32, color: Color) {
             draw_rectangle(bx, by, bw, bh, color);
             draw_rectangle_lines(bx, by, bw, bh, 1.5, Color::new(0.15, 0.13, 0.18, 1.0));
             // Solapa.
-            draw_line(bx + bw * 0.15, by + bh * 0.35, bx + bw * 0.85, by + bh * 0.35, 2.0, Color::new(0.15, 0.13, 0.18, 1.0));
+            draw_line(
+                bx + bw * 0.15,
+                by + bh * 0.35,
+                bx + bw * 0.85,
+                by + bh * 0.35,
+                2.0,
+                Color::new(0.15, 0.13, 0.18, 1.0),
+            );
             // Asa superior.
             draw_line(cx - h * 0.22, by, cx - h * 0.22, by - h * 0.16, 2.0, color);
             draw_line(cx + h * 0.22, by, cx + h * 0.22, by - h * 0.16, 2.0, color);
-            draw_line(cx - h * 0.22, by - h * 0.16, cx + h * 0.22, by - h * 0.16, 2.0, color);
+            draw_line(
+                cx - h * 0.22,
+                by - h * 0.16,
+                cx + h * 0.22,
+                by - h * 0.16,
+                2.0,
+                color,
+            );
         }
         // Lupa.
         "buscar" => {
             draw_circle_lines(cx - h * 0.15, cy - h * 0.15, s * 0.34, 2.5, color);
-            draw_line(cx + h * 0.1, cy + h * 0.1, cx + h * 0.6, cy + h * 0.6, 2.5, color);
+            draw_line(
+                cx + h * 0.1,
+                cy + h * 0.1,
+                cx + h * 0.6,
+                cy + h * 0.6,
+                2.5,
+                color,
+            );
         }
         // Salida (chevrones).
         "fin" => {
             for i in 0..2 {
                 let off = i as f32 * s * 0.26;
-                draw_line(cx - h * 0.3 + off, cy - h * 0.55, cx + h * 0.2 + off, cy, 3.0, color);
-                draw_line(cx + h * 0.2 + off, cy, cx - h * 0.3 + off, cy + h * 0.55, 3.0, color);
+                draw_line(
+                    cx - h * 0.3 + off,
+                    cy - h * 0.55,
+                    cx + h * 0.2 + off,
+                    cy,
+                    3.0,
+                    color,
+                );
+                draw_line(
+                    cx + h * 0.2 + off,
+                    cy,
+                    cx - h * 0.3 + off,
+                    cy + h * 0.55,
+                    3.0,
+                    color,
+                );
             }
         }
         "menu" => {
@@ -420,12 +552,21 @@ fn icon(id: &str, cx: f32, cy: f32, s: f32, color: Color) {
 pub fn draw(game: &GameState, ui: &UiState) {
     let (x0, x1) = bar_span(ui.debug_revealed);
     draw_rectangle(x0, 4.0, x1 - x0, 50.0, Color::new(0.13, 0.12, 0.17, 1.0));
-    draw_rectangle_lines(x0, 4.0, x1 - x0, 50.0, 1.0, Color::new(0.4, 0.38, 0.45, 1.0));
+    draw_rectangle_lines(
+        x0,
+        4.0,
+        x1 - x0,
+        50.0,
+        1.0,
+        Color::new(0.4, 0.38, 0.45, 1.0),
+    );
     let (mx, my) = mouse_position();
     let btns = buttons(game, ui);
     let rects = layout(ui.debug_revealed);
     for (id, rect) in &rects {
-        let Some(btn) = btns.iter().find(|b| b.id == *id) else { continue };
+        let Some(btn) = btns.iter().find(|b| b.id == *id) else {
+            continue;
+        };
         let hover = rect.contains(vec2(mx, my)) && btn.enabled;
         let bg = if !btn.enabled {
             Color::new(0.18, 0.18, 0.22, 1.0)
@@ -435,12 +576,28 @@ pub fn draw(game: &GameState, ui: &UiState) {
             Color::new(0.22, 0.21, 0.28, 1.0)
         };
         draw_rectangle(rect.x, rect.y, rect.w, rect.h, bg);
-        draw_rectangle_lines(rect.x, rect.y, rect.w, rect.h, 1.0, Color::new(0.55, 0.52, 0.6, 1.0));
+        draw_rectangle_lines(
+            rect.x,
+            rect.y,
+            rect.w,
+            rect.h,
+            1.0,
+            Color::new(0.55, 0.52, 0.6, 1.0),
+        );
         let fg = if btn.enabled { WHITE } else { GRAY };
         let icon_color = if btn.enabled { ICON } else { ICON_OFF };
         let has_icon = matches!(
             *id,
-            "mover" | "magia" | "pergam" | "potion" | "equipo" | "buscar" | "fin" | "dec" | "inc" | "menu"
+            "mover"
+                | "magia"
+                | "pergam"
+                | "potion"
+                | "equipo"
+                | "buscar"
+                | "fin"
+                | "dec"
+                | "inc"
+                | "menu"
         );
         if *id == "count" {
             let size = 22.0;

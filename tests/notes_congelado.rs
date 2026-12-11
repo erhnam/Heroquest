@@ -168,7 +168,9 @@ fn mapas_coherentes() {
                         assert!(
                             !(f.covers(d.x, d.y) || f.covers(ex, ey)),
                             "misión {n}: el mueble {} tapa la puerta ({},{})",
-                            f.name, d.x, d.y
+                            f.name,
+                            d.x,
+                            d.y
                         );
                     }
                 }
@@ -237,7 +239,9 @@ fn m02_notas() {
     assert!(count_pits(&map) >= 2, "nota A: dos túneles de hielo");
     assert_eq!(treasure(&map, 3, "Cofre B").gold, 0, "nota B");
     assert!(
-        treasure_with(&map, 1, |t| t.potion.is_some()).potion.is_some(),
+        treasure_with(&map, 1, |t| t.potion.is_some())
+            .potion
+            .is_some(),
         "nota C: Poción de Calidez (modelada como Poción curativa)"
     );
     assert_eq!(treasure(&map, 2, "Cofre D").gold, 120, "nota D");
@@ -299,7 +303,9 @@ fn m04_notas() {
         .expect("nota B: el Gremlin enjaulado");
     assert!(gremlin.dormant, "nota B: el Gremlin está enjaulado");
     assert!(
-        treasure_with(&map, 3, |t| t.scroll.is_some()).scroll.is_some(),
+        treasure_with(&map, 3, |t| t.scroll.is_some())
+            .scroll
+            .is_some(),
         "nota C: Pergamino"
     );
     let cofre = furniture(&map, "Cofre", 4);
@@ -320,7 +326,9 @@ fn m05_notas() {
     assert!(count_pits(&map) >= 2, "nota A: dos túneles de hielo");
     assert_eq!(treasure(&map, 1, "Cofre D").gold, 400, "nota D");
     assert!(
-        treasure_with(&map, 1, |t| t.scroll.is_some()).scroll.is_some(),
+        treasure_with(&map, 1, |t| t.scroll.is_some())
+            .scroll
+            .is_some(),
         "nota D: Pergamino"
     );
     assert_eq!(
@@ -337,7 +345,9 @@ fn m05_notas() {
     let vilo = enemy(&map, "Vilor");
     assert_eq!(stats(vilo), (8, 4, 3, 4, 5), "nota G");
     assert!(
-        vilo.terror_spells.iter().any(|s| s.name == "Rayo Mortífero"),
+        vilo.terror_spells
+            .iter()
+            .any(|s| s.name == "Rayo Mortífero"),
         "nota G: hechizos de Terror"
     );
     assert_eq!(map.wandering, vec!["Momia".to_string()]);
@@ -420,7 +430,9 @@ fn m08_notas() {
     let map = load(8);
     assert!(count_pits(&map) >= 8, "notas A/D/E/F: túneles y cornisa");
     assert!(
-        treasure_with(&map, 3, |t| t.scroll.is_some()).scroll.is_some(),
+        treasure_with(&map, 3, |t| t.scroll.is_some())
+            .scroll
+            .is_some(),
         "nota B"
     );
     let cofre = furniture(&map, "Cofre", 4);
@@ -471,7 +483,9 @@ fn m09_notas() {
         "nota D: 2 Pociones"
     );
     assert!(
-        treasure_with(&map, 4, |t| t.scroll.is_some()).scroll.is_some(),
+        treasure_with(&map, 4, |t| t.scroll.is_some())
+            .scroll
+            .is_some(),
         "nota E: Pergamino"
     );
     assert!(
@@ -482,7 +496,12 @@ fn m09_notas() {
     );
     let horror = enemy(&map, "Horror Congelado");
     assert_eq!(stats(horror), (8, 5, 4, 6, 4), "nota F");
-    assert!(horror.terror_spells.iter().any(|s| s.name == "Tormenta de Fuego"));
+    assert!(
+        horror
+            .terror_spells
+            .iter()
+            .any(|s| s.name == "Tormenta de Fuego")
+    );
 }
 
 // 10. El Horror Congelado: G escalera de vuelta; H/I/L túneles; J Pergamino y
@@ -498,7 +517,9 @@ fn m10_notas() {
     assert_eq!(stairs, 4, "nota G: escalera de vuelta a la misión 9");
     assert!(count_pits(&map) >= 6, "notas H/I/L: túneles de hielo");
     assert!(
-        treasure_with(&map, 3, |t| t.scroll.is_some()).scroll.is_some(),
+        treasure_with(&map, 3, |t| t.scroll.is_some())
+            .scroll
+            .is_some(),
         "nota J: Pergamino"
     );
     assert_eq!(

@@ -13,8 +13,7 @@ use rolegame::entity::Entity;
 use rolegame::map::{Map, SpecialTreasure, Tile};
 
 fn mission() -> Map {
-    Map::load("maps/norte/mision01.txt")
-        .unwrap_or_else(|e| panic!("maps/norte/mision01.txt: {e}"))
+    Map::load("maps/norte/mision01.txt").unwrap_or_else(|e| panic!("maps/norte/mision01.txt: {e}"))
 }
 
 fn treasures(map: &Map, room: u32) -> Vec<&SpecialTreasure> {
@@ -44,7 +43,11 @@ fn enemies<'a>(map: &'a Map, name: &str) -> Vec<&'a Entity> {
 fn m01_parsea_tablero_y_heroes() {
     let map = mission();
 
-    assert_eq!((map.width, map.height), (28, 21), "el tablero debe ser 28x21");
+    assert_eq!(
+        (map.width, map.height),
+        (28, 21),
+        "el tablero debe ser 28x21"
+    );
     for row in map.tiles.chunks(map.width) {
         assert_eq!(row.len(), map.width, "fila de [TILES] con ancho incorrecto");
     }
@@ -103,13 +106,25 @@ fn m01_salas_y_puertas_coherentes() {
     assert_eq!(rooms.len(), 10, "faltan o sobran salas: {rooms:?}");
 
     assert_eq!(map.room_id_at(8, 3), 1, "C debe ser la sala 1");
-    assert_eq!(map.room_id_at(11, 3), 2, "la sala del deslizadero debe ser 2");
-    assert_eq!(map.room_id_at(16, 3), 3, "la sala superior central debe ser 3");
+    assert_eq!(
+        map.room_id_at(11, 3),
+        2,
+        "la sala del deslizadero debe ser 2"
+    );
+    assert_eq!(
+        map.room_id_at(16, 3),
+        3,
+        "la sala superior central debe ser 3"
+    );
     assert_eq!(map.room_id_at(20, 3), 4, "D debe ser la sala 4");
     assert_eq!(map.room_id_at(20, 7), 5, "la sala del fuego debe ser 5");
     assert_eq!(map.room_id_at(13, 10), 6, "G debe ser la sala 6");
     assert_eq!(map.room_id_at(8, 12), 7, "A debe ser la sala 7");
-    assert_eq!(map.room_id_at(11, 16), 8, "la sala inferior izquierda debe ser 8");
+    assert_eq!(
+        map.room_id_at(11, 16),
+        8,
+        "la sala inferior izquierda debe ser 8"
+    );
     assert_eq!(map.room_id_at(16, 16), 9, "B debe ser la sala 9");
     assert_eq!(map.room_id_at(20, 16), 10, "E debe ser la sala 10");
 
@@ -201,9 +216,9 @@ fn m01_notas_a_e_tesoros_y_muebles() {
     let d = treasures(&map, 4);
     assert!(d.iter().any(|t| t.gold == 200), "D: faltan los 200 oro");
     assert!(
-        d.iter()
-            .any(|t| t.armor.as_deref() == Some("bracers")
-                && t.label.contains("Brazalete de Hielo")),
+        d.iter().any(
+            |t| t.armor.as_deref() == Some("bracers") && t.label.contains("Brazalete de Hielo")
+        ),
         "D: falta el Brazalete de Hielo (bracers)"
     );
     assert!(

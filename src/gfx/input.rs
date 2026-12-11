@@ -194,7 +194,8 @@ pub fn poll(state: &mut UiState, game: &GameState, layout: &BoardLayout) -> Opti
     }
     if is_key_pressed(KeyCode::C) {
         if game.available_casts().is_empty() {
-            state.status = "No te quedan hechizos ni pergaminos (C). Las habilidades van con H.".to_string();
+            state.status =
+                "No te quedan hechizos ni pergaminos (C). Las habilidades van con H.".to_string();
         } else {
             state.modal = Modal::SpellList;
         }
@@ -274,10 +275,7 @@ pub fn poll(state: &mut UiState, game: &GameState, layout: &BoardLayout) -> Opti
 
 /// Camino arrastrado con el ratón desde la casilla del héroe.
 fn drag_poll(state: &mut UiState, game: &GameState, clicked: bool) {
-    if game.phase != Phase::HeroTurn
-        || state.modal != Modal::None
-        || !state.dice_queue.is_empty()
-    {
+    if game.phase != Phase::HeroTurn || state.modal != Modal::None || !state.dice_queue.is_empty() {
         state.drag_path.clear();
         return;
     }

@@ -20,14 +20,24 @@ fn existing_maps() -> Vec<(&'static str, Map)> {
     MISSIONS
         .iter()
         .filter(|path| std::path::Path::new(path).exists())
-        .map(|path| (*path, Map::load(path).unwrap_or_else(|e| panic!("{path}: {e}"))))
+        .map(|path| {
+            (
+                *path,
+                Map::load(path).unwrap_or_else(|e| panic!("{path}: {e}")),
+            )
+        })
         .collect()
 }
 
 fn all_maps() -> Vec<(&'static str, Map)> {
     MISSIONS
         .iter()
-        .map(|path| (*path, Map::load(path).unwrap_or_else(|e| panic!("{path}: {e}"))))
+        .map(|path| {
+            (
+                *path,
+                Map::load(path).unwrap_or_else(|e| panic!("{path}: {e}")),
+            )
+        })
         .collect()
 }
 
@@ -36,7 +46,11 @@ fn trowl_existing_missions_parse() {
     let maps = existing_maps();
     assert!(!maps.is_empty());
     for (path, map) in maps {
-        assert_eq!((map.width, map.height), (28, 21), "{path}: tablero 26x19 + borde");
+        assert_eq!(
+            (map.width, map.height),
+            (28, 21),
+            "{path}: tablero 26x19 + borde"
+        );
         assert_eq!(map.hero_spawns.len(), 4, "{path}: 4 héroes");
         assert!(
             map.intro.as_deref().is_some_and(|s| !s.trim().is_empty()),
@@ -52,7 +66,11 @@ fn trowl_ten_missions_parse() {
     let maps = all_maps();
     assert_eq!(maps.len(), 10);
     for (path, map) in maps {
-        assert_eq!((map.width, map.height), (28, 21), "{path}: tablero 26x19 + borde");
+        assert_eq!(
+            (map.width, map.height),
+            (28, 21),
+            "{path}: tablero 26x19 + borde"
+        );
         assert_eq!(map.hero_spawns.len(), 4, "{path}: 4 héroes");
         assert!(
             map.intro.as_deref().is_some_and(|s| !s.trim().is_empty()),

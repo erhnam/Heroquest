@@ -143,9 +143,7 @@ impl Board {
                             entity.take_damage(1);
                         }
                     }
-                    let killed = self
-                        .entity(target_id)
-                        .is_some_and(|e| !e.is_alive());
+                    let killed = self.entity(target_id).is_some_and(|e| !e.is_alive());
                     events.push(Event::SpellRoll {
                         caster_name: caster_name.clone(),
                         spell: spell.name.clone(),
@@ -181,9 +179,7 @@ impl Board {
                             entity.take_damage(damage);
                         }
                     }
-                    let killed = self
-                        .entity(target_id)
-                        .is_some_and(|e| !e.is_alive());
+                    let killed = self.entity(target_id).is_some_and(|e| !e.is_alive());
                     events.push(Event::SpellRoll {
                         caster_name: caster_name.clone(),
                         spell: spell.name.clone(),
@@ -462,7 +458,9 @@ impl Board {
                             }
                         }
                         None => {
-                            events.push(Event::Info("No hay casilla libre junto al objetivo.".into()));
+                            events.push(Event::Info(
+                                "No hay casilla libre junto al objetivo.".into(),
+                            ));
                             return events;
                         }
                     }
@@ -473,10 +471,9 @@ impl Board {
                     valid_target = false;
                 } else {
                     // Golpe Sísmico: 3 dados a cada enemigo adyacente.
-                    let Some(caster_pos) =
-                        self.entity(caster).map(|e| e.position) else {
-                            return events;
-                        };
+                    let Some(caster_pos) = self.entity(caster).map(|e| e.position) else {
+                        return events;
+                    };
                     let foes: Vec<EntityId> = self
                         .living_enemies()
                         .into_iter()
@@ -543,16 +540,13 @@ impl Board {
                                 entity.valour = 1;
                             }
                             // Resuelve el ataque con +1 dado.
-                            let attack_events =
-                                self.attack_action(caster, target_id, None, dice);
-                            let killed = attack_events.iter().any(|e| matches!(
-                                e,
-                                Event::AttackResolved { killed: true, .. }
-                            ));
+                            let attack_events = self.attack_action(caster, target_id, None, dice);
+                            let killed = attack_events
+                                .iter()
+                                .any(|e| matches!(e, Event::AttackResolved { killed: true, .. }));
                             events.extend(attack_events);
                             if killed {
-                                let target_pos =
-                                    self.entity(target_id).map(|t| t.position);
+                                let target_pos = self.entity(target_id).map(|t| t.position);
                                 if let (Some(tpos), Some(entity)) =
                                     (target_pos, self.entity_mut(caster))
                                 {
@@ -565,10 +559,8 @@ impl Board {
                             // El hechizo consume mente y acción (los Estilos se
                             // reutilizan: no se marcan como usados).
                             if let Some(entity) = self.entity_mut(caster) {
-                                entity.vitality.mind = entity
-                                    .vitality
-                                    .mind
-                                    .saturating_sub(spell.mind_cost);
+                                entity.vitality.mind =
+                                    entity.vitality.mind.saturating_sub(spell.mind_cost);
                             }
                             if let Some(t) = turn.as_deref_mut() {
                                 t.take_action();
@@ -584,7 +576,9 @@ impl Board {
                             return events;
                         }
                         None => {
-                            events.push(Event::Info("No hay casilla libre junto al objetivo.".into()));
+                            events.push(Event::Info(
+                                "No hay casilla libre junto al objetivo.".into(),
+                            ));
                             return events;
                         }
                     }
@@ -613,7 +607,9 @@ impl Board {
                 if target_id != caster || !target_is_hero {
                     valid_target = false;
                 } else if !has_shield {
-                    events.push(Event::Info("Parada con Escudo requiere llevar escudo.".into()));
+                    events.push(Event::Info(
+                        "Parada con Escudo requiere llevar escudo.".into(),
+                    ));
                     return events;
                 } else if let Some(entity) = self.entity_mut(target_id) {
                     entity.parry_ready = true;
@@ -650,9 +646,7 @@ impl Board {
                     valid_target = false;
                 } else {
                     let mind = self.entity(target_id).map(|e| e.vitality.mind).unwrap_or(0);
-                    let whites: u8 = (0..mind)
-                        .map(|_| u8::from(dice.face().is_white()))
-                        .sum();
+                    let whites: u8 = (0..mind).map(|_| u8::from(dice.face().is_white())).sum();
                     if whites == 0 {
                         text = "el monstruo resiste la hipnosis".into();
                     } else if let Some(entity) = self.entity_mut(target_id) {
@@ -671,7 +665,9 @@ impl Board {
                         })
                     });
                     if !wooden {
-                        events.push(Event::Info("El objetivo no empuña un arma de madera.".into()));
+                        events.push(Event::Info(
+                            "El objetivo no empuña un arma de madera.".into(),
+                        ));
                         return events;
                     }
                     if let Some(entity) = self.entity_mut(target_id) {
@@ -730,9 +726,9 @@ impl Board {
             }
             SpellEffect::PrayerHeal => {
                 let adjacent = target_id == caster
-                    || self
-                        .entity(caster)
-                        .is_some_and(|c| c.position.is_orthogonal_adjacent(&target_entity.position));
+                    || self.entity(caster).is_some_and(|c| {
+                        c.position.is_orthogonal_adjacent(&target_entity.position)
+                    });
                 if !target_is_hero || !adjacent {
                     valid_target = false;
                 } else if let Some(entity) = self.entity_mut(target_id) {

@@ -4,13 +4,12 @@ use rolegame::dice::ScriptedDice;
 use rolegame::entity::Position;
 use rolegame::entity::shared::potion::healing_potion;
 use rolegame::game::event::InventorySlot;
-use rolegame::game::{profile, Action, Board, Event, GameState, Phase, TreasureDeck};
+use rolegame::game::{Action, Board, Event, GameState, Phase, TreasureDeck, profile};
 use rolegame::map::Map;
 use rolegame::turn::HeroTurnState;
 
 fn shop_game() -> GameState {
-    let mut game =
-        GameState::single_mission_with_heroes("maps/base/mision01.txt", &[]).unwrap();
+    let mut game = GameState::single_mission_with_heroes("maps/base/mision01.txt", &[]).unwrap();
     game.phase = Phase::Shop;
     game
 }
@@ -46,13 +45,14 @@ fn gold_is_unified_for_purchases() {
     let events = game.buy_for(buyer, "helmet");
     assert!(events.iter().any(|e| matches!(e, Event::ShopBought { .. })));
     assert_eq!(game.group_gold(), before - 125);
-    assert!(game
-        .board
-        .entity(buyer)
-        .unwrap()
-        .armor_items
-        .iter()
-        .any(|a| a == "helmet"));
+    assert!(
+        game.board
+            .entity(buyer)
+            .unwrap()
+            .armor_items
+            .iter()
+            .any(|a| a == "helmet")
+    );
 }
 
 #[test]
@@ -114,13 +114,14 @@ fn equipped_weapon_transfer_reequips_donor() {
         slot: InventorySlot::Weapon(0),
     });
     assert!(events.iter().any(|e| matches!(e, Event::Info(_))));
-    assert!(game
-        .board
-        .entity(b)
-        .unwrap()
-        .weapons
-        .iter()
-        .any(|w| w.name == weapon_name));
+    assert!(
+        game.board
+            .entity(b)
+            .unwrap()
+            .weapons
+            .iter()
+            .any(|w| w.name == weapon_name)
+    );
     let donor_attack = game.board.entity(a).unwrap().combat.attack;
     let equipped_attack = game
         .board
@@ -135,8 +136,7 @@ fn equipped_weapon_transfer_reequips_donor() {
 
 #[test]
 fn profiles_roundtrip_the_full_game() {
-    let mut game =
-        GameState::single_mission_with_heroes("maps/base/mision02.txt", &[]).unwrap();
+    let mut game = GameState::single_mission_with_heroes("maps/base/mision02.txt", &[]).unwrap();
     game.phase = Phase::Shop;
     let name = format!("prueba-perfil-{}", std::process::id());
     let path = profile::save_profile(&game, &name).expect("guardar perfil");
@@ -198,7 +198,6 @@ fn campaign_folders_are_discovered_generically() {
     assert!(ogro.iter().all(|p| std::path::Path::new(p).exists()));
 }
 
-
 fn fresh_turn() -> HeroTurnState {
     HeroTurnState {
         movement_total: 6,
@@ -231,12 +230,7 @@ fn blocked_search_is_reported_as_search_result() {
             board.map.visible[y][x] = true;
         }
     }
-    let hero = board
-        .entities
-        .iter()
-        .find(|e| e.is_hero())
-        .unwrap()
-        .id;
+    let hero = board.entities.iter().find(|e| e.is_hero()).unwrap().id;
     let mut turn = fresh_turn();
     let events = board.search_traps(hero, &mut turn);
     assert!(events.iter().any(|e| matches!(
@@ -369,11 +363,9 @@ fn free_minimum_then_roll_subtracts_moved_steps() {
 
 #[test]
 fn rogue_passive_abilities_are_visible_in_the_ability_panel() {
-    let game = GameState::single_mission_with_heroes(
-        "maps/base/mision01.txt",
-        &["Rogue".to_string()],
-    )
-    .unwrap();
+    let game =
+        GameState::single_mission_with_heroes("maps/base/mision01.txt", &["Rogue".to_string()])
+            .unwrap();
     let lines = game.passive_ability_lines();
     assert!(lines.iter().any(|l| l.contains("Ambidiestra")));
     assert!(lines.iter().any(|l| l.contains("Ataque de Oportunidad")));
@@ -387,7 +379,11 @@ fn warrior_priest_stats_weapon_and_prayers() {
     let pos = Position::new(0, 0);
     let priest = new_hero("S", "Warrior Priest", None, pos, 0);
     assert_eq!(
-        (priest.vitality.body, priest.vitality.mind, priest.combat.defense),
+        (
+            priest.vitality.body,
+            priest.vitality.mind,
+            priest.combat.defense
+        ),
         (6, 4, 2)
     );
     let weapon = priest.weapon.as_ref().expect("Martillo de Guerra");
@@ -416,7 +412,11 @@ fn warrior_priest_chooses_exactly_three_prayers() {
             "Furia de Sigmar".to_string(),
         ],
     );
-    assert!(events.iter().any(|e| matches!(e, Event::Info(t) if t.contains("3 plegarias"))));
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::Info(t) if t.contains("3 plegarias")))
+    );
     let events = game.choose_prayers(
         hero,
         &[
@@ -427,7 +427,14 @@ fn warrior_priest_chooses_exactly_three_prayers() {
     );
     assert!(events.iter().any(|e| matches!(e, Event::Info(_))));
     assert_eq!(game.board.entity(hero).unwrap().spells.len(), 3);
-    assert!(game.board.entity(hero).unwrap().spell_used.iter().all(|u| !u));
+    assert!(
+        game.board
+            .entity(hero)
+            .unwrap()
+            .spell_used
+            .iter()
+            .all(|u| !u)
+    );
 }
 
 #[test]
@@ -452,12 +459,18 @@ fn elf_choice_gives_mage_the_remaining_groups() {
     game.choose_elf_spells("earth");
     let elf_spells = &game.board.entity(elf).unwrap().spells;
     assert_eq!(elf_spells.len(), 3);
-    assert!(elf_spells.iter().all(|s| s.element == rolegame::entity::shared::spell::SpellElement::Earth));
+    assert!(
+        elf_spells
+            .iter()
+            .all(|s| s.element == rolegame::entity::shared::spell::SpellElement::Earth)
+    );
     let mage_spells = &game.board.entity(mage).unwrap().spells;
     assert_eq!(mage_spells.len(), 9);
-    assert!(mage_spells
-        .iter()
-        .all(|s| s.element != rolegame::entity::shared::spell::SpellElement::Earth));
+    assert!(
+        mage_spells
+            .iter()
+            .all(|s| s.element != rolegame::entity::shared::spell::SpellElement::Earth)
+    );
 }
 
 #[test]
@@ -526,7 +539,11 @@ fn named_creatures_are_immune_to_stun() {
     let events = board.attack_action(hero, enemy, Some(&mut turn), &mut dice);
     assert!(events.iter().any(|e| matches!(
         e,
-        Event::AttackResolved { blunt: true, stunned: false, .. }
+        Event::AttackResolved {
+            blunt: true,
+            stunned: false,
+            ..
+        }
     )));
     assert_eq!(board.entity(enemy).unwrap().stunned_turns, 0);
 }
@@ -554,7 +571,10 @@ fn prayer_fury_allows_attacking_same_turn() {
     });
     let entity = game.board.entity(hero).unwrap();
     assert!(entity.furia_sigmar);
-    assert!(!game.turn.action_taken, "Furia permite atacar este mismo turno");
+    assert!(
+        !game.turn.action_taken,
+        "Furia permite atacar este mismo turno"
+    );
 }
 
 #[test]
@@ -569,14 +589,16 @@ fn campaigns_follow_the_official_book_order() {
 
 #[test]
 fn mage_without_elf_chooses_three_groups() {
-    let mut game = GameState::single_mission_with_heroes(
-        "maps/base/mision01.txt",
-        &["Mage".to_string()],
-    )
-    .unwrap();
+    let mut game =
+        GameState::single_mission_with_heroes("maps/base/mision01.txt", &["Mage".to_string()])
+            .unwrap();
     assert!(game.needs_mage_choice().is_some());
     let events = game.choose_mage_spells(&["fire".into(), "water".into()]);
-    assert!(events.iter().any(|e| matches!(e, Event::Info(t) if t.contains("3 grupos"))));
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::Info(t) if t.contains("3 grupos")))
+    );
     game.choose_mage_spells(&["fire".into(), "water".into(), "air".into()]);
     let mage = game.board.living_heroes()[0];
     assert_eq!(game.board.entity(mage).unwrap().spells.len(), 9);

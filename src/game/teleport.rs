@@ -27,11 +27,7 @@ pub(crate) fn crossed_door(
 
 impl GameState {
     /// Resuelve la puerta mágica que acaba de cruzar `hero`.
-    pub(crate) fn teleport_after_door(
-        &mut self,
-        hero: EntityId,
-        events: &mut Vec<Event>,
-    ) {
+    pub(crate) fn teleport_after_door(&mut self, hero: EntityId, events: &mut Vec<Event>) {
         if !self.board.map.has_teleport() {
             return;
         }
@@ -124,11 +120,7 @@ impl GameState {
             if let Some(entity) = self.board.entity_mut(occupant) {
                 entity.take_damage(1);
             }
-            if !self
-                .board
-                .entity(occupant)
-                .is_some_and(|e| e.is_alive())
-            {
+            if !self.board.entity(occupant).is_some_and(|e| e.is_alive()) {
                 break;
             }
             current = occupant;

@@ -3,8 +3,8 @@
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
-use crate::game::{GameState, SaveData};
 use crate::game::state::SAVE_VERSION;
+use crate::game::{GameState, SaveData};
 
 pub const PROFILE_VERSION: u32 = 1;
 
@@ -229,13 +229,7 @@ pub fn list_profiles() -> Vec<ProfileSummary> {
             .entities
             .iter()
             .filter(|e| e.is_hero() && e.is_alive())
-            .map(|e| {
-                (
-                    e.name().to_string(),
-                    e.vitality.body,
-                    e.vitality.mind,
-                )
-            })
+            .map(|e| (e.name().to_string(), e.vitality.body, e.vitality.mind))
             .collect();
         out.push(ProfileSummary {
             path: path.to_string_lossy().to_string(),

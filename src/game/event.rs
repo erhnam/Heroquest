@@ -672,12 +672,10 @@ impl Event {
             Event::ArmorFound { name, armor, .. } => {
                 format!("{name} encuentra {armor}.")
             }
-            Event::ArtifactFound {
-                name, artifact, ..
-            } => format!("{name} encuentra el artefacto {artifact}."),
-            Event::ArtifactUsed {
-                name, artifact, ..
-            } => format!("{name} invoca {artifact}."),
+            Event::ArtifactFound { name, artifact, .. } => {
+                format!("{name} encuentra el artefacto {artifact}.")
+            }
+            Event::ArtifactUsed { name, artifact, .. } => format!("{name} invoca {artifact}."),
             Event::HazardDrawn {
                 name,
                 hazard,
@@ -812,20 +810,20 @@ impl Event {
                     None => format!("{name} tira {dice} = {total}: no hay casilla {total}."),
                 }
             }
-            Event::Teleported {
-                name, from, to, ..
-            } => format!(
+            Event::Teleported { name, from, to, .. } => format!(
                 "{name} se teletransporta de ({},{}) a ({},{}).",
                 from.x, from.y, to.x, to.y
             ),
             Event::MineGoldTaken { name, amount, .. } => format!(
                 "¡{name} coge {amount} monedas de la mina! No puede atacar ni defenderse mientras las lleve."
             ),
-            Event::MineGoldDropped { name, amount, .. } => format!(
-                "{name} suelta {amount} monedas de la mina: desaparecen."
-            ),
+            Event::MineGoldDropped { name, amount, .. } => {
+                format!("{name} suelta {amount} monedas de la mina: desaparecen.")
+            }
             Event::ExitRoll {
-                faces, total, success,
+                faces,
+                total,
+                success,
             } => {
                 let dice = faces
                     .iter()
@@ -835,9 +833,7 @@ impl Event {
                 if *success {
                     format!("La escalera mágica cede ({dice} = {total}): ¡salís de la misión!")
                 } else {
-                    format!(
-                        "La escalera mágica no cede ({dice} = {total}): hacen falta 2 o 12."
-                    )
+                    format!("La escalera mágica no cede ({dice} = {total}): hacen falta 2 o 12.")
                 }
             }
             Event::ObjectiveMet => "Objetivo cumplido. ¡Volved a la Escalera!".into(),

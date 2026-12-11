@@ -157,9 +157,7 @@ pub fn by_name(name: &str) -> Option<Weapon> {
         "rapier" | "estoque" => Some(rapier()),
         "wand" | "varita" => Some(wand()),
         "staff" | "baston" | "bastón" => Some(staff()),
-        "martillo" | "maza" | "hammer" | "mace" | "warhammer" | "war_hammer" => {
-            Some(war_hammer())
-        }
+        "martillo" | "maza" | "hammer" | "mace" | "warhammer" | "war_hammer" => Some(war_hammer()),
         "bow" | "arco" => Some(bow()),
         "crossbow" | "ballesta" => Some(crossbow()),
         "azote" | "azote de orcos" | "orc's bane" | "orcs bane" => Some(azote_de_orcos()),

@@ -278,9 +278,11 @@ fn m08_notas() {
         .filter_map(|f| f.trap.as_ref())
         .collect();
     assert_eq!(traps.len(), 3, "nota A: tres cofres con trampa");
-    assert!(traps
-        .iter()
-        .all(|t| t.name == "Gas venenoso" && t.damage == 2));
+    assert!(
+        traps
+            .iter()
+            .all(|t| t.name == "Gas venenoso" && t.damage == 2)
+    );
 
     let gold: Vec<u32> = map
         .special_treasures

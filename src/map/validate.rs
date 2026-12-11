@@ -22,9 +22,7 @@ pub fn validate_map(map: &Map) -> Vec<String> {
         ));
         return errors;
     }
-    if map.room_ids.len() != map.height
-        || map.room_ids.iter().any(|row| row.len() != map.width)
-    {
+    if map.room_ids.len() != map.height || map.room_ids.iter().any(|row| row.len() != map.width) {
         errors.push("La matriz de salas no coincide con el tablero.".to_string());
     }
 

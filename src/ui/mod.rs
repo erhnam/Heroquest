@@ -777,7 +777,8 @@ impl App {
     fn start_abilities(&mut self) {
         let abilities = self.game.available_abilities();
         if abilities.is_empty() {
-            self.status = "Este héroe no tiene habilidades activas (h). Los hechizos van con c.".into();
+            self.status =
+                "Este héroe no tiene habilidades activas (h). Los hechizos van con c.".into();
             self.mode = Mode::Normal;
         } else {
             self.mode = Mode::AbilityList {
@@ -1278,14 +1279,21 @@ impl App {
                         // Marcada pero sin identificar: se sabrá cuál es al activarla.
                         (
                             '?',
-                            Style::default().fg(Color::Yellow).add_modifier(Modifier::BOLD),
+                            Style::default()
+                                .fg(Color::Yellow)
+                                .add_modifier(Modifier::BOLD),
                         )
                     }
                 } else {
                     ('·', Style::default().fg(Color::Gray))
                 }
             }
-            Some(Tile::Pit { discovered, active, identified, .. }) => {
+            Some(Tile::Pit {
+                discovered,
+                active,
+                identified,
+                ..
+            }) => {
                 if *active && *discovered {
                     if *identified {
                         (
@@ -1463,8 +1471,8 @@ impl App {
                     Style::default().fg(Color::Yellow),
                 ));
                 for (i, spell) in &abilities {
-                    let spent = spell.mind_cost == 0
-                        && hero.spell_used.get(*i).copied().unwrap_or(true);
+                    let spent =
+                        spell.mind_cost == 0 && hero.spell_used.get(*i).copied().unwrap_or(true);
                     let marker = if spent { "x" } else { "·" };
                     let style = if spent {
                         Style::default().fg(Color::DarkGray)
@@ -1479,7 +1487,8 @@ impl App {
                     lines.push(Line::styled(
                         format!(
                             "  [{marker}] {} ({}){cost}",
-                            spell.name, spell.element.name()
+                            spell.name,
+                            spell.element.name()
                         ),
                         style,
                     ));

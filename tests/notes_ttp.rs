@@ -46,10 +46,16 @@ fn named_enemy<'a>(map: &'a Map, name: &str) -> &'a rolegame::entity::Entity {
 fn m01_notas_a_b_c_d() {
     let map = load(1);
     for letter in ["A", "B", "C", "D"] {
-        assert!(has_note(1, letter), "misión 1: falta documentar la nota {letter}");
+        assert!(
+            has_note(1, letter),
+            "misión 1: falta documentar la nota {letter}"
+        );
     }
     // A: puerta secreta ya abierta entre las dos habitaciones.
-    assert!(has_door(&map, 5, 7, 0, false), "misión 1: falta la puerta A (5,7 E)");
+    assert!(
+        has_door(&map, 5, 7, 0, false),
+        "misión 1: falta la puerta A (5,7 E)"
+    );
     // B y C: nota del escritorio y poción del armario.
     assert_eq!(treasure(&map, 4, "Nota descolorida").gold, 0);
     assert_eq!(
@@ -63,7 +69,10 @@ fn m01_notas_a_b_c_d() {
         .iter()
         .find(|f| f.room_id == 7 && f.name == "Estante")
         .expect("misión 1: falta el estante del diario en la sala 7");
-    let trap = shelf.trap.as_ref().expect("misión 1: el estante no tiene trampa");
+    let trap = shelf
+        .trap
+        .as_ref()
+        .expect("misión 1: el estante no tiene trampa");
     assert_eq!(trap.name, "Diario protegido");
     assert_eq!(trap.damage, 1);
 }
@@ -72,13 +81,25 @@ fn m01_notas_a_b_c_d() {
 fn m02_notas_a_b_c_d_e() {
     let map = load(2);
     for letter in ["A", "B", "C", "D", "E"] {
-        assert!(has_note(2, letter), "misión 2: falta documentar la nota {letter}");
+        assert!(
+            has_note(2, letter),
+            "misión 2: falta documentar la nota {letter}"
+        );
     }
     // C: entrada oeste.
-    assert!(has_door(&map, 0, 10, 0, false), "misión 2: falta la puerta C");
+    assert!(
+        has_door(&map, 0, 10, 0, false),
+        "misión 2: falta la puerta C"
+    );
     // A: las dos puertas que se abren al pasar el primer héroe.
-    assert!(has_door(&map, 7, 1, 1, false), "misión 2: falta la puerta A superior");
-    assert!(has_door(&map, 7, 18, 1, false), "misión 2: falta la puerta A inferior");
+    assert!(
+        has_door(&map, 7, 1, 1, false),
+        "misión 2: falta la puerta A superior"
+    );
+    assert!(
+        has_door(&map, 7, 18, 1, false),
+        "misión 2: falta la puerta A inferior"
+    );
     // D: gran escalera.
     let stairs = map.stairs();
     assert!(stairs.contains(&(12, 8)) && stairs.contains(&(12, 9)));
@@ -90,7 +111,10 @@ fn m02_notas_a_b_c_d_e() {
 fn m03_notas_a_b_c_d_e() {
     let map = load(3);
     for letter in ["A", "B", "C", "D", "E"] {
-        assert!(has_note(3, letter), "misión 3: falta documentar la nota {letter}");
+        assert!(
+            has_note(3, letter),
+            "misión 3: falta documentar la nota {letter}"
+        );
     }
     // C: tres cofres con poción.
     let potions = map
@@ -108,17 +132,26 @@ fn m03_notas_a_b_c_d_e() {
     let boss = named_enemy(&map, "Gor-Lethim Kar");
     assert_eq!(boss.fixed_movement, 8);
     assert!(boss.abilities.fire_immune);
-    assert!(has_door(&map, 16, 10, 0, true), "misión 3: falta la puerta secreta final");
+    assert!(
+        has_door(&map, 16, 10, 0, true),
+        "misión 3: falta la puerta secreta final"
+    );
 }
 
 #[test]
 fn m04_notas_a_b_c_d_e_f_g() {
     let map = load(4);
     for letter in ["A", "B", "C", "D", "E", "F", "G"] {
-        assert!(has_note(4, letter), "misión 4: falta documentar la nota {letter}");
+        assert!(
+            has_note(4, letter),
+            "misión 4: falta documentar la nota {letter}"
+        );
     }
     // A: puerta secreta de la sala 2.
-    assert!(has_door(&map, 22, 1, 1, true), "misión 4: falta la puerta secreta A");
+    assert!(
+        has_door(&map, 22, 1, 1, true),
+        "misión 4: falta la puerta secreta A"
+    );
     // C, F y G.
     assert_eq!(treasure(&map, 3, "Nota apresurada").gold, 0);
     assert_eq!(treasure(&map, 5, "Cofre F").gold, 200);
@@ -133,17 +166,16 @@ fn m04_notas_a_b_c_d_e_f_g() {
 fn m05_notas_a_b_c_d() {
     let map = load(5);
     for letter in ["A", "B", "C", "D"] {
-        assert!(has_note(5, letter), "misión 5: falta documentar la nota {letter}");
+        assert!(
+            has_note(5, letter),
+            "misión 5: falta documentar la nota {letter}"
+        );
     }
     // A: esqueletos de abominaciones con 3 PC.
     let skeletons = map
         .entity_placements
         .iter()
-        .filter(|p| {
-            p.entity.is_enemy()
-                && p.declared_room == 3
-                && p.entity.vitality.body == 3
-        })
+        .filter(|p| p.entity.is_enemy() && p.declared_room == 3 && p.entity.vitality.body == 3)
         .count();
     assert!(skeletons >= 3, "misión 5: faltan los esqueletos de 3 PC");
     // B: librería y cofre de 150.
@@ -154,7 +186,11 @@ fn m05_notas_a_b_c_d() {
     );
     assert_eq!(treasure(&map, 1, "Cofre B").gold, 150);
     // D: altar y tomo azul.
-    assert!(map.furniture.iter().any(|f| f.room_id == 5 && f.name == "Altar"));
+    assert!(
+        map.furniture
+            .iter()
+            .any(|f| f.room_id == 5 && f.name == "Altar")
+    );
     assert_eq!(
         treasure(&map, 5, "Tomo azul").potion.as_deref(),
         Some("Gran poción curativa")
@@ -165,17 +201,26 @@ fn m05_notas_a_b_c_d() {
 fn m06_notas_a_b_c() {
     let map = load(6);
     for letter in ["A", "B", "C"] {
-        assert!(has_note(6, letter), "misión 6: falta documentar la nota {letter}");
+        assert!(
+            has_note(6, letter),
+            "misión 6: falta documentar la nota {letter}"
+        );
     }
     // A: Puerta Bruja secreta en el norte.
-    assert!(has_door(&map, 13, 0, 1, true), "misión 6: falta la Puerta Bruja");
+    assert!(
+        has_door(&map, 13, 0, 1, true),
+        "misión 6: falta la Puerta Bruja"
+    );
 }
 
 #[test]
 fn m07_notas_a_b_c_d_e_f_x() {
     let map = load(7);
     for letter in ["A", "B", "C", "D", "E", "F", "X"] {
-        assert!(has_note(7, letter), "misión 7: falta documentar la nota {letter}");
+        assert!(
+            has_note(7, letter),
+            "misión 7: falta documentar la nota {letter}"
+        );
     }
     // D: dos pociones en la sala 7.
     let potions = map
@@ -197,7 +242,10 @@ fn m07_notas_a_b_c_d_e_f_x() {
 fn m08_notas_a_b_c_d_e_f_g() {
     let map = load(8);
     for letter in ["A", "B", "C", "D", "E", "F", "G"] {
-        assert!(has_note(8, letter), "misión 8: falta documentar la nota {letter}");
+        assert!(
+            has_note(8, letter),
+            "misión 8: falta documentar la nota {letter}"
+        );
     }
     // B, C, E, F y G.
     assert_eq!(
@@ -209,7 +257,9 @@ fn m08_notas_a_b_c_d_e_f_g() {
     assert!(treasure(&map, 4, "Piel de Roca").scroll.is_some());
     treasure(&map, 4, "Tumba de Telor");
     assert!(
-        map.furniture.iter().any(|f| f.room_id == 4 && f.name == "Tumba"),
+        map.furniture
+            .iter()
+            .any(|f| f.room_id == 4 && f.name == "Tumba"),
         "misión 8: la tumba de Telor debe estar en la sala 4"
     );
     // Entrada de la escalera secreta.
@@ -220,13 +270,20 @@ fn m08_notas_a_b_c_d_e_f_g() {
 fn m09_notas_a_b_c_d_e() {
     let map = load(9);
     for letter in ["A", "B", "C", "D", "E"] {
-        assert!(has_note(9, letter), "misión 9: falta documentar la nota {letter}");
+        assert!(
+            has_note(9, letter),
+            "misión 9: falta documentar la nota {letter}"
+        );
     }
     // D: esqueletos de 2 PC.
     let skeletons = map
         .entity_placements
         .iter()
-        .filter(|p| p.entity.is_enemy() && p.entity.vitality.body == 2 && p.entity.name() != "Hechicero del Terror")
+        .filter(|p| {
+            p.entity.is_enemy()
+                && p.entity.vitality.body == 2
+                && p.entity.name() != "Hechicero del Terror"
+        })
         .count();
     assert!(skeletons >= 4, "misión 9: faltan los esqueletos de 2 PC");
     // E: hechicero en la casilla X (11,18).
@@ -240,16 +297,17 @@ fn m09_notas_a_b_c_d_e() {
 fn m10_notas_a_b_c_d_e_f_g() {
     let map = load(10);
     for letter in ["A", "B", "C", "D", "E", "F", "G"] {
-        assert!(has_note(10, letter), "misión 10: falta documentar la nota {letter}");
+        assert!(
+            has_note(10, letter),
+            "misión 10: falta documentar la nota {letter}"
+        );
     }
     // A: esqueletos de los grandes magos con 2 PC.
     let skeletons = map
         .entity_placements
         .iter()
         .filter(|p| {
-            p.entity.is_enemy()
-                && p.entity.vitality.body == 2
-                && p.entity.name() != "Melar"
+            p.entity.is_enemy() && p.entity.vitality.body == 2 && p.entity.name() != "Melar"
         })
         .count();
     assert!(skeletons >= 4, "misión 10: faltan los esqueletos de 2 PC");
@@ -274,7 +332,10 @@ fn m10_notas_a_b_c_d_e_f_g() {
 fn m11_notas_a_b_c_d_e_f_g() {
     let map = load(11);
     for letter in ["A", "B", "C", "D", "E", "F", "G"] {
-        assert!(has_note(11, letter), "misión 11: falta documentar la nota {letter}");
+        assert!(
+            has_note(11, letter),
+            "misión 11: falta documentar la nota {letter}"
+        );
     }
     // A: la sala de la escalera es la sala 3; la puerta secreta no se coloca.
     assert!(map.stairs().contains(&(3, 17)));
@@ -284,7 +345,11 @@ fn m11_notas_a_b_c_d_e_f_g() {
     assert_eq!(boss.vitality.body, 3);
     assert_eq!(boss.room_id, 4);
     // C: chimenea en la sala 5.
-    assert!(map.furniture.iter().any(|f| f.room_id == 5 && f.name == "Chimenea"));
+    assert!(
+        map.furniture
+            .iter()
+            .any(|f| f.room_id == 5 && f.name == "Chimenea")
+    );
     // D, F y G.
     assert_eq!(treasure(&map, 1, "300 monedas").gold, 300);
     assert!(treasure(&map, 1, "Cura Corporal").scroll.is_some());
@@ -303,7 +368,10 @@ fn m11_notas_a_b_c_d_e_f_g() {
 fn m12_notas_a_b_c_d_e_f() {
     let map = load(12);
     for letter in ["A", "B", "C", "D", "E", "F"] {
-        assert!(has_note(12, letter), "misión 12: falta documentar la nota {letter}");
+        assert!(
+            has_note(12, letter),
+            "misión 12: falta documentar la nota {letter}"
+        );
     }
     // C: poción élfica (restauración completa).
     assert_eq!(
@@ -329,7 +397,10 @@ fn m12_notas_a_b_c_d_e_f() {
 fn m13_notas_a_b_c_d_e() {
     let map = load(13);
     for letter in ["A", "B", "C", "D", "E"] {
-        assert!(has_note(13, letter), "misión 13: falta documentar la nota {letter}");
+        assert!(
+            has_note(13, letter),
+            "misión 13: falta documentar la nota {letter}"
+        );
     }
     // C: poción en cada una de las dos salas C representadas.
     assert_eq!(
@@ -342,7 +413,9 @@ fn m13_notas_a_b_c_d_e() {
     );
     // D: pergamino de poción curativa en la sala 1.
     assert_eq!(
-        treasure(&map, 1, "Pergamino de Poción Curativa").scroll.as_deref(),
+        treasure(&map, 1, "Pergamino de Poción Curativa")
+            .scroll
+            .as_deref(),
         Some("Cura Corporal")
     );
     // E: Fellmarak en la casilla X (15,10), con Cuerpo 0.

@@ -689,8 +689,7 @@ fn fear_caps_attack_and_breaks() {
 fn official_base_maps_parse() {
     for n in 1..=14u32 {
         let path = format!("maps/base/mision{n:02}.txt");
-        let content =
-            std::fs::read_to_string(&path).unwrap_or_else(|_| panic!("falta {path}"));
+        let content = std::fs::read_to_string(&path).unwrap_or_else(|_| panic!("falta {path}"));
         Map::parse(&content).unwrap_or_else(|e| panic!("no parsea {path}: {e}"));
     }
 }
@@ -750,12 +749,8 @@ fn official_furniture_footprints() {
     for path in &paths {
         let content = std::fs::read_to_string(path).unwrap();
         let map = Map::parse(&content).unwrap();
-        let blocked = |t: Option<&Tile>| {
-            !matches!(
-                t,
-                Some(Tile::Floor) | Some(Tile::Door { open: true })
-            )
-        };
+        let blocked =
+            |t: Option<&Tile>| !matches!(t, Some(Tile::Floor) | Some(Tile::Door { open: true }));
         for f in &map.furniture {
             for dy in 0..f.height {
                 for dx in 0..f.width {
@@ -776,19 +771,14 @@ fn official_furniture_footprints() {
                 for dx in 0..f.width {
                     let cell = (f.x + dx as i32, f.y + dy as i32);
                     if let Some(other) = occ.insert(cell, f.name.as_str()) {
-                        bad.push(format!(
-                            "{path}: solape en {cell:?}: {other} + {}",
-                            f.name
-                        ));
+                        bad.push(format!("{path}: solape en {cell:?}: {other} + {}", f.name));
                     }
                 }
             }
         }
         for e in map.entity_placements.iter() {
             let (x, y) = (e.entity.position.x, e.entity.position.y);
-            if occ.contains_key(&(x, y))
-                && !(path.ends_with("mision01.txt") && (x, y) == (4, 12))
-            {
+            if occ.contains_key(&(x, y)) && !(path.ends_with("mision01.txt") && (x, y) == (4, 12)) {
                 bad.push(format!("{path}: entidad sobre mueble en ({x},{y})"));
             }
         }
@@ -974,11 +964,7 @@ fn mission_bosses_have_official_stats() {
         ),
         (4, 4, 3, 3)
     );
-    let grak_spells: Vec<&str> = grak
-        .terror_spells
-        .iter()
-        .map(|s| s.name.as_str())
-        .collect();
+    let grak_spells: Vec<&str> = grak.terror_spells.iter().map(|s| s.name.as_str()).collect();
     assert!(grak_spells.contains(&"Miedo"));
     assert!(grak_spells.contains(&"Dormir"));
     assert!(grak_spells.contains(&"Tempestad"));

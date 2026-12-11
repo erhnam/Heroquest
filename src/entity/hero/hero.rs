@@ -1,8 +1,6 @@
 use crate::entity::Entity;
 use crate::entity::shared::spell::{self, Spell};
-use crate::entity::shared::weapon::{
-    Weapon, broad_sword, by_name, dagger, short_sword,
-};
+use crate::entity::shared::weapon::{Weapon, broad_sword, by_name, dagger, short_sword};
 use crate::entity::shared::{Abilities, Combat, Identity, Position, Vitality};
 
 /// Ficha de una clase de héroe jugable, incluyendo expansiones.
