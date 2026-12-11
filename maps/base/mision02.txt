@@ -93,3 +93,6 @@ Wandering, Orco
 9, 16, E
 12, 18, S
 9, 13, S, secreta
+
+[OBJECTIVE]
+Rescata a Sir Ragnar y llévalo de vuelta a la escalera.

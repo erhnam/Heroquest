@@ -102,3 +102,6 @@ Wandering, Abominación
 23, 18, S
 25, 16, E
 5, 12, E, secreta
+
+[OBJECTIVE]
+Derrota al Guerrero del Terror y recupera el Azote de Orcos.

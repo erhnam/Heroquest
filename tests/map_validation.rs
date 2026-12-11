@@ -151,3 +151,15 @@ fn editor_exports_doors_and_new_tiles_without_corrupting_rooms() {
     assert!(matches!(map.tile_at(4, 3), Some(Tile::Pit { .. })));
     assert!(map.doors.iter().any(|d| d.x == 5 && d.y == 2 && d.dir == 1));
 }
+
+#[test]
+fn base_missions_define_their_objective() {
+    for n in 1..=14 {
+        let path = format!("maps/base/mision{n:02}.txt");
+        let map = Map::load(&path).unwrap();
+        assert!(
+            map.objective.as_deref().is_some_and(|o| !o.is_empty()),
+            "{path} sin [OBJECTIVE]"
+        );
+    }
+}

@@ -109,3 +109,6 @@ Wandering, Abominación
 2, 18, S
 6, 4, S
 12, 3, E,  secreta
+
+[OBJECTIVE]
+Recupera el oro del Príncipe Magnus y escapa.

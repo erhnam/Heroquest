@@ -95,3 +95,6 @@ Wandering, Abominación
 21, 17, E
 7, 12, E, secreta
 20, 18, S, secreta
+
+[OBJECTIVE]
+Escapa de la mazmorra antes de que se agote el tiempo.

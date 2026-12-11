@@ -93,3 +93,6 @@ Wandering, Zombi
 16, 7, S
 5, 8, E, secreta
 9, 11, E, secreta
+
+[OBJECTIVE]
+Encuentra el Talismán de la Sabiduría y la Llave de Melar.

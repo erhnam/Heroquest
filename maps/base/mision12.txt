@@ -92,3 +92,6 @@ Wandering, Esqueleto
 9, 17, E, secreta
 12, 5, E, secreta
 16, 7, S, secreta
+
+[OBJECTIVE]
+Recupera la Estrella de Occidente.

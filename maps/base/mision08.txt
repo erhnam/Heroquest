@@ -96,3 +96,6 @@ Wandering, Abominación
 25, 12, E
 8, 10, S, secreta
 9, 13, E, secreta
+
+[OBJECTIVE]
+Derrota a Balur y sobrevive a sus hechizos de fuego.

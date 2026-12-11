@@ -89,3 +89,6 @@ Wandering, Momia
 21, 4, E
 23, 1, S
 12, 5, E, secreta
+
+[OBJECTIVE]
+Derrota al Señor de los Brujos con el Filo del Espíritu.

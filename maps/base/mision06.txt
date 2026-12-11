@@ -93,3 +93,6 @@ Wandering, Abominación
 16, 10, E
 19, 9, S
 20, 18, S
+
+[OBJECTIVE]
+Derrota a Grak y recupera el equipo confiscado.

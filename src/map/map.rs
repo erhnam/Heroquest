@@ -179,6 +179,9 @@ pub struct Map {
     /// Texto de introducción de la misión (sección [MISSION]).
     #[serde(default)]
     pub intro: Option<String>,
+    /// Objetivo concreto de la misión (sección [OBJECTIVE]).
+    #[serde(default)]
+    pub objective: Option<String>,
     /// Casillas numeradas de teletransporte (sección [TELEPORT]).
     #[serde(default)]
     pub teleport_cells: Vec<TeleportCell>,
@@ -241,6 +244,7 @@ impl Map {
         let mut teleport_lines: Vec<String> = Vec::new();
         let mut mine_gold_lines: Vec<String> = Vec::new();
         let mut mission_lines: Vec<String> = Vec::new();
+        let mut objective_lines: Vec<String> = Vec::new();
         let mut no_shop = false;
         let edge_walls = content
             .lines()
@@ -281,6 +285,12 @@ impl Map {
                 section = "MISSION".into();
                 continue;
             }
+            if line.eq_ignore_ascii_case("[OBJECTIVE]")
+                || line.eq_ignore_ascii_case("[OBJETIVO]")
+            {
+                section = "OBJECTIVE".into();
+                continue;
+            }
             if line.eq_ignore_ascii_case("[NO_SHOP]") {
                 no_shop = true;
                 section = "NO_SHOP".into();
@@ -296,6 +306,7 @@ impl Map {
                 "MISSION" => {
                     mission_lines.push(raw.to_string());
                 }
+                "OBJECTIVE" => objective_lines.push(line.to_string()),
                 "DOORS" => {
                     if !line.starts_with('#') {
                         door_lines.push(line.to_string());
@@ -835,6 +846,7 @@ impl Map {
             doors,
             edge_walls,
             intro,
+            objective: (!objective_lines.is_empty()).then(|| objective_lines.join(" ")),
             teleport_cells,
             mine_gold,
             no_shop,

@@ -1731,7 +1731,10 @@ impl GameState {
     /// Pasos disponibles para previsualizar el movimiento. Incluye el 8
     /// automático cuando aún no se ha tirado y no hay monstruos visibles.
     /// Objetivo legible de la misión según sus banderas de mapa.
-    pub fn objective_text(&self) -> &'static str {
+    pub fn objective_text(&self) -> &str {
+        if let Some(objective) = self.board.map.objective.as_deref() {
+            return objective;
+        }
         if self.board.map.has_teleport() {
             "Elimina a todos los monstruos o sal de la escalera con 2 o 12."
         } else if self.board.kill_all {

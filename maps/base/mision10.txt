@@ -100,3 +100,6 @@ Wandering, Fantasma
 18, 17, E
 23, 5, S
 23, 14, S
+
+[OBJECTIVE]
+Encuentra el Anillo del Retorno y el oro de la mina.
