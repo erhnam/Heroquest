@@ -392,6 +392,9 @@ Wandering
 - `[D]` `[NO_SHOP]` indica que, al completar esta misión, no se abre la tienda
   y se pasa directamente a la siguiente. Sirve para cualquier campaña o
   expansión futura; el motor lo lee del propio mapa.
+- `[D]` `[OBJECTIVE]` define el objetivo concreto que se muestra siempre en
+  el tablero (`[OBJETIVO]` también vale). Si falta, se usa el objetivo
+  automático de la misión.
 - `[D]` **Perfiles de grupo**: cada campaña guarda automáticamente un perfil
   (`profiles/*.json`) con la partida completa, de modo que se puede continuar
   a mitad de misión o entre misiones. Las misiones sueltas no crean perfil.

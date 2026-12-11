@@ -37,6 +37,15 @@ Hero, 15, 2, 0, Human, Barbarian, broad_sword
 Hero, 16, 2, 0, Dwarf, Dwarf, short_sword
 Hero, 15, 3, 0, Elf, Elf, short_sword
 Hero, 16, 3, 0, Human, Mage, dagger
+# NOTAS oficiales (resumen fiel del libreto):
+#   A. Gólem Corazón de Forja 8/5/5/5/0, guardián de las cámaras.
+#   B. Armadura de Borin, o 550 oro si ya la tienen.
+#   C. Crisálidas: Engendro de la Maldición y 100 oro.
+#   D. Llave de las cámaras; abre la Puerta del área F.
+#   E. Dos Pociones de Curación, 375 oro y el Cinturón del Poder.
+#   F. La puerta de salida exige la llave de las cámaras.
+# Aproximaciones de razas/objetos/mecánicas:
+#   Gólem Corazón de Forja y Centinelas de Piedra usan Gargoyle con overrides. El Cinturón del Poder se aproxima con bracers. El errante Centinela usa Gargoyle.
 # Enemigos
 Enemy, 10, 6, 1, Skeleton, Warrior, -
 Enemy, 15, 12, 1, Skeleton, Warrior, -

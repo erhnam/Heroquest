@@ -37,6 +37,13 @@ Hero, 1, 10, 0, Human, Barbarian, broad_sword
 Hero, 1, 11, 0, Dwarf, Dwarf, short_sword
 Hero, 2, 10, 0, Elf, Elf, short_sword
 Hero, 3, 10, 0, Human, Mage, dagger
+# NOTAS oficiales (resumen fiel del libreto):
+#   A. Cofre con gas mortífero: 99 oro y Poción de Curación (2 PC a la sala si no se desactiva).
+#   B. Ídolo Dorado de 400 oro sobre el altar agrietado.
+#   C. Gruulob, Hechicero Goblin 6/3/4/4/5; Agarre Trepador, Canalizar el Terror e Invocar Orcos. Cráneo de Zafiros y Poción de Sabiduría. Su Forma de Demonio 6/4/5/3/4 no se modela.
+#   D. Pasillo de cuchillas giratorias: Dado Rojo por cada PC gastado.
+# Aproximaciones de razas/objetos/mecánicas:
+#   Gruulob usa Goblin con overrides; el Cráneo de Zafiros se aproxima con el artefacto hechizos. La Forma de Demonio no se modela. El errante es Momia.
 # Enemigos
 Enemy, 3, 12, 1, Goblin, Minion, -
 Enemy, 23, 12, 2, Goblin, Minion, -

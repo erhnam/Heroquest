@@ -285,9 +285,7 @@ impl Map {
                 section = "MISSION".into();
                 continue;
             }
-            if line.eq_ignore_ascii_case("[OBJECTIVE]")
-                || line.eq_ignore_ascii_case("[OBJETIVO]")
-            {
+            if line.eq_ignore_ascii_case("[OBJECTIVE]") || line.eq_ignore_ascii_case("[OBJETIVO]") {
                 section = "OBJECTIVE".into();
                 continue;
             }

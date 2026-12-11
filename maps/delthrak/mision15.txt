@@ -37,6 +37,13 @@ Hero, 11, 19, 0, Human, Barbarian, broad_sword
 Hero, 12, 19, 0, Dwarf, Dwarf, short_sword
 Hero, 13, 19, 0, Elf, Elf, short_sword
 Hero, 14, 19, 0, Human, Mage, dagger
+# NOTAS oficiales (resumen fiel del libreto):
+#   A. Cofre con baba corrosiva (2 PC): 200 oro y dos Pociones de Curación.
+#   B. Cofre de la Gárgola: 200 oro, Elixir de Pasos de Araña y dos Pociones de Curación.
+#   C. Puente de cuerda sobre el abismo (representado por pasillo estrecho; tirada de equilibrio no modelada).
+#   Bakabri el Cruel 8/3/4/4/5; terror: Agarre Trepador, Canalizar el Terror y Rayo Mortífero; dispara a distancia.
+# Aproximaciones de razas/objetos/mecánicas:
+#   Bakabri usa Goblin con overrides. El errante Guerrero del Terror usa su ficha oficial.
 # Enemigos
 Enemy, 13, 9, 0, Goblin, Mage, -, -, ataque=3, defensa=4, cuerpo=4, mente=5, mov=8, nombre=Bakabri el Cruel, terror=Miedo;Tempestad;Rayo Mortífero
 Enemy, 19, 12, 1, Orc, Warrior, -

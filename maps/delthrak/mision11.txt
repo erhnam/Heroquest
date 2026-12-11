@@ -37,6 +37,14 @@ Hero, 2, 19, 0, Human, Barbarian, broad_sword
 Hero, 3, 19, 0, Dwarf, Dwarf, short_sword
 Hero, 4, 19, 0, Elf, Elf, short_sword
 Hero, 5, 19, 0, Human, Mage, dagger
+# NOTAS oficiales (resumen fiel del libreto):
+#   A. Estante con armas oxidadas por el paso del tiempo.
+#   B. Placa "Hincaos de rodillas": Gárgola si no se busca Trampas.
+#   C. Historia tallada sobre las aguas brillantes (ambientación).
+#   D. Crisálidas: Engendro de Araña y Poción de Sabiduría Ancestral.
+#   E. Esqueletos brillantes: Guardianes del Estanque 6/5/4/3/0. La bendición del estanque no se modela.
+# Aproximaciones de razas/objetos/mecánicas:
+#   Los Guardianes del Estanque usan Abominación con overrides. La bendición del estanque no se modela. Los dos Zombis errantes usan Zombi.
 # Enemigos
 Enemy, 12, 7, 2, Gargoyle, Minion, -, -, nombre=Gárgola de la placa, inerte=1
 Enemy, 4, 13, 1, Abomination, Warrior, -

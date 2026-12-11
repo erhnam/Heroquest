@@ -37,6 +37,15 @@ Hero, 17, 16, 7, Human, Barbarian, broad_sword
 Hero, 18, 16, 7, Dwarf, Dwarf, short_sword
 Hero, 17, 17, 7, Elf, Elf, short_sword
 Hero, 18, 17, 7, Human, Mage, dagger
+# NOTAS oficiales (resumen fiel del libreto):
+#   A. Dos áreas A con Momias Arcanas 6/4/4/4/0; terror: Canalizar el Terror, Agarre Trepador y Bola de Fuego.
+#   B. Filo del Fantasma, o 500 oro si ya lo tienen.
+#   C. 250 oro y Poción de Curación.
+#   D. Pergamino: "Para descubrir más secretos, tendréis que ir con pies de plomo".
+#   E. Biblioteca derruida: 850 oro y dos Pociones de Curación.
+#   F. Libro de lore que conduce a la Misión 10.
+# Aproximaciones de razas/objetos/mecánicas:
+#   Las Momias Arcanas usan Mummy con overrides (6/4/4/4/0) y sus hechizos de Terror del catálogo.
 # Enemigos
 Enemy, 19, 9, 1, Mummy, Warrior, -, -, ataque=4, defensa=4, cuerpo=4, mente=0, mov=6, nombre=Momia Arcana, terror=Tempestad;Miedo;Bola en Llamas
 Enemy, 22, 10, 1, Mummy, Warrior, -, -, ataque=4, defensa=4, cuerpo=4, mente=0, mov=6, nombre=Momia Arcana, terror=Tempestad;Miedo;Bola en Llamas
@@ -49,7 +58,7 @@ Enemy, 11, 3, 6, Skeleton, Warrior, -
 Furniture, 23, 9, 2, Estante, E, 3, 1, giro=0
 Furniture, 23, 13, 8, Estante, E, 3, 1, giro=0
 Furniture, 11, 11, 3, Cofre, C, 1, 1, giro=0
-Furniture, 5, 15, 5, Estantería, E, 3, 1, giro=0
+Furniture, 5, 17, 5, Estantería, E, 3, 1, giro=0
 Furniture, 10, 3, 6, Librería, L, 3, 1, giro=0
 Furniture, 21, 8, 1, Tumba real, T, 1, 3, giro=0
 # Tesoros, objetos y monstruos errantes

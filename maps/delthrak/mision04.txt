@@ -37,6 +37,14 @@ Hero, 2, 2, 2, Human, Barbarian, broad_sword
 Hero, 3, 2, 2, Dwarf, Dwarf, short_sword
 Hero, 2, 3, 2, Elf, Elf, short_sword
 Hero, 3, 3, 2, Human, Mage, dagger
+# NOTAS oficiales (resumen fiel del libreto):
+#   A. Puerta resaltada: solo se abre desde el área A o con el Hechizo de Genio. Cofre con 500 oro.
+#   B. Puerta secreta fortificada (dos Dados Rojos). Cofre con 300 oro y dos Pociones de Curación.
+#   C. Voldrung, Guerrero del Terror, con Agarre Trepador, Rayo Mortífero e Invocar Muertos Vivientes. Elixir de Pasos de Araña y Poción de Sangre de Serpiente.
+#   D. Estatua maldita: Dado Rojo al terminar el turno; 125 oro escondidos en la base.
+#   E. Núcleo de cristal: los Goblins derrotados se alzan como Calaveras mientras no se destruya. Tiara de la Gema; salida hacia la Misión 5.
+# Aproximaciones de razas/objetos/mecánicas:
+#   Voldrung usa las estadísticas oficiales del Guerrero del Terror. La reanimación de Goblins no se modela. Los dos Goblins errantes usan Goblin.
 # Enemigos
 Enemy, 5, 4, 2, Goblin, Minion, -
 Enemy, 6, 5, 2, Goblin, Minion, -

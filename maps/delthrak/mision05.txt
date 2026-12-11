@@ -37,6 +37,12 @@ Hero, 16, 2, 5, Human, Barbarian, broad_sword
 Hero, 17, 2, 5, Dwarf, Dwarf, short_sword
 Hero, 16, 3, 5, Elf, Elf, short_sword
 Hero, 17, 3, 5, Human, Mage, dagger
+# NOTAS oficiales (resumen fiel del libreto):
+#   A. Alegraíz (aliado NPC, no modelado). Columnas inestables: trampa de escombros (no modelada).
+#   B. Solo armas oxidadas; al buscar, la estatua se convierte en Gárgola.
+#   C. Tharn: elegir Cámaras de Kadum-Thrak (M6) o ayudar a Alegraíz (M7).
+# Aproximaciones de razas/objetos/mecánicas:
+#   Alegraíz y Tharn son PNJ/aliados no modelados. La Gárgola usa su ficha oficial.
 # Enemigos
 Enemy, 15, 7, 2, Gargoyle, Minion, -, -, nombre=Gárgola de las armas, inerte=1
 Enemy, 8, 7, 1, Orc, Warrior, -

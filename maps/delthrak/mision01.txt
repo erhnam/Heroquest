@@ -37,6 +37,13 @@ Hero, 2, 10, 0, Human, Barbarian, broad_sword
 Hero, 3, 10, 0, Dwarf, Dwarf, short_sword
 Hero, 4, 10, 0, Elf, Elf, short_sword
 Hero, 5, 10, 0, Human, Mage, dagger
+# NOTAS oficiales (resumen fiel del libreto):
+#   A. Estatua agrietada: 100 oro y dos Pociones de Curación en un compartimento secreto.
+#   B. 50 oro, Poción de la Sabiduría Ancestral y el artefacto Báculo Mágico.
+#   C. 300 oro, Elixir de Pasos de Araña, cota de malla y espada larga.
+#   D. Tharn, Explorador Enano rescatado: entrega los Brazales de la Naturaleza y ofrece ir al Puesto de Durlan (M2) o investigar la plaga (M3).
+# Aproximaciones de razas/objetos/mecánicas:
+#   Tharn y el Explorador Enano no se modelan como aliados. El Engendro errante se aproxima con Abominación.
 # Enemigos
 Enemy, 7, 11, 1, Skeleton, Warrior, -
 Enemy, 9, 13, 1, Skeleton, Warrior, -

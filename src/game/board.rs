@@ -2582,11 +2582,7 @@ impl Board {
                         .as_ref()
                         .is_some_and(|w| &w.name == weapon_name);
                     if equipped_missing {
-                        let best = entity
-                            .weapons
-                            .iter()
-                            .max_by_key(|w| w.attack_dice)
-                            .cloned();
+                        let best = entity.weapons.iter().max_by_key(|w| w.attack_dice).cloned();
                         entity.combat.attack = best.as_ref().map(|w| w.attack_dice).unwrap_or(1);
                         entity.weapon = best;
                     }

@@ -37,6 +37,11 @@ Hero, 8, 13, 1, Human, Barbarian, broad_sword
 Hero, 9, 13, 1, Dwarf, Dwarf, short_sword
 Hero, 8, 14, 1, Elf, Elf, short_sword
 Hero, 9, 14, 1, Human, Mage, dagger
+# NOTAS oficiales (resumen fiel del libreto):
+#   Vástago Putrefacto 0/5/5/12/0; inmune a Dormir/perder turno y puede lanzar Canalizar el Terror. Puede sacrificar un Zarzillo para conservar 1 PC (no modelado).
+#   Zarzillos 6/3/2/2/0; atacan en diagonal (no modelado).
+# Aproximaciones de razas/objetos/mecánicas:
+#   El Vástago y los Zarzillos usan Abominación con overrides; la inmunidad a Dormir ya está cubierta por las reglas de no-muertos donde aplica.
 # Enemigos
 Enemy, 14, 10, 2, Abomination, Warrior, -, -, ataque=5, defensa=5, cuerpo=12, mente=0, mov=0, nombre=Vástago Putrefacto, terror=Tempestad
 Enemy, 12, 9, 2, Abomination, Warrior, -, -, ataque=3, defensa=2, cuerpo=2, mente=0, mov=6, nombre=Zarzillo

@@ -649,8 +649,7 @@ fn reachable_preview_respects_walls_and_range() {
 
 #[test]
 fn old_save_versions_are_migrated_by_defaults() {
-    let game =
-        GameState::single_mission_with_heroes("maps/base/mision01.txt", &[]).unwrap();
+    let game = GameState::single_mission_with_heroes("maps/base/mision01.txt", &[]).unwrap();
     let mut data = game.snapshot().unwrap();
     data.version = 1;
     let loaded = GameState::from_save_data(data).expect("guardado antiguo aceptado");
@@ -659,11 +658,7 @@ fn old_save_versions_are_migrated_by_defaults() {
 
 #[test]
 fn hero_can_drop_items() {
-    let mut game = GameState::single_mission_with_heroes(
-        "maps/base/mision01.txt",
-        &[],
-    )
-    .unwrap();
+    let mut game = GameState::single_mission_with_heroes("maps/base/mision01.txt", &[]).unwrap();
     let hero = game.board.living_heroes()[0];
     let gold_before = game.board.entity(hero).unwrap().gold;
     game.board

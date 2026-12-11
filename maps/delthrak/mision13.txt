@@ -37,6 +37,14 @@ Hero, 1, 1, 0, Human, Barbarian, broad_sword
 Hero, 2, 1, 0, Dwarf, Dwarf, short_sword
 Hero, 1, 2, 0, Elf, Elf, short_sword
 Hero, 2, 2, 0, Human, Mage, dagger
+# NOTAS oficiales (resumen fiel del libreto):
+#   A. 300 oro, dos frascos de Agua Bendita y una Poción de Curación.
+#   B. 300 oro y Poción de Curación en un libro de alquimia hueco.
+#   C. Tres pozos-tumba con 250 oro cada uno.
+#   D. Crisálidas: cuatro Engendros de Araña y un Elixir de Vida.
+#   E. Cofre con vapor venenoso (1 PC): 125 oro y Poción de Sabiduría Ancestral.
+# Aproximaciones de razas/objetos/mecánicas:
+#   El Agua Bendita se aproxima con Poción de Curación y el Elixir de Vida con Poción de curación mayor. El errante Calavera usa Esqueleto.
 # Enemigos
 Enemy, 5, 6, 1, Skeleton, Warrior, -
 Enemy, 8, 9, 1, Skeleton, Warrior, -

@@ -618,12 +618,19 @@ fn draw_panel(ed: &EditorState) {
                     ui.label(None, &format!("{marker} {name}"));
                 }
                 ui.separator();
-                ui.label(None, "Click (o arrastrar): pintar. Ctrl+Z/Ctrl+Y: deshacer/rehacer.");
+                ui.label(
+                    None,
+                    "Click (o arrastrar): pintar. Ctrl+Z/Ctrl+Y: deshacer/rehacer.",
+                );
                 ui.label(
                     None,
                     &format!(
                         "N: tienda {} · puertas de borde con [ ] ; '",
-                        if ed.no_shop { "desactivada" } else { "activada" }
+                        if ed.no_shop {
+                            "desactivada"
+                        } else {
+                            "activada"
+                        }
                     ),
                 );
             }

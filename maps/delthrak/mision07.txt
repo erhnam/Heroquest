@@ -37,6 +37,13 @@ Hero, 2, 1, 0, Human, Barbarian, broad_sword
 Hero, 3, 1, 0, Dwarf, Dwarf, short_sword
 Hero, 4, 1, 0, Elf, Elf, short_sword
 Hero, 5, 1, 0, Human, Mage, dagger
+# NOTAS oficiales (resumen fiel del libreto):
+#   A. Poción de Curación y cofre con 50 oro en el tronco hueco.
+#   B. Raptor atrapado: Elixir de Pasos de Araña, 150 oro y Brazalete Raptoguardián.
+#   C. Simio Gigante junto al altar.
+#   D. Cadmila la Serpiente 8/4/3/6/3; la misión termina al derrotarla.
+# Aproximaciones de razas/objetos/mecánicas:
+#   Cadmila y el Simio Gigante se aproximan con Abominación y OgreChampion (sin inventar estadísticas). Los dos Raptors errantes usan Goblin.
 # Enemigos
 Enemy, 3, 6, 1, Goblin, Minion, -
 Enemy, 4, 8, 1, Goblin, Minion, -

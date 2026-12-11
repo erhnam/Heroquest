@@ -37,6 +37,13 @@ Hero, 13, 18, 0, Human, Barbarian, broad_sword
 Hero, 14, 18, 0, Dwarf, Dwarf, short_sword
 Hero, 13, 19, 0, Elf, Elf, short_sword
 Hero, 14, 19, 0, Human, Mage, dagger
+# NOTAS oficiales (resumen fiel del libreto):
+#   A. Enredaderas corruptas: los monstruos aparecen al entrar en línea de visión.
+#   B. Escudo y Anillo de Fortaleza en el cofre de la Enana.
+#   C. Forja del herrero: Hacha de Batalla y Ballesta.
+#   D. Poción de Curación y Poción de Sangre de Serpiente.
+# Aproximaciones de razas/objetos/mecánicas:
+#   El Anillo de Fortaleza se aproxima con un escudo (shield). El Engendro errante se aproxima con Abominación.
 # Enemigos
 Enemy, 7, 5, 7, Orc, Warrior, -
 Enemy, 8, 11, 1, Goblin, Minion, -

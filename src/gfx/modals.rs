@@ -1883,7 +1883,11 @@ fn draw_drop_item(game: &mut GameState, ui: &mut UiState) {
     let mut slots: Vec<InventorySlot> = Vec::new();
     let equipped = hero.weapon.as_ref().map(|w| w.name.clone());
     for (i, w) in hero.weapons.iter().enumerate() {
-        let mark = if Some(&w.name) == equipped.as_ref() { " (equipada)" } else { "" };
+        let mark = if Some(&w.name) == equipped.as_ref() {
+            " (equipada)"
+        } else {
+            ""
+        };
         names.push(format!("Arma: {}{mark}", w.name));
         slots.push(InventorySlot::Weapon(i));
     }

@@ -37,6 +37,13 @@ Hero, 15, 9, 1, Human, Barbarian, broad_sword
 Hero, 16, 9, 1, Dwarf, Dwarf, short_sword
 Hero, 15, 11, 1, Elf, Elf, short_sword
 Hero, 16, 11, 1, Human, Mage, dagger
+# NOTAS oficiales (resumen fiel del libreto):
+#   A. Las puertas resaltadas en azul ya están abiertas.
+#   B. Espada Larga de la Fortuna sobre la tumba o 250 oro si ya la tienen.
+#   C. Tres Crisálidas: Poción de Curación, gema de 200 oro y Engendro de Araña.
+#   D. Tejemuerte la Araña Reina 6/5/4/4/4; 300 oro, Elixir de Pasos de Araña y Poción de Curación.
+# Aproximaciones de razas/objetos/mecánicas:
+#   La Araña de la Maldición y el Engendro se aproximan con Abominación.
 # Enemigos
 Enemy, 7, 8, 4, Goblin, Minion, -
 Enemy, 8, 9, 4, Goblin, Minion, -
