@@ -678,3 +678,13 @@ fn hero_can_drop_items() {
     assert!(game.board.entity(hero).unwrap().potions.is_empty());
     assert_eq!(game.board.entity(hero).unwrap().gold, gold_before);
 }
+
+#[test]
+fn seeded_dice_are_deterministic() {
+    use rolegame::dice::{Dice, RandomDice};
+    let mut a = RandomDice::seeded(42);
+    let mut b = RandomDice::seeded(42);
+    for _ in 0..20 {
+        assert_eq!(a.d6(), b.d6());
+    }
+}

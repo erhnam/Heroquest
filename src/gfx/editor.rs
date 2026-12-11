@@ -179,6 +179,8 @@ pub struct EditorState {
     pub height: usize,
     pub tiles: Vec<Tile>,
     pub doors: Vec<crate::map::map::DoorEdge>,
+    undo: Vec<(Vec<Tile>, Vec<crate::map::map::DoorEdge>)>,
+    redo: Vec<(Vec<Tile>, Vec<crate::map::map::DoorEdge>)>,
     pub heroes: Vec<EditorHero>,
     pub monsters: Vec<EditorMonster>,
     pub furniture: Vec<EditorFurniture>,
@@ -197,6 +199,8 @@ impl EditorState {
             height,
             tiles: vec![Tile::Wall; width * height],
             doors: Vec::new(),
+            undo: Vec::new(),
+            redo: Vec::new(),
             heroes: Vec::new(),
             monsters: Vec::new(),
             furniture: Vec::new(),
@@ -217,6 +221,32 @@ impl EditorState {
 
     pub fn tile_at(&self, x: i32, y: i32) -> Tile {
         self.idx(x, y).map(|i| self.tiles[i]).unwrap_or(Tile::Wall)
+    }
+
+    fn push_history(&mut self) {
+        self.undo.push((self.tiles.clone(), self.doors.clone()));
+        if self.undo.len() > 80 {
+            self.undo.remove(0);
+        }
+        self.redo.clear();
+    }
+
+    fn undo(&mut self) {
+        if let Some((tiles, doors)) = self.undo.pop() {
+            self.redo.push((self.tiles.clone(), self.doors.clone()));
+            self.tiles = tiles;
+            self.doors = doors;
+            self.status = "Deshecho.".to_string();
+        }
+    }
+
+    fn redo(&mut self) {
+        if let Some((tiles, doors)) = self.redo.pop() {
+            self.undo.push((self.tiles.clone(), self.doors.clone()));
+            self.tiles = tiles;
+            self.doors = doors;
+            self.status = "Rehecho.".to_string();
+        }
     }
 
     /// Calcula salas por inundación (las puertas separan habitaciones).
@@ -573,7 +603,7 @@ fn draw_panel(ed: &EditorState) {
                     ui.label(None, &format!("{marker} {name}"));
                 }
                 ui.separator();
-                ui.label(None, "Click (o arrastrar): pintar. Esc: atrás.");
+                ui.label(None, "Click (o arrastrar): pintar. Ctrl+Z/Ctrl+Y: deshacer/rehacer. Esc: atrás.");
             }
             EditorStep::Entities => {
                 ui.label(None, "H: héroe | M: monstruo | F: mueble | X: borrar");
@@ -657,6 +687,15 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
             }
         }
         EditorStep::Paint => {
+            let ctrl = is_key_down(KeyCode::LeftControl) || is_key_down(KeyCode::RightControl);
+            if ctrl && is_key_pressed(KeyCode::Z) {
+                ed.undo();
+                return EditorOutcome::Continue;
+            }
+            if ctrl && is_key_pressed(KeyCode::Y) {
+                ed.redo();
+                return EditorOutcome::Continue;
+            }
             for (brush, _, code) in Brush::ALL {
                 if is_key_pressed(*code) {
                     ed.brush = *brush;
@@ -665,6 +704,7 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
             if is_mouse_button_down(MouseButton::Left) {
                 if let Some((x, y)) = cell {
                     if let Some(dir) = ed.brush.edge_dir() {
+                        ed.push_history();
                         if let Some(pos) = ed
                             .doors
                             .iter()
@@ -681,7 +721,10 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                             });
                         }
                     } else if let Some(i) = ed.idx(x, y) {
-                        ed.tiles[i] = ed.brush.to_tile();
+                        if ed.tiles[i] != ed.brush.to_tile() {
+                            ed.push_history();
+                            ed.tiles[i] = ed.brush.to_tile();
+                        }
                     }
                 }
             }
