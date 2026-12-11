@@ -88,6 +88,8 @@ Wandering, Momia
 19, 10, S
 20, 14, S
 21, 16, E
+6, 18, S
+7, 15, E
 
 [OBJECTIVE]
 Derrota a Wardoz y encuentra la Armadura de Borin.

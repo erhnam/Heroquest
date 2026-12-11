@@ -89,6 +89,7 @@ Wandering, Guerrero del Terror
 20, 9, S
 20, 18, S
 23, 18, S
+19, 18, S
 
 [OBJECTIVE]
 Encuentra el Filo del Espíritu.
