@@ -19,6 +19,8 @@ pub enum Brush {
     MovingBlock,
     DoorEdgeE,
     DoorEdgeS,
+    SecretEdgeE,
+    SecretEdgeS,
 }
 
 impl Brush {
@@ -37,6 +39,8 @@ impl Brush {
         (Brush::MovingBlock, "= Movedizo", KeyCode::Equal),
         (Brush::DoorEdgeE, "[ Puerta E", KeyCode::LeftBracket),
         (Brush::DoorEdgeS, "] Puerta S", KeyCode::RightBracket),
+        (Brush::SecretEdgeE, "; P.Secreta E", KeyCode::Semicolon),
+        (Brush::SecretEdgeS, "' P.Secreta S", KeyCode::Apostrophe),
     ];
 
     pub fn to_tile(self) -> Tile {
@@ -91,16 +95,22 @@ impl Brush {
                 identified: true,
             },
             // Las puertas de borde se gestionan aparte (no son tiles).
-            Brush::DoorEdgeE | Brush::DoorEdgeS => Tile::Floor,
+            Brush::DoorEdgeE | Brush::DoorEdgeS | Brush::SecretEdgeE | Brush::SecretEdgeS => {
+                Tile::Floor
+            }
         }
     }
 
     pub fn edge_dir(self) -> Option<u8> {
         match self {
-            Brush::DoorEdgeE => Some(0),
-            Brush::DoorEdgeS => Some(1),
+            Brush::DoorEdgeE | Brush::SecretEdgeE => Some(0),
+            Brush::DoorEdgeS | Brush::SecretEdgeS => Some(1),
             _ => None,
         }
+    }
+
+    pub fn edge_secret(self) -> bool {
+        matches!(self, Brush::SecretEdgeE | Brush::SecretEdgeS)
     }
 }
 
@@ -188,6 +198,7 @@ pub struct EditorState {
     pub tool: EntTool,
     pub step: EditorStep,
     pub name: String,
+    pub no_shop: bool,
     pub status: String,
 }
 
@@ -208,6 +219,7 @@ impl EditorState {
             tool: EntTool::Hero(0),
             step: EditorStep::Size,
             name: "mision_custom".to_string(),
+            no_shop: false,
             status: "Flechas/IzqDer: tamaño. Enter: pintar.".to_string(),
         }
     }
@@ -376,6 +388,9 @@ impl EditorState {
             ));
         }
         out.push_str("Wandering, Goblin\n");
+        if self.no_shop {
+            out.push_str("\n[NO_SHOP]\n");
+        }
         if !self.doors.is_empty() {
             out.push_str("\n[DOORS]\n");
             for door in &self.doors {
@@ -603,7 +618,14 @@ fn draw_panel(ed: &EditorState) {
                     ui.label(None, &format!("{marker} {name}"));
                 }
                 ui.separator();
-                ui.label(None, "Click (o arrastrar): pintar. Ctrl+Z/Ctrl+Y: deshacer/rehacer. Esc: atrás.");
+                ui.label(None, "Click (o arrastrar): pintar. Ctrl+Z/Ctrl+Y: deshacer/rehacer.");
+                ui.label(
+                    None,
+                    &format!(
+                        "N: tienda {} · puertas de borde con [ ] ; '",
+                        if ed.no_shop { "desactivada" } else { "activada" }
+                    ),
+                );
             }
             EditorStep::Entities => {
                 ui.label(None, "H: héroe | M: monstruo | F: mueble | X: borrar");
@@ -717,7 +739,7 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                                 y,
                                 dir,
                                 open: false,
-                                secret: false,
+                                secret: ed.brush.edge_secret(),
                             });
                         }
                     } else if let Some(i) = ed.idx(x, y) {
@@ -727,6 +749,14 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                         }
                     }
                 }
+            }
+            if is_key_pressed(KeyCode::N) {
+                ed.no_shop = !ed.no_shop;
+                ed.status = if ed.no_shop {
+                    "Misión sin tienda al terminar.".to_string()
+                } else {
+                    "Misión con tienda al terminar.".to_string()
+                };
             }
             if is_key_pressed(KeyCode::Enter) {
                 ed.step = EditorStep::Entities;
