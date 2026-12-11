@@ -5,6 +5,7 @@ pub mod map;
 pub mod menu;
 pub mod modals;
 pub mod panels;
+pub mod settings;
 pub mod state;
 pub mod toolbar;
 
@@ -53,6 +54,17 @@ impl GameScreen {
         let mut game = game;
         game.set_dungeon_events(events);
         let mut ui = UiState::default();
+        apply_settings(&mut ui);
+        let mut settings = settings::load();
+        if !settings.tutorial_seen {
+            ui.notices.push_back(
+                "BIENVENIDO A HEROQUEST\n\nFlechas: mover. M: tirar movimiento. A: atacar. C: magia. H: habilidades. S: buscar. G: recoger. E: personaje. P: grupo. F1: ayuda. F2: depuración y registro.\n\nEl turno empieza sin tirar: puedes andar el mínimo gratis o pulsar M para tirar."
+                    .to_string(),
+            );
+            ui.modal = Modal::Notice;
+            settings.tutorial_seen = true;
+            settings::save(&settings);
+        }
         if let Some(intro) = game.board.map.intro.clone() {
             ui.notices.push_back(intro);
             ui.modal = Modal::Notice;
@@ -123,6 +135,7 @@ impl GameScreen {
         let starter = starter_from_game(&game);
         let events = game.dungeon.enabled;
         let mut ui = UiState::default();
+        apply_settings(&mut ui);
         ui.last_mission = Some(game.mission_index);
         ui.status = format!(
             "Grupo {} recuperado en la misión {}/{}.",
@@ -153,6 +166,12 @@ enum Screen {
     },
     Game(GameScreen),
     Editor(editor::EditorState),
+}
+
+fn apply_settings(ui: &mut UiState) {
+    let settings = settings::load();
+    ui.enemy_anim_dur = if settings.fast_zargon { 0.10 } else { 0.28 };
+    ui.high_contrast = settings.high_contrast;
 }
 
 fn fresh_menu() -> menu::StartMenu {
@@ -249,6 +268,7 @@ fn start_frame(m: &mut menu::StartMenu, assets: &assets::Assets) -> Option<Scree
         StartChoice::Load => match GameState::load_from("savegame.json") {
             Ok(game) => {
                 let mut ui = UiState::default();
+                apply_settings(&mut ui);
                 ui.status = "Partida cargada.".to_string();
                 let classes: Vec<String> = game
                     .board

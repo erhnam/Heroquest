@@ -1940,6 +1940,11 @@ fn toggle_option(game: &mut GameState, ui: &mut UiState, index: usize) {
         2 => ui.high_contrast = !ui.high_contrast,
         _ => {}
     }
+    super::settings::save(&super::settings::Settings {
+        fast_zargon: ui.enemy_anim_dur < 0.2,
+        high_contrast: ui.high_contrast,
+        tutorial_seen: super::settings::load().tutorial_seen,
+    });
 }
 
 fn draw_shop(game: &mut GameState, ui: &mut UiState) {

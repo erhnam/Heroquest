@@ -7,3 +7,4 @@ __pycache__/
 savegame.json
 
 profiles/
+settings.json
