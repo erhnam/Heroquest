@@ -78,3 +78,4 @@ Wandering, Abomination, Abomination
 9, 16, E
 17, 9, E
 18, 16, E
+14, 2, S

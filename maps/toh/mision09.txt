@@ -82,3 +82,5 @@ Wandering, OgreWarrior
 21, 12, E
 12, 14, S
 9, 11, E
+5, 9, S
+24, 9, S
