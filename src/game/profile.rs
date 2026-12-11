@@ -162,7 +162,7 @@ pub fn write_profile_at(path: &str, name: &str, game: &GameState) -> Result<(), 
 pub fn overwrite_profile(path: &str, game: &GameState) -> Result<(), String> {
     let content = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
     let data: ProfileData = serde_json::from_str(&content).map_err(|e| e.to_string())?;
-    if data.save.version != SAVE_VERSION {
+    if data.save.version == 0 || data.save.version > SAVE_VERSION {
         return Err("Perfil con versión incompatible.".to_string());
     }
     write_profile_at(path, &data.name, game)
@@ -171,7 +171,11 @@ pub fn overwrite_profile(path: &str, game: &GameState) -> Result<(), String> {
 pub fn load_profile(path: &str) -> Result<(ProfileData, GameState), String> {
     let content = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
     let mut data: ProfileData = serde_json::from_str(&content).map_err(|e| e.to_string())?;
-    if data.version != PROFILE_VERSION || data.save.version != SAVE_VERSION {
+    if data.version == 0
+        || data.version > PROFILE_VERSION
+        || data.save.version == 0
+        || data.save.version > SAVE_VERSION
+    {
         return Err("Perfil con versión incompatible.".to_string());
     }
     data.path = path.to_string();

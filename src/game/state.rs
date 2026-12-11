@@ -1417,7 +1417,9 @@ impl GameState {
     }
 
     pub fn from_save_data(data: SaveData) -> Result<Self, String> {
-        if data.version != SAVE_VERSION {
+        // Se aceptan guardados antiguos: los campos nuevos tienen
+        // `#[serde(default)]` y se rellenan solos al deserializar.
+        if data.version == 0 || data.version > SAVE_VERSION {
             return Err(format!(
                 "Versión de guardado incompatible: {}",
                 data.version

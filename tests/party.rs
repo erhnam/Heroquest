@@ -646,3 +646,13 @@ fn reachable_preview_respects_walls_and_range() {
     assert!(!cells.contains(&(3, 1)));
     assert!(!cells.contains(&(0, 1)));
 }
+
+#[test]
+fn old_save_versions_are_migrated_by_defaults() {
+    let game =
+        GameState::single_mission_with_heroes("maps/base/mision01.txt", &[]).unwrap();
+    let mut data = game.snapshot().unwrap();
+    data.version = 1;
+    let loaded = GameState::from_save_data(data).expect("guardado antiguo aceptado");
+    assert_eq!(loaded.mission_index, game.mission_index);
+}
