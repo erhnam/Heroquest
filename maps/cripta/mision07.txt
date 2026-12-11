@@ -1,0 +1,73 @@
+# NOTAS oficiales y modelado:
+# A: cofre con trampa de aguja de veneno: 2 PC si se busca antes de desarmar;
+#    por lo demás vacío.
+# B: cieno fosforescente: el héroe tira Defensa contra 3 puntos de daño. Se
+#    modela como trampa de mobiliario sobre una repisa y Agua Bendita como
+#    tesoro (sin objeto propio en el catálogo; se documenta).
+# C: cofre con aguja de veneno (2 PC), vacío.
+# D: ladrillo suelto tras un cadáver encadenado: 75 oro y una Poción de
+#    Restablecimiento (4 Cuerpo + 1 Mente). El catálogo no tiene esa poción:
+#    se usa "Poción de curación" como equivalente más cercano.
+# Errante: Guerrero del Terror.
+# Misión 7 - Salas de la Perdición (La Cripta de la Oscuridad Perpetua)
+[MISSION]
+Se oyen gritos de agonía que resuenan en estos pasillos a medida que os adentráis más y más en las catacumbas del señor de las momias Archaloneus. Según el mapa del gnomo, estáis peligrosamente cerca de la cripta que contiene lo que queda del malvado caballero de la muerte Kedrick Gilbane. Su cripta debería estar más allá de estos otrora grandes Salones de la Perdición.
+
+[TILES]
+############################
+#111111111122222#######...##
+#1########12222###########.#
+#1########122#############.#
+##########122#############.#
+#111111111122#############.#
+#33333333332222###.........#
+#333333333344444444........#
+#3333333333######44........#
+#3333333333#######4........#
+#3333333333#########.......#
+#3####33##3#######4...####.#
+#3####33##3#######4...######
+#5####5###......##6666######
+#5########.......66666######
+#55555####.......66###666..#
+#55555####.......66###666..#
+#55555####.......66###666..#
+#55555####.#.....66###6#6..#
+#................#.........#
+############################
+
+[ENTITIES]
+# Héroes en la puerta de hierro (sala 1)
+Hero, 1, 1, 1, Human, Barbarian, broad_sword
+Hero, 2, 1, 1, Dwarf, Dwarf, short_sword
+Hero, 3, 1, 1, Elf, Elf, short_sword
+Hero, 4, 1, 1, Human, Mage, dagger
+# No-muertos de los Salones
+Enemy, 8, 1, 1, Skeleton, Warrior, -
+Enemy, 12, 2, 2, Zombie, Warrior, -
+Enemy, 12, 4, 2, Zombie, Warrior, -
+Enemy, 3, 8, 3, Skeleton, Warrior, -
+Enemy, 6, 10, 3, Zombie, Warrior, -
+Enemy, 13, 7, 4, Skeleton, Warrior, -
+Enemy, 18, 11, 4, Zombie, Warrior, -
+Enemy, 18, 15, 6, Skeleton, Warrior, -
+# Muebles y tesoros
+Furniture, 7, 11, 3, Cofre, A, 1, 1, false, Aguja envenenada:2, giro=0
+Furniture, 2, 10, 3, Cofre, C, 1, 1, false, Aguja envenenada:2, giro=0
+Furniture, 12, 3, 2, Estante, B, 3, 1, false, Cieno fosforescente:3, giro=0
+Treasure, 2, Estante B, 0
+Treasure, 1, Ladrillo suelto D, 75, Poción de curación
+Wandering, Guerrero del Terror
+
+[DOORS]
+10, 1, E
+1, 5, S
+10, 6, E
+11, 6, S
+10, 7, E
+18, 7, E
+1, 12, S
+10, 12, S
+18, 12, S
+16, 14, E
+1, 18, S

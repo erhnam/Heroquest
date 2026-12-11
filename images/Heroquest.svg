@@ -1,0 +1,495 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   viewBox="0 0 782.2417 574.14935"
+   width="782.2417"
+   height="574.14935"
+   version="1.1"
+   id="svg109"
+   sodipodi:docname="gemini-svg(1).svg"
+   inkscape:version="1.2.2 (b0a8486541, 2022-12-01)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns:xlink="http://www.w3.org/1999/xlink"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview111"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     showgrid="false"
+     inkscape:zoom="1.1844039"
+     inkscape:cx="414.13239"
+     inkscape:cy="267.64519"
+     inkscape:window-width="2560"
+     inkscape:window-height="1310"
+     inkscape:window-x="0"
+     inkscape:window-y="0"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="svg109" />
+  <defs
+     id="defs12">
+    <pattern
+       inkscape:collect="always"
+       xlink:href="#corridor-grid"
+       id="pattern4856"
+       patternTransform="translate(2.0746731,2.0746731)" />
+    <pattern
+       inkscape:collect="always"
+       xlink:href="#room-grid"
+       id="pattern432"
+       patternTransform="matrix(0.66936153,0,0,1,208.30224,0)" />
+    <pattern
+       inkscape:collect="always"
+       xlink:href="#room-grid"
+       id="pattern430"
+       patternTransform="matrix(0.66465848,0,0,1,211.26516,0)" />
+    <pattern
+       inkscape:collect="always"
+       xlink:href="#room-grid"
+       id="pattern428"
+       patternTransform="matrix(0.66870724,0,0,1,208.71444,0)" />
+    <pattern
+       inkscape:collect="always"
+       xlink:href="#room-grid"
+       id="pattern426"
+       patternTransform="matrix(0.66124456,0,0,1,213.41593,0)" />
+    <pattern
+       inkscape:collect="always"
+       xlink:href="#room-grid"
+       id="pattern364"
+       patternTransform="matrix(1,0,0,0.83219962,3.2522929,5.0484365)" />
+    <!-- Cuadrícula base para pasillos -->
+    <pattern
+       id="corridor-grid"
+       width="30"
+       height="30"
+       patternUnits="userSpaceOnUse">
+      <rect
+         width="30"
+         height="30"
+         fill="#c4beaa"
+         stroke="#7a7566"
+         stroke-width="0.8"
+         id="rect2" />
+      <!-- Textura de losas sueltas -->
+      <path
+         d="M 0 15 L 30 15 M 15 0 L 15 30"
+         stroke="#a39d8b"
+         stroke-width="0.4"
+         stroke-dasharray="2,4"
+         id="path4" />
+    </pattern>
+    <!-- Patrón para rejilla interna de habitaciones -->
+    <pattern
+       id="room-grid"
+       width="30"
+       height="30"
+       patternUnits="userSpaceOnUse">
+      <rect
+         width="30"
+         height="30"
+         fill="none"
+         stroke="rgba(0, 0, 0, 0.25)"
+         stroke-width="1"
+         id="rect7" />
+    </pattern>
+    <style
+       id="style10">
+      .wall { stroke: #1a1a1a; stroke-width: 4; fill-opacity: 0.85; }
+      .grid-overlay { fill: url(#room-grid); pointer-events: none; }
+    </style>
+  </defs>
+  <!-- Fondo: Pasillos continuos -->
+  <rect
+     width="778.2417"
+     height="570.14935"
+     fill="url(#corridor-grid)"
+     stroke="#222222"
+     stroke-width="4"
+     id="rect14"
+     x="2"
+     y="2"
+     style="fill:url(#pattern4856);fill-opacity:1;stroke-width:4;stroke-dasharray:none" />
+  <!-- ================= SALA CENTRAL ================= -->
+  <!-- 6x5 casillas -->
+  <g
+     id="central-room"
+     transform="translate(2.0746731,2.0746731)">
+    <rect
+       x="300"
+       y="210"
+       width="180"
+       height="150"
+       fill="#8f917c"
+       class="wall"
+       id="rect16" />
+    <rect
+       x="300"
+       y="210"
+       width="180"
+       height="150"
+       class="grid-overlay"
+       id="rect18" />
+  </g>
+  <!-- ================= CUADRANTE SUPERIOR IZQUIERDO ================= -->
+  <g
+     id="quadrant-top-left"
+     transform="translate(2.0746731,2.0746731)">
+    <!-- Sala Sup-Izq 1 (4x3) -->
+    <rect
+       x="30"
+       y="30"
+       width="120"
+       height="90"
+       fill="#a0522d"
+       class="wall"
+       id="rect21" />
+    <rect
+       x="30"
+       y="30"
+       width="120"
+       height="90"
+       class="grid-overlay"
+       id="rect23" />
+    <!-- Sala Sup-Izq 2 (4x3) -->
+    <rect
+       x="150"
+       y="30"
+       width="120"
+       height="90"
+       fill="#a33d2e"
+       class="wall"
+       id="rect25" />
+    <rect
+       x="150"
+       y="30"
+       width="120"
+       height="90"
+       class="grid-overlay"
+       id="rect27" />
+    <!-- Sala Vertical Turquesa (3x6) -->
+    <rect
+       x="269.82611"
+       y="30.066462"
+       width="90.347763"
+       height="149.56813"
+       fill="#2e8b82"
+       class="wall"
+       id="rect29" />
+    <rect
+       x="273.25229"
+       y="30.014425"
+       width="90"
+       height="149.79593"
+       class="grid-overlay"
+       id="rect31"
+       transform="matrix(1,0,-0.03100009,0.99951938,0,0)"
+       style="fill:url(#pattern364);stroke-width:0.912253" />
+    <!-- Sala Inf-Izq Gris (4x5) -->
+    <rect
+       x="30"
+       y="120"
+       width="120"
+       height="150"
+       fill="#5c5f66"
+       class="wall"
+       id="rect33" />
+    <rect
+       x="30"
+       y="120"
+       width="120"
+       height="150"
+       class="grid-overlay"
+       id="rect35" />
+    <!-- Sala Inf-Izq Verde (4x5) -->
+    <rect
+       x="150"
+       y="120"
+       width="120"
+       height="150"
+       fill="#758a3b"
+       class="wall"
+       id="rect37" />
+    <rect
+       x="150"
+       y="120"
+       width="120"
+       height="150"
+       class="grid-overlay"
+       id="rect39" />
+  </g>
+  <!-- ================= CUADRANTE SUPERIOR DERECHO ================= -->
+  <g
+     id="quadrant-top-right"
+     transform="translate(2.0746731,2.0746731)">
+    <!-- Sala Sup Roja Estrecha (3x5) -->
+    <rect
+       x="420"
+       y="30"
+       width="90"
+       height="150"
+       fill="#b83828"
+       class="wall"
+       id="rect42" />
+    <rect
+       x="420"
+       y="30"
+       width="90"
+       height="150"
+       class="grid-overlay"
+       id="rect44" />
+    <!-- Sala Sup Centro Gris (4x4) -->
+    <rect
+       x="510"
+       y="30"
+       width="120"
+       height="120"
+       fill="#66727d"
+       class="wall"
+       id="rect46" />
+    <rect
+       x="510"
+       y="30"
+       width="120"
+       height="120"
+       class="grid-overlay"
+       id="rect48" />
+    <!-- Sala Sup Der Amarilla (4x4) -->
+    <rect
+       x="629.17975"
+       y="29.699183"
+       width="121.21969"
+       height="120.70779"
+       fill="#c49733"
+       class="wall"
+       id="rect50" />
+    <rect
+       x="630"
+       y="30"
+       width="120.3673"
+       height="120"
+       class="grid-overlay"
+       id="rect52"
+       style="fill:url(#pattern428);stroke-width:0.817745" />
+    <!-- Sala Inf Centro Parquet (4x4) -->
+    <rect
+       x="510"
+       y="150"
+       width="120"
+       height="120"
+       fill="#c68a30"
+       class="wall"
+       id="rect54" />
+    <rect
+       x="510"
+       y="150"
+       width="120"
+       height="120"
+       class="grid-overlay"
+       id="rect56" />
+    <!-- Sala Inf Der Verde (4x4) -->
+    <rect
+       x="629.64301"
+       y="149.64299"
+       width="120.75599"
+       height="120.71401"
+       fill="#8f9630"
+       class="wall"
+       id="rect58" />
+    <rect
+       x="630"
+       y="150"
+       width="119.02402"
+       height="120"
+       class="grid-overlay"
+       id="rect60"
+       style="fill:url(#pattern426);stroke-width:0.813169" />
+  </g>
+  <!-- ================= CUADRANTE INFERIOR IZQUIERDO ================= -->
+  <g
+     id="quadrant-bottom-left"
+     transform="translate(2.0746731,2.0746731)">
+    <!-- Sala Ocre Cuadrada (4x4) -->
+    <rect
+       x="30"
+       y="300"
+       width="120"
+       height="120"
+       fill="#bfa034"
+       class="wall"
+       id="rect63" />
+    <rect
+       x="30"
+       y="300"
+       width="120"
+       height="120"
+       class="grid-overlay"
+       id="rect65" />
+    <!-- Sala Pequeña Rombos (2x3) -->
+    <rect
+       x="150"
+       y="300"
+       width="60"
+       height="90"
+       fill="#3b7a70"
+       class="wall"
+       id="rect67" />
+    <rect
+       x="150"
+       y="300"
+       width="60"
+       height="90"
+       class="grid-overlay"
+       id="rect69" />
+    <!-- Sala Pequeña Verde (2x3) -->
+    <rect
+       x="210"
+       y="300"
+       width="60"
+       height="90"
+       fill="#4d7856"
+       class="wall"
+       id="rect71" />
+    <rect
+       x="210"
+       y="300"
+       width="60"
+       height="90"
+       class="grid-overlay"
+       id="rect73" />
+    <!-- Sala Inf Gris (4x5) -->
+    <rect
+       x="30"
+       y="420"
+       width="120"
+       height="120"
+       fill="#47474f"
+       class="wall"
+       id="rect75" />
+    <rect
+       x="30"
+       y="420"
+       width="120"
+       height="120"
+       class="grid-overlay"
+       id="rect77" />
+    <!-- Sala Terracota Cuadros (4x5) -->
+    <rect
+       x="150"
+       y="390"
+       width="120"
+       height="150"
+       fill="#b05b3b"
+       class="wall"
+       id="rect79" />
+    <rect
+       x="150"
+       y="390"
+       width="120"
+       height="150"
+       class="grid-overlay"
+       id="rect81" />
+    <!-- Sala Vertical Amarilla (3x5) -->
+    <rect
+       x="270"
+       y="390"
+       width="90"
+       height="150"
+       fill="#9e7b28"
+       class="wall"
+       id="rect83" />
+    <rect
+       x="270"
+       y="390"
+       width="90"
+       height="150"
+       class="grid-overlay"
+       id="rect85" />
+  </g>
+  <!-- ================= CUADRANTE INFERIOR DERECHO ================= -->
+  <g
+     id="quadrant-bottom-right"
+     transform="translate(2.0746731,2.0746731)">
+    <!-- Sala Damero Gris (en L para no solapar con Sala Marrón) -->
+    <path
+       d="M 510,300 L 630,300 L 630,420 L 540,420 L 540,390 L 510,390 Z"
+       fill="#75777a"
+       class="wall"
+       id="rect88" />
+    <path
+       d="M 510,300 L 630,300 L 630,420 L 540,420 L 540,390 L 510,390 Z"
+       class="grid-overlay"
+       id="rect90" />
+    <!-- Sala Amarilla Centro-Der (5x4) -->
+    <rect
+       x="629.63593"
+       y="299.63596"
+       width="119.96068"
+       height="120.72813"
+       fill="#c9a834"
+       class="wall"
+       id="rect92" />
+    <rect
+       x="630"
+       y="300"
+       width="120.48508"
+       height="120"
+       class="grid-overlay"
+       id="rect94"
+       style="fill:url(#pattern432);stroke-width:0.818145" />
+    <!-- Sala Marrón/Óxido Vertical (4x5) -->
+    <rect
+       x="420"
+       y="390"
+       width="120"
+       height="150"
+       fill="#8c4738"
+       class="wall"
+       id="rect96" />
+    <rect
+       x="420"
+       y="390"
+       width="120"
+       height="150"
+       class="grid-overlay"
+       id="rect98" />
+    <!-- Sala Naranja (3x4) -->
+    <rect
+       x="540"
+       y="420"
+       width="90"
+       height="120"
+       fill="#bf6524"
+       class="wall"
+       id="rect100" />
+    <rect
+       x="540"
+       y="420"
+       width="90"
+       height="120"
+       class="grid-overlay"
+       id="rect102" />
+    <!-- Sala Verde Suelo Roto (5x4) -->
+    <rect
+       x="629.63776"
+       y="419.63776"
+       width="119.9782"
+       height="120.72446"
+       fill="#587834"
+       class="wall"
+       id="rect104" />
+    <rect
+       x="630"
+       y="420"
+       width="119.63853"
+       height="120"
+       class="grid-overlay"
+       id="rect106"
+       style="fill:url(#pattern430);stroke-width:0.815266" />
+  </g>
+</svg>

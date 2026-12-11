@@ -1,0 +1,85 @@
+# Misión 10 - Huida a la Superficie (La Horda del Ogro)
+# NOTAS: A = tras salir de la habitación, Zargon puede poner hasta 3 Orcos en
+# la Ficha de Escalera de Caracol (no modelado; hay 3 orcos de guarnición).
+# B = la puerta acciona un Bloque Movedizo en X (trampa '@') y el cofre está
+# vacío. C = al cruzar a la Superficie la misión termina; la salida se modela
+# con escaleras en la ficha de superficie.
+[MISSION]
+"¡Os felicito mil veces, héroes! Habéis destruido al formidable Ekur y quebrado el poder de la horda, manteniéndola fuera del control de Zargon. Pero no descanséis, ¡porque todavía no podemos celebrar! Aún os encontráis en las profundidades de la fortaleza y se ha dado la alarma. ¡Deberéis huir y alcanzar la superficie!".
+
+[TILES]
+############################
+############################
+##4444444555555.6666666666##
+##4444444555555.6666666666##
+##4444444555555.6666666666##
+##4444444555555.6666666666##
+##4444444555555.6666666666##
+##4444444555555.6666666666##
+##4444444555555.6666666666##
+##........................##
+##...............!........##
+##7.77777888888.9999999999##
+##7.77777888888.9999999999##
+##7.77777888888.9999999999##
+##........................##
+###.1111...........3333333##
+###.1111#######....3333333##
+##221111#######....3333333##
+##221111#######....3333333##
+##@#########################
+############################
+
+[ENTITIES]
+Hero, 4, 16, 1, Human, Barbarian, broad_sword
+Hero, 5, 16, 1, Dwarf, Dwarf, short_sword
+Hero, 4, 17, 1, Elf, Elf, short_sword
+Hero, 5, 17, 1, Human, Mage, dagger
+Enemy, 6, 17, 1, Orc, Warrior, -
+Enemy, 6, 18, 1, Orc, Warrior, -
+Enemy, 7, 16, 1, Orc, Warrior, -
+Enemy, 2, 18, 2, Goblin, Minion, -
+Enemy, 21, 16, 3, Orc, Warrior, -
+Enemy, 23, 17, 3, Goblin, Minion, -
+Enemy, 3, 3, 4, Orc, Warrior, -
+Enemy, 7, 7, 4, Goblin, Minion, -
+Enemy, 11, 5, 5, OgreWarrior, Warrior, -
+Enemy, 13, 7, 5, Orc, Warrior, -
+Enemy, 18, 5, 6, Orc, Warrior, -
+Enemy, 21, 7, 6, Goblin, Minion, -
+Enemy, 24, 7, 6, Orc, Warrior, -
+Enemy, 4, 12, 7, Orc, Warrior, -
+Enemy, 6, 13, 7, Goblin, Minion, -
+Enemy, 10, 12, 8, OgreWarrior, Warrior, -
+Enemy, 13, 12, 8, Orc, Warrior, -
+Enemy, 18, 12, 9, Orc, Warrior, -
+Enemy, 22, 12, 9, OgreWarrior, Warrior, -
+Furniture, 3, 5, 4, Mesa, T, 3, 2, giro=0
+Furniture, 11, 4, 5, Trono grande, T, 2, 1, giro=0
+Furniture, 19, 11, 9, Mesa, T, 3, 2, giro=0
+Furniture, 20, 16, 3, Roca, R, 1, 1
+Furniture, 22, 18, 3, Roca, R, 1, 1
+Treasure, 2, Cofre vacío de la sala B, 0
+Wandering, Orc
+
+[STAIRS]
+5, 16, 1
+6, 16, 1
+5, 17, 1
+6, 17, 1
+21, 15, 3
+22, 15, 3
+
+[DOORS]
+8, 6, E
+14, 6, E
+15, 5, E
+15, 12, E
+8, 12, E
+3, 16, S
+5, 14, S
+18, 16, E
+21, 14, S
+4, 9, S
+4, 14, S
+11, 14, S

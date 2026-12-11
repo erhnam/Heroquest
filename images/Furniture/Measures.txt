@@ -1,0 +1,23 @@
+Doors: 
+- width: 140
+- height: 70
+
+1x1
+
+- width: 140
+- height: 140
+
+2x2
+
+- width: 280
+- height: 280
+
+2x3
+
+- width: 420
+- height: 280
+
+1x3
+
+- width: 420
+- height: 140

@@ -1,0 +1,91 @@
+# Misión 14 - Retorno a Barak Tor (del Libro de Misiones oficial)
+
+[MISSION]
+Ahora que has encontrado el Filo del Espíritu, debéis retornar a Barak Tor y derrotar al Señor de los Brujos. El Rey ha cabalgado hasta el Paso del Fuego Oscuro para hacer frente a los Orcos del Este. Si fallas, el Señor de los Brujos dirigirá su ejército de muertos vivientes y atacará a las fuerzas de su Majestad por la retaguardia. ¡Entonces nada impedirá que las Fuerzas del Terror invadan la tierra!
+
+[TILES]
+############################
+#X......X..................#
+#.11112222666..###44P45P55.#
+#.11112222666..###44445555.#
+#.11112222666XX###44445555.#
+#.########666..###44445555.#
+#.########666..###########.#
+#.########..X..X..########.#
+#.########.333333.########.#
+#.########.333333.########.#
+#..........333333..........#
+#.AAAA7799.333333.########X#
+#.AAAA7799.333333.##########
+#.AAAA7799........##########
+#.AAAA#######XX#############
+#.8888######################
+#.8888######################
+#.8888######################
+#X8888######################
+############################
+############################
+
+[ENTITIES]
+# Héroes en la Escalera (sala 8)
+Hero, 2, 15, 8, Human, Barbarian, broad_sword
+Hero, 3, 15, 8, Dwarf, Dwarf, short_sword
+Hero, 2, 16, 8, Elf, Elf, short_sword
+Hero, 3, 16, 8, Human, Mage, dagger
+# Enemigos
+Enemy, 2, 3, 1, Skeleton, Warrior, -
+Enemy, 4, 3, 1, Mummy, Warrior, -
+Enemy, 11, 5, 6, Zombie, Warrior, -
+Enemy, 11, 3, 6, Zombie, Warrior, -
+Enemy, 11, 4, 6, Skeleton, Warrior, -
+Enemy, 12, 9, 3, Mummy, Warrior, -
+Enemy, 13, 10, 3, Zombie, Warrior, -
+Enemy, 20, 3, 4, Skeleton, Warrior, -
+Enemy, 19, 3, 4, Skeleton, Warrior, -
+Enemy, 20, 4, 4, Zombie, Warrior, -
+Enemy, 24, 3, 5, Mummy, Warrior, -
+Enemy, 24, 4, 5, ChaosSorcerer, Mage, -, -, nombre=El Señor de los Brujos, ataque=5, defensa=6, cuerpo=4, mente=6, mov=10, terror=Invocar Muertos Vivientes;Miedo;Miedo;Bola en Llamas;Dominación;Tempestad, solo_filo=1
+Enemy, 14, 2, 0, Skeleton, Warrior, -
+Enemy, 13, 2, 0, Skeleton, Warrior, -
+Enemy, 22, 5, 5, Mummy, Warrior, -
+Enemy, 23, 4, 5, Zombie, Warrior, -
+Enemy, 26, 8, 0, Skeleton, Warrior, -
+Enemy, 6, 12, 7, Skeleton, Warrior, -
+Enemy, 8, 12, 9, Skeleton, Warrior, -
+Enemy, 9, 12, 9, Skeleton, Warrior, -
+Enemy, 1, 4, 0, Skeleton, Warrior, -
+Enemy, 2, 10, 0, Skeleton, Warrior, -
+Enemy, 1, 16, 0, Skeleton, Warrior, -
+# Muebles
+Furniture, 2, 12, 10, Sarcofago, C, 3, 2, giro=0
+Furniture, 25, 4, 5, Trono, T, 1, 1, giro=90
+# Tesoros y errantes
+# A: la Tumba del Señor de los Brujos (sala 10) está vacía.
+# Al caer el Señor de los Brujos (sala 5) queda el Anillo de Hechizos; el
+# formato no enlaza el botín con su muerte, así que se reclama al registrar
+# la sala (ya limpia de monstruos).
+Artifact, 5, Anillo de Hechizos, hechizos
+Wandering, Momia
+
+[STAIRS]
+2, 15, 8
+2, 16, 8
+3, 15, 8
+3, 16, 8
+
+[DOORS]
+1, 3, E
+1, 17, E
+4, 1, S
+5, 12, E
+7, 1, S
+7, 12, E
+8, 10, S
+9, 4, E
+10, 10, E
+12, 3, E
+13, 7, S
+19, 1, S
+21, 4, E
+23, 1, S
+12, 5, E, secreta

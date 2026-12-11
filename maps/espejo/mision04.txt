@@ -1,0 +1,95 @@
+# Misión 4 - El Prospector Élfico
+[MISSION]
+La Reina quiere que liberéis al Prospector Real, aprisionado en una antigua mina por los secuaces de Zargon. Solo él puede identificar el Lunarium, necesario para rescatar a la Princesa Millandriell. Entrad por la Puerta de Hierro, encontrad al Prospector y salid por la Puerta de Salida de Madera.
+
+[TILES]
+############################
+#55555555555.444444444.1111#
+#5###########44#######11111#
+#5###########44#######11111#
+#5###########44#######11111#
+#57777#######44#######11111#
+#57777#######44###AAAABBB.1#
+#5#777####.4444.PPAAAABB##1#
+#5#777####C333333EAAA#BBBB1#
+#57777####C333333EA##.BB##1#
+#5...PCCCCC333333E111111111#
+#2######DDC333333E########.#
+#2######DD.333333.##########
+#2######DD8888....##########
+#2####666699988#############
+#2222266669#988#############
+#22222666699988#############
+#2222#6666.9988#############
+#22222666699988#############
+#222222222222..#############
+############################
+
+[ENTITIES]
+Hero, 1, 10, 5, Human, Barbarian, broad_sword
+Hero, 1, 9, 5, Dwarf, Dwarf, short_sword
+Hero, 1, 8, 5, Elf, Elf, short_sword
+Hero, 1, 7, 5, Human, Mage, dagger
+Enemy, 12, 1, 0, OgreWarrior, Warrior, -, ataque=6, mov=4, mente=2, nombre=Ogro
+Enemy, 22, 2, 1, Orc, Warrior, -
+Enemy, 25, 2, 1, Goblin, Minion, -
+Enemy, 3, 6, 7, OgreWarrior, Warrior, -, ataque=6, mov=4, mente=2, nombre=Ogro
+Enemy, 19, 6, 10, Orc, Warrior, -
+Enemy, 20, 6, 10, Goblin, Minion, -
+Enemy, 22, 6, 11, OgreWarrior, Warrior, -, ataque=6, mov=4, mente=2, nombre=Ogro
+Enemy, 25, 6, 0, Orc, Warrior, -
+Enemy, 19, 7, 10, Goblin, Minion, -
+Enemy, 20, 7, 10, OgreWarrior, Warrior, -, ataque=6, mov=4, mente=2, nombre=Ogro
+Enemy, 3, 8, 7, Orc, Warrior, -
+Enemy, 12, 8, 3, Goblin, Minion, -
+Enemy, 14, 8, 3, OgreWarrior, Warrior, -, ataque=6, mov=4, mente=2, nombre=Ogro
+Enemy, 19, 8, 10, Orc, Warrior, -
+Furniture, 10, 7, 0, Rastrillo, A, 1, 1
+Furniture, 12, 7, 4, Estante de armas, C, 3, 1
+Furniture, 18, 8, 10, Cofre, C, 1, 1
+Furniture, 13, 13, 8, Cofre, B, 1, 1
+Treasure, 10, Cofre C, 800
+Scroll, 10, Pergamino Hechizado, Bola de Fuego
+Treasure, 8, Cofre B, 0
+Wandering, TerrorWarrior, TerrorWarrior
+
+# NOTA A: la puerta A tiene una trampa; si se abre antes de desactivarla, el Rastrillo se eleva y los Ogros atacan. Se modela con un foso oculto en la puerta y se juega en mesa.
+# NOTA B: el Prospector está tras el Rastrillo; se necesita la Llave de Cobre (no hay id de llave en el motor).
+# NOTA C: el cofre C tiene 800 Monedas de Oro y un Pergamino Hechizado; solo se consigue uno.
+# NOTA D: las armas del Estante están oxidadas y no tienen valor.
+# Salida: Puerta de Salida de Madera en el borde este.
+
+[DOORS]
+11, 1, E
+12, 1, E
+22, 1, E
+1, 5, E
+22, 5, S
+21, 6, E
+24, 6, E
+10, 7, S
+11, 7, S
+15, 7, S
+17, 7, E
+17, 7, S
+10, 8, E
+16, 8, E
+17, 8, E
+2, 9, S
+18, 9, S
+1, 10, S
+8, 10, S
+17, 10, E
+9, 12, E
+10, 12, S
+11, 12, S
+8, 13, S
+9, 13, E
+10, 13, S
+9, 14, E
+5, 15, E
+10, 16, S
+9, 17, E
+10, 18, S
+12, 19, E
+26, 9, E

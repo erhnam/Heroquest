@@ -1,0 +1,192 @@
+# Misión Online 0 - Nuevos Comienzos (01.1)
+# Campaña "Nuevos Comienzos (Online)". El libro solo trae esta misión.
+# En cada misión, las notas que comienzan con una letra mayúscula corresponden
+# a esa misma letra en el mapa de la misión.
+# Jefes: Zoryana (01.1.1 - Cartas - Jefes Finales).
+#
+# Salas (número de sala = letra de la nota): 1=C, 2=D, 3=E, 4=B, 5=A, 6=F,
+# 7=G, 8=K, 9=I, 10=H, 11=L, 12=J.
+#
+# NOTAS DEL LIBRO (texto oficial en español) y cómo se modelan:
+# A. "Tomará demasiado tiempo romper esa puerta cerrada con fuerza bruta.
+#    Tal vez podáis encontrar otra forma de abrirla". La puerta aquí está
+#    cerrada con barrotes, pero el primer héroe que busque tesoro encontrará
+#    una palanca para abrirla escondida detrás de una piedra suelta en la
+#    chimenea. -> El motor abre las puertas al caminar hacia ellas y no tiene
+#    cerraduras ni palancas; la Chimenea está en la sala 5 como pista y sus
+#    puertas quedan como puertas normales (no modelable).
+# B. "¡Goblins! Estas criaturas de piel verde son pequeñas y rápidas. A pesar
+#    de su pequeña estatura y falta de fuerza bruta, son peligrosos enemigos".
+#    -> Cuatro Goblins en la sala 4.
+# C. "Proceder con precaución. Noto algo extraño en esta habitación". Un héroe
+#    que busque trampas encontrará un agujero tapado apresuradamente en el
+#    suelo... -> Foso oculto (`P`) en la sala 1; se puede rodear.
+# D. "Los orcos que se han unido a las filas de los viles ejércitos de Zargon
+#    se deleitan con la crueldad y la matanza...". Todos los objetos del
+#    estante de armas se han deteriorado, pero el primer héroe que busque
+#    tesoro encontrará un escudo como el de la armería, blasonado con un
+#    fénix. -> Dos Orcos y `Armor, 2, Estante de armas, shield`.
+# E. "¿¡Manteneos en guardia! ... Esta enorme bestia parece estar protegiendo
+#    el banco de alquimista...". El primer héroe que busque tesoro encontrará
+#    una Poción de Curación para cada héroe (4 Puntos de Cuerpo cada una).
+#    -> Una Abominación y cuatro tesoros con "Poción de curación mayor"
+#    (restaura 4 PC). El motor entrega una poción por búsqueda, no cuatro de
+#    golpe: se reclaman en orden las cuatro entradas.
+# F. Este cofre del tesoro contiene una trampa de cuchilla con resorte. Si un
+#    héroe busca tesoro antes de desactivarla, perderá 2 Puntos de Cuerpo. El
+#    cofre contiene 60 monedas de oro. -> Cofre con trampa "Cuchilla de
+#    resorte:2" y tesoro de 60.
+# G. "Esta habitación secreta contiene un sarcófago olvidado...". -> Puerta
+#    secreta, Sarcófago y una Momia en la sala 7.
+# H. "¡Cuidado, esto no es una estatua! ...". Gárgola Gravemente herida: 1 PC
+#    y 2 dados de Defensa; lleva el Anillo de Fortaleza. -> Gárgola con
+#    `cuerpo=1, defensa=2`. El Anillo de Fortaleza no tiene id de artefacto en
+#    el motor (solo retorno/estrella/hechizos): no se puede representar.
+# I. "Qué lástima. Este prisionero y sus captores han sido reanimados...". El
+#    primer héroe que busque tesoro encontrará un anillo de boda de oro
+#    valorado en 40 monedas. -> Dos Esqueletos y tesoro de 40.
+# J. Cuando un héroe tenga línea de visión con "J", lee: "Algo no está bien
+#    aquí". -> El motor no tiene disparadores de nota por línea de visión; el
+#    zona 12 marca el punto J y la nota queda documentada.
+# K. "Los Guerreros del Terror infunden miedo... Este en particular parece
+#    estar protegiendo esa puerta...". El primer héroe que busque tesoro
+#    encontrará media Poción de Curación (hasta 2 PC). -> Guerrero del Terror
+#    y tesoro con "Poción de curación" (restaura 2 PC).
+# L. "¡Zoryana, la Bruja Maldita de la Llama del Terror! ...". Zoryana conoce
+#    Bola de Fuego/Bola en Llamas (tres lanzamientos). -> Jefa con
+#    `terror=Bola en Llamas`; el motor da un uso por misión, no tres. Los
+#    brazales que lleva son `bracers`.
+#
+# Otras limitaciones: el motor no tiene "Anillo de Fortaleza" ni el idioma de
+# las notas; las notas se documentan aquí y en los comentarios de cada sala.
+
+[MISSION]
+MISIÓN ONLINE 0 — Nuevos Comienzos
+
+Prestad atención a mis palabras, pues yo soy Mentor. Poseo mucho conocimiento que impartíos, pero ahora no hay tiempo para ello. Mientras hablamos, un contingente de secuaces leales al malvado hechicero Zargon escapa de nuestro alcance. ¡Si este retorcido grupo de villanos logra retirarse hasta las huestes del Terror de Zargon, habrá terribles consecuencias! La gente de esta tierra cuenta historias de vuestras buenas obras. ¡Ayudar al Reino con esta crítica empresa y daréis el primer paso del camino a convertíos en verdaderos héroes! Hemos rastreado estas siniestras fuerzas hasta un lugar cercano. Puedo brindaros orientación usando el hechizo de voz lejana, pero no puedo intervenir en vuestro nombre para que Zargon no descubra esta vital misión y trate de bloquearos el camino. ¡La aventura os llama!
+
+[TILES]
+############################
+############################
+#11112222...##333###########
+#1P112222...##333###########
+#11112222...##333###########
+#44444###...##333###########
+#44444###...##...#66666777##
+#44444###5555555..66666777##
+#44444###5555555..66666777##
+#44444###5555555..66666#####
+#........5555555#888888888##
+#########5555555#888888888##
+#########........888888888##
+#########........888888888##
+#########AAAA9999888888888##
+#########AAAA9999###BBBBBB##
+#########AAAA9999###BBBBBB##
+#########AAAA9999###BBBBBB##
+#########AAAACCCCCCCBBBBBB##
+#############CCCCCCC########
+############################
+
+[ENTITIES]
+# Héroes: empiezan en la escalera de la sala 5 (A).
+Hero, 9, 7, 5, Human, Barbarian, broad_sword
+Hero, 10, 7, 5, Dwarf, Dwarf, short_sword
+Hero, 9, 8, 5, Elf, Elf, short_sword
+Hero, 10, 8, 5, Human, Mage, dagger
+
+# Sala 1 (C): trono y foso oculto (nota C).
+Furniture, 3, 2, 1, Trono, T, 1, 1
+
+# Sala 2 (D): orcos y estante de armas con el escudo del fénix (nota D).
+Enemy, 7, 2, 2, Orc, Warrior, -
+Enemy, 6, 3, 2, Orc, Warrior, -
+Furniture, 5, 4, 2, Estante de armas, E, 3, 1, giro=0
+Armor, 2, Estante de armas, shield
+
+# Sala 3 (E): abominación que protege el banco del alquimista (nota E).
+Enemy, 15, 4, 3, Abomination, Warrior, -
+Furniture, 14, 2, 3, Banco del alquimista, L, 3, 2, giro=0
+# Nota E: una poción de curación (4 PC) para cada héroe. El motor las
+# entrega de una en una, por orden de búsqueda.
+Treasure, 3, Poción de Curación 1, 0, Poción de curación mayor
+Treasure, 3, Poción de Curación 2, 0, Poción de curación mayor
+Treasure, 3, Poción de Curación 3, 0, Poción de curación mayor
+Treasure, 3, Poción de Curación 4, 0, Poción de curación mayor
+
+# Sala 4 (B): los goblins de la nota B y su mesa.
+Enemy, 1, 5, 4, Goblin, Minion, -
+Enemy, 5, 5, 4, Goblin, Minion, -
+Enemy, 1, 8, 4, Goblin, Minion, -
+Enemy, 5, 8, 4, Goblin, Minion, -
+Furniture, 2, 6, 4, Mesa, T, 3, 2, giro=0
+
+# Sala 5 (A): sala de inicio con la escalera y la chimenea de la nota A.
+Furniture, 12, 7, 5, Chimenea, H, 3, 1, giro=0
+Furniture, 12, 10, 5, Mesa, T, 3, 2, giro=0
+
+# Sala 6 (F): dormitorio y cofre con trampa de cuchilla (nota F).
+Enemy, 21, 7, 6, Orc, Warrior, -
+Enemy, 20, 8, 6, Goblin, Minion, -
+Enemy, 22, 8, 6, Goblin, Minion, -
+Furniture, 18, 6, 6, Mesa, T, 3, 2, giro=0
+Furniture, 21, 9, 6, Cofre, C, 1, 1, false, Cuchilla de resorte:2, giro=0
+Treasure, 6, Cofre F, 60
+
+# Sala 7 (G): habitación secreta con sarcófago y momia (nota G).
+Enemy, 24, 6, 7, Mummy, Warrior, -
+Furniture, 23, 7, 7, Sarcófago, S, 3, 2, giro=0
+
+# Sala 8 (K): el Guerrero del Terror que guarda la puerta (nota K).
+Enemy, 20, 12, 8, TerrorWarrior, Warrior, -, -, nombre=Guerrero del Terror
+Enemy, 18, 11, 8, Mummy, Warrior, -
+Treasure, 8, Cinturón del Guerrero del Terror, 0, Poción de curación
+
+# Sala 9 (I): la prisión y el anillo de boda (nota I).
+Enemy, 14, 14, 9, Skeleton, Warrior, -
+Enemy, 16, 14, 9, Skeleton, Warrior, -
+Furniture, 13, 15, 9, Prisión arcana, P, 3, 2, giro=0
+Treasure, 9, Anillo de boda, 40
+
+# Sala 10 (H): la gárgola gravemente herida (nota H).
+Enemy, 10, 16, 10, Gargoyle, Warrior, -, -, defensa=2, cuerpo=1, nombre=Gárgola herida
+Furniture, 9, 17, 10, Mesa, T, 3, 2, giro=0
+
+# Sala 11 (L): Zoryana y su sarcófago (nota L).
+Enemy, 21, 16, 11, ChaosSorcerer, Mage, -, -, ataque=1, defensa=3, cuerpo=4, mente=6, mov=8, nombre=Zoryana, terror=Bola en Llamas
+Enemy, 24, 15, 11, Mummy, Warrior, -
+Furniture, 22, 17, 11, Sarcófago, S, 3, 2, giro=0
+# Los brazales se reclaman al registrar la sala: el motor no tiene botín de
+# armadura al derrotar a un jefe.
+Armor, 11, Brazales de Zoryana, bracers
+
+# Zona 12 (J): punto de aviso de la nota J.
+Wandering, Goblin
+
+[STAIRS]
+9, 7, 5
+10, 7, 5
+9, 8, 5
+10, 8, 5
+
+[DOORS]
+4, 2, E
+2, 4, S
+8, 3, E
+15, 5, S
+15, 6, S
+10, 6, S
+3, 9, S
+8, 10, E
+15, 9, E
+17, 8, E
+17, 9, S
+22, 6, E, secreta
+11, 11, S
+10, 13, S
+15, 13, S
+16, 13, E
+23, 14, S
+15, 17, S
+12, 18, E
+19, 18, E

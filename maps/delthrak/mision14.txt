@@ -1,0 +1,59 @@
+# Misión 14 - El Vástago Putrefacto (Las Junglas de Delthrak)
+#
+# NOTAS oficiales y cómo se modelan:
+#   Las NOTAS se detallan en los comentarios de [ENTITIES].
+#   La geometría es una digitalización aproximada del plano del
+#   libreto (26x19 jugables + borde de roca).
+
+[MISSION]
+Habéis llegado a la última hazaña de fuerza. Algo aterrador se extiende frente a vosotros, y ni siquiera el Loretome puede adivinar lo que os aguarda. Un sombrío mausoleo se eleva en este lugar. Han arrancado las puertas de sus bisagras y el malévolo brillo de la plaga emana desde su interior. Una bestia mítica habita aquí: el Vástago Putrefacto. Parece descansar con su descomunal cuerpo enroscado. Hasta que, sin daros cuenta, uno de vosotros aplasta un cristal de la plaga con la bota... despertando lentamente a la bestia. La bestia, llena de cristales incrustados, se yergue en toda su imponente altura y dirige sus poderosos y afilados colmillos hacia vosotros. Debéis tocarle el corazón con el Lirio Abisal. Solo así podréis neutralizar la plaga y sanar estas tierras. Pero, antes, debéis derribar a la poderosa criatura. La jungla cuenta con vosotros, Héroes.
+
+[TILES]
+############################
+#############33#############
+#############33#############
+#############33#############
+#############..#############
+#############..#############
+#############..#############
+###########2222222##########
+###########2222222##########
+###########2222222##########
+###########2222222##########
+###########2222222##########
+#######11112222222##########
+#######11112222222##########
+#######11112222222##########
+############################
+############################
+############################
+############################
+############################
+############################
+
+[ENTITIES]
+# Héroes (4) en la entrada/ Escalera.
+Hero, 8, 13, 1, Human, Barbarian, broad_sword
+Hero, 9, 13, 1, Dwarf, Dwarf, short_sword
+Hero, 8, 14, 1, Elf, Elf, short_sword
+Hero, 9, 14, 1, Human, Mage, dagger
+# Enemigos
+Enemy, 14, 10, 2, Abomination, Warrior, -, -, ataque=5, defensa=5, cuerpo=12, mente=0, mov=0, nombre=Vástago Putrefacto, terror=Tempestad
+Enemy, 12, 9, 2, Abomination, Warrior, -, -, ataque=3, defensa=2, cuerpo=2, mente=0, mov=6, nombre=Zarzillo
+Enemy, 16, 9, 2, Abomination, Warrior, -, -, ataque=3, defensa=2, cuerpo=2, mente=0, mov=6, nombre=Zarzillo
+Enemy, 12, 13, 2, Abomination, Warrior, -, -, ataque=3, defensa=2, cuerpo=2, mente=0, mov=6, nombre=Zarzillo
+Enemy, 16, 13, 2, Abomination, Warrior, -, -, ataque=3, defensa=2, cuerpo=2, mente=0, mov=6, nombre=Zarzillo
+# Muebles
+Furniture, 11, 7, 2, Tumba real, T, 1, 3, giro=0
+# Tesoros, objetos y monstruos errantes
+
+[STAIRS]
+8, 13, 1
+9, 13, 1
+8, 14, 1
+9, 14, 1
+
+[DOORS]
+13, 3, S
+13, 6, S
+10, 13, E

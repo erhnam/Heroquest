@@ -1,0 +1,98 @@
+# Misión 8 - La Magia de Fuego (del Libro de Misiones oficial)
+
+[MISSION]
+Los orcos de las Montañas Oscuras han estado utilizando magia elemental de fuego en sus incursiones. Se cree que Balur, el mago del fuego, es el responsable de ayudarlos. Ninguna magia de fuego puede dañar a Balur y los magos del Rey son incapaces de contrarrestar sus hechizos. Por lo tanto, habéis sido elegidos para entrar en su guarida, en las profundidades de Darkfire Crag. Su Majestad ofrece a cada héroe una recompensa de 100 Monedas de Oro por la destrucción de Balur.
+
+[TILES]
+############################
+#.P........................#
+#X1111#######XX###########.#
+#.1111####################.#
+#.1111####################.#
+#.2222####################.#
+#^2222################8888.#
+#.2222####P.X###XX####8888.#
+#.2222####.666666.####8888.#
+#.2222####.666666.####8888X#
+#.X......X.666666.........^#
+#.3333##55.666666.CCCC7777^#
+#.3333##55.666666.CCCC7777.#
+#^3333##55........CCCC7777.#
+#.33339999###..AAAACCC7777.#
+#.44449999###..AAAABBB####.#
+#.44449999###..AAAABBB####.#
+#.44449999###..AAAABBB####.#
+#.44449P99###..AAAABBB####.#
+#.^....XP.X................#
+############################
+
+[ENTITIES]
+# Héroes en la Escalera (sala 8)
+Hero, 22, 8, 8, Human, Barbarian, broad_sword
+Hero, 23, 8, 8, Dwarf, Dwarf, short_sword
+Hero, 22, 9, 8, Elf, Elf, short_sword
+Hero, 23, 9, 8, Human, Mage, dagger
+# Enemigos
+Enemy, 3, 4, 1, ChaosSorcerer, Mage, -, -, ataque=2, defensa=5, cuerpo=3, mente=7, mov=8, nombre=Balur, inmune_fuego=1, terror=Bola en Llamas;Tormenta de Fuego;Tempestad;Invocar Orcos;Miedo;Huída Fugaz, huida=12:9
+Enemy, 1, 1, 0, Zombie, Warrior, -
+Enemy, 2, 3, 1, Skeleton, Warrior, -
+Enemy, 3, 3, 1, Skeleton, Warrior, -
+Enemy, 4, 3, 1, Skeleton, Warrior, -
+Enemy, 5, 3, 1, Skeleton, Warrior, -
+Enemy, 4, 7, 2, Zombie, Warrior, -
+Enemy, 5, 11, 3, Skeleton, Warrior, -
+Enemy, 4, 14, 3, Skeleton, Warrior, -
+Enemy, 4, 15, 4, Skeleton, Warrior, -
+Enemy, 3, 18, 4, Skeleton, Warrior, -
+Enemy, 7, 17, 9, Skeleton, Warrior, -
+Enemy, 16, 9, 6, Zombie, Warrior, -
+Enemy, 16, 11, 6, Zombie, Warrior, -
+Enemy, 13, 9, 6, Mummy, Warrior, -
+Enemy, 13, 11, 6, Mummy, Warrior, -
+Enemy, 23, 12, 7, Orc, Warrior, -
+Enemy, 24, 13, 7, Orc, Warrior, -
+Enemy, 16, 14, 10, Orc, Warrior, -
+Enemy, 17, 17, 10, Orc, Warrior, -
+Enemy, 17, 13, 0, Skeleton, Warrior, -
+Enemy, 21, 17, 11, Orc, Warrior, -
+Enemy, 20, 16, 11, Orc, Warrior, -
+Enemy, 6, 19, 0, Skeleton, Warrior, -
+Enemy, 25, 1, 0, Zombie, Warrior, -
+# Muebles
+Furniture, 15, 15, 10, Mesa, T, 3, 2, giro=0
+Furniture, 14, 8, 6, Libreria, L, 3, 1, giro=0
+Furniture, 14, 12, 6, Libreria, L, 3, 1, giro=180
+Furniture, 22, 12, 7, Cofre, C, 1, 1, giro=270
+Furniture, 11, 9, 6, Altar, A, 2, 3, giro=0
+
+# Tesoros y errantes
+# A: el Cofre de la sala 7 contiene 150 monedas y la Varita de Celeridad
+#    (artefacto no soportado: el formato solo admite retorno/estrella/hechizos).
+Treasure, 7, Cofre A, 150
+Wandering, Abominación
+
+[STAIRS]
+22, 8, 8
+22, 9, 8
+23, 8, 8
+23, 9, 8
+
+[DOORS]
+1, 7, E
+3, 1, S
+3, 9, S
+3, 18, S
+4, 4, S
+4, 14, S
+5, 10, S
+6, 18, S
+8, 18, S
+16, 10, E
+16, 18, S
+20, 10, S
+20, 14, S
+20, 18, S
+25, 7, E
+25, 12, E
+8, 10, S, secreta
+9, 13, E, secreta

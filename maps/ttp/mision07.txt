@@ -1,0 +1,102 @@
+# Misión 7 - Los Archivos de Arborenis (La Profecía de Telor)
+[MISSION]
+"Recuperé La Corona del Hechicero y se la escondí a Zargon. Debéis localizar el estudio del cartógrafo. Allí deberíais encontrar un mapa de la Tumba de Telor. Debemos suponer que Zargon conoce nuestros planes. No olvidemos que Melar está aquí con nosotros". Mentor mira brevemente el talismán. "Ese tonto tomó audiencia con Zargon antes de ser consumido por la magia del Terror. Es posible que incluso ahora, de alguna manera, Melar pueda comunicarse con su oscuro líder".
+
+[TILES]
+############################
+#############..............#
+#############..2223333####.#
+#############..2223333####.#
+#.###########..2223333####.#
+#.1111#######..2223333####.#
+#.1111#######..22244445555.#
+#.1111####........44445555.#
+#.1111####.888888.44445555.#
+#.1111####.888888.44445555.#
+#..........888888..........#
+#.6666####.888888.....7777.#
+#.6666####.888888.....7777.#
+#.6666####............7777.#
+#.66666666666..7777...7777.#
+#.66666666666..77777777777.#
+#.66666666666..77777777777.#
+#.66666666666..77777777777.#
+#.66666666666..77777777777.#
+#..........................#
+############################
+
+[ENTITIES]
+# Héroes en la puerta de salida este (A)
+Hero,26,10,0,Human,Barbarian,broad_sword
+Hero,26,11,0,Dwarf,Dwarf,short_sword
+Hero,26,9,0,Elf,Elf,short_sword
+Hero,25,10,0,Human,Mage,dagger
+# Pasillos superiores
+Enemy,13,1,0,Zombie,Warrior,-
+Enemy,14,1,0,Orc,Warrior,-
+Enemy,16,3,2,Orc,Warrior,-
+Enemy,20,4,3,Orc,Warrior,-
+# Sala 10
+Enemy,22,7,5,Zombie,Warrior,-
+# Sala central (X: hechicero del Terror)
+Enemy,12,8,8,Skeleton,Warrior,-
+Enemy,18,8,4,Orc,Warrior,-
+Enemy,12,9,8,ChaosSorcerer,Minion,-,-,2,nombre=Hechicero del Terror,mov=8,terror=Bola en Llamas;Nube de Terror;Dominación
+Enemy,12,11,8,Zombie,Warrior,-
+Enemy,12,12,8,Skeleton,Warrior,-
+# Pasillos
+Enemy,1,10,0,Zombie,Warrior,-
+Enemy,5,10,0,Orc,Warrior,-
+Enemy,7,10,0,Orc,Warrior,-
+Enemy,17,10,0,Orc,Warrior,-
+Enemy,21,13,0,Orc,Warrior,-
+# Salas 17-20
+Enemy,24,12,7,Orc,Warrior,-
+Enemy,22,15,7,Orc,Warrior,-
+Enemy,24,16,7,Orc,Warrior,-
+# Salas inferiores 11-16
+Enemy,10,16,6,Zombie,Warrior,-
+Enemy,16,16,7,Orc,Warrior,-
+Enemy,13,19,0,Orc,Warrior,-
+# NOTAS DEL LIBRO
+# Portador: al comienzo de su turno tira 2 Dados Rojos; si saca menos que sus
+#   Puntos de Mente pierde 1 PC. Puede sumar +1 por cada aliado en la misma
+#   sala/pasillo y +2 por aliado adyacente. No está automatizado.
+# Nota A: la puerta de los archivos está rota; los pergaminos y manuscritos
+#   están esparcidos por los pasillos. Es ambientación, sin efecto mecánico.
+# Nota B: las habitaciones marcadas B han sido saqueadas; al ver la puerta se
+#   coloca abierta con toda la habitación. El motor ya las tiene abiertas.
+# Nota C: el primer héroe que pasa por (21,19) nota una puerta tapiada. No hay
+#   puerta real; es pista narrativa.
+# Nota D: dos Pociones Curativas en la sala 7.
+# Nota E: el cofre de la sala 6 se roba del mazo de tesoros; el motor no puede
+#   descartar Peligros ni Monstruos Errantes, así que se deja como cofre vacío
+#   (oro 0) y se roba la carta en mesa.
+# Nota F: el mapa de la Tumba de Telor está en la sala 1.
+# Nota X: el Hechicero del Terror conoce Bola en Llamas, Nube de Terror y
+#   Dominación (ya en terror=).
+# Muebles
+Furniture,2,6,1,Banco del alquimista,L,3,2,giro=0
+Furniture,2,12,6,Estante,E,3,1,giro=0
+Furniture,13,10,8,Trono,T,1,1,giro=270
+# Tesoros de las notas D, E y F
+Treasure, 7, Dos Pociones Curativas, 0, Poción curativa
+Treasure, 7, Segunda Poción Curativa, 0, Poción curativa
+Treasure, 6, Cofre E, 0
+Treasure, 1, Mapa de la Tumba de Telor, 0
+Wandering, Guerrero del Terror
+
+[DOORS]
+1, 9, E
+1, 13, E
+3, 18, S
+10, 13, S
+14, 4, E
+20, 1, S
+20, 9, S
+24, 9, S
+25, 11, E
+25, 15, E
+10, 8, E
+16, 8, E
+26, 10, E

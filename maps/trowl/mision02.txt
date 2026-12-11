@@ -1,0 +1,102 @@
+# Misión 2 - Los Salones Gélidos (El Retorno del Señor de los Brujos)
+[MISSION]
+Estos pasadizos helados son el lugar de descanso de los temibles Jinetes Espectrales que una vez lideraron la caballería esquelética del Señor de los Brujos en la batalla. Ahora yacen soñando con glorias pasadas, esperando ser convocados bajo el Estandarte Negro una vez más. Debéis encontrar el camino hacia la Escalera de caracol para poneros a salvo y continuar con vuestra misión.
+
+
+[TILES]
+############################
+#...............############
+#.111111111....#############
+#.111111111....#############
+#.111111111....#############
+#..............#############
+#.222222222....#############
+#.2222222226666666##########
+#.22222X2226666666##########
+#...X.....................X#
+#..........................#
+#.....####..........X33333.#
+#...X.####.........3333333.#
+#.....####.........3333333.#
+#.44444444555555555X333333.#
+#.44444444555555555........#
+#.44444444X55555X...X......#
+#.4444444X555555555........#
+#.44444444555X55555........#
+#.44444444555555555........#
+############################
+
+[ENTITIES]
+# Notas del libro: A) Sala Giratoria con puertas 1-4 y salida aleatoria (no
+#   modelada). B) Agua Bendita tras el libro grande del armario: el motor no
+#   tiene objeto de mapa para el Agua Bendita; queda documentado sin inventar
+#   una poción. C) cofre con aguja envenenada (3 PC). D) Tumba del Gran
+#   Guerrero: no da tesoro y la niebla que pulveriza Borin/Azote no se modela.
+# Los Jinetes Espectrales usan overrides del libro (8/4/4/3/3).
+# Héroes en la entrada este (flecha del plano)
+Hero, 26, 10, 0, Human, Barbarian, broad_sword
+Hero, 26, 11, 0, Dwarf, Dwarf, short_sword
+Hero, 26, 12, 0, Elf, Elf, short_sword
+Hero, 26, 13, 0, Human, Mage, dagger
+# Corredor superior (Jinete Espectral)
+Enemy, 13, 1, 0, Skeleton, Warrior, -, -, nombre=Jinete Espectral, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8
+# Sala izquierda (momias y zombis)
+Enemy, 3, 6, 2, Mummy, Warrior, -
+Enemy, 4, 6, 2, Zombie, Warrior, -
+Enemy, 2, 7, 2, Zombie, Warrior, -
+Enemy, 3, 7, 2, Zombie, Warrior, -
+Enemy, 4, 7, 2, Zombie, Warrior, -
+Enemy, 3, 8, 2, Zombie, Warrior, -
+# Sala B (Jinetes Espectrales, Guerrero del Terror y zombi)
+Enemy, 22, 12, 3, Skeleton, Warrior, -, -, nombre=Jinete Espectral, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8
+Enemy, 23, 12, 3, TerrorWarrior, Minion, -
+Enemy, 24, 12, 3, Zombie, Warrior, -
+Enemy, 23, 13, 3, Skeleton, Warrior, -, -, nombre=Jinete Espectral, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8
+Enemy, 24, 13, 3, Skeleton, Warrior, -, -, nombre=Jinete Espectral, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8
+Enemy, 25, 13, 3, Skeleton, Warrior, -, -, nombre=Jinete Espectral, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8
+# Sala D (Guerrero del Terror, zombi y Jinetes Espectrales)
+Enemy, 7, 15, 4, TerrorWarrior, Minion, -
+Enemy, 8, 15, 4, Zombie, Warrior, -
+Enemy, 7, 16, 4, Skeleton, Warrior, -, -, nombre=Jinete Espectral, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8
+Enemy, 8, 16, 4, Skeleton, Warrior, -, -, nombre=Jinete Espectral, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8
+Enemy, 6, 17, 4, Skeleton, Warrior, -, -, nombre=Jinete Espectral, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8
+Enemy, 7, 17, 4, Skeleton, Warrior, -, -, nombre=Jinete Espectral, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8
+# Muebles
+Furniture, 6, 2, 1, Estante, E, 3, 1, giro=0
+Furniture, 22, 11, 3, Cofre, C, 1, 1, false, Aguja envenenada:3, giro=0
+Furniture, 11, 15, 5, Sarcofago, S, 3, 2, giro=0
+Furniture, 2, 15, 4, Estante, E, 3, 1, giro=0
+Furniture, 2, 18, 4, Aparador, A, 3, 1, giro=0
+# Tesoros
+Treasure, 3, Cofre C, 300
+Treasure, 5, Tumba del Gran Guerrero (sin tesoro), 0
+Wandering, Zombie
+
+
+[DOORS]
+5, 4, S
+10, 4, S
+5, 5, S
+10, 5, S
+10, 8, E
+11, 6, S
+13, 6, S
+14, 9, S
+15, 9, S
+19, 10, S
+25, 11, E
+20, 14, S
+2, 13, S
+9, 15, E
+10, 13, S
+18, 15, E
+10, 2, E
+
+[STAIRS]
+14, 11, 0
+15, 11, 0
+14, 12, 0
+15, 12, 0
+14, 13, 0
+15, 13, 0
+

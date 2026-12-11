@@ -1,0 +1,80 @@
+# Misión 7 - Pasillos Tumultuosos (La Horda del Ogro)
+# NOTAS: A = si se abre la puerta derecha se activa un Péndulo Cortante que no
+# se puede desactivar; se modela como trampa '!' y tres fosos abiertos. B = 200
+# oro. C = cota de malla roja sangre (id mail) + 2 Pociones Curativas. D = cinco
+# diamantes de 100 (500 oro) escondidos en la chimenea.
+[MISSION]
+"Habéis llegado al corazón de la fortaleza. Entre vosotros y su líder yacen los enormes comedores de la horda, sin duda llenos de codiciosos guerreros. La presencia de Hechiceros del Terror en la guardia confirma nuestras sospechas: ¡estad alertas de la maléfica influencia de Zargon!".
+
+[TILES]
+############################
+############################
+##############ooo1.#########
+##############11!1.#########
+##############1111.#########
+##55555555.###1111.#########
+##55555555.###1111.#########
+##55555555.###1111.#########
+##55555555.###1111.#########
+##55555555.###1111.#########
+##.................#########
+##3333333.########.2222222##
+##33!3333.########.2222222##
+##3333333.########.2222222##
+##3333333.666666##.4444444##
+##3333333.666666##.4444444##
+##3333333.666666##.4444444##
+##3333333.666666##.4444444##
+##3333333.666666##.4444444##
+############################
+############################
+
+[ENTITIES]
+Hero, 3, 16, 3, Human, Barbarian, broad_sword
+Hero, 4, 16, 3, Dwarf, Dwarf, short_sword
+Hero, 3, 17, 3, Elf, Elf, short_sword
+Hero, 4, 17, 3, Human, Mage, dagger
+Enemy, 15, 5, 1, Skeleton, Warrior, -
+Enemy, 15, 7, 1, Skeleton, Warrior, -
+Enemy, 17, 7, 1, Skeleton, Warrior, -
+Enemy, 15, 9, 1, Skeleton, Warrior, -
+Enemy, 21, 12, 2, Skeleton, Warrior, -
+Enemy, 23, 12, 2, Mummy, Warrior, -
+Enemy, 4, 13, 3, OgreWarrior, Warrior, -
+Enemy, 6, 13, 3, OgreWarrior, Warrior, -
+Enemy, 3, 15, 3, Orc, Warrior, -
+Enemy, 5, 16, 3, OgreWarrior, Warrior, -
+Enemy, 3, 18, 3, Orc, Warrior, -
+Enemy, 20, 16, 4, Mummy, Warrior, -
+Enemy, 20, 16, 4, Mummy, Warrior, -
+Enemy, 21, 17, 4, Skeleton, Warrior, -
+Enemy, 24, 17, 4, Skeleton, Warrior, -
+Enemy, 6, 8, 5, Skeleton, Warrior, -
+Enemy, 6, 8, 5, Skeleton, Warrior, -
+Enemy, 3, 9, 5, Skeleton, Warrior, -
+Enemy, 14, 16, 6, OgreWarrior, Warrior, -
+Enemy, 13, 16, 6, OgreWarrior, Warrior, -
+Furniture, 5, 6, 5, Potro, P, 3, 2, giro=0
+Furniture, 11, 15, 6, Altar, A, 2, 3, giro=0
+Furniture, 20, 12, 2, Cofre, C, 1, 1, giro=0
+Furniture, 19, 15, 4, Chimenea, H, 3, 1, giro=0
+Treasure, 2, Cofre B, 200
+Armor, 3, Cota de malla roja sangre, mail
+Treasure, 3, Poción de la sala C 1, 0, Poción curativa
+Treasure, 3, Poción de la sala C 2, 0, Poción curativa
+Treasure, 4, Diamantes de la chimenea, 500
+Wandering, Abomination, Abomination
+
+[STAIRS]
+5, 16, 3
+6, 16, 3
+
+[DOORS]
+14, 9, S
+18, 12, E
+8, 14, E
+21, 13, S
+9, 7, E
+9, 16, E
+17, 9, E
+18, 16, E

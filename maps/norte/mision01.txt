@@ -1,0 +1,182 @@
+# Misión Online 2 - En las Tierras del Norte (Preludio al Horror Congelado)
+[MISSION]
+Héroe, presta atención a mis palabras, porque tu viaje al norte ya ha estado plagado de peligros y presiento una ardua prueba en tu futuro. Las páginas del Loretome hablan que más adelante se encuentra un laberinto de hielo. El laberinto protege un artefacto de poder que promete ser un buen tesoro si tienes el coraje de arrebatárselo a los malvados secuaces de Zargon. Una tarea peligrosa, ¡pero anímate porque no estás solo! Trotanieves la loba que ha estado compartiendo tu comida y calor en estos días gélidos, siente una conexión contigo. Siento un intelecto agudo en esa bestia y creo que luchará a tu lado, ya que su camino es similar al tuyo.
+
+[TILES]
+############################
+############################
+######1111222..3334444######
+######1111222..3334444######
+######1111222..3334444######
+##########222..3334444######
+##########222..3335555######
+##########........5555######
+#......###.666666.5555######
+#......###.666666.5555######
+#..........666666..#########
+#......#77.666666.....######
+#......#77.666666.....######
+########77............######
+##########888..9999...######
+##########888..9999AAA######
+##########888..9999AAA######
+##########888..9999AAA######
+##########888..9999AAA######
+############################
+############################
+
+[ENTITIES]
+# NOTAS DEL LIBRO (pág. 13 y 15). Se transcriben para auditar el mapa; las
+# limitaciones del motor van indicadas al final de cada nota.
+#
+# A. Entre los restos de un explorador muerto hace mucho tiempo hay un Gremlin
+#    de Hielo rebuscando. Buscar en esta habitación revelará una mochila visible
+#    en el suelo bajo los restos hechos jirones. Dentro de la mochila, el héroe
+#    encontrará un Juego de Herramientas utilizable (ver este objeto en la
+#    armería) así como 2 Pociones de Curación. Cada poción recupera hasta 4
+#    Puntos Corporales perdidos cuando se consume.
+#    Motor: el Juego de Herramientas no es un objeto de tesoro; se conserva la
+#    etiqueta con 0 oro. Las dos pociones se entregan como dos tesoros.
+#
+# B. Un gran lobo blanco aquí levanta su cabeza hacia el cielo y abre sus fauces,
+#    pero no escapa ningún sonido. Su cuerpo es más hueso que piel, y te mira
+#    desde las huecas cuencas de sus ojos iluminadas por un opaco brillo
+#    púrpura. Este monstruo es un lobo momificado. Si Trotanieves está con el
+#    héroe, este aullará de pena y rabia.
+#    Motor: no hay raza Lobo; se usa Abominación como criatura genérica y no se
+#    inventan estadísticas. Trotanieves (aliado animal) no existe como entidad.
+#
+# C. Un viejo oso polar de guerra está atrapado en esta jaula. Hay una palanca
+#    en la pared, parece que liberaría a la bestia si se tirara de ella. La jaula
+#    es infranqueable y bloquea la línea de visión hasta que se tira de la
+#    palanca en la pared (no cuenta como acción) desde la casilla marcada con
+#    una "C". El oso de guerra se irá si el héroe le permite pasar ileso. Si el
+#    héroe busca tesoro en esta sala, encontrará una Espada Larga (ver este
+#    objeto en la armería).
+#    Motor: la jaula/palanca no se pueden automatizar; se representa la jaula
+#    con una Prisión arcana y el oso queda dentro de la sala.
+#
+# D. Si el héroe busca tesoro en esta sala, encontrará en la tumba un juego de
+#    Brazaletes con el dibujo de un lobo en relieve (ver este objeto en la
+#    armería), así como una Poción de Curación que recupera hasta 4 Puntos
+#    Corporales perdidos cuando se consume. Al buscar en la sala, el héroe
+#    encontrará 200 monedas de oro, así como el artefacto perdido hace mucho
+#    tiempo llamado Brazalete de Hielo. Su uso se explica en la carta de
+#    artefacto correspondiente (incluida con HeroQuest Pack de Misión El Horror
+#    Congelado).
+#    Motor: no hay id para el Brazalete de Hielo; se usa la armadura `bracers`
+#    (Brazaletes) con la etiqueta oficial.
+#
+# E. ¡Esta habitación está llena de basura! Los Gremlins de Hielo roban
+#    cualquier cosa que puedan alcanzar con sus frías manos. Todo su botín está
+#    guardado en esta habitación. Un héroe reclamará cualquier artículo que le
+#    haya robado previamente en esta misión cuando entre a esta sala. Si el
+#    héroe busca tesoro en esta sala, encontrará: un pulido y bien cuidado Yelmo
+#    (ver este objeto en la armería), una Poción de Curación (recupera hasta 4
+#    Puntos Corporales perdidos cuando se consume) y 50 monedas de oro.
+#    Motor: el robo/devolución de los Gremlins no está implementado.
+#
+# F. Un frío intenso emana desde la puerta.
+#    Motor: se marca la puerta fría en [DOORS] (16, 10, E), junto a la F.
+#
+# G. Un enorme gremlin se sienta sobre un trono congelado. Levanta sobre su
+#    cabeza un hacha de batalla, hecha completamente de hielo, y le indica al
+#    Yeti que ataque. Jracksfot Aliento de Escarcha conoce el Hechizo de Terror
+#    Tempestad.
+#    Motor: no hay raza Gremlin de Hielo ni Yeti. Jracksfot se representa como
+#    Goblin con overrides 8/3/3/4/4 y Tempestad; el Yeti como Abominación con
+#    overrides 8/3/3/5/2. El hacha de hielo es descriptiva.
+#
+# Túneles de hielo 1-2-3: cada túnel conduce al túnel del mismo dibujo. El motor
+# no tiene teletransporte fijo entre casillas; los tres túneles quedan como
+# suelo normal y se documenta la limitación.
+#
+# Al derrotar a Jracksfot, el trono se derrite y revela una salida a la cueva de
+# entrada. El motor no puede sustituir muebles en caliente: se usa la escalera
+# de la cueva como salida y se deja constancia aquí.
+#
+# Héroes: la misión original es en solitario; se despliegan los cuatro héroes
+# clásicos por requisito del proyecto y para poder jugarla en grupo.
+Hero, 2, 10, 0, Human, Barbarian, broad_sword
+Hero, 3, 10, 0, Dwarf, Dwarf, short_sword
+Hero, 2, 11, 0, Elf, Elf, short_sword
+Hero, 3, 11, 0, Human, Mage, dagger
+
+# Sala 1 (C): oso polar de guerra enjaulado.
+Enemy, 9, 2, 1, PolarWarbear, Warrior, -, -, nombre=Oso Polar de Guerra, mov=6, ataque=4, defensa=3, cuerpo=6, mente=2
+# Sala 2: Gremlins de Hielo junto a los túneles/deslizaderos.
+Enemy, 10, 3, 2, Goblin, Minion, -, -, nombre=Gremlin de Hielo, defensa=3, cuerpo=3, mente=3
+Enemy, 12, 5, 2, Goblin, Minion, -, -, nombre=Gremlin de Hielo, defensa=3, cuerpo=3, mente=3
+# Sala 3.
+Enemy, 15, 2, 3, Goblin, Minion, -, -, nombre=Gremlin de Hielo, defensa=3, cuerpo=3, mente=3
+Enemy, 17, 5, 3, Goblin, Minion, -, -, nombre=Gremlin de Hielo, defensa=3, cuerpo=3, mente=3
+# Sala 4 (D): dos Gremlins junto a la tumba.
+Enemy, 18, 4, 4, Goblin, Minion, -, -, nombre=Gremlin de Hielo, defensa=3, cuerpo=3, mente=3
+Enemy, 21, 2, 4, Goblin, Minion, -, -, nombre=Gremlin de Hielo, defensa=3, cuerpo=3, mente=3
+# Sala 5: Gremlin y foso/hoguera del plano.
+Enemy, 19, 9, 5, Goblin, Minion, -, -, nombre=Gremlin de Hielo, defensa=3, cuerpo=3, mente=3
+# Sala 6 (G): Jracksfot Aliento de Escarcha y su Yeti.
+Enemy, 13, 9, 6, Goblin, Warrior, -, -, nombre=Jracksfot Aliento de Escarcha, ataque=3, defensa=3, cuerpo=4, mente=4, mov=8, terror=Tempestad
+Enemy, 12, 10, 6, Abomination, Warrior, -, -, nombre=Yeti, mov=8, ataque=3, defensa=3, cuerpo=5, mente=2
+# Sala 7 (A): Gremlin rebuscando en la mochila.
+Enemy, 8, 13, 7, Goblin, Minion, -, -, nombre=Gremlin de Hielo, defensa=3, cuerpo=3, mente=3
+# Corredor x13: Gremlin de patrulla.
+Enemy, 13, 18, 0, Goblin, Minion, -, -, nombre=Gremlin de Hielo, defensa=3, cuerpo=3, mente=3
+# Corredor derecho: Gremlin y Yeti.
+Enemy, 19, 13, 0, Goblin, Minion, -, -, nombre=Gremlin de Hielo, defensa=3, cuerpo=3, mente=3
+Enemy, 20, 12, 0, Abomination, Warrior, -, -, nombre=Yeti, mov=8, ataque=3, defensa=3, cuerpo=5, mente=2
+# Sala 9 (B): el lobo momificado y un Gremlin.
+Enemy, 16, 14, 9, Abomination, Warrior, -, -, nombre=Lobo Momificado
+Enemy, 18, 18, 9, Goblin, Minion, -, -, nombre=Gremlin de Hielo, defensa=3, cuerpo=3, mente=3
+
+# Muebles: ninguno tapa una puerta.
+Furniture, 6, 2, 1, Prisión arcana, J, 3, 2, giro=0
+Furniture, 19, 3, 4, Sarcófago, S, 3, 2, giro=0
+Furniture, 11, 9, 6, Pilar, P, 1, 1, giro=0
+Furniture, 12, 12, 6, Trono grande, T, 2, 1, giro=0
+Furniture, 9, 13, 7, Cofre, C, 1, 1, giro=180
+Furniture, 19, 15, 10, Escombros, R, 1, 1, giro=0
+
+# Tesoros y objetos especiales.
+Treasure, 7, Juego de Herramientas, 0
+Treasure, 7, Poción de Curación A, 0, Poción de curación mayor
+Treasure, 7, Poción de Curación B, 0, Poción de curación mayor
+Weapon, 1, Espada Larga, Espada Larga
+Treasure, 4, Tumba D, 200
+Treasure, 4, Poción de Curación D, 0, Poción de curación mayor
+Armor, 4, Brazalete de Hielo, bracers
+Armor, 10, Yelmo, helmet
+Treasure, 10, Poción de Curación E, 0, Poción de curación mayor
+Treasure, 10, Basura E, 50
+# Errante: Gremlin de Hielo; se usa Goblin por falta de raza propia.
+Wandering, Goblin
+
+[STAIRS]
+2, 10, 0
+3, 10, 0
+2, 11, 0
+3, 11, 0
+
+[DOORS]
+6, 10, E
+9, 3, E
+12, 3, E
+12, 5, E
+10, 6, S
+14, 3, E
+17, 3, E
+16, 6, S
+20, 5, S
+17, 7, E
+18, 9, S
+13, 7, S
+10, 10, E
+16, 10, E
+14, 12, S
+9, 10, S
+10, 13, S
+12, 14, E
+16, 13, S
+14, 15, E
+18, 16, E
+20, 14, S

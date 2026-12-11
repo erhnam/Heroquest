@@ -1,0 +1,95 @@
+# Misión 12 - El Resurgir de Fellmarak (La Profecía de Telor)
+[MISSION]
+"El Cielo Sombrío truena cada vez más cerca. La ciudad élfica Refugio de las Luces ha sido destruida por la Guardia Apocalíptica. Con ella, mis hechizos para ocultar la Corona del Hechicero se han roto. Fellmarak se ha levantado y Zargon cabalga a la cabeza de la Hueste del Terror para encontrarnos en las ruinas de Refugio de las Luces. Solo hay una última oportunidad. Enfrentaos allí con Fellmarak, antes de que llegue Zargon. Si el sol se pone en este día y fracasamos, ¡se pondrá para siempre en este Reino y viviremos el resto de nuestros días en la oscuridad!"
+
+[TILES]
+############################
+#..............#...........#
+#.###########..111#######..#
+#.###########..111########.#
+#.###########..111########.#
+#.###########..111########.#
+#.###########..11122222222.#
+#.########........22222222.#
+#.########.444444.22222222.#
+#.########.444444.22222222.#
+#..........444444..........#
+#..#######.444444.....3333.#
+#.########.444444.....3333.#
+#.########............3333.#
+#.###########..3333...3333.#
+#.###########..33333333333.#
+#.###########..33333333333##
+#.###########..33333333333##
+#.###########..33333333333##
+#..............####...######
+############################
+
+[ENTITIES]
+# Héroes en el camino de entrada (A)
+Hero,10,19,0,Human,Barbarian,broad_sword
+Hero,11,19,0,Dwarf,Dwarf,short_sword
+Hero,12,19,0,Elf,Elf,short_sword
+Hero,13,19,0,Human,Mage,dagger
+# Gawr, el espía (usa las estadísticas de la gárgola)
+Enemy,15,16,3,Gargoyle,Minion,-,-,nombre=Gawr
+# Pasillos y ruinas superiores
+Enemy,16,2,1,Zombie,Warrior,-
+Enemy,15,3,1,Zombie,Warrior,-
+Enemy,16,5,1,Gargoyle,Minion,-
+Enemy,15,8,4,Orc,Warrior,-
+Enemy,16,9,4,Orc,Warrior,-
+Enemy,21,11,0,Orc,Warrior,-
+Enemy,20,13,0,Orc,Warrior,-
+# D: guerreros del Terror (inmunes a las ballestas)
+Enemy,25,12,3,TerrorWarrior,Warrior,-
+Enemy,25,14,3,TerrorWarrior,Warrior,-
+Enemy,23,16,3,TerrorWarrior,Warrior,-
+Enemy,24,16,3,TerrorWarrior,Warrior,-
+Enemy,22,17,3,TerrorWarrior,Warrior,-
+Enemy,25,17,3,TerrorWarrior,Warrior,-
+# C y camino del portador
+Enemy,14,11,4,Zombie,Warrior,-
+Enemy,17,15,3,Orc,Warrior,-
+Enemy,14,16,0,Orc,Warrior,-
+Enemy,17,16,3,Orc,Warrior,-
+Enemy,17,17,3,Orc,Warrior,-
+# F: Fellmarak, el Rey Hechicero (8 / 5 / 4 / 6 / 6), en la casilla X
+Enemy,19,18,3,ChaosSorcerer,Minion,-,-,ataque=5,defensa=4,cuerpo=6,mente=6,mov=8,nombre=Fellmarak,terror=Tormenta de Fuego;Oxidación;Dominación;Miedo;Nube de Terror
+# NOTAS DEL LIBRO
+# Nota A: Gawr aparece al final del movimiento en una casilla A y guía a los
+#   héroes por el camino. El recorrido guiado no está automatizado; Gawr se
+#   coloca en (15,16) con estadísticas de gárgola (como pide la nota B).
+# Nota B: la casilla B es una pared falsa. El motor no tiene paredes falsas
+#   transitables; se retira en mesa y Gawr abre la puerta.
+# Nota C: la tumba del vidente elfo es ahora armería; la poción élfica de
+#   curación (restauración completa) está en la sala 4.
+# Nota D: los guerreros del Terror son inmunes a las ballestas por sus grandes
+#   escudos. El motor no tiene esa inmunidad; se aplica en mesa.
+# Nota E: el cofre de la sala 3 se roba del mazo de tesoros; el motor no puede
+#   descartar Peligros ni Monstruos Errantes, así que se deja como cofre vacío
+#   y se roba la carta en mesa.
+# Nota F: Fellmarak está en la casilla X (19,18). Conoce Tormenta de Fuego,
+#   Oxidación, Dominación, Miedo y Nube de Terror; lanza Tormenta de Fuego en
+#   el primer turno y destruye las puertas. No se puede matar: a 0 PC su corona
+#   se derrite y escapa por la chimenea (puerta secreta). El motor no puede
+#   hacer invulnerable al jefe ni abrir la huida automáticamente; se resuelve
+#   en mesa.
+# Muebles
+Furniture,11,10,4,Tumba,T,3,2,giro=0
+Furniture,23,7,2,Mesa,T,3,2,giro=0
+Furniture,20,17,3,Cofre,C,1,1,giro=0
+# Tesoros de las notas C y E
+Treasure, 4, Poción élfica de curación, 0, Gran poción curativa
+Treasure, 3, Cofre E, 0
+Wandering, Momia
+
+[DOORS]
+19, 18, S
+15, 6, S
+17, 6, E
+24, 9, S
+16, 10, E
+10, 8, E
+18, 13, S
+20, 14, S

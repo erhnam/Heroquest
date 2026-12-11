@@ -1,0 +1,570 @@
+use serde::{Deserialize, Serialize};
+
+use crate::entity::shared::{
+    Abilities, Combat, Duration, Identity, Modifier, Position, Potion, Spell, Vitality, Weapon,
+};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+pub struct EntityId(pub u64);
+
+impl EntityId {
+    pub fn value(self) -> u64 {
+        self.0
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum EntityType {
+    Hero,
+    Enemy,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Entity {
+    pub id: EntityId,
+    pub entity_type: EntityType,
+    pub identity: Identity,
+    pub combat: Combat,
+    pub vitality: Vitality,
+    pub position: Position,
+    /// Destino de Huida Fugaz (jefes con teletransporte marcado en el mapa).
+    #[serde(default)]
+    pub escape_to: Option<Position>,
+    pub weapon: Option<Weapon>,
+    /// Armas que lleva encima (puede cambiar la equipada sin gastar acción).
+    #[serde(default)]
+    pub weapons: Vec<Weapon>,
+    pub spells: Vec<Spell>,
+    pub spell_used: Vec<bool>,
+    /// Habilidades base (raza/clase/expansión).
+    pub abilities: Abilities,
+    /// Modificadores temporales o permanentes (cartas, objetos, hechizos).
+    pub modifiers: Vec<Modifier>,
+    pub fixed_movement: u32,
+    pub room_id: u32,
+    pub active: bool,
+    pub in_pit: bool,
+    pub has_tools: bool,
+    /// Monedas de oro (tesoros y compras entre misiones).
+    pub gold: u32,
+    /// Pociones en posesión. Beber no consume acción.
+    pub potions: Vec<Potion>,
+    /// Pergaminos (nombres de hechizo): los puede lanzar cualquier héroe
+    /// como acción, un solo uso (se tachan tras usar).
+    pub scrolls: Vec<String>,
+    /// Artefactos de un solo uso (p. ej. el Anillo del Retorno).
+    #[serde(default)]
+    pub artifacts: Vec<String>,
+    /// Piezas de armadura permanentes (ids de tienda: helmet, shield...).
+    pub armor_items: Vec<String>,
+    /// Poción de Sabiduría ya usada en esta misión (límite 1).
+    pub wisdom_used: bool,
+    /// Parada con Escudo preparada (Caballero): cancela el próximo daño a un aliado adyacente.
+    pub parry_ready: bool,
+    /// Reto del Caballero armado: el próximo errante va a por él.
+    pub challenge_armed: bool,
+    /// Tenacidad disponible (Caballero con escudo: sobrevive a 0 con 1 PC, 1/misión).
+    pub tenacity_available: bool,
+    /// Hipnotizado (Fuego Hipnótico): no ataca ni defiende hasta el próximo turno de Zargon.
+    pub hypnotized: bool,
+    /// Ataque de Oportunidad (Pícara) ya usado este turno (1/turno).
+    pub opportunity_used: bool,
+    /// Ambidiestra (Pícara) ya usada este turno (1/turno).
+    pub offhand_used: bool,
+    /// Bandolera (Pícara): herramientas + siempre armada con Daga (no se pierde al lanzar).
+    pub bandolier: bool,
+    /// Detener el Tiempo: el héroe repite turno.
+    pub time_stop: bool,
+    /// Sueño Profundo: se despierta al sufrir daño (además del 6 por mente).
+    pub deep_sleep: bool,
+    /// Imagen Doble (Elfo): absorbe el próximo ataque que le alcance.
+    pub mirror_image: bool,
+    /// Agua Bendita (mata muertos vivientes en lugar de atacar).
+    pub holy_water: u32,
+    /// Miedo (Terror): solo puede usar 1 dado para atacar.
+    pub feared: bool,
+    /// Acobardado (Miedo de Bruja): el monstruo ataca con 1 dado.
+    pub cowering: bool,
+    /// Dormido/paralizado: no puede moverse, atacar ni defenderse.
+    pub sleeping: bool,
+    /// Bajo el control de Zargon (Dominación).
+    pub dominated: bool,
+    /// Niebla: se mueve entre monstruos sin ser visto.
+    pub fog: bool,
+    /// A Través de la Roca: atraviesa paredes.
+    pub phase_walls: bool,
+    /// Poción de Velocidad / Ráfaga: doble de dados al moverse.
+    pub double_move: bool,
+    /// Valentía / Cuento: dados extra el próximo ataque (0 = ninguno).
+    pub valour: u8,
+    /// Furia de Sigmar: +1 dado al próximo ataque (+1 extra contra no-muertos).
+    #[serde(default)]
+    pub furia_sigmar: bool,
+    /// Justicia de Sigmar: +1 dado de ataque mientras el sacerdote vea enemigos.
+    #[serde(default)]
+    pub sigmar_attack: bool,
+    /// Rectitud de Sigmar: +1 dado de defensa mientras el sacerdote vea enemigos.
+    #[serde(default)]
+    pub sigmar_defense: bool,
+    /// Inmune al aturdimiento (criaturas con nombre propio o grandes).
+    #[serde(default)]
+    pub stun_immune: bool,
+    /// Piel de Roca: +1 defensa hasta sufrir daño.
+    pub rock_skin: bool,
+    /// Forma Demoníaca (Bruja): +1 ataque e ignora fosos hasta sufrir daño.
+    pub demon_form: bool,
+    /// Forma de Oso (Druida): +1 ataque/defensa adyacente hasta sufrir daño.
+    pub bear_form: bool,
+    /// Alas Oscuras: anula el próximo daño sufrido.
+    pub dark_wings: bool,
+    /// Defensa ya tirada contra el Oso Polar este turno (el héroe solo tira
+    /// una vez por turno contra él).
+    pub bear_ward: Option<u8>,
+    /// Atrapado en el abrazo del Yeti: 2 de daño por turno, sin actuar.
+    pub embraced: bool,
+    pub embraced_by: Option<EntityId>,
+    /// Enredado: no puede moverse hasta destruir la enredadera.
+    pub tangled: bool,
+    /// Contraataque de Aire preparado: el próximo ataque recibido se responde.
+    pub counter_air: bool,
+    /// Piel de Piedra de Estilo: +1 defensa hasta el próximo turno.
+    pub stone_skin: bool,
+    /// Pasos de Araña: ignora fosos, trampas, muebles y monstruos.
+    pub spider_steps: bool,
+    /// Envenenado: sin moverse este turno (termina al final del turno).
+    pub poisoned: bool,
+    /// Hechizos de Terror (Zargon). Un solo uso por misión.
+    pub terror_spells: Vec<crate::game::TerrorSpell>,
+    pub terror_used: Vec<bool>,
+    /// Lleva las 5.000 monedas malditas de la mina (Misión 10): no puede
+    /// atacar ni defenderse, y si las suelta desaparecen.
+    #[serde(default)]
+    pub carrying_mine_gold: bool,
+    /// Si es true, `loot_gold` se entrega directamente a quien lo mate
+    /// (no cae al suelo). Ej.: joyas de El Rey Antiguo.
+    #[serde(default)]
+    pub direct_loot: bool,
+    /// Oro que suelta al morir (cartas de evento de mazmorra).
+    #[serde(default)]
+    pub loot_gold: u32,
+    /// Arma que suelta al morir (cartas de evento de mazmorra).
+    #[serde(default)]
+    pub loot_weapon: Option<Weapon>,
+    /// Gárgola-estatua: inerte e invulnerable hasta que despierta (misión 11).
+    #[serde(default)]
+    pub dormant: bool,
+    /// Solo el Filo del Espíritu puede dañar a esta entidad (Señor de los Brujos).
+    #[serde(default)]
+    pub only_spirit_blade: bool,
+    /// Turnos que el monstruo pierde (hechizos).
+    pub stunned_turns: u8,
+    /// Un monstruo que sobrevive a un ataque no puede atacar en el siguiente
+    /// turno de Zargon.
+    pub attack_blocked: bool,
+}
+
+impl Entity {
+    pub fn is_hero(&self) -> bool {
+        self.entity_type == EntityType::Hero
+    }
+
+    pub fn is_enemy(&self) -> bool {
+        self.entity_type == EntityType::Enemy
+    }
+
+    pub fn is_alive(&self) -> bool {
+        self.vitality.body > 0
+    }
+
+    pub fn name(&self) -> &str {
+        &self.identity.name
+    }
+
+    fn modifier_sum(&self, pick: impl Fn(&Modifier) -> i32) -> i32 {
+        self.modifiers.iter().map(pick).sum()
+    }
+
+    pub fn modifier_extra_attacks(&self) -> u8 {
+        self.modifiers.iter().map(|m| m.extra_attacks).sum()
+    }
+
+    /// Número de ataques por turno (1 por defecto; expansiones/objetos pueden subirlo).
+    pub fn attacks_per_turn(&self) -> u8 {
+        (1 + self.abilities.extra_attacks + self.modifier_extra_attacks()).max(1)
+    }
+
+    /// Dados de ataque efectivos (arma/habilidad natural + bonus - foso).
+    /// Incluye la furia del Berserker: +1 dado cuando está herido.
+    /// Inconsciente por 0 Puntos Mentales (regla de los Packs de Misión):
+    /// mueve 1 dado rojo, ataca con 1 dado y defiende con 2, sin contar
+    /// armas ni armadura (solo bonos temporales de hechizos/pergaminos).
+    pub fn unconscious(&self) -> bool {
+        self.is_hero() && self.vitality.mind == 0 && self.vitality.max_mind > 0
+    }
+
+    pub fn attack_dice(&self) -> u8 {
+        if self.carrying_mine_gold {
+            return 0;
+        }
+        if self.unconscious() {
+            let bonus = self.modifier_sum(|m| i32::from(m.attack_bonus));
+            return (1 + bonus).max(1) as u8;
+        }
+        let base = if self.is_hero() {
+            self.weapon
+                .as_ref()
+                .map(|w| w.attack_dice)
+                .unwrap_or(self.combat.attack)
+        } else {
+            self.combat.attack
+        };
+        let bonus = i32::from(self.abilities.attack_bonus)
+            + i32::from(self.sigmar_attack)
+            + self.modifier_sum(|m| i32::from(m.attack_bonus));
+        let rage = if self.is_hero()
+            && self.identity.class == "Berserker"
+            && self.vitality.body < self.vitality.max_body
+        {
+            1
+        } else {
+            0
+        };
+        // Combate sin armas del Monje: +1 dado.
+        let unarmed = if self.is_hero()
+            && self.weapon.is_none()
+            && self.identity.class == "Monk"
+        {
+            1
+        } else {
+            0
+        };
+        let form = i32::from(self.demon_form) + i32::from(self.bear_form);
+        let pit_penalty = i32::from(self.in_pit);
+        if self.feared || self.cowering {
+            // Miedo: solo puede utilizar 1 Dado de Combate para atacar.
+            return 1;
+        }
+        (i32::from(base) + bonus + rage + unarmed + form - pit_penalty).max(1) as u8
+    }
+
+    /// Dados de defensa efectivos. Expuesto (Fustigar): sin defensa.
+    /// La Piel de Roca da +1 hasta sufrir daño; la de Estilo hasta el turno.
+    /// El Bardo ligero (+1 sin escudo ni armadura metálica) y la Forma de Oso
+    /// también suman aquí.
+    pub fn defense_dice(&self) -> u8 {
+        // Hipnotizado: no puede defenderse. Tampoco quien lleva el oro de la mina.
+        if self.hypnotized || self.carrying_mine_gold {
+            return 0;
+        }
+        if self.unconscious() {
+            let bonus = self.modifier_sum(|m| i32::from(m.defense_bonus));
+            return (2 + bonus).max(1) as u8;
+        }
+        let mut bonus = i32::from(self.abilities.defense_bonus)
+            + i32::from(self.armor_bonus())
+            + i32::from(self.sigmar_defense)
+            + i32::from(self.rock_skin)
+            + i32::from(self.stone_skin)
+            + i32::from(self.bear_form)
+            + self.modifier_sum(|m| i32::from(m.defense_bonus));
+        // Pasiva del Bardo: +1 defensa si va ligero (sin escudo ni metal).
+        if self.is_hero() && self.identity.class == "Bard" {
+            let has_shield = self.armor_items.iter().any(|i| i == "shield");
+            let has_metal = self
+                .armor_items
+                .iter()
+                .any(|i| matches!(i.as_str(), "helmet" | "mail" | "plate" | "borin"));
+            if !has_shield && !has_metal {
+                bonus += 1;
+            }
+        }
+        let pit_penalty = i32::from(self.in_pit);
+        (i32::from(self.combat.defense) + bonus - pit_penalty).max(1) as u8
+    }
+
+    /// Bonus de armadura por piezas compradas (Yelmo/Escudo/Cota/Brazaletes/
+    /// Coraza/Armadura de Borin). El Escudo no combina con Bastón ni Hacha
+    /// de Batalla; el Mago (y la Bruja, que cuenta como Mago) no puede llevar
+    /// Yelmo, Escudo, Cota ni Coraza.
+    pub fn armor_bonus(&self) -> u8 {
+        let is_mage = matches!(self.identity.class.as_str(), "Mage" | "Warlock");
+        let weapon_name = self.weapon.as_ref().map(|w| w.name.as_str()).unwrap_or("");
+        let shield_blocked = matches!(weapon_name, "Bastón" | "Hacha de Batalla");
+        let mut bonus = 0u8;
+        for item in &self.armor_items {
+            match item.as_str() {
+                "helmet" if !is_mage => bonus += 1,
+                "shield" if !is_mage && !shield_blocked => bonus += 1,
+                "mail" if !is_mage => bonus += 1,
+                "bracers" => bonus += 1,
+                "plate" if !is_mage => bonus += 2,
+                "borin" if !is_mage => bonus += 2,
+                _ => {}
+            }
+        }
+        bonus
+    }
+
+    /// ¿Lleva la Coraza puesta? (movimiento con 1 solo dado rojo).
+    pub fn has_plate(&self) -> bool {
+        self.armor_items.iter().any(|i| i == "plate")
+    }
+
+    /// Puntos de movimiento de un monstruo (los héroes usan 2d6).
+    pub fn movement_points(&self) -> u32 {
+        let bonus = i32::from(self.abilities.movement_bonus)
+            + self.modifier_sum(|m| i32::from(m.movement_bonus));
+        (self.fixed_movement as i32 + bonus).max(0) as u32
+    }
+
+    pub fn can_open_doors(&self) -> bool {
+        self.abilities.can_open_doors
+    }
+
+    pub fn triggers_traps(&self) -> bool {
+        self.abilities.triggers_traps
+    }
+
+    pub fn can_cross_pits(&self) -> bool {
+        self.abilities.can_cross_pits || self.demon_form
+    }
+
+    pub fn has_ranged_attack(&self) -> bool {
+        if self.is_hero() {
+            self.weapon.as_ref().is_some_and(|w| w.is_ranged())
+        } else {
+            self.abilities.ranged
+        }
+    }
+
+    pub fn attack_range(&self) -> u32 {
+        if self.is_hero() {
+            self.weapon.as_ref().map(|w| w.range).unwrap_or(1)
+        } else {
+            self.abilities.range.max(1)
+        }
+    }
+
+    /// Reglas de adyacencia para ataque cuerpo a cuerpo.
+    pub fn can_attack_melee(&self, target: &Entity) -> bool {
+        if self.position == target.position {
+            return false;
+        }
+        let diagonal_allowed = self.abilities.can_attack_diagonal
+            || self
+                .weapon
+                .as_ref()
+                .map(|w| w.allows_diagonal)
+                .unwrap_or(false);
+        if self.position.is_diagonal(&target.position) {
+            diagonal_allowed
+        } else {
+            self.position.is_orthogonal_adjacent(&target.position)
+        }
+    }
+
+    /// Bebe una poción (no consume acción). Devuelve nombre y texto del efecto.
+    pub fn drink_potion(
+        &mut self,
+        index: usize,
+        dice: &mut dyn crate::dice::Dice,
+    ) -> Option<(String, String)> {
+        if index >= self.potions.len() {
+            return None;
+        }
+        if self.is_hero() && self.identity.class == "Mage" && self.potions.len() > index {
+            // (sin restricción: el Mago puede beber pociones)
+        }
+        if index >= self.potions.len() {
+            return None;
+        }
+        let potion = self.potions.remove(index);
+        let text = match &potion.effect {
+            crate::entity::shared::PotionEffect::Restore(n) => {
+                let before = self.vitality.body;
+                self.heal(*n);
+                format!("restaura {} Puntos Corporales", self.vitality.body - before)
+            }
+            crate::entity::shared::PotionEffect::RestoreRedDie => {
+                let roll = dice.d6();
+                let before = self.vitality.body;
+                self.heal(roll);
+                format!(
+                    "restaura {} Puntos Corporales (dado: {roll})",
+                    self.vitality.body - before
+                )
+            }
+            crate::entity::shared::PotionEffect::FullRestore => {
+                let missing = self.vitality.max_body.saturating_sub(self.vitality.body);
+                self.vitality.body = self.vitality.max_body;
+                format!("restaura {missing} Puntos Corporales")
+            }
+            crate::entity::shared::PotionEffect::Heroic => {
+                self.add_modifier(Modifier::new("Heroica", Duration::Turn).extra_attacks(1));
+                "hará dos ataques en lugar de uno".into()
+            }
+            crate::entity::shared::PotionEffect::Defense => {
+                self.add_modifier(Modifier::new("Defensa", Duration::Turn).defense_bonus(2));
+                "+2 dados la próxima vez que se defienda".into()
+            }
+            crate::entity::shared::PotionEffect::Strength => {
+                self.add_modifier(Modifier::new("Fuerza", Duration::Turn).attack_bonus(2));
+                "+2 dados la próxima vez que ataque".into()
+            }
+            crate::entity::shared::PotionEffect::Speed => {
+                self.double_move = true;
+                "tirará el doble de dados al moverse".into()
+            }
+            crate::entity::shared::PotionEffect::Magic => {
+                let mut restored = 0;
+                for used in self.spell_used.iter_mut() {
+                    if restored >= 3 {
+                        break;
+                    }
+                    if *used {
+                        *used = false;
+                        restored += 1;
+                    }
+                }
+                format!("recupera {restored} hechizos")
+            }
+            crate::entity::shared::PotionEffect::Wisdom => {
+                if self.wisdom_used {
+                    return None;
+                }
+                self.wisdom_used = true;
+                let mut restored = 0;
+                for used in self.spell_used.iter_mut() {
+                    if *used {
+                        *used = false;
+                        restored += 1;
+                    }
+                }
+                format!("recupera {restored} hechizos y habilidades")
+            }
+            crate::entity::shared::PotionEffect::SpiderSteps => {
+                self.spider_steps = true;
+                "ignora fosos, trampas, muebles y monstruos".into()
+            }
+            crate::entity::shared::PotionEffect::SnakeBlood => {
+                self.poisoned = false;
+                "cura la parálisis del veneno".into()
+            }
+        };
+        Some((potion.name, text))
+    }
+
+    pub fn available_spells(&self) -> Vec<(usize, &Spell)> {
+        self.spells
+            .iter()
+            .enumerate()
+            .filter(|(i, s)| {
+                !s.element.is_ability() && !self.spell_used.get(*i).copied().unwrap_or(true)
+            })
+            .collect()
+    }
+
+    /// Habilidades activas (Hazañas del Caballero, Estilos del Monje).
+    /// Los Estilos cuestan mente y se reutilizan: siempre se listan.
+    pub fn available_abilities(&self) -> Vec<(usize, &Spell)> {
+        self.spells
+            .iter()
+            .enumerate()
+            .filter(|(i, s)| {
+                s.element.is_ability()
+                    && (s.mind_cost > 0
+                        || !self.spell_used.get(*i).copied().unwrap_or(true))
+            })
+            .collect()
+    }
+
+    pub fn available_terror(&self) -> Vec<(usize, &crate::game::TerrorSpell)> {
+        self.terror_spells
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| !self.terror_used.get(*i).copied().unwrap_or(true))
+            .collect()
+    }
+
+    pub fn has_available_terror(&self) -> bool {
+        !self.available_terror().is_empty()
+    }
+
+    pub fn has_available_spell(&self) -> bool {
+        !self.available_spells().is_empty()
+    }
+
+    pub fn take_damage(&mut self, amount: u8) {
+        if self.dormant {
+            return;
+        }
+        if amount > 0 {
+            if self.dark_wings {
+                // Alas Oscuras: el daño se anula una vez.
+                self.dark_wings = false;
+                return;
+            }
+            // Imagen Doble: la copia absorbe el ataque y desaparece.
+            if self.mirror_image {
+                self.mirror_image = false;
+                return;
+            }
+            // La Piel de Roca y las formas se rompen al sufrir daño.
+            // Los Pasos de Araña terminan al sufrir daño.
+            self.rock_skin = false;
+            self.demon_form = false;
+            self.bear_form = false;
+            self.spider_steps = false;
+            // El Sueño Profundo se rompe al sufrir daño.
+            if self.deep_sleep {
+                self.sleeping = false;
+                self.deep_sleep = false;
+            }
+        }
+        self.vitality.lose_body(amount);
+        // Tenacidad del Caballero: con escudo, sobrevive a 0 con 1 PC (1/misión).
+        if !self.is_alive()
+            && self.tenacity_available
+            && self.armor_items.iter().any(|i| i == "shield")
+        {
+            self.tenacity_available = false;
+            self.vitality.body = 1;
+        }
+    }
+
+    pub fn heal(&mut self, amount: u8) {
+        self.vitality.heal_body(amount);
+    }
+
+    /// Añade un modificador (objeto, carta, hechizo...).
+    pub fn add_modifier(&mut self, modifier: Modifier) {
+        self.modifiers.push(modifier);
+    }
+
+    /// Elimina los modificadores de una duración concreta.
+    pub fn clear_modifiers(&mut self, duration: Duration) {
+        self.modifiers.retain(|m| m.duration != duration);
+    }
+
+    /// Al empezar un nuevo turno: limpia efectos de turno.
+    pub fn start_turn_effects(&mut self) {
+        self.clear_modifiers(Duration::Turn);
+        self.stone_skin = false;
+        // Habilidades de la Pícara: una vez por turno.
+        self.opportunity_used = false;
+        self.offhand_used = false;
+    }
+
+    /// Al terminar la ronda: limpia efectos de ronda.
+    pub fn end_round_effects(&mut self) {
+        self.clear_modifiers(Duration::Turn);
+        self.clear_modifiers(Duration::Round);
+        self.bear_ward = None;
+    }
+}
+
+impl std::fmt::Display for EntityId {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.0)
+    }
+}

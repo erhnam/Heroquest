@@ -1,0 +1,85 @@
+# Misión 3 - La Gran Escalera (La Profecía de Telor)
+[MISSION]
+"Hicisteis bien en escapar del laberinto de Melar. Ahora debéis prepararos para ascender por la gran escalera. Hay doce niveles. Solo una vez alcanzado el nivel superior obtendréis acceso a la torre de Melar, la Torre de Turekk Tor. Subid con precaución, porque el hueco de la escalera está protegido tanto por los vivos como por los muertos. La magia del Terror también está presente aquí. Poderosos hechizos y glifos han sido grabados en la piedra. Estos protegen contra cualquiera que no lleve la marca del señor del Terror, Zargon".
+#
+# Adaptación: el libro presenta los doce niveles como doce planos pequeños de
+# la misma sala central. El motor no reinicia una misión por niveles, así que
+# este mapa reúne en la sala central una oleada representativa de los doce
+# niveles y termina con Gor-Lethim Kar ante la puerta secreta de Turekk Tor.
+
+[TILES]
+############################
+############################
+############################
+############################
+############################
+############################
+############################
+############################
+###########111111###########
+###########111111###########
+#..........111111..........#
+###########111111###########
+###########111111###########
+############################
+############################
+############################
+############################
+############################
+############################
+############################
+############################
+
+[ENTITIES]
+# Héroes en la escalera del nivel
+Hero,11,8,1,Human,Barbarian,broad_sword
+Hero,12,8,1,Dwarf,Dwarf,short_sword
+Hero,11,9,1,Elf,Elf,short_sword
+Hero,12,9,1,Human,Mage,dagger
+# Niveles 1-11: guardias, ilusión de estanterías y esqueletos de los magos
+Enemy,13,9,1,Orc,Warrior,-
+Enemy,14,9,1,Orc,Warrior,-
+Enemy,15,9,1,Orc,Warrior,-
+Enemy,12,10,1,Goblin,Minion,-
+Enemy,13,10,1,Goblin,Minion,-
+Enemy,14,10,1,Orc,Warrior,-
+Enemy,15,10,1,Orc,Warrior,-
+Enemy,13,11,1,Skeleton,Warrior,-
+Enemy,14,11,1,Skeleton,Warrior,-
+# Nivel 12: Gor-Lethim Kar, demonio de fuego del Terror
+Enemy,15,11,1,Gargoyle,Minion,-,-,4,nombre=Gor-Lethim Kar,inmune_fuego=1,mov=8,terror=Tormenta de Fuego
+# Muebles de los doce niveles
+Furniture,14,8,1,Estante,E,3,1,giro=0
+Furniture,16,9,1,Trono,T,1,1,giro=270
+Furniture,14,12,1,Cofre,C,1,1,giro=0
+Furniture,15,12,1,Cofre,C,1,1,giro=0
+Furniture,16,12,1,Cofre,C,1,1,giro=0
+# NOTAS DEL LIBRO (adaptación de los doce niveles a una sola sala)
+# Nota A: la ilusión de estanterías no se puede activar con Buscar Trampas;
+#   las estanterías y los monstruos están colocados desde el inicio. Se juega
+#   en mesa el descubrimiento de la ilusión y la retirada de las estanterías.
+# Nota B: el goblin encantado que reaparece con 1-5 en Dado Rojo no tiene
+#   soporte; los goblins son normales. Se resuelve en mesa.
+# Nota C: hay tres cofres; el motor no tira el Dado Rojo del glifo (1 = 1 PC),
+#   así que los tres entregan poción curativa al registrar la sala en orden.
+# Nota D: el tomo de hechicería se adapta a Poción de sabiduría ancestral
+#   (recupera todos los hechizos usados); el motor no tiene "leer tomo".
+# Nota E: Gor-Lethim Kar usa movimiento 8, es inmune al fuego y conoce
+#   Tormenta de Fuego. La puerta secreta a Turekk Tor no se abre
+#   automáticamente al derrotarlo: hay que buscarla.
+# Tesoros de los niveles 3, 4 y 10
+Treasure, 1, Cofre del tercer nivel, 0, Poción curativa
+Treasure, 1, Cofre del tercer nivel (2), 0, Poción curativa
+Treasure, 1, Cofre del tercer nivel (3), 0, Poción curativa
+Treasure, 1, Tomo de hechicería, 0, Poción de sabiduría ancestral
+Treasure, 1, Tesorería del décimo nivel, 150
+Wandering, Orco
+
+[STAIRS]
+11, 8, 1
+12, 8, 1
+
+[DOORS]
+# Entrada desde el hueco de la escalera; salida secreta a Turekk Tor.
+10, 10, E
+16, 10, E, secreta

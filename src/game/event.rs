@@ -1,0 +1,861 @@
+use serde::{Deserialize, Serialize};
+
+use crate::dice::DiceFace;
+use crate::entity::Position;
+use crate::map::TrapType;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Direction {
+    North,
+    South,
+    East,
+    West,
+}
+
+impl Direction {
+    pub fn delta(self) -> (i32, i32) {
+        match self {
+            Direction::North => (0, -1),
+            Direction::South => (0, 1),
+            Direction::East => (1, 0),
+            Direction::West => (-1, 0),
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Direction::North => "Norte",
+            Direction::South => "Sur",
+            Direction::East => "Este",
+            Direction::West => "Oeste",
+        }
+    }
+}
+
+/// Hueco de inventario que se puede pasar de un héroe a otro.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum InventorySlot {
+    Potion(usize),
+    Scroll(usize),
+    Weapon(usize),
+    Armor(usize),
+    Artifact(usize),
+    Tools,
+    HolyWater,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub enum Action {
+    /// Un paso en una dirección (UI).
+    Step(Direction),
+    /// Varios pasos seguidos (tests y atajos).
+    Move {
+        dir: Direction,
+        steps: u8,
+    },
+    Jump(Direction),
+    OpenDoor(Direction),
+    Attack(crate::entity::EntityId),
+    Cast {
+        spell: usize,
+        target: Option<crate::entity::EntityId>,
+    },
+    /// Lanzar un pergamino (nombres de hechizo del héroe): vale para
+    /// cualquier héroe, un solo uso (se tacha tras lanzar).
+    CastScroll {
+        scroll: usize,
+        target: Option<crate::entity::EntityId>,
+    },
+    /// Cambiar el arma equipada por otra de la mochila (gratis).
+    EquipWeapon {
+        weapon: usize,
+    },
+    /// Beber una poción (no consume acción; también vale para salvarse a 0).
+    DrinkPotion {
+        potion: usize,
+    },
+    /// Usar el Anillo del Retorno (devuelve a los héroes visibles al inicio).
+    UseRingOfReturn,
+    /// Recoger el botín de la casilla (gratis, no consume acción).
+    PickUp,
+    /// Agua Bendita: en lugar de atacar, mata a un Muerto Viviente adyacente.
+    UseHolyWater {
+        target: crate::entity::EntityId,
+    },
+    SearchTreasure,
+    SearchSecretDoors,
+    SearchTraps,
+    /// Tirar los dados de movimiento. `faces` vacías = los tira el motor
+    /// (TUI); con valores = los ha tirado el jugador en la bandeja (gfx).
+    RollMove {
+        faces: Vec<u8>,
+    },
+    /// Ajustar los dados de movimiento pendientes (+1/-1, entre 1 y 8).
+    AdjustMove {
+        delta: i8,
+    },
+    /// Mover 8 sin tirar (regla de la mesa, sin monstruos a la vista).
+    TakeEight,
+    Disarm(Direction),
+    /// Resolver una carta de evento de mazmorra que pide decisión.
+    ResolveEvent {
+        choice: usize,
+    },
+    /// Pasar oro entre héroes (gratis; también entre misiones).
+    TransferGold {
+        from: crate::entity::EntityId,
+        to: crate::entity::EntityId,
+        amount: u32,
+    },
+    /// Pasar un objeto del inventario a otro héroe (gratis).
+    TransferItem {
+        from: crate::entity::EntityId,
+        to: crate::entity::EntityId,
+        slot: InventorySlot,
+    },
+    /// Sacerdote Guerrero: elige sus 3 Plegarias al empezar la misión.
+    ChoosePrayers {
+        hero: crate::entity::EntityId,
+        names: Vec<String>,
+    },
+    /// Elfo: elige grupo elemental ("fire"/"water"/"earth"/"air") o "elven".
+    ChooseElfSpells {
+        element: String,
+    },
+    /// Mago: elige 3 de los 4 grupos elementales ("fire"/"water"/"earth"/"air").
+    ChooseMageSpells {
+        groups: Vec<String>,
+    },
+    EndTurn,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum EventTone {
+    Info,
+    Good,
+    Bad,
+    Combat,
+    Magic,
+    System,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub enum Event {
+    TurnStarted {
+        hero: crate::entity::EntityId,
+        name: String,
+        movement: u8,
+        move_faces: Vec<u8>,
+    },
+    TurnEnded {
+        hero: crate::entity::EntityId,
+        name: String,
+    },
+    Moved {
+        hero: crate::entity::EntityId,
+        name: String,
+        from: Position,
+        to: Position,
+        remaining: u8,
+    },
+    Blocked {
+        hero: crate::entity::EntityId,
+        name: String,
+        reason: String,
+    },
+    DoorOpened {
+        by: crate::entity::EntityId,
+        name: String,
+        pos: Position,
+        secret: bool,
+    },
+    RoomRevealed {
+        room: u32,
+    },
+    TrapDiscovered {
+        pos: Position,
+        kind: TrapType,
+    },
+    SecretDoorDiscovered {
+        pos: Position,
+    },
+    TrapTriggered {
+        hero: crate::entity::EntityId,
+        name: String,
+        pos: Position,
+        kind: TrapType,
+        damage: u8,
+        dodged: bool,
+        faces: Vec<DiceFace>,
+    },
+    TrapDisarmed {
+        hero: crate::entity::EntityId,
+        name: String,
+        pos: Position,
+        kind: TrapType,
+        face: DiceFace,
+    },
+    TrapDisarmFailed {
+        hero: crate::entity::EntityId,
+        name: String,
+        pos: Position,
+        kind: TrapType,
+        damage: u8,
+        face: DiceFace,
+    },
+    AttackResolved {
+        attacker: crate::entity::EntityId,
+        attacker_name: String,
+        defender: crate::entity::EntityId,
+        defender_name: String,
+        attack_dice: u8,
+        attack_hits: u8,
+        attack_faces: Vec<DiceFace>,
+        defense_dice: u8,
+        defense_blocks: u8,
+        defense_faces: Vec<DiceFace>,
+        defender_is_hero: bool,
+        damage: u8,
+        killed: bool,
+        /// Ataque con arma contundente: los escudos son impactos.
+        #[serde(default)]
+        blunt: bool,
+        /// El defensor queda aturdido en su próximo turno.
+        #[serde(default)]
+        stunned: bool,
+    },
+    SpellCast {
+        caster: crate::entity::EntityId,
+        caster_name: String,
+        spell: String,
+        target_name: Option<String>,
+        text: String,
+    },
+    MonsterTurnStarted,
+    MonsterTurnEnded,
+    MonsterMoved {
+        enemy: crate::entity::EntityId,
+        name: String,
+        from: Position,
+        to: Position,
+    },
+    MonsterStunned {
+        enemy: crate::entity::EntityId,
+        name: String,
+    },
+    HeroStunned {
+        hero: crate::entity::EntityId,
+        name: String,
+    },
+    HeroDied {
+        hero: crate::entity::EntityId,
+        name: String,
+    },
+    EnemyDied {
+        enemy: crate::entity::EntityId,
+        name: String,
+    },
+    SearchResult(String),
+    FurnitureTrapDiscovered {
+        pos: Position,
+        name: String,
+    },
+    GoldFound {
+        hero: crate::entity::EntityId,
+        name: String,
+        amount: u32,
+    },
+    PotionFound {
+        hero: crate::entity::EntityId,
+        name: String,
+        potion: String,
+    },
+    ScrollFound {
+        hero: crate::entity::EntityId,
+        name: String,
+        scroll: String,
+    },
+    WeaponFound {
+        hero: crate::entity::EntityId,
+        name: String,
+        weapon: String,
+    },
+    /// Armadura/artefacto encontrado (Armadura de Borin, etc.).
+    ArmorFound {
+        hero: crate::entity::EntityId,
+        name: String,
+        armor: String,
+    },
+    /// Artefacto de un solo uso encontrado (Anillo del Retorno, etc.).
+    ArtifactFound {
+        hero: crate::entity::EntityId,
+        name: String,
+        artifact: String,
+    },
+    /// Artefacto usado.
+    ArtifactUsed {
+        hero: crate::entity::EntityId,
+        name: String,
+        artifact: String,
+    },
+    HazardDrawn {
+        hero: crate::entity::EntityId,
+        name: String,
+        hazard: String,
+        damage: u8,
+    },
+    WanderingMonster {
+        enemy: crate::entity::EntityId,
+        name: String,
+        pos: Position,
+    },
+    MonstersSummoned {
+        caster: crate::entity::EntityId,
+        name: String,
+        count: u8,
+    },
+    HeroAsleep {
+        hero: crate::entity::EntityId,
+        name: String,
+    },
+    MonsterAsleep {
+        enemy: crate::entity::EntityId,
+        name: String,
+    },
+    PotionDrunk {
+        hero: crate::entity::EntityId,
+        name: String,
+        potion: String,
+        text: String,
+    },
+    LootTaken {
+        hero: crate::entity::EntityId,
+        name: String,
+        gold: u32,
+        potions: Vec<String>,
+        weapon: Option<String>,
+    },
+    ShopBought {
+        hero: crate::entity::EntityId,
+        name: String,
+        item: String,
+        price: u32,
+    },
+    /// Tirada de activación del mazo de eventos al final de la ronda.
+    DungeonEventCheck {
+        round: u32,
+        roll: u8,
+        threshold: u8,
+        /// Se ha robado carta (se muestra el dado antes de la carta).
+        drawn: bool,
+    },
+    /// Carta de evento resuelta (con el resumen de lo ocurrido).
+    DungeonEventCard {
+        card: crate::game::dungeon::DungeonCard,
+        outcome: String,
+    },
+    /// Carta de evento que espera una decisión del jugador.
+    DungeonEventChoice {
+        card: crate::game::dungeon::DungeonCard,
+    },
+    /// Carta de evento mostrada, esperando que el jugador pulse Continuar.
+    DungeonEventShow {
+        card: crate::game::dungeon::DungeonCard,
+    },
+    /// Tirada de dados rojos de una carta de evento.
+    DungeonRedRoll {
+        title: String,
+        faces: Vec<u8>,
+        result: String,
+    },
+    /// Tirada de dados de combate de una carta de evento.
+    DungeonDiceRoll {
+        title: String,
+        faces: Vec<DiceFace>,
+        result: String,
+    },
+    /// Tirada de dados rojos de un hechizo (Fuego de la Ira, Bola de Fuego).
+    SpellRoll {
+        caster_name: String,
+        spell: String,
+        faces: Vec<u8>,
+        result: String,
+    },
+    /// Tirada para saltar una trampa (1 dado de combate).
+    JumpRoll {
+        hero: crate::entity::EntityId,
+        name: String,
+        faces: Vec<DiceFace>,
+        success: bool,
+    },
+    /// Tirada de 2 dados rojos para una puerta mágica (misión 10).
+    TeleportRoll {
+        name: String,
+        faces: Vec<u8>,
+        total: u8,
+        to: Option<Position>,
+    },
+    /// Un héroe o monstruo se teletransporta.
+    Teleported {
+        hero: crate::entity::EntityId,
+        name: String,
+        from: Position,
+        to: Position,
+    },
+    /// Un héroe coge las 5.000 monedas malditas de la mina.
+    MineGoldTaken {
+        hero: crate::entity::EntityId,
+        name: String,
+        amount: u32,
+    },
+    /// Un héroe suelta el oro de la mina y desaparece.
+    MineGoldDropped {
+        hero: crate::entity::EntityId,
+        name: String,
+        amount: u32,
+    },
+    /// Tirada de salida de la misión 10 (2 o 12).
+    ExitRoll {
+        faces: Vec<u8>,
+        total: u8,
+        success: bool,
+    },
+    ObjectiveMet,
+    Victory,
+    Defeat,
+    Info(String),
+}
+
+impl Event {
+    pub fn tone(&self) -> EventTone {
+        match self {
+            Event::DoorOpened { .. }
+            | Event::RoomRevealed { .. }
+            | Event::TrapDiscovered { .. }
+            | Event::FurnitureTrapDiscovered { .. }
+            | Event::SecretDoorDiscovered { .. }
+            | Event::TrapDisarmed { .. }
+            | Event::EnemyDied { .. }
+            | Event::GoldFound { .. }
+            | Event::PotionFound { .. }
+            | Event::ScrollFound { .. }
+            | Event::WeaponFound { .. }
+            | Event::ArmorFound { .. }
+            | Event::ArtifactFound { .. }
+            | Event::ArtifactUsed { .. }
+            | Event::PotionDrunk { .. }
+            | Event::LootTaken { .. }
+            | Event::ShopBought { .. }
+            | Event::ObjectiveMet
+            | Event::Victory => EventTone::Good,
+            Event::MineGoldTaken { .. } => EventTone::Bad,
+            Event::JumpRoll { success: false, .. } => EventTone::Bad,
+            Event::Blocked { .. }
+            | Event::TrapTriggered { .. }
+            | Event::TrapDisarmFailed { .. }
+            | Event::HazardDrawn { .. }
+            | Event::WanderingMonster { .. }
+            | Event::HeroDied { .. }
+            | Event::Defeat => EventTone::Bad,
+            Event::AttackResolved { .. }
+            | Event::MonsterMoved { .. }
+            | Event::HeroStunned { .. }
+            | Event::HeroAsleep { .. }
+            | Event::MonsterAsleep { .. }
+            | Event::MonstersSummoned { .. }
+            | Event::MonsterStunned { .. } => EventTone::Combat,
+            Event::DungeonEventCard { .. }
+            | Event::DungeonEventChoice { .. }
+            | Event::DungeonEventShow { .. }
+            | Event::SpellRoll { .. }
+            | Event::TeleportRoll { .. }
+            | Event::Teleported { .. }
+            | Event::ExitRoll { .. }
+            | Event::JumpRoll { success: true, .. } => EventTone::Magic,
+            Event::DungeonEventCheck { .. }
+            | Event::DungeonRedRoll { .. }
+            | Event::DungeonDiceRoll { .. } => EventTone::Info,
+            Event::SpellCast { .. } => EventTone::Magic,
+            Event::TurnStarted { .. }
+            | Event::TurnEnded { .. }
+            | Event::MonsterTurnStarted
+            | Event::MonsterTurnEnded => EventTone::System,
+            _ => EventTone::Info,
+        }
+    }
+
+    pub fn text(&self) -> String {
+        match self {
+            Event::TurnStarted {
+                name,
+                movement,
+                move_faces,
+                ..
+            } => {
+                let dice = if move_faces.is_empty() {
+                    String::new()
+                } else {
+                    format!(
+                        " [{}]",
+                        move_faces
+                            .iter()
+                            .map(|d| d.to_string())
+                            .collect::<Vec<_>>()
+                            .join("+")
+                    )
+                };
+                format!("Turno de {name}. Movimiento: {movement}{dice}.")
+            }
+            Event::TurnEnded { name, .. } => format!("{name} termina su turno."),
+            Event::Moved {
+                name,
+                from,
+                to,
+                remaining,
+                ..
+            } => format!(
+                "{name} se mueve de ({},{}) a ({},{}). Quedan {remaining}.",
+                from.x, from.y, to.x, to.y
+            ),
+            Event::Blocked { name, reason, .. } => format!("{name}: {reason}"),
+            Event::DoorOpened {
+                name, pos, secret, ..
+            } => {
+                if *secret {
+                    format!("{name} abre la puerta secreta en ({},{}).", pos.x, pos.y)
+                } else {
+                    format!("{name} abre la puerta en ({},{}).", pos.x, pos.y)
+                }
+            }
+            Event::RoomRevealed { room } => format!("Habitación {room} revelada."),
+            Event::TrapDiscovered { pos, kind: _ } => {
+                format!(
+                    "La casilla ({},{}) parece sospechosa: hay una trampa sin identificar.",
+                    pos.x, pos.y
+                )
+            }
+            Event::FurnitureTrapDiscovered { pos, name } => {
+                format!("El {name} parece peligroso (en {},{}).", pos.x, pos.y)
+            }
+            Event::SecretDoorDiscovered { pos } => {
+                format!("Puerta secreta descubierta en ({},{}).", pos.x, pos.y)
+            }
+            Event::TrapTriggered {
+                name,
+                pos,
+                kind,
+                damage,
+                dodged,
+                faces,
+                ..
+            } => {
+                let dice = if faces.is_empty() {
+                    String::new()
+                } else {
+                    format!(" [{}]", crate::dice::faces_text(faces))
+                };
+                if *dodged {
+                    format!(
+                        "{name} esquiva la trampa de {} en ({},{}){dice}.",
+                        trap_name(*kind),
+                        pos.x,
+                        pos.y
+                    )
+                } else {
+                    format!(
+                        "{name} activa la trampa de {} en ({},{}){}: {} de daño.",
+                        trap_name(*kind),
+                        pos.x,
+                        pos.y,
+                        dice,
+                        damage
+                    )
+                }
+            }
+            Event::TrapDisarmed {
+                name,
+                pos,
+                kind,
+                face,
+                ..
+            } => format!(
+                "{name} desactiva la trampa de {} en ({},{}) [{}].",
+                trap_name(*kind),
+                pos.x,
+                pos.y,
+                face.glyph()
+            ),
+            Event::TrapDisarmFailed {
+                name,
+                pos,
+                kind,
+                damage,
+                face,
+                ..
+            } => format!(
+                "{name} falla al desactivar la trampa de {} en ({},{}) [{}]: {} de daño.",
+                trap_name(*kind),
+                pos.x,
+                pos.y,
+                face.glyph(),
+                damage
+            ),
+            Event::AttackResolved {
+                attacker_name,
+                defender_name,
+                attack_dice,
+                attack_hits,
+                attack_faces,
+                defense_dice,
+                defense_blocks,
+                defense_faces,
+                damage,
+                killed,
+                blunt,
+                stunned,
+                ..
+            } => {
+                let hits = if *blunt { "impactos" } else { "calaveras" };
+                let mut text = format!(
+                    "{attacker_name} ataca con {attack_dice} dados [{}]: {attack_hits} {hits}. {defender_name} defiende con {defense_dice} dados [{}]: {defense_blocks} escudos. Daño: {damage}.",
+                    crate::dice::faces_text(attack_faces),
+                    crate::dice::faces_text(defense_faces),
+                );
+                if *stunned {
+                    text.push_str(" ¡Aturdido!");
+                }
+                if *killed {
+                    text.push_str(" ¡Objetivo eliminado!");
+                }
+                text
+            }
+            Event::SpellCast {
+                caster_name,
+                spell,
+                target_name,
+                text,
+                ..
+            } => {
+                let target = target_name
+                    .as_ref()
+                    .map(|t| format!(" sobre {t}"))
+                    .unwrap_or_default();
+                format!("{caster_name} lanza {spell}{target}: {text}")
+            }
+            Event::MonsterTurnStarted => "Turno de Zargon: actúan los monstruos.".into(),
+            Event::MonsterTurnEnded => "Fin del turno de Zargon.".into(),
+            Event::MonsterMoved { name, from, to, .. } => format!(
+                "{name} se mueve de ({},{}) a ({},{}).",
+                from.x, from.y, to.x, to.y
+            ),
+            Event::MonsterStunned { name, .. } => {
+                format!("{name} está aturdido y pierde el turno.")
+            }
+            Event::HeroStunned { name, .. } => {
+                format!("{name} está atenazado por el miedo y pierde el turno.")
+            }
+            Event::HeroDied { name, .. } => format!("¡{name} ha muerto!"),
+            Event::EnemyDied { name, .. } => format!("{name} ha sido derrotado."),
+            Event::SearchResult(text) => text.clone(),
+            Event::GoldFound { name, amount, .. } => {
+                format!("{name} encuentra {amount} monedas de oro.")
+            }
+            Event::PotionFound { name, potion, .. } => {
+                format!("{name} encuentra una {potion}.")
+            }
+            Event::ScrollFound { name, scroll, .. } => {
+                format!("{name} encuentra un pergamino de {scroll} (un solo uso).")
+            }
+            Event::WeaponFound { name, weapon, .. } => {
+                format!("{name} encuentra {weapon}.")
+            }
+            Event::ArmorFound { name, armor, .. } => {
+                format!("{name} encuentra {armor}.")
+            }
+            Event::ArtifactFound {
+                name, artifact, ..
+            } => format!("{name} encuentra el artefacto {artifact}."),
+            Event::ArtifactUsed {
+                name, artifact, ..
+            } => format!("{name} invoca {artifact}."),
+            Event::HazardDrawn {
+                name,
+                hazard,
+                damage,
+                ..
+            } => {
+                format!("{name} sufre {hazard}: {damage} de daño.")
+            }
+            Event::WanderingMonster { name, pos, .. } => format!(
+                "¡Monstruo errante! {name} aparece en ({},{}).",
+                pos.x, pos.y
+            ),
+            Event::MonstersSummoned { name, count, .. } => {
+                format!("¡{name} invoca {count} monstruo(s)!")
+            }
+            Event::HeroAsleep { name, .. } => {
+                format!("{name} sigue dormido.")
+            }
+            Event::MonsterAsleep { name, .. } => {
+                format!("{name} sigue dormido.")
+            }
+            Event::PotionDrunk {
+                name, potion, text, ..
+            } => {
+                format!("{name} bebe {potion}: {text}.")
+            }
+            Event::LootTaken {
+                name,
+                gold,
+                potions,
+                weapon,
+                ..
+            } => {
+                let mut parts = Vec::new();
+                if *gold > 0 {
+                    parts.push(format!("{gold} monedas de oro"));
+                }
+                parts.extend(potions.iter().cloned());
+                if let Some(weapon) = weapon {
+                    parts.push(format!("{weapon} (equipada)"));
+                }
+                if parts.is_empty() {
+                    format!("{name} registra el botín pero no se lleva nada útil.")
+                } else {
+                    format!("{name} recoge: {}.", parts.join(", "))
+                }
+            }
+            Event::ShopBought {
+                name, item, price, ..
+            } => {
+                format!("{name} compra {item} por {price} de oro.")
+            }
+            Event::DungeonEventCheck {
+                roll, threshold, ..
+            } => {
+                if *roll >= *threshold {
+                    format!("Dado de eventos: {roll} (umbral {threshold}). ¡Se roba una carta!")
+                } else {
+                    format!("Dado de eventos: {roll} (umbral {threshold}). No ocurre nada.")
+                }
+            }
+            Event::DungeonEventCard { card, outcome } => {
+                if outcome.is_empty() {
+                    format!("Evento: {} — {}", card.name(), card.text())
+                } else {
+                    format!("Evento: {} — {}", card.name(), outcome)
+                }
+            }
+            Event::DungeonEventChoice { card } | Event::DungeonEventShow { card } => {
+                format!("Evento: {} — {}", card.name(), card.text())
+            }
+            Event::DungeonRedRoll {
+                title,
+                faces,
+                result,
+            } => format!(
+                "{title}: [{}] {result}",
+                faces
+                    .iter()
+                    .map(u8::to_string)
+                    .collect::<Vec<_>>()
+                    .join("+")
+            ),
+            Event::DungeonDiceRoll {
+                title,
+                faces,
+                result,
+            } => format!("{title}: [{}] {result}", crate::dice::faces_text(faces)),
+            Event::SpellRoll {
+                caster_name,
+                spell,
+                faces,
+                result,
+            } => format!(
+                "{caster_name} lanza {spell}: [{}] {result}",
+                faces
+                    .iter()
+                    .map(u8::to_string)
+                    .collect::<Vec<_>>()
+                    .join("+")
+            ),
+            Event::JumpRoll {
+                name,
+                faces,
+                success,
+                ..
+            } => format!(
+                "{name} salta la trampa: [{}] {}",
+                crate::dice::faces_text(faces),
+                if *success {
+                    "¡éxito!"
+                } else {
+                    "falla y cae en la trampa"
+                }
+            ),
+            Event::TeleportRoll {
+                name,
+                faces,
+                total,
+                to,
+            } => {
+                let dice = faces
+                    .iter()
+                    .map(u8::to_string)
+                    .collect::<Vec<_>>()
+                    .join("+");
+                match to {
+                    Some(pos) => format!(
+                        "{name} tira {dice} = {total}: puerta mágica a ({},{}).",
+                        pos.x, pos.y
+                    ),
+                    None => format!("{name} tira {dice} = {total}: no hay casilla {total}."),
+                }
+            }
+            Event::Teleported {
+                name, from, to, ..
+            } => format!(
+                "{name} se teletransporta de ({},{}) a ({},{}).",
+                from.x, from.y, to.x, to.y
+            ),
+            Event::MineGoldTaken { name, amount, .. } => format!(
+                "¡{name} coge {amount} monedas de la mina! No puede atacar ni defenderse mientras las lleve."
+            ),
+            Event::MineGoldDropped { name, amount, .. } => format!(
+                "{name} suelta {amount} monedas de la mina: desaparecen."
+            ),
+            Event::ExitRoll {
+                faces, total, success,
+            } => {
+                let dice = faces
+                    .iter()
+                    .map(u8::to_string)
+                    .collect::<Vec<_>>()
+                    .join("+");
+                if *success {
+                    format!("La escalera mágica cede ({dice} = {total}): ¡salís de la misión!")
+                } else {
+                    format!(
+                        "La escalera mágica no cede ({dice} = {total}): hacen falta 2 o 12."
+                    )
+                }
+            }
+            Event::ObjectiveMet => "Objetivo cumplido. ¡Volved a la Escalera!".into(),
+            Event::Victory => "¡Misión completada!".into(),
+            Event::Defeat => "Todos los héroes han caído. Misión fallida.".into(),
+            Event::Info(text) => text.clone(),
+        }
+    }
+}
+
+pub fn trap_name(kind: TrapType) -> &'static str {
+    match kind {
+        TrapType::Spear => "lanza",
+        TrapType::FallingBlock => "bloque movedizo",
+        TrapType::SwingingAxe => "hacha oscilante",
+        TrapType::SwingingBlade => "cuchilla oscilante",
+        TrapType::Acid => "ácido",
+        TrapType::Pit => "foso",
+        TrapType::MovingBlock => "bloque movedizo especial",
+    }
+}

@@ -1,0 +1,80 @@
+# Misión 9 - La Necrópolis (Las Junglas de Delthrak)
+#
+# NOTAS oficiales y cómo se modelan:
+#   Las NOTAS se detallan en los comentarios de [ENTITIES].
+#   La geometría es una digitalización aproximada del plano del
+#   libreto (26x19 jugables + borde de roca).
+
+[MISSION]
+Mientras os adentráis más y más en las entrañas del templo, no deja de crecer en vosotros un presentimiento: por estos pasillos no han pasado criaturas vivas en mucho tiempo. Pero estas tumbas contienen los vestigios de antiguos miembros de la realeza, y eso solo puede significar una cosa: aquí hay tesoros. Continuad descendiendo por los laberínticos túneles repletos de muertos vivientes sedientos de sangre y aciertos mágicos. Presento que aquí se esconde algo muy importante. Tal vez sea exactamente lo que necesitáis para descubrir el misterio de lo que pasa a la jungla.
+
+[TILES]
+############################
+###############..###########
+#########66666#..###########
+#########66666#..###########
+#########66666#..###########
+#########66666#..###########
+#########........###########
+###############........222##
+###############..#11111222##
+##########33333..#11111222##
+#.........33333...111111..##
+##########33333.##111111####
+##########33333.##.....888##
+##########33333.#######888##
+#####...............###888##
+#####5555#4444447777########
+#####5555#4444447777########
+#####5555#4444447777########
+##########4444447777########
+############################
+############################
+
+[ENTITIES]
+# Héroes (4) en la entrada/ Escalera.
+Hero, 17, 16, 7, Human, Barbarian, broad_sword
+Hero, 18, 16, 7, Dwarf, Dwarf, short_sword
+Hero, 17, 17, 7, Elf, Elf, short_sword
+Hero, 18, 17, 7, Human, Mage, dagger
+# Enemigos
+Enemy, 19, 9, 1, Mummy, Warrior, -, -, ataque=4, defensa=4, cuerpo=4, mente=0, mov=6, nombre=Momia Arcana, terror=Tempestad;Miedo;Bola en Llamas
+Enemy, 22, 10, 1, Mummy, Warrior, -, -, ataque=4, defensa=4, cuerpo=4, mente=0, mov=6, nombre=Momia Arcana, terror=Tempestad;Miedo;Bola en Llamas
+Enemy, 24, 8, 2, Skeleton, Warrior, -
+Enemy, 12, 10, 3, Mummy, Warrior, -
+Enemy, 12, 16, 4, Abomination, Warrior, -
+Enemy, 6, 16, 5, Zombie, Warrior, -
+Enemy, 11, 3, 6, Skeleton, Warrior, -
+# Muebles
+Furniture, 23, 9, 2, Estante, E, 3, 1, giro=0
+Furniture, 23, 13, 8, Estante, E, 3, 1, giro=0
+Furniture, 11, 11, 3, Cofre, C, 1, 1, giro=0
+Furniture, 5, 15, 5, Estantería, E, 3, 1, giro=0
+Furniture, 10, 3, 6, Librería, L, 3, 1, giro=0
+Furniture, 21, 8, 1, Tumba real, T, 1, 3, giro=0
+# Tesoros, objetos y monstruos errantes
+Weapon, 2, Filo del Fantasma, Filo del Espíritu
+Treasure, 2, Alternativa del estante, 500
+Treasure, 3, Cofre de la necrópolis, 250, Poción de curación
+Treasure, 4, Pergamino de la cripta, 0
+Treasure, 5, Biblioteca derruida, 850, Poción de curación
+Treasure, 5, Segunda poción de la biblioteca, 0, Poción de curación
+Wandering, Momia
+
+[STAIRS]
+17, 16, 7
+18, 16, 7
+17, 17, 7
+18, 17, 7
+
+[DOORS]
+20, 7, S
+20, 11, S
+22, 7, E
+22, 12, E
+9, 10, E
+14, 11, E
+12, 14, S
+7, 14, S
+11, 5, S
+17, 14, S

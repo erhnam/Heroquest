@@ -1,0 +1,90 @@
+# Misión 2 - Huida del Laberinto de Melar (La Profecía de Telor)
+[MISSION]
+"La torre de Melar se eleva desde un gran saliente a la mitad del muro del acantilado de Turekk Tor. No hay camino hacia la torre. La única vía para entrar o salir es a través de la gran escalera. La encontraréis dentro del laberinto de Melar. Encontrad la escalera, después subid a la torre. Allí encontraréis las cámaras privadas de Melar y, con suerte, algún secreto. ¡Debéis moveros con rapidez, porque siento que los poderes del Terror se han despertado ante vuestra presencia, e incluso ahora reúnen su fuerza para buscaros!"
+
+[TILES]
+############################
+#..........................#
+#.####1111###..###########.#
+#.####1111###..###########.#
+#.####1111###..###########.#
+#.###########..###########.#
+#.###########..#######2222.#
+#.########.......#####2222.#
+#.########.666666.####2222.#
+#.########.666666.####2222.#
+#..........666666..........#
+#.########.666666.....5555.#
+#.########.666666.....5555.#
+#.########............5555.#
+#.####3333444..5555...5555.#
+#.####3333444..55555555555.#
+#.####3333444..55555555555.#
+#.####3333444..55555555555.#
+#.####3333444..55555555555.#
+#..........................#
+############################
+
+[ENTITIES]
+# Héroes alineados fuera de la puerta C (borde oeste)
+Hero,1,9,0,Human,Barbarian,broad_sword
+Hero,1,10,0,Dwarf,Dwarf,short_sword
+Hero,1,11,0,Elf,Elf,short_sword
+Hero,1,12,0,Human,Mage,dagger
+# Sala 2 (norte)
+Enemy,6,4,1,Skeleton,Warrior,-
+Enemy,9,4,1,Skeleton,Warrior,-
+# Pasillo central
+Enemy,13,5,0,Zombie,Warrior,-
+Enemy,13,9,6,Zombie,Warrior,-
+Enemy,26,10,0,Skeleton,Warrior,-
+# Sala central 21
+Enemy,14,11,6,Zombie,Warrior,-
+# Pasillos y galerías
+Enemy,19,12,0,Skeleton,Warrior,-
+Enemy,22,12,5,Skeleton,Warrior,-
+Enemy,8,14,3,Zombie,Warrior,-
+Enemy,25,14,5,Skeleton,Warrior,-
+Enemy,12,15,4,Skeleton,Warrior,-
+Enemy,7,16,3,Skeleton,Warrior,-
+Enemy,9,17,3,Skeleton,Warrior,-
+Enemy,18,19,0,Skeleton,Warrior,-
+Enemy,25,19,0,Skeleton,Warrior,-
+# NOTAS DEL LIBRO
+# Nota A: las dos puertas A (7,1 S y 7,18 S) se abren al pasar el primer héroe;
+#   el motor no las abre en cadena, pero están representadas como puertas.
+# Nota B: la zona B queda fuera del tablero; el motor no puede colocar
+#   monstruos fuera del tablero. Se resuelve en mesa.
+# Nota C: la casilla C puede ser atacada desde la zona B; al estar B fuera del
+#   tablero, el ataque se resuelve en mesa.
+# Nota D: la gran escalera está en (12,8)-(12,9); quien la pisa sale de la
+#   misión y los monstruos no pueden entrar en ella (comportamiento del motor).
+# Nota E: la Vara de Telequinesis se encuentra en la sala 6. Su efecto de
+#   atrapar a un monstruo no está implementado; se conserva como tesoro de
+#   misión y se usa con las cartas de Artefacto.
+# Muebles
+Furniture,10,9,0,Roca,R,1,1,giro=0
+Furniture,11,9,6,Roca,R,1,1,giro=0
+Furniture,22,7,2,Mesa,T,3,2,giro=0
+# Tesoros especiales
+Treasure, 6, Vara de Telequinesis, 0
+Wandering, Orco
+
+[STAIRS]
+12, 8, 6
+12, 9, 6
+
+[DOORS]
+# C: puerta de entrada en el borde oeste.
+0, 10, E
+# A: las dos puertas A se abren al pasar el primer héroe.
+7, 1, S
+7, 18, S
+23, 9, S
+14, 12, S
+14, 15, E
+17, 18, S
+21, 18, S
+12, 17, E
+25, 12, E
+25, 17, E

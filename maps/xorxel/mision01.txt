@@ -1,0 +1,170 @@
+# Misión Online 01 - Los Túneles Abandonados de Xor-Xel
+# Fuente: pdf/02.1. Los Túneles Abandonados de Xor-Xel (Online)/
+#         02.1.1 - Los Túneles Abandonados de Xor-Xel - Libro de Misiones.pdf
+#
+# NOTAS oficiales del Libro de Misiones (auditadas):
+# - Oscuridad: un héroe no puede ver más de 3 cuadros de distancia (bloquea
+#   la línea de visión). No se colocan elementos hasta que un héroe los ve;
+#   los monstruos en habitaciones con puertas abiertas están activos.
+# - Trampas: están tan bien escondidas que cada héroe que busca trampas
+#   encuentra solo una, la más cercana a él, y no puede encontrar las que no ve.
+#   (El motor no limita la búsqueda a una trampa: se documenta como nota.)
+# - A. La mesa donde alguien (o algo) trabaja para deshacer la magia que cierra
+#   la puerta de los túneles. En el mapa es el banco del alquimista de la sala A.
+# - B. "De la oscuridad salen lo que alguna vez fueron orcos y goblins...
+#   ¡Ahora malditos por la magia del terror y hambrientos de carne de seres
+#   vivos!" (la sala B contiene esqueletos y zombis).
+# - C. Xor-Xel, un guerrero esquelético con armadura y vestiduras, levanta la
+#   mirada de un siniestro tomo. Conoce el hechizo de terror «Invocar Muertos
+#   Vivientes». El primer Héroe que busque tesoros encontrará 50 monedas de oro
+#   en el cofre (sala C, cofre de Xor-Xel).
+# - D. El primer Héroe que busque tesoros encontrará 250 monedas de oro en el
+#   cofre encerrado en la olvidada antecámara (sala D, cofre de la antecámara).
+# - E. La Criatura del Inframundo no se activa hasta que un héroe pasa la X
+#   (marcada en el plano en la casilla 16,19; es un marcador, no un muro).
+#   Estadísticas oficiales: MOV 8, ATAQUE 5, DEFENSA 5, CUERPO 4, MENTE 1.
+#   (El motor no tiene disparador «pasar por X»: el monstruo empieza activo;
+#   se documenta como nota y no se inventan mecánicas.)
+# - Monstruo Errante: 2 Esqueletos. (El motor invoca un errante por encuentro;
+#   se declara Esqueleto y se documenta la diferencia.)
+#
+# Equivalencias y decisiones de digitalización:
+# - El plano original es de 26×19 casillas; se embebe en 28×21 con borde de
+#   roca de una casilla (desplazamiento +1 en x y en y).
+# - Los montones de ladrillo blanco del plano son escombros: se modelan como
+#   casilla bloqueada `X`.
+# - Las trampas naranjas con daga son trampas de lanza `^`; los cuadros
+#   naranjas/rojos con agujero y pinchos son fosos ocultos `P`.
+# - Xor-Xel no trae bloque de estadísticas en el libro: se usa el perfil
+#   estándar de Hechicero del Caos (Dread/Chaos Sorcerer) con su nombre y el
+#   hechizo de terror oficial; no se inventan valores.
+# - El trono/lectern de la sala C se aproxima con «Trono grande»; el objeto
+#   ajedrezado de la antesala E se aproxima con «Trono» (el libro no lo nombra).
+# - Las trampas del borde sur de la sala D y el foso de su borde norte quedan
+#   como pasillo (sala 0) por la herencia de sala del motor; se conservan en
+#   su casilla exacta del plano.
+# - Los tablones diagonales del plano (17,12 y 19,18 originales) son decorativos
+#   y no se modelan para no bloquear pasos.
+
+[MISSION]
+Mentor habla con urgencia repentina: «Amigos míos, las fuerzas de Zargon han derrumbado el paso por las Montañas del Fin del Mundo. No hay tiempo que perder buscando un camino más seguro, la vida del Rey corre peligro. Hay túneles olvidados hace tiempo que conducen hasta la Gran Puerta, pero es un camino muy traicionero.»
+
+Hace mucho tiempo, nuestros magos más poderosos sellaron un horrible mal en esos túneles. Puedo controlar esta magia malvada el tiempo suficiente para que lleguéis a la Gran Puerta, pero se necesitará todo mi poder para hacerlo. Tendréis que encontrar una forma de salir de los túneles, os estaré esperando al otro lado. ¡Proceded con precaución, héroes!
+
+Los túneles están infundidos en oscuridad: un héroe no puede ver más de 3 cuadros de distancia (se bloquea la línea de visión). Las trampas están tan bien escondidas que cada héroe que busca trampas encuentra solo la más cercana, y no puede encontrar las que no ve. Monstruo errante: 2 Esqueletos.
+
+[TILES]
+############################
+############################
+##########...###############
+##########XX.###############
+##########...###############
+######...^.P.###############
+######.X.....XX#############
+######.....P...^.^##########
+######.^X#.######.##########
+######.....######.##########
+######X....######....X######
+##1111.....######.........##
+##1111...X.######^......X.##
+##1P11.....P.P.....PP.....##
+##1111....###XX...........##
+##2222....###..P.P....3333##
+##2222^..^###..44444P43333##
+##2222....###..44444443333##
+#X2222....###..^^^44443333##
+#...X.<...............X#####
+############################
+
+[ENTITIES]
+# Héroes en la ENTRADA (borde oeste, fila inferior). El cuarto héroe
+# empieza justo dentro de la antecámara A por la estrechez de la entrada.
+Hero, 1, 19, 0, Human, Barbarian, broad_sword
+Hero, 2, 19, 0, Dwarf, Dwarf, short_sword
+Hero, 3, 19, 0, Elf, Elf, short_sword
+Hero, 3, 18, 2, Human, Mage, dagger
+
+# Sala 1 (B): esqueletos y zombis de la nota B.
+Enemy, 2, 11, 1, Skeleton, Warrior, -
+Enemy, 3, 11, 1, Zombie, Warrior, -
+Enemy, 4, 11, 1, Skeleton, Warrior, -
+Enemy, 5, 11, 1, Zombie, Warrior, -
+
+# Cámara superior y pasillos (nota A).
+Enemy, 10, 2, 0, Zombie, Warrior, -
+Enemy, 8, 5, 0, Zombie, Warrior, -
+Enemy, 7, 5, 0, Skeleton, Warrior, -
+Enemy, 12, 4, 0, Skeleton, Warrior, -
+Enemy, 12, 6, 0, Skeleton, Warrior, -
+Enemy, 6, 7, 0, Skeleton, Warrior, -
+Enemy, 7, 7, 0, Skeleton, Warrior, -
+Enemy, 17, 8, 0, Zombie, Warrior, -
+Enemy, 8, 16, 0, Skeleton, Warrior, -
+Enemy, 6, 17, 0, Skeleton, Warrior, -
+Enemy, 6, 18, 0, Skeleton, Warrior, -
+
+# Pasillo este: guardianes de la antecámara.
+Enemy, 20, 12, 0, Skeleton, Warrior, -
+Enemy, 21, 13, 0, Skeleton, Warrior, -
+Enemy, 23, 13, 0, Skeleton, Warrior, -
+Enemy, 24, 13, 0, Skeleton, Warrior, -
+Enemy, 19, 14, 0, Skeleton, Warrior, -
+Enemy, 20, 14, 0, Skeleton, Warrior, -
+Enemy, 14, 13, 0, Zombie, Warrior, -
+
+# Sala E: La Criatura del Inframundo (nota E), oculta tras la X.
+Enemy, 13, 15, 0, Abomination, Warrior, -, -, ataque=5, defensa=5, cuerpo=4, mente=1, mov=8, nombre=La Criatura del Inframundo
+
+# Sala C: Xor-Xel, guerrero esquelético y hechicero del terror (nota C).
+Enemy, 23, 16, 3, ChaosSorcerer, Mage, -, -, nombre=Xor-Xel, terror=Invocar Muertos Vivientes
+
+# Sala C: servidores no muertos.
+Enemy, 22, 15, 3, Zombie, Warrior, -
+Enemy, 22, 17, 3, Zombie, Warrior, -
+
+# Muebles.
+# Nota A: banco del alquimista donde se trabaja para deshacer la magia.
+Furniture, 4, 16, 2, Banco del alquimista, A, 2, 3, giro=90
+# Antesala central: sarcófago de piedra.
+Furniture, 7, 17, 0, Sarcófago, S, 3, 2, giro=0
+# Nota C: trono/lectern con el tomo siniestro.
+Furniture, 24, 16, 3, Trono grande, T, 2, 1, giro=0
+# Nota C: cofre de las 50 monedas.
+Furniture, 22, 18, 3, Cofre, C, 1, 1, giro=180
+# Nota D: cofre de las 250 monedas en la antecámara.
+Furniture, 16, 16, 4, Cofre, D, 1, 1, giro=180
+# Antesala E: objeto ajedrezado (¿trono/cama?); se aproxima con Trono.
+Furniture, 14, 15, 0, Trono, E, 1, 1, giro=0
+
+# Tesoros oficiales de las notas C y D.
+Treasure, 3, Cofre de Xor-Xel, 50
+Treasure, 4, Cofre de la antecámara, 250
+
+# Monstruo errante oficial: 2 Esqueletos.
+Wandering, Esqueleto
+
+[STAIRS]
+# SALIDA: escalera en el borde sur del plano (flecha SALIDA).
+6, 19, 0
+
+[DOORS]
+# ENTRADA oeste (borde del mapa).
+0, 19, E
+# Sala B (1): puerta este y puerta sur hacia A.
+5, 12, E
+3, 14, S
+# Sala A (2): puerta sur hacia el pasillo de entrada.
+3, 18, S
+# Puertas de pasillo del plano.
+7, 9, S
+7, 13, S
+9, 10, S
+9, 13, S
+9, 5, E
+12, 6, S
+19, 10, S
+22, 13, E
+# Sala C (3): puerta norte desde el pasillo.
+24, 14, S
+# Sala D (4): única puerta, desde C.
+21, 16, E

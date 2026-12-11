@@ -1,0 +1,77 @@
+# NOTAS oficiales y modelado:
+# A: al abrir cualquier puerta marcada A, un orco grita y todas las puertas A
+#    se abren. Sin mecanismo de puertas enlazadas: se dejan como puertas
+#    normales y se documenta.
+# B: cofres con trampa de dardo (1 PC); todos vacíos.
+# C: momia que fue enano 5/4/5/4/0.
+# D: libro en el altar escrito en enano (sin efecto mecánico).
+# E: sarcófago con el esqueleto de un oso y la Lanza de Dragón. El catálogo no
+#    tiene lanza: se usa "Espada larga" (3 dados, diagonal) y se documenta.
+# F: la silla se desliza y revela un pasaje secreto.
+# Errante: Momia.
+# Misión 8 - La Forja del Rey de la Montaña (La Cripta de la Oscuridad Perpetua)
+[MISSION]
+Los Salones de la Perdición descienden hacia un laberinto de túneles cálidos. Consultais el mapa y leéis la traducción de las runas élficas que revelan que estáis atravesando una antigua y enorme forja de camino a la cripta del caballero de la muerte. Todos los enanos crecieron con las leyendas de la gran Forja del Rey de la Montaña. Se cree que está perdida en el tiempo desde la Guerra de los Dragones. ¿Podría ser esta forja realmente? ¿Y podría haber algún arma largo tiempo olvidada de aquella guerra pasada?
+
+[TILES]
+############################
+#11111111222#2#22#222..#####
+#1########22222222##########
+#1########22222222##########
+#1########22222222##########
+#11111####222##222##########
+#11111####22#22222##########
+#11111####22222222##########
+#11111####22222222##########
+#11111####22222222##########
+#33333333334444444##########
+#33333###33444444444455555.#
+#33333##333444444444455555.#
+#33333##33########44455555.#
+#333333333#####44444455555.#
+#333333333#####4444445####.#
+#333333333#####4444445######
+#333333333#####4444445######
+#333333333#####4444445######
+#...########################
+############################
+
+[ENTITIES]
+# Héroes en la puerta de hierro (sala 1)
+Hero, 2, 1, 1, Human, Barbarian, broad_sword
+Hero, 3, 1, 1, Dwarf, Dwarf, short_sword
+Hero, 4, 1, 1, Elf, Elf, short_sword
+Hero, 5, 1, 1, Human, Mage, dagger
+# Orcos y momias de la forja
+Enemy, 5, 8, 1, Orc, Warrior, -
+Enemy, 10, 3, 2, Orc, Warrior, -
+Enemy, 16, 4, 2, Orc, Warrior, -
+Enemy, 17, 8, 2, Goblin, Minion, -
+Enemy, 5, 12, 3, Skeleton, Warrior, -
+Enemy, 8, 15, 3, Zombie, Warrior, -
+Enemy, 13, 11, 4, Orc, Warrior, -
+Enemy, 18, 14, 4, Goblin, Minion, -
+Enemy, 22, 12, 5, Orc, Warrior, -
+# Momia ex-enano (nota C)
+Enemy, 7, 10, 3, Mummy, Warrior, -, -, ataque=4, defensa=5, cuerpo=4, mente=0, mov=5, nombre=Momia ex-enano
+# Muebles y tesoros
+Furniture, 12, 3, 2, Cofre, B, 1, 1, false, Dardo:1, giro=0
+Furniture, 13, 3, 2, Cofre, B, 1, 1, false, Dardo:1, giro=0
+Furniture, 14, 3, 2, Cofre, B, 1, 1, false, Dardo:1, giro=0
+Furniture, 14, 12, 4, Altar, D, 2, 3, giro=0
+Furniture, 16, 16, 4, Sarcófago, E, 3, 2, giro=0
+Furniture, 23, 14, 5, Trono, F, 1, 1, giro=0
+Weapon, 4, Sarcófago E, Espada larga
+Wandering, Momia
+
+[DOORS]
+8, 1, E
+20, 1, E
+1, 9, S
+10, 9, S
+11, 9, S
+10, 10, E
+20, 11, E
+25, 11, E
+21, 13, S, secreta
+1, 18, S

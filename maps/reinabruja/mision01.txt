@@ -1,0 +1,135 @@
+# Misión Online 005 - El Regreso de la Reina Bruja
+# Fortaleza de la frontera sur. 28x21 con borde de roca; 26x19 jugables.
+#
+# NOTAS (PDF, p. 2; zonas A-G):
+# A. Al llegar a una casilla adyacente al punto A se lee el texto del espía:
+#    "El camino peligroso es el más seguro". La zona A es el tramo verde del
+#    corredor central (13,13)-(14,13); no tiene mecánica propia.
+# B. El primer Héroe que busca Tesoros aquí encuentra un Bastón (como el de la
+#    Armería) y una Diadema con pequeños zafiros por valor de 50 Monedas de Oro.
+#    Modelado con Weapon + Treasure en la sala 8 (B).
+# C. Las dos habitaciones C son iguales: una estatua de piedra con una palanca
+#    oculta en el brazo derecho. Buscar Trampas o Puertas Secretas la revela;
+#    accionarla da la carta superior del mazo de Tesoros (ignorando Errante y
+#    Peligro) o hace desaparecer al monstruo más débil de la siguiente
+#    habitación. El motor no modela palancas ni esa elección: se colocan las dos
+#    estatuas (Furniture) y la regla queda documentada aquí.
+# D. Trono, Chimenea y Puerta: la primera interacción tira 1 Dado de Combate;
+#    una Calavera cuesta 1 Punto de Cuerpo. La casilla bloqueada teletransporta
+#    a la habitación F. Se modelan los tres muebles y una casilla X; la tirada
+#    y el teletransporte no están soportados por el formato.
+# E/F. Al teletransportarse a E o F, cada Héroe tira 1 Dado de Ataque adicional
+#    en su primer turno (las criaturas están sorprendidas). Las puertas azules
+#    solo se abren desde el otro lado. No modelado: las puertas azules de F
+#    (7,9,S) y E (4,13,S) se representan como puertas normales. En F, buscar
+#    tesoros revela las notas del ritual y componentes por valor de 40 oro
+#    (Treasure de la sala 1).
+# G. Sarcófago de Kessandria: Movimiento 0, Ataque 3, Defensa 3, Cuerpo 4,
+#    Mente 3. Hechizos del Terror: Bola de Fuego, Rayo, Dormir. El catálogo del
+#    motor usa los nombres "Bola en Llamas" y "Rayo Mortífero" para los dos
+#    primeros. Al destruirlo, los restos del amuleto valen 100 oro.
+# Reglas opcionales 1 y 2 (teletransporte a E/F/G y apertura de la puerta sur de
+# F al terminar) no se modelan. La puerta secreta verde cercana a A se modela en
+# el borde sur de (12,13); la segunda marca junto a B, en (17,13).
+# Errante de esta misión: Goblin.
+
+[MISSION]
+Sir Ragnar te espera en el Gran Salón del castillo. Notáis que faltan algunas insignias en su uniforme, antes resplandeciente, probablemente como consecuencia de sus recientes acciones traicioneras. Aparentemente, el Rey le ofreció clemencia a Ragnar debido a la influencia de Zargon sobre su mente.
+
+"Os informaré, ya que Mentor no se molestó en unirse a nosotros."
+
+Nuestros exploradores han informado que Grawshak huyó a través del Mar del Sur. Serían buenas noticias, pero sus secuaces permanecen, incluidos los seguidores de Nyashak, que ahora buscan venganza por su... prematura muerte. Te guiña un ojo mientras dice esto. "Viaja a su nueva fortaleza en la frontera sur y pon fin a sus malas acciones. No me uniré a vosotros... ya que tengo mucho que expiar aquí."
+
+Objetivo de la misión: investigar la fortaleza y destruir el sarcófago de Kessandria para impedir el ritual.
+
+[TILES]
+############################
+############################
+############################
+############################
+############################
+######1111##################
+######1111##################
+######1111##################
+######1111.222222.##########
+######1111.222222.##########
+##.........222222.##########
+##4444###..222222.####3333##
+##4444###..222222.####X333##
+##4444###.............3333##
+##555555556667788889999999##
+##555555556667788889999999##
+##555555556667788889999999##
+##555555556667788889999999##
+##555555556667788889999999##
+############################
+############################
+
+[ENTITIES]
+# Héroes en la escalera de INICIO (sala 7)
+Hero, 13, 16, 7, Human, Barbarian, broad_sword
+Hero, 14, 16, 7, Dwarf, Dwarf, short_sword
+Hero, 13, 17, 7, Elf, Elf, short_sword
+Hero, 14, 17, 7, Human, Mage, dagger
+# Sala 1 (F): góblins junto al sarcófago de la entrada
+Enemy, 6, 6, 1, Goblin, Minion, -
+Enemy, 8, 8, 1, Goblin, Minion, -
+# Sala 2 (G): góblins de la guardia y el Sarcófago de Kessandria
+Enemy, 13, 9, 2, Goblin, Minion, -
+Enemy, 13, 11, 2, Goblin, Minion, -
+Enemy, 15, 10, 2, Mummy, Warrior, -, -, ataque=3, defensa=3, cuerpo=4, mente=3, mov=0, nombre=Sarcófago de Kessandria, terror=Bola en Llamas;Rayo Mortífero;Dormir
+# Sala 4 (E): góblin de la puerta azul
+Enemy, 5, 12, 4, Goblin, Minion, -
+# Sala 5 (C izquierda): góblins de la estatua
+Enemy, 5, 14, 5, Goblin, Minion, -
+Enemy, 8, 14, 5, Goblin, Minion, -
+Enemy, 7, 16, 5, Goblin, Minion, -
+Enemy, 7, 18, 5, Goblin, Minion, -
+# Sala 6 (armería inferior): góblins
+Enemy, 11, 17, 6, Goblin, Minion, -
+Enemy, 10, 18, 6, Goblin, Minion, -
+# Sala 8 (B): esqueletos
+Enemy, 18, 14, 8, Skeleton, Warrior, -
+Enemy, 15, 16, 8, Skeleton, Warrior, -
+# Sala 9 (C derecha): esqueletos y góblin
+Enemy, 25, 16, 9, Skeleton, Warrior, -
+Enemy, 25, 17, 9, Goblin, Minion, -
+Enemy, 23, 18, 9, Skeleton, Warrior, -
+# Muebles: F (sarcófago), D (trono, puerta, chimenea) y C (estatuas)
+Furniture, 7, 5, 1, Sarcofago, S, 3, 2, giro=0
+Furniture, 23, 11, 3, Trono, T, 1, 1, giro=180
+Furniture, 25, 12, 3, Puerta, P, 1, 1, giro=0
+Furniture, 24, 11, 3, Chimenea, C, 1, 3, giro=270
+Furniture, 2, 17, 5, Estatua, E, 1, 1, giro=0
+Furniture, 20, 15, 9, Estatua, E, 1, 1, giro=0
+Furniture, 10, 15, 6, Estante de armas, E, 3, 1, giro=0
+Furniture, 15, 15, 8, Estante de armas, E, 3, 1, giro=0
+# Tesoros y objetos
+Weapon, 8, Estante de armas de B, Bastón
+Treasure, 8, Diadema con zafiros, 50
+Treasure, 1, Componentes rituales y notas del ritual, 40
+Treasure, 2, Restos del amuleto de Kessandria, 100
+Wandering, Goblin
+
+[STAIRS]
+13, 16, 7
+14, 16, 7
+13, 17, 7
+14, 17, 7
+
+[DOORS]
+# Puertas normales y azules (las azules se abren desde el otro lado; ver NOTAS)
+9, 8, E
+7, 9, S
+10, 10, E
+16, 11, E
+4, 13, S
+21, 13, E
+23, 13, S
+9, 16, E
+12, 16, E
+14, 16, E
+18, 16, E
+# Puerta secreta verde cerca de A y segunda marca secreta junto a B
+12, 13, S, secreta
+17, 13, S, secreta

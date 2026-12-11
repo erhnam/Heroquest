@@ -1,0 +1,96 @@
+# Misión 10 - La Guarida de Sinestra (2)
+[MISSION]
+Habéis cruzado el espejo al Reino del Reflejo. Rescatad a la Princesa Millandriell y enfrentaos a Sinestra, la Archimaga Elfa. Encontrad el Arco Élfico de la Venganza para destruirla.
+
+[TILES]
+############################
+###########.111111111111111#
+#############11#333#33777.1#
+#############11333333377771#
+#############11333333377771#
+#############11333333377771#
+#############11333222222221#
+#############.....222222221#
+###########......P222222221#
+###########.......222222221#
+###########.#.....P11111111#
+###########.......BP..55551#
+###########......PBB.A55551#
+#############.....B.AA55551#
+#############4466##AAA55551#
+#############446666888#9991#
+#############4466##888PPP91#
+#############446666888P..91#
+#############44666688899991#
+############44444444444444.#
+############################
+
+[ENTITIES]
+Hero, 17, 2, 3, Human, Barbarian, broad_sword
+Hero, 18, 2, 3, Dwarf, Dwarf, short_sword
+Hero, 16, 2, 3, Elf, Elf, short_sword
+Hero, 17, 3, 3, Human, Mage, dagger
+Enemy, 24, 1, 1, ChaosWarrior, Warrior, -
+Enemy, 16, 3, 3, OrcArcher, Archer, -
+Enemy, 22, 3, 7, Mummy, Warrior, -
+Enemy, 16, 4, 3, ChaosWarrior, Warrior, -
+Enemy, 22, 4, 7, OrcArcher, Archer, -
+Enemy, 24, 4, 7, Mummy, Warrior, -
+Enemy, 13, 5, 1, ChaosWarrior, Warrior, -
+Enemy, 14, 5, 1, OrcArcher, Archer, -
+Enemy, 16, 5, 3, Mummy, Warrior, -
+Enemy, 19, 5, 3, ChaosWarrior, Warrior, -
+Enemy, 23, 5, 7, OrcArcher, Archer, -
+Enemy, 25, 5, 7, Mummy, Warrior, -
+Enemy, 16, 6, 3, ChaosWarrior, Warrior, -
+Enemy, 17, 6, 3, OrcArcher, Archer, -
+Enemy, 18, 13, 11, ChaosSorcerer, Mage, -, ataque=4, defensa=4, cuerpo=4, mente=9, mov=8, nombre=Sinestra, terror=Tormenta de Fuego;Dominación;Dormir;Miedo;Invocar Muertos Vivientes
+Furniture, 20, 12, 0, Trono, A, 1, 1
+Furniture, 16, 9, 0, Altar, B, 2, 3
+Furniture, 15, 10, 0, Prisión arcana, C, 3, 2
+Furniture, 21, 15, 8, Cofre, H, 1, 1
+Furniture, 13, 11, 0, Rastrillo, G, 1, 1
+Treasure, 8, Cofre H, 800
+Treasure, 0, Espejo J, 0, Poción de velocidad
+Weapon, 0, Arco Élfico de la Venganza, bow
+Wandering, TerrorWarrior, TerrorWarrior
+
+[STAIRS]
+11, 1, 0
+
+# Esta es la segunda mitad de la Misión Doble 9-10. Los PC y PM no se restauran al entrar.
+# NOTA G: la Princesa Millandriell está en esta sala; el primer héroe que entre recibe su ficha. El Rastrillo se abre con la Llave de Cobre o forzándolo. No hay ficha de NPC de la Princesa en el motor: se juega en mesa.
+# NOTA H: el primer héroe que busque Tesoros encuentra un Gran Rubí de 800 Monedas de Oro en el cofre.
+# NOTA I: el cofre tiene una aguja envenenada (3 PC) y una Poción de Velocidad; se modela con Poción de velocidad.
+# NOTA J: el espejo de esta habitación contiene el Arco Élfico de la Venganza; un héroe con Lunarium adyacente puede cogerlo. Se modela como Weapon bow.
+# NOTA K: la Trampilla K conecta con la Trampilla E de la Misión 9; se representa con fosos P.
+# Sinestra (8/4/4/4/9) conoce Contrahechizo, Tormenta de Fuego, Estallido Mental, Espejo Mágico, Reanimación, Restaurar Terror, Invocar Lobos y La Maldición del Hombre Lobo. Se usan Tormenta de Fuego, Dominación, Dormir, Miedo e Invocar Muertos Vivientes como equivalentes.
+
+[DOORS]
+11, 1, E
+16, 1, S
+22, 1, S
+21, 2, E
+24, 2, E
+18, 5, S
+22, 5, S
+15, 6, S
+25, 6, E
+17, 7, E
+18, 10, S
+22, 10, S
+21, 11, E
+21, 11, S
+21, 12, E
+13, 13, S
+15, 13, S
+14, 14, E
+19, 14, S
+23, 14, S
+18, 15, E
+23, 15, S
+25, 15, E
+21, 16, E
+19, 18, S
+21, 18, E
+22, 18, S

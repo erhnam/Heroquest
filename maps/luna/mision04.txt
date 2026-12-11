@@ -1,0 +1,80 @@
+# Misión 4 - Ten amigos hasta en la Cárcel (La Luna del Terror)
+# Digitalizado del Libro de Misiones, pág. 21. Plano de 26x18 sobre tablero
+# 28x21. La devolución del equipo confiscado, las palancas y el amuleto del
+# Elfo herido se juegan en mesa; aquí se colocan objetos y puertas.
+[MISSION]
+"Al fin habéis encontrado un lugar frecuentado por la Cuadrilla del Velo del Cuervo. Tras recorrer un laberinto de estrechas callejuelas, os encontráis con una escena desgarradora: un Guardia Mágico acosa a un viejo ciudadano Elfo que reconocéis como uno de vuestros informantes. Dais un paso al frente, sacrificando vuestra integridad para proteger a este inocente. Los pesados grilletes de hierro os laceran las muñecas mientras os llevan a las mazmorras de Elethorn. Mientras esperáis vuestro destino, avistáis al forastero que os ayudó a entrar en la ciudad. Este arroja una llave hacia vuestra celda antes de desaparecer entre las sombras. Actuad con rapidez. Liberad a todos los prisioneros que podáis y escapad".
+
+[TILES]
+############################
+##########.555........######
+##########.555.....666######
+##########.555.#...666######
+##8888####.........666######
+##8888####.........#..######
+##8888######..........######
+##8888#####...........######
+#.8888#####...........####.#
+#........###...............#
+#.#.......#.......########.#
+#.2211#...#.#.....##########
+#.2211....##.444..##########
+#.2211333....444...#########
+#...11333....444...#########
+#...11333....444...#########
+#...11...777.......#########
+#...11...777.......#########
+#........777....############
+############################
+############################
+
+[ENTITIES]
+# NOTA A: héroes en la CELDA; equipo confiscado devuelto (en mesa).
+Hero, 4, 17, 1, Human, Barbarian, broad_sword
+Hero, 5, 17, 1, Dwarf, Dwarf, short_sword
+Hero, 4, 16, 1, Elf, Elf, short_sword
+Hero, 5, 16, 1, Human, Mage, dagger
+
+# Carceleros y presos
+Enemy, 6, 15, 3, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
+Enemy, 7, 15, 3, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
+Enemy, 3, 11, 2, Sectario, Mage, -, -, ataque=2, defensa=2, cuerpo=1, mente=2, mov=7, nombre=Sectario del Terror, terror=Nube de Terror
+Enemy, 7, 13, 3, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
+Enemy, 13, 12, 4, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
+Enemy, 14, 13, 4, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
+Enemy, 9, 16, 7, Sectario, Mage, -, -, ataque=2, defensa=2, cuerpo=1, mente=2, mov=7, nombre=Sectario del Terror, terror=Nube de Terror
+Enemy, 10, 17, 7, Sectario, Mage, -, -, ataque=2, defensa=2, cuerpo=1, mente=2, mov=7, nombre=Sectario del Terror, terror=Nube de Terror
+Enemy, 16, 9, 0, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
+
+# Muebles
+Furniture, 2, 11, 2, Estante, E, 3, 1, giro=0
+Furniture, 4, 13, 1, Potro, P, 1, 3, giro=0
+Furniture, 2, 4, 8, Mesa, T, 3, 2, giro=0
+
+# NOTA C: viejo manto con la insignia de la Orden.
+Treasure, 2, Manto viejo con insignia, 0
+# NOTA E: 800 monedas, dos Pociones al azar, Agua Bendita y Brazaletes.
+Treasure, 4, Despensa del carcelero, 800
+Treasure, 4, Poción al azar (primera), 0, Poción curativa
+Treasure, 4, Poción al azar (segunda), 0, Poción curativa
+Treasure, 4, Frasco de Agua Bendita, 0
+Armor, 4, Brazaletes de la despensa, bracers
+# NOTA F: amuleto en forma de estrella del Elfo herido.
+Treasure, 5, Amuleto en forma de estrella, 0
+# NOTA D: preso rencoroso, sin recompensa mecánica.
+Treasure, 6, Preso rencoroso, 0
+Wandering, Guardia Mágico
+
+[DOORS]
+5, 13, E
+4, 12, S
+8, 13, E
+12, 13, E
+15, 13, E
+13, 3, S
+18, 4, S
+11, 16, E
+6, 5, E
+2, 8, S
+2, 12, E, secreta
+8, 14, S, secreta

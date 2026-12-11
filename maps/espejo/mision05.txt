@@ -1,0 +1,89 @@
+# Misión 5 - El Laboratorio del Alquimista
+[MISSION]
+Solo el Laboratorio del malvado Gran Alquimista, en la frontera occidental de las Tierras Élficas, contiene la única reserva conocida de Lunarium. Llevad al Prospector al Laboratorio, conseguid el Frasco de Lunarium y escapad por la Puerta de Salida de Madera.
+
+[TILES]
+############################
+############.55.############
+#############553333333######
+#############553333333######
+#############553333333######
+######7P77###55###3333######
+######7777###55.##9999######
+######777PCCC5555599#9######
+######7777C22222259999######
+######7777.22222259999######
+#.444444444222222PPP..######
+##4444BB...2222221##########
+##4444#BB#12222221##########
+##4444BBB#11111111##########
+##44446666AAA1111#1#########
+##88886#66AAA..1111#########
+##88886666PAP111111#########
+##88886666AAA111111#########
+##88886666AAA##1111#########
+############################
+############################
+
+[ENTITIES]
+Hero, 1, 10, 0, Human, Barbarian, broad_sword
+Enemy, 20, 3, 3, Zombie, Warrior, -
+Enemy, 8, 6, 7, Skeleton, Warrior, -
+Enemy, 20, 6, 9, Zombie, Warrior, -
+Enemy, 14, 8, 2, Skeleton, Warrior, -
+Enemy, 8, 10, 4, Zombie, Warrior, -
+Enemy, 9, 10, 4, Skeleton, Warrior, -
+Enemy, 12, 10, 2, Zombie, Warrior, -
+Enemy, 6, 11, 11, Skeleton, Warrior, -
+Enemy, 12, 11, 2, Zombie, Warrior, -
+Enemy, 3, 12, 4, Skeleton, Warrior, -
+Enemy, 10, 12, 1, Zombie, Warrior, -
+Enemy, 11, 15, 10, Skeleton, Warrior, -
+Enemy, 8, 8, 7, ChaosSorcerer, Mage, -, ataque=3, defensa=3, cuerpo=4, mente=4, mov=8, nombre=Gran Alquimista, terror=Dormir;Miedo;Invocar Muertos Vivientes;Tempestad
+Furniture, 7, 8, 7, Banco del alquimista, A, 3, 2
+Furniture, 14, 2, 5, Rastrillo, D, 1, 1
+Furniture, 16, 10, 2, Cofre, B, 1, 1
+Furniture, 16, 11, 2, Cofre, C, 1, 1
+Armor, 2, Cofre B, bracers
+Treasure, 2, Llave de Cobre, 0
+Treasure, 2, Cofre C, 750
+Treasure, 2, Poción curativa, 0, Poción curativa
+Wandering, Zombie, Zombie, Zombie
+
+# El Gran Alquimista (8/3/3/4/4) conoce Estallido Mental, Restaurar el Terror, Invocar Lobos y La Maldición del Hombre Lobo. El catálogo de Terror del motor no tiene esos nombres: se usan Dormir, Miedo, Invocar Muertos Vivientes y Tempestad como equivalentes.
+# NOTA A: el Gran Alquimista está en la casilla ALQ.
+# NOTA B: el cofre B tiene una trampa de dardo envenenado, una Llave de Cobre y las Botas Élficas (se modelan como bracers, único id de botas/brazaletes disponible).
+# NOTA C: el cofre C tiene 2 Pociones Curativas y 750 Monedas de Oro.
+# NOTA D: el Prospector está tras un Rastrillo; se necesita la Llave de Cobre. Si muere, los monstruos lo llevan a D.
+# El Frasco de Lunarium se documenta como objeto de misión; el motor no tiene id propio.
+
+[DOORS]
+12, 1, E
+15, 1, S
+14, 2, E
+6, 5, E
+18, 5, S
+9, 6, S
+11, 7, S
+12, 7, E
+13, 7, S
+17, 7, E
+10, 8, S
+6, 9, S
+10, 9, E
+10, 9, S
+18, 9, S
+6, 10, S
+10, 10, E
+17, 10, S
+7, 11, E
+16, 11, E
+6, 13, S
+10, 13, S
+2, 14, S
+5, 14, E
+9, 14, E
+5, 15, E
+10, 15, S
+9, 16, E
+26, 9, E

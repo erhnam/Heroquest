@@ -1,0 +1,76 @@
+# Misión 2 - Puesto de Vigilancia de Durlan (Las Junglas de Delthrak)
+#
+# NOTAS oficiales y cómo se modelan:
+#   Las NOTAS se detallan en los comentarios de [ENTITIES].
+#   La geometría es una digitalización aproximada del plano del
+#   libreto (26x19 jugables + borde de roca).
+
+[MISSION]
+Cuando Tharn os guíe hasta el Puesto de Vigilancia de Durlan, puede que queráis saber más sobre este antiguo y misterioso lugar. Se sabe muy poco de las ajadas ruinas de piedra que tenéis delante. Parece que antaño fueron el centro de una antigua civilización hasta que, como podéis inferir por las densas raíces y enredaderas, la naturaleza reclamó lo que por derecho le pertenecía. Ahora, las ruinas albergan a los Enanos desplazados por los indescriptibles sucesos de la Torre de Kellar. Rezad y sed amables con quienes encontréis allí, pues en su mirada podréis notar un gran cansancio acumulado. Aunque han sobrevivido desterrados de su hogar, la Plaga del Terror amenaza con atacarlos de nuevo. Ayudadles a defenderse de las hostiles y corruptas criaturas de la jungla y de los Monstruos de Zargon antes de seguir buscando el origen de esta plaga, pues, aunque no lo parezca, la capacidad de resistir de este pueblo no durará para siempre.
+
+[TILES]
+############################
+#############..#############
+#############..#############
+#############..#############
+#####77777777..#####222222##
+#####77777777..#####222222##
+#####77777777..#####222222##
+#####77777777..#####222222##
+#####77777777..#####222222##
+#####..................#####
+#.....1111111..###55555#####
+##66661111111..###55555#####
+##66661111111..###55555#####
+##6666...............#######
+##6666#######...33333#######
+#######4444##...33333#######
+#######4444##...33333#######
+#######4444##...33333#######
+######..........33333#######
+#############...############
+############################
+
+[ENTITIES]
+# Héroes (4) en la entrada/ Escalera.
+Hero, 13, 18, 0, Human, Barbarian, broad_sword
+Hero, 14, 18, 0, Dwarf, Dwarf, short_sword
+Hero, 13, 19, 0, Elf, Elf, short_sword
+Hero, 14, 19, 0, Human, Mage, dagger
+# Enemigos
+Enemy, 7, 5, 7, Orc, Warrior, -
+Enemy, 8, 11, 1, Goblin, Minion, -
+Enemy, 11, 12, 1, Zombie, Warrior, -
+Enemy, 22, 5, 2, GoblinArcher, Archer, -
+Enemy, 20, 11, 5, Orc, Warrior, -
+Enemy, 18, 16, 3, Abomination, Warrior, -
+Enemy, 17, 15, 3, Goblin, Minion, -
+Enemy, 8, 16, 4, Goblin, Minion, -
+Enemy, 3, 13, 6, Orc, Warrior, -
+# Muebles
+Furniture, 7, 15, 4, Cofre, C, 1, 1, giro=0
+Furniture, 18, 10, 5, Forja, F, 3, 1, giro=0
+Furniture, 3, 12, 6, Cofre, C, 1, 1, giro=0
+Furniture, 8, 5, 7, Mesa, T, 3, 2, giro=0
+Furniture, 16, 14, 3, Roca, R, 1, 1
+# Tesoros, objetos y monstruos errantes
+Armor, 4, Escudo de la Enana, shield
+Armor, 4, Anillo de Fortaleza, shield
+Weapon, 5, Hacha de Batalla del herrero, Hacha de Batalla
+Weapon, 5, Ballesta del herrero, Ballesta
+Treasure, 6, Poción de Curación, 0, Poción de curación
+Treasure, 6, Poción de Sangre de Serpiente, 0, Poción de sangre de serpiente
+Wandering, Abominación
+
+[STAIRS]
+13, 18, 0
+14, 18, 0
+
+[DOORS]
+8, 8, S
+8, 9, S
+22, 8, S
+20, 12, S
+18, 13, S
+8, 17, S
+4, 10, S

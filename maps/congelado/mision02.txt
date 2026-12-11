@@ -1,0 +1,84 @@
+# Misión 2 - La Prueba de Hielo
+[MISSION]
+"El Paso de Xanon conduce a un puesto subterráneo de avanzada en las laderas de la Cordillera Ciberiana. Este puesto de avanzada es una base de operaciones de los secuaces del Horror Congelado. Es una amenaza real para varios pueblos cercanos. Debes entrar en el puesto de avanzada y matar a uno de los lugartenientes del Horror Congelado, un Guerrero del Terror llamado Krag. La única manera de entrar o salir es a través de la entrada de la Cueva de Hielo. Tu misión comienza y termina allí".
+
+[TILES]
+############################
+#..........................#
+#....###33333#.###4444444#.#
+#.1111##33333#.###4444444#.#
+#.1111##33333#.###4444444#.#
+#.1111##33333#.###4444444#.#
+#.22222#33333#.###4444444#.#
+#.22222#######.###4444444#.#
+#.22222#######.###########.#
+#.22222#######.###########.#
+#..........................#
+#..........................#
+#.555555#66666.####7777777.#
+#.555555#66666.####7777777.#
+#.555555#6P666.####777P777.#
+#.555555#66666.####7777777.#
+#.555555#66666.####7777777.#
+#.555555#66666.####7777777.#
+#.555555#66666.###########.#
+#..........................#
+############################
+
+[ENTITIES]
+# Héroes en la entrada de la cueva
+Hero, 1, 1, 0, Human, Barbarian, broad_sword
+Hero, 2, 1, 0, Dwarf, Dwarf, short_sword
+Hero, 1, 2, 0, Elf, Elf, short_sword
+Hero, 2, 2, 0, Human, Mage, dagger
+# Sala 1 (C): mesa del Hechicero con Poción de Calidez
+Enemy, 4, 3, 1, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Furniture, 2, 3, 1, Banco del alquimista, A, 3, 2, giro=0
+Treasure, 1, Mesa del Hechicero, 0, Poción curativa
+# Sala 2 (D): cofre con 120 monedas
+Enemy, 5, 8, 2, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Furniture, 3, 6, 2, Tumba, T, 3, 2, giro=0
+Furniture, 2, 8, 2, Cofre, C, 1, 1, giro=0
+Treasure, 2, Cofre D, 120
+# Sala 3 (B): cofre vacío
+Enemy, 8, 2, 3, Skeleton, Warrior, -
+Enemy, 11, 2, 3, Skeleton, Warrior, -
+Enemy, 9, 4, 3, Skeleton, Warrior, -
+Furniture, 10, 3, 3, Cofre, C, 1, 1, giro=0
+Treasure, 3, Cofre B, 0
+# Sala 4: puesto de avanzada
+Enemy, 19, 3, 4, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 21, 3, 4, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 20, 5, 4, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 22, 6, 4, PolarWarbear, Warrior, -, -, ataque=4, defensa=3, cuerpo=6, mente=2, mov=6, nombre=Oso de Guerra Polar
+Furniture, 18, 6, 4, Mesa, M, 3, 2, giro=0
+# Sala 5: cueva inferior
+Enemy, 3, 13, 5, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 5, 13, 5, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 3, 15, 5, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 5, 15, 5, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 4, 17, 5, PolarWarbear, Warrior, -, -, ataque=4, defensa=3, cuerpo=6, mente=2, mov=6, nombre=Oso de Guerra Polar
+# Sala 6 (A): túnel de hielo
+Enemy, 12, 13, 6, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 11, 16, 6, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+# Sala 7 (A/E): Krag el Guerrero del Terror
+Enemy, 20, 13, 7, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 23, 13, 7, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 22, 16, 7, TerrorWarrior, Warrior, -, -, ataque=5, defensa=5, cuerpo=4, mente=3, mov=7, nombre=Krag
+Wandering, Goblin
+
+
+[STAIRS]
+1, 1, 0
+2, 1, 0
+1, 2, 0
+2, 2, 0
+
+[DOORS]
+3, 2, S
+1, 7, E
+9, 1, S
+20, 1, S
+3, 11, S
+10, 11, S
+22, 11, S

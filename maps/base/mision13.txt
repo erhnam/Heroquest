@@ -1,0 +1,91 @@
+# Misión 13 - En Busca del Filo del Espíritu (del Libro de Misiones oficial)
+
+[MISSION]
+¡Has despertado al Señor de los Brujos! Representa una amenaza muy seria para el Rey en la próxima guerra. El Señor de los Brujos debe ser destruido antes de que pueda traer su ejército de muertos vivientes para atacar a las fuerzas de Su Majestad. Tu objetivo en esta Misión es encontrar el Filo del Espíritu y ponerlo a salvo. Solo esta antigua arma puede dañar al Señor de los Brujos. El Filo del Espíritu fue forjado por los enanos de la Montaña del Fin del Mundo y templado en la Fuente élfica de Leben. El Filo yace en algún lugar de un antiguo templo en ruinas.
+
+Bloques movedizos: al pisar una casilla marcada, tira 1 dado rojo; con 4-6 pierdes 1 PC (con Yelmo solo con 6). No bloquean el paso y no afectan a los monstruos.
+
+[TILES]
+############################
+############################
+############################
+############################
+############################
+############################
+#############XX###1111######
+##########..%..%..1111######
+#X########.888888.1111######
+#.########.888888.1111######
+#%.....X...888888...%X######
+#.33332266.888888.##########
+#X33332266%888888.##########
+##33332266........##########
+##33335555###..#############
+##44445555###%.####7779999##
+##44445555###..####7779999##
+##44445555###.%####7779999##
+##44445555###..####7%79999##
+##X......................X##
+############################
+
+[ENTITIES]
+# Héroes en la Escalera (sala 8)
+Hero, 15, 8, 8, Human, Barbarian, broad_sword
+Hero, 16, 8, 8, Dwarf, Dwarf, short_sword
+Hero, 15, 9, 8, Elf, Elf, short_sword
+Hero, 16, 9, 8, Human, Mage, dagger
+
+# Enemigos
+Enemy, 3, 12, 3, Orc, Warrior, -
+Enemy, 4, 12, 3, TerrorWarrior, Minion, -
+Enemy, 4, 13, 3, Abomination, Warrior, -
+Enemy, 2, 16, 4, Orc, Warrior, -
+Enemy, 3, 16, 4, Orc, Warrior, -
+Enemy, 3, 18, 4, Abomination, Warrior, -
+Enemy, 8, 18, 5, Goblin, Minion, -
+Enemy, 8, 17, 5, Orc, Warrior, -
+Enemy, 7, 16, 5, Goblin, Minion, -
+Enemy, 7, 17, 5, Goblin, Minion, -
+Enemy, 13, 19, 0, Abomination, Warrior, -
+Enemy, 13, 14, 0, Orc, Warrior, -
+Enemy, 14, 14, 0, Orc, Warrior, -
+Enemy, 17, 13, 0, Orc, Warrior, -
+Enemy, 23, 17, 9, Skeleton, Warrior, -
+Enemy, 22, 16, 9, Skeleton, Warrior, -
+Enemy, 24, 17, 9, Skeleton, Warrior, -
+Enemy, 23, 16, 9, TerrorWarrior, Warrior, -
+Enemy, 25, 16, 9, Skeleton, Warrior, -
+Enemy, 21, 18, 7, Mummy, Warrior, -
+
+# Muebles
+Furniture, 7, 14, 5, Mesa, T, 3, 2, giro=0
+Furniture, 4, 15, 4, Mesa, T, 2, 3, giro=0
+Furniture, 7, 12, 2, Cofre, C, 1, 1, giro=90
+
+# Tesoros y errantes
+# A: el Filo del Espíritu está en la sala 9.
+Weapon, 9, Filo del Espíritu, Filo del Espíritu
+# B: el Cofre B contiene 200 monedas.
+Treasure, 2, Cofre B, 200
+Wandering, Guerrero del Terror
+
+[STAIRS]
+15, 8, 8
+15, 9, 8
+16, 8, 8
+16, 9, 8
+
+[DOORS]
+3, 10, S
+3, 14, S
+4, 18, S
+5, 12, E
+5, 18, E
+8, 10, S
+10, 10, E
+13, 7, S
+13, 12, S
+16, 10, E
+20, 9, S
+20, 18, S
+23, 18, S

@@ -1,0 +1,68 @@
+# Misión 5 - ¡Rescatad a Alegraíz! (Las Junglas de Delthrak)
+#
+# NOTAS oficiales y cómo se modelan:
+#   Las NOTAS se detallan en los comentarios de [ENTITIES].
+#   La geometría es una digitalización aproximada del plano del
+#   libreto (26x19 jugables + borde de roca).
+
+[MISSION]
+Arribáis a las ruinas de un antiguo templo que, como casi todas las estructuras de este abandonado lugar, ha vuelto a ser invadido por la jungla. Hay unos huecos de escalera de piedra que no conducen a ninguna parte y escombros de los pisos superiores por el suelo. Las columnas, talladas con irreconocibles siluetas de antiguos y olvidados Enanos, apenas se mantienen en pie. Y la jungla ha entretejido sus hostiles zarcillos por todas lados; gruesas enredaderas y fuertes raíces, cubiertas de esos omnipresentes cristales brillantes, se enredan en la estructura y amenazan con derrumbarla desde dentro. Escucháis un leve chirrido y os percatáis de que no estáis solos. Una diminuta criatura en forma de planta se esfuerza por librarse de la brillante presa del suelo de la jungla. Parece pertenecer a la pacífica tribu vegetal que habitaba en el lugar. Os mira suplicante mientras la plaga intenta devorarla. ¡Salvadla, Héroes, y proseguid vuestro camino!
+
+[TILES]
+############################
+##########........##########
+##########55555555##########
+##########55555555##########
+##########55555555##########
+#############22222...#######
+#######11111122222##########
+#######11111122222##########
+#######11111122222##########
+#######11111122222##########
+#######111111........33333##
+#######111111..######33333##
+#######111111..######33333##
+#######111111........33333##
+#############.4444444#######
+#############.4444444#######
+#############.4444444#######
+#############.4444444#######
+#############.4444444#######
+#############..#############
+############################
+
+[ENTITIES]
+# Héroes (4) en la entrada/ Escalera.
+Hero, 16, 2, 5, Human, Barbarian, broad_sword
+Hero, 17, 2, 5, Dwarf, Dwarf, short_sword
+Hero, 16, 3, 5, Elf, Elf, short_sword
+Hero, 17, 3, 5, Human, Mage, dagger
+# Enemigos
+Enemy, 15, 7, 2, Gargoyle, Minion, -, -, nombre=Gárgola de las armas, inerte=1
+Enemy, 8, 7, 1, Orc, Warrior, -
+Enemy, 10, 9, 1, Goblin, Minion, -
+Enemy, 9, 12, 1, Abomination, Warrior, -
+Enemy, 16, 16, 4, Abomination, Warrior, -
+Enemy, 23, 11, 3, Goblin, Minion, -
+# Muebles
+Furniture, 15, 8, 2, Cofre, C, 1, 1, false, Gárgola:0, giro=0
+Furniture, 8, 8, 1, Mesa, T, 3, 2, giro=0
+Furniture, 21, 11, 3, Estante, E, 3, 1, giro=0
+Furniture, 17, 15, 4, Cofre, C, 1, 1, giro=0
+# Tesoros, objetos y monstruos errantes
+Treasure, 2, Armas oxidadas, 0
+Wandering, Skeleton
+
+[STAIRS]
+16, 2, 5
+17, 2, 5
+16, 3, 5
+17, 3, 5
+
+[DOORS]
+14, 4, S
+12, 7, E
+15, 9, S
+12, 10, E
+20, 10, E
+16, 13, S

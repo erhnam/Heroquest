@@ -1,0 +1,85 @@
+# NOTAS oficiales y modelado:
+# A: panel suelto que revela un espacio de arrastre entre las dos salas A.
+#    Modelado con puertas secretas.
+# B: pasaje estrecho por la chimenea hacia la puerta secreta de arriba; la
+#    puerta del muro este filtra agua y no se puede abrir. Modelado con una
+#    puerta secreta y sin puerta en el muro este.
+# C: ratón y queso en el armario (familiar de un uso). Sin mecánica: armario
+#    y tesoro vacío testimonial.
+# D: el banco del alquimista se desliza y revela una puerta secreta.
+# E: Reina goblin Buubhealxea 8/3/3/3/2 con Dominación, Miedo y Huída Fugaz a
+#    X; su cofre tiene 400 oro, un fémur y una llave esquelética. La llave no
+#    existe como objeto: se documenta.
+# X: puerta cerrada que sólo abre con la llave esquelética. Sin mecánica de
+#    llaves: se deja cerrada y documentada.
+# Errante: Abominación.
+# Misión 5 - La Ciudad Hundida de Buubhealxea (La Cripta de la Oscuridad Perpetua)
+[MISSION]
+Una ráfaga de aire viciado os golpea en la cara cuando la pesada puerta de hierro se abre, revelando una escalera toscamente tallada que conduce a un nivel por debajo de las minas. A medida que descendeis los escalones, un sonido de agua corriente se hace cada vez más fuerte. Descubrís los restos de una antigua ciudad humana que se creía perdida por un terremoto hace siglos. Debéis abriros paso a través de la ciudad hundida, ahora habitada por los secuaces de la reina goblin, y adentraros en las entrañas de este laberinto subterráneo de túneles.
+
+[TILES]
+############################
+#111111#1222222222222...#..#
+#1########2222#222####.....#
+#1########22222222####....##
+#1########22222222#####...##
+#.####...2222#2222####....##
+#.####...222222222222.....##
+#.####...222222222222.....##
+#.####...222222222222.....##
+#.####...44444444455555555##
+#333333334444444445#########
+#33333####4444444455555555##
+#33333####4444444455555555##
+#33333####4444444455555555##
+#33333#######44####5555555##
+#66666################5555##
+#66666################5555##
+#66666################5555##
+#66666################5555##
+##........##################
+############################
+
+[ENTITIES]
+# Héroes en la entrada de la ciudad hundida (sala 1)
+Hero, 2, 1, 1, Human, Barbarian, broad_sword
+Hero, 3, 1, 1, Dwarf, Dwarf, short_sword
+Hero, 4, 1, 1, Elf, Elf, short_sword
+Hero, 5, 1, 1, Human, Mage, dagger
+# Secuaces de la Reina goblin
+Enemy, 18, 10, 5, Goblin, Minion, -
+Enemy, 20, 11, 5, Goblin, Minion, -
+Enemy, 22, 13, 5, Orc, Warrior, -
+Enemy, 10, 10, 4, Goblin, Minion, -
+Enemy, 12, 12, 4, Orc, Warrior, -
+Enemy, 15, 11, 4, Goblin, Minion, -
+Enemy, 5, 11, 3, Orc, Warrior, -
+Enemy, 23, 2, 0, Orc, Warrior, -
+Enemy, 10, 2, 2, Goblin, Minion, -
+# Reina goblin Buubhealxea (nota E)
+Enemy, 22, 12, 5, Goblin, Minion, -, -, ataque=3, defensa=3, cuerpo=3, mente=2, mov=8, nombre=Buubhealxea, terror=Dominación;Miedo;Huída Fugaz, huida=24:16
+# Muebles y tesoros
+Furniture, 10, 4, 2, Banco del alquimista, D, 2, 3, giro=0
+Furniture, 10, 11, 4, Armario, C, 3, 1, giro=0
+Furniture, 3, 12, 3, Chimenea, B, 3, 1, giro=0
+Furniture, 23, 14, 5, Cofre, E, 1, 1, giro=0
+Treasure, 4, Armario del ratón, 0
+Treasure, 5, Cofre de la Reina, 400
+Treasure, 5, Cofre de la Reina, 0
+Wandering, Abominación
+
+[DOORS]
+8, 1, E
+20, 1, E
+1, 4, S
+9, 8, S
+12, 8, S, secreta
+18, 8, S
+21, 8, S
+1, 9, S
+8, 9, E
+17, 9, E
+8, 10, E, secreta
+1, 14, S
+5, 14, S, secreta
+2, 18, S

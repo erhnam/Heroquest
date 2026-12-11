@@ -1,0 +1,111 @@
+# Misión 4 - El Oro del Príncipe Magnus (del Libro de Misiones oficial)
+# Misión 4 - El Oro del Príncipe Magnus (del Libro de Misiones oficial)
+[MISSION]
+Tres cofres del tesoro han sido robados mientras eran conducidos al Rey. Se ha ofrecido una recompensa de 240 Monedas de Oro a cualquier grupo de Héroes que devuelva los cofres y todo el oro. Los ladrones son una conocida banda de orcos cuya guarida está en las Montañas Oscuras. Están liderados por Gulthor, un Guerrero del Terror.
+
+[TILES]
+############################
+############X..............#
+######9999AAA..###########^#
+######9999AAA..###########.#
+######9999AAAXX###########.#
+######8888AAA#############.#
+######8888AAA#########7777.#
+######8888^.X##X^.####7777.#
+######8888P666666P####7777.#
+######8888.666666.####7777.#
+##X....P..X666666.........X#
+##4444##55#666666X##########
+##4444##55#666666###########
+##4444##55##################
+##4444######################
+##3333#############1112222##
+##3333#############1112222##
+##3333#############1112222##
+##333^#######XX####1112222##
+#X.......................X##
+############################
+[ENTITIES]
+# Sala 1
+Hero, 20, 15, 1, Human, Barbarian, broad_sword
+Hero, 21, 15, 1, Dwarf, Dwarf, short_sword
+Hero, 20, 16, 1, Elf, Elf, short_sword
+Hero, 21, 16, 1, Human, Mage, dagger
+
+# Sala 2
+Enemy, 23, 16, 2, Goblin, Minion, -
+Enemy, 24, 17, 2, Goblin, Minion, -
+
+# Sala 3
+Enemy, 4, 17, 3, Orc, Warrior, -
+Enemy, 5, 17, 3, Orc, Warrior, -
+
+# Sala 4
+Enemy, 3, 11, 4, Orc, Warrior, -
+Enemy, 4, 11, 4, Orc, Warrior, -
+
+# Sala 5
+
+# Sala 6
+Enemy, 14, 8, 6, Goblin, Minion, -
+Enemy, 14, 12, 6, Goblin, Minion, -
+Enemy, 13, 9, 6, Orc, Warrior, -
+Enemy, 13, 11, 6, Orc, Warrior, -
+Enemy, 13, 10, 6, Abomination, Warrior, -
+Enemy, 12, 10, 6, TerrorWarrior, Minion, -, -, nombre=Gulthor
+
+# Sala 7
+Enemy, 23, 8, 7, Orc, Warrior, -
+Enemy, 22, 9, 7, Orc, Warrior, -
+Enemy, 24, 9, 7, Orc, Warrior, -
+
+# Sala 8
+Enemy, 6, 5, 8, Goblin, Minion, -
+Enemy, 9, 8, 8, Goblin, Minion, -
+
+# Sala 9
+Enemy, 8, 3, 9, Orc, Warrior, -
+
+# Pasillos
+Enemy, 17, 10, 0, Orc, Warrior, -
+Enemy, 3, 19, 0, Orc, Warrior, -
+
+# Muebles (los 3 cofres del Príncipe Magnus)
+Furniture, 7, 5, 8, Potro, P, 3, 2, giro=180
+Furniture, 23, 6, 7, Chimenea, H, 3, 1, giro=0
+Furniture, 11, 9, 6, Cofre, C, 1, 1, giro=270
+Furniture, 11, 10, 6, Cofre, C, 1, 1, giro=270
+Furniture, 11, 11, 6, Cofre, C, 1, 1, giro=270
+Furniture, 2, 15, 3, Mesa, T, 2, 3, giro=0
+Furniture, 10, 2, 10, Armario, L, 3, 1, giro=0
+
+# A: los tres Cofres (sala 6) contienen 250 monedas cada uno; los Héroes no
+#    pueden quedarse con ese oro y solo transportan un Cofre a la vez
+#    (movimiento con 1 dado rojo). No se modela: no hay tesoro reclamable.
+Wandering, Abominación
+
+[STAIRS]
+20, 15, 1
+21, 15, 1
+20, 16, 1
+21, 16, 1
+
+
+[DOORS]
+6, 9, S
+10, 6, S
+12, 7, S
+15, 7, S
+9, 8, E
+16, 10, E
+25, 8, E
+3, 10, S
+8, 10, S
+4, 14, S
+21, 18, E
+24, 18, S
+9, 3, E
+22, 9, S
+2, 18, S
+6, 4, S
+12, 3, E,  secreta

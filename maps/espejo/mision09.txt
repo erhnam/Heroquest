@@ -1,0 +1,88 @@
+# Misión 9 - La Guarida de Sinestra (1)
+[MISSION]
+Habéis llegado a las profundidades de la Fortaleza de Sinestra. Buscad el gran espejo, entrada al Reino del Reflejo donde yace aprisionada la Princesa Millandriell. Extended el Lunarium sobre el espejo para entrar.
+
+[TILES]
+############################
+#1111111111111##############
+#188.87777111###############
+#188887777111###############
+#188P87777111###############
+#122223333111###############
+#122223333111###############
+#122223333444..#############
+#1#22233334#################
+#1#2223##34#################
+#1.44444444#################
+#1####AABB4#################
+#1####AABB4#################
+#.####AAP.444..#############
+#9####5555##################
+#9666655####################
+#966665555##################
+#9666655####################
+#9666#5555##################
+#999########################
+############################
+
+[ENTITIES]
+Enemy, 6, 2, 7, TerrorWarrior, Warrior, -
+Enemy, 8, 2, 7, Orc, Warrior, -
+Enemy, 9, 2, 7, Mummy, Warrior, -
+Enemy, 7, 3, 7, TerrorWarrior, Warrior, -
+Enemy, 8, 3, 7, Orc, Warrior, -
+Enemy, 6, 4, 7, Mummy, Warrior, -
+Enemy, 2, 5, 2, TerrorWarrior, Warrior, -
+Enemy, 5, 5, 2, Orc, Warrior, -
+Enemy, 3, 6, 2, Mummy, Warrior, -
+Enemy, 6, 6, 3, TerrorWarrior, Warrior, -
+Enemy, 8, 6, 3, Orc, Warrior, -
+Enemy, 7, 7, 3, Mummy, Warrior, -
+Enemy, 9, 7, 3, TerrorWarrior, Warrior, -
+Enemy, 11, 7, 4, Orc, Warrior, -
+Furniture, 3, 10, 4, Estante de armas, A, 3, 1
+Furniture, 3, 15, 6, Banco del alquimista, C, 3, 2
+Furniture, 6, 14, 5, Biblioteca, D, 3, 1
+Furniture, 3, 7, 2, Prisión arcana, B, 3, 2
+Treasure, 0, Estante de armas A, 0
+Treasure, 10, Banco del alquimista C, 0, Poción de velocidad
+Treasure, 10, Biblioteca D, 0, Poción de magia
+Wandering, TerrorWarrior, TerrorWarrior
+
+[STAIRS]
+4, 15, 6
+
+# Esta es la primera mitad de la Misión Doble 9-10. Los PC y PM no se restauran al pasar a la Misión 10.
+# NOTA A: el Estante de Armas A tiene una Llave de Cobre (se usa en la sala G de la Misión 10). No hay id de llave en el motor: se documenta.
+# NOTA B: el espejo con la Princesa está en la casilla ESP; un héroe con Lunarium puede cruzarlo y aparece en la casilla G de la Misión 10. El espejo se representa como Prisión arcana y el viaje se juega en mesa.
+# NOTA C: el Banco del Alquimista C tiene una Poción de Velocidad (se modela con Poción de velocidad).
+# NOTA D: la Biblioteca D tiene una Poción de Visión; el catálogo no la tiene, se usa Poción de magia como equivalente.
+# NOTA E: la Trampilla E conecta con la Trampilla K de la Misión 10; se representa con fosos P.
+# NOTA F: el Sanctasanctórum de Sinestra está en la Misión 10.
+
+[DOORS]
+2, 1, S
+4, 1, S
+6, 1, S
+3, 2, E
+5, 2, E
+2, 4, S
+4, 4, S
+6, 4, S
+1, 5, E
+5, 5, E
+9, 5, E
+10, 6, S
+9, 7, E
+12, 7, E
+3, 9, S
+6, 10, S
+8, 10, S
+7, 11, E
+8, 12, S
+1, 13, S
+6, 13, S
+7, 13, E
+8, 13, S
+1, 15, E
+5, 15, E

@@ -1,0 +1,355 @@
+use crate::entity::Entity;
+use crate::entity::shared::spell::{self, Spell};
+use crate::entity::shared::weapon::{
+    Weapon, broad_sword, by_name, dagger, short_sword,
+};
+use crate::entity::shared::{Abilities, Combat, Identity, Position, Vitality};
+
+/// Ficha de una clase de héroe jugable, incluyendo expansiones.
+/// `special` describe la habilidad propia en lenguaje de reglas; el motor la
+/// refleja con `abilities`, hechizos y arma inicial.
+#[derive(Debug, Clone)]
+pub struct HeroArchetype {
+    pub class: &'static str,
+    pub display: &'static str,
+    pub body: u8,
+    pub mind: u8,
+    pub defense: u8,
+    pub special: &'static str,
+}
+
+pub const HERO_ARCHETYPES: &[HeroArchetype] = &[
+    HeroArchetype {
+        class: "Barbarian",
+        display: "Bárbaro",
+        body: 8,
+        mind: 2,
+        defense: 2,
+        special: "El más fuerte cuerpo a cuerpo. Empieza con Espada Ancha (3 dados).",
+    },
+    HeroArchetype {
+        class: "Dwarf",
+        display: "Enano",
+        body: 7,
+        mind: 3,
+        defense: 2,
+        special: "Desactiva trampas sin Conjunto de Herramientas.",
+    },
+    HeroArchetype {
+        class: "Elfo",
+        display: "Elfo",
+        body: 6,
+        mind: 4,
+        defense: 2,
+        special: "Guerrero y hechicero: elige cada misión un grupo elemental (3 hechizos) o 3 hechizos élficos.",
+    },
+    HeroArchetype {
+        class: "Mage",
+        display: "Mago",
+        body: 4,
+        mind: 6,
+        defense: 2,
+        special: "Maestro arcano: recibe los grupos elementales que no elija el Elfo. Sin armadura ni armas grandes.",
+    },
+    HeroArchetype {
+        class: "Knight",
+        display: "Caballero",
+        body: 7,
+        mind: 2,
+        defense: 3,
+        special: "1. Parada con Escudo (cancela daño a adyacente) · 2. Reto (el errante va a por él) · 3. Tenacidad (sobrevive a 0 con 1 PC). Con escudo.",
+    },
+    HeroArchetype {
+        class: "Rogue",
+        display: "Pícara",
+        body: 5,
+        mind: 4,
+        defense: 2,
+        special: "Ambidiestra: 1/turno, ataque extra con Daga tras atacar con Espada Corta o Daga. Ataque de Oportunidad: +1 dado contra un monstruo junto a otro Héroe. Movilidad de Combate: atraviesa casillas de monstruos sin ser vista. Solo dagas, ballesta y cuero.",
+    },
+    HeroArchetype {
+        class: "Monk",
+        display: "Monje",
+        body: 7,
+        mind: 4,
+        defense: 3,
+        special: "¡Tú eres el arma! (+1 dado sin armas). 7 Estilos de 1 mente: Contraataque, Senda, Sísmico, Piel de Piedra, Puños, Patada, Manos.",
+    },
+    HeroArchetype {
+        class: "Bard",
+        display: "Bardo",
+        body: 5,
+        mind: 4,
+        defense: 2,
+        special: "Ligero (+1 defensa sin escudo ni metal). Cuento (+1 aliado), Cuna (duerme), Curativa (cura 2 a visibles). Estoque inicial.",
+    },
+    HeroArchetype {
+        class: "Druid",
+        display: "Druida",
+        body: 6,
+        mind: 4,
+        defense: 2,
+        special: "Sin metal. Cambio de Forma (+1 ataque/defensa), Fuerza Vital (cura 4), Hada (revela trampas y puertas).",
+    },
+    HeroArchetype {
+        class: "Warlock",
+        display: "Bruja",
+        body: 4,
+        mind: 5,
+        defense: 2,
+        special: "Cuenta como Mago. Forma Demoníaca (+1, ignora fosos), Miedo (a 1 dado), Alas Oscuras (anula daño). Varita inicial.",
+    },
+    HeroArchetype {
+        class: "WarriorPriest",
+        display: "Sacerdote Guerrero",
+        body: 6,
+        mind: 4,
+        defense: 2,
+        special: "Plegarias (elige 3 al empezar): Imposición, Furia, Restauración, Luz, Rectitud, Justicia y Oración. Solo armas contundentes; no cascos.",
+    },
+    HeroArchetype {
+        class: "Berserker",
+        display: "Berserker",
+        body: 9,
+        mind: 2,
+        defense: 2,
+        special: "Furia: +1 dado de ataque cuando está herido. Empieza con Espada Ancha.",
+    },
+    HeroArchetype {
+        class: "Explorer",
+        display: "Exploradora",
+        body: 7,
+        mind: 4,
+        defense: 2,
+        special: "Superviviente de Jungles of Delthrak: cruza fosos sin caer y desactiva sin herramientas.",
+    },
+];
+
+pub fn archetype(class: &str) -> Option<&'static HeroArchetype> {
+    let key = normalize_class(class);
+    HERO_ARCHETYPES.iter().find(|a| a.class == key)
+}
+
+/// Normaliza la clase del héroe (acepta español e inglés y clases de expansión).
+pub fn normalize_class(class: &str) -> String {
+    match class.trim().to_ascii_lowercase().as_str() {
+        "barbarian" | "bárbaro" | "barbaro" => "Barbarian".into(),
+        "dwarf" | "dwarven" | "enano" | "enana" => "Dwarf".into(),
+        "elf" | "elfa" | "elda" | "elfo" => "Elfo".into(),
+        "mage" | "wizard" | "mago" | "maga" => "Mage".into(),
+        "knight" | "caballero" => "Knight".into(),
+        "rogue" | "picara" | "pícara" | "picaro" | "pícaro" | "ladron" | "ladrón" => {
+            "Rogue".into()
+        }
+        "monk" | "monje" | "monja" => "Monk".into(),
+        "bard" | "bardo" => "Bard".into(),
+        "druid" | "druida" => "Druid".into(),
+        "warlock" | "bruja" | "brujo" | "hechicera" => "Warlock".into(),
+        "warriorpriest" | "warrior_priest" | "warrior priest" | "sacerdote"
+        | "sacerdote guerrero" | "priest" => "WarriorPriest".into(),
+        "berserker" => "Berserker".into(),
+        "explorer" | "exploradora" | "explorador" => "Explorer".into(),
+        other => {
+            let mut chars = other.chars();
+            match chars.next() {
+                Some(first) => first.to_uppercase().collect::<String>() + chars.as_str(),
+                None => "Hero".into(),
+            }
+        }
+    }
+}
+
+pub fn display_name(_race: &str, class: &str) -> String {
+    archetype(class)
+        .map(|a| a.display.to_string())
+        .unwrap_or_else(|| class.to_string())
+}
+
+pub fn default_weapon(class: &str) -> Option<Weapon> {
+    use crate::entity::shared::weapon::{rapier, wand, war_hammer};
+    match normalize_class(class).as_str() {
+        "Barbarian" | "Berserker" => Some(broad_sword()),
+        "Dwarf" | "Elfo" => Some(short_sword()),
+        "Knight" => Some(short_sword()),
+        "Rogue" => Some(dagger()),
+        "Monk" => None,
+        "Bard" => Some(rapier()),
+        "Druid" | "Mage" => Some(dagger()),
+        "Warlock" => Some(wand()),
+        "WarriorPriest" => Some(war_hammer()),
+        "Explorer" => Some(short_sword()),
+        _ => Some(short_sword()),
+    }
+}
+
+pub fn starting_spells(class: &str) -> Vec<Spell> {
+    use crate::entity::shared::spell::{SpellElement, by_element};
+    match normalize_class(class).as_str() {
+        // El Elfo elige su grupo al empezar cada misión.
+        "Elfo" => Vec::new(),
+        // El Mago elige 3 de los 4 grupos al empezar la misión, salvo que
+        // el Elfo coja un elemento (entonces recibe los otros 3).
+        "Mage" => Vec::new(),
+        "Bard" => by_element(SpellElement::Charm),
+        "Druid" => by_element(SpellElement::Nature),
+        "Warlock" => by_element(SpellElement::Dark),
+        "Monk" => by_element(SpellElement::Style),
+
+        "Knight" => {
+            let mut spells = Vec::new();
+            if let Some(s) = spell::by_name("Parada con Escudo") {
+                spells.push(s);
+            }
+            if let Some(s) = spell::by_name("Reto del Caballero") {
+                spells.push(s);
+            }
+            spells
+        }
+        _ => Vec::new(),
+    }
+}
+
+pub fn starting_abilities(class: &str) -> Abilities {
+    let mut abilities = Abilities::hero();
+    match normalize_class(class).as_str() {
+        "Explorer" => {
+            abilities.can_cross_pits = true;
+        }
+        "Rogue" => {
+            // Movilidad de Combate: se mueve sin ser vista por monstruos.
+            abilities.can_pass_through_monsters = true;
+        }
+        _ => {}
+    }
+    abilities
+}
+
+/// Un héroe puede desactivar sin herramientas si es Enano o Exploradora.
+/// La Pícara lo consigue con la Bandolera (o comprando herramientas).
+pub fn can_disarm_without_tools(class: &str) -> bool {
+    matches!(normalize_class(class).as_str(), "Dwarf" | "Explorer")
+}
+
+pub fn new_hero(
+    race: &str,
+    class: &str,
+    weapon: Option<Weapon>,
+    position: Position,
+    room_id: u32,
+) -> Entity {
+    let class = normalize_class(class);
+    let (body, mind, defense) = archetype(&class)
+        .map(|a| (a.body, a.mind, a.defense))
+        .unwrap_or((5, 3, 2));
+    let weapon = weapon.or_else(|| default_weapon(&class));
+    let spells = starting_spells(&class);
+    let spell_used = vec![false; spells.len()];
+    let attack = weapon.as_ref().map(|w| w.attack_dice).unwrap_or(1);
+
+    let mut identity = Identity::new(display_name(race, &class), race, &class);
+    identity.can_always_disarm = can_disarm_without_tools(&class);
+    // Compatibilidad con mapas antiguos que usan "Dwarf"/"Enano" como clase.
+    if class == "Dwarf" {
+        identity.can_always_disarm = true;
+    }
+
+    let abilities = starting_abilities(&class);
+    if identity.can_always_disarm {
+        // sin cambios en Abilities; queda registrado en Identity
+    }
+
+    // La Exploradora lleva herramientas; la Pícara lleva de serie la
+    // Bandolera (herramientas + Daga siempre disponible).
+    let has_tools = matches!(class.as_str(), "Rogue" | "Explorer");
+    // El Caballero empieza con Escudo y Tenacidad lista.
+    let (armor_items, tenacity_available) = if class.as_str() == "Knight" {
+        (vec!["shield".to_string()], true)
+    } else {
+        (Vec::new(), false)
+    };
+
+    Entity {
+        id: crate::entity::EntityId(0),
+        entity_type: crate::entity::EntityType::Hero,
+        identity,
+        combat: Combat { attack, defense },
+        vitality: Vitality::new(body, mind),
+        position,
+        escape_to: None,
+        weapons: weapon.iter().cloned().collect(),
+        weapon,
+        spells,
+        spell_used,
+        abilities,
+        modifiers: Vec::new(),
+        fixed_movement: 0,
+        room_id,
+        active: true,
+        in_pit: false,
+        has_tools,
+        carrying_mine_gold: false,
+        direct_loot: false,
+        loot_gold: 0,
+        loot_weapon: None,
+        dormant: false,
+        only_spirit_blade: false,
+        stunned_turns: 0,
+        attack_blocked: false,
+        gold: 0,
+        potions: Vec::new(),
+        scrolls: Vec::new(),
+        artifacts: Vec::new(),
+        armor_items,
+        holy_water: 0,
+        feared: false,
+        cowering: false,
+        sleeping: false,
+        dominated: false,
+        fog: false,
+        phase_walls: false,
+        double_move: false,
+        valour: 0,
+        furia_sigmar: false,
+        sigmar_attack: false,
+        sigmar_defense: false,
+        stun_immune: false,
+        rock_skin: false,
+        demon_form: false,
+        bear_form: false,
+        dark_wings: false,
+        bear_ward: None,
+        embraced: false,
+        embraced_by: None,
+        tangled: false,
+        counter_air: false,
+        stone_skin: false,
+        spider_steps: false,
+        poisoned: false,
+        wisdom_used: false,
+        parry_ready: false,
+        challenge_armed: false,
+        tenacity_available,
+        hypnotized: false,
+        opportunity_used: false,
+        offhand_used: false,
+        bandolier: class == "Rogue",
+        time_stop: false,
+        deep_sleep: false,
+        mirror_image: false,
+        terror_spells: Vec::new(),
+        terror_used: Vec::new(),
+    }
+}
+
+/// Permite que un mapa asigne un arma concreta por nombre.
+pub fn weapon_from_name(name: Option<&str>) -> Option<Weapon> {
+    match name.map(str::trim) {
+        None | Some("") | Some("-") | Some("none") | Some("ninguna") => None,
+        Some(other) => by_name(other),
+    }
+}
+
+/// Hechizos extra declarados en el mapa (se añaden a los iniciales).
+pub fn extra_spells(names: &[String]) -> Vec<Spell> {
+    names.iter().filter_map(|n| spell::by_name(n)).collect()
+}

@@ -1,0 +1,83 @@
+# Misión 4 - La Puerta Glacial
+[MISSION]
+"¡Lo has conseguido, Bárbaro! Los ancianos de la tribu te han designado como su héroe para oponerte al Horror Congelado y sus secuaces. Ahora tú y tus compañeros (el Enano, la Elfa y el Mago) estáis listos para asaltar la Montaña de Hielo. Una puerta de hierro es tu entrada a las cámaras exteriores de la fortaleza subterránea del Horror Congelado. Encuentra la puerta de salida de madera para entrar en los recovecos más profundos de la montaña".
+
+[TILES]
+############################
+#..........................#
+#..#########55PP5#7777777#.#
+#.##########55PP5#7777777#.#
+#.##########55555.7777777#.#
+#..............###7777777#.#
+#.1111###66666.###7777777#.#
+#.1111###66666.###7777777#.#
+#.1111###66666.###7777777#.#
+#.1111########.###########.#
+#......44444...............#
+#.#####44444...###8888888#.#
+#.#####44444...###8888888#.#
+#.2222#44444...###8888888#.#
+#.2222.33333......8888888..#
+#.2222#33333##.###8888888#.#
+#.2222#33333##.###8888888#.#
+#.2222#33333##.###########.#
+#.#####33333##.###########.#
+#..........................#
+############################
+
+[ENTITIES]
+Hero, 1, 1, 0, Human, Barbarian, broad_sword
+Hero, 2, 1, 0, Dwarf, Dwarf, short_sword
+Hero, 1, 2, 0, Elf, Elf, short_sword
+Hero, 2, 2, 0, Human, Mage, dagger
+# Sala 1 (A): la Tumba con las Raquetas de Nieve de Velocidad
+Enemy, 4, 8, 1, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Furniture, 3, 6, 1, Tumba, T, 3, 2, giro=0
+Artifact, 1, Tumba A, estrella
+# Sala 2 (B): la jaula del Gremlin de Hielo
+Furniture, 2, 14, 2, Prisión arcana, J, 3, 2, giro=0
+Enemy, 3, 15, 2, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo, inerte=1
+# Sala 3 (C): Estantería con un Pergamino
+Enemy, 8, 16, 3, Skeleton, Warrior, -
+Furniture, 8, 16, 3, Estante, E, 3, 1, giro=0
+Scroll, 3, Estantería C, Bola de Fuego
+# Sala 4 (D): Cofre con trampa explosiva y 600 monedas
+Enemy, 10, 12, 4, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Furniture, 9, 11, 4, Cofre, C, 1, 1, false, Explosiva:2, giro=0
+Treasure, 4, Cofre D, 600
+# Sala 5 (E): la cornisa de hielo resbaladizo
+Enemy, 13, 2, 5, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+# Sala 6: cámara central
+Enemy, 10, 7, 6, Skeleton, Warrior, -
+Enemy, 12, 7, 6, Skeleton, Warrior, -
+Enemy, 11, 8, 6, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Furniture, 10, 6, 6, Mesa, M, 3, 2, giro=0
+# Sala 7: cámara este
+Enemy, 19, 3, 7, Skeleton, Warrior, -
+Enemy, 21, 3, 7, Skeleton, Warrior, -
+Enemy, 20, 5, 7, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 22, 6, 7, PolarWarbear, Warrior, -, -, ataque=4, defensa=3, cuerpo=6, mente=2, mov=6, nombre=Oso de Guerra Polar
+Furniture, 19, 2, 7, Tumba, T, 3, 2, giro=0
+# Sala 8: sala del hielo
+Enemy, 19, 12, 8, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 22, 13, 8, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 21, 15, 8, PolarWarbear, Warrior, -, -, ataque=4, defensa=3, cuerpo=6, mente=2, mov=6, nombre=Oso de Guerra Polar
+Furniture, 23, 11, 8, Trono, R, 1, 1, giro=0
+Wandering, Abominación
+
+
+[STAIRS]
+1, 1, 0
+2, 1, 0
+1, 2, 0
+2, 2, 0
+
+[DOORS]
+1, 7, E
+1, 15, E
+8, 13, S
+11, 12, E
+13, 1, S
+10, 5, S
+17, 4, E
+20, 10, S

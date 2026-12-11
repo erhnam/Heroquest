@@ -1,0 +1,1415 @@
+//! Pantallas de inicio (menú principal, navegador de misiones y selección de
+//! héroes), dibujadas a mano para tener un aspecto más de juego que de texto.
+
+use crate::entity::hero::HERO_ARCHETYPES;
+use macroquad::prelude::*;
+
+use super::assets::{draw_fit, hero_icon, Assets};
+
+pub const BG: Color = Color::new(0.08, 0.07, 0.11, 1.0);
+pub const PANEL: Color = Color::new(0.13, 0.12, 0.17, 1.0);
+pub const PANEL_HOVER: Color = Color::new(0.20, 0.18, 0.26, 1.0);
+pub const GOLD: Color = Color::new(0.95, 0.80, 0.35, 1.0);
+pub const MUTED: Color = Color::new(0.62, 0.60, 0.66, 1.0);
+pub const EDGE: Color = Color::new(0.36, 0.33, 0.42, 1.0);
+
+pub fn text(s: &str, x: f32, y: f32, size: f32, color: Color) {
+    draw_text(s, x, y, size, color);
+}
+
+pub fn text_centered(s: &str, cx: f32, y: f32, size: f32, color: Color) {
+    let d = measure_text(s, None, size as u16, 1.0);
+    draw_text(s, cx - d.width / 2.0, y, size, color);
+}
+
+/// Corta un texto a un ancho con puntos suspensivos.
+pub fn ellipsis(s: &str, max_w: f32, size: u16) -> String {
+    if measure_text(s, None, size, 1.0).width <= max_w {
+        return s.to_string();
+    }
+    let mut out = String::new();
+    for ch in s.chars() {
+        let next = format!("{out}{ch}…");
+        if measure_text(&next, None, size, 1.0).width > max_w {
+            break;
+        }
+        out.push(ch);
+    }
+    out.push('…');
+    out
+}
+
+fn point_in(r: Rect, p: Vec2) -> bool {
+    p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h
+}
+
+/// Panel con hover/selección, reutilizable por otros modales.
+pub fn panel_public(r: Rect, hovered: bool, selected: bool) {
+    panel(r, hovered, selected);
+}
+
+fn panel(r: Rect, hovered: bool, selected: bool) {
+    let fill = if hovered {
+        PANEL_HOVER
+    } else if selected {
+        Color::new(0.17, 0.15, 0.22, 1.0)
+    } else {
+        PANEL
+    };
+    draw_rectangle(r.x, r.y, r.w, r.h, fill);
+    draw_rectangle_lines(
+        r.x,
+        r.y,
+        r.w,
+        r.h,
+        if selected { 2.0 } else { 1.0 },
+        if selected { GOLD } else { EDGE },
+    );
+}
+
+/// Título grande con sombra.
+fn title(s: &str, cx: f32, y: f32, size: f32) {
+    text_centered(s, cx + 3.0, y + 3.0, size, Color::new(0.0, 0.0, 0.0, 0.65));
+    text_centered(s, cx, y, size, GOLD);
+}
+
+// ---------------------------------------------------------------------------
+// Menú principal
+// ---------------------------------------------------------------------------
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum StartChoice {
+    Profiles,
+    Campaigns,
+    Missions,
+    Load,
+    Editor,
+    Quit,
+}
+
+pub struct StartMenu {
+    pub index: usize,
+    pub has_save: bool,
+    pub has_profiles: bool,
+    /// Estado de pantalla completa (se alterna con F11).
+    pub fullscreen: bool,
+}
+
+struct MenuOption {
+    label: &'static str,
+    hint: &'static str,
+    choice: StartChoice,
+}
+
+fn options(has_save: bool, has_profiles: bool) -> Vec<MenuOption> {
+    let mut v = Vec::new();
+    if has_profiles {
+        v.push(MenuOption {
+            label: "Grupos",
+            hint: "Continúa un grupo guardado o gestiona tus perfiles",
+            choice: StartChoice::Profiles,
+        });
+    }
+    v.extend([
+        MenuOption {
+            label: "Nueva partida",
+            hint: "Base y expansiones · crea un grupo nuevo",
+            choice: StartChoice::Campaigns,
+        },
+        MenuOption {
+            label: "Misiones",
+            hint: "Elige una misión concreta (sin perfil)",
+            choice: StartChoice::Missions,
+        },
+    ]);
+    if has_save {
+        v.push(MenuOption {
+            label: "Cargar partida",
+            hint: "Solo si la guardaste tú (F5)",
+            choice: StartChoice::Load,
+        });
+    }
+    v.push(MenuOption {
+        label: "Crear misión",
+        hint: "Editor de mapas",
+        choice: StartChoice::Editor,
+    });
+    v.push(MenuOption {
+        label: "Salir",
+        hint: "Cierra el juego",
+        choice: StartChoice::Quit,
+    });
+    v
+}
+
+// ---------------------------------------------------------------------------
+// Perfiles de grupo
+// ---------------------------------------------------------------------------
+
+pub struct ProfilePicker {
+    pub index: usize,
+    /// Perfil pendiente de confirmar borrado.
+    pub confirm: Option<String>,
+    /// (ruta, nombre en edición) mientras se renombra un grupo.
+    pub rename: Option<(String, String)>,
+}
+
+pub enum ProfileChoice {
+    Continue(String),
+    Delete(String),
+    NewGroup,
+    Back,
+}
+
+pub fn draw_profiles(p: &mut ProfilePicker, assets: &Assets) -> Option<ProfileChoice> {
+    let (w, h) = (screen_width(), screen_height());
+    draw_rectangle(0.0, 0.0, w, h, BG);
+    title("GRUPOS", w / 2.0, h * 0.10, 48.0);
+    text_centered(
+        "Continúa por donde ibas o crea un grupo nuevo",
+        w / 2.0,
+        h * 0.10 + 26.0,
+        18.0,
+        MUTED,
+    );
+    // Renombrado: campo de texto modal.
+    if let Some((path, mut name)) = p.rename.clone() {
+        let area = modal_frame("Renombrar grupo", 560.0, 220.0);
+        text("Nombre del grupo:", area.x + 8.0, area.y + 20.0, 17.0, MUTED);
+        let field = Rect::new(area.x, area.y + 34.0, area.w, 42.0);
+        draw_rectangle(field.x, field.y, field.w, field.h, PANEL);
+        draw_rectangle_lines(field.x, field.y, field.w, field.h, 2.0, GOLD);
+        text(&format!("{name}_"), field.x + 12.0, field.y + 28.0, 24.0, WHITE);
+        if let Some(ch) = get_char_pressed() {
+            if !ch.is_control() && name.chars().count() < 28 {
+                name.push(ch);
+            }
+        }
+        if is_key_pressed(KeyCode::Backspace) {
+            name.pop();
+        }
+        text_centered(
+            "Enter guardar · Esc cancelar",
+            area.x + area.w / 2.0,
+            area.y + area.h - 10.0,
+            14.0,
+            MUTED,
+        );
+        if is_key_pressed(KeyCode::Enter) && !name.trim().is_empty() {
+            if let Err(err) = crate::game::profile::rename_profile(&path, name.trim()) {
+                eprintln!("No se pudo renombrar: {err}");
+            }
+            p.rename = None;
+            p.index = 0;
+            return None;
+        }
+        if is_key_pressed(KeyCode::Escape) {
+            p.rename = None;
+        }
+        p.rename = Some((path, name));
+        return None;
+    }
+    let profiles = crate::game::profile::list_profiles();
+    if p.index >= profiles.len() {
+        p.index = profiles.len().saturating_sub(1);
+    }
+    let area_w = (w - 80.0).min(860.0);
+    let x = (w - area_w) / 2.0;
+    let row_h = 74.0;
+    let y0 = (h * 0.10 + 70.0).max(120.0);
+    let mouse = mouse_position();
+    let mp = vec2(mouse.0, mouse.1);
+    let clicked = is_mouse_button_pressed(MouseButton::Left);
+    let mut chosen = None;
+    if profiles.is_empty() {
+        text_centered(
+            "Todavía no hay grupos. Crea uno desde «Nueva partida».",
+            w / 2.0,
+            y0 + 40.0,
+            20.0,
+            MUTED,
+        );
+    }
+    for (i, prof) in profiles.iter().enumerate() {
+        let r = Rect::new(x, y0 + i as f32 * (row_h + 10.0), area_w, row_h);
+        let hover = point_in(r, mp);
+        panel(r, hover, i == p.index);
+        text(&prof.name, r.x + 20.0, r.y + 30.0, 26.0, if hover || i == p.index { GOLD } else { WHITE });
+        let campaign = crate::game::profile::campaign_label(&prof.campaign);
+        text(
+            &format!(
+                "{} · misión {}/{}",
+                campaign,
+                prof.mission_index + 1,
+                prof.mission_total.max(1)
+            ),
+            r.x + 20.0,
+            r.y + 54.0,
+            16.0,
+            MUTED,
+        );
+        let heroes = prof
+            .heroes
+            .iter()
+            .map(|(n, b, m)| format!("{n} {b}/{m}"))
+            .collect::<Vec<_>>()
+            .join(" · ");
+        text(
+            &ellipsis(&heroes, area_w - 320.0, 15),
+            r.x + 300.0,
+            r.y + 44.0,
+            15.0,
+            WHITE,
+        );
+        if hover && clicked {
+            p.index = i;
+            chosen = Some(ProfileChoice::Continue(prof.path.clone()));
+        }
+        let del = Rect::new(r.x + area_w - 110.0, r.y + 18.0, 92.0, 38.0);
+        let del_hover = point_in(del, mp);
+        draw_rectangle(del.x, del.y, del.w, del.h, if del_hover { PANEL_HOVER } else { PANEL });
+        draw_rectangle_lines(del.x, del.y, del.w, del.h, 1.0, EDGE);
+        text_centered(
+            if p.confirm.as_deref() == Some(prof.path.as_str()) {
+                "¿Seguro?"
+            } else {
+                "Borrar (D)"
+            },
+            del.x + del.w / 2.0,
+            del.y + 25.0,
+            14.0,
+            if del_hover { GOLD } else { MUTED },
+        );
+        if del_hover && clicked {
+            if p.confirm.as_deref() == Some(prof.path.as_str()) {
+                chosen = Some(ProfileChoice::Delete(prof.path.clone()));
+            } else {
+                p.confirm = Some(prof.path.clone());
+            }
+        }
+    }
+    if let Some(path) = profiles.get(p.index).map(|s| s.path.clone()) {
+        if is_key_pressed(KeyCode::Up) && p.index > 0 {
+            p.index -= 1;
+        }
+        if is_key_pressed(KeyCode::Down) && p.index + 1 < profiles.len() {
+            p.index += 1;
+        }
+        if is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::Space) {
+            chosen = Some(ProfileChoice::Continue(path.clone()));
+        }
+        if is_key_pressed(KeyCode::D) {
+            if p.confirm.as_deref() == Some(path.as_str()) {
+                chosen = Some(ProfileChoice::Delete(path));
+            } else {
+                p.confirm = Some(path);
+            }
+        }
+        if is_key_pressed(KeyCode::R) {
+            if let Some(prof) = profiles.get(p.index) {
+                p.rename = Some((prof.path.clone(), prof.name.clone()));
+            }
+        }
+    }
+    if is_key_pressed(KeyCode::N) {
+        chosen = Some(ProfileChoice::NewGroup);
+    }
+    if is_key_pressed(KeyCode::Escape) {
+        chosen = Some(ProfileChoice::Back);
+    }
+    if let Some(icon) = hero_icon("Barbarian") {
+        draw_fit(assets, icon, w - 190.0, h - 190.0, 150.0, 150.0);
+    }
+    text_centered(
+        "↑ ↓ elegir · Enter continuar · R renombrar · D borrar · N grupo nuevo · Esc volver",
+        w / 2.0,
+        h - 28.0,
+        15.0,
+        MUTED,
+    );
+    chosen
+}
+
+// ---------------------------------------------------------------------------
+// Selector de campaña
+// ---------------------------------------------------------------------------
+
+pub struct CampaignPicker {
+    pub index: usize,
+}
+
+pub enum CampaignChoice {
+    Pick(String),
+    Back,
+}
+
+struct CampaignInfo {
+    key: String,
+    title: String,
+    hint: String,
+}
+
+/// Descubre campañas por carpetas: `maps/<clave>/mision*.txt`. Las
+/// expansiones futuras aparecen solas, sin tocar el menú ni el motor.
+fn discover_campaigns() -> Vec<CampaignInfo> {
+    let mut dirs = vec![
+        std::path::PathBuf::from("maps"),
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("maps"),
+    ];
+    dirs.dedup();
+    let mut found: Vec<(String, usize)> = Vec::new();
+    let mut has_short = false;
+    for dir in &dirs {
+        let Ok(entries) = std::fs::read_dir(dir) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
+                continue;
+            };
+            if path.is_dir() {
+                let count = std::fs::read_dir(&path)
+                    .map(|sub| {
+                        sub.flatten()
+                            .filter(|e| {
+                                e.file_name()
+                                    .to_str()
+                                    .is_some_and(|n| {
+                                        n.to_ascii_lowercase().starts_with("mision")
+                                            && n.ends_with(".txt")
+                                    })
+                            })
+                            .count()
+                    })
+                    .unwrap_or(0);
+                if count > 0 && !found.iter().any(|(k, _)| k == name) {
+                    found.push((name.to_string(), count));
+                }
+            } else if name.starts_with("level") && name.ends_with(".txt") {
+                has_short = true;
+            }
+        }
+    }
+    found.sort_by(|a, b| {
+        crate::game::profile::campaign_rank(&a.0)
+            .cmp(&crate::game::profile::campaign_rank(&b.0))
+            .then(a.0.cmp(&b.0))
+    });
+    let mut out: Vec<CampaignInfo> = found
+        .into_iter()
+        .map(|(key, count)| CampaignInfo {
+            title: crate::game::profile::campaign_label(&key),
+            hint: format!("{count} misiones · campaña"),
+            key,
+        })
+        .collect();
+    if has_short {
+        out.push(CampaignInfo {
+            key: "short".to_string(),
+            title: "Campaña corta".to_string(),
+            hint: "3 misiones de ejemplo".to_string(),
+        });
+    }
+    out
+}
+
+/// Lista ordenada de misiones de una campaña (descubierta o corta).
+pub fn campaign_missions(key: &str) -> Vec<String> {
+    if key == "short" {
+        return crate::game::CAMPAIGN.iter().map(|s| s.to_string()).collect();
+    }
+    let mut dirs = vec![
+        std::path::PathBuf::from("maps").join(key),
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("maps")
+            .join(key),
+    ];
+    dirs.dedup();
+    for dir in dirs {
+        let Ok(entries) = std::fs::read_dir(&dir) else {
+            continue;
+        };
+        let mut files: Vec<(usize, String)> = entries
+            .flatten()
+            .filter_map(|e| {
+                let path = e.path();
+                let name = path.file_name()?.to_str()?.to_string();
+                if path.extension().and_then(|e| e.to_str()) != Some("txt") {
+                    return None;
+                }
+                Some((mission_number(&name), name))
+            })
+            .collect();
+        if files.is_empty() {
+            continue;
+        }
+        files.sort();
+        return files
+            .into_iter()
+            .map(|(_, name)| format!("maps/{key}/{name}"))
+            .collect();
+    }
+    Vec::new()
+}
+
+pub fn draw_campaigns(p: &mut CampaignPicker, _assets: &Assets) -> Option<CampaignChoice> {
+    let (w, h) = (screen_width(), screen_height());
+    draw_rectangle(0.0, 0.0, w, h, BG);
+    title("CAMPAÑAS", w / 2.0, 70.0, 44.0);
+    text_centered(
+        "Elige una campaña y después la misión por la que empezar",
+        w / 2.0,
+        100.0,
+        17.0,
+        MUTED,
+    );
+    let campaigns = discover_campaigns();
+    if p.index >= campaigns.len() {
+        p.index = 0;
+    }
+    let card_w = (w - 80.0).min(620.0);
+    let card_h = 58.0;
+    let gap = 10.0;
+    let total = campaigns.len() as f32 * (card_h + gap) - gap;
+    let y0 = ((h - total) * 0.5 + 20.0).max(120.0);
+    let mouse = mouse_position();
+    let mp = vec2(mouse.0, mouse.1);
+    let clicked = is_mouse_button_pressed(MouseButton::Left);
+    let mut chosen = None;
+    for (i, campaign) in campaigns.iter().enumerate() {
+        let r = Rect::new((w - card_w) / 2.0, y0 + i as f32 * (card_h + gap), card_w, card_h);
+        let hovered = point_in(r, mp);
+        panel(r, hovered, i == p.index);
+        text(
+            &format!("{}", i + 1),
+            r.x + 16.0,
+            r.y + r.h * 0.5 + 10.0,
+            28.0,
+            if hovered { GOLD } else { MUTED },
+        );
+        text(&campaign.title, r.x + 52.0, r.y + 26.0, 24.0, WHITE);
+        text(&campaign.hint, r.x + 52.0, r.y + 47.0, 14.0, MUTED);
+        if hovered && clicked {
+            chosen = Some(CampaignChoice::Pick(campaign.key.clone()));
+        }
+    }
+    text_centered(
+        "↑ ↓ elegir   ·   1-6 directo   ·   Enter aceptar   ·   Esc volver",
+        w / 2.0,
+        h - 18.0,
+        15.0,
+        MUTED,
+    );
+    if is_key_pressed(KeyCode::Up) && p.index > 0 {
+        p.index -= 1;
+    }
+    if is_key_pressed(KeyCode::Down) && p.index + 1 < campaigns.len() {
+        p.index += 1;
+    }
+    for (i, code) in [
+        KeyCode::Key1,
+        KeyCode::Key2,
+        KeyCode::Key3,
+        KeyCode::Key4,
+        KeyCode::Key5,
+        KeyCode::Key6,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        if i < campaigns.len() && is_key_pressed(code) {
+            chosen = Some(CampaignChoice::Pick(campaigns[i].key.clone()));
+        }
+    }
+    if (is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::Space))
+        && !campaigns.is_empty()
+    {
+        chosen = Some(CampaignChoice::Pick(campaigns[p.index].key.clone()));
+    }
+    if is_key_pressed(KeyCode::Escape) {
+        chosen = Some(CampaignChoice::Back);
+    }
+    chosen
+}
+
+pub fn draw_start(menu: &mut StartMenu, assets: &Assets) -> Option<StartChoice> {
+    let (w, h) = (screen_width(), screen_height());
+    draw_rectangle(0.0, 0.0, w, h, BG);
+    // Vineta suave.
+    for i in 0..12 {
+        let k = i as f32 / 12.0;
+        draw_rectangle_lines(
+            k * w * 0.5,
+            k * h * 0.5,
+            w * (1.0 - k),
+            h * (1.0 - k),
+            1.0,
+            Color::new(0.0, 0.0, 0.0, 0.04),
+        );
+    }
+    title("HEROQUEST", w / 2.0, h * 0.16, 64.0);
+    text_centered(
+        "La aventura te espera, héroe",
+        w / 2.0,
+        h * 0.16 + 28.0,
+        20.0,
+        MUTED,
+    );
+
+    let opts = options(menu.has_save, menu.has_profiles);
+    if menu.index >= opts.len() {
+        menu.index = 0;
+    }
+    let narrow = w < 1020.0;
+    let card_w = if narrow { (w - 80.0).min(420.0) } else { (w * 0.34).min(400.0) };
+    let info_w = if narrow { 0.0 } else { (w * 0.32).min(440.0) };
+    let card_h = 62.0;
+    let gap = 12.0;
+    let col_gap = 40.0;
+    let block_w = card_w + if narrow { 0.0 } else { col_gap + info_w };
+    let x = (w - block_w) / 2.0;
+    let total = opts.len() as f32 * (card_h + gap) - gap;
+    let y0 = ((h - total) * 0.5 + 20.0).max(120.0);
+    let mouse = mouse_position();
+    let mp = vec2(mouse.0, mouse.1);
+    let clicked = is_mouse_button_pressed(MouseButton::Left);
+
+    let mut chosen = None;
+    for (i, opt) in opts.iter().enumerate() {
+        let r = Rect::new(x, y0 + i as f32 * (card_h + gap), card_w, card_h);
+        let hovered = point_in(r, mp);
+        panel(r, hovered, i == menu.index);
+        text(
+            &format!("{}", i + 1),
+            r.x + 16.0,
+            r.y + r.h * 0.5 + 10.0,
+            30.0,
+            if hovered { GOLD } else { MUTED },
+        );
+        text(opt.label, r.x + 52.0, r.y + 28.0, 26.0, WHITE);
+        text(opt.hint, r.x + 52.0, r.y + 50.0, 15.0, MUTED);
+        if hovered && clicked {
+            chosen = Some(opt.choice);
+        }
+    }
+
+    // Panel de detalle / ambientación a la derecha (oculto si no cabe).
+    if narrow {
+        return finish_start(menu, &opts, chosen, w, h);
+    }
+    let info = Rect::new(
+        x + card_w + col_gap,
+        y0,
+        info_w,
+        (card_h + gap) * opts.len() as f32,
+    );
+    draw_rectangle(info.x, info.y, info.w, info.h, Color::new(0.10, 0.09, 0.14, 0.9));
+    draw_rectangle_lines(info.x, info.y, info.w, info.h, 1.0, EDGE);
+    let sel = &opts[menu.index];
+    text(sel.label, info.x + 24.0, info.y + 40.0, 28.0, GOLD);
+    text(sel.hint, info.x + 24.0, info.y + 68.0, 17.0, WHITE);
+    text("Campaña base:", info.x + 24.0, info.y + 112.0, 16.0, MUTED);
+    let mut line = String::new();
+    for (i, name) in [
+        "La Prueba",
+        "El Rescate de Sir Ragnar",
+        "La Guarida del Caudillo Orco",
+        "El Oro del Príncipe Magnus",
+        "El Laberinto de Melar",
+        "El Legado del Caudillo",
+        "El Mago Perdido",
+        "La Magia de Fuego",
+        "La Carrera Contra el Tiempo",
+        "El Castillo Misterioso",
+        "El Bastión del Terror",
+        "Barak Tor",
+        "En Busca del Filo",
+        "Retorno a Barak Tor",
+    ]
+    .iter()
+    .enumerate()
+    {
+        line.push_str(&format!("{:02} {}\n", i + 1, name));
+    }
+    let mut y = info.y + 134.0;
+    for l in line.lines() {
+        text(l, info.x + 28.0, y, 13.0, MUTED);
+        y += 16.0;
+    }
+    if let Some(p) = hero_icon("Barbarian") {
+        draw_fit(assets, p, info.x + info.w - 130.0, info.y + info.h - 150.0, 110.0, 110.0);
+    }
+
+    finish_start(menu, &opts, chosen, w, h)
+}
+
+fn finish_start(
+    menu: &mut StartMenu,
+    opts: &[MenuOption],
+    mut chosen: Option<StartChoice>,
+    w: f32,
+    h: f32,
+) -> Option<StartChoice> {
+    text_centered(
+        "↑ ↓ elegir · Enter empezar · F11 pantalla completa · Esc salir · se guarda con F5",
+        w / 2.0,
+        h - 28.0,
+        16.0,
+        MUTED,
+    );
+
+    if is_key_pressed(KeyCode::Up) && menu.index > 0 {
+        menu.index -= 1;
+    }
+    if is_key_pressed(KeyCode::Down) && menu.index + 1 < opts.len() {
+        menu.index += 1;
+    }
+    if is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::Space) {
+        chosen = Some(opts[menu.index].choice);
+    }
+    for (i, _) in opts.iter().enumerate().take(9) {
+        let code = match i {
+            0 => KeyCode::Key1,
+            1 => KeyCode::Key2,
+            2 => KeyCode::Key3,
+            3 => KeyCode::Key4,
+            4 => KeyCode::Key5,
+            5 => KeyCode::Key6,
+            6 => KeyCode::Key7,
+            7 => KeyCode::Key8,
+            _ => KeyCode::Key9,
+        };
+        if is_key_pressed(code) {
+            chosen = Some(opts[i].choice);
+        }
+    }
+    if is_key_pressed(KeyCode::Q) || is_key_pressed(KeyCode::Escape) {
+        chosen = Some(StartChoice::Quit);
+    }
+    chosen
+}
+
+// ---------------------------------------------------------------------------
+// Navegador de misiones
+// ---------------------------------------------------------------------------
+
+pub struct MapEntry {
+    pub path: String,
+    pub title: String,
+    pub group: String,
+    /// Número de misión (01, 02...) para el listado; 0 si no se deduce.
+    pub num: usize,
+}
+
+/// Número de misión a partir del nombre de fichero (mision07 / level2...).
+fn mission_number(path: &str) -> usize {
+    let name = path.rsplit('/').next().unwrap_or(path);
+    let stem = name.rsplit_once('.').map(|(s, _)| s).unwrap_or(name);
+    let digits: String = stem.chars().rev().take_while(|c| c.is_ascii_digit()).collect();
+    digits.chars().rev().collect::<String>().parse().unwrap_or(0)
+}
+
+/// Texto de introducción `[MISSION]` de un mapa, si lo tiene.
+pub fn map_intro(path: &str) -> Option<String> {
+    let text = std::fs::read_to_string(path).ok()?;
+    let mut inside = false;
+    let mut lines: Vec<String> = Vec::new();
+    for line in text.lines() {
+        let trimmed = line.trim();
+        if trimmed.eq_ignore_ascii_case("[MISSION]") {
+            inside = true;
+            continue;
+        }
+        if inside {
+            if trimmed.starts_with('[') {
+                break;
+            }
+            lines.push(trimmed.to_string());
+        }
+    }
+    let joined = lines.join("\n").trim().to_string();
+    if joined.is_empty() { None } else { Some(joined) }
+}
+
+/// Título legible de un mapa (primera línea de comentario del fichero).
+pub fn map_title(path: &str) -> String {
+    if let Ok(text) = std::fs::read_to_string(path) {
+        for line in text.lines().take(3) {
+            let line = line.trim_start_matches('#').trim();
+            if line.is_empty() {
+                continue;
+            }
+            if let Some((_, title)) = line.split_once(" - ") {
+                return title.trim().to_string();
+            }
+            return line.to_string();
+        }
+    }
+    path.rsplit('/').next().unwrap_or(path).to_string()
+}
+
+pub fn collect_entries() -> Vec<MapEntry> {
+    let mut out: Vec<MapEntry> = Vec::new();
+    let mut dirs = vec![
+        std::path::PathBuf::from("maps"),
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("maps"),
+    ];
+    dirs.dedup();
+    for dir in dirs {
+        let Ok(entries) = std::fs::read_dir(&dir) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                let Some(folder) = path.file_name().and_then(|n| n.to_str()) else {
+                    continue;
+                };
+                let rel_group = crate::game::profile::campaign_label(folder);
+                let Ok(sub) = std::fs::read_dir(&path) else {
+                    continue;
+                };
+                let mut files: Vec<_> = sub
+                    .flatten()
+                    .map(|e| e.path())
+                    .filter(|p| p.extension().and_then(|e| e.to_str()) == Some("txt"))
+                    .collect();
+                files.sort();
+                for file in files {
+                    let Some(name) = file.file_name().and_then(|n| n.to_str()) else {
+                        continue;
+                    };
+                    let rel = format!("maps/{folder}/{name}");
+                    if out.iter().any(|e| e.path == rel) {
+                        continue;
+                    }
+                    out.push(MapEntry {
+                        title: map_title(&rel),
+                        path: rel,
+                        group: rel_group.clone(),
+                        num: mission_number(name),
+                    });
+                }
+            } else {
+                let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
+                    continue;
+                };
+                if !name.ends_with(".txt") {
+                    continue;
+                }
+                let rel = format!("maps/{name}");
+                if out.iter().any(|e| e.path == rel) {
+                    continue;
+                }
+                let group = if crate::game::CAMPAIGN.contains(&rel.as_str()) {
+                    "Campaña corta".to_string()
+                } else {
+                    "Otras misiones".to_string()
+                };
+                out.push(MapEntry {
+                    title: map_title(&rel),
+                    path: rel,
+                    group,
+                    num: mission_number(name),
+                });
+            }
+        }
+    }
+    let order = |g: &str| match g {
+        "Nuevos Comienzos" => 0,
+        "La Cámara de Rogar" => 1,
+        "Campaña base" => 2,
+        "Los Túneles Abandonados de Xor-Xel" => 3,
+        "La Torre de Kellar" => 4,
+        "La Profecía de Telor" => 5,
+        "El Tormento de la Reina de los Espíritus" => 6,
+        "El Retorno del Señor de los Brujos" => 7,
+        "La Horda del Ogro" => 8,
+        "En Las Tierras del Norte" => 9,
+        "El Horror Congelado" => 10,
+        "La Maga del Espejo" => 11,
+        "La Caída del Caballero" => 12,
+        "La Luna del Terror" => 13,
+        "Las Junglas de Delthrak" => 14,
+        "La Cripta de la Oscuridad Perpetua" => 15,
+        "El Regreso de la Reina Bruja" => 16,
+        _ if g.starts_with("Campaña «") => 50,
+        "Campaña corta" => 90,
+        _ => 100,
+    };
+    out.sort_by(|a, b| {
+        order(&a.group)
+            .cmp(&order(&b.group))
+            .then(a.group.cmp(&b.group))
+            .then(a.num.cmp(&b.num))
+            .then(a.path.cmp(&b.path))
+    });
+    out
+}
+
+pub struct MissionBrowser {
+    pub index: usize,
+    pub entries: Vec<MapEntry>,
+    /// Clave de la campaña a mostrar; vacío = todas.
+    pub campaign: Option<String>,
+}
+
+pub enum MissionChoice {
+    Pick(String),
+    Back,
+}
+
+pub fn draw_missions(b: &mut MissionBrowser, assets: &Assets) -> Option<MissionChoice> {
+    let (w, h) = (screen_width(), screen_height());
+    draw_rectangle(0.0, 0.0, w, h, BG);
+    let (head, sub, group) = match &b.campaign {
+        Some(key) => (
+            crate::game::profile::campaign_label(key).to_uppercase(),
+            "Elige la misión por la que empezar".to_string(),
+            crate::game::profile::campaign_label(key),
+        ),
+        None => (
+            "MISIONES".to_string(),
+            "Elige una misión para jugarla sola".to_string(),
+            String::new(),
+        ),
+    };
+    title(&head, w / 2.0, 70.0, 44.0);
+    text_centered(&sub, w / 2.0, 100.0, 17.0, MUTED);
+    if b.entries.is_empty() {
+        b.entries = collect_entries();
+        if let Some(key) = &b.campaign {
+            if key == "short" {
+                b.entries.retain(|e| e.group == group);
+            } else {
+                let prefix = format!("maps/{key}/");
+                b.entries.retain(|e| e.path.starts_with(&prefix));
+            }
+        }
+    }
+    if b.index >= b.entries.len() {
+        b.index = b.entries.len().saturating_sub(1);
+    }
+    let narrow = w < 980.0;
+    let list_w = if narrow { w - 80.0 } else { (w * 0.58).min(760.0) };
+    let list_x = if narrow { 40.0 } else { (w - list_w) * 0.42 };
+    let top = 130.0;
+    let row_h = 46.0;
+    let visible = ((h - top - 80.0) / row_h) as usize;
+    let scroll = b.index.saturating_sub(visible.saturating_sub(1));
+    let mouse = mouse_position();
+    let mp = vec2(mouse.0, mouse.1);
+    let clicked = is_mouse_button_pressed(MouseButton::Left);
+    let mut chosen = None;
+    let mut last_group = String::new();
+    for slot in 0..visible {
+        let i = scroll + slot;
+        let Some(entry) = b.entries.get(i) else { break };
+        let r = Rect::new(list_x, top + slot as f32 * row_h, list_w, row_h - 6.0);
+        if entry.group != last_group {
+            text(&entry.group, r.x, r.y - 6.0, 14.0, GOLD);
+            last_group = entry.group.clone();
+        }
+        let hovered = point_in(r, mp);
+        panel(r, hovered, i == b.index);
+        let label = if entry.num > 0 {
+            format!("{:02} - {}", entry.num, entry.title)
+        } else {
+            entry.title.clone()
+        };
+        text(
+            &ellipsis(&label, list_w - 150.0, 20),
+            r.x + 16.0,
+            r.y + 26.0,
+            20.0,
+            WHITE,
+        );
+        let name = entry.path.rsplit('/').next().unwrap_or_default();
+        text(name, r.x + list_w - 120.0, r.y + 26.0, 13.0, MUTED);
+        if hovered && clicked {
+            chosen = Some(MissionChoice::Pick(entry.path.clone()));
+        }
+    }
+
+    // Ficha de la misión seleccionada (solo si el ancho lo permite).
+    if let Some(entry) = b.entries.get(b.index).filter(|_| !narrow) {
+        let info = Rect::new(
+            list_x + list_w + 20.0,
+            top,
+            (w - 40.0 - list_w - 20.0).max(240.0),
+            (h - top - 110.0).max(220.0),
+        );
+        draw_rectangle(info.x, info.y, info.w, info.h, PANEL);
+        draw_rectangle_lines(info.x, info.y, info.w, info.h, 1.0, EDGE);
+        let title = if entry.num > 0 {
+            format!("{:02} - {}", entry.num, entry.title)
+        } else {
+            entry.title.clone()
+        };
+        let mut y = info.y + 34.0;
+        for line in wrap_all(&title, info.w - 32.0, 22).into_iter().take(2) {
+            text(&line, info.x + 16.0, y, 22.0, GOLD);
+            y += 26.0;
+        }
+        text(&entry.group, info.x + 16.0, y, 14.0, MUTED);
+        y += 24.0;
+        if let Some(intro) = map_intro(&entry.path) {
+            for line in wrap_all(&intro, info.w - 32.0, 15) {
+                if y > info.y + info.h - 16.0 {
+                    break;
+                }
+                text(&line, info.x + 16.0, y, 15.0, WHITE);
+                y += 19.0;
+            }
+        } else {
+            text("(sin introducción)", info.x + 16.0, y, 14.0, MUTED);
+        }
+        let _ = assets;
+    }
+
+    text_centered(
+        "↑ ↓ elegir   ·   Enter jugar   ·   Esc volver",
+        w / 2.0,
+        h - 28.0,
+        18.0,
+        MUTED,
+    );
+    if is_key_pressed(KeyCode::Up) && b.index > 0 {
+        b.index -= 1;
+    }
+    if is_key_pressed(KeyCode::Down) && b.index + 1 < b.entries.len() {
+        b.index += 1;
+    }
+    if is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::Space) {
+        if let Some(e) = b.entries.get(b.index) {
+            chosen = Some(MissionChoice::Pick(e.path.clone()));
+        }
+    }
+    if is_key_pressed(KeyCode::Escape) {
+        chosen = Some(MissionChoice::Back);
+    }
+    chosen
+}
+
+// ---------------------------------------------------------------------------
+// Selección de héroes
+// ---------------------------------------------------------------------------
+
+pub struct HeroPicker {
+    pub selected: Vec<usize>,
+    pub cursor: usize,
+    /// Mazo de eventos de mazmorra (regla opcional).
+    pub events_enabled: bool,
+}
+
+pub enum HeroChoice {
+    Start(Vec<String>),
+    Back,
+}
+
+pub fn draw_heroes(p: &mut HeroPicker, campaign: &str, assets: &Assets) -> Option<HeroChoice> {
+    let (w, h) = (screen_width(), screen_height());
+    draw_rectangle(0.0, 0.0, w, h, BG);
+    title("ELIGE TUS HEROES", w / 2.0, 64.0, 40.0);
+    text_centered(campaign, w / 2.0, 92.0, 17.0, MUTED);
+    let n = HERO_ARCHETYPES.len();
+    // Columnas según el ancho disponible: tarjetas amplias para que el texto
+    // no se salga.
+    let cols = if w >= 1180.0 { 4 } else if w >= 860.0 { 3 } else { 2 };
+    let gap = 14.0;
+    let cw = ((w - 40.0 - (cols as f32 - 1.0) * gap) / cols as f32).min(320.0);
+    let grid_w = cols as f32 * (cw + gap) - gap;
+    let x0 = (w - grid_w) / 2.0;
+    let y0 = if h < 700.0 { 104.0 } else { 116.0 };
+    // Alto de tarjeta según el espacio: que la rejilla quepa con el pie.
+    let rows = n.div_ceil(cols) as f32;
+    let available = (h - y0 - 150.0).max(120.0);
+    let ch = ((available - (rows - 1.0) * gap) / rows).clamp(78.0, 152.0);
+    let mouse = mouse_position();
+    let mp = vec2(mouse.0, mouse.1);
+    let clicked = is_mouse_button_pressed(MouseButton::Left);
+    let mut toggled = None;
+    for i in 0..n {
+        let (cx, cy) = (i % cols, i / cols);
+        let r = Rect::new(x0 + cx as f32 * (cw + gap), y0 + cy as f32 * (ch + gap), cw, ch);
+        let hovered = point_in(r, mp);
+        let on = p.selected.contains(&i);
+        panel(r, hovered, on);
+        let a = &HERO_ARCHETYPES[i];
+        let portrait = (ch - 20.0).min(96.0).max(52.0);
+        if let Some(path) = hero_icon(a.class) {
+            draw_fit(assets, path, r.x + 8.0, r.y + (ch - portrait) / 2.0, portrait, portrait);
+        }
+        let tx = r.x + portrait + 18.0;
+        let tw = r.x + cw - tx - 14.0;
+        let name_size = if ch < 110.0 { 16.0 } else { 20.0 };
+        text(&ellipsis(a.display, tw, name_size as u16), tx, r.y + name_size + 10.0, name_size, WHITE);
+        let stats_y = r.y + name_size + 26.0;
+        text(
+            &ellipsis(
+                &format!("Cuerpo {} · Mente {}", a.body, a.mind),
+                tw,
+                12,
+            ),
+            tx,
+            stats_y,
+            13.0,
+            MUTED,
+        );
+        text(&format!("Defensa {}", a.defense), tx, stats_y + 16.0, 13.0, MUTED);
+        let mut sy = stats_y + 34.0;
+        let lines = wrap(&a.special, tw, 13);
+        let last = lines.len().saturating_sub(1);
+        for (li, l) in lines.iter().enumerate() {
+            let shown = if li == last {
+                ellipsis(l, tw, 13)
+            } else {
+                l.clone()
+            };
+            text(&shown, tx, sy, 13.0, MUTED);
+            sy += 15.0;
+            if sy > r.y + ch - 12.0 {
+                break;
+            }
+        }
+        if on {
+            let (bx, by) = (r.x + r.w - 18.0, r.y + 18.0);
+            draw_circle(bx, by, 11.0, GOLD);
+            draw_line(bx - 5.0, by, bx - 1.0, by + 4.0, 2.5, BG);
+            draw_line(bx - 1.0, by + 4.0, bx + 5.0, by - 4.0, 2.5, BG);
+        }
+        if hovered && clicked {
+            toggled = Some(i);
+        }
+    }
+    if let Some(i) = toggled {
+        if let Some(pos) = p.selected.iter().position(|s| *s == i) {
+            p.selected.remove(pos);
+        } else if p.selected.len() < 4 {
+            p.selected.push(i);
+            p.selected.sort_unstable();
+        }
+    }
+
+    let count = p.selected.len();
+    let ok = (1..=4).contains(&count);
+    // Interruptor del mazo de eventos opcional.
+    let etgl = Rect::new(w / 2.0 - 190.0, h - 132.0, 380.0, 32.0);
+    let ehover = point_in(etgl, mp);
+    draw_rectangle(
+        etgl.x,
+        etgl.y,
+        etgl.w,
+        etgl.h,
+        if ehover { PANEL_HOVER } else { PANEL },
+    );
+    draw_rectangle_lines(
+        etgl.x,
+        etgl.y,
+        etgl.w,
+        etgl.h,
+        1.5,
+        if p.events_enabled { GOLD } else { EDGE },
+    );
+    text_centered(
+        if p.events_enabled {
+            "MAZO DE EVENTOS: ACTIVADO"
+        } else {
+            "MAZO DE EVENTOS: DESACTIVADO"
+        },
+        w / 2.0,
+        etgl.y + 22.0,
+        16.0,
+        if p.events_enabled { GOLD } else { MUTED },
+    );
+    if (ehover && clicked) || is_key_pressed(KeyCode::E) {
+        p.events_enabled = !p.events_enabled;
+    }
+    text_centered(
+        &format!("{count} de 4 héroes elegidos"),
+        w / 2.0,
+        h - 84.0,
+        20.0,
+        if ok { WHITE } else { MUTED },
+    );
+    let btn = Rect::new(w / 2.0 - 180.0, h - 70.0, 360.0, 42.0);
+    let hover = point_in(btn, mp) && ok;
+    draw_rectangle(btn.x, btn.y, btn.w, btn.h, if hover { PANEL_HOVER } else { PANEL });
+    draw_rectangle_lines(btn.x, btn.y, btn.w, btn.h, 2.0, if ok { GOLD } else { EDGE });
+    text_centered("¡EMPEZAR!", w / 2.0, btn.y + 29.0, 26.0, if ok { GOLD } else { MUTED });
+    text_centered(
+        "Clic o Espacio: elegir/quitar   ·   Enter: empezar   ·   E: eventos   ·   Esc: volver",
+        w / 2.0,
+        h - 16.0,
+        15.0,
+        MUTED,
+    );
+
+    if is_key_pressed(KeyCode::Left) && p.cursor > 0 {
+        p.cursor -= 1;
+    }
+    if is_key_pressed(KeyCode::Right) && p.cursor + 1 < n {
+        p.cursor += 1;
+    }
+    if is_key_pressed(KeyCode::Up) && p.cursor >= cols {
+        p.cursor -= cols;
+    }
+    if is_key_pressed(KeyCode::Down) && p.cursor + cols < n {
+        p.cursor += cols;
+    }
+    if is_key_pressed(KeyCode::Space) {
+        let i = p.cursor;
+        if let Some(pos) = p.selected.iter().position(|s| *s == i) {
+            p.selected.remove(pos);
+        } else if p.selected.len() < 4 {
+            p.selected.push(i);
+            p.selected.sort_unstable();
+        }
+    }
+    if is_key_pressed(KeyCode::Escape) {
+        return Some(HeroChoice::Back);
+    }
+    let start = (is_key_pressed(KeyCode::Enter) && ok) || (hover && clicked);
+    if start {
+        let classes = p
+            .selected
+            .iter()
+            .filter_map(|i| HERO_ARCHETYPES.get(*i))
+            .map(|a| a.class.to_string())
+            .collect();
+        return Some(HeroChoice::Start(classes));
+    }
+    None
+}
+
+/// Ajuste de texto completo (sin truncar).
+pub fn wrap_all(s: &str, max_w: f32, size: u16) -> Vec<String> {
+    let mut lines = Vec::new();
+    for paragraph in s.split('\n') {
+        let mut line = String::new();
+        for word in paragraph.split_whitespace() {
+            let next = if line.is_empty() {
+                word.to_string()
+            } else {
+                format!("{line} {word}")
+            };
+            if measure_text(&next, None, size, 1.0).width > max_w && !line.is_empty() {
+                lines.push(line);
+                line = word.to_string();
+            } else {
+                line = next;
+            }
+        }
+        lines.push(line);
+    }
+    lines
+}
+
+fn wrap(s: &str, max_w: f32, size: u16) -> Vec<String> {
+    let mut lines = Vec::new();
+    let mut line = String::new();
+    for word in s.split_whitespace() {
+        let next = if line.is_empty() {
+            word.to_string()
+        } else {
+            format!("{line} {word}")
+        };
+        if measure_text(&next, None, size, 1.0).width > max_w && !line.is_empty() {
+            lines.push(line);
+            line = word.to_string();
+        } else {
+            line = next;
+        }
+    }
+    if !line.is_empty() {
+        lines.push(line);
+    }
+    lines.truncate(3);
+    lines
+}
+
+// ---------------------------------------------------------------------------
+// Modales con estilo de juego
+// ---------------------------------------------------------------------------
+
+/// Dibuja el marco de un modal centrado y devuelve el área de contenido.
+pub fn modal_frame(title: &str, w: f32, h: f32) -> Rect {
+    let (sw, sh) = (screen_width(), screen_height());
+    let w = w.min(sw - 40.0);
+    let h = h.min(sh - 60.0);
+    draw_rectangle(0.0, 0.0, sw, sh, Color::new(0.0, 0.0, 0.0, 0.55));
+    let r = Rect::new((sw - w) / 2.0, (sh - h) / 2.0, w, h);
+    draw_rectangle(r.x + 4.0, r.y + 6.0, r.w, r.h, Color::new(0.0, 0.0, 0.0, 0.5));
+    draw_rectangle(r.x, r.y, r.w, r.h, Color::new(0.11, 0.10, 0.15, 1.0));
+    draw_rectangle_lines(r.x, r.y, r.w, r.h, 2.0, EDGE);
+    draw_rectangle(r.x, r.y, r.w, 44.0, Color::new(0.17, 0.14, 0.20, 1.0));
+    draw_line(r.x, r.y + 44.0, r.x + r.w, r.y + 44.0, 2.0, GOLD);
+    text(&ellipsis(title, r.w - 32.0, 22), r.x + 16.0, r.y + 30.0, 22.0, GOLD);
+    Rect::new(r.x + 16.0, r.y + 54.0, r.w - 32.0, r.h - 66.0)
+}
+
+pub enum ListResult {
+    None,
+    Pick(usize),
+    Cancel,
+}
+
+/// Lista de opciones con hover, teclado (↑↓/1-9), scroll y botón Cancelar.
+pub fn list_modal(
+    ui: &mut super::state::UiState,
+    title: &str,
+    names: &[String],
+) -> ListResult {
+    let row_h = 40.0;
+    let content_h = (names.len() as f32 * row_h).max(row_h);
+    let h = (content_h + 130.0).clamp(200.0, screen_height() - 70.0);
+    let area = modal_frame(title, 600.0, h);
+    let mouse = mouse_position();
+    let mp = vec2(mouse.0, mouse.1);
+    let clicked = is_mouse_button_pressed(MouseButton::Left);
+    let mut result = ListResult::None;
+
+    if ui.modal_index >= names.len() {
+        ui.modal_index = 0;
+    }
+    let visible = (area.h - 56.0).max(row_h) / row_h;
+    let visible = visible as usize;
+    if ui.modal_index < ui.modal_scroll {
+        ui.modal_scroll = ui.modal_index;
+    } else if visible > 0 && ui.modal_index >= ui.modal_scroll + visible {
+        ui.modal_scroll = ui.modal_index + 1 - visible;
+    }
+
+    for slot in 0..visible {
+        let i = ui.modal_scroll + slot;
+        let Some(name) = names.get(i) else { break };
+        let r = Rect::new(area.x, area.y + slot as f32 * row_h, area.w, row_h - 5.0);
+        let hover = point_in(r, mp);
+        if hover {
+            ui.modal_index = i;
+        }
+        let sel = i == ui.modal_index;
+        draw_rectangle(
+            r.x,
+            r.y,
+            r.w,
+            r.h,
+            if hover {
+                PANEL_HOVER
+            } else if sel {
+                Color::new(0.17, 0.15, 0.22, 1.0)
+            } else {
+                PANEL
+            },
+        );
+        draw_rectangle_lines(
+            r.x,
+            r.y,
+            r.w,
+            r.h,
+            1.0,
+            if sel { GOLD } else { EDGE },
+        );
+        text(&format!("{}", i + 1), r.x + 14.0, r.y + 26.0, 18.0, if sel { GOLD } else { MUTED });
+        text(&ellipsis(name, r.w - 60.0, 19), r.x + 44.0, r.y + 27.0, 19.0, WHITE);
+        if hover && clicked {
+            result = ListResult::Pick(i);
+        }
+    }
+    if names.is_empty() {
+        text("(sin opciones)", area.x + 8.0, area.y + 26.0, 18.0, MUTED);
+    }
+
+    // Indicador de scroll.
+    if names.len() > visible && visible > 0 {
+        text(
+            &format!("{}/{}", ui.modal_index + 1, names.len()),
+            area.x + area.w - 60.0,
+            area.y + area.h - 4.0,
+            14.0,
+            MUTED,
+        );
+    }
+
+    let btn = Rect::new(area.x, area.y + area.h - 66.0, 170.0, 38.0);
+    let hover = point_in(btn, mp);
+    draw_rectangle(btn.x, btn.y, btn.w, btn.h, if hover { PANEL_HOVER } else { PANEL });
+    draw_rectangle_lines(btn.x, btn.y, btn.w, btn.h, 1.0, EDGE);
+    text_centered("Cancelar (Esc)", btn.x + btn.w / 2.0, btn.y + 25.0, 17.0, MUTED);
+    if hover && clicked {
+        result = ListResult::Cancel;
+    }
+    text_centered(
+        "↑ ↓ elegir   ·   1-9 directo   ·   Enter aceptar   ·   Esc cancelar",
+        area.x + area.w / 2.0,
+        area.y + area.h - 8.0,
+        13.0,
+        MUTED,
+    );
+    let _ = &btn;
+
+    if is_key_pressed(KeyCode::Up) && ui.modal_index > 0 {
+        ui.modal_index -= 1;
+    }
+    if is_key_pressed(KeyCode::Down) && ui.modal_index + 1 < names.len() {
+        ui.modal_index += 1;
+    }
+    for (i, code) in [
+        KeyCode::Key1,
+        KeyCode::Key2,
+        KeyCode::Key3,
+        KeyCode::Key4,
+        KeyCode::Key5,
+        KeyCode::Key6,
+        KeyCode::Key7,
+        KeyCode::Key8,
+        KeyCode::Key9,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        if i < names.len() && is_key_pressed(code) {
+            result = ListResult::Pick(i);
+        }
+    }
+    if (is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::Space)) && !names.is_empty() {
+        result = ListResult::Pick(ui.modal_index);
+    }
+    if is_key_pressed(KeyCode::Escape) {
+        result = ListResult::Cancel;
+    }
+    result
+}
+
+/// Modal de texto (avisos, equipo, ayuda). Devuelve true si se cierra.
+pub fn message_modal(title: &str, lines: &[String], close_hint: &str) -> bool {
+    let width = (screen_width() - 40.0).min(720.0);
+    let wrap_w = width - 60.0;
+    let wrapped: Vec<String> = lines
+        .iter()
+        .flat_map(|l| wrap_all(l, wrap_w, 18))
+        .collect();
+    let h = (wrapped.len() as f32 * 24.0 + 150.0).clamp(200.0, screen_height() - 70.0);
+    let area = modal_frame(title, width, h);
+    let mut y = area.y + 20.0;
+    for line in &wrapped {
+        text(line, area.x + 4.0, y, 18.0, WHITE);
+        y += 24.0;
+        if y > area.y + area.h - 70.0 {
+            break;
+        }
+    }
+    let mouse = mouse_position();
+    let mp = vec2(mouse.0, mouse.1);
+    let clicked = is_mouse_button_pressed(MouseButton::Left);
+    let btn = Rect::new(area.x + area.w / 2.0 - 110.0, area.y + area.h - 54.0, 220.0, 40.0);
+    let hover = point_in(btn, mp);
+    draw_rectangle(btn.x, btn.y, btn.w, btn.h, if hover { PANEL_HOVER } else { PANEL });
+    draw_rectangle_lines(btn.x, btn.y, btn.w, btn.h, 2.0, GOLD);
+    text_centered(close_hint, btn.x + btn.w / 2.0, btn.y + 27.0, 19.0, GOLD);
+    (hover && clicked)
+        || is_key_pressed(KeyCode::Enter)
+        || is_key_pressed(KeyCode::Space)
+        || is_key_pressed(KeyCode::Escape)
+}

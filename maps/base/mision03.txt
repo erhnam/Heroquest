@@ -1,0 +1,88 @@
+# Misión 3 - La Guarida del Caudillo Orco (del Libro de Misiones oficial)
+[MISSION]
+El príncipe Magnus ha ordenado que se busque y elimine a Ulag, el caudillo orco que atrapó a Sir Ragnar. Cuando Ulag sea eliminado, los Héroes serán recompensados con 180 Monedas de Oro a repartir entre ellos. Cualquier tesoro que se encuentre en la fortaleza de Ulag podrá ser conservado solo por el héroe que lo encuentre.
+
+[TILES]
+############################
+############################
+#X1111####888###############
+#.1111####888###############
+#.1111####888###############
+#.22226666888###############
+#.22226666888###############
+#.22226666##################
+#.22226666##################
+#.22226666##################
+#.......X###################
+#X33338855##################
+##3333885P##################
+##33338855##################
+##33334444##################
+##77774444##################
+##77774444##################
+##77774444##################
+##77774444##################
+############################
+############################
+[ENTITIES]
+# Héroes en la Escalera (sala 8)
+Hero, 10, 2, 8, Human, Barbarian, broad_sword
+Hero, 11, 2, 8, Dwarf, Dwarf, short_sword
+Hero, 10, 3, 8, Elf, Elf, short_sword
+Hero, 11, 3, 8, Human, Mage, dagger
+# Sala 1 (armería: 1 orco y 1 abominación)
+Enemy, 3, 3, 1, Orc, Warrior, -
+Enemy, 4, 2, 1, Abomination, Warrior, -
+# Sala 2 (1 abominación)
+Enemy, 5, 9, 2, Abomination, Warrior, -
+# Sala 3 (alacena: 1 orco y 2 goblins)
+Enemy, 3, 13, 3, Goblin, Minion, -
+Enemy, 4, 14, 3, Goblin, Minion, -
+# Sala 4 (Ulag y su guardia: Ulag + 2 orcos + 2 goblins + 1 guerrero del Terror)
+Enemy, 7, 15, 4, Orc, Warrior, -, -, 4, defensa=5, cuerpo=2, mente=3, mov=10, nombre=Ulag
+Enemy, 7, 16, 4, TerrorWarrior, Minion, -
+Enemy, 6, 18, 4, Goblin, Minion, -
+Enemy, 6, 16, 4, Goblin, Minion, -
+# Sala 6 (sala grande: 4 goblins)
+Enemy, 8, 5, 6, Goblin, Minion, -
+Enemy, 9, 6, 6, Goblin, Minion, -
+Enemy, 6, 7, 6, Goblin, Minion, -
+Enemy, 8, 9, 6, Goblin, Minion, -
+# Sala 7
+Enemy, 2, 16, 7, Orc, Warrior, -
+Enemy, 5, 16, 7, Orc, Warrior, -
+Enemy, 3, 17, 7, Abomination, Warrior, -
+Enemy, 4, 17, 7, Orc, Warrior, -
+# Sala 8
+Enemy, 7, 11, 8, Orc, Warrior, -
+Enemy, 6, 12, 8, Orc, Warrior, -
+
+# Muebles
+Furniture, 2, 2, 1, Armero, A, 1, 3, giro=0
+Furniture, 2, 5, 2, Chimenea, H, 3, 1, giro=0
+Furniture, 7, 6, 6, Mesa, T, 2, 3, giro=0
+Furniture, 2, 11, 3, Armario, L, 1, 3, giro=0
+Furniture, 9, 11, 5, Cofre, C, 1, 1, giro=0
+Furniture, 8, 16, 4, Mesa, T, 2, 3, giro=0
+
+# Tesoro y arma especiales (primer registro de la sala)
+Weapon, 1, Armería, Bastón
+Treasure, 3, Armario, 24, Poción Curativa
+Wandering, Orco
+
+[STAIRS]
+10, 2, 8
+11, 2, 8
+10, 3, 8
+11, 3, 8
+
+[DOORS]
+3, 9, S
+6, 10, S
+9, 13, S
+3, 14, S
+5, 17, E
+5, 9, E
+9, 5, E
+1, 3, E
+5, 13, E

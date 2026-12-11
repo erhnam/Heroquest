@@ -1,0 +1,74 @@
+# Misión 5 - El Panteón de los Reyes Enanos (La Torre de Kellar)
+[MISSION]
+Los enanos tuvieron muchos grandes reyes. El Rey Belorn construyó la Gran Ciudadela y fue honrado con un magnífico panteón. Sus descendientes han demostrado su valía y cada uno está enterrado junto a sus antepasados. Que nadie diga que los enanos carecen de arrojo, pues su valor no tiene parangón. Debéis encontrar otra parte del Mapa de Piedra de Grin y luego escapar por la puerta de salida de madera para continuar vuestro viaje.
+
+[TILES]
+############################
+########################...#
+##########################.#
+##########################.#
+##########################.#
+##11112222################.#
+##11112222################.#
+##11112222.######.########.#
+#.11112222.333333.########.#
+#.11112222.333333.########.#
+#.....#####333333..######..#
+#.########.333333.########.#
+##########.333333.########.#
+##########.#....#.########.#
+#############..###########.#
+#############..###########.#
+#############..###########.#
+#############..###########.#
+#############..###########.#
+############...............#
+############################
+
+[ENTITIES]
+# Héroes en la puerta de entrada (borde superior derecho)
+Hero, 24, 1, 0, Human, Barbarian, broad_sword
+Hero, 25, 1, 0, Dwarf, Dwarf, short_sword
+Hero, 26, 1, 0, Elf, Elf, short_sword
+Hero, 26, 2, 0, Human, Mage, dagger
+# Sala 1 (cofre C: segunda parte del mapa)
+Enemy, 3, 7, 1, Goblin, Minion, -
+Enemy, 4, 8, 1, Orc, Warrior, -
+# Sala 2
+# (vacía)
+# Sala 3: un Zombi y cuatro esqueletos de los antiguos reyes enanos
+# (6/3/4/2/0). La regla de no moverse hasta ser atacados no se modela (nota B).
+Enemy, 10, 8, 0, Zombie, Warrior, -
+Enemy, 17, 8, 0, Skeleton, Warrior, -, -, 3, defensa=4, cuerpo=2, mente=0, mov=6, nombre=Esqueleto del Antiguo Rey
+Enemy, 10, 12, 0, Skeleton, Warrior, -, -, 3, defensa=4, cuerpo=2, mente=0, mov=6, nombre=Esqueleto del Antiguo Rey
+Enemy, 17, 12, 0, Skeleton, Warrior, -, -, 3, defensa=4, cuerpo=2, mente=0, mov=6, nombre=Esqueleto del Antiguo Rey
+Enemy, 17, 10, 0, Skeleton, Warrior, -, -, 3, defensa=4, cuerpo=2, mente=0, mov=6, nombre=Esqueleto del Antiguo Rey
+# Nota A: los refuerzos por la Puerta de Hierro (1 dado rojo por turno)
+# no se modelan; la tabla errante ya aporta Abominaciones.
+# Pasillos
+Enemy, 1, 10, 0, Orc, Warrior, -
+# Muebles
+Furniture, 3, 5, 1, Cofre, C, 1, 1, giro=0
+Furniture, 6, 5, 2, Sarcofago, S, 3, 2, giro=0
+Furniture, 6, 8, 2, Mesa, T, 3, 2, giro=0
+Furniture, 14, 9, 3, Tumba real, T, 1, 3, giro=0
+# Tesoro: segunda parte del Mapa de Piedra
+Treasure, 1, Cofre C, 0
+Wandering, Abominación
+
+[DOORS]
+26, 1, E
+5, 7, E
+9, 7, E
+9, 8, E
+1, 7, E
+10, 7, S
+1, 8, E
+10, 8, E
+16, 8, E
+4, 9, S
+16, 9, E
+16, 10, E
+10, 12, E
+14, 12, S
+16, 12, E

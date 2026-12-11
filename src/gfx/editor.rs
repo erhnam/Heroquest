@@ -1,0 +1,810 @@
+use crate::entity::hero::HERO_ARCHETYPES;
+use crate::map::{Tile, TrapType};
+use macroquad::prelude::*;
+
+/// Brocha de pintado.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Brush {
+    Wall,
+    Floor,
+    Door,
+    SecretDoor,
+    Spear,
+    Pit,
+    FallingBlock,
+    Axe,
+    Blade,
+    Acid,
+    Stairs,
+    MovingBlock,
+    DoorEdgeE,
+    DoorEdgeS,
+}
+
+impl Brush {
+    pub const ALL: &'static [(Self, &'static str, KeyCode)] = &[
+        (Brush::Wall, "1 Muro", KeyCode::Key1),
+        (Brush::Floor, "2 Suelo", KeyCode::Key2),
+        (Brush::Door, "3 Puerta", KeyCode::Key3),
+        (Brush::SecretDoor, "4 P.Secreta", KeyCode::Key4),
+        (Brush::Spear, "5 Lanza", KeyCode::Key5),
+        (Brush::Pit, "6 Foso", KeyCode::Key6),
+        (Brush::FallingBlock, "7 Bloque", KeyCode::Key7),
+        (Brush::Axe, "8 Hacha", KeyCode::Key8),
+        (Brush::Blade, "9 Cuchilla", KeyCode::Key9),
+        (Brush::Acid, "0 Ácido", KeyCode::Key0),
+        (Brush::Stairs, "- Escalera", KeyCode::Minus),
+        (Brush::MovingBlock, "= Movedizo", KeyCode::Equal),
+        (Brush::DoorEdgeE, "[ Puerta E", KeyCode::LeftBracket),
+        (Brush::DoorEdgeS, "] Puerta S", KeyCode::RightBracket),
+    ];
+
+    pub fn to_tile(self) -> Tile {
+        match self {
+            Brush::Wall => Tile::Wall,
+            Brush::Floor => Tile::Floor,
+            Brush::Door => Tile::Door { open: false },
+            Brush::SecretDoor => Tile::SecretDoor {
+                discovered: false,
+                open: false,
+            },
+            Brush::Spear => Tile::Trap {
+                kind: TrapType::Spear,
+                discovered: false,
+                active: true,
+                identified: false,
+            },
+            Brush::Pit => Tile::Pit {
+                discovered: false,
+                active: true,
+                identified: false,
+            },
+            Brush::FallingBlock => Tile::Trap {
+                kind: TrapType::FallingBlock,
+                discovered: false,
+                active: true,
+                identified: false,
+            },
+            Brush::Axe => Tile::Trap {
+                kind: TrapType::SwingingAxe,
+                discovered: false,
+                active: true,
+                identified: false,
+            },
+            Brush::Blade => Tile::Trap {
+                kind: TrapType::SwingingBlade,
+                discovered: false,
+                active: true,
+                identified: false,
+            },
+            Brush::Acid => Tile::Trap {
+                kind: TrapType::Acid,
+                discovered: false,
+                active: true,
+                identified: false,
+            },
+            Brush::Stairs => Tile::Stairs,
+            Brush::MovingBlock => Tile::Trap {
+                kind: TrapType::MovingBlock,
+                discovered: true,
+                active: true,
+                identified: true,
+            },
+            // Las puertas de borde se gestionan aparte (no son tiles).
+            Brush::DoorEdgeE | Brush::DoorEdgeS => Tile::Floor,
+        }
+    }
+
+    pub fn edge_dir(self) -> Option<u8> {
+        match self {
+            Brush::DoorEdgeE => Some(0),
+            Brush::DoorEdgeS => Some(1),
+            _ => None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EntTool {
+    Hero(usize),
+    Monster(usize),
+    Furniture(usize),
+    Eraser,
+}
+
+#[derive(Debug, Clone)]
+pub struct EditorHero {
+    pub x: i32,
+    pub y: i32,
+    pub class: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct EditorMonster {
+    pub x: i32,
+    pub y: i32,
+    pub race: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct EditorFurniture {
+    pub x: i32,
+    pub y: i32,
+    pub name: String,
+    pub symbol: char,
+}
+
+pub const MONSTER_RACES: &[(&str, &str)] = &[
+    ("Goblin", "Goblin"),
+    ("Orco", "Orc"),
+    ("Esqueleto", "Skeleton"),
+    ("Zombi", "Zombie"),
+    ("Momia", "Mummy"),
+    ("Abominación", "Abomination"),
+    ("Guerrero del Caos", "ChaosWarrior"),
+    ("Guerrero del Terror", "TerrorWarrior"),
+    ("Gárgola", "Gargoyle"),
+    ("Hechicero del Caos", "ChaosSorcerer"),
+    ("Fimir", "Fimir"),
+    ("Guerrero Ogro", "OgreWarrior"),
+    ("Campeón Ogro", "OgreChampion"),
+    ("Comandante Ogro", "OgreCommander"),
+    ("Señor Ogro", "OgreLord"),
+    ("Ogro Mercenario", "OgreMercenary"),
+    ("Oso Polar", "PolarWarBear"),
+    ("Goblin Arquero", "GoblinArcher"),
+    ("Orco Arquero", "OrcArcher"),
+    ("Esqueleto Arquero", "SkeletonArcher"),
+];
+
+pub const FURNITURE_KINDS: &[(&str, char)] = &[
+    ("Mesa", 'T'),
+    ("Altar", 'A'),
+    ("Cofre", 'C'),
+    ("Tumba", 'U'),
+    ("Trono", 'R'),
+    ("Librería", 'L'),
+];
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EditorStep {
+    Size,
+    Paint,
+    Entities,
+    Save,
+}
+
+pub struct EditorState {
+    pub width: usize,
+    pub height: usize,
+    pub tiles: Vec<Tile>,
+    pub doors: Vec<crate::map::map::DoorEdge>,
+    pub heroes: Vec<EditorHero>,
+    pub monsters: Vec<EditorMonster>,
+    pub furniture: Vec<EditorFurniture>,
+    pub brush: Brush,
+    pub tool: EntTool,
+    pub step: EditorStep,
+    pub name: String,
+    pub status: String,
+}
+
+impl EditorState {
+    pub fn new() -> Self {
+        let (width, height) = (14, 12);
+        Self {
+            width,
+            height,
+            tiles: vec![Tile::Wall; width * height],
+            doors: Vec::new(),
+            heroes: Vec::new(),
+            monsters: Vec::new(),
+            furniture: Vec::new(),
+            brush: Brush::Floor,
+            tool: EntTool::Hero(0),
+            step: EditorStep::Size,
+            name: "mision_custom".to_string(),
+            status: "Flechas/IzqDer: tamaño. Enter: pintar.".to_string(),
+        }
+    }
+
+    pub fn idx(&self, x: i32, y: i32) -> Option<usize> {
+        if x < 0 || y < 0 || x >= self.width as i32 || y >= self.height as i32 {
+            return None;
+        }
+        Some(y as usize * self.width + x as usize)
+    }
+
+    pub fn tile_at(&self, x: i32, y: i32) -> Tile {
+        self.idx(x, y).map(|i| self.tiles[i]).unwrap_or(Tile::Wall)
+    }
+
+    /// Calcula salas por inundación (las puertas separan habitaciones).
+    fn compute_rooms(&self) -> Vec<Vec<u32>> {
+        let mut rooms = vec![vec![0u32; self.width]; self.height];
+        let mut next_room = 1u32;
+        let passable = |t: Tile| {
+            matches!(
+                t,
+                Tile::Floor
+                    | Tile::Trap { .. }
+                    | Tile::Pit { .. }
+                    | Tile::Stairs
+                    | Tile::SecretDoor { .. }
+            )
+        };
+        for y in 0..self.height {
+            for x in 0..self.width {
+                if rooms[y][x] != 0 || !passable(self.tiles[y * self.width + x]) {
+                    continue;
+                }
+                // Nueva sala: inundar sin cruzar puertas/muros.
+                let mut stack = vec![(x as i32, y as i32)];
+                while let Some((cx, cy)) = stack.pop() {
+                    if cx < 0 || cy < 0 || cx >= self.width as i32 || cy >= self.height as i32 {
+                        continue;
+                    }
+                    let (ux, uy) = (cx as usize, cy as usize);
+                    if rooms[uy][ux] != 0 {
+                        continue;
+                    }
+                    let tile = self.tiles[uy * self.width + ux];
+                    if !passable(tile) || matches!(tile, Tile::Door { .. }) {
+                        continue;
+                    }
+                    rooms[uy][ux] = next_room;
+                    for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                        stack.push((cx + dx, cy + dy));
+                    }
+                }
+                next_room += 1;
+            }
+        }
+        rooms
+    }
+
+    fn tile_char(tile: Tile, room: u32) -> char {
+        match tile {
+            Tile::Wall => '#',
+            Tile::Blocked => 'X',
+            Tile::Floor => room_char(room, '.'),
+            // 'D' está reservado para la sala 13; las puertas de casilla
+            // usan los símbolos nuevos '+' (cerrada) y '-' (abierta).
+            Tile::Door { open: false } => '+',
+            Tile::Door { open: true } => '-',
+            Tile::SecretDoor { .. } => 'S',
+            Tile::Trap { kind, .. } => match kind {
+                TrapType::Spear => '^',
+                TrapType::FallingBlock => '@',
+                TrapType::SwingingAxe => '!',
+                TrapType::SwingingBlade => '=',
+                TrapType::Acid => '~',
+                TrapType::Pit => 'P',
+                TrapType::MovingBlock => '%',
+            },
+            Tile::Pit { .. } => 'P',
+            Tile::Stairs => '<',
+        }
+    }
+
+    /// Genera el contenido del .txt y lo valida.
+    pub fn render_map(&self) -> Result<String, String> {
+        if self.heroes.is_empty() {
+            return Err("Coloca al menos un héroe (paso Entidades).".to_string());
+        }
+        let rooms = self.compute_rooms();
+        for hero in &self.heroes {
+            if !matches!(
+                self.tile_at(hero.x, hero.y),
+                Tile::Floor | Tile::Trap { .. } | Tile::Pit { .. } | Tile::Stairs
+            ) {
+                return Err(format!(
+                    "El héroe {} está sobre un muro/puerta.",
+                    hero.class
+                ));
+            }
+        }
+        let mut out = String::from("# Misión creada en el editor\n\n[TILES]\n");
+        for y in 0..self.height {
+            for x in 0..self.width {
+                let tile = self.tiles[y * self.width + x];
+                out.push(Self::tile_char(tile, rooms[y][x]));
+            }
+            out.push('\n');
+        }
+        out.push_str("\n[ENTITIES]\n");
+        for hero in &self.heroes {
+            let room = rooms[hero.y as usize][hero.x as usize];
+            let race = match hero.class.as_str() {
+                "Dwarf" => "Dwarf",
+                "Elfo" | "Elf" => "Elf",
+                _ => "Human",
+            };
+            out.push_str(&format!(
+                "Hero, {}, {}, {}, {}, {}, -\n",
+                hero.x, hero.y, room, race, hero.class
+            ));
+        }
+        for monster in &self.monsters {
+            if self.idx(monster.x, monster.y).is_none() {
+                continue;
+            }
+            let room = rooms[monster.y as usize][monster.x as usize];
+            out.push_str(&format!(
+                "Enemy, {}, {}, {}, {}, Minion, -\n",
+                monster.x, monster.y, room, monster.race
+            ));
+        }
+        for furniture in &self.furniture {
+            if self.idx(furniture.x, furniture.y).is_none() {
+                continue;
+            }
+            let room = rooms[furniture.y as usize][furniture.x as usize];
+            out.push_str(&format!(
+                "Furniture, {}, {}, {}, {}, {}, 1, 1\n",
+                furniture.x, furniture.y, room, furniture.name, furniture.symbol
+            ));
+        }
+        out.push_str("Wandering, Goblin\n");
+        if !self.doors.is_empty() {
+            out.push_str("\n[DOORS]\n");
+            for door in &self.doors {
+                let dir = if door.dir == 0 { "E" } else { "S" };
+                let secret = if door.secret { ", secreta" } else { "" };
+                out.push_str(&format!("{}, {}, {}{}\n", door.x, door.y, dir, secret));
+            }
+        }
+        Ok(out)
+    }
+
+    pub fn save(&self) -> Result<String, String> {
+        let slug: String = self
+            .name
+            .chars()
+            .map(|c| {
+                if c.is_ascii_alphanumeric() {
+                    c.to_ascii_lowercase()
+                } else {
+                    '_'
+                }
+            })
+            .collect();
+        let slug = slug.trim_matches('_').to_string();
+        if slug.is_empty() {
+            return Err("Ponle un nombre a la misión.".to_string());
+        }
+        let content = self.render_map()?;
+        // Valida que el motor lo acepta.
+        crate::map::Map::parse(&content).map_err(|e| format!("Mapa inválido: {e}"))?;
+        let path = format!("maps/{slug}.txt");
+        std::fs::write(&path, content).map_err(|e| format!("No se pudo guardar: {e}"))?;
+        Ok(path)
+    }
+}
+
+fn room_char(room: u32, fallback: char) -> char {
+    if room == 0 {
+        return fallback;
+    }
+    if room <= 9 {
+        (b'0' + room as u8) as char
+    } else if room <= 10 + 25 {
+        (b'A' + (room - 10) as u8) as char
+    } else if room <= 36 + 25 {
+        (b'a' + (room - 36) as u8) as char
+    } else {
+        fallback
+    }
+}
+
+/// Dibuja el editor: rejilla + panel lateral.
+pub fn draw_editor(ed: &EditorState) {
+    use crate::gfx::map::BoardLayout;
+    let panel_w = 340.0;
+    let layout = BoardLayout {
+        ox: (macroquad::prelude::screen_width()
+            - panel_w
+            - ed.width as f32
+                * ((macroquad::prelude::screen_width() - panel_w - 20.0) / ed.width as f32)
+                    .min(macroquad::prelude::screen_height() / ed.height as f32)
+                    .min(48.0)
+                    .max(8.0))
+            / 2.0,
+        oy: 10.0,
+        tile: ((macroquad::prelude::screen_width() - panel_w - 20.0) / ed.width as f32)
+            .min(macroquad::prelude::screen_height() / ed.height as f32)
+            .min(48.0)
+            .max(8.0),
+    };
+    let _ = layout;
+    draw_grid(ed);
+    draw_panel(ed);
+}
+
+fn tile_px(ed: &EditorState, panel_w: f32) -> (f32, f32, f32) {
+    use macroquad::prelude::screen_height;
+    use macroquad::prelude::screen_width;
+    let tile = ((screen_width() - panel_w - 20.0) / ed.width as f32)
+        .min((screen_height() - 20.0) / ed.height as f32)
+        .min(48.0)
+        .max(8.0);
+    let ox = (screen_width() - panel_w - tile * ed.width as f32) / 2.0;
+    let oy = (screen_height() - tile * ed.height as f32) / 2.0;
+    (ox, oy, tile)
+}
+
+fn cell_color(tile: Tile, has_entity: bool) -> macroquad::prelude::Color {
+    use macroquad::prelude::*;
+    let base = match tile {
+        Tile::Wall => Color::new(0.25, 0.24, 0.28, 1.0),
+        Tile::Blocked => Color::new(0.35, 0.33, 0.36, 1.0),
+        Tile::Floor => Color::new(0.80, 0.76, 0.66, 1.0),
+        Tile::Stairs => Color::new(0.30, 0.55, 0.35, 1.0),
+        Tile::Door { open: false } => Color::new(0.72, 0.55, 0.25, 1.0),
+        Tile::Door { open: true } => Color::new(0.55, 0.45, 0.30, 1.0),
+        Tile::SecretDoor { .. } => Color::new(0.45, 0.30, 0.55, 1.0),
+        Tile::Trap { .. } => Color::new(0.70, 0.25, 0.22, 1.0),
+        Tile::Pit { .. } => Color::new(0.15, 0.15, 0.35, 1.0),
+    };
+    if has_entity {
+        Color::new(
+            (base.r + 0.2).min(1.0),
+            (base.g + 0.2).min(1.0),
+            (base.b + 0.2).min(1.0),
+            1.0,
+        )
+    } else {
+        base
+    }
+}
+
+fn draw_grid(ed: &EditorState) {
+    use macroquad::prelude::*;
+    let panel_w = 340.0;
+    let (ox, oy, tile) = tile_px(ed, panel_w);
+    for y in 0..ed.height as i32 {
+        for x in 0..ed.width as i32 {
+            let px = ox + x as f32 * tile;
+            let py = oy + y as f32 * tile;
+            let has_entity = ed.heroes.iter().any(|e| e.x == x && e.y == y)
+                || ed.monsters.iter().any(|e| e.x == x && e.y == y)
+                || ed.furniture.iter().any(|e| e.x == x && e.y == y);
+            draw_rectangle(px, py, tile, tile, cell_color(ed.tile_at(x, y), has_entity));
+            draw_rectangle_lines(px, py, tile, tile, 1.0, BLACK);
+        }
+    }
+    // Entidades como letras.
+    for hero in &ed.heroes {
+        let (px, py) = (ox + hero.x as f32 * tile, oy + hero.y as f32 * tile);
+        draw_circle(px + tile / 2.0, py + tile / 2.0, tile * 0.35, BLUE);
+        draw_text("H", px + tile * 0.32, py + tile * 0.68, tile * 0.4, WHITE);
+    }
+    for monster in &ed.monsters {
+        let (px, py) = (ox + monster.x as f32 * tile, oy + monster.y as f32 * tile);
+        draw_circle(px + tile / 2.0, py + tile / 2.0, tile * 0.35, RED);
+        draw_text("M", px + tile * 0.32, py + tile * 0.68, tile * 0.4, WHITE);
+    }
+    for furniture in &ed.furniture {
+        let (px, py) = (
+            ox + furniture.x as f32 * tile,
+            oy + furniture.y as f32 * tile,
+        );
+        draw_rectangle(
+            px + tile * 0.15,
+            py + tile * 0.15,
+            tile * 0.7,
+            tile * 0.7,
+            YELLOW,
+        );
+    }
+    // Hover.
+    let (mx, my) = mouse_position();
+    if let Some((cx, cy)) = pixel_to_cell_editor(ed, mx, my, panel_w) {
+        draw_rectangle_lines(
+            ox + cx as f32 * tile,
+            oy + cy as f32 * tile,
+            tile,
+            tile,
+            2.0,
+            YELLOW,
+        );
+    }
+}
+
+pub fn pixel_to_cell_editor(
+    ed: &EditorState,
+    mx: f32,
+    my: f32,
+    panel_w: f32,
+) -> Option<(i32, i32)> {
+    let (ox, oy, tile) = tile_px(ed, panel_w);
+    if mx < ox || my < oy {
+        return None;
+    }
+    let cx = ((mx - ox) / tile) as i32;
+    let cy = ((my - oy) / tile) as i32;
+    if cx >= 0 && cy >= 0 && (cx as usize) < ed.width && (cy as usize) < ed.height {
+        Some((cx, cy))
+    } else {
+        None
+    }
+}
+
+fn draw_panel(ed: &EditorState) {
+    use macroquad::prelude::*;
+    use macroquad::ui::{hash, root_ui, widgets::Window};
+    let panel_w = 340.0;
+    let panel_x = screen_width() - panel_w - 10.0;
+    if panel_x < 100.0 {
+        return;
+    }
+    Window::new(
+        hash!("editor-panel"),
+        vec2(panel_x, 10.0),
+        vec2(panel_w, screen_height() - 20.0),
+    )
+    .label("Crear misión")
+    .titlebar(true)
+    .movable(false)
+    .ui(&mut *root_ui(), |ui| {
+        ui.label(
+            None,
+            &format!(
+                "Paso: {} (1 Tamaño, 2 Pintar, 3 Entidades, 4 Guardar)",
+                match ed.step {
+                    EditorStep::Size => "1 Tamaño",
+                    EditorStep::Paint => "2 Pintar",
+                    EditorStep::Entities => "3 Entidades",
+                    EditorStep::Save => "4 Guardar",
+                }
+            ),
+        );
+        ui.separator();
+        match ed.step {
+            EditorStep::Size => {
+                ui.label(None, &format!("Ancho: {}  Alto: {}", ed.width, ed.height));
+                ui.label(None, "Flechas/IzqDer: ancho, Arriba/Abajo: alto");
+                ui.label(None, "Enter: siguiente | Esc: menú");
+            }
+            EditorStep::Paint => {
+                ui.label(None, "Brocha (teclas indicadas o click):");
+                for (brush, name, _) in Brush::ALL {
+                    let marker = if *brush == ed.brush { ">" } else { " " };
+                    ui.label(None, &format!("{marker} {name}"));
+                }
+                ui.separator();
+                ui.label(None, "Click (o arrastrar): pintar. Esc: atrás.");
+            }
+            EditorStep::Entities => {
+                ui.label(None, "H: héroe | M: monstruo | F: mueble | X: borrar");
+                ui.label(None, "Tab: cambiar clase/raza. Click: colocar.");
+                ui.label(
+                    None,
+                    &format!(
+                        "Héroes: {}  Monstruos: {}  Muebles: {}",
+                        ed.heroes.len(),
+                        ed.monsters.len(),
+                        ed.furniture.len()
+                    ),
+                );
+                ui.separator();
+                ui.label(None, "Esc: atrás. Enter: guardar.");
+            }
+            EditorStep::Save => {
+                ui.label(None, &format!("Nombre: {}_", ed.name));
+                ui.label(None, "Escribe el nombre (Enter: guardar).");
+                ui.separator();
+                ui.label(None, &ed.status);
+                ui.label(None, "Enter: jugar | Esc: menú.");
+            }
+        }
+    });
+}
+
+/// Resultado del editor tras procesar input.
+pub enum EditorOutcome {
+    /// Seguir editando.
+    Continue,
+    /// Volver al menú.
+    Exit,
+    /// Jugar la misión recién guardada.
+    Play(String),
+}
+
+/// Teclas y ratón del editor. Devuelve el resultado del frame.
+pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
+    use macroquad::prelude::*;
+    let panel_w = 340.0;
+    // Hover para pintar/colocar.
+    let (mx, my) = mouse_position();
+    let cell = pixel_to_cell_editor(ed, mx, my, panel_w);
+
+    match ed.step {
+        EditorStep::Size => {
+            if is_key_pressed(KeyCode::Left) && ed.width > 8 {
+                ed.width -= 1;
+                ed.tiles = vec![crate::map::Tile::Wall; ed.width * ed.height];
+                ed.heroes.clear();
+                ed.monsters.clear();
+                ed.furniture.clear();
+            }
+            if is_key_pressed(KeyCode::Right) && ed.width < 24 {
+                ed.width += 1;
+                ed.tiles = vec![crate::map::Tile::Wall; ed.width * ed.height];
+                ed.heroes.clear();
+                ed.monsters.clear();
+                ed.furniture.clear();
+            }
+            if is_key_pressed(KeyCode::Up) && ed.height > 8 {
+                ed.height -= 1;
+                ed.tiles = vec![crate::map::Tile::Wall; ed.width * ed.height];
+                ed.heroes.clear();
+                ed.monsters.clear();
+                ed.furniture.clear();
+            }
+            if is_key_pressed(KeyCode::Down) && ed.height < 16 {
+                ed.height += 1;
+                ed.tiles = vec![crate::map::Tile::Wall; ed.width * ed.height];
+                ed.heroes.clear();
+                ed.monsters.clear();
+                ed.furniture.clear();
+            }
+            if is_key_pressed(KeyCode::Enter) {
+                ed.step = EditorStep::Paint;
+            }
+            if is_key_pressed(KeyCode::Escape) {
+                return EditorOutcome::Exit;
+            }
+        }
+        EditorStep::Paint => {
+            for (brush, _, code) in Brush::ALL {
+                if is_key_pressed(*code) {
+                    ed.brush = *brush;
+                }
+            }
+            if is_mouse_button_down(MouseButton::Left) {
+                if let Some((x, y)) = cell {
+                    if let Some(dir) = ed.brush.edge_dir() {
+                        if let Some(pos) = ed
+                            .doors
+                            .iter()
+                            .position(|d| d.x == x && d.y == y && d.dir == dir)
+                        {
+                            ed.doors.remove(pos);
+                        } else {
+                            ed.doors.push(crate::map::map::DoorEdge {
+                                x,
+                                y,
+                                dir,
+                                open: false,
+                                secret: false,
+                            });
+                        }
+                    } else if let Some(i) = ed.idx(x, y) {
+                        ed.tiles[i] = ed.brush.to_tile();
+                    }
+                }
+            }
+            if is_key_pressed(KeyCode::Enter) {
+                ed.step = EditorStep::Entities;
+            }
+            if is_key_pressed(KeyCode::Escape) {
+                ed.step = EditorStep::Size;
+            }
+        }
+        EditorStep::Entities => {
+            if is_key_pressed(KeyCode::H) {
+                ed.tool = EntTool::Hero(0);
+            }
+            if is_key_pressed(KeyCode::M) {
+                ed.tool = EntTool::Monster(0);
+            }
+            if is_key_pressed(KeyCode::F) {
+                ed.tool = EntTool::Furniture(0);
+            }
+            if is_key_pressed(KeyCode::X) {
+                ed.tool = EntTool::Eraser;
+            }
+            if is_key_pressed(KeyCode::Tab) {
+                cycle_tool(ed);
+            }
+            if is_mouse_button_pressed(MouseButton::Left) {
+                if let Some((x, y)) = cell {
+                    place_at(ed, x, y);
+                }
+            }
+            if is_mouse_button_pressed(MouseButton::Right) {
+                if let Some((x, y)) = cell {
+                    erase_at(ed, x, y);
+                }
+            }
+            if is_key_pressed(KeyCode::Enter) {
+                ed.step = EditorStep::Save;
+                ed.status = "Escribe el nombre y pulsa Enter para guardar.".to_string();
+            }
+            if is_key_pressed(KeyCode::Escape) {
+                ed.step = EditorStep::Paint;
+            }
+        }
+        EditorStep::Save => {
+            if let Some(ch) = get_char_pressed() {
+                if ch.is_ascii_alphanumeric() || ch == '_' || ch == '-' {
+                    if ed.name.len() < 24 {
+                        ed.name.push(ch.to_ascii_lowercase());
+                    }
+                }
+            }
+            if is_key_pressed(KeyCode::Backspace) {
+                ed.name.pop();
+            }
+            if is_key_pressed(KeyCode::Enter) {
+                match ed.save() {
+                    Ok(path) => return EditorOutcome::Play(path),
+                    Err(err) => ed.status = err,
+                }
+            }
+            if is_key_pressed(KeyCode::Escape) {
+                return EditorOutcome::Exit;
+            }
+        }
+    }
+    EditorOutcome::Continue
+}
+
+fn cycle_tool(ed: &mut EditorState) {
+    match ed.tool {
+        EntTool::Hero(i) => {
+            ed.tool = EntTool::Hero((i + 1) % HERO_ARCHETYPES.len().max(1));
+        }
+        EntTool::Monster(i) => {
+            ed.tool = EntTool::Monster((i + 1) % MONSTER_RACES.len().max(1));
+        }
+        EntTool::Furniture(i) => {
+            ed.tool = EntTool::Furniture((i + 1) % FURNITURE_KINDS.len().max(1));
+        }
+        EntTool::Eraser => {
+            ed.tool = EntTool::Hero(0);
+        }
+    }
+}
+
+fn place_at(ed: &mut EditorState, x: i32, y: i32) {
+    erase_at(ed, x, y);
+    match ed.tool {
+        EntTool::Hero(i) => {
+            if let Some(arch) = HERO_ARCHETYPES.get(i % HERO_ARCHETYPES.len().max(1)) {
+                ed.heroes.push(EditorHero {
+                    x,
+                    y,
+                    class: arch.class.to_string(),
+                });
+            }
+        }
+        EntTool::Monster(i) => {
+            if let Some((_, race)) = MONSTER_RACES.get(i % MONSTER_RACES.len().max(1)) {
+                ed.monsters.push(EditorMonster {
+                    x,
+                    y,
+                    race: race.to_string(),
+                });
+            }
+        }
+        EntTool::Furniture(i) => {
+            if let Some((name, symbol)) = FURNITURE_KINDS.get(i % FURNITURE_KINDS.len().max(1)) {
+                ed.furniture.push(EditorFurniture {
+                    x,
+                    y,
+                    name: name.to_string(),
+                    symbol: *symbol,
+                });
+            }
+        }
+        EntTool::Eraser => {}
+    }
+}
+
+fn erase_at(ed: &mut EditorState, x: i32, y: i32) {
+    ed.heroes.retain(|e| !(e.x == x && e.y == y));
+    ed.monsters.retain(|e| !(e.x == x && e.y == y));
+    ed.furniture.retain(|e| !(e.x == x && e.y == y));
+}

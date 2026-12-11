@@ -1,0 +1,91 @@
+# Misión 9 - Salones de los Grandes Magos (La Profecía de Telor)
+[MISSION]
+"Entonces, amigo mío", dice Mentor, mirando al portador del talismán, "ahora sabes la verdad. Provienes de un gran linaje de magos. Telor es el más legendario, pero otros también tuvieron mucho renombre. Debes ir rápidamente, porque ha llegado el momento de vencer al espíritu del Terror de Melar, de expulsarlo del talismán y dejar que el maligno fantasma sea arrastrado por los vientos". Los ojos de Mentor se estrechan mientras mira el talismán. "Me escuchaste, Melar, ¿verdad?" El talismán comienza a brillar con un suave color rojo sangre.
+
+[TILES]
+############################
+#############..#############
+##########111..333##########
+##########111..333##########
+#.########111..333##########
+#.22222222111..333##########
+#.22222222111..333##########
+#.22222222........##########
+#.22222222.777777.##########
+#.22222222.777777.##########
+#..###.....777777..#########
+#.4444###..777777.#######.##
+#.4444####.777777.##########
+#.4444####........##########
+#.44445555555..6666#########
+#.55555555555..6666######.##
+#.55555555555..6666#########
+#.55555555555..6666#########
+#.55555555555..6666######.##
+#############..#############
+############################
+
+[ENTITIES]
+# Héroes en la entrada oeste
+Hero,1,10,0,Human,Barbarian,broad_sword
+Hero,1,11,0,Dwarf,Dwarf,short_sword
+Hero,2,10,0,Elf,Elf,short_sword
+Hero,6,10,0,Human,Mage,dagger
+# D: esqueletos de los grandes magos (2 Puntos de Cuerpo)
+Enemy,11,3,1,Skeleton,Warrior,-,-,cuerpo=2
+Enemy,16,4,3,Skeleton,Warrior,-,-,cuerpo=2
+Enemy,18,14,6,Skeleton,Warrior,-,-,cuerpo=2
+Enemy,11,17,5,Skeleton,Warrior,-,-,cuerpo=2
+# A: esqueletos de los grandes magos
+Enemy,3,7,2,Skeleton,Warrior,-,-,cuerpo=2
+Enemy,2,12,4,Skeleton,Warrior,-,-,cuerpo=2
+# Central C (altar y galería)
+Enemy,13,9,7,Gargoyle,Minion,-
+Enemy,13,10,7,Gargoyle,Minion,-
+Enemy,14,11,7,Gargoyle,Minion,-
+Enemy,13,11,7,Gargoyle,Minion,-
+# Pasillos y salas laterales
+Enemy,8,5,2,Orc,Warrior,-
+Enemy,7,6,2,Zombie,Warrior,-
+Enemy,3,14,4,Orc,Warrior,-
+Enemy,9,16,5,Zombie,Warrior,-
+Enemy,1,17,0,Orc,Warrior,-
+Enemy,3,18,5,Orc,Warrior,-
+# E: hechicero del Terror en la casilla X (11,18)
+Enemy,11,18,5,ChaosSorcerer,Minion,-,-,2,nombre=Hechicero del Terror,mov=8,terror=Tempestad;Miedo
+# NOTAS DEL LIBRO
+# Portador: se mantienen las reglas anteriores (2 Dados Rojos al inicio del
+#   turno; si saca menos que su Mente pierde 1 PC y Melar puede lanzar
+#   Invocar Orcos). Sin automatización.
+# Nota A: cuando se abre cualquiera de las puertas A se abren todas. El motor
+#   no encadena aperturas; las puertas ya están colocadas.
+# Nota B: el corredor conduce a la galería sobre el altar. La línea de visión
+#   entre galería y altar la resuelve el motor por puertas/paredes.
+# Nota C: la sala hundida solo se alcanza por la escalera (tratada como una
+#   casilla con una miniatura). El salto desde la galería cuesta 1 PC y los
+#   monstruos se colocan tras la invocación: se juega en mesa.
+# Nota D: los esqueletos de los grandes magos tienen 2 Puntos de Cuerpo. Al
+#   derrotar al último se lee el texto del espíritu; es narrativo.
+# Nota E: el Hechicero del Terror está en la casilla X (11,18), conoce
+#   Tempestad y Miedo, y los monstruos se colocan en la sala C (7).
+# Muebles
+Furniture,2,11,4,Estante,E,3,1,giro=0
+Furniture,15,9,7,Altar,A,2,3,giro=0
+Furniture,6,17,5,Banco del alquimista,L,3,2,giro=0
+Wandering, Orco
+
+[STAIRS]
+15, 12, 7
+16, 12, 7
+
+[DOORS]
+1, 5, E
+1, 13, E
+8, 6, E
+7, 9, S
+12, 4, E
+14, 4, E
+12, 16, E
+14, 16, E
+10, 8, E
+16, 12, S

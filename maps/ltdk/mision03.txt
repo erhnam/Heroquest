@@ -1,0 +1,105 @@
+# Misión 3 - El Pasaje en Espiral (La Torre de Kellar)
+[MISSION]
+Otra gigantesca puerta de hierro se alza ante vosotros. Más allá, una serie de escaleras conducen finalmente a la Gran Ciudadela. Parece que los que viajan a través de estos pasajes bajan y dan vueltas eternamente alrededor del corazón de la montaña. Vuestro objetivo es encontrar la escalera de caracol. Puede llevaros al corazón de la montaña y a la Gran Ciudadela. ¡Cuidad! Los orcos pueden haber colocado trampas para protegerse de los ataques.
+
+[TILES]
+############################
+#...........@..............#
+#.###########..11122223333.#
+#.#############11122223333.#
+###############11122223333.#
+###############11122223333.#
+#############..11144445555.#
+##########........44445555.#
+##########.######.44445555.#
+#.########.######.44445555.#
+#..........######..######..#
+#066667788.######^########^#
+#.66667788.######^########.#
+#.66667788.......^########.#
+#.6666#######..###########.#
+#.#################999AAAA.#
+#.#################999AAAA.#
+#.#################999AAAA.#
+#.###########..####999AAAA.#
+#................^..^^.....#
+############################
+[ENTITIES]
+# Héroes en la puerta de entrada (D, borde oeste)
+Hero, 1, 13, 0, Human, Barbarian, broad_sword
+Hero, 1, 14, 0, Dwarf, Dwarf, short_sword
+Hero, 2, 14, 6, Elf, Elf, short_sword
+Hero, 3, 14, 6, Human, Mage, dagger
+# Sala 1
+Enemy, 15, 3, 1, Abomination, Warrior, -
+Enemy, 16, 4, 1, Orc, Warrior, -
+Enemy, 17, 7, 0, Orc, Warrior, -
+# Sala 2
+Enemy, 19, 3, 2, Orc, Warrior, -
+Enemy, 20, 3, 2, Goblin, Minion, -
+Enemy, 21, 3, 2, Goblin, Minion, -
+Enemy, 18, 4, 2, Goblin, Minion, -
+Enemy, 21, 4, 2, Goblin, Minion, -
+# Sala 3
+Enemy, 22, 2, 3, Abomination, Warrior, -
+Enemy, 24, 3, 3, Goblin, Minion, -
+Enemy, 23, 4, 3, Orc, Warrior, -
+Enemy, 24, 4, 3, Goblin, Minion, -
+# Sala 4
+Enemy, 20, 6, 4, Goblin, Minion, -
+Enemy, 21, 6, 4, Goblin, Minion, -
+Enemy, 19, 7, 4, Goblin, Minion, -
+Enemy, 20, 7, 4, Goblin, Minion, -
+Enemy, 21, 7, 4, Goblin, Minion, -
+Enemy, 20, 8, 4, Goblin, Minion, -
+Enemy, 21, 8, 4, Goblin, Minion, -
+Enemy, 20, 9, 4, Goblin, Minion, -
+Enemy, 21, 9, 4, Orc, Warrior, -
+# Sala 5
+Enemy, 23, 16, 10, Goblin, Minion, -
+Enemy, 24, 16, 10, Goblin, Minion, -
+Enemy, 23, 17, 10, Goblin, Minion, -
+Enemy, 22, 18, 10, Goblin, Minion, -
+# Sala 6
+Enemy, 2, 11, 6, Goblin, Minion, -
+Enemy, 5, 12, 6, Goblin, Minion, -
+Enemy, 2, 13, 6, Goblin, Minion, -
+# Sala 9
+Enemy, 20, 17, 9, Abomination, Warrior, -
+# Pasillos
+Enemy, 10, 7, 0, Orc, Warrior, -
+Enemy, 10, 10, 0, Orc, Warrior, -
+Enemy, 1, 12, 0, Goblin, Minion, -
+Enemy, 4, 19, 0, Goblin, Minion, -
+# Notas: A Gran Bola de Piedra aproximada con `@`; B trampas encadenadas
+# (solo se descubre la más cercana); C puerta de salida falsa no modelada;
+# D escalera de caracol en [STAIRS].
+# Muebles
+Furniture, 3, 11, 6, Mesa, T, 2, 3, giro=90
+Furniture, 19, 15, 9, Escalera corta, E, 3, 1, giro=0
+Furniture, 22, 19, 0, Cofre, C, 1, 1, giro=0
+Wandering, Orco
+
+[STAIRS]
+8, 10, 8
+9, 10, 8
+8, 11, 8
+9, 11, 8
+
+[DOORS]
+0, 13, E
+19, 1, S
+23, 1, S
+14, 3, E
+17, 4, E
+14, 5, E
+21, 5, S
+25, 4, E
+25, 7, E
+17, 8, E
+5, 13, E
+7, 11, E
+9, 13, E
+21, 16, E
+19, 18, S
+24, 18, S

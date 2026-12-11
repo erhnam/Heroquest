@@ -1,0 +1,71 @@
+# Misión 12 - La Torre del Aire (El Tormento de la Reina de los Espíritus)
+[MISSION]
+Cruzáis la estrecha pasarela hasta una torre de piedra blanca: la Torre del Aire. Una puerta os permite acceder a un pasillo sinuoso, que conduce a una escalera. Mientras subís, escucháis los aullidos del viento. Parte de la cacofonía proviene del exterior de la torre, pero parte parece estar dentro de ella. El gemido del viento os recuerda a los inquietantes gritos de los espíritus.
+
+[TILES]
+############################
+#................11111.....#
+#................11111.....#
+#..............###1111####.#
+#..............###1111####.#
+#..............###1111####.#
+#.########.....###....####.#
+#.########............####.#
+#.########............####.#
+#.########............####.#
+#4444......................#
+#4444......................#
+#4444.##..............####.#
+#4444.##..............####.#
+#....3333.............####.#
+#.####333.###..####...2222.#
+#.####333.###..####...2222.#
+#.####333.###..####...2222.#
+#.####333.###..####...2222.#
+#..........................#
+############################
+
+[ENTITIES]
+# Héroes en la escalera central
+Hero, 11, 10, 0, Human, Barbarian, broad_sword
+Hero, 12, 10, 0, Dwarf, Dwarf, short_sword
+Hero, 11, 11, 0, Elf, Elf, short_sword
+Hero, 12, 11, 0, Human, Mage, dagger
+# Sala A: el Guerrero del Terror hechicero
+Enemy, 18, 5, 1, TerrorWarrior, Mage, -, -, nombre=Hechicero del Terror, terror=Miedo;Bola en Llamas
+Enemy, 21, 4, 1, Skeleton, Warrior, -
+# Sala D izquierda
+Enemy, 3, 11, 4, Orc, Warrior, -
+Enemy, 4, 10, 4, Skeleton, Warrior, -
+# Pasillos
+Enemy, 7, 3, 0, Goblin, Minion, -
+Enemy, 13, 4, 0, Skeleton, Warrior, -
+Enemy, 11, 5, 0, Orc, Warrior, -
+Enemy, 17, 11, 0, Skeleton, Warrior, -
+Enemy, 9, 12, 0, Skeleton, Warrior, -
+# Sala C: la Capa de Mago
+Enemy, 6, 15, 3, Orc, Warrior, -
+Enemy, 8, 17, 3, Skeleton, Warrior, -
+# Sala B: el torbellino de salida
+Enemy, 23, 16, 2, Skeleton, Warrior, -
+# Muebles
+Furniture, 18, 2, 1, Potro, P, 2, 3, giro=90
+Furniture, 22, 17, 2, Mesa, T, 3, 2, giro=0
+Furniture, 6, 14, 3, Cofre, C, 1, 1, giro=0
+Furniture, 8, 14, 3, Cofre, C, 1, 1, giro=0
+# Tesoros especiales
+Treasure, 3, Cofre de la Capa, 240
+Treasure, 3, Cofre de la Capa, 0, Poción de Velocidad
+Wandering, Momia
+
+[STAIRS]
+10, 9, 0
+11, 9, 0
+10, 10, 0
+
+[DOORS]
+16, 2, E
+21, 15, E
+3, 13, S
+18, 13, S
+8, 15, E

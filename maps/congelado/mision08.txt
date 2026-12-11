@@ -1,0 +1,86 @@
+# Misión 8 - La Búsqueda del Cetro
+[MISSION]
+"Habéis llegado lejos, Héroes, pero aún os queda mucho por recorrer. Cerca está el lugar de descanso del Cetro de la Majestad Glacial, la fuente de gran parte del poder del Horror Congelado. Debéis encontrarlo y destruirlo. Después de entrar por la puerta de hierro, buscad el Cetro. Mientras exista, el Horror Congelado no podrá ser derrotado. Una vez que hayáis destruido el Cetro, buscad la puerta de salida de madera y atravesadla para llegar a la batalla final contra el Horror Congelado".
+
+[TILES]
+############################
+#..........................#
+#..############1111.222222.#
+#............##1PP1.222222.#
+#.55555#66666##1PP1.222222.#
+#.55555#66666##1111.222222.#
+#.55555#66666##1111.222222.#
+#.55555.6P666..............#
+#.P5555#666P6######.######.#
+#.#################.######.#
+#..........................#
+#.#4444############.######.#
+#.#4444############.######.#
+#.P4444....................#
+#.#4444777777###888.333333.#
+#.#4444777777###8P8.333333.#
+#.#4444777777###888.333333.#
+#.#####777777###8P8.333333.#
+#.#####777777###888.333333.#
+#..........................#
+############################
+
+[ENTITIES]
+Hero, 1, 1, 0, Human, Barbarian, broad_sword
+Hero, 2, 1, 0, Dwarf, Dwarf, short_sword
+Hero, 1, 2, 0, Elf, Elf, short_sword
+Hero, 2, 2, 0, Human, Mage, dagger
+# Sala 1 (F): cornisa de hielo
+Enemy, 16, 5, 1, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 17, 6, 1, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+# Sala 2 (G): el Cetro de la Majestad Glacial
+Enemy, 21, 3, 2, Skeleton, Warrior, -
+Enemy, 22, 3, 2, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 24, 4, 2, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 23, 5, 2, PolarWarbear, Warrior, -, -, ataque=4, defensa=3, cuerpo=6, mente=2, mov=6, nombre=Oso de Guerra Polar
+Furniture, 24, 5, 2, Trono, R, 1, 1, giro=0
+Artifact, 2, Cetro G, estrella
+# Sala 3 (B): Estantería con un Pergamino
+Enemy, 21, 15, 3, Skeleton, Warrior, -
+Enemy, 23, 16, 3, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Furniture, 22, 15, 3, Estante, E, 3, 1, giro=0
+Scroll, 3, Estantería B, Bola de Fuego
+# Sala 4 (C): cofre con trampa de aguja envenenada, 200 monedas y 2 Pociones
+Enemy, 4, 12, 4, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 5, 15, 4, Skeleton, Warrior, -
+Furniture, 5, 12, 4, Cofre, C, 1, 1, false, Aguja envenenada:2, giro=0
+Treasure, 4, Cofre C, 200, Poción curativa
+Treasure, 4, Cofre C, 0, Poción curativa
+# Sala 5: cámara oeste
+Enemy, 2, 5, 5, Skeleton, Warrior, -
+Enemy, 4, 6, 5, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 5, 7, 5, PolarWarbear, Warrior, -, -, ataque=4, defensa=3, cuerpo=6, mente=2, mov=6, nombre=Oso de Guerra Polar
+# Sala 6: cámara central
+Enemy, 9, 5, 6, Skeleton, Warrior, -
+Enemy, 11, 6, 6, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 10, 7, 6, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Furniture, 9, 5, 6, Mesa, M, 3, 2, giro=0
+# Sala 7: cámara sur
+Enemy, 8, 15, 7, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 11, 16, 7, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 10, 17, 7, Skeleton, Warrior, -
+# Sala 8 (A): túnel de hielo
+Enemy, 17, 16, 8, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Wandering, Goblin
+
+
+[STAIRS]
+1, 1, 0
+2, 1, 0
+1, 2, 0
+2, 2, 0
+
+[DOORS]
+16, 1, S
+19, 4, E
+19, 16, E
+4, 10, S
+1, 5, E
+10, 3, S
+9, 13, S
+17, 13, S

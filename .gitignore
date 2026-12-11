@@ -1,0 +1,9 @@
+/target
+/pdf/
+/docs/
+__pycache__/
+*.pyc
+
+savegame.json
+
+profiles/

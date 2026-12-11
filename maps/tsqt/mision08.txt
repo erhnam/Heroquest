@@ -1,0 +1,70 @@
+# Misión 8 - Las Catacumbas Inundadas (El Tormento de la Reina de los Espíritus)
+[MISSION]
+Nadáis por la escalera y descubrís que podéis respirar el agua como si fuera aire. Podéis nadar fácilmente, como si el agua fuera vuestro hábitat natural. Silvana usa el hechizo de voz lejana para enviaros un mensaje: "Explorad las catacumbas inundadas del Templo Ahogado. Tened cuidado, porque percibo espíritus furiosos en estos pasillos sumergidos. Encontrad al sabio o una pista de dónde se le puede encontrar, antes de que el encantamiento que os permite respirar bajo el agua se desvanezca".
+
+[TILES]
+############################
+######.......##.##4444444..#
+#############.....4444444..#
+#############.....4444444..#
+#############.....4444444..#
+#############.....4444444..#
+#############..............#
+##########........########.#
+##########........########.#
+##########........########.#
+##..................111....#
+##....##..........###11....#
+##...3##..........####.....#
+##...3##..........####.....#
+##...3###.##.#########.....#
+##222.####################.#
+##222.####################.#
+##222.####################.#
+##222.####################.#
+############################
+############################
+
+[ENTITIES]
+# Héroes en el hueco de la escalera
+Hero, 15, 12, 0, Human, Barbarian, broad_sword
+Hero, 16, 12, 0, Dwarf, Dwarf, short_sword
+Hero, 15, 13, 0, Elf, Elf, short_sword
+Hero, 16, 13, 0, Human, Mage, dagger
+# Sala D: la residencia del sabio
+Enemy, 20, 5, 4, Skeleton, Warrior, -
+Enemy, 22, 4, 4, Zombie, Warrior, -
+# Sala A: el estante de armas podrido
+Enemy, 21, 11, 1, Zombie, Warrior, -
+Enemy, 22, 11, 1, Skeleton, Warrior, -
+# Sala B: la chimenea de llamas azules
+Enemy, 2, 16, 2, Skeleton, Warrior, -
+# Sala C: las pociones de restablecimiento
+Enemy, 5, 13, 3, Zombie, Warrior, -
+# Pasillos
+Enemy, 12, 9, 0, Skeleton, Warrior, -
+Enemy, 20, 10, 1, Skeleton, Warrior, -
+Enemy, 4, 13, 0, Zombie, Warrior, -
+Enemy, 12, 13, 0, Skeleton, Warrior, -
+# Muebles
+Furniture, 20, 2, 4, Mesa, T, 3, 2, giro=0
+Furniture, 21, 3, 4, Cofre, C, 1, 1, giro=0
+Furniture, 21, 10, 1, Estante de armas, E, 3, 1, giro=0
+Furniture, 2, 17, 2, Chimenea, H, 3, 1, giro=0
+# Tesoros especiales
+Weapon, 1, Estante de armas, Bastón
+Treasure, 3, Mesa de pociones, 0, Poción curativa
+Treasure, 3, Mesa de pociones, 0, Poción curativa
+Treasure, 4, Cofre del sabio, 100
+Wandering, Abominación
+
+[STAIRS]
+14, 11, 0
+15, 11, 0
+14, 12, 0
+
+[DOORS]
+17, 3, E
+19, 10, E
+4, 14, S
+5, 12, E

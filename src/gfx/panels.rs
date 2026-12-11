@@ -1,0 +1,512 @@
+use crate::game::{Event, GameState, Phase};
+use macroquad::prelude::*;
+use macroquad::ui::{hash, root_ui, widgets::Window};
+
+use super::state::UiState;
+
+/// Líneas cortas para el registro. Solo lo relevante: turnos, bloqueos,
+/// puertas, ataques, descubrimientos y confirmaciones ya se ven en el mapa,
+/// el panel, los flashes o los avisos con OK.
+pub fn push_log(ui: &mut UiState, events: &[Event]) {
+    for event in events {
+        match event {
+            Event::HeroDied { name, .. } => {
+                ui.notices.push_back(format!("¡{name} HA MUERTO!"));
+                ui.push_log(format!("¡{name} ha muerto!"));
+            }
+            Event::EnemyDied { name, .. } => {
+                // Sin aviso modal: la bandeja de dados ya anunció la muerte.
+                ui.push_log(format!("{name} eliminado."));
+            }
+            Event::TurnStarted { .. }
+            | Event::TurnEnded { .. }
+            | Event::Blocked { .. }
+            | Event::DoorOpened { .. }
+            | Event::RoomRevealed { .. }
+            | Event::TrapDiscovered { .. }
+            | Event::SecretDoorDiscovered { .. }
+            | Event::FurnitureTrapDiscovered { .. }
+            | Event::AttackResolved { .. }
+            | Event::Moved { .. }
+            | Event::MonsterMoved { .. }
+            | Event::MonsterTurnEnded
+            | Event::MonsterStunned { .. }
+            | Event::MonsterAsleep { .. }
+            | Event::PotionDrunk { .. }
+            | Event::LootTaken { .. }
+            | Event::ShopBought { .. } => {}
+            _ => {
+                if let Some(line) = short_line(event) {
+                    ui.push_log(line);
+                }
+            }
+        }
+    }
+}
+
+/// Hallazgos de tesoro: se muestran en ventana (OK), no solo en el registro.
+pub fn push_notices(ui: &mut UiState, events: &[Event]) {
+    for event in events {
+        let line = match event {
+            Event::GoldFound { name, amount, .. } => {
+                format!("{name} encuentra {amount} monedas de oro.")
+            }
+            Event::PotionFound { potion, .. } => format!("¡Poción encontrada: {potion}!"),
+            Event::ScrollFound { scroll, .. } => {
+                format!("¡Pergamino de {scroll}! (C para lanzarlo)")
+            }
+            Event::WeaponFound { weapon, .. } => format!("¡Arma encontrada: {weapon}!"),
+            Event::ArmorFound { armor, .. } => format!("¡Armadura encontrada: {armor}!"),
+            Event::ArtifactFound { artifact, .. } => {
+                format!("¡Artefacto encontrado: {artifact}! Pulsa Y para usarlo.")
+            }
+            Event::ArtifactUsed { artifact, .. } => {
+                format!("{artifact}: todos los héroes visibles vuelven al inicio.")
+            }
+            Event::TrapDiscovered { .. } => {
+                "¡Trampa descubierta!\n\nEn tu próximo turno, colócate junto a ella y pulsa Desactivar (o J) + dirección. Necesitas un Conjunto de Herramientas o ser el Enano.".to_string()
+            }
+            Event::SecretDoorDiscovered { .. } => "¡Puerta secreta descubierta!".to_string(),
+            Event::FurnitureTrapDiscovered { name, .. } => {
+                format!(
+                    "El {name} parece peligroso.\n\nEn tu próximo turno, colócate junto a él y pulsa Desactivar (o J) + dirección hacia el mueble. Necesitas un Conjunto de Herramientas o ser el Enano."
+                )
+            }
+            Event::SearchResult(text) => clean(text),
+            Event::Teleported { name, to, .. } => format!(
+                "{name} se teletransporta a ({},{}).",
+                to.x, to.y
+            ),
+            Event::MineGoldTaken { name, amount, .. } => format!(
+                "¡{name} coge {amount} monedas de la mina!\n\nMientras las lleve NO puede atacar ni defenderse.\nPulsa G (Recoger) para soltarlas: desaparecerán."
+            ),
+            Event::MineGoldDropped { name, amount, .. } => {
+                format!("{name} suelta {amount} monedas de la mina: se desvanecen.")
+            }
+            Event::ExitRoll {
+                total, success, ..
+            } => {
+                if *success {
+                    format!("La escalera mágica cede ({total}): ¡salís de la misión!")
+                } else {
+                    format!("La escalera no cede ({total}): hacen falta 2 o 12.")
+                }
+            }
+            Event::DungeonEventCard { card, outcome } => {
+                // La carta ya se ha mostrado antes de resolverla: aquí solo
+                // va el resultado, sin repetir su texto.
+                let mut text = format!("EVENTO: {}", card.name());
+                if !outcome.is_empty() {
+                    text.push_str("\n\n");
+                    text.push_str(outcome);
+                }
+                text
+            }
+            _ => continue,
+        };
+        if !ui.notices.contains(&line) {
+            ui.notices.push_back(line);
+        }
+    }
+}
+
+/// Limpia los emoji de dados para la fuente del gfx (sin emoji): 💀→X,
+/// ⬜→O, ⬛→#. En TUI se ven los emoji tal cual.
+pub fn clean(s: &str) -> String {
+    s.replace('💀', "X").replace('⬜', "O").replace('⬛', "#")
+}
+
+fn short_line(event: &Event) -> Option<String> {
+    let line: Option<String> = match event {
+        Event::TurnStarted { name, movement, .. } => Some(format!(">> {name} (mov {movement})")),
+        Event::Blocked { name, reason, .. } => Some(format!("X {name}: {reason}")),
+        Event::DoorOpened { secret, .. } => Some(if *secret {
+            "Puerta secreta abierta.".to_string()
+        } else {
+            "Puerta abierta.".to_string()
+        }),
+        Event::TrapDiscovered { .. } => Some("Trampa descubierta.".to_string()),
+        Event::SecretDoorDiscovered { .. } => Some("Puerta secreta descubierta.".to_string()),
+        Event::FurnitureTrapDiscovered { name, .. } => Some(format!("El {name} parece peligroso.")),
+        Event::TrapTriggered {
+            name,
+            damage,
+            dodged,
+            ..
+        } => {
+            if *dodged {
+                Some(format!("{name} esquiva la trampa."))
+            } else {
+                Some(format!("{name} sufre trampa (-{damage})."))
+            }
+        }
+        Event::TrapDisarmed { name, .. } => Some(format!("{name} desactiva la trampa.")),
+        Event::TrapDisarmFailed { name, damage, .. } => Some(format!("{name} falla (-{damage}).")),
+        Event::AttackResolved {
+            attacker_name,
+            defender_name,
+            damage,
+            killed,
+            ..
+        } => {
+            let mut line = format!("{attacker_name} -> {defender_name} (-{damage})");
+            if *killed {
+                line.push_str(" ¡ELIMINADO!");
+            }
+            Some(line)
+        }
+        Event::SpellCast {
+            caster_name,
+            spell,
+            target_name,
+            text,
+            ..
+        } => {
+            let target = target_name
+                .as_deref()
+                .map(|t| format!(" → {t}"))
+                .unwrap_or_default();
+            Some(format!("{caster_name}: {spell}{target} ({text})"))
+        }
+        Event::MonsterTurnStarted => Some("--- Turno de Zargon ---".to_string()),
+        Event::MonsterStunned { name, .. } | Event::HeroStunned { name, .. } => {
+            Some(format!("{name} pierde el turno."))
+        }
+        Event::HeroAsleep { name, .. } | Event::MonsterAsleep { name, .. } => {
+            Some(format!("{name} sigue dormido."))
+        }
+        Event::HeroDied { name, .. } => Some(format!("¡{name} HA MUERTO!")),
+        Event::EnemyDied { name, .. } => Some(format!("{name} derrotado.")),
+        Event::SearchResult(text) | Event::Info(text) => Some(text.clone()),
+        Event::DungeonEventCheck { roll, threshold, .. } => {
+            if roll >= threshold {
+                Some(format!("Dado de eventos: {roll}. ¡Carta!"))
+            } else {
+                Some(format!("Dado de eventos: {roll}. Nada."))
+            }
+        }
+        Event::DungeonEventCard { card, outcome } => Some(if outcome.is_empty() {
+            format!("Evento: {}.", card.name())
+        } else {
+            format!("Evento: {} — {outcome}", card.name())
+        }),
+        Event::DungeonEventChoice { card } => Some(format!("Evento: {} (elige).", card.name())),
+        Event::DungeonRedRoll {
+            title, result, ..
+        }
+        | Event::DungeonDiceRoll {
+            title, result, ..
+        } => Some(format!("{title}: {result}")),
+        Event::SpellRoll {
+            spell, result, ..
+        } => Some(format!("{spell}: {result}")),
+        Event::TeleportRoll {
+            name, total, to, ..
+        } => Some(match to {
+            Some(pos) => format!("{name}: {total} → ({},{})", pos.x, pos.y),
+            None => format!("{name}: {total} (sin casilla)"),
+        }),
+        Event::Teleported { name, to, .. } => {
+            Some(format!("{name} aparece en ({},{})", to.x, to.y))
+        }
+        Event::MineGoldTaken { name, amount, .. } => {
+            Some(format!("{name} coge {amount} oro de la mina (G para soltarlo)."))
+        }
+        Event::MineGoldDropped { name, .. } => Some(format!("{name} suelta el oro de la mina.")),
+        Event::ExitRoll { total, success, .. } => Some(if *success {
+            format!("Salida mágica: {total}. ¡Misión completada!")
+        } else {
+            format!("Salida mágica: {total}. Se necesita 2 o 12.")
+        }),
+        Event::GoldFound { amount, .. } => Some(format!("+{amount} oro.")),
+        Event::PotionFound { potion, .. } => Some(format!("Poción: {potion}.")),
+        Event::ScrollFound { scroll, .. } => {
+            Some(format!("¡Pergamino de {scroll}! (C para lanzarlo)"))
+        }
+        Event::WeaponFound { weapon, .. } => Some(format!("¡{weapon}!")),
+        Event::ArmorFound { armor, .. } => Some(format!("¡{armor}!")),
+        Event::ArtifactFound { artifact, .. } => Some(format!("¡{artifact}! (Y)")),
+        Event::ArtifactUsed { artifact, .. } => Some(format!("{artifact} usado.")),
+        Event::HazardDrawn { hazard, damage, .. } => Some(format!("¡{hazard}! (-{damage})")),
+        Event::WanderingMonster { name, .. } => Some(format!("¡Monstruo errante: {name}!")),
+        Event::MonstersSummoned { name, count, .. } => Some(format!("¡{name} invoca {count}!")),
+        Event::PotionDrunk { name, potion, .. } => Some(format!("{name} bebe {potion}.")),
+        Event::LootTaken {
+            name,
+            gold,
+            potions,
+            ..
+        } => {
+            let mut line = format!("{name} recoge");
+            if *gold > 0 {
+                line.push_str(&format!(" {gold} oro"));
+            }
+            if !potions.is_empty() {
+                line.push_str(&format!(" +{} pociones", potions.len()));
+            }
+            Some(line + ".")
+        }
+        Event::ShopBought {
+            name, item, price, ..
+        } => Some(format!("{name} compra {item} ({price}).")),
+        Event::ObjectiveMet => Some("¡Objetivo! ¡A la Escalera!".to_string()),
+        Event::Victory => Some("¡MISION COMPLETADA!".to_string()),
+        Event::Defeat => Some("MISION FALLIDA.".to_string()),
+        _ => None,
+    };
+    line
+}
+
+pub fn draw(game: &GameState, ui: &mut UiState) {
+    // El panel completo (estado y registro) es solo una herramienta de
+    // depuración: sin F2 no se dibuja y el tablero usa todo el ancho.
+    if !ui.debug_revealed {
+        return;
+    }
+    let panel_w = 330.0;
+    let panel_x = screen_width() - panel_w - 10.0;
+    if panel_x < 100.0 {
+        return;
+    }
+    // Registro anclado abajo: siempre se ven las últimas líneas que caben
+    // en el panel (las nuevas empujan a las viejas hacia arriba).
+    let line_h = 20.0;
+    let used_above = 380.0;
+    let capacity = ((screen_height() - 20.0 - used_above) / line_h)
+        .clamp(4.0, 40.0) as usize;
+    let debug_revealed = ui.debug_revealed;
+    let log_lines: Vec<String> = ui
+        .log_view
+        .iter()
+        .rev()
+        .take(capacity)
+        .cloned()
+        .collect::<Vec<_>>()
+        .into_iter()
+        .rev()
+        .collect();
+    Window::new(
+        hash!("side-panel"),
+        vec2(panel_x, 10.0),
+        vec2(panel_w, screen_height() - 20.0),
+    )
+    .label(&format!("{} — {}", "HeroQuest", game.mission_name()))
+    .titlebar(true)
+    .movable(false)
+    .ui(&mut *root_ui(), |ui| {
+        ui.label(
+            None,
+            &format!("Ronda {} — {}", game.round, game.phase_text()),
+        );
+        if let Some(hero) = game.current_hero() {
+            ui.label(
+                None,
+                &format!(
+                    "{} (PV {}/{}, PM {}/{})",
+                    hero.name(),
+                    hero.vitality.body,
+                    hero.vitality.max_body,
+                    hero.vitality.mind,
+                    hero.vitality.max_mind
+                ),
+            );
+            // Avisos importantes: solo aparecen cuando son relevantes, así
+            // que no ensucian el panel en un turno normal.
+            if hero.in_pit {
+                ui.label(None, "EN FOSO: -1 dado");
+            }
+            if hero.unconscious() {
+                ui.label(
+                    None,
+                    "INCONSCIENTE (0 PM): 1 dado rojo, ataca 1, defiende 2",
+                );
+            }
+            if hero.carrying_mine_gold {
+                ui.label(
+                    None,
+                    "ORO DE LA MINA: no ataca ni defiende (G para soltarlo)",
+                );
+            }
+            if hero.artifacts.iter().any(|a| a == "retorno") {
+                ui.label(None, "ANILLO DEL RETORNO: Y para volver al inicio");
+            }
+            if game.turn.must_leave {
+                ui.label(None, "¡ENTRE ESCOMBROS! Sal a casilla libre.");
+            }
+        } else {
+            ui.label(None, "Sin héroe activo.");
+        }
+        ui.separator();
+        ui.label(None, "Objetivo:");
+        ui.label(None, game.objective_text());
+        ui.separator();
+        ui.label(None, "Controles:");
+        ui.label(None, "M mover · A atacar · C magia");
+        ui.label(None, "H habilidad · S buscar · G recoger · P grupo");
+        ui.label(None, "Y anillo · F2 estado y registro");
+
+        // Todo el detalle de estado y el registro completo quedan ocultos
+        // hasta activar la depuración con F2.
+        if debug_revealed {
+            ui.separator();
+            ui.label(None, "Estado (F2):");
+            if let Some(hero) = game.current_hero() {
+                let total = game.turn.movement_total.max(1);
+                let left = game.turn.movement_remaining.min(total);
+                let mut pips = String::new();
+                for i in 0..total {
+                    pips.push(if i < left { '#' } else { '.' });
+                }
+                ui.label(None, &format!("MOV {left}/{total} [{pips}]"));
+                ui.label(
+                    None,
+                    &format!(
+                        "Accion: {}",
+                        if game.turn.action_taken {
+                            "usada"
+                        } else {
+                            "disponible"
+                        }
+                    ),
+                );
+                ui.label(
+                    None,
+                    &format!(
+                        "Atq {}D  Def {}D  Oro {}",
+                        hero.attack_dice(),
+                        hero.defense_dice(),
+                        hero.gold
+                    ),
+                );
+                let arma = hero
+                    .weapon
+                    .as_ref()
+                    .map(|w| w.name.as_str())
+                    .unwrap_or("sin arma");
+                ui.label(
+                    None,
+                    &format!("Arma: {arma}  Pociones: {}", hero.potions.len()),
+                );
+                if !hero.spells.is_empty() {
+                    let spells_total = hero
+                        .spells
+                        .iter()
+                        .filter(|s| !s.element.is_ability())
+                        .count();
+                    let spells_left = hero.available_spells().len();
+                    if spells_total > 0 {
+                        ui.label(
+                            None,
+                            &format!("Hechizos (C): {spells_left}/{spells_total}"),
+                        );
+                    }
+                    let abilities_total = hero
+                        .spells
+                        .iter()
+                        .filter(|s| s.element.is_ability())
+                        .count();
+                    let abilities_left = hero.available_abilities().len();
+                    if abilities_total > 0 {
+                        ui.label(
+                            None,
+                            &format!("Habilidades (H): {abilities_left}/{abilities_total}"),
+                        );
+                    }
+                    if !hero.scrolls.is_empty() {
+                        ui.label(
+                            None,
+                            &format!("Pergaminos (C): {}", hero.scrolls.len()),
+                        );
+                    }
+                }
+                ui.label(
+                    None,
+                    &format!("Posición: ({}, {})", hero.position.x, hero.position.y),
+                );
+            }
+            ui.separator();
+            ui.label(None, "Grupo:");
+            for id in game.board.living_heroes() {
+                if let Some(hero) = game.board.entity(id) {
+                    let marker = if Some(id) == game.current_hero_id() {
+                        ">"
+                    } else {
+                        " "
+                    };
+                    ui.label(
+                        None,
+                        &format!(
+                            "{marker} {} {}/{}",
+                            hero.name(),
+                            hero.vitality.body,
+                            hero.vitality.max_body
+                        ),
+                    );
+                }
+            }
+            if game.phase == Phase::Shop {
+                ui.label(None, "Tienda abierta (modal). Pulsa N para seguir.");
+            }
+            ui.label(None, &format!("Mazo: {} cartas", game.deck.remaining()));
+            ui.separator();
+            ui.label(None, "Registro (F2):");
+            for line in &log_lines {
+                ui.label(None, line);
+            }
+        }
+        let _ = ui;
+    });
+    let _ = ui;
+}
+
+/// Convierte eventos del motor en flashes sobre el tablero.
+pub fn push_events(ui: &mut UiState, game: &GameState, events: &[Event]) {
+    for event in events {
+        let (cell, color) = match event {
+            Event::AttackResolved { defender, .. } => {
+                match game
+                    .board
+                    .entity(*defender)
+                    .map(|e| (e.position.x, e.position.y))
+                {
+                    Some(cell) => (cell, RED),
+                    None => continue,
+                }
+            }
+            Event::Moved { to, .. } => ((to.x, to.y), GREEN),
+            // El paso enemigo destella al llegar, no al resolverse (animado).
+            Event::MonsterMoved { .. } => continue,
+            Event::TrapTriggered { pos, .. } => ((pos.x, pos.y), RED),
+            Event::DoorOpened { pos, .. } => ((pos.x, pos.y), YELLOW),
+            Event::SpellCast { caster, .. } => {
+                match game
+                    .board
+                    .entity(*caster)
+                    .map(|e| (e.position.x, e.position.y))
+                {
+                    Some(cell) => (cell, MAGENTA),
+                    None => continue,
+                }
+            }
+            Event::WanderingMonster { pos, .. }
+            | Event::SecretDoorDiscovered { pos }
+            | Event::Teleported { to: pos, .. } => ((pos.x, pos.y), ORANGE),
+            Event::MonstersSummoned { caster, .. } => {
+                match game
+                    .board
+                    .entity(*caster)
+                    .map(|e| (e.position.x, e.position.y))
+                {
+                    Some(cell) => (cell, PURPLE),
+                    None => continue,
+                }
+            }
+            _ => continue,
+        };
+        ui.anims.push(super::state::Anim {
+            cell,
+            ttl: 0.8,
+            color,
+        });
+    }
+}

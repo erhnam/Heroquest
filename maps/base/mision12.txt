@@ -1,0 +1,94 @@
+# Misión 12 - Barak Tor: La Tumba del Señor de los Brujos (del Libro de Misiones oficial)
+
+[MISSION]
+La guerra con los Orcos del Este se está gestando y el Rey necesita unir las tierras para el conflicto que se avecina. Para ello, debes encontrar la antigua Estrella de Occidente que portaban los Soberanos de la Leyenda en épocas pasadas. Se ofrece una recompensa de 200 Monedas de Oro (a repartir equitativamente entre todos los héroes) cuando se devuelva la Estrella de Occidente a un lugar seguro. La Estrella de Occidente se encuentra en Barak Tor, el lugar de descanso del malvado Señor de los Brujos donde fue derrotado con el mágico Filo del Espíritu, hace mucho tiempo. Es la única arma que puede dañarlo.
+
+[TILES]
+############################
+#@........X.....^.^..^.....#
+#.11116666222..####.###.##.#
+#.11116666222..###########.#
+#.11116666222XX###########.#
+#.########222..###########.#
+#.########222..###########.#
+#.########.X...X..########P#
+#.########.333333.########.#
+#.########.333333.########X#
+#.X........333333..........#
+#.44447799.333333X########.#
+#.44447799.333333.########.#
+#.44447799........########.#
+#.44445555AAAXX###########.#
+#.88885555AAA..###########.#
+#.88885555AAA..###########.#
+#.88885555AAA..###########.#
+#.88885555AAA..###########.#
+#X########X................#
+############################
+
+[ENTITIES]
+# Héroes en la Escalera (sala 8)
+Hero, 2, 15, 8, Human, Barbarian, broad_sword
+Hero, 3, 15, 8, Dwarf, Dwarf, short_sword
+Hero, 2, 16, 8, Elf, Elf, short_sword
+Hero, 3, 16, 8, Human, Mage, dagger
+# Enemigos
+Enemy, 4, 3, 1, Mummy, Warrior, -
+Enemy, 8, 3, 6, Zombie, Warrior, -
+Enemy, 6, 3, 6, Zombie, Warrior, -
+Enemy, 8, 4, 6, Skeleton, Warrior, -
+Enemy, 9, 11, 9, Skeleton, Warrior, -
+Enemy, 9, 12, 9, Skeleton, Warrior, -
+Enemy, 9, 3, 6, Skeleton, Warrior, -
+Enemy, 13, 16, 0, Gargoyle, Warrior, -
+Enemy, 4, 11, 4, Mummy, Warrior, -
+Enemy, 2, 11, 4, ChaosSorcerer, Mage, -, -, nombre=El Señor de los Brujos, ataque=2, defensa=6, cuerpo=4, mente=6, mov=1, terror=Invocar Muertos Vivientes;Miedo;Dominación;Bola en Llamas, solo_filo=1
+Enemy, 4, 14, 4, Zombie, Warrior, -
+Enemy, 6, 13, 7, Skeleton, Warrior, -
+Enemy, 8, 16, 5, Mummy, Warrior, -
+Enemy, 12, 10, 3, Zombie, Warrior, -
+
+# Muebles
+Furniture, 2, 12, 4, Sarcofago, C, 3, 2, giro=0
+Furniture, 13, 9, 3, Mesa, T, 2, 3, giro=0
+Furniture, 7, 18, 5, Estante, E, 3, 1, giro=0
+Furniture, 7, 14, 5, Estante, E, 3, 1, giro=180
+Furniture, 15, 12, 3, Cofre, C, 1, 1, giro=0
+
+# Tesoros y errantes
+# A: las puertas falsas del plano son decorativas y no se modelan.
+# B: la Estrella de Occidente está en la mano del Zombi (sala 3).
+Artifact, 3, Estrella de Occidente, estrella
+# C: la Trampa Especial de Bloque Movedizo que se derrumba tras el último
+#    Héroe no se modela; el '@' de (1,1) aproxima el bloqueo permanente.
+# D: el Señor de los Brujos se libera al entrar en la sala 4; el motor lo
+#    coloca desde el inicio (no hay disparador por entrada).
+# E: el Báculo Mágico está detrás de la librería (sala 5).
+Weapon, 5, Báculo Mágico, Báculo Mágico
+Wandering, Esqueleto
+
+[STAIRS]
+2, 15, 8
+2, 16, 8
+3, 15, 8
+3, 16, 8
+
+[DOORS]
+1, 18, E
+4, 1, S
+5, 12, E
+5, 14, E
+7, 10, S
+7, 13, E
+8, 1, S
+9, 4, E
+10, 10, E
+11, 18, S
+12, 3, E
+13, 7, S
+19, 1, S
+25, 8, E
+5, 17, E, secreta
+9, 17, E, secreta
+12, 5, E, secreta
+16, 7, S, secreta

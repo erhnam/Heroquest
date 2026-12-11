@@ -1,0 +1,78 @@
+# NOTAS oficiales y modelado:
+# Los héroes entran por la escalera de caracol.
+# A: trampa de foso que lleva a la trampa B de la habitación superior izquierda.
+#    El motor no enlaza fosos: se colocan dos fosos `P` y se documenta.
+# B: dos pergaminos de hechizo al azar. Se fijan Tempestad y Bola de Fuego.
+# C: tres cofres: el superior con aguja venenosa (2 PC), el del medio con 500
+#    monedas y el inferior con el esqueleto de minotauro 6/3/3/2/0, que ataca
+#    al descubrirlo y suelta un hacha de batalla.
+# Errante: Zombie.
+# Misión 4 - La Mina Perdida de Tyjit Shaleaxe (La Cripta de la Oscuridad Perpetua)
+[MISSION]
+Estas minas enanas, que en su día recibieron el nombre de un héroe mítico que murió valientemente luchando por la libertad contra las fuerzas del Terror, ahora están habitadas por los esbirros de la malévola Reina goblin Buubhealxea. Debéis luchar contra sus tropas desde la escalera hasta la puerta de madera que marca la salida para continuar vuestra búsqueda.
+
+[TILES]
+############################
+#..........................#
+#11111#####22###############
+#11111#####22###############
+#11111#####22###############
+#.....#####22###############
+#..........#22255###########
+#..........222255555.......#
+###########..###############
+###########..###############
+####.........444############
+####.........44#############
+####.........44#############
+####.........44#############
+####333333.....#############
+#33333P333.####...##########
+#333333333.####...##########
+#33333P333.####...##########
+#333333333.####...##########
+#..........................#
+############################
+
+[ENTITIES]
+# Héroes en la escalera de caracol (sala 3)
+Hero, 4, 16, 3, Human, Barbarian, broad_sword
+Hero, 5, 16, 3, Dwarf, Dwarf, short_sword
+Hero, 4, 17, 3, Elf, Elf, short_sword
+Hero, 5, 17, 3, Human, Mage, dagger
+# Esbirros de la Reina goblin
+Enemy, 2, 15, 3, Goblin, Minion, -
+Enemy, 7, 17, 3, Goblin, Minion, -
+Enemy, 12, 8, 0, Goblin, Minion, -
+Enemy, 12, 10, 0, Orc, Warrior, -
+Enemy, 12, 11, 0, Orc, Warrior, -
+Enemy, 14, 13, 4, Goblin, Minion, -
+Enemy, 12, 3, 2, Orc, Warrior, -
+Enemy, 12, 5, 2, Goblin, Minion, -
+Enemy, 18, 7, 5, Orc, Warrior, -
+# Esqueleto de minotauro (nota C)
+Enemy, 13, 12, 4, Skeleton, Warrior, -, -, ataque=3, defensa=3, cuerpo=2, mente=0, mov=6, nombre=Esqueleto de minotauro
+# Muebles y tesoros
+Furniture, 14, 10, 4, Cofre, C, 1, 1, false, Aguja envenenada:2, giro=0
+Furniture, 14, 11, 4, Cofre, C, 1, 1, giro=0
+Furniture, 15, 10, 4, Cofre, C, 1, 1, giro=0
+Scroll, 1, Cámara de los pergaminos B, Tempestad
+Scroll, 1, Cámara de los pergaminos B, Bola de Fuego
+Treasure, 4, Cofre del medio, 500
+Weapon, 4, Hacha del minotauro, Hacha de batalla
+Wandering, Zombie
+
+[STAIRS]
+4, 16, 3
+5, 16, 3
+4, 17, 3
+5, 17, 3
+
+[DOORS]
+1, 1, S
+14, 6, E
+10, 7, E
+19, 7, E
+12, 10, E
+5, 15, E
+6, 15, S

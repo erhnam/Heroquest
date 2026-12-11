@@ -1,0 +1,90 @@
+# Misión 1 - Ruinas de la Fortaleza del Wyvern: Planta Baja (El Tormento de la Reina de los Espíritus)
+[MISSION]
+La tierra alrededor de la fortaleza en ruinas está ennegrecida por la magia y las máquinas de asedio, los muros exteriores apenas se mantienen en pie. Cuando llegáis a las puertas abiertas de lo que una vez fue la Fortaleza del Wyvern, Silvana usa el “hechizo de voz lejana” para contactar con vosotros. "Tened cuidado, el enemigo parece haberse esforzado para que este lugar parezca desierto. Los bandidos o las fuerzas de Zargon podrían estar al acecho o haber puesto trampas. Buscad los niveles inferiores, ya que ninguna de las torres sigue en pie".
+
+[TILES]
+############################
+############...#############
+##########.....222##########
+##########..^..222##########
+##########.....222##########
+######1111........##########
+######1111........##########
+######1111........##########
+######1111.3333333##########
+######1111.3333333##########
+##.........3333333.#########
+##....444#.3333333.666######
+##....444#.3333333.666######
+##......##.3333333.666######
+##....444#####.###.666######
+######444##########555######
+######444##########555######
+######444##########555######
+######444##########555######
+############################
+############################
+[ENTITIES]
+# Héroes en el corredor de entrada (flecha superior)
+Hero, 13, 2, 0, Human, Barbarian, broad_sword
+Hero, 14, 2, 0, Dwarf, Dwarf, short_sword
+Hero, 13, 3, 0, Elf, Elf, short_sword
+Hero, 14, 3, 0, Human, Mage, dagger
+# Sala 1 (B): esqueletos y orcos de la guardia
+Enemy, 11, 2, 0, Skeleton, Warrior, -
+Enemy, 10, 3, 0, Skeleton, Warrior, -
+Enemy, 9, 6, 1, Orc, Warrior, -
+Enemy, 7, 7, 1, Orc, Warrior, -
+# Sala 2 (A): defensores esqueléticos del estante de armas
+Enemy, 15, 3, 2, Skeleton, Warrior, -
+Enemy, 17, 3, 2, Skeleton, Warrior, -
+Enemy, 17, 5, 0, Skeleton, Warrior, -
+# Corredor central
+Enemy, 11, 6, 0, Skeleton, Warrior, -
+Enemy, 15, 6, 0, Skeleton, Warrior, -
+# Sala 4 (D): bandidos y guardianes
+Enemy, 2, 11, 0, Orc, Warrior, -
+Enemy, 4, 11, 0, Orc, Warrior, -
+Enemy, 3, 12, 0, Orc, Warrior, -
+Enemy, 5, 13, 0, Orc, Warrior, -
+Enemy, 7, 14, 4, Orc, Warrior, -
+Enemy, 8, 14, 4, Orc, Warrior, -
+Enemy, 7, 16, 4, Orc, Warrior, -
+Enemy, 8, 17, 4, Orc, Warrior, -
+# Corredor este y sala 6 (mecanismos)
+Enemy, 18, 11, 0, Skeleton, Warrior, -
+Enemy, 19, 14, 6, Skeleton, Warrior, -
+# Sala 5 (E): cámara secreta de los bandidos
+Enemy, 21, 16, 5, Skeleton, Warrior, -
+Enemy, 19, 17, 5, Skeleton, Warrior, -
+Enemy, 21, 18, 5, Skeleton, Warrior, -
+# Muebles
+Furniture, 15, 2, 2, Estante de armas, E, 3, 1, giro=0
+Furniture, 6, 5, 1, Cofre, C, 1, 1, false, Aguja envenenada:1, giro=0
+Furniture, 6, 8, 1, Mesa, T, 3, 2, giro=0
+Furniture, 13, 8, 3, Cofre, C, 1, 1, false, Gas venenoso:1, giro=0
+Furniture, 14, 8, 3, Escombros, X, 1, 1, giro=0
+Furniture, 16, 9, 3, Columna, N, 1, 4, giro=0
+Furniture, 19, 12, 6, Potro, P, 3, 2, giro=0
+Furniture, 20, 18, 5, Cofre, C, 1, 1, giro=0
+# Tesoros especiales
+Treasure, 1, Cofre B, 0
+Treasure, 3, Cofre C, 0
+Treasure, 5, Cofre E, 220, Poción de Velocidad
+Wandering, Esqueleto
+
+[STAIRS]
+2, 13, 0
+3, 13, 0
+2, 14, 0
+
+[DOORS]
+9, 8, E
+14, 4, E
+10, 10, E
+17, 12, E
+14, 13, S
+6, 11, S
+5, 12, E
+18, 11, E
+20, 14, S, secreta

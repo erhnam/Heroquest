@@ -1,0 +1,79 @@
+# Misión 2 - La Guardia de los Contrabandistas (La Luna del Terror)
+# Digitalizado del Libro de Misiones, pág. 17. Plano de 26x18 sobre tablero
+# canónico 28x21. Las reglas de disfraces, reputación y mercenarios se juegan
+# en mesa: el motor no las automatiza.
+[MISSION]
+"Héroes, habéis descubierto la ciudad subterránea de Elethorn, que solo se mencionaba entre rumores. Estas antiguas ruinas ahora son una colmena de mercaderes ilegales y refugiados recientes, los cuales abastecen a los exhaustos ciudadanos de la superficie con lo necesario mientras padecen un estricto racionamiento y toques de queda en la capital de Elethorn. Deberéis descansar, reabasteceros y recabar información mientras buscáis una manera de entrar en la ciudad. En esta ciudad hundida existe un escondite en donde podréis recuperar fuerzas. ¡No tardéis en encontrarlo!".
+
+[TILES]
+############################
+##1111#####2.###############
+##1111####22.###############
+##1111####22.###############
+##1166666..#.###############
+##1#6666#...3###############
+####6666#...33##############
+####66666...333..###########
+##..........#3#..###########
+##..........#3#..###########
+##4444####.......###########
+##4444####........##########
+##4444####........##########
+##4444..#5555......#########
+##4444..55555.........######
+##4444..55555.........######
+##44#4#.55555.........######
+###444..55555.........######
+#####...........############
+############################
+############################
+
+[ENTITIES]
+# Héroes en la sala A (inicio, flecha inferior)
+Hero, 9, 16, 5, Human, Barbarian, broad_sword
+Hero, 10, 16, 5, Dwarf, Dwarf, short_sword
+Hero, 9, 15, 5, Elf, Elf, short_sword
+Hero, 10, 15, 5, Human, Mage, dagger
+
+# NOTA B: el Guerrero Élfico de la sala B (ignora a los disfrazados).
+Enemy, 5, 5, 6, ElfWarrior, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2, mov=6, nombre=Guerrero Élfico
+# NOTA C: el Goblin de la sala C.
+Enemy, 4, 6, 6, Goblin, Minion, -
+# NOTA D: el Guardia Mágico de la puerta.
+Enemy, 9, 14, 5, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
+# Patrullas de la ciudad
+Enemy, 6, 8, 0, Sectario, Mage, -, -, ataque=2, defensa=2, cuerpo=1, mente=2, mov=7, nombre=Sectario del Terror, terror=Nube de Terror
+Enemy, 12, 12, 0, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
+
+# Muebles (sin tapar puertas)
+Furniture, 2, 2, 1, Cofre, C, 1, 1, giro=0
+Furniture, 2, 14, 4, Chimenea, H, 3, 1, giro=0
+Furniture, 10, 13, 5, Mesa, T, 3, 2, giro=0
+
+# NOTA E: cofre con 200 monedas y la Llave del Escondite (etiqueta).
+Treasure, 1, Cofre del contrabandista, 200
+Treasure, 1, Llave del Escondite, 0
+# NOTA B: 100 monedas, dos Bombas de Humo, Poción de Curación y Yelmo.
+Treasure, 6, Alijo del Guerrero Élfico, 100
+Treasure, 6, Bombas de Humo del alijo, 0
+Treasure, 6, Poción de Curación del alijo, 0
+Armor, 6, Yelmo del alijo, helmet
+Wandering, Ladrón
+
+[STAIRS]
+10, 2, 2
+11, 2, 2
+10, 3, 2
+11, 3, 2
+
+[DOORS]
+5, 5, E
+4, 8, S
+6, 8, S
+7, 13, E
+12, 14, E
+12, 13, S
+4, 13, E
+5, 3, S
+10, 5, E
+8, 14, E

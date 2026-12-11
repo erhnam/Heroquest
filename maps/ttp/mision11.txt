@@ -1,0 +1,106 @@
+# Misión 11 - Melar Desatado (La Profecía de Telor)
+[MISSION]
+"Melar fue expulsado del talismán, pero ha vuelto a encontrar cuerpo en una abominación. Estas criaturas sólo pueden albergar un espíritu del Terror por un corto espacio de tiempo. Debemos destruir a Melar de una vez por todas, antes de que el poder del hechicero se vuelva demasiado fuerte, y que Melar pueda encontrar un anfitrión más digno. El hechicero ha regresado a las mazmorras bajo Turekk Tor. Allí invoca abominaciones para completar las tropas de un ejército. ¡Prepáraos para la guerra que se cierne sobre el Cielo Sombrío, y regresad a Turekk Tor!"
+
+[TILES]
+############################
+######################.....#
+##################11111111.#
+##################11111111.#
+##################11111111.#
+##################11111111.#
+#############..###2222####.#
+##########........2222####.#
+##########.666666.2222####.#
+##########.666666.2222####.#
+##.........666666..........#
+##33334444.666666.....5555.#
+##33334444#666666.....5555.#
+##33334444###.........5555.#
+##33334444444..5555...5555.#
+##33334444444..55555555555.#
+##33334444444..55555555555.#
+##33334444444..55555555555.#
+##33334444444..55555555555.#
+#####......................#
+############################
+
+[ENTITIES]
+# Héroes en el corredor inferior
+Hero,10,19,0,Human,Barbarian,broad_sword
+Hero,11,19,0,Dwarf,Dwarf,short_sword
+Hero,12,19,0,Elf,Elf,short_sword
+Hero,13,19,0,Human,Mage,dagger
+# Salas superiores y pasillos
+Enemy,20,3,1,Orc,Warrior,-
+Enemy,19,4,1,Orc,Warrior,-
+Enemy,17,8,0,Zombie,Warrior,-
+# Sala central E: Melar y su guardia
+Enemy,16,8,6,Abomination,Warrior,-,-,nombre=Melar
+Enemy,16,11,6,Gargoyle,Minion,-
+Enemy,14,13,0,Zombie,Warrior,-
+# Salas izquierdas
+Enemy,9,11,4,Skeleton,Warrior,-
+Enemy,11,11,6,Skeleton,Warrior,-
+Enemy,6,12,4,Skeleton,Warrior,-
+Enemy,8,12,4,Skeleton,Warrior,-
+Enemy,7,13,4,Skeleton,Warrior,-
+Enemy,6,16,4,Zombie,Warrior,-
+Enemy,9,17,4,Zombie,Warrior,-
+Enemy,6,18,4,Orc,Warrior,-
+# Sala de guardia B y pasillos derechos
+Enemy,24,10,0,Orc,Warrior,-
+Enemy,25,11,5,Orc,Warrior,-
+Enemy,8,18,4,Orc,Warrior,-,-,cuerpo=3,nombre=Jefe Orco
+Enemy,11,16,4,Orc,Warrior,-
+Enemy,13,16,0,Orc,Warrior,-
+Enemy,23,16,5,Orc,Warrior,-
+Enemy,22,18,5,Orc,Warrior,-
+Enemy,6,19,0,Orc,Warrior,-
+Enemy,26,19,0,Orc,Warrior,-
+# NOTAS DEL LIBRO
+# Nota A: la puerta secreta de esta sala no se puede encontrar (la sala es la
+#   de la escalera, abajo a la izquierda). El motor no la coloca allí.
+# Nota B: la sala de guardia de los orcos es la sala 4; el jefe tiene 3 Puntos
+#   de Cuerpo (cuerpo=3).
+# Nota C: al entrar el portador en la sala 5 el fuego de la chimenea ruge; es
+#   texto de mesa. La chimenea se coloca como mueble decorativo.
+# Nota D: 300 monedas y el pergamino de Cura Corporal están en la sala 1. El
+#   pergamino se puede lanzar tres veces en el libro; el motor lo limita a un
+#   uso.
+# Nota E: Melar está en la abominación de la casilla X (16,8). La invocación
+#   de orcos, la apertura de la puerta secreta y la huida de Melar se resuelven
+#   en mesa; el motor no las automatiza.
+# Nota F: la caja con el aro con muescas está en la sala 6 (sin efecto
+#   mecánico).
+# Nota G: el pergamino de Rayo Mortífero está en la sala 3. El motor no admite
+#   hechizos de Terror en Scroll, así que se adapta a Bola de Fuego (2 daño).
+#   La puerta secreta es 22,14 E y el director de juego puede abrirla al leer
+#   el pergamino.
+# Muebles
+Furniture,19,12,0,Mesa,T,3,2,giro=0
+Furniture,13,10,6,Altar,A,2,3,giro=0
+Furniture,21,17,5,Chimenea,H,3,1,giro=0
+Furniture,24,16,5,Cofre,C,1,1,giro=0
+# Tesoros de las notas D, F y G
+Treasure, 1, 300 monedas de oro, 300
+Scroll, 1, Pergamino de Cura Corporal, Cura Corporal
+Treasure, 6, Caja con aro, 0
+Scroll, 3, Pergamino de Rayo Mortífero (adaptado), Bola de Fuego
+Wandering, Zombi
+
+[STAIRS]
+3, 17, 3
+4, 17, 3
+
+[DOORS]
+24, 1, S
+20, 5, S
+19, 9, S
+15, 12, S
+10, 8, E
+17, 13, S
+20, 14, S
+3, 10, S
+9, 18, S
+22, 14, S, secreta

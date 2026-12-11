@@ -1,0 +1,86 @@
+# Misión 2 - El Cuartel de los Bandidos (El Tormento de la Reina de los Espíritus)
+[MISSION]
+"Mis visiones me han permitido rastrear vuestros movimientos. ¡Bien hecho, héroes! Ahora que habéis averiguado dónde se esconden los bandidos, debéis poner fin a su amenaza. Comenzad la búsqueda de mi explorador, el orco Sigill, que puede haber sido capturado. Tanto Sigill como los bandidos pueden conocer los planes de Zargon. Finalmente, buscad el camino a las catacumbas, para que podáis investigar la tumba de Nelath."
+
+[TILES]
+############################
+############################
+######1111...###############
+######1111...###############
+######1111...###############
+######1111...###############
+##########....##############
+##########22222222##########
+##########22222222##########
+##########22222222##########
+#########.22222222.#########
+########..22222222....######
+########..22222222....######
+#######33.22222222....######
+######.3P.............######
+######.33....##444.#########
+######.33....##444.#########
+######.33....##444.#########
+######......##444.##########
+############################
+############################
+[ENTITIES]
+# Héroes en la puerta de entrada (norte del pasillo de B)
+Hero, 10, 2, 0, Human, Barbarian, broad_sword
+Hero, 11, 2, 0, Dwarf, Dwarf, short_sword
+Hero, 10, 3, 0, Elf, Elf, short_sword
+Hero, 11, 3, 0, Human, Mage, dagger
+# Sala 1 (B): los goblins que cerraron la puerta con barrotes
+Enemy, 6, 4, 1, Goblin, Minion, -
+Enemy, 9, 3, 1, Goblin, Minion, -
+# Pasillo de acceso y escalera
+Enemy, 12, 3, 0, Orc, Warrior, -
+Enemy, 12, 4, 0, Orc, Warrior, -
+Enemy, 10, 6, 0, Orc, Warrior, -
+Enemy, 12, 6, 0, Orc, Warrior, -
+# Sala 2 (A): muertos vivientes al servicio del Guerrero del Terror
+Enemy, 12, 9, 2, Orc, Warrior, -
+Enemy, 15, 9, 2, Orc, Warrior, -
+Enemy, 16, 10, 2, Orc, Warrior, -
+Enemy, 13, 11, 2, Orc, Warrior, -
+Enemy, 15, 12, 2, Orc, Warrior, -
+# Pasillos este y oeste
+Enemy, 19, 11, 0, Skeleton, Warrior, -
+Enemy, 20, 13, 0, Skeleton, Warrior, -
+Enemy, 17, 14, 0, Skeleton, Warrior, -
+# Pasillo inferior izquierdo
+Enemy, 10, 15, 0, Orc, Warrior, -
+Enemy, 12, 15, 0, Orc, Warrior, -
+Enemy, 10, 16, 0, Orc, Warrior, -
+Enemy, 11, 17, 0, Orc, Warrior, -
+# Sala 4 (D): el Guerrero del Terror y sus muertos vivientes
+Enemy, 15, 15, 4, Skeleton, Warrior, -
+Enemy, 15, 16, 4, Skeleton, Warrior, -
+Enemy, 15, 17, 4, TerrorWarrior, Minion, -
+Enemy, 18, 17, 0, Skeleton, Warrior, -
+# Muebles
+Furniture, 6, 2, 1, Mesa, T, 3, 2, giro=0
+Furniture, 7, 13, 3, Cofre, C, 1, 1, false, Bola en Llamas:1, giro=0
+Furniture, 7, 15, 3, Potro, P, 2, 3, giro=90
+Furniture, 16, 15, 4, Mesa, T, 2, 3, giro=90
+# Tesoros especiales
+Treasure, 1, Estantería, 100
+Treasure, 3, Cofre falso, 0
+Treasure, 4, Escritorio, 250
+Wandering, Goblin
+
+[STAIRS]
+10, 12, 2
+10, 13, 2
+11, 13, 2
+
+[DOORS]
+9, 4, E
+11, 6, S
+9, 11, E
+17, 10, E
+17, 12, E
+13, 13, S
+11, 12, S
+8, 12, S
+14, 16, E

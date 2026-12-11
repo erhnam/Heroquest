@@ -1,0 +1,56 @@
+# Misión 3 - Gloria y Oro (La Horda del Ogro)
+# NOTAS: Gruzbella la Valerosa 4/6/5/5/4. Sus fases Decidida (5/5/7/5/4) y
+# Temeraria (6/1/8/5/4) y las habilidades Romper/Resistir/Desviar no se modelan.
+# Recompensa de 1000 monedas anotada como tesoro de la arena.
+[MISSION]
+"Habéis aceptado poneros a prueba en el combate contra Gruzbella Mano de Martillo, la Maestra de la Batalla del Fin del Mundo. No cabe duda de que es una oponente formidable, pero sois los Héroes del reino, y ya os habéis probado en la batalla".
+
+[TILES]
+############################
+############################
+############################
+############222222##########
+############222222##########
+############222222##########
+############222222##########
+########11111111111111######
+###333331X11111111.1X14444##
+###333331111111111.1114444##
+###333331111111111.1114444##
+###333331111111111.1114444##
+###333331X11111111.1X14444##
+########11111111111111######
+############555555##########
+############555555##########
+############555555##########
+############555555##########
+############################
+############################
+############################
+
+[ENTITIES]
+Hero, 13, 15, 5, Human, Barbarian, broad_sword
+Hero, 14, 15, 5, Dwarf, Dwarf, short_sword
+Hero, 13, 16, 5, Elf, Elf, short_sword
+Hero, 14, 16, 5, Human, Mage, dagger
+Enemy, 15, 10, 1, OgreChampion, -, -, ataque=4, defensa=6, mov=5, cuerpo=5, mente=4, nombre=Gruzbella la Valerosa
+Enemy, 12, 9, 1, OgreWarrior, Warrior, -
+Enemy, 17, 9, 1, OgreWarrior, Warrior, -
+Enemy, 12, 12, 1, OgreWarrior, Warrior, -
+Enemy, 17, 12, 1, OgreWarrior, Warrior, -
+Enemy, 14, 4, 2, Goblin, Minion, -
+Furniture, 12, 4, 2, Trono grande, T, 2, 1, giro=0
+Treasure, 1, Recompensa del Torneo, 1000
+Wandering, OgreWarrior
+
+[STAIRS]
+13, 16, 5
+14, 16, 5
+
+[DOORS]
+13, 6, S
+16, 6, S
+7, 10, E
+21, 10, E
+14, 13, S
+14, 7, S

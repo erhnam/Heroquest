@@ -1,0 +1,77 @@
+# NOTAS oficiales y modelado:
+# A: trampas de enredadera; una búsqueda sólo revela la más cercana. El motor
+#    no tiene enredaderas: se aproximan con trampas de lanza `^` (1 dado,
+#    calavera = 1 PC y fin del turno), documentado como aproximación.
+# B: puerta secreta ya descubierta; en cada turno de Zargon sale un zombi
+#    hasta que un héroe llegue y la abra. Se modela con puerta no secreta y
+#    un zombi inicial; la repetición no está en el motor.
+# C: bruja del pantano (Hechicero del Terror) 4/2/3/2/3 con Rayo Mortífero,
+#    Dominación, Dormir, Tempestad, Oxidación y Huída Fugaz a X.
+# D: poción de defensa en la estantería.
+# NOTA DE FUENTE: el PDF no trae plano propio para esta misión; se reutiliza
+# la cueva minera de la página 12 (misión 4) como afloramiento rocoso.
+# Errante: Abominación.
+# Misión 3 - El Pantano de las Penas (La Cripta de la Oscuridad Perpetua)
+[MISSION]
+Vander traduce las antiguas runas élficas del mapa y os lee lo siguiente: "Cuando la luz negra de la luna nueva brille sobre la gran pared rocosa del Pantano de las Penas, aparecerá la entrada a las minas goblins perdidas de Buubhealxea." Este es el primer paso en el camino que te llevará al lugar de descanso eterno del caballero de la muerte Kedrick Gilbane. Habéis seguido el mapa con diligencia a través del espeso y nublado pantano infestado de reptiles, hasta llegar a un afloramiento rocoso como el que aparece en el mapa...
+
+[TILES]
+############################
+#..........................#
+#11111#####22###############
+#11111#####22###############
+#11111#####22###############
+#.....#####22###############
+#..........#22255###########
+#...^....^.2^^255555.......#
+###########..###############
+###########..###############
+####.........444############
+####.........44#############
+####.........44#############
+####.........44#############
+####333333.....#############
+#333333333.####...##########
+#333333333.####...##########
+#333333333.####...##########
+#333333333.####...##########
+#..........................#
+############################
+
+[ENTITIES]
+# Héroes en la entrada del afloramiento (sala 3)
+Hero, 4, 16, 3, Human, Barbarian, broad_sword
+Hero, 5, 16, 3, Dwarf, Dwarf, short_sword
+Hero, 4, 17, 3, Elf, Elf, short_sword
+Hero, 5, 17, 3, Human, Mage, dagger
+# Zombis que salen del pasaje secreto B y fauna del pantano
+Enemy, 7, 14, 3, Zombie, Warrior, -
+Enemy, 8, 15, 3, Zombie, Warrior, -
+Enemy, 9, 17, 3, Zombie, Warrior, -
+Enemy, 12, 4, 2, Goblin, Minion, -
+Enemy, 15, 6, 5, Goblin, Minion, -
+Enemy, 18, 7, 5, Orc, Warrior, -
+Enemy, 12, 10, 0, Orc, Warrior, -
+Enemy, 14, 12, 4, Abomination, Warrior, -
+# Bruja del pantano (nota C)
+Enemy, 17, 7, 5, ChaosSorcerer, Mage, -, -, ataque=2, defensa=3, cuerpo=2, mente=3, mov=4, nombre=Bruja del pantano, terror=Rayo Mortífero;Dominación;Dormir;Tempestad;Oxidación;Huída Fugaz, huida=19:16
+# Muebles y tesoros
+Furniture, 2, 2, 1, Altar, B, 2, 3, giro=0
+Furniture, 15, 10, 4, Estante, D, 3, 1, giro=0
+Treasure, 4, Estante D, 0, Poción de defensa
+Wandering, Abominación
+
+[STAIRS]
+4, 16, 3
+5, 16, 3
+4, 17, 3
+5, 17, 3
+
+[DOORS]
+1, 1, S
+14, 6, E
+10, 7, E
+12, 7, S, secreta
+19, 7, E
+12, 10, E
+9, 14, E

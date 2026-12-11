@@ -1,0 +1,366 @@
+use crate::entity::Entity;
+use crate::entity::shared::{Abilities, Combat, Identity, Position, Vitality};
+
+#[derive(Debug, Clone, Copy)]
+pub struct MonsterStats {
+    pub name: &'static str,
+    pub movement: u32,
+    pub attack: u8,
+    pub defense: u8,
+    pub body: u8,
+    pub mind: u8,
+}
+
+/// Tabla oficial de monstruos (docs/fuentes/sistema-base.md §6.1).
+/// Movimiento / Ataque / Defensa / Cuerpo / Mente.
+pub fn stats_for(race: &str) -> MonsterStats {
+    match normalize_race(race).as_str() {
+        "goblin" => MonsterStats {
+            name: "Goblin",
+            movement: 10,
+            attack: 2,
+            defense: 1,
+            body: 1,
+            mind: 1,
+        },
+        "orc" => MonsterStats {
+            name: "Orco",
+            movement: 8,
+            attack: 3,
+            defense: 2,
+            body: 1,
+            mind: 2,
+        },
+        "abomination" => MonsterStats {
+            name: "Abominación",
+            movement: 6,
+            attack: 3,
+            defense: 3,
+            body: 2,
+            mind: 3,
+        },
+        "skeleton" => MonsterStats {
+            name: "Esqueleto",
+            movement: 6,
+            attack: 2,
+            defense: 2,
+            body: 1,
+            mind: 0,
+        },
+        "zombie" => MonsterStats {
+            name: "Zombi",
+            movement: 5,
+            attack: 2,
+            defense: 3,
+            body: 1,
+            mind: 0,
+        },
+        "mummy" => MonsterStats {
+            name: "Momia",
+            movement: 4,
+            attack: 3,
+            defense: 4,
+            body: 2,
+            mind: 0,
+        },
+        "terrorwarrior" => MonsterStats {
+            name: "Guerrero del Terror",
+            movement: 7,
+            attack: 4,
+            defense: 4,
+            body: 3,
+            mind: 3,
+        },
+        "gargoyle" => MonsterStats {
+            name: "Gárgola",
+            movement: 6,
+            attack: 4,
+            defense: 5,
+            body: 3,
+            mind: 4,
+        },
+        "chaoswarrior" => MonsterStats {
+            name: "Guerrero del Caos",
+            movement: 7,
+            attack: 4,
+            defense: 4,
+            body: 3,
+            mind: 3,
+        },
+        "chaossorcerer" => MonsterStats {
+            name: "Hechicero del Caos",
+            movement: 6,
+            attack: 2,
+            defense: 2,
+            body: 1,
+            mind: 3,
+        },
+        "fimir" => MonsterStats {
+            name: "Fimir",
+            movement: 6,
+            attack: 3,
+            defense: 3,
+            body: 2,
+            mind: 3,
+        },
+        "ogrewarrior" => MonsterStats {
+            name: "Guerrero Ogro",
+            movement: 6,
+            attack: 5,
+            defense: 4,
+            body: 5,
+            mind: 1,
+        },
+        "ogrechampion" => MonsterStats {
+            name: "Campeón Ogro",
+            movement: 6,
+            attack: 5,
+            defense: 4,
+            body: 6,
+            mind: 1,
+        },
+        "ogrecommander" => MonsterStats {
+            name: "Comandante Ogro",
+            movement: 4,
+            attack: 6,
+            defense: 5,
+            body: 6,
+            mind: 2,
+        },
+        "ogrelord" => MonsterStats {
+            name: "Señor Ogro",
+            movement: 4,
+            attack: 6,
+            defense: 6,
+            body: 10,
+            mind: 5,
+        },
+        "ogremercenary" => MonsterStats {
+            name: "Ogro Mercenario",
+            movement: 8,
+            attack: 4,
+            defense: 4,
+            body: 4,
+            mind: 1,
+        },
+        "goblinarcher" => MonsterStats {
+            name: "Goblin Arquero",
+            movement: 10,
+            attack: 2,
+            defense: 1,
+            body: 1,
+            mind: 1,
+        },
+        "orcarcher" => MonsterStats {
+            name: "Orco Arquero",
+            movement: 8,
+            attack: 3,
+            defense: 2,
+            body: 1,
+            mind: 2,
+        },
+        "skeletonarcher" => MonsterStats {
+            name: "Esqueleto Arquero",
+            movement: 6,
+            attack: 2,
+            defense: 2,
+            body: 1,
+            mind: 0,
+        },
+        // Ejemplo de expansión: el oso polar de guerra ataca dos veces.
+        "polarwarbear" | "osopolar" | "osopolardeguerra" => MonsterStats {
+            name: "Oso Polar de Guerra",
+            movement: 8,
+            attack: 4,
+            defense: 3,
+            body: 3,
+            mind: 1,
+        },
+        _ => MonsterStats {
+            name: "Monstruo",
+            movement: 6,
+            attack: 2,
+            defense: 2,
+            body: 1,
+            mind: 1,
+        },
+    }
+}
+
+pub fn normalize_race(race: &str) -> String {
+    match race
+        .trim()
+        .to_ascii_lowercase()
+        .replace([' ', '_', '-'], "")
+        .as_str()
+    {
+        "goblin" => "goblin".into(),
+        "orc" | "orco" => "orc".into(),
+        "abomination" | "abominacion" | "abominación" => "abomination".into(),
+        "skeleton" | "esqueleto" => "skeleton".into(),
+        "zombie" | "zombi" => "zombie".into(),
+        "mummy" | "momia" => "mummy".into(),
+        "terrorwarrior" | "guerrerodelterror" => "terrorwarrior".into(),
+        "chaos" | "chaoswarrior" | "guerrerodelcaos" => "chaoswarrior".into(),
+        "chaossorcerer" | "hechicerodelcaos" => "chaossorcerer".into(),
+        "gargoyle" | "gargola" | "gárgola" => "gargoyle".into(),
+        "fimir" => "fimir".into(),
+        "ogrewarrior" | "guerreroogro" => "ogrewarrior".into(),
+        "ogrechampion" | "campeonogro" | "campeónogro" => "ogrechampion".into(),
+        "ogrecommander" | "comandanteogro" => "ogrecommander".into(),
+        "ogrelord" | "senorogro" | "señorogro" => "ogrelord".into(),
+        "goblinarcher" | "goblinarquero" => "goblinarcher".into(),
+        "orcarcher" | "orcoarquero" => "orcarcher".into(),
+        "skeletonarcher" | "esqueletoarquero" => "skeletonarcher".into(),
+        "ogremercenary" | "ogromercenario" => "ogremercenary".into(),
+        "polarwarbear" | "osopolar" | "osopolardeguerra" => "polarwarbear".into(),
+        other => other.to_string(),
+    }
+}
+
+pub fn display_role(class: &str) -> &'static str {
+    match class.trim().to_ascii_lowercase().as_str() {
+        "archer" | "arquero" => "Arquero",
+        "warrior" | "guerrero" => "Guerrero",
+        "mage" | "sorcerer" | "hechicero" => "Hechicero",
+        "minion" | "esbirro" => "",
+        _ => "",
+    }
+}
+
+/// Habilidades de expansión por criatura.
+pub fn abilities_for(race: &str, class: &str) -> Abilities {
+    let mut abilities = Abilities::monster();
+    match normalize_race(race).as_str() {
+        "polarwarbear" => {
+            abilities.extra_attacks = 1; // garra + maza: dos ataques por turno
+        }
+        "gargoyle" => {
+            abilities.can_cross_pits = true;
+        }
+        "orcarcher" | "skeletonarcher" => {
+            abilities.ranged = true;
+            abilities.range = 6;
+        }
+        _ => {}
+    }
+    if matches!(
+        class.trim().to_ascii_lowercase().as_str(),
+        "archer" | "arquero"
+    ) {
+        abilities.ranged = true;
+        abilities.range = 6;
+    }
+    abilities
+}
+
+/// Hechizos de Terror iniciales por monstruo. El Hechicero del Caos y la
+/// Gárgola jefa lanzan magia; el resto no.
+pub fn starting_terror_spells(race: &str, class: &str) -> Vec<crate::game::TerrorSpell> {
+    use crate::game::terror;
+    let key = normalize_race(race);
+    if key == "chaossorcerer" {
+        return terror::chaos_sorcerer_spells();
+    }
+    if key == "gargoyle"
+        && matches!(
+            class.trim().to_ascii_lowercase().as_str(),
+            "mage" | "sorcerer" | "hechicero" | "jefe" | "boss"
+        )
+    {
+        return terror::gargoyle_spells();
+    }
+    Vec::new()
+}
+
+pub fn new_enemy(
+    race: &str,
+    class: &str,
+    _weapon: Option<crate::entity::shared::Weapon>,
+    position: Position,
+    room_id: u32,
+) -> Entity {
+    let stats = stats_for(race);
+    let role = display_role(class);
+    let name = if role.is_empty() {
+        stats.name.to_string()
+    } else {
+        format!("{} {}", stats.name, role)
+    };
+    let terror_spells = starting_terror_spells(race, class);
+
+    Entity {
+        id: crate::entity::EntityId(0),
+        entity_type: crate::entity::EntityType::Enemy,
+        identity: Identity::new(name, race, class),
+        combat: Combat {
+            attack: stats.attack,
+            defense: stats.defense,
+        },
+        vitality: Vitality::new(stats.body, stats.mind),
+        position,
+        escape_to: None,
+        weapons: Vec::new(),
+        weapon: None, // los monstruos atacan con habilidad natural
+        spells: Vec::new(),
+        spell_used: Vec::new(),
+        abilities: abilities_for(race, class),
+        modifiers: Vec::new(),
+        fixed_movement: stats.movement,
+        room_id,
+        active: false,
+        in_pit: false,
+        has_tools: false,
+        carrying_mine_gold: false,
+        direct_loot: false,
+        loot_gold: 0,
+        loot_weapon: None,
+        dormant: false,
+        only_spirit_blade: false,
+        stunned_turns: 0,
+        attack_blocked: false,
+        gold: 0,
+        potions: Vec::new(),
+        scrolls: Vec::new(),
+        artifacts: Vec::new(),
+        armor_items: Vec::new(),
+        holy_water: 0,
+        feared: false,
+        cowering: false,
+        sleeping: false,
+        dominated: false,
+        fog: false,
+        phase_walls: false,
+        double_move: false,
+        valour: 0,
+        furia_sigmar: false,
+        sigmar_attack: false,
+        sigmar_defense: false,
+        stun_immune: false,
+        rock_skin: false,
+        demon_form: false,
+        bear_form: false,
+        dark_wings: false,
+        bear_ward: None,
+        embraced: false,
+        embraced_by: None,
+        tangled: false,
+        counter_air: false,
+        stone_skin: false,
+        spider_steps: false,
+        poisoned: false,
+        wisdom_used: false,
+        parry_ready: false,
+        challenge_armed: false,
+        tenacity_available: false,
+        hypnotized: false,
+        opportunity_used: false,
+        offhand_used: false,
+        bandolier: false,
+        time_stop: false,
+        deep_sleep: false,
+        mirror_image: false,
+        terror_spells: terror_spells.clone(),
+        terror_used: vec![false; terror_spells.len()],
+    }
+}

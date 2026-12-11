@@ -1,0 +1,96 @@
+# Misión 8 - Se avecina la Tormenta
+[MISSION]
+Sinestra está al tanto de vuestra misión. Ha reunido a sus siervos para haceros frente. Partiendo de la Escalera de Caracol que os trajo del primer nivel, revisad este segundo nivel y encontrad otra Escalera de Caracol que os llevará más profundo.
+
+[TILES]
+############################
+#############11#############
+#############117772222222.##
+#############1177722222222##
+#############11777P2222222##
+#############1177722222...##
+#############1177722225555##
+##########1111111P#2#25555##
+##########1......P.#225555##
+#.########1.....P5#.#25555.#
+#1111111111......5555555555#
+#1########9......5####4444.#
+#1########9......P####4444A#
+#1########9999999P####4444A#
+#1####3333333996666###4444A#
+#1888833333339966666664444A#
+#1888833333#3BB66666664444A#
+#188883333333BB6666#6#4#4#1#
+#1.8883333333116666#6#444#1#
+#11111111111111111111111111#
+############################
+
+[ENTITIES]
+Hero, 23, 3, 2, Human, Barbarian, broad_sword
+Hero, 22, 3, 2, Dwarf, Dwarf, short_sword
+Hero, 23, 4, 2, Elf, Elf, short_sword
+Hero, 23, 2, 2, Human, Mage, dagger
+Enemy, 17, 2, 7, OrcArcher, Archer, -
+Enemy, 20, 2, 2, Orc, Warrior, -
+Enemy, 17, 3, 7, Skeleton, Warrior, -
+Enemy, 18, 3, 2, OrcArcher, Archer, -
+Enemy, 19, 3, 2, Orc, Warrior, -
+Enemy, 21, 3, 2, Skeleton, Warrior, -
+Enemy, 15, 4, 7, OrcArcher, Archer, -
+Enemy, 16, 4, 7, Orc, Warrior, -
+Enemy, 19, 4, 2, Skeleton, Warrior, -
+Enemy, 20, 4, 2, OrcArcher, Archer, -
+Enemy, 21, 7, 2, Orc, Warrior, -
+Enemy, 23, 7, 5, Skeleton, Warrior, -
+Enemy, 25, 7, 5, OrcArcher, Archer, -
+Enemy, 20, 8, 2, Orc, Warrior, -
+Enemy, 15, 13, 9, Gargoyle, Minion, -, terror=Dominación;Tormenta de Fuego
+Furniture, 11, 15, 3, Cofre, B, 1, 1
+Furniture, 18, 16, 6, Cofre, D, 1, 1
+Furniture, 24, 15, 4, Cofre, D, 1, 1
+Treasure, 3, Cofre B, 500
+Weapon, 3, Varita de Hueso, wand
+Treasure, 0, Cofre D, 900
+Treasure, 4, Cofre D bis, 0, Poción heroica
+Wandering, TerrorWarrior
+
+[STAIRS]
+24, 3, 2
+3, 10, 1
+
+# NOTA A: los héroes empiezan en la Escalera de Caracol.
+# NOTA B: el cofre B tiene 500 Monedas de Oro y la Varita de Hueso (se modela como wand).
+# NOTA C: la Gárgola puede lanzar Orden Imperiosa y Tormenta de Fuego; el catálogo no tiene Orden Imperiosa, se usa Dominación. La habitación está dividida por un foso de Arenas Movedizas: se modela con fosos P y se juega en mesa.
+# NOTA D: el cofre D tiene 900 Monedas de Oro; junto a él hay una Poción Heroica.
+# NOTA E: la Escalera de Caracol conduce al siguiente nivel.
+# Monstruo errante: Guerrero del Terror.
+
+[DOORS]
+14, 2, E
+17, 2, E
+24, 2, E
+22, 5, S
+23, 5, S
+17, 6, S
+11, 7, S
+10, 10, S
+22, 10, S
+10, 11, E
+25, 11, E
+26, 11, S
+25, 12, E
+10, 13, S
+15, 13, S
+17, 13, S
+1, 15, E
+5, 15, E
+13, 15, S
+21, 15, E
+12, 16, E
+14, 16, E
+26, 16, S
+2, 17, S
+13, 17, S
+6, 18, S
+14, 18, E
+22, 18, S

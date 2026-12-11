@@ -1,0 +1,82 @@
+# Misión 4 - Los Túmulos de la Maldición (Las Junglas de Delthrak)
+#
+# NOTAS oficiales y cómo se modelan:
+#   Las NOTAS se detallan en los comentarios de [ENTITIES].
+#   La geometría es una digitalización aproximada del plano del
+#   libreto (26x19 jugables + borde de roca).
+
+[MISSION]
+Al salir de la maraña subterránea, aparecéis en un puesto de vigilancia goblin construido entre los escombros de unas antiguas tumbas. Tened cuidado, los Goblins de esta jungla son aguerridos bandidos, y su líder ha hecho un trato con Zargon: ellos protegerán la fuente de la Plaga del Terror y el malvado hechicero se encargará de eliminar a los Enanos. Los propios Goblins se han visto afectados por la maldición. Podéis ver puntiagudos brotes cristalinos que les emanan de los huesos y los vuelven locos de dolor. Mientras os desplazáis por los alrededores de su fortín, os sentís invadidos por un armonioso y reconfortante poder: la Tiara de la Gema está aquí. Puede que sea la clave para descubrir los viles planes de Zargon.
+
+[TILES]
+############################
+############################
+#.222222111111##############
+#.222222111111##############
+#.222222111111##############
+#.222222111111##############
+#.222222111111##############
+#.333333111111##############
+#.333333111111##############
+#.33333311444444############
+##333333..444444.###########
+##333333..444444.###########
+##33335555444444.###########
+##33335555444444.###########
+######5555................##
+################.666666666##
+################.666666666##
+################.666666666##
+################.666666666##
+############################
+############################
+
+[ENTITIES]
+# Héroes (4) en la entrada/ Escalera.
+Hero, 2, 2, 2, Human, Barbarian, broad_sword
+Hero, 3, 2, 2, Dwarf, Dwarf, short_sword
+Hero, 2, 3, 2, Elf, Elf, short_sword
+Hero, 3, 3, 2, Human, Mage, dagger
+# Enemigos
+Enemy, 5, 4, 2, Goblin, Minion, -
+Enemy, 6, 5, 2, Goblin, Minion, -
+Enemy, 9, 3, 1, Goblin, Minion, -
+Enemy, 11, 5, 1, Orc, Warrior, -
+Enemy, 12, 7, 1, Orc, Warrior, -
+Enemy, 3, 8, 3, Skeleton, Warrior, -
+Enemy, 4, 10, 3, Zombie, Warrior, -
+Enemy, 13, 11, 4, TerrorWarrior, Warrior, -, -, nombre=Voldrung, terror=Miedo;Rayo Mortífero;Invocar Muertos Vivientes
+Enemy, 11, 10, 4, Skeleton, Warrior, -
+Enemy, 8, 13, 5, Goblin, Minion, -
+Enemy, 19, 16, 6, Orc, Warrior, -
+Enemy, 22, 17, 6, Abomination, Warrior, -
+# Muebles
+Furniture, 12, 3, 1, Cofre, C, 1, 1, giro=0
+Furniture, 7, 12, 5, Cofre, C, 1, 1, giro=0
+Furniture, 4, 3, 2, Roca, R, 1, 1
+Furniture, 14, 9, 4, Tumba real, T, 1, 3, giro=0
+# Tesoros, objetos y monstruos errantes
+Treasure, 1, Cofre del área A, 500
+Treasure, 5, Cofre del área B, 300, Poción de curación
+Treasure, 5, Segunda poción del cofre B, 0, Poción de curación
+Treasure, 4, Elixir de Voldrung, 0, Elixir de pasos de araña
+Treasure, 4, Sangre de Voldrung, 0, Poción de sangre de serpiente
+Treasure, 2, Base de la estatua, 125
+Artifact, 3, Tiara de la Gema, estrella
+Wandering, Goblin
+
+[STAIRS]
+21, 16, 6
+22, 16, 6
+21, 17, 6
+22, 17, 6
+
+[DOORS]
+7, 4, E
+4, 6, S
+11, 9, S
+7, 8, E
+9, 10, E
+15, 11, E
+8, 11, S
+19, 14, S

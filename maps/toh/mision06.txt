@@ -1,0 +1,85 @@
+# Misión 6 - Guardia de la Horda de los Ogros (La Horda del Ogro)
+# NOTAS: A = 200 oro. B = pasillos de alarma (dado rojo 1-2 activa la cámara
+# central; no modelado, solo se etiquetan como pasillo). C = Tograk. D = Nexrael
+# (3/4/8/1/5), Explosión Mental 4 veces -> se aproxima con Rayo Mortífero.
+# E = 900 oro en tres cofres; uno tiene Trampa de Lanza (1 PC). El motor no
+# modela el veneno de 'pierde 1 Cuerpo' como daño fijo.
+[MISSION]
+"Para llegar al corazón de la fortaleza, primero deberéis atravesar la guardia de la formidable horda de los ogros Dirgrusht. Tened mucho cuidado de no alertar a estas fuerzas de vuestra presencia; incluso vuestro poder no será suficiente para enfrentar a un ejército entero".
+
+[TILES]
+############################
+############################
+##########.#################
+##########.#################
+##########.1111#############
+##22222222.1111#############
+##22222222.1111#############
+##22222222.1111#############
+##22222222.1111#############
+##22222222.1111#############
+##............####33333...##
+##########....555533333...##
+##66666666.##.555533333...##
+##66666666.##.555533333...##
+##66666666.#.44....3333...##
+##66666666.#.44444#####...##
+##6666!666.#.444@4#####...##
+##66666666.#.44444#####...##
+##66666666.#.44444#####...##
+############################
+############################
+
+[ENTITIES]
+Hero, 3, 17, 6, Human, Barbarian, broad_sword
+Hero, 4, 17, 6, Dwarf, Dwarf, short_sword
+Hero, 3, 18, 6, Elf, Elf, short_sword
+Hero, 4, 18, 6, Human, Mage, dagger
+Enemy, 3, 8, 2, Orc, Warrior, -
+Enemy, 3, 8, 2, Orc, Warrior, -
+Enemy, 5, 8, 2, Orc, Warrior, -
+Enemy, 6, 8, 2, Goblin, Minion, -
+Enemy, 7, 7, 2, Orc, Warrior, -
+Enemy, 12, 5, 1, Orc, Warrior, -
+Enemy, 14, 5, 1, Orc, Warrior, -
+Enemy, 12, 8, 1, Orc, Warrior, -
+Enemy, 15, 12, 5, Orc, Warrior, -
+Enemy, 17, 12, 5, Goblin, Minion, -
+Enemy, 20, 11, 3, OgreCommander, Warrior, -, nombre=Tograk
+Enemy, 18, 13, 3, OgreWarrior, Warrior, -
+Enemy, 13, 15, 4, ChaosSorcerer, Mage, -, ataque=3, defensa=4, mov=8, cuerpo=1, mente=5, nombre=Nexrael, terror=Rayo Mortífero
+Enemy, 14, 15, 4, Skeleton, Warrior, -
+Enemy, 14, 17, 4, Skeleton, Warrior, -
+Enemy, 5, 14, 6, Orc, Warrior, -
+Enemy, 7, 15, 6, Goblin, Minion, -
+Enemy, 4, 17, 6, Orc, Warrior, -
+Furniture, 3, 6, 2, Mesa, T, 3, 2, giro=0
+Furniture, 3, 9, 2, Potro, P, 3, 2, giro=0
+Furniture, 12, 6, 1, Cofre, C, 1, 1, giro=0
+Furniture, 15, 11, 5, Cofre, C, 1, 1, giro=0
+Furniture, 16, 11, 5, Cofre, X, 1, 1, false, Lanza:1, giro=0
+Furniture, 17, 11, 5, Cofre, C, 1, 1, giro=0
+Furniture, 19, 13, 3, Mesa, T, 3, 2, giro=0
+Furniture, 15, 16, 4, Sarcofago, S, 3, 2, giro=0
+Treasure, 1, Cofre A, 200
+Treasure, 5, Cofre E1, 300
+Treasure, 5, Cofre E2, 300
+Treasure, 5, Cofre E3, 300
+Treasure, 4, Cofre de Nexrael, 150
+Treasure, 4, Poción de Nexrael 1, 0, Poción curativa
+Treasure, 4, Poción de Nexrael 2, 0, Poción curativa
+Wandering, Orc, Orc, Orc
+
+[STAIRS]
+3, 17, 6
+4, 17, 6
+
+[DOORS]
+9, 7, E
+12, 9, S
+13, 12, E
+15, 13, S
+17, 12, E
+12, 16, E
+9, 14, E
+22, 13, E

@@ -1,0 +1,37 @@
+# Nivel 3 - El santuario del Caos
+# Salas: 1=inicio + escalera, 2=hechicero del Caos + mesa con trampa, 3=orcos, 4=gárgola jefa
+# El Hechicero del Caos y la Gárgola lanzan Hechizos de Terror (un uso por misión).
+
+[TILES]
+##############
+#<<  #2222222#
+#<<  +22222@2#
+#11  #2222222#
+#11  #2222222#
+#11  #222==22#
+####+##+######
+#33  #44P4444#
+#33  +4444444#
+#33  #44!4444#
+#33  #4444444#
+##############
+
+[ENTITIES]
+# Héroes (conservan oro, equipo y pociones entre misiones)
+Hero, 2, 1, 1, Human, Barbarian, broad_sword
+Hero, 1, 2, 1, Dwarf, Dwarf, short_sword
+Hero, 2, 2, 1, Elf, Elf, short_sword
+Hero, 1, 3, 1, Human, Mage, dagger
+
+# Sala 2: hechicero del Caos (Hechizos de Terror) y mesa con dardo
+Enemy, 9, 2, 2, ChaosSorcerer, Minion, -
+Enemy, 7, 1, 2, Goblin, Archer, -
+Furniture, 10, 3, 2, Mesa, T, 3, 2, true, Dardo volador:1, giro=0
+
+# Sala 3: orcos
+Enemy, 1, 8, 3, Orc, Warrior, -
+Enemy, 2, 9, 3, Orc, Archer, -
+
+# Sala 4: gárgola jefa (Hechizo de Terror) y guardián
+Enemy, 9, 8, 4, Gargoyle, Jefe, -
+Enemy, 10, 9, 4, Chaos, Warrior, -

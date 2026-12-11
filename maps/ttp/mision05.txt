@@ -1,0 +1,86 @@
+# Misión 5 - Las Cámaras de Melar (La Profecía de Telor)
+[MISSION]
+"Entonces, Melar estaba formando un ejército. ¿Ese tonto creía que podía comandar una legión del Terror? ¿Pensaba que se podía enfrentar al poder de Zargon? Las Monedas pudieron haber atraído a algunos pícaros de voluntad débil a la causa. Sin embargo, siento que Melar tenía un propósito más oscuro. ... Veo hechicería en este asunto, magia sucia para transformar a los súbditos menores en abominaciones. Las respuestas que buscamos seguramente se encontrarán en las cámaras de Melar. Id con cuidado, amigos míos. Hablaré de nuevo con vosotros pronto".
+
+[TILES]
+############################
+############################
+##11112222###############.##
+##11112222##################
+##11112222##################
+##33334444##################
+##33334444###..#############
+#.33334444......############
+#.33334444.666666###########
+#.33334444.666666###########
+#.....#####666666###########
+#.5555#####666666########.##
+##5555#####666666###########
+##5555#####.....############
+##55555555555..###.#########
+##55555555555..#############
+##55555555555..#############
+##55555555555..#############
+##55555555555..#############
+##..............############
+############################
+
+[ENTITIES]
+# Héroes en la escalera de las cámaras
+Hero,4,14,5,Human,Barbarian,broad_sword
+Hero,5,14,5,Dwarf,Dwarf,short_sword
+Hero,4,15,5,Elf,Elf,short_sword
+Hero,5,15,5,Human,Mage,dagger
+# Sala 1 (B: cofre y librería)
+Enemy,9,5,4,Orc,Warrior,-
+# Sala A (esqueletos de abominaciones: 3 Puntos de Cuerpo)
+Enemy,5,6,3,Skeleton,Warrior,-,-,cuerpo=3
+Enemy,4,8,3,Skeleton,Warrior,-,-,cuerpo=3
+Enemy,5,9,3,Skeleton,Warrior,-,-,cuerpo=3
+# Sala 5
+Enemy,7,7,4,Orc,Warrior,-
+Enemy,8,8,4,Orc,Warrior,-
+# Sala central C
+Enemy,13,9,6,Orc,Warrior,-
+Enemy,13,10,6,Zombie,Warrior,-
+Enemy,13,12,6,Zombie,Warrior,-
+# Cámaras inferiores
+Enemy,3,16,5,Orc,Warrior,-
+Enemy,8,16,5,Orc,Warrior,-
+Enemy,3,17,5,Orc,Warrior,-
+Enemy,7,18,5,Orc,Warrior,-
+Enemy,9,19,0,Orc,Warrior,-
+# NOTAS DEL LIBRO
+# Nota A: los tres esqueletos de la sala 3 son esqueletos de abominaciones con
+#   3 Puntos de Cuerpo (cuerpo=3).
+# Nota B: el cofre de la sala 1 tiene 150 monedas. La librería está en la sala
+#   1; la transformación de los demás héroes en orcos, el texto del tomo rojo y
+#   la vuelta a la normalidad son reglas de mesa sin soporte automático.
+# Nota C: si el portador lanza Rayo Mortífero en la sala 6 gana 1 Punto de
+#   Mente. El motor no concede Puntos de Mente por lanzar hechizos; se aplica
+#   en mesa.
+# Nota D: el altar con el tomo azul está en la sala 5. El texto y la
+#   restauración de todos los héroes se resuelven en mesa; el tomo se adapta a
+#   una Gran poción curativa (un héroe).
+# Muebles
+Furniture,2,2,1,Librería,L,3,1,giro=0
+Furniture,9,16,5,Altar,A,2,3,giro=0
+# Tesoros de las notas B y D
+Treasure, 1, Cofre B, 150
+Treasure, 5, Tomo azul del altar, 0, Gran poción curativa
+Wandering, Esqueleto
+
+[STAIRS]
+4, 14, 5
+5, 14, 5
+
+[DOORS]
+2, 18, S
+5, 2, E
+1, 7, E
+1, 11, E
+4, 10, S
+5, 4, S
+8, 4, S
+9, 7, E
+13, 12, S

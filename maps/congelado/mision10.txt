@@ -1,0 +1,82 @@
+# Misión 10 - El Horror Congelado
+[MISSION]
+"La batalla final ha comenzado. El Horror Congelado os espera en lo más profundo de la Montaña de Hielo. Destruidlo y la misión terminará. Recordad que la Escalera de Caracol de la Misión 9 es vuestra única salida: encontrad la Llave de Cristal, abrid la puerta de la Sede del Poder y acabad con el Horror Congelado para siempre".
+
+[TILES]
+############################
+#.........P...P............#
+#.##########.######.######.#
+#...................######.#
+#.#####11111.###666.######.#
+#.#####1113333##6P6.######.#
+#.#####1113333##666.######.#
+#.#####1113333##66P.######.#
+#..........................#
+#.##########.######.#55555.#
+#....................555P5.#
+#.#222222###.#77777.#55555.#
+#.#222222###.#77777.#555P5.#
+#..222222.....77777........#
+#.#222222###.#77777........#
+#.#222222###.#77777.44444#.#
+#.#222222###.#77777.44444#.#
+#.##########.#77777.44444#.#
+#.##########.######.44444#.#
+#..........................#
+############################
+
+[ENTITIES]
+# Héroes en la Escalera de Caracol (sala 1)
+Hero, 8, 6, 1, Human, Barbarian, broad_sword
+Hero, 9, 6, 1, Dwarf, Dwarf, short_sword
+Hero, 8, 7, 1, Elf, Elf, short_sword
+Hero, 9, 7, 1, Human, Mage, dagger
+# Sala 1 (G): escalera de regreso a la Misión 9
+# Sala 2 (K): Habitación del Tesoro del Gremlin de Hielo
+Enemy, 4, 12, 2, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 6, 13, 2, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 5, 15, 2, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Furniture, 4, 13, 2, Tumba, T, 3, 2, giro=0
+Artifact, 2, Tumba K, estrella
+# Sala 3 (J): Estantería con Pergamino y 2 Pociones
+Enemy, 11, 6, 3, Skeleton, Warrior, -
+Furniture, 11, 5, 3, Estante, E, 3, 1, giro=0
+Scroll, 3, Estantería J, Bola de Fuego
+Treasure, 3, Estantería J, 0, Poción curativa
+Treasure, 3, Estantería J, 0, Poción curativa
+# Sala 4 (M): cofre con la Llave de Cristal y una Poción
+Enemy, 21, 16, 4, Skeleton, Warrior, -
+Enemy, 23, 17, 4, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Furniture, 22, 16, 4, Cofre, C, 1, 1, false, Aguja envenenada:2, giro=0
+Artifact, 4, Cofre M, estrella
+Treasure, 4, Cofre M, 0, Poción curativa
+# Sala 5 (L): túnel de hielo
+Enemy, 22, 10, 5, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 23, 12, 5, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+# Sala 6 (I): túnel de hielo
+Enemy, 17, 4, 6, Skeleton, Warrior, -
+Enemy, 17, 6, 6, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+# Sala 7: cámara final; el Horror Congelado
+Enemy, 15, 12, 7, Skeleton, Warrior, -
+Enemy, 16, 13, 7, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 18, 15, 7, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 17, 16, 7, PolarWarbear, Warrior, -, -, ataque=4, defensa=3, cuerpo=6, mente=2, mov=6, nombre=Oso de Guerra Polar
+Enemy, 16, 14, 7, Abomination, Warrior, -, -, ataque=5, defensa=4, cuerpo=6, mente=4, mov=8, nombre=Horror Congelado, terror=Rayo Mortífero;Tormenta de Fuego;Nube de Terror;Dominación;Tempestad;Miedo
+Furniture, 14, 11, 7, Trono, R, 1, 1, giro=0
+Wandering, PolarWarbear
+
+
+[STAIRS]
+8, 6, 1
+9, 6, 1
+8, 7, 1
+9, 7, 1
+
+[DOORS]
+9, 3, S
+5, 10, S
+11, 7, S
+22, 14, S
+23, 8, S
+17, 3, S
+16, 10, S

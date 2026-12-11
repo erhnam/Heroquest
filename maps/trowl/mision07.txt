@@ -1,0 +1,102 @@
+# Misión 7 - La Legión Olvidada (El Retorno del Señor de los Brujos)
+[MISSION]
+Habéis escapado del Señor de los Brujos, pero no tardará en perseguiros. Los Pasillos que ahora atravesáis están custodiados por la Legión Olvidada, la élite del ejército del Señor de los Brujos, liderada por Skulmar. Son temibles en el combate y llevan las cicatrices de mil batallas, cada una de ellas representa una victoria del Terror. Solo estaréis a salvo cuando encontréis la Puerta de Salida de madera.
+
+
+[TILES]
+############################
+#..........................#
+#111111111###..#######22222#
+#111111111############22222#
+#111111111############22222#
+#.....################.....#
+#.....############333333333#
+#.....############333333333#
+#.....############333333333#
+#.....############333333333#
+#..#####################...#
+#.####4444########55555555.#
+#.####4444########55555555.#
+#.####4444########55555555.#
+#.####4444#########777.....#
+#666666666#########777####.#
+#666666666#########777######
+#666666666#########777######
+#666666666###..####777####.#
+#666666666.................#
+############################
+
+[ENTITIES]
+# Notas del libro: A/B) la Legión Olvidada está en un Bloque de Hielo Mágico
+#   que se rompe al abrir la puerta (no modelado; los monstruos ya están
+#   activos). C) Skulmar usa Hechicero del Caos con stats 8/5/6/3/4; su huida
+#   a la escalera no se modela. Botín: Botas de Conejo (artefacto sin soporte
+#   de mapa; queda como etiqueta) y pergamino A Través de la Roca.
+# Sus dos esqueletos del panteón izquierdo se desplazan una casilla para no
+# pisar las tumbas.
+# Héroes en el corredor de entrada (flecha noreste)
+Hero, 26, 1, 0, Human, Barbarian, broad_sword
+Hero, 25, 1, 0, Dwarf, Dwarf, short_sword
+Hero, 24, 1, 0, Elf, Elf, short_sword
+Hero, 23, 1, 0, Human, Mage, dagger
+# Sala A (Legión Olvidada)
+Enemy, 2, 2, 1, Zombie, Warrior, -
+Enemy, 2, 3, 1, Zombie, Warrior, -
+Enemy, 2, 4, 1, Zombie, Warrior, -
+Enemy, 8, 2, 1, Skeleton, Warrior, -
+Enemy, 7, 3, 1, Skeleton, Warrior, -
+Enemy, 8, 3, 1, Skeleton, Warrior, -
+Enemy, 6, 4, 1, Skeleton, Warrior, -
+Enemy, 9, 4, 1, Skeleton, Warrior, -
+# Sala C (Skulmar)
+Enemy, 23, 3, 2, ChaosSorcerer, Mage, -, -, nombre=Skulmar, ataque=5, defensa=6, cuerpo=3, mente=4, mov=8
+# Sala B (Legión Olvidada)
+Enemy, 22, 6, 3, Skeleton, Warrior, -
+Enemy, 25, 6, 3, Zombie, Warrior, -
+Enemy, 22, 7, 3, Skeleton, Warrior, -
+Enemy, 22, 8, 3, Skeleton, Warrior, -
+Enemy, 25, 8, 3, Zombie, Warrior, -
+Enemy, 24, 9, 3, Zombie, Warrior, -
+Enemy, 2, 9, 0, Zombie, Warrior, -
+Enemy, 5, 9, 0, Mummy, Warrior, -
+# Panteón izquierdo
+Enemy, 7, 11, 4, Mummy, Warrior, -
+Enemy, 9, 11, 4, Mummy, Warrior, -
+Enemy, 7, 13, 4, Skeleton, Warrior, -
+Enemy, 9, 13, 4, Skeleton, Warrior, -
+# Panteón derecho y sala inferior
+Enemy, 19, 15, 7, Mummy, Warrior, -
+Enemy, 21, 15, 7, Mummy, Warrior, -
+Enemy, 6, 18, 6, Skeleton, Warrior, -
+Enemy, 9, 18, 6, Skeleton, Warrior, -
+# Muebles
+Furniture, 6, 11, 4, Tumba real, T, 1, 3, giro=0
+Furniture, 8, 11, 4, Tumba real, T, 1, 3, giro=0
+Furniture, 18, 6, 3, Estante, E, 3, 1, giro=0
+Furniture, 20, 11, 5, Potro, P, 2, 3, giro=90
+# Botín de Skulmar
+Scroll, 2, Skulmar, A Través de la Roca
+Treasure, 2, Botas de Conejo, 0
+Wandering, TerrorWarrior
+
+
+[DOORS]
+1, 14, S
+26, 4, S
+26, 9, S
+25, 10, E
+24, 1, S
+24, 10, S
+24, 5, S
+2, 1, S
+3, 4, S
+1, 4, S
+24, 4, S
+25, 9, S
+7, 14, S
+25, 10, S
+25, 11, E
+19, 13, S
+20, 18, S
+9, 19, E
+

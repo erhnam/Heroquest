@@ -1,0 +1,67 @@
+# Misión 15 - El Puente (Las Junglas de Delthrak)
+#
+# NOTAS oficiales y cómo se modelan:
+#   Las NOTAS se detallan en los comentarios de [ENTITIES].
+#   La geometría es una digitalización aproximada del plano del
+#   libreto (26x19 jugables + borde de roca).
+
+[MISSION]
+Después de haber aceptado sacrificar los antiguos tesoros para curar a la jungla y desterrar el Terror para siempre, os encontráis al borde de un abismo muy profundo y oscuro. Se interpone entre vosotros y el corazón de la Plaga del Terror y os aterrará saber que la única forma de atravesarlo es cruzando un viejo y peligroso Puente colgante. El puente está protegido por hordas de secuaces de Zargon. Luchad para atravesarlo y encontrad la Escalera que os conducirá a vuestra última Misión.
+
+[TILES]
+############################
+############4444############
+#############33#############
+#############33#############
+#############33#############
+#############..#############
+#############..#############
+#############..#############
+#############..#############
+#############..#############
+#############..#############
+#############.....111111####
+#############.....111111####
+#############.....111111####
+#############.....111111####
+#############.....2222######
+#############.....2222######
+#############.....2222######
+#############.....2222######
+#########........###########
+############################
+
+[ENTITIES]
+# Héroes (4) en la entrada/ Escalera.
+Hero, 11, 19, 0, Human, Barbarian, broad_sword
+Hero, 12, 19, 0, Dwarf, Dwarf, short_sword
+Hero, 13, 19, 0, Elf, Elf, short_sword
+Hero, 14, 19, 0, Human, Mage, dagger
+# Enemigos
+Enemy, 13, 9, 0, Goblin, Mage, -, -, ataque=3, defensa=4, cuerpo=4, mente=5, mov=8, nombre=Bakabri el Cruel, terror=Miedo;Tempestad;Rayo Mortífero
+Enemy, 19, 12, 1, Orc, Warrior, -
+Enemy, 21, 13, 1, Orc, Warrior, -
+Enemy, 22, 11, 1, Goblin, Minion, -
+Enemy, 19, 16, 2, Gargoyle, Minion, -, -, nombre=Gárgola del cofre, inerte=1
+Enemy, 20, 17, 2, Gargoyle, Minion, -
+# Muebles
+Furniture, 21, 12, 1, Cofre, C, 1, 1, false, Ácido corrosivo:2, giro=0
+Furniture, 20, 16, 2, Cofre, C, 1, 1, false, Gárgola:0, giro=0
+# Tesoros, objetos y monstruos errantes
+Treasure, 1, Cofre A, 200, Poción de curación
+Treasure, 1, Segunda poción del Cofre A, 0, Poción de curación
+Treasure, 2, Cofre de la Gárgola, 200, Elixir de pasos de araña
+Treasure, 2, Segunda poción del Cofre de la Gárgola, 0, Poción de curación
+Wandering, Guerrero del Terror
+
+[STAIRS]
+13, 2, 3
+14, 2, 3
+13, 3, 3
+14, 3, 3
+
+[DOORS]
+17, 12, E
+17, 16, E
+13, 4, S
+13, 1, S

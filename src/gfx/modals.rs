@@ -1,0 +1,2033 @@
+use crate::game::{CastKind, GameState, Phase};
+use macroquad::prelude::*;
+
+use super::assets::Assets;
+use super::state::{DiceFaceView, InputMode, Modal, UiState};
+
+/// Confirma la tirada de movimiento: adopta las caras y, si el camino se
+/// arrastró antes de tirar, el héroe lo anda justo después.
+fn commit_move_roll(ui: &mut UiState, faces: Vec<u8>) {
+    ui.push(crate::Action::RollMove { faces });
+    let drag = std::mem::take(&mut ui.pending_drag);
+    for action in drag {
+        ui.push(action);
+    }
+    ui.move_tray = None;
+    ui.close_modal();
+}
+
+pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
+    match ui.modal {
+        Modal::None => {}
+        Modal::Dice => {
+            draw_dice_tray(game, ui, assets);
+            return;
+        }
+        Modal::SpellList => {
+            let spells = game.available_casts();
+            let names: Vec<String> = spells
+                .iter()
+                .map(|(_, _, name, desc)| format!("{name} — {desc}"))
+                .collect();
+            let mut picked: Option<usize> = None;
+            modal_list(ui, "Hechizo o pergamino (luego elige objetivo)", &names, |_ui, i| {
+                picked = Some(i);
+            });
+            // modal_list cierra al elegir; reabrimos como objetivo si hubo pick.
+            if ui.modal == Modal::None {
+                if let Some(i) = picked {
+                    if let Some((kind, spell, _, _)) = spells.get(i) {
+                        ui.modal = Modal::SpellTarget {
+                            kind: *kind,
+                            spell: *spell,
+                        };
+                        ui.mode = InputMode::Spell(*kind, *spell);
+                    }
+                }
+            }
+        }
+        Modal::SpellTarget { kind, spell } => {
+            let targets = game.valid_cast_targets(kind, spell);
+            let names: Vec<String> = targets
+                .iter()
+                .filter_map(|id| game.board.entity(*id).map(|e| e.name().to_string()))
+                .collect();
+            let title = match kind {
+                CastKind::Spell => "Objetivo del hechizo (C)",
+                CastKind::Scroll => "Objetivo del pergamino (C)",
+            };
+            modal_list(ui, title, &names, |ui, i| {
+                if game.valid_cast_targets(kind, spell).get(i).copied().is_some() {
+                    let target = game.valid_cast_targets(kind, spell)[i];
+                    match kind {
+                        CastKind::Spell => ui.push(crate::Action::Cast {
+                            spell,
+                            target: Some(target),
+                        }),
+                        CastKind::Scroll => ui.push(crate::Action::CastScroll {
+                            scroll: spell,
+                            target: Some(target),
+                        }),
+                    }
+                }
+            });
+        }
+        Modal::AbilityList => {
+            let abilities = game.available_abilities();
+            if abilities.is_empty() {
+                let lines = game.passive_ability_lines();
+                if lines.is_empty() {
+                    ui.status = "No tienes habilidades disponibles.".to_string();
+                    ui.close_modal();
+                } else {
+                    let title = format!(
+                        "Habilidades de {}",
+                        game.current_hero()
+                            .map(|h| h.name().to_string())
+                            .unwrap_or_default()
+                    );
+                    if super::menu::message_modal(&title, &lines, "Cerrar (Esc)") {
+                        ui.close_modal();
+                    }
+                }
+                return;
+            }
+            let names: Vec<String> = abilities
+                .iter()
+                .map(|(_, name, desc)| format!("{name} — {desc}"))
+                .collect();
+            let mut picked: Option<usize> = None;
+            modal_list(ui, "Habilidad (luego elige objetivo)", &names, |_ui, i| {
+                picked = Some(i);
+            });
+            if ui.modal == Modal::None {
+                if let Some(i) = picked {
+                    if let Some((spell, _, _)) = abilities.get(i) {
+                        ui.modal = Modal::AbilityTarget { spell: *spell };
+                        ui.mode = InputMode::Spell(crate::game::CastKind::Spell, *spell);
+                    }
+                }
+            }
+        }
+        Modal::AbilityTarget { spell } => {
+            let targets = game.valid_ability_targets(spell);
+            let names: Vec<String> = targets
+                .iter()
+                .filter_map(|id| game.board.entity(*id).map(|e| e.name().to_string()))
+                .collect();
+            modal_list(ui, "Objetivo de la habilidad (H)", &names, |ui, i| {
+                if game.valid_ability_targets(spell).get(i).copied().is_some() {
+                    let target = game.valid_ability_targets(spell)[i];
+                    ui.push(crate::Action::Cast {
+                        spell,
+                        target: Some(target),
+                    });
+                }
+            });
+        }
+        Modal::Equipment => {
+            draw_character_sheet(game, ui, assets);
+        }
+        Modal::Potion => {
+            let Some(id) = game.current_hero_id() else {
+                ui.close_modal();
+                return;
+            };
+            let names: Vec<String> = game
+                .board
+                .entity(id)
+                .map(|h| {
+                    h.potions
+                        .iter()
+                        .enumerate()
+                        .map(|(i, p)| format!("{i}: {} ({})", p.name, p.effect_text()))
+                        .collect()
+                })
+                .unwrap_or_default();
+            if names.is_empty() {
+                ui.status = "No llevas pociones.".to_string();
+                ui.close_modal();
+            } else {
+                modal_list(ui, "Beber poción (gratis)", &names, |ui, i| {
+                    ui.push(crate::Action::DrinkPotion { potion: i });
+                });
+            }
+        }
+        Modal::HolyWater => {
+            holy_water_modal(game, ui);
+        }
+        Modal::Search => {
+            modal_list(
+                ui,
+                "Buscar (consume acción)",
+                &[
+                    "Tesoro".to_string(),
+                    "Puertas secretas".to_string(),
+                    "Trampas".to_string(),
+                ],
+                |ui, i| {
+                    ui.push(match i {
+                        0 => crate::Action::SearchTreasure,
+                        1 => crate::Action::SearchSecretDoors,
+                        _ => crate::Action::SearchTraps,
+                    });
+                },
+            );
+        }
+        Modal::Jump | Modal::Disarm | Modal::OpenDoor => {
+            let title = match ui.modal {
+                Modal::Jump => "Saltar: elige dirección (flechas)",
+                Modal::Disarm => "Desactivar: elige dirección (flechas)",
+                _ => "Abrir puerta: elige dirección (flechas)",
+            };
+            super::menu::message_modal("Dirección", &[title.to_string()], "Cancelar (Esc)");
+
+        }
+        Modal::MoveChoice => {
+            let title = game
+                .current_hero()
+                .map(|h| format!("Movimiento de {}", h.name()))
+                .unwrap_or_else(|| "Movimiento".to_string());
+            let now = get_time();
+            let rolling = ui.move_tray.as_ref().is_some_and(|t| t.rolling);
+            let landed = ui
+                .move_tray
+                .as_ref()
+                .is_some_and(|t| t.rolling && now >= t.land_at);
+            let faces = ui
+                .move_tray
+                .as_ref()
+                .map(|t| t.faces.clone())
+                .unwrap_or_default();
+            let n = faces.len().max(1);
+            let die = if n > 6 { 48.0 } else { 62.0 };
+            let per_row = 4usize;
+            let rows = n.div_ceil(per_row).max(1);
+            let w = 560.0_f32.min(screen_width() - 40.0);
+            let h = (24.0 + rows as f32 * (die + 10.0) + 96.0)
+                .clamp(180.0, screen_height() - 70.0);
+            let area = super::menu::modal_frame(&title, w, h);
+            let mouse = mouse_position();
+            let mp = vec2(mouse.0, mouse.1);
+            let clicked = is_mouse_button_pressed(MouseButton::Left);
+            let mut commit = false;
+
+            let row_w = n as f32 * (die + 10.0) - 10.0;
+            let sx = area.x + (area.w - row_w) / 2.0;
+            let mut y = area.y + 24.0;
+            for (i, value) in faces.iter().enumerate() {
+                let shown: u8 = if rolling && !landed {
+                    macroquad::rand::gen_range(1, 7)
+                } else {
+                    *value
+                };
+                let path = format!("images/dice/red_{shown}.png");
+                let col = i % per_row;
+                let row = i / per_row;
+                let dx = sx + col as f32 * (die + 10.0);
+                let dy = y + row as f32 * (die + 10.0);
+                if let Some(tex) = assets.get(path.as_str()) {
+                    draw_texture_ex(
+                        tex,
+                        dx,
+                        dy,
+                        WHITE,
+                        DrawTextureParams {
+                            dest_size: Some(vec2(die, die)),
+                            ..Default::default()
+                        },
+                    );
+                }
+            }
+            y += rows as f32 * (die + 10.0);
+
+            if landed {
+                let r = Rect::new(area.x + area.w / 2.0 - 120.0, y + 16.0, 240.0, 42.0);
+                let hover = mp.x >= r.x
+                    && mp.x <= r.x + r.w
+                    && mp.y >= r.y
+                    && mp.y <= r.y + r.h;
+                super::menu::panel_public(r, hover, true);
+                super::menu::text_centered(
+                    "Vale (Enter)",
+                    r.x + r.w / 2.0,
+                    r.y + 27.0,
+                    20.0,
+                    super::menu::GOLD,
+                );
+                if hover && clicked {
+                    commit = true;
+                }
+                if is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::Space) {
+                    commit = true;
+                }
+            }
+            if is_key_pressed(KeyCode::Escape) {
+                ui.status = "Hay que aceptar la tirada (Enter).".to_string();
+            }
+            if commit {
+                commit_move_roll(ui, faces);
+            }
+        }
+        Modal::Shop { .. } => {
+            draw_shop(game, ui);
+        }
+        Modal::Group { .. } => {
+            draw_group(game, ui);
+        }
+        Modal::ElfChoice => {
+            draw_elf_choice(ui);
+        }
+        Modal::MageChoice => {
+            draw_mage_choice(ui);
+        }
+        Modal::PrayerChoice => {
+            draw_prayer_choice(game, ui);
+        }
+        Modal::Options => {
+            draw_options(game, ui);
+        }
+        Modal::Help => {
+            let lines: Vec<String> = vec![
+                format!("Objetivo: {}", game.objective_text()),
+                "Flechas: mover al héroe · clic adyacente: mover".to_string(),
+                "Arrastra al héroe para trazar el camino numerado".to_string(),
+                "Clic en monstruo: atacar · C: hechizos y pergaminos".to_string(),
+                "H: habilidades · M: dados de movimiento · E: personaje".to_string(),
+                "+/-: ajustar dados · S: buscar · T: tesoro".to_string(),
+                "U: puertas secretas · R: trampas · G: recoger".to_string(),
+                "V: poción · B: agua bendita · P: grupo · D/J/O + flecha".to_string(),
+                "E: personaje · P: grupo · F3: opciones · F5: guardar · F9: cargar".to_string(),
+                "El turno empieza sin tirar movimiento: anda el mínimo gratis o pulsa M.".to_string(),
+            ];
+            if super::menu::message_modal("Ayuda", &lines, "Cerrar (Esc)") {
+                ui.close_modal();
+            }
+        }
+        Modal::Notice => {
+            let text = ui
+                .notices
+                .front()
+                .cloned()
+                .unwrap_or_else(|| "...".to_string());
+            let lines: Vec<String> = text.lines().map(|l| l.to_string()).collect();
+            if super::menu::message_modal("Aviso", &lines, "Vale (Enter)") {
+                ui.notices.pop_front();
+                if ui.notices.is_empty() {
+                    ui.close_modal();
+                }
+            }
+        }
+        Modal::EventChoice => {
+            let Some(card) = game.pending_event.as_ref().and_then(|p| p.current) else {
+                ui.close_modal();
+                return;
+            };
+            let options = game.event_card_options(card).unwrap_or_default();
+            let needs_roll = card.needs_roll();
+            let width = (screen_width() - 40.0).min(760.0);
+            let wrap_w = width - 60.0;
+            let lines = super::menu::wrap_all(card.text(), wrap_w, 18);
+            let rows = options.len().max(1);
+            let h = (lines.len() as f32 * 24.0 + rows as f32 * 44.0 + 190.0)
+                .clamp(230.0, screen_height() - 70.0);
+            let area = super::menu::modal_frame(
+                &format!("Evento de mazmorra: {}", card.name()),
+                width,
+                h,
+            );
+            let mouse = mouse_position();
+            let mp = vec2(mouse.0, mouse.1);
+            let clicked = is_mouse_button_pressed(MouseButton::Left);
+            let inside = |r: Rect| {
+                mp.x >= r.x && mp.x <= r.x + r.w && mp.y >= r.y && mp.y <= r.y + r.h
+            };
+            let mut y = area.y + 18.0;
+            for line in &lines {
+                super::menu::text(line, area.x + 4.0, y, 18.0, WHITE);
+                y += 24.0;
+            }
+            y += 8.0;
+            let mut picked: Option<usize> = None;
+            for (i, option) in options.iter().enumerate() {
+                let r = Rect::new(area.x, y, area.w, 38.0);
+                let hover = inside(r);
+                let selected = i == ui.modal_index;
+                draw_rectangle(
+                    r.x,
+                    r.y,
+                    r.w,
+                    r.h,
+                    if hover {
+                        super::menu::PANEL_HOVER
+                    } else if selected {
+                        Color::new(0.18, 0.16, 0.24, 1.0)
+                    } else {
+                        super::menu::PANEL
+                    },
+                );
+                draw_rectangle_lines(
+                    r.x,
+                    r.y,
+                    r.w,
+                    r.h,
+                    1.0,
+                    if selected || hover {
+                        super::menu::GOLD
+                    } else {
+                        super::menu::EDGE
+                    },
+                );
+                super::menu::text(
+                    &format!("{}. {option}", i + 1),
+                    r.x + 14.0,
+                    r.y + 25.0,
+                    18.0,
+                    WHITE,
+                );
+                if hover && clicked {
+                    picked = Some(i);
+                }
+                y += 44.0;
+            }
+            if options.is_empty() {
+                let r = Rect::new(area.x, y, area.w, 42.0);
+                let hover = inside(r);
+                draw_rectangle(
+                    r.x,
+                    r.y,
+                    r.w,
+                    r.h,
+                    if hover {
+                        super::menu::PANEL_HOVER
+                    } else {
+                        super::menu::PANEL
+                    },
+                );
+                draw_rectangle_lines(r.x, r.y, r.w, r.h, 1.5, super::menu::GOLD);
+                let label = if needs_roll {
+                    "Tirar dados y resolver"
+                } else {
+                    "Continuar"
+                };
+                super::menu::text_centered(
+                    label,
+                    r.x + r.w / 2.0,
+                    r.y + 27.0,
+                    19.0,
+                    super::menu::GOLD,
+                );
+                if (hover && clicked)
+                    || is_key_pressed(KeyCode::Enter)
+                    || is_key_pressed(KeyCode::Space)
+                {
+                    picked = Some(0);
+                }
+            } else {
+                if ui.modal_index >= options.len() {
+                    ui.modal_index = 0;
+                }
+                if is_key_pressed(KeyCode::Up) && ui.modal_index > 0 {
+                    ui.modal_index -= 1;
+                }
+                if is_key_pressed(KeyCode::Down) && ui.modal_index + 1 < options.len() {
+                    ui.modal_index += 1;
+                }
+                for (i, code) in [
+                    KeyCode::Key1,
+                    KeyCode::Key2,
+                    KeyCode::Key3,
+                    KeyCode::Key4,
+                    KeyCode::Key5,
+                    KeyCode::Key6,
+                    KeyCode::Key7,
+                    KeyCode::Key8,
+                    KeyCode::Key9,
+                ]
+                .into_iter()
+                .enumerate()
+                {
+                    if i < options.len() && is_key_pressed(code) {
+                        picked = Some(i);
+                    }
+                }
+                if is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::Space) {
+                    picked = Some(ui.modal_index);
+                }
+            }
+            if let Some(i) = picked {
+                ui.close_modal();
+                ui.push(crate::Action::ResolveEvent { choice: i });
+            }
+        }
+        Modal::GameOver => {
+            let (title, body) = match game.phase {
+                Phase::Victory => ("Victoria", "¡Campaña completada!"),
+                Phase::Defeat => ("Derrota", "Todos los héroes han caído."),
+                _ => ("Fin", "Partida terminada."),
+            };
+            let lines = vec![
+                body.to_string(),
+                "Pulsa R para empezar de nuevo.".to_string(),
+                "Pulsa Q para volver al menú.".to_string(),
+            ];
+            let _ = super::menu::message_modal(title, &lines, "Nueva partida (R)");
+        }
+    }
+}
+
+/// Bandeja de dados: el jugador pulsa ¡TIRAR!, los dados ruedan y caen en
+/// las caras reales de la tirada. Ataque arriba y defensa debajo, cada fila
+/// con su veredicto y el resultado al final.
+fn draw_dice_tray(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
+    let Some(roll) = ui.dice_queue.front().cloned() else {
+        ui.close_modal();
+        return;
+    };
+    let rows_data: Vec<&[DiceFaceView]> = if roll.faces2.is_empty() {
+        vec![&roll.faces]
+    } else {
+        vec![&roll.faces, &roll.faces2]
+    };
+    let n: usize = rows_data.iter().map(|f| f.len()).sum();
+    let die = if n > 6 { 48.0 } else { 62.0 };
+    let per_row = 4usize;
+    // Alto real: botón de tirar (si toca), etiquetas, dados, resultado y
+    // botón Vale debajo del texto.
+    let mut content = 18.0;
+    if !ui.dice_rolling {
+        content += 62.0;
+    }
+    for faces in &rows_data {
+        if rows_data.len() > 1 {
+            content += 24.0;
+        }
+        content += faces.len().div_ceil(per_row).max(1) as f32 * (die + 10.0) + 10.0;
+    }
+    let w = 620.0_f32.min(screen_width() - 40.0);
+    let h = (content + 112.0).clamp(240.0, screen_height() - 70.0);
+    let area = super::menu::modal_frame(&roll.title, w, h);
+
+    let now = get_time();
+    let rolling = ui.dice_rolling;
+    let landed = rolling && now >= ui.dice_land_at;
+    let mouse = mouse_position();
+    let mp = vec2(mouse.0, mouse.1);
+    let clicked = is_mouse_button_pressed(MouseButton::Left);
+    let mut do_roll = false;
+    let mut do_next = false;
+
+    fn button(rect: Rect, label: &str, enabled: bool, mp: Vec2, clicked: bool) -> bool {
+        let hover = enabled
+            && mp.x >= rect.x
+            && mp.x <= rect.x + rect.w
+            && mp.y >= rect.y
+            && mp.y <= rect.y + rect.h;
+        super::menu::panel_public(rect, hover, enabled);
+        let color = if enabled {
+            super::menu::GOLD
+        } else {
+            super::menu::MUTED
+        };
+        super::menu::text_centered(label, rect.x + rect.w / 2.0, rect.y + rect.h / 2.0 + 8.0, 22.0, color);
+        hover && clicked
+    }
+
+    let mut y = area.y + 18.0;
+    if !rolling {
+        let r = Rect::new(area.x + area.w / 2.0 - 130.0, y, 260.0, 48.0);
+        if button(r, "¡TIRAR!", true, mp, clicked) {
+            do_roll = true;
+        }
+        y += 62.0;
+    }
+
+    for (ri, faces) in rows_data.iter().enumerate() {
+        if rows_data.len() > 1 {
+            let label = if ri == 0 { "ATAQUE" } else { "DEFENSA" };
+            super::menu::text(
+                label,
+                area.x + area.w / 2.0
+                    - measure_text(label, None, 15, 1.0).width / 2.0,
+                y + 2.0,
+                15.0,
+                super::menu::GOLD,
+            );
+            y += 24.0;
+        }
+        let per = faces.len().min(per_row).max(1);
+        let row_w = per as f32 * (die + 10.0) - 10.0;
+        let sx = area.x + (area.w - row_w) / 2.0;
+        let rows_here = faces.len().div_ceil(per_row).max(1);
+        for i in 0..faces.len() {
+            let shown: Option<&str> = if !rolling {
+                Some(crate::gfx::assets::blank_die())
+            } else if !landed {
+                Some(match faces[i] {
+                    DiceFaceView::Combat(_) => [
+                        "images/dice/skull.png",
+                        "images/dice/white_shield.png",
+                        "images/dice/black_shield.png",
+                    ][macroquad::rand::gen_range(0, 3)],
+                    DiceFaceView::Red(_) => match macroquad::rand::gen_range(1, 7) {
+                        1 => "images/dice/red_1.png",
+                        2 => "images/dice/red_2.png",
+                        3 => "images/dice/red_3.png",
+                        4 => "images/dice/red_4.png",
+                        5 => "images/dice/red_5.png",
+                        _ => "images/dice/red_6.png",
+                    },
+                })
+            } else {
+                faces[i].png()
+            };
+            let col = i % per_row;
+            let row = i / per_row;
+            let dx = sx + col as f32 * (die + 10.0);
+            let dy = y + row as f32 * (die + 10.0);
+            if let Some(path) = shown {
+                if let Some(tex) = assets.get(path) {
+                    draw_texture_ex(
+                        tex,
+                        dx,
+                        dy,
+                        WHITE,
+                        DrawTextureParams {
+                            dest_size: Some(vec2(die, die)),
+                            ..Default::default()
+                        },
+                    );
+                }
+            }
+        }
+        y += rows_here as f32 * (die + 10.0) + 10.0;
+    }
+
+    if landed {
+        super::menu::text_centered(&roll.result, area.x + area.w / 2.0, y + 16.0, 20.0, WHITE);
+    }
+
+    // Debajo del texto del resultado, nunca encima.
+    let vale = Rect::new(area.x + area.w / 2.0 - 110.0, y + 48.0, 220.0, 42.0);
+    if landed && button(vale, "Vale", true, mp, clicked) {
+        do_next = true;
+    }
+    super::menu::text_centered(
+        "Enter: tirar / continuar",
+        area.x + area.w / 2.0,
+        area.y + area.h - 10.0,
+        13.0,
+        super::menu::MUTED,
+    );
+
+    if do_roll {
+        ui.dice_rolling = true;
+        ui.dice_land_at = now + 0.9;
+    }
+    if is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::Space) {
+        if !ui.dice_rolling {
+            ui.dice_rolling = true;
+            ui.dice_land_at = now + 0.9;
+        } else if now >= ui.dice_land_at {
+            do_next = true;
+        }
+    }
+    if is_key_pressed(KeyCode::Escape) {
+        // La bandeja es obligatoria: Esc no la cierra.
+        ui.status = "Hay que ver la tirada (Enter).".to_string();
+    }
+    if do_next {
+        ui.dice_queue.pop_front();
+        ui.dice_rolling = false;
+        if ui.dice_queue.is_empty() {
+            ui.close_modal();
+            ui.dead_ghosts.clear();
+            let pending = std::mem::take(&mut ui.pending_commit);
+            for event in &pending {
+                ui.status = super::panels::clean(&event.text());
+            }
+            super::panels::push_log(ui, &pending);
+            super::panels::push_notices(ui, &pending);
+            super::panels::push_events(ui, game, &pending);
+            if matches!(game.phase, crate::game::Phase::Shop) {
+                ui.modal = Modal::Shop {
+                    item: 0,
+                    hero_pos: 0,
+                };
+            } else if matches!(
+                game.phase,
+                crate::game::Phase::Victory | crate::game::Phase::Defeat
+            ) {
+                ui.modal = Modal::GameOver;
+            } else if !ui.notices.is_empty() {
+                ui.modal = Modal::Notice;
+            } else if matches!(game.phase, crate::game::Phase::EventChoice) {
+                ui.modal = Modal::EventChoice;
+                ui.modal_index = 0;
+            }
+        }
+    }
+}
+
+/// Lista genérica con el estilo de los menús (hover, teclado y scroll).
+fn modal_list(
+    ui: &mut UiState,
+    title: &str,
+    names: &[String],
+    mut on_pick: impl FnMut(&mut UiState, usize),
+) {
+    match super::menu::list_modal(ui, title, names) {
+        super::menu::ListResult::Pick(i) => {
+            let modal_was = ui.modal;
+            on_pick(ui, i);
+            // Si la acción no abrió otro modal, cerrar.
+            if ui.modal == modal_was {
+                ui.close_modal();
+            }
+        }
+        super::menu::ListResult::Cancel => ui.close_modal(),
+        super::menu::ListResult::None => {}
+    }
+}
+
+fn holy_water_modal(game: &GameState, ui: &mut UiState) {
+    let Some(id) = game.current_hero_id() else {
+        ui.close_modal();
+        return;
+    };
+    let here = match game.board.entity(id) {
+        Some(hero) => hero.position,
+        None => {
+            ui.close_modal();
+            return;
+        }
+    };
+    let targets: Vec<(crate::entity::EntityId, String)> = game
+        .board
+        .living_enemies()
+        .into_iter()
+        .filter_map(|enemy| {
+            game.board.entity(enemy).and_then(|e| {
+                let undead = matches!(
+                    crate::entity::enemy::normalize_race(&e.identity.race).as_str(),
+                    "skeleton" | "zombie" | "mummy"
+                );
+                if undead
+                    && here.is_orthogonal_adjacent(&e.position)
+                    && game.board.line_of_sight(here, e.position)
+                {
+                    Some((enemy, e.name().to_string()))
+                } else {
+                    None
+                }
+            })
+        })
+        .collect();
+    let names: Vec<String> = targets.iter().map(|(_, name)| name.clone()).collect();
+    modal_list(ui, "Agua Bendita (mata no-muertos)", &names, |ui, i| {
+        let current: Vec<crate::entity::EntityId> = game
+            .board
+            .living_enemies()
+            .into_iter()
+            .filter(|enemy| {
+                game.board.entity(*enemy).is_some_and(|e| {
+                    matches!(
+                        crate::entity::enemy::normalize_race(&e.identity.race).as_str(),
+                        "skeleton" | "zombie" | "mummy"
+                    ) && here.is_orthogonal_adjacent(&e.position)
+                })
+            })
+            .collect();
+        if let Some(target) = current.get(i).copied() {
+            ui.push(crate::Action::UseHolyWater { target });
+        }
+    });
+}
+
+/// Ficha completa del héroe: retrato, estadísticas, equipo, mochila y artefactos.
+fn draw_character_sheet(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
+    let Some(hero) = game.current_hero() else {
+        ui.close_modal();
+        return;
+    };
+    let hero_name = hero.name().to_string();
+    let class = crate::entity::hero::display_name(&hero.identity.race, &hero.identity.class);
+    let area = super::menu::modal_frame(
+        &format!("Personaje — {hero_name}"),
+        (screen_width() - 50.0).min(900.0),
+        (screen_height() - 70.0).clamp(500.0, 700.0),
+    );
+    let mouse = mouse_position();
+    let mp = vec2(mouse.0, mouse.1);
+    let clicked = is_mouse_button_pressed(MouseButton::Left);
+
+    // --- Columna izquierda: retrato y estadísticas ---
+    let left_w = 268.0_f32.min(area.w * 0.34);
+    let left = Rect::new(area.x + 8.0, area.y + 8.0, left_w, area.h - 64.0);
+    draw_rectangle(left.x, left.y, left.w, left.h, super::menu::PANEL);
+    draw_rectangle_lines(left.x, left.y, left.w, left.h, 1.0, super::menu::EDGE);
+    let portrait = (left.w - 32.0).min(216.0);
+    let portrait_x = left.x + (left.w - portrait) / 2.0;
+    let portrait_y = left.y + 12.0;
+    if let Some(path) = super::assets::hero_icon(&hero.identity.class) {
+        super::assets::draw_fit(assets, path, portrait_x, portrait_y, portrait, portrait);
+    } else {
+        draw_rectangle(
+            portrait_x,
+            portrait_y,
+            portrait,
+            portrait,
+            Color::new(0.18, 0.16, 0.22, 1.0),
+        );
+        super::menu::text_centered(
+            &hero_name,
+            portrait_x + portrait / 2.0,
+            portrait_y + portrait / 2.0,
+            24.0,
+            super::menu::GOLD,
+        );
+    }
+    let mut y = portrait_y + portrait + 20.0;
+    super::menu::text_centered(
+        &class,
+        left.x + left.w / 2.0,
+        y,
+        20.0,
+        super::menu::GOLD,
+    );
+    y += 24.0;
+    // Barras de Cuerpo y Mente.
+    let bar_w = left.w - 40.0;
+    let bar_x = left.x + 20.0;
+    for (label, value, max, color) in [
+        (
+            "Cuerpo",
+            hero.vitality.body,
+            hero.vitality.max_body,
+            Color::new(0.85, 0.25, 0.25, 1.0),
+        ),
+        (
+            "Mente",
+            hero.vitality.mind,
+            hero.vitality.max_mind,
+            Color::new(0.35, 0.55, 0.95, 1.0),
+        ),
+    ] {
+        super::menu::text(
+            &format!("{label} {value}/{max}"),
+            bar_x,
+            y,
+            14.0,
+            macroquad::prelude::WHITE,
+        );
+        y += 8.0;
+        draw_rectangle(bar_x, y, bar_w, 9.0, Color::new(0.08, 0.07, 0.10, 1.0));
+        let ratio = if max > 0 { value as f32 / max as f32 } else { 0.0 };
+        draw_rectangle(bar_x, y, bar_w * ratio.clamp(0.0, 1.0), 9.0, color);
+        y += 22.0;
+    }
+    super::menu::text(
+        &format!("Ataque {}D · Defensa {}D · Oro {}", hero.attack_dice(), hero.defense_dice(), hero.gold),
+        bar_x,
+        y,
+        14.0,
+        macroquad::prelude::WHITE,
+    );
+    y += 20.0;
+    let weapon_line = hero
+        .weapon
+        .as_ref()
+        .map(|w| {
+            format!(
+                "{} ({}D{})",
+                w.name,
+                w.attack_dice,
+                if w.blunt { ", contundente" } else { "" }
+            )
+        })
+        .unwrap_or_else(|| "Sin arma".to_string());
+    super::menu::text(
+        &super::menu::ellipsis(&format!("Arma: {weapon_line}"), bar_w, 13),
+        bar_x,
+        y,
+        13.0,
+        super::menu::MUTED,
+    );
+
+    // --- Columna derecha: equipo y mochila ---
+    let right = Rect::new(
+        area.x + left_w + 18.0,
+        area.y + 8.0,
+        area.w - left_w - 26.0,
+        area.h - 64.0,
+    );
+    draw_rectangle(right.x, right.y, right.w, right.h, super::menu::PANEL);
+    draw_rectangle_lines(right.x, right.y, right.w, right.h, 1.0, super::menu::EDGE);
+    let mut y = right.y + 12.0;
+    let bottom = right.y + right.h - 12.0;
+    let text_x = right.x + 12.0;
+    let text_w = right.w - 24.0;
+
+    // Equipo / armas.
+    super::menu::text("EQUIPO (1-9 para empuñar)", text_x, y, 14.0, super::menu::GOLD);
+    y += 20.0;
+    let equipped = hero.weapon.as_ref().map(|w| w.name.clone());
+    if hero.weapons.is_empty() {
+        super::menu::text("  (sin armas en la mochila)", text_x, y, 14.0, super::menu::MUTED);
+        y += 20.0;
+    } else {
+        for (i, weapon) in hero.weapons.iter().enumerate().take(9) {
+            if y > bottom - 20.0 {
+                break;
+            }
+            let is_equipped = Some(&weapon.name) == equipped.as_ref();
+            let row = Rect::new(text_x - 6.0, y - 15.0, text_w + 12.0, 20.0);
+            if is_equipped {
+                draw_rectangle(
+                    row.x,
+                    row.y,
+                    row.w,
+                    row.h,
+                    Color::new(0.20, 0.18, 0.26, 1.0),
+                );
+            }
+            let details = format!(
+                "{}D{}{}",
+                weapon.attack_dice,
+                if weapon.allows_diagonal { " · diagonal" } else { "" },
+                if weapon.is_ranged() { " · distancia" } else { "" }
+            );
+            super::menu::text(
+                &format!(
+                    "{} {}. {}",
+                    if is_equipped { "✔" } else { " " },
+                    i + 1,
+                    weapon.name
+                ),
+                text_x,
+                y,
+                15.0,
+                if is_equipped {
+                    super::menu::GOLD
+                } else {
+                    macroquad::prelude::WHITE
+                },
+            );
+            super::menu::text(
+                &super::menu::ellipsis(&details, text_w - 190.0, 12),
+                text_x + 190.0,
+                y,
+                12.0,
+                super::menu::MUTED,
+            );
+            y += 21.0;
+        }
+    }
+    y += 6.0;
+
+    // Armadura.
+    super::menu::text("ARMADURA", text_x, y, 14.0, super::menu::GOLD);
+    y += 20.0;
+    if hero.armor_items.is_empty() {
+        super::menu::text("  (sin armadura)", text_x, y, 14.0, super::menu::MUTED);
+        y += 20.0;
+    } else {
+        for piece in &hero.armor_items {
+            if y > bottom - 20.0 {
+                break;
+            }
+            let name = match piece.as_str() {
+                "helmet" => "Yelmo",
+                "shield" => "Escudo",
+                "mail" => "Cota de Malla",
+                "bracers" => "Brazaletes",
+                "plate" => "Coraza",
+                "borin" => "Armadura de Borin",
+                other => other,
+            };
+            super::menu::text(&format!("  {name}"), text_x, y, 15.0, macroquad::prelude::WHITE);
+            y += 20.0;
+        }
+    }
+    y += 6.0;
+
+    // Mochila.
+    super::menu::text("MOCHILA", text_x, y, 14.0, super::menu::GOLD);
+    y += 20.0;
+    let mut backpack_rows = 0;
+    for potion in &hero.potions {
+        if y > bottom - 18.0 {
+            break;
+        }
+        super::menu::text(
+            &format!("  Poción: {}", potion.name),
+            text_x,
+            y,
+            14.0,
+            macroquad::prelude::WHITE,
+        );
+        y += 18.0;
+        backpack_rows += 1;
+    }
+    for scroll in &hero.scrolls {
+        if y > bottom - 18.0 {
+            break;
+        }
+        super::menu::text(
+            &format!("  Pergamino: {scroll}"),
+            text_x,
+            y,
+            14.0,
+            macroquad::prelude::WHITE,
+        );
+        y += 18.0;
+        backpack_rows += 1;
+    }
+    for artifact in &hero.artifacts {
+        if y > bottom - 18.0 {
+            break;
+        }
+        super::menu::text(
+            &format!("  Artefacto: {artifact}"),
+            text_x,
+            y,
+            14.0,
+            macroquad::prelude::WHITE,
+        );
+        y += 18.0;
+        backpack_rows += 1;
+    }
+    if hero.has_tools {
+        super::menu::text("  Herramientas de trampas", text_x, y, 14.0, macroquad::prelude::WHITE);
+        y += 18.0;
+        backpack_rows += 1;
+    }
+    if hero.holy_water > 0 {
+        super::menu::text(
+            &format!("  Agua Bendita: {}", hero.holy_water),
+            text_x,
+            y,
+            14.0,
+            macroquad::prelude::WHITE,
+        );
+        backpack_rows += 1;
+    }
+    if backpack_rows == 0 {
+        super::menu::text("  (vacía)", text_x, y, 14.0, super::menu::MUTED);
+    }
+
+    // --- Botones inferiores ---
+    let footer_y = area.y + area.h - 48.0;
+    super::menu::text(
+        "1-9 empuñar · V poción · C magia · Y anillo · Esc cerrar",
+        area.x + 10.0,
+        footer_y + 20.0,
+        13.0,
+        super::menu::MUTED,
+    );
+    let mut buttons = vec![("Poción (V)", "potion"), ("Magia (C)", "spells")];
+    if hero.artifacts.iter().any(|a| a == "retorno") {
+        buttons.push(("Anillo (Y)", "ring"));
+    }
+    let mut bx = area.x + area.w - 8.0;
+    for (label, action) in buttons.iter().rev() {
+        let bw = measure_text(label, None, 13, 1.0).width + 18.0;
+        let r = Rect::new(bx - bw, footer_y, bw, 30.0);
+        let hover = mp.x >= r.x && mp.x <= r.x + r.w && mp.y >= r.y && mp.y <= r.y + r.h;
+        draw_rectangle(
+            r.x,
+            r.y,
+            r.w,
+            r.h,
+            if hover { super::menu::PANEL_HOVER } else { super::menu::PANEL },
+        );
+        draw_rectangle_lines(r.x, r.y, r.w, r.h, 1.0, super::menu::EDGE);
+        super::menu::text_centered(
+            label,
+            r.x + r.w / 2.0,
+            r.y + 20.0,
+            13.0,
+            super::menu::GOLD,
+        );
+        if hover && clicked {
+            match *action {
+                "potion" if hero.potions.is_empty() => {
+                    ui.status = "No llevas pociones.".to_string();
+                }
+                "potion" => {
+                    ui.modal = Modal::Potion;
+                    return;
+                }
+                "spells" if game.available_casts().is_empty() => {
+                    ui.status = "No tienes hechizos ni pergaminos.".to_string();
+                }
+                "spells" => {
+                    ui.modal = Modal::SpellList;
+                    return;
+                }
+                "ring" => {
+                    ui.push(crate::Action::UseRingOfReturn);
+                    return;
+                }
+                _ => {}
+            }
+        }
+        bx -= bw + 6.0;
+    }
+    for (i, code) in [
+        KeyCode::Key1,
+        KeyCode::Key2,
+        KeyCode::Key3,
+        KeyCode::Key4,
+        KeyCode::Key5,
+        KeyCode::Key6,
+        KeyCode::Key7,
+        KeyCode::Key8,
+        KeyCode::Key9,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        if is_key_pressed(code) && i < hero.weapons.len() {
+            ui.push(crate::Action::EquipWeapon { weapon: i });
+            return;
+        }
+    }
+    if is_key_pressed(KeyCode::V) {
+        if hero.potions.is_empty() {
+            ui.status = "No llevas pociones.".to_string();
+        } else {
+            ui.modal = Modal::Potion;
+            return;
+        }
+    }
+    if is_key_pressed(KeyCode::C) {
+        if game.available_casts().is_empty() {
+            ui.status = "No tienes hechizos ni pergaminos.".to_string();
+        } else {
+            ui.modal = Modal::SpellList;
+            return;
+        }
+    }
+    if is_key_pressed(KeyCode::Y) && hero.artifacts.iter().any(|a| a == "retorno") {
+        ui.push(crate::Action::UseRingOfReturn);
+        return;
+    }
+    if is_key_pressed(KeyCode::Escape) {
+        ui.close_modal();
+    }
+}
+
+/// Elfo: elige uno de los 4 grupos elementales o los 3 hechizos élficos.
+fn draw_elf_choice(ui: &mut UiState) {
+    use crate::entity::shared::spell::{SpellElement, by_element};
+    let group_line = |element: SpellElement| {
+        by_element(element)
+            .iter()
+            .map(|s| s.name.as_str())
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    let options = vec![
+        format!("Fuego (3): {}", group_line(SpellElement::Fire)),
+        format!("Agua (3): {}", group_line(SpellElement::Water)),
+        format!("Tierra (3): {}", group_line(SpellElement::Earth)),
+        format!("Aire (3): {}", group_line(SpellElement::Air)),
+        format!(
+            "Élfico (3): {}",
+            by_element(SpellElement::Elven)
+                .iter()
+                .take(3)
+                .map(|s| s.name.as_str())
+                .collect::<Vec<_>>()
+                .join(", ")
+        ),
+    ];
+    modal_list(
+        ui,
+        "Hechizos del Elfo — elige un grupo para esta misión",
+        &options,
+        |ui, i| {
+            let key = ["fire", "water", "earth", "air", "elven"][i];
+            ui.push(crate::Action::ChooseElfSpells {
+                element: key.to_string(),
+            });
+        },
+    );
+}
+
+/// Mago: elige exactamente 3 de los 4 grupos elementales.
+fn draw_mage_choice(ui: &mut UiState) {
+    use crate::entity::shared::spell::{SpellElement, by_element};
+    let groups = [
+        SpellElement::Fire,
+        SpellElement::Water,
+        SpellElement::Earth,
+        SpellElement::Air,
+    ];
+    let area = super::menu::modal_frame(
+        "Hechizos del Mago — elige 3 grupos",
+        (screen_width() - 60.0).min(720.0),
+        470.0,
+    );
+    let mouse = mouse_position();
+    let mp = vec2(mouse.0, mouse.1);
+    let clicked = is_mouse_button_pressed(MouseButton::Left);
+    let mut y = area.y + 14.0;
+    super::menu::text(
+        &format!(
+            "Elegidos {}/3 · Espacio o clic para marcar · Enter confirmar",
+            ui.mage_selection.len()
+        ),
+        area.x,
+        y,
+        16.0,
+        super::menu::GOLD,
+    );
+    y += 14.0;
+    let row_h = 58.0;
+    for (i, group) in groups.iter().enumerate() {
+        let r = Rect::new(area.x, y + i as f32 * row_h, area.w, row_h - 6.0);
+        let hover = mp.x >= r.x && mp.x <= r.x + r.w && mp.y >= r.y && mp.y <= r.y + r.h;
+        let checked = ui.mage_selection.contains(&i);
+        draw_rectangle(
+            r.x,
+            r.y,
+            r.w,
+            r.h,
+            if hover || i == ui.modal_index {
+                super::menu::PANEL_HOVER
+            } else {
+                super::menu::PANEL
+            },
+        );
+        draw_rectangle_lines(
+            r.x,
+            r.y,
+            r.w,
+            r.h,
+            1.0,
+            if i == ui.modal_index {
+                super::menu::GOLD
+            } else {
+                super::menu::EDGE
+            },
+        );
+        let mark = if checked { "[X]" } else { "[ ]" };
+        super::menu::text(mark, r.x + 12.0, r.y + 22.0, 18.0, super::menu::GOLD);
+        super::menu::text(
+            group.name(),
+            r.x + 54.0,
+            r.y + 22.0,
+            19.0,
+            macroquad::prelude::WHITE,
+        );
+        let names = by_element(*group)
+            .iter()
+            .map(|s| s.name.as_str())
+            .collect::<Vec<_>>()
+            .join(", ");
+        super::menu::text(
+            &super::menu::ellipsis(&names, r.w - 70.0, 13),
+            r.x + 54.0,
+            r.y + 41.0,
+            13.0,
+            super::menu::MUTED,
+        );
+        if hover && clicked {
+            ui.modal_index = i;
+            toggle_mage_group(ui, i);
+        }
+    }
+    let btn = Rect::new(area.x + area.w / 2.0 - 120.0, area.y + area.h - 52.0, 240.0, 40.0);
+    let hover = mp.x >= btn.x && mp.x <= btn.x + btn.w && mp.y >= btn.y && mp.y <= btn.y + btn.h;
+    let ready = ui.mage_selection.len() == 3;
+    draw_rectangle(
+        btn.x,
+        btn.y,
+        btn.w,
+        btn.h,
+        if hover && ready {
+            super::menu::PANEL_HOVER
+        } else {
+            super::menu::PANEL
+        },
+    );
+    draw_rectangle_lines(btn.x, btn.y, btn.w, btn.h, 2.0, if ready { super::menu::GOLD } else { super::menu::EDGE });
+    super::menu::text_centered(
+        "Confirmar (Enter)",
+        btn.x + btn.w / 2.0,
+        btn.y + 27.0,
+        18.0,
+        if ready {
+            super::menu::GOLD
+        } else {
+            super::menu::MUTED
+        },
+    );
+    let mut confirm = ready && hover && clicked;
+    if is_key_pressed(KeyCode::Up) && ui.modal_index > 0 {
+        ui.modal_index -= 1;
+    }
+    if is_key_pressed(KeyCode::Down) && ui.modal_index + 1 < groups.len() {
+        ui.modal_index += 1;
+    }
+    if is_key_pressed(KeyCode::Space) {
+        toggle_mage_group(ui, ui.modal_index);
+    }
+    for (i, code) in [
+        KeyCode::Key1,
+        KeyCode::Key2,
+        KeyCode::Key3,
+        KeyCode::Key4,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        if is_key_pressed(code) {
+            ui.modal_index = i;
+            toggle_mage_group(ui, i);
+        }
+    }
+    if is_key_pressed(KeyCode::Enter) && ready {
+        confirm = true;
+    }
+    if confirm {
+        let keys = ["fire", "water", "earth", "air"];
+        let groups_chosen: Vec<String> = ui
+            .mage_selection
+            .iter()
+            .filter_map(|i| keys.get(*i).map(|k| k.to_string()))
+            .collect();
+        ui.push(crate::Action::ChooseMageSpells {
+            groups: groups_chosen,
+        });
+        ui.close_modal();
+    }
+}
+
+fn toggle_mage_group(ui: &mut UiState, i: usize) {
+    if let Some(pos) = ui.mage_selection.iter().position(|x| *x == i) {
+        ui.mage_selection.remove(pos);
+    } else if ui.mage_selection.len() < 3 {
+        ui.mage_selection.push(i);
+    }
+}
+
+/// Sacerdote Guerrero: elige exactamente 3 de las 7 Plegarias.
+fn draw_prayer_choice(game: &mut GameState, ui: &mut UiState) {
+    use crate::entity::shared::spell::{SpellElement, by_element};
+    let Some(hero) = ui.prayer_hero else {
+        ui.close_modal();
+        return;
+    };
+    let Some(hero_entity) = game.board.entity(hero) else {
+        ui.close_modal();
+        return;
+    };
+    let hero_name = hero_entity.name().to_string();
+    let catalog = by_element(SpellElement::Prayer);
+    if ui.modal_index >= catalog.len() {
+        ui.modal_index = catalog.len().saturating_sub(1);
+    }
+    let area = super::menu::modal_frame(
+        &format!("Plegarias de {hero_name} — elige 3"),
+        (screen_width() - 60.0).min(760.0),
+        (screen_height() - 80.0).clamp(420.0, 700.0),
+    );
+    let mouse = mouse_position();
+    let mp = vec2(mouse.0, mouse.1);
+    let clicked = is_mouse_button_pressed(MouseButton::Left);
+    let mut y = area.y + 14.0;
+    super::menu::text(
+        &format!(
+            "Elegidas {}/3 · Espacio o clic para marcar · Enter confirmar",
+            ui.prayer_selection.len()
+        ),
+        area.x,
+        y,
+        16.0,
+        super::menu::GOLD,
+    );
+    y += 12.0;
+    let row_h = 46.0;
+    let visible = (((area.y + area.h - y - 70.0) / row_h).floor() as usize).max(3);
+    let first = if ui.modal_index < visible {
+        0
+    } else {
+        ui.modal_index + 1 - visible
+    };
+    for i in first..catalog.len().min(first + visible) {
+        let spell = &catalog[i];
+        let r = Rect::new(area.x, y + (i - first) as f32 * row_h, area.w, row_h - 4.0);
+        let hover = mp.x >= r.x && mp.x <= r.x + r.w && mp.y >= r.y && mp.y <= r.y + r.h;
+        let checked = ui.prayer_selection.contains(&i);
+        draw_rectangle(
+            r.x,
+            r.y,
+            r.w,
+            r.h,
+            if hover || i == ui.modal_index {
+                super::menu::PANEL_HOVER
+            } else {
+                super::menu::PANEL
+            },
+        );
+        draw_rectangle_lines(
+            r.x,
+            r.y,
+            r.w,
+            r.h,
+            1.0,
+            if i == ui.modal_index {
+                super::menu::GOLD
+            } else {
+                super::menu::EDGE
+            },
+        );
+        let mark = if checked { "[X]" } else { "[ ]" };
+        super::menu::text(mark, r.x + 12.0, r.y + 20.0, 18.0, super::menu::GOLD);
+        super::menu::text(
+            &spell.name,
+            r.x + 54.0,
+            r.y + 20.0,
+            18.0,
+            macroquad::prelude::WHITE,
+        );
+        super::menu::text(
+            &super::menu::ellipsis(&spell.description, r.w - 70.0, 13),
+            r.x + 54.0,
+            r.y + 37.0,
+            13.0,
+            super::menu::MUTED,
+        );
+        if hover && clicked {
+            ui.modal_index = i;
+            toggle_prayer(ui, i);
+        }
+    }
+    // Botón confirmar.
+    let btn = Rect::new(area.x + area.w / 2.0 - 120.0, area.y + area.h - 52.0, 240.0, 40.0);
+    let hover = mp.x >= btn.x && mp.x <= btn.x + btn.w && mp.y >= btn.y && mp.y <= btn.y + btn.h;
+    let ready = ui.prayer_selection.len() == 3;
+    draw_rectangle(
+        btn.x,
+        btn.y,
+        btn.w,
+        btn.h,
+        if hover && ready {
+            super::menu::PANEL_HOVER
+        } else {
+            super::menu::PANEL
+        },
+    );
+    draw_rectangle_lines(btn.x, btn.y, btn.w, btn.h, 2.0, if ready { super::menu::GOLD } else { super::menu::EDGE });
+    super::menu::text_centered(
+        "Confirmar (Enter)",
+        btn.x + btn.w / 2.0,
+        btn.y + 27.0,
+        18.0,
+        if ready {
+            super::menu::GOLD
+        } else {
+            super::menu::MUTED
+        },
+    );
+    let mut confirm = ready && hover && clicked;
+    if is_key_pressed(KeyCode::Up) && ui.modal_index > 0 {
+        ui.modal_index -= 1;
+    }
+    if is_key_pressed(KeyCode::Down) && ui.modal_index + 1 < catalog.len() {
+        ui.modal_index += 1;
+    }
+    if is_key_pressed(KeyCode::Space) {
+        toggle_prayer(ui, ui.modal_index);
+    }
+    for (i, code) in [
+        KeyCode::Key1,
+        KeyCode::Key2,
+        KeyCode::Key3,
+        KeyCode::Key4,
+        KeyCode::Key5,
+        KeyCode::Key6,
+        KeyCode::Key7,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        if i < catalog.len() && is_key_pressed(code) {
+            ui.modal_index = i;
+            toggle_prayer(ui, i);
+        }
+    }
+    if is_key_pressed(KeyCode::Enter) && ready {
+        confirm = true;
+    }
+    if confirm {
+        let names: Vec<String> = ui
+            .prayer_selection
+            .iter()
+            .filter_map(|i| catalog.get(*i).map(|s| s.name.clone()))
+            .collect();
+        ui.push(crate::Action::ChoosePrayers { hero, names });
+        ui.close_modal();
+    }
+}
+
+fn toggle_prayer(ui: &mut UiState, i: usize) {
+    if let Some(pos) = ui.prayer_selection.iter().position(|x| *x == i) {
+        ui.prayer_selection.remove(pos);
+    } else if ui.prayer_selection.len() < 3 {
+        ui.prayer_selection.push(i);
+    }
+}
+
+/// Ventana de grupo: intercambio de oro, armas, armaduras, pociones,
+/// pergaminos y artefactos entre los héroes. También se abre en la tienda.
+fn draw_group(game: &mut GameState, ui: &mut UiState) {
+    use crate::game::event::InventorySlot;
+    let (mut hero, mut item, mut dest, mut gold_step, return_shop) = match ui.modal {
+        Modal::Group {
+            hero,
+            item,
+            dest,
+            gold_step,
+            return_shop,
+        } => (hero, item, dest, gold_step, return_shop),
+        _ => return,
+    };
+    let heroes = game.board.living_heroes();
+    if heroes.is_empty() {
+        ui.close_modal();
+        return;
+    }
+    hero = hero.min(heroes.len() - 1);
+    if dest >= heroes.len() || dest == hero {
+        dest = (hero + 1) % heroes.len();
+    }
+    for (i, code) in [
+        KeyCode::Key1,
+        KeyCode::Key2,
+        KeyCode::Key3,
+        KeyCode::Key4,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        if i < heroes.len() && is_key_pressed(code) {
+            hero = i;
+            if dest == hero {
+                dest = (hero + 1) % heroes.len();
+            }
+            item = 0;
+        }
+    }
+    if is_key_pressed(KeyCode::Left) {
+        loop {
+            dest = (dest + heroes.len() - 1) % heroes.len();
+            if dest != hero {
+                break;
+            }
+        }
+    }
+    if is_key_pressed(KeyCode::Right) {
+        loop {
+            dest = (dest + 1) % heroes.len();
+            if dest != hero {
+                break;
+            }
+        }
+    }
+    if is_key_pressed(KeyCode::Down) {
+        item += 1;
+    }
+    if is_key_pressed(KeyCode::Up) {
+        item = item.saturating_sub(1);
+    }
+    if is_key_pressed(KeyCode::Minus) {
+        gold_step = match gold_step {
+            10 => 10,
+            50 => 10,
+            100 => 50,
+            500 => 100,
+            _ => 500,
+        };
+    }
+    if is_key_pressed(KeyCode::Equal) || is_key_pressed(KeyCode::KpAdd) {
+        gold_step = match gold_step {
+            10 => 50,
+            50 => 100,
+            100 => 500,
+            500 => 1000,
+            _ => 1000,
+        };
+    }
+
+    // Filas del héroe de origen: (texto, hueco de inventario).
+    let Some(source) = game.board.entity(heroes[hero]) else {
+        ui.close_modal();
+        return;
+    };
+    let mut rows: Vec<(String, Option<InventorySlot>)> = Vec::new();
+    rows.push((
+        format!("Oro: {} (pasa {})", source.gold, gold_step),
+        None,
+    ));
+    for (i, p) in source.potions.iter().enumerate() {
+        rows.push((format!("Poción: {}", p.name), Some(InventorySlot::Potion(i))));
+    }
+    for (i, s) in source.scrolls.iter().enumerate() {
+        rows.push((format!("Pergamino: {}", s), Some(InventorySlot::Scroll(i))));
+    }
+    let equipped = source.weapon.as_ref().map(|w| w.name.clone());
+    for (i, w) in source.weapons.iter().enumerate() {
+        let mark = if Some(&w.name) == equipped.as_ref() { " (equipada)" } else { "" };
+        rows.push((
+            format!("Arma: {}{}", w.name, mark),
+            Some(InventorySlot::Weapon(i)),
+        ));
+    }
+    if let (Some(w), true) = (
+        source.weapon.as_ref(),
+        !source.weapons.iter().any(|x| Some(&x.name) == equipped.as_ref()),
+    ) {
+        rows.push((
+            format!("Arma: {} (equipada)", w.name),
+            Some(InventorySlot::Weapon(source.weapons.len())),
+        ));
+    }
+    for (i, a) in source.armor_items.iter().enumerate() {
+        let name = match a.as_str() {
+            "helmet" => "Yelmo",
+            "shield" => "Escudo",
+            "mail" => "Cota de Malla",
+            "bracers" => "Brazaletes",
+            "plate" => "Coraza",
+            "borin" => "Armadura de Borin",
+            other => other,
+        };
+        rows.push((format!("Armadura: {name}"), Some(InventorySlot::Armor(i))));
+    }
+    for (i, a) in source.artifacts.iter().enumerate() {
+        rows.push((format!("Artefacto: {a}"), Some(InventorySlot::Artifact(i))));
+    }
+    if source.has_tools {
+        rows.push((
+            "Herramientas de desactivar trampas".to_string(),
+            Some(InventorySlot::Tools),
+        ));
+    }
+    if source.holy_water > 0 {
+        rows.push((
+            format!("Agua Bendita: {}", source.holy_water),
+            Some(InventorySlot::HolyWater),
+        ));
+    }
+    item = item.min(rows.len().saturating_sub(1));
+
+    let area = super::menu::modal_frame(
+        "Grupo — intercambiar oro y objetos",
+        760.0,
+        (screen_height() - 90.0).clamp(380.0, 760.0),
+    );
+    let mouse = mouse_position();
+    let mp = vec2(mouse.0, mouse.1);
+    let clicked = is_mouse_button_pressed(MouseButton::Left);
+    let mut y = area.y + 16.0;
+    super::menu::text("Héroe de origen (1-4)", area.x, y, 15.0, super::menu::GOLD);
+    y += 10.0;
+    let mut hx = area.x;
+    for (i, id) in heroes.iter().enumerate() {
+        if let Some(h) = game.board.entity(*id) {
+            let label = format!("{} {} · {} oro", i + 1, h.name(), h.gold);
+            let bw = measure_text(&label, None, 15, 1.0).width + 24.0;
+            let r = Rect::new(hx, y, bw, 30.0);
+            let hover = mp.x >= r.x && mp.x <= r.x + r.w && mp.y >= r.y && mp.y <= r.y + r.h;
+            draw_rectangle(
+                r.x,
+                r.y,
+                r.w,
+                r.h,
+                if i == hero {
+                    super::menu::PANEL_HOVER
+                } else {
+                    super::menu::PANEL
+                },
+            );
+            draw_rectangle_lines(
+                r.x,
+                r.y,
+                r.w,
+                r.h,
+                1.0,
+                if i == hero {
+                    super::menu::GOLD
+                } else {
+                    super::menu::EDGE
+                },
+            );
+            super::menu::text(&label, r.x + 10.0, r.y + 20.0, 15.0, macroquad::prelude::WHITE);
+            if hover && clicked {
+                hero = i;
+                item = 0;
+            }
+            hx += bw + 8.0;
+        }
+    }
+    y += 42.0;
+    let dest_name = game
+        .board
+        .entity(heroes[dest])
+        .map(|e| e.name().to_string())
+        .unwrap_or_default();
+    super::menu::text(
+        &format!(
+            "Entregar a: {dest_name}   (← → cambiar · Pasar {} de oro: {})",
+            "oro", gold_step
+        ),
+        area.x,
+        y,
+        16.0,
+        super::menu::GOLD,
+    );
+    y += 14.0;
+
+    let row_h = 27.0;
+    let visible = (((area.y + area.h - y - 84.0) / row_h).floor() as usize).max(3);
+    let first = if item < visible {
+        0
+    } else {
+        item + 1 - visible
+    };
+    for i in first..rows.len().min(first + visible) {
+        let (label, _) = &rows[i];
+        let r = Rect::new(area.x, y + (i - first) as f32 * row_h, area.w, row_h);
+        let hover = mp.x >= r.x && mp.x <= r.x + r.w && mp.y >= r.y && mp.y <= r.y + r.h;
+        draw_rectangle(
+            r.x,
+            r.y,
+            r.w,
+            r.h,
+            if i == item || hover {
+                super::menu::PANEL_HOVER
+            } else {
+                super::menu::PANEL
+            },
+        );
+        draw_rectangle_lines(
+            r.x,
+            r.y,
+            r.w,
+            r.h,
+            1.0,
+            if i == item {
+                super::menu::GOLD
+            } else {
+                super::menu::EDGE
+            },
+        );
+        super::menu::text(label, r.x + 12.0, r.y + 19.0, 16.0, macroquad::prelude::WHITE);
+        if hover && clicked {
+            item = i;
+        }
+    }
+    let footer = area.y + area.h - 64.0;
+    super::menu::text_centered(
+        "↑ ↓ objeto · 1-4 origen · ← → destinatario · Enter pasar · +/- cantidad · P tienda · Esc cerrar",
+        area.x + area.w / 2.0,
+        footer,
+        13.0,
+        super::menu::MUTED,
+    );
+    let mut transfer = false;
+    if is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::Space) {
+        transfer = true;
+    }
+    if transfer {
+        if let Some((_, slot)) = rows.get(item) {
+            let from = heroes[hero];
+            let to = heroes[dest];
+            match slot {
+                None => ui.push(crate::Action::TransferGold {
+                    from,
+                    to,
+                    amount: gold_step,
+                }),
+                Some(slot) => ui.push(crate::Action::TransferItem {
+                    from,
+                    to,
+                    slot: *slot,
+                }),
+            }
+        }
+    }
+    if return_shop && is_key_pressed(KeyCode::T) {
+        ui.modal = Modal::Shop {
+            item: 0,
+            hero_pos: 0,
+        };
+        return;
+    }
+    ui.modal = Modal::Group {
+        hero,
+        item,
+        dest,
+        gold_step,
+        return_shop,
+    };
+}
+
+fn draw_options(game: &mut GameState, ui: &mut UiState) {
+    let area = super::menu::modal_frame("Opciones", 560.0, 300.0);
+    if ui.options_index > 2 {
+        ui.options_index = 2;
+    }
+    let labels = [
+        format!(
+            "Mazo de eventos: {}",
+            if game.dungeon.enabled { "Activado" } else { "Desactivado" }
+        ),
+        format!(
+            "Velocidad de Zargon: {}",
+            if ui.enemy_anim_dur < 0.2 { "Rápida" } else { "Normal" }
+        ),
+        format!(
+            "Alto contraste: {}",
+            if ui.high_contrast { "Sí" } else { "No" }
+        ),
+    ];
+    let mouse = mouse_position();
+    let mp = vec2(mouse.0, mouse.1);
+    let clicked = is_mouse_button_pressed(MouseButton::Left);
+    let mut y = area.y + 18.0;
+    for (i, label) in labels.iter().enumerate() {
+        let r = Rect::new(area.x, y, area.w, 38.0);
+        let hover = mp.x >= r.x && mp.x <= r.x + r.w && mp.y >= r.y && mp.y <= r.y + r.h;
+        super::menu::panel_public(r, hover, i == ui.options_index);
+        super::menu::text(
+            label,
+            r.x + 14.0,
+            r.y + 25.0,
+            17.0,
+            if i == ui.options_index {
+                super::menu::GOLD
+            } else {
+                macroquad::prelude::WHITE
+            },
+        );
+        if hover && clicked {
+            ui.options_index = i;
+            toggle_option(game, ui, i);
+        }
+        y += 44.0;
+    }
+    super::menu::text_centered(
+        "↑ ↓ elegir · Enter cambiar · F3/Esc cerrar",
+        area.x + area.w / 2.0,
+        area.y + area.h - 12.0,
+        14.0,
+        super::menu::MUTED,
+    );
+    if is_key_pressed(KeyCode::Up) && ui.options_index > 0 {
+        ui.options_index -= 1;
+    }
+    if is_key_pressed(KeyCode::Down) && ui.options_index < 2 {
+        ui.options_index += 1;
+    }
+    if is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::Space) {
+        toggle_option(game, ui, ui.options_index);
+    }
+    if is_key_pressed(KeyCode::Escape) {
+        ui.close_modal();
+    }
+}
+
+fn toggle_option(game: &mut GameState, ui: &mut UiState, index: usize) {
+    match index {
+        0 => game.dungeon.enabled = !game.dungeon.enabled,
+        1 => {
+            ui.enemy_anim_dur = if ui.enemy_anim_dur < 0.2 { 0.28 } else { 0.10 };
+        }
+        2 => ui.high_contrast = !ui.high_contrast,
+        _ => {}
+    }
+}
+
+fn draw_shop(game: &mut GameState, ui: &mut UiState) {
+    let (mut item, mut hero_pos) = match ui.modal {
+        Modal::Shop { item, hero_pos } => (item, hero_pos),
+        _ => (0, 0),
+    };
+    let heroes = game.board.living_heroes();
+    let heroes_n = heroes.len().max(1);
+    hero_pos = hero_pos.min(heroes_n - 1);
+    let catalog = crate::game::shop::catalog();
+    let no_shop = game.board.map.no_shop;
+    if is_key_pressed(KeyCode::P) {
+        ui.modal = Modal::Group {
+            hero: 0,
+            item: 0,
+            dest: 1,
+            gold_step: 10,
+            return_shop: true,
+        };
+        return;
+    }
+    if is_key_pressed(KeyCode::Up) {
+        item = item.saturating_sub(1);
+    }
+    if is_key_pressed(KeyCode::Down) && item + 1 < catalog.len() {
+        item += 1;
+    }
+    if is_key_pressed(KeyCode::Left) {
+        hero_pos = hero_pos.saturating_sub(1);
+    }
+    if is_key_pressed(KeyCode::Right) && hero_pos + 1 < heroes_n {
+        hero_pos += 1;
+    }
+    if is_key_pressed(KeyCode::Key1) {
+        hero_pos = 0;
+    }
+    if is_key_pressed(KeyCode::Key2) && heroes_n > 1 {
+        hero_pos = 1;
+    }
+    if is_key_pressed(KeyCode::Key3) && heroes_n > 2 {
+        hero_pos = 2;
+    }
+    if is_key_pressed(KeyCode::Key4) && heroes_n > 3 {
+        hero_pos = 3;
+    }
+    let mut buy = false;
+    let mut next = is_key_pressed(KeyCode::N);
+    let area = super::menu::modal_frame(
+        &format!("Tienda — {}", game.mission_name()),
+        700.0,
+        (catalog.len() as f32 * 34.0 + 260.0).clamp(320.0, screen_height() - 70.0),
+    );
+    let mouse = mouse_position();
+    let mp = vec2(mouse.0, mouse.1);
+    let clicked = is_mouse_button_pressed(MouseButton::Left);
+    let mut y = area.y + 18.0;
+
+    // Héroes (fila de pestañas).
+    super::menu::text(
+        &format!(
+            "Héroe comprador (1-4) · oro del grupo: {}",
+            game.group_gold()
+        ),
+        area.x,
+        y,
+        16.0,
+        super::menu::GOLD,
+    );
+    y += 12.0;
+    let mut hx = area.x;
+    for (i, id) in heroes.iter().enumerate() {
+        if let Some(hero) = game.board.entity(*id) {
+            let label = format!("{} {} · {} oro", i + 1, hero.name(), hero.gold);
+            let bw = measure_text(&label, None, 15, 1.0).width + 26.0;
+            let r = macroquad::math::Rect::new(hx, y, bw, 30.0);
+            let hover = mp.x >= r.x && mp.x <= r.x + r.w && mp.y >= r.y && mp.y <= r.y + r.h;
+            draw_rectangle(r.x, r.y, r.w, r.h, if i == hero_pos || hover { super::menu::PANEL_HOVER } else { super::menu::PANEL });
+            draw_rectangle_lines(r.x, r.y, r.w, r.h, 1.0, if i == hero_pos { super::menu::GOLD } else { super::menu::EDGE });
+            super::menu::text(&label, r.x + 12.0, r.y + 21.0, 15.0, WHITE);
+            if hover && clicked {
+                hero_pos = i;
+            }
+            hx += bw + 8.0;
+        }
+    }
+    y += 44.0;
+
+    if no_shop {
+        super::menu::text_centered(
+            "Esta misión no permite comprar antes de la siguiente.",
+            area.x + area.w / 2.0,
+            y + 24.0,
+            17.0,
+            super::menu::MUTED,
+        );
+    }
+
+    // Artículos.
+    for (i, shop_item) in catalog.iter().enumerate() {
+        let r = macroquad::math::Rect::new(area.x, y, area.w, 32.0);
+        let hover = mp.x >= r.x && mp.x <= r.x + r.w && mp.y >= r.y && mp.y <= r.y + r.h;
+        draw_rectangle(r.x, r.y, r.w, r.h, if i == item || hover { super::menu::PANEL_HOVER } else { super::menu::PANEL });
+        draw_rectangle_lines(r.x, r.y, r.w, r.h, 1.0, if i == item { super::menu::GOLD } else { super::menu::EDGE });
+        super::menu::text(&format!("{}", i + 1), r.x + 10.0, r.y + 22.0, 16.0, super::menu::MUTED);
+        super::menu::text(
+            &format!("{} — {} oro", shop_item.name, shop_item.price),
+            r.x + 36.0,
+            r.y + 22.0,
+            17.0,
+            WHITE,
+        );
+        super::menu::text(
+            &super::menu::ellipsis(shop_item.description, r.w - 300.0, 14),
+            r.x + 300.0,
+            r.y + 21.0,
+            14.0,
+            super::menu::MUTED,
+        );
+        if hover && clicked {
+            item = i;
+            buy = true;
+        }
+        y += 34.0;
+    }
+
+    // Pie: siguiente misión y ayuda.
+    let btn = macroquad::math::Rect::new(area.x, area.y + area.h - 46.0, 220.0, 38.0);
+    let hover = mp.x >= btn.x && mp.x <= btn.x + btn.w && mp.y >= btn.y && mp.y <= btn.y + btn.h;
+    draw_rectangle(btn.x, btn.y, btn.w, btn.h, if hover { super::menu::PANEL_HOVER } else { super::menu::PANEL });
+    draw_rectangle_lines(btn.x, btn.y, btn.w, btn.h, 1.0, super::menu::EDGE);
+    super::menu::text_centered("Siguiente misión (N)", btn.x + btn.w / 2.0, btn.y + 25.0, 17.0, super::menu::MUTED);
+    if hover && clicked {
+        next = true;
+    }
+    super::menu::text_centered(
+        "↑ ↓ artículo · 1-4 héroe · Enter comprar · P grupo · N siguiente · Esc cerrar",
+        area.x + area.w / 2.0,
+        area.y + area.h - 10.0,
+        13.0,
+        super::menu::MUTED,
+    );
+    if is_key_pressed(KeyCode::Escape) {
+        ui.close_modal();
+        return;
+    }
+    if buy && !no_shop {
+        if let (Some(hero), Some(shop_item)) = (
+            heroes.get(hero_pos).copied(),
+            crate::game::shop::catalog().get(item),
+        ) {
+            let events = game.buy_for(hero, shop_item.id);
+            if let Some(event) = events.last() {
+                ui.status = super::panels::clean(&event.text());
+            }
+        }
+    } else if next {
+        match game.next_mission() {
+            Ok(true) => {
+                ui.status = "Comienza la siguiente misión.".to_string();
+                ui.close_modal();
+                return;
+            }
+            _ => {
+                ui.status = "No hay más misiones.".to_string();
+            }
+        }
+    } else if is_key_pressed(KeyCode::Enter) && !no_shop {
+        if let (Some(hero), Some(shop_item)) = (
+            heroes.get(hero_pos).copied(),
+            crate::game::shop::catalog().get(item),
+        ) {
+            let events = game.buy_for(hero, shop_item.id);
+            if let Some(event) = events.last() {
+                ui.status = super::panels::clean(&event.text());
+            }
+        }
+    }
+    ui.modal = Modal::Shop { item, hero_pos };
+}

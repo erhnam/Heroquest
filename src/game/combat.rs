@@ -1,0 +1,541 @@
+use crate::dice::{Dice, roll_attack, roll_defense};
+use crate::entity::EntityId;
+use crate::game::board::Board;
+use crate::game::event::Event;
+use crate::turn::HeroTurnState;
+
+impl Board {
+    /// Comprueba alcance y línea de visión según el tipo de ataque.
+    pub fn can_attack(&self, attacker: EntityId, target: EntityId) -> bool {
+        let (Some(a), Some(t)) = (self.entity(attacker), self.entity(target)) else {
+            return false;
+        };
+        if !a.is_alive() || !t.is_alive() {
+            return false;
+        }
+        // Hipnotizado: no puede atacar.
+        if a.hypnotized {
+            return false;
+        }
+        // Un héroe dominado ataca a otros héroes como un monstruo.
+        if a.entity_type == t.entity_type && !a.dominated {
+            return false;
+        }
+        if a.has_ranged_attack() {
+            let distance = a.position.manhattan(&t.position) as u32;
+            let min_range = a.weapon.as_ref().map(|w| w.min_range).unwrap_or(1);
+            // La Ballesta no puede disparar a un Monstruo adyacente.
+            return distance >= min_range
+                && distance <= a.attack_range()
+                && self.line_of_sight(a.position, t.position);
+        }
+        if !a.can_attack_melee(t) {
+            return false;
+        }
+        if a.position.is_diagonal(&t.position) {
+            // Ataque diagonal: exige línea de visión (esquinas de pared).
+            return self.line_of_sight(a.position, t.position);
+        }
+        true
+    }
+
+    /// Resuelve una acción de ataque. Si el atacante es héroe, consume su acción.
+    /// Las criaturas con `attacks_per_turn() > 1` atacan varias veces seguidas.
+    pub fn attack_action(
+        &mut self,
+        attacker: EntityId,
+        target: EntityId,
+        turn: Option<&mut HeroTurnState>,
+        dice: &mut dyn Dice,
+    ) -> Vec<Event> {
+        let mut events = Vec::new();
+        let Some(attacker_entity) = self.entity(attacker) else {
+            return events;
+        };
+        let attacker_name = attacker_entity.name().to_string();
+        let attacker_is_hero = attacker_entity.is_hero();
+        // Hipnotizado: no puede atacar.
+        if attacker_entity.hypnotized {
+            events.push(Event::Blocked {
+                hero: attacker,
+                name: attacker_name,
+                reason: "Está hipnotizado y no puede atacar.".into(),
+            });
+            return events;
+        }
+        if attacker_entity.carrying_mine_gold {
+            events.push(Event::Blocked {
+                hero: attacker,
+                name: attacker_name,
+                reason: "Llevas el oro de la mina: no puedes atacar (G para soltarlo).".into(),
+            });
+            return events;
+        }
+        if attacker_is_hero {
+            let can_act = turn.as_ref().map(|t| t.can_take_action()).unwrap_or(false);
+            if !can_act {
+                events.push(Event::Blocked {
+                    hero: attacker,
+                    name: attacker_name,
+                    reason: "Ya has realizado tu acción.".into(),
+                });
+                return events;
+            }
+            if let Some(blocked) = self.sharing_blocked(attacker) {
+                events.push(blocked);
+                return events;
+            }
+        }
+        if self.entity(target).is_some_and(|t| t.dormant) {
+            events.push(Event::Blocked {
+                hero: attacker,
+                name: attacker_name,
+                reason: "La gárgola es una estatua inerte e invulnerable.".into(),
+            });
+            return events;
+        }
+        if self
+            .entity(target)
+            .is_some_and(|t| t.only_spirit_blade)
+        {
+            let has_blade = self
+                .entity(attacker)
+                .and_then(|e| e.weapon.as_ref())
+                .is_some_and(|w| w.name == "Filo del Espíritu");
+            if !has_blade {
+                events.push(Event::Blocked {
+                    hero: attacker,
+                    name: attacker_name,
+                    reason: "Solo el Filo del Espíritu puede dañar al Señor de los Brujos.".into(),
+                });
+                return events;
+            }
+        }
+        if !self.can_attack(attacker, target) {
+            events.push(Event::Blocked {
+                hero: attacker,
+                name: attacker_name,
+                reason: "El objetivo está fuera de alcance o sin línea de visión.".into(),
+            });
+            return events;
+        }
+
+        let mut attacks_per_turn = self
+            .entity(attacker)
+            .map(|e| e.attacks_per_turn())
+            .unwrap_or(1);
+        // Azote de Orcos: puede atacar dos veces si el objetivo es un Orco.
+        if attacker_is_hero
+            && self
+                .entity(attacker)
+                .and_then(|e| e.weapon.as_ref())
+                .is_some_and(|w| w.name == "Azote de Orcos")
+            && self
+                .entity(target)
+                .is_some_and(|t| t.identity.race.eq_ignore_ascii_case("Orc"))
+        {
+            attacks_per_turn += 1;
+        }
+        for _ in 0..attacks_per_turn {
+            let target_alive = self.entity(target).map(|t| t.is_alive()).unwrap_or(false);
+            if !target_alive {
+                break;
+            }
+            let attack_dice = {
+                let valour = self.entity(attacker).map(|e| e.valour).unwrap_or(0);
+                let mut dice_count = self.entity(attacker).map(|e| e.attack_dice()).unwrap_or(1);
+                // Furia de Sigmar: +1 dado, +1 extra contra no-muertos.
+                if self.entity(attacker).is_some_and(|e| e.furia_sigmar) {
+                    dice_count = dice_count.saturating_add(1);
+                    if self.entity(target).is_some_and(|t| {
+                        matches!(
+                            crate::entity::enemy::normalize_race(&t.identity.race).as_str(),
+                            "skeleton" | "zombie" | "mummy"
+                        )
+                    }) {
+                        dice_count = dice_count.saturating_add(1);
+                    }
+                    if let Some(entity) = self.entity_mut(attacker) {
+                        entity.furia_sigmar = false;
+                    }
+                }
+                // Filo del Espíritu: +1 dado contra Muertos Vivientes.
+                if self
+                    .entity(attacker)
+                    .and_then(|e| e.weapon.as_ref())
+                    .is_some_and(|w| w.name == "Filo del Espíritu")
+                    && self.entity(target).is_some_and(|t| {
+                        matches!(
+                            t.identity.race.as_str(),
+                            "Skeleton" | "Zombie" | "Mummy"
+                        )
+                    })
+                {
+                    dice_count = dice_count.saturating_add(1);
+                }
+                // Valentía/Cuento: +N dados este ataque (se consume siempre).
+                // Si al atacar no hay monstruos visibles, el hechizo se rompe.
+                if valour > 0 {
+                    let no_visible = self
+                        .entity(attacker)
+                        .is_some_and(|e| e.is_hero() && self.visible_enemies(attacker).is_empty());
+                    let _ = no_visible;
+                    dice_count = dice_count.saturating_add(valour);
+                    if let Some(entity) = self.entity_mut(attacker) {
+                        entity.valour = 0;
+                    }
+                }
+                // Ataque de Oportunidad (Pícara, 1/turno): +1 dado si el
+                // objetivo está junto a otro Héroe.
+                let flanked = self.entity(attacker).is_some_and(|a| {
+                    a.is_hero()
+                        && a.identity.class == "Rogue"
+                        && !a.opportunity_used
+                        && self.entity(target).is_some_and(|t| t.is_enemy())
+                        && self.living_heroes().into_iter().any(|ally| {
+                            ally != attacker
+                                && self.entity(ally).is_some_and(|h| {
+                                    h.is_alive()
+                                        && (h.position.is_orthogonal_adjacent(
+                                            &self.entity(target).unwrap().position,
+                                        ) || h.position
+                                            .is_diagonal(&self.entity(target).unwrap().position))
+                                })
+                        })
+                });
+                if flanked {
+                    dice_count = dice_count.saturating_add(1);
+                    if let Some(entity) = self.entity_mut(attacker) {
+                        entity.opportunity_used = true;
+                    }
+                }
+                dice_count
+            };
+            let (defense_dice, defender_is_hero, defender_name, defender_asleep) = {
+                let defender = self.entity(target).unwrap();
+                (
+                    defender.defense_dice(),
+                    defender.is_hero(),
+                    defender.name().to_string(),
+                    defender.sleeping || defender.hypnotized,
+                )
+            };
+            // Contraataque de Aire: en lugar de defender, responde con 3 dados.
+            let countering = self
+                .entity(target)
+                .is_some_and(|e| e.counter_air && e.is_hero());
+            if countering {
+                if let Some(e) = self.entity_mut(target) {
+                    e.counter_air = false;
+                }
+            }
+
+            let blunt = self
+                .entity(attacker)
+                .and_then(|e| e.weapon.as_ref())
+                .is_some_and(|w| w.blunt);
+            let attack_faces = crate::dice::roll_attack_faces(dice, attack_dice);
+            let white_hits = attack_faces.iter().filter(|f| f.is_white()).count() as u8;
+            let black_hits = attack_faces.iter().filter(|f| f.is_black()).count() as u8;
+            let attack_hits = if blunt {
+                white_hits + black_hits
+            } else {
+                attack_faces.iter().filter(|f| f.is_skull()).count() as u8
+            };
+            let (defense_faces, defense_blocks) =
+                if attack_hits == 0 || defender_asleep || countering {
+                    // Dormido/hipnotizado o contraatacando: no tira defensa.
+                    (Vec::new(), 0)
+                } else {
+                    let faces =
+                        crate::dice::roll_defense_faces(dice, defense_dice, defender_is_hero);
+                    let blocks = faces
+                        .iter()
+                        .filter(|f| {
+                            if defender_is_hero {
+                                f.is_white()
+                            } else {
+                                f.is_black()
+                            }
+                        })
+                        .count() as u8;
+                    (faces, blocks)
+                };
+            let (mut damage, mut stunned) = if blunt {
+                // Primero se bloquean los escudos blancos (daño) y luego los
+                // negros (aturdimiento).
+                let blocked_white = defense_blocks.min(white_hits);
+                let leftover = defense_blocks.saturating_sub(white_hits);
+                let damage = white_hits.saturating_sub(blocked_white);
+                let stun = black_hits.saturating_sub(leftover) > 0;
+                (damage, stun)
+            } else {
+                (attack_hits.saturating_sub(defense_blocks), false)
+            };
+            // Parada con Escudo: un Caballero adyacente cancela el daño (1/misión).
+            let parried = self.try_parry(target, damage);
+            if parried {
+                damage = 0;
+                events.push(Event::Info("¡Parada con Escudo! El daño queda cancelado.".into()));
+            }
+
+            if stunned {
+                let immune = self.entity(target).is_some_and(|t| {
+                    t.stun_immune || (!t.is_hero() && large_race(&t.identity.race))
+                });
+                if immune {
+                    stunned = false;
+                } else if let Some(defender) = self.entity_mut(target) {
+                    defender.stunned_turns = defender.stunned_turns.max(1);
+                    events.push(Event::Info(format!(
+                        "¡{defender_name} queda aturdido y perderá su próximo turno!"
+                    )));
+                }
+            }
+            if let Some(defender) = self.entity_mut(target) {
+                defender.take_damage(damage);
+            }
+            // El contraataque responde con 3 dados al atacante.
+            if countering {
+                let counter_hits = roll_attack(dice, 3);
+                let attacker_def = self
+                    .entity(attacker)
+                    .map(|e| e.defense_dice())
+                    .unwrap_or(0);
+                let attacker_is_hero = self
+                    .entity(attacker)
+                    .map(|e| e.is_hero())
+                    .unwrap_or(false);
+                let counter_blocks = if counter_hits == 0 {
+                    0
+                } else {
+                    roll_defense(dice, attacker_def, attacker_is_hero)
+                };
+                let counter_damage = counter_hits.saturating_sub(counter_blocks);
+                if let Some(a) = self.entity_mut(attacker) {
+                    a.take_damage(counter_damage);
+                }
+                events.push(Event::Info(format!(
+                    "¡Contraataque de Aire! {counter_damage} de daño al atacante."
+                )));
+            }
+            let killed = self.entity(target).map(|t| !t.is_alive()).unwrap_or(true);
+            if killed {
+                self.grant_direct_loot(attacker, target, &mut events);
+            }
+
+            events.push(Event::AttackResolved {
+                attacker,
+                attacker_name: attacker_name.clone(),
+                defender: target,
+                defender_name,
+                attack_dice,
+                attack_hits,
+                attack_faces,
+                defense_dice,
+                defense_blocks,
+                defense_faces,
+                defender_is_hero,
+                damage,
+                killed,
+                blunt,
+                stunned,
+            });
+            if killed {
+                break;
+            }
+        }
+
+        // Ambidiestra (Pícara, 1/turno): si atacó con Espada Corta o Daga,
+        // realiza un ataque adicional con una Daga (1 dado).
+        let offhand = attacker_is_hero
+            && self.entity(attacker).is_some_and(|a| {
+                a.identity.class == "Rogue"
+                    && !a.offhand_used
+                    && a.weapon.as_ref().is_some_and(|w| {
+                        matches!(w.name.as_str(), "Daga" | "Espada Corta")
+                    })
+                    // La segunda arma debe ser una Daga (la Bandolera la garantiza).
+                    && (a.bandolier
+                        || a.weapon.as_ref().is_some_and(|w| w.name == "Daga")
+                        || a.weapons.iter().any(|w| w.name == "Daga"))
+            })
+            && self.entity(target).is_some_and(|t| t.is_alive());
+        if offhand {
+            if let Some(entity) = self.entity_mut(attacker) {
+                entity.offhand_used = true;
+            }
+            let attack_faces = crate::dice::roll_attack_faces(dice, 1);
+            let attack_hits = attack_faces.iter().filter(|f| f.is_skull()).count() as u8;
+            let (defense_dice, defender_is_hero, defender_name) = {
+                let defender = self.entity(target).unwrap();
+                (
+                    defender.defense_dice(),
+                    defender.is_hero(),
+                    defender.name().to_string(),
+                )
+            };
+            let (defense_faces, defense_blocks) = if attack_hits == 0 {
+                (Vec::new(), 0)
+            } else {
+                let faces =
+                    crate::dice::roll_defense_faces(dice, defense_dice, defender_is_hero);
+                let blocks = faces
+                    .iter()
+                    .filter(|f| {
+                        if defender_is_hero {
+                            f.is_white()
+                        } else {
+                            f.is_black()
+                        }
+                    })
+                    .count() as u8;
+                (faces, blocks)
+            };
+            let damage = attack_hits.saturating_sub(defense_blocks);
+            if let Some(defender) = self.entity_mut(target) {
+                defender.take_damage(damage);
+            }
+            let killed = self.entity(target).map(|t| !t.is_alive()).unwrap_or(true);
+            if killed {
+                self.grant_direct_loot(attacker, target, &mut events);
+            }
+            events.push(Event::AttackResolved {
+                attacker,
+                attacker_name: format!("{} (Ambidiestra)", attacker_name),
+                defender: target,
+                defender_name,
+                attack_dice: 1,
+                attack_hits,
+                attack_faces,
+                defense_dice,
+                defense_blocks,
+                defense_faces,
+                defender_is_hero,
+                damage,
+                killed,
+                blunt: false,
+                stunned: false,
+            });
+        }
+
+        if attacker_is_hero {
+            if let Some(turn) = turn {
+                turn.take_action();
+            }
+            // Las armas arrojadizas (Daga, Hacha Enana) se pierden al lanzarlas,
+            // salvo la Bandolera de la Pícara (siempre armada con una Daga).
+            let thrown = self
+                .entity(attacker)
+                .and_then(|e| {
+                    e.weapon.as_ref().map(|w| {
+                        w.thrown_lost
+                            && w.is_ranged()
+                            && !(e.bandolier && e.identity.class == "Rogue")
+                    })
+                })
+                .unwrap_or(false);
+            if thrown {
+                if let Some(entity) = self.entity_mut(attacker) {
+                    let name = entity.weapon.as_ref().map(|w| w.name.clone());
+                    entity.weapon = None;
+                    entity.combat.attack = 1;
+                    if let Some(name) = name {
+                        events.push(Event::Info(format!(
+                            "{} pierde su {} al lanzarla.",
+                            entity.name().to_string(),
+                            name
+                        )));
+                    }
+                }
+            }
+        }
+        events
+    }
+
+    /// Botín directo (p. ej. las joyas de El Rey Antiguo): lo cobra quien
+    /// asesta el golpe mortal, sin dejar una pila en el suelo.
+    pub(crate) fn grant_direct_loot(
+        &mut self,
+        attacker: EntityId,
+        target: EntityId,
+        events: &mut Vec<Event>,
+    ) {
+        if !self
+            .entity(attacker)
+            .is_some_and(|e| e.is_hero() && e.is_alive())
+        {
+            return;
+        }
+        let (gold, loot_weapon) = self
+            .entity(target)
+            .filter(|t| t.is_enemy() && t.direct_loot)
+            .map(|t| (t.loot_gold, t.loot_weapon.clone()))
+            .unwrap_or((0, None));
+        if gold == 0 && loot_weapon.is_none() {
+            return;
+        }
+        let name = self
+            .entity(attacker)
+            .map(|e| e.name().to_string())
+            .unwrap_or_default();
+        if gold > 0 {
+            if let Some(entity) = self.entity_mut(attacker) {
+                entity.gold += gold;
+            }
+            events.push(Event::GoldFound {
+                hero: attacker,
+                name: name.clone(),
+                amount: gold,
+            });
+        }
+        if let Some(weapon) = loot_weapon {
+            let blocked = self
+                .entity(attacker)
+                .is_some_and(|e| {
+                    weapon.name == "Azote de Orcos"
+                        && matches!(e.identity.class.as_str(), "Mage" | "Warlock")
+                });
+            if blocked {
+                events.push(Event::Info(format!(
+                    "{name} no puede usar el Azote de Orcos; queda en el suelo."
+                )));
+            } else {
+                if let Some(entity) = self.entity_mut(attacker) {
+                    if !entity.weapons.iter().any(|w| w.name == weapon.name) {
+                        entity.weapons.push(weapon.clone());
+                    }
+                    if entity.weapon.is_none() {
+                        entity.weapon = Some(weapon.clone());
+                        entity.combat.attack = weapon.attack_dice;
+                    }
+                }
+                if let Some(entity) = self.entity_mut(target) {
+                    entity.loot_weapon = None;
+                }
+                events.push(Event::WeaponFound {
+                    hero: attacker,
+                    name: name.clone(),
+                    weapon: weapon.name,
+                });
+            }
+        }
+        if let Some(entity) = self.entity_mut(target) {
+            entity.loot_gold = 0;
+            if !entity.loot_weapon.is_some() {
+                entity.direct_loot = false;
+            }
+        }
+    }
+}
+
+/// Criaturas grandes: inmunes al aturdimiento de las armas contundentes.
+fn large_race(race: &str) -> bool {
+    let key = crate::entity::enemy::normalize_race(race);
+    key.starts_with("ogre")
+        || matches!(
+            key.as_str(),
+            "troll" | "greattroll" | "gargoyle" | "yeti" | "dragon" | "giant"
+                | "minotaur" | "manticore" | "fimir"
+        )
+}

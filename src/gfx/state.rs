@@ -1,0 +1,320 @@
+use crate::game::Event;
+use crate::Action;
+use macroquad::prelude::Color;
+use std::collections::VecDeque;
+
+/// Ventana modal abierta (bloquea el input del tablero).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Modal {
+    #[default]
+    None,
+    SpellList,
+    SpellTarget {
+        kind: crate::game::CastKind,
+        spell: usize,
+    },
+    AbilityList,
+    AbilityTarget {
+        spell: usize,
+    },
+    /// Bandeja de dados: el jugador tira y ve caer las caras reales.
+    Dice,
+    Potion,
+    Equipment,
+    HolyWater,
+    Search,
+    Jump,
+    Disarm,
+    OpenDoor,
+    /// Sin monstruos a la vista: tirar los dados o mover 8 sin tirar.
+    MoveChoice,
+    Shop {
+        item: usize,
+        hero_pos: usize,
+    },
+    /// Elfo: elige grupo elemental o hechizos élficos al empezar la misión.
+    ElfChoice,
+    /// Mago: elige 3 de los 4 grupos elementales.
+    MageChoice,
+    /// Sacerdote Guerrero: elige 3 Plegarias al empezar la misión.
+    PrayerChoice,
+    /// Opciones de sesión (mazo, velocidad, contraste).
+    Options,
+    /// Ventana de grupo: intercambio de oro y objetos entre héroes.
+    Group {
+        hero: usize,
+        item: usize,
+        dest: usize,
+        gold_step: u32,
+        return_shop: bool,
+    },
+    Help,
+    Notice,
+    /// Carta de evento de mazmorra que pide una decisión.
+    EventChoice,
+    GameOver,
+}
+
+/// Tirada de movimiento en curso en la ventana de elección.
+#[derive(Debug, Clone)]
+pub struct MoveTray {
+    pub faces: Vec<u8>,
+    pub rolling: bool,
+    pub land_at: f64,
+}
+
+/// Qué significa el próximo click en el tablero.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum InputMode {
+    #[default]
+    Move,
+    Attack,
+    Spell(crate::game::CastKind, usize),
+    Disarm,
+    OpenDoor,
+    Jump,
+}
+
+/// Un lanzamiento pendiente de ver en la bandeja de dados.
+#[derive(Debug, Clone)]
+pub struct DiceRoll {
+    pub title: String,
+    /// Pasos enemigos que deben animarse antes de mostrar esta tirada.
+    pub after_steps: usize,
+    pub faces: Vec<DiceFaceView>,
+    /// Segunda fila optativa (defensa bajo el ataque).
+    pub faces2: Vec<DiceFaceView>,
+    pub result: String,
+}
+
+/// Cara visible en la bandeja: dado de combate o dado rojo de movimiento.
+#[derive(Debug, Clone, Copy)]
+pub enum DiceFaceView {
+    Combat(crate::dice::DiceFace),
+    Red(u8),
+}
+
+impl DiceFaceView {
+    pub fn png(&self) -> Option<&'static str> {
+        match *self {
+            DiceFaceView::Combat(f) => Some(crate::gfx::assets::combat_die(f)),
+            DiceFaceView::Red(v) => crate::gfx::assets::red_die(v),
+        }
+    }
+}
+
+/// Un paso enemigo por animar en el tablero.
+#[derive(Debug, Clone, Copy)]
+pub struct EnemyStep {
+    pub id: crate::entity::EntityId,
+    pub from: (i32, i32),
+    pub to: (i32, i32),
+}
+
+/// Deslizamiento de un monstruo entre dos casillas.
+#[derive(Debug, Clone, Copy)]
+pub struct EnemyAnim {
+    pub id: crate::entity::EntityId,
+    pub from: (i32, i32),
+    pub to: (i32, i32),
+    pub t0: f64,
+    pub dur: f32,
+}
+
+pub struct Anim {
+    pub cell: (i32, i32),
+    pub ttl: f32,
+    pub color: Color,
+}
+
+pub struct UiState {
+    pub cursor: (i32, i32),
+    pub hover: Option<(i32, i32)>,
+    pub mode: InputMode,
+    pub modal: Modal,
+    pub pending: VecDeque<Action>,
+    pub anims: Vec<Anim>,
+    pub status: String,
+    /// Registro simplificado propio (el del motor es demasiado verboso).
+    pub log_view: Vec<String>,
+    /// Arrastre de movimiento en curso: casillas del camino (la primera es
+    /// la del héroe). Al soltar se convierten en pasos.
+    pub drag_path: Vec<(i32, i32)>,
+    /// Pasos arrastrados pendientes de la tirada: al soltar el camino con
+    /// la tirada sin hacer, primero sale la bandeja y al darle a Vale el
+    /// héroe anda el camino.
+    pub pending_drag: Vec<Action>,
+    /// Movimientos enemigos por animar (uno por vez, con deslizamiento).
+    pub enemy_queue: VecDeque<EnemyStep>,
+    /// Deslizamiento enemigo en curso.
+    pub enemy_anim: Option<EnemyAnim>,
+    /// Avisos importantes pendientes de aceptar con OK.
+    pub notices: VecDeque<String>,
+    /// Enemigos derrotados que siguen dibujados hasta ver la tirada:
+    /// (id, x, y, raza, clase).
+    pub dead_ghosts: Vec<(crate::entity::EntityId, i32, i32, String, String)>,
+    /// Pasos enemigos ya animados en la fase actual.
+    pub enemy_steps_done: usize,
+    /// F2 activado: mapa revelado (al activarlo se recarga la misión).
+    pub debug_revealed: bool,
+    /// Índice de misión ya presentado (para mostrar su introducción).
+    pub last_mission: Option<usize>,
+    /// Coordenadas de depuración visibles en cada casilla (F2).
+    pub debug_coords: bool,
+    /// El jugador pidió volver al menú principal (botón Menú / F10).
+    pub want_menu: bool,
+    /// Fila seleccionada en el modal de lista actual.
+    pub modal_index: usize,
+    /// Primera fila visible del modal de lista.
+    pub modal_scroll: usize,
+    /// Sacerdote que está eligiendo plegarias y casillas marcadas.
+    pub prayer_hero: Option<crate::entity::EntityId>,
+    pub prayer_selection: Vec<usize>,
+    /// Grupos elementales marcados por el Mago.
+    pub mage_selection: Vec<usize>,
+    /// Opciones de accesibilidad/velocidad.
+    pub enemy_anim_dur: f32,
+    pub high_contrast: bool,
+    pub options_index: usize,
+    /// Tirada de movimiento en curso (ventana de elección).
+    pub move_tray: Option<MoveTray>,
+    /// Tiradas pendientes de ver en la bandeja (el jugador las tira).
+    pub dice_queue: VecDeque<DiceRoll>,
+    /// La tirada actual ya rueda (esperando a que caiga).
+    pub dice_rolling: bool,
+    pub dice_land_at: f64,
+    /// Eventos con log/flash diferidos hasta ver los dados.
+    pub pending_commit: Vec<Event>,
+    last_hero: Option<crate::entity::EntityId>,
+}
+
+impl Default for UiState {
+    fn default() -> Self {
+        Self {
+            cursor: (0, 0),
+            hover: None,
+            mode: InputMode::Move,
+            modal: Modal::None,
+            pending: VecDeque::new(),
+            anims: Vec::new(),
+            status: "C: hechizos | H: habilidades | F1: ayuda.".to_string(),
+            log_view: vec!["La aventura comienza...".to_string()],
+            notices: VecDeque::new(),
+            dead_ghosts: Vec::new(),
+            want_menu: false,
+            last_mission: None,
+            enemy_steps_done: 0,
+            debug_revealed: false,
+            debug_coords: false,
+            modal_index: 0,
+            modal_scroll: 0,
+            prayer_hero: None,
+            prayer_selection: Vec::new(),
+            mage_selection: Vec::new(),
+            enemy_anim_dur: 0.28,
+            high_contrast: false,
+            options_index: 0,
+            pending_drag: Vec::new(),
+            enemy_queue: VecDeque::new(),
+            enemy_anim: None,
+            drag_path: Vec::new(),
+            move_tray: None,
+            dice_queue: VecDeque::new(),
+            dice_rolling: false,
+            dice_land_at: 0.0,
+            pending_commit: Vec::new(),
+            last_hero: None,
+        }
+    }
+}
+
+impl UiState {
+    pub fn push(&mut self, action: Action) {
+        // El arrastre puede soltar hasta 12 pasos de golpe.
+        if self.pending.len() < 16 {
+            self.pending.push_back(action);
+        }
+    }
+
+    pub fn close_modal(&mut self) {
+        self.modal = Modal::None;
+        self.mode = InputMode::Move;
+        self.drag_path.clear();
+        self.pending_drag.clear();
+        self.modal_index = 0;
+        self.modal_scroll = 0;
+    }
+
+    /// Hay deslizamientos enemigos por ver (bloquean el input).
+    pub fn enemy_busy(&self) -> bool {
+        self.enemy_anim.is_some() || !self.enemy_queue.is_empty()
+    }
+
+    /// Avanza la cola de monstruos: uno se desliza cada 0,28 s y al llegar
+    /// deja un destello rojo.
+    pub fn tick_enemy(&mut self, now: f64) {
+        let dur = self.enemy_anim_dur;
+        if self.enemy_anim.is_none() {
+            if let Some(step) = self.enemy_queue.pop_front() {
+                if step.from == step.to {
+                    self.enemy_steps_done += 1;
+                }
+                if step.from != step.to {
+                    self.enemy_anim = Some(EnemyAnim {
+                        id: step.id,
+                        from: step.from,
+                        to: step.to,
+                        t0: now,
+                        dur,
+                    });
+                }
+            }
+        }
+        if let Some(anim) = self.enemy_anim {
+            if (now - anim.t0) as f32 >= anim.dur {
+                self.anims.push(Anim {
+                    cell: anim.to,
+                    ttl: 0.8,
+                    color: Color::new(1.0, 0.25, 0.20, 1.0),
+                });
+                self.enemy_anim = None;
+                self.enemy_steps_done += 1;
+            }
+        }
+    }
+
+    pub fn push_log(&mut self, line: String) {
+        if let Some(last) = self.log_view.last() {
+            if last == &line {
+                return;
+            }
+        }
+        self.log_view.push(line);
+        if self.log_view.len() > 60 {
+            let excess = self.log_view.len() - 60;
+            self.log_view.drain(0..excess);
+        }
+    }
+
+    pub fn tick_anims(&mut self, dt: f32) {
+        for anim in &mut self.anims {
+            anim.ttl -= dt;
+        }
+        self.anims.retain(|a| a.ttl > 0.0);
+        if self.anims.len() > 64 {
+            let excess = self.anims.len() - 64;
+            self.anims.drain(0..excess);
+        }
+    }
+
+    /// El cursor sigue al héroe cuando cambia el turno.
+    pub fn snap_to_hero(&mut self, game: &crate::game::GameState) {
+        let current = game.current_hero_id();
+        if current != self.last_hero {
+            self.last_hero = current;
+            if let Some(hero) = game.current_hero() {
+                self.cursor = (hero.position.x, hero.position.y);
+            }
+        }
+    }
+}

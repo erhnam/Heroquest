@@ -1,0 +1,89 @@
+# Misión 9 - La Puerta Oriental (La Torre de Kellar)
+[MISSION]
+¡Habéis hecho un gran esfuerzo y habéis viajado mucho para llegar a este punto! Ahora debéis encontrar la puerta oriental si queréis llegar al Risco de Grin y al Rey. La puerta está sin duda vigilada, ya que ahora estáis más cerca que nunca de la Torre de Kellar. Más allá de la puerta, necesitáis el Mapa de Piedra, así que ¡proteged las cuatro piezas con vuestras vidas!
+
+[TILES]
+############################
+############....############
+#############..#############
+#############..#############
+#############..#############
+######1111###..#############
+######1111###..###2222######
+######1111##....##2222######
+######1111#333333#2222######
+#.####1111.333333.2222####.#
+#..........333333..........#
+#.444455##.333333.....6666.#
+#.444455###333333#....6666.#
+#.444455##########....6666.#
+#.44447777#####8888...6666.#
+#.####7777#####8888#######.#
+#.####7777#####8888#######.#
+#.####7777#####8888#######.#
+#.####7777###..8888#######.#
+#..........................#
+############################
+
+[ENTITIES]
+# Héroes en la puerta de entrada (borde superior)
+Hero, 12, 1, 0, Human, Barbarian, broad_sword
+Hero, 13, 1, 0, Dwarf, Dwarf, short_sword
+Hero, 14, 1, 0, Elf, Elf, short_sword
+Hero, 15, 1, 0, Human, Mage, dagger
+# Borokk (nota B): ataque mental no modelado
+Enemy, 19, 12, 0, ChaosSorcerer, Minion, -, -, 4, defensa=4, cuerpo=3, mente=3, mov=7, nombre=Borokk
+# Cambiaformas (nota A): forma actual de Abominación
+Enemy, 16, 15, 8, Abomination, Warrior, -, -, nombre=Cambiaformas
+# Sala 1
+Enemy, 6, 6, 1, Orc, Warrior, -
+Enemy, 9, 6, 1, Goblin, Minion, -
+Enemy, 6, 7, 1, Goblin, Minion, -
+# Sala 2
+Enemy, 20, 7, 2, Goblin, Minion, -
+Enemy, 21, 7, 2, Orc, Warrior, -
+Enemy, 23, 11, 6, Orc, Warrior, -
+Enemy, 23, 14, 6, Goblin, Minion, -
+# Sala 3 (central)
+Enemy, 12, 11, 3, Orc, Warrior, -
+Enemy, 13, 11, 3, Orc, Warrior, -
+Enemy, 14, 11, 3, Goblin, Minion, -
+Enemy, 13, 12, 3, Abomination, Warrior, -
+# Sala 4
+Enemy, 3, 12, 4, Goblin, Minion, -
+Enemy, 4, 13, 4, Goblin, Minion, -
+# Sala 7
+Enemy, 7, 16, 7, Orc, Warrior, -
+Enemy, 8, 17, 7, Orc, Warrior, -
+# Pasillos
+Enemy, 13, 2, 0, Abomination, Warrior, -
+Enemy, 14, 2, 0, Abomination, Warrior, -
+Enemy, 7, 10, 0, Goblin, Minion, -
+Enemy, 20, 10, 0, Goblin, Minion, -
+Enemy, 26, 10, 0, Goblin, Minion, -
+Enemy, 11, 12, 3, Goblin, Minion, -
+Enemy, 1, 19, 0, Goblin, Minion, -
+# Notas no modelables: A cambiaformas sin respawn; D puerta oriental mágica.
+# Muebles
+Furniture, 13, 8, 3, Potro, P, 2, 3, giro=180
+Furniture, 6, 14, 7, Cofre, C, 1, 1, giro=0
+# Tesoro vacío (nota C)
+Treasure, 7, Cofre del Tesoro vacío, 0
+Wandering, Abominación
+
+[DOORS]
+7, 9, S
+16, 9, E
+20, 9, S
+4, 10, S
+10, 10, E
+16, 10, E
+16, 11, E
+25, 11, E
+5, 12, E
+21, 12, E
+25, 12, E
+25, 13, E
+25, 14, E
+7, 18, S
+17, 18, S

@@ -1,0 +1,69 @@
+# Misión 8 - El Templo en Ruinas (Las Junglas de Delthrak)
+#
+# NOTAS oficiales y cómo se modelan:
+#   Las NOTAS se detallan en los comentarios de [ENTITIES].
+#   La geometría es una digitalización aproximada del plano del
+#   libreto (26x19 jugables + borde de roca).
+
+[MISSION]
+Héroes, os felicito por todo lo que habéis logrado. Habéis peleado con uñas y dientes en este espeso y maldito lugar, habéis recuperado la legendaria Tiara de la Gema e incluso me atrevería a decir que habéis puesto muy nervioso a nuestro formidable enemigo. Ha llegado la hora de enfrentarse cara a cara con las fuerzas de Zargon; y comenzando aquí, en Aa Thalore. El poderoso templo en ruinas está frente a vosotros. La quietud en esta parte de la jungla es inquietante. El eco de sus chirridos os ha venido perturbando desde que llegasteis; mas, ahora, todo está en silencio. La entrada se asemeja a las fauces abiertas de un monstruo gigante, lo cual es un muy mal presagio. Derrotad a los atroces servidores de Zargon, superad sus trampas y llegad a la cavidad subterránea situada bajo las ruinas.
+
+[TILES]
+############################
+################........555#
+################........555#
+################........555#
+###########......###########
+###########......###########
+###########.....=###########
+###########......=##########
+###########......###########
+###########33333.###########
+#..........33333..........##
+#.111111#..33333...2222222##
+##111111#..33333...2222222##
+##111111#..33333...2222222##
+##111111#..33333...2222222##
+############################
+############################
+############################
+############################
+############################
+############################
+
+[ENTITIES]
+# Héroes (4) en la entrada/ Escalera.
+Hero, 1, 10, 0, Human, Barbarian, broad_sword
+Hero, 1, 11, 0, Dwarf, Dwarf, short_sword
+Hero, 2, 10, 0, Elf, Elf, short_sword
+Hero, 3, 10, 0, Human, Mage, dagger
+# Enemigos
+Enemy, 3, 12, 1, Goblin, Minion, -
+Enemy, 23, 12, 2, Goblin, Minion, -
+Enemy, 23, 13, 2, GoblinArcher, Archer, -
+Enemy, 13, 11, 3, Goblin, Mage, -, -, ataque=3, defensa=4, cuerpo=4, mente=5, mov=6, nombre=Groolub, terror=Miedo;Tempestad;Invocar Orcos
+Enemy, 12, 10, 3, Goblin, Minion, -
+Enemy, 14, 12, 3, Goblin, Minion, -
+# Muebles
+Furniture, 4, 12, 1, Cofre, C, 1, 1, false, Gas venenoso:2, giro=0
+Furniture, 20, 11, 2, Altar, A, 2, 3, giro=0
+Furniture, 11, 14, 3, Roca, R, 1, 1
+# Tesoros, objetos y monstruos errantes
+Treasure, 1, Cofre con gas, 99, Poción de curación
+Treasure, 2, Ídolo Dorado, 400
+Artifact, 3, Cráneo de Zafiros, hechizos
+Treasure, 3, Poción de Sabiduría, 0, Poción de sabiduría ancestral
+Wandering, Momia
+
+[STAIRS]
+25, 1, 5
+26, 1, 5
+25, 2, 5
+26, 2, 5
+
+[DOORS]
+4, 10, S
+22, 10, S
+10, 11, E
+15, 11, E
+23, 2, E

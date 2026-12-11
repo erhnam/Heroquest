@@ -1,0 +1,112 @@
+# Misión 1 - Los Antiguos Canales Subterráneos (La Luna del Terror)
+# Digitalizado del Libro de Misiones, pág. 15. El plano del libro mide 26x18
+# casillas; se coloca sobre el tablero canónico 28x21 con borde de roca.
+[MISSION]
+"¡Cuando los centinelas de Elethorn os prohibieron la entrada a la ciudad, temí que nuestra Misión ya había fracasado! Pero la fortuna nos sonrió cuando un misterioso Forastero apareció para hablarnos de los túneles que se esconden bajo nuestros pies; una entrada secreta al Reino de los Elfos. Una vez en la ciudad, el Forastero os aconsejó buscar la ayuda de la Cuadrilla del Velo del Cuervo. Deberéis avanzar hasta encontrar la escalera de salida oculta en este oscuro laberinto de canales subterráneos".
+
+[TILES]
+############################
+##########111112222333#.#.##
+##########1111122223334444##
+##########1111122223334444##
+##########1111122223334444##
+##########11111..=.3334444##
+##########............5555##
+##########............5555##
+###########...........5555##
+###########...6666....5555##
+###########...6666........##
+###########.^.6^66........##
+###########...6666........##
+##########888..####......###
+##########888..###7777....##
+##########888..###7777....##
+##########888..###7777...###
+##########888..###7777..#.##
+##########888.....7777.#####
+############################
+############################
+
+[ENTITIES]
+# Héroes en la entrada inferior (flecha del plano)
+Hero, 14, 18, 0, Human, Barbarian, broad_sword
+Hero, 15, 18, 0, Dwarf, Dwarf, short_sword
+Hero, 16, 18, 0, Elf, Elf, short_sword
+Hero, 17, 18, 0, Human, Mage, dagger
+
+# NOTA A: gran batalla; el primer registro encuentra el Hacha de Batalla dorada.
+# Sala 7 (A), restos de la estatua.
+Enemy, 19, 16, 7, ElfWarrior, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2, mov=6, nombre=Guerrero Élfico
+Enemy, 20, 16, 7, ElfWarrior, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2, mov=6, nombre=Guerrero Élfico
+Enemy, 21, 16, 7, ElfArcher, Archer, -, -, ataque=4, defensa=2, cuerpo=3, mente=2, mov=6, nombre=Arquero Élfico
+# NOTA B: sala 2, el cofre de la poción y el pergamino.
+Enemy, 15, 2, 2, ElfArcher, Archer, -, -, ataque=4, defensa=2, cuerpo=3, mente=2, mov=6, nombre=Arquero Élfico
+Enemy, 17, 2, 2, ElfWarrior, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2, mov=6, nombre=Guerrero Élfico
+Enemy, 16, 4, 2, ElfArcher, Archer, -, -, ataque=4, defensa=2, cuerpo=3, mente=2, mov=6, nombre=Arquero Élfico
+# NOTA C: sala 4, la estatua que despierta como Gárgola.
+Enemy, 24, 3, 4, Gargoyle, Minion, -, -, nombre=Gárgola de la estatua
+# Salas 1 y 3 (sectarios y guardias)
+Enemy, 11, 2, 1, Sectario, Mage, -, -, ataque=2, defensa=2, cuerpo=1, mente=2, mov=7, nombre=Sectario del Terror, terror=Nube de Terror
+Enemy, 12, 2, 1, Sectario, Mage, -, -, ataque=2, defensa=2, cuerpo=1, mente=2, mov=7, nombre=Sectario del Terror, terror=Nube de Terror
+Enemy, 11, 4, 1, Sectario, Mage, -, -, ataque=2, defensa=2, cuerpo=1, mente=2, mov=7, nombre=Sectario del Terror, terror=Nube de Terror
+Enemy, 20, 2, 3, ElfWarrior, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2, mov=6, nombre=Guerrero Élfico
+# Sala 5 (F): guardia élfica
+Enemy, 23, 7, 5, ElfWarrior, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2, mov=6, nombre=Guerrero Élfico
+Enemy, 24, 8, 5, ElfArcher, Archer, -, -, ataque=4, defensa=2, cuerpo=3, mente=2, mov=6, nombre=Arquero Élfico
+Enemy, 23, 9, 5, ElfWarrior, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2, mov=6, nombre=Guerrero Élfico
+# Sala 6 (D): defensores del cofre
+Enemy, 14, 10, 6, Assassin, Warrior, -, -, ataque=5, defensa=3, cuerpo=2, mente=3, mov=10, nombre=Asesina
+Enemy, 15, 10, 6, ElfArcher, Archer, -, -, ataque=4, defensa=2, cuerpo=3, mente=2, mov=6, nombre=Arquero Élfico
+Enemy, 16, 10, 6, ElfWarrior, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2, mov=6, nombre=Guerrero Élfico
+# Sala 8 (H): sectarios junto al potro
+Enemy, 11, 15, 8, Sectario, Mage, -, -, ataque=2, defensa=2, cuerpo=1, mente=2, mov=7, nombre=Sectario del Terror, terror=Nube de Terror
+Enemy, 12, 16, 8, Sectario, Mage, -, -, ataque=2, defensa=2, cuerpo=1, mente=2, mov=7, nombre=Sectario del Terror, terror=Nube de Terror
+Enemy, 11, 17, 8, Sectario, Mage, -, -, ataque=2, defensa=2, cuerpo=1, mente=2, mov=7, nombre=Sectario del Terror, terror=Nube de Terror
+# Pasillos
+Enemy, 22, 11, 0, Skeleton, Warrior, -
+Enemy, 24, 12, 0, Skeleton, Warrior, -
+
+# Muebles (sin tapar puertas ni pasos)
+Furniture, 13, 3, 1, Potro, P, 1, 3, giro=0
+Furniture, 15, 3, 2, Cofre, C, 1, 1, giro=0
+Furniture, 19, 2, 3, Mesa de Hechicero, M, 3, 1, giro=0
+Furniture, 23, 3, 4, Estatua, E, 2, 2, giro=0
+Furniture, 23, 6, 5, Chimenea, H, 3, 2, giro=0
+Furniture, 15, 9, 6, Cofre, C, 1, 1, giro=0
+Furniture, 20, 15, 7, Altar, A, 2, 2, giro=0
+Furniture, 10, 13, 8, Potro, P, 1, 3, giro=0
+
+# NOTA A: Hacha de Batalla dorada entre los escombros de la sala 7.
+Weapon, 7, Hacha de Batalla dorada, Hacha de Batalla
+# NOTA B: poción imprevisible (sin carta en el catálogo) y Pergamino de Ráfaga.
+Treasure, 2, Poción de Destino Imprevisible, 0
+Scroll, 2, Pergamino de Hechizo de Ráfaga, Ráfaga
+# NOTA D: 500 monedas, dos Bombas de Humo y unos finos Brazaletes.
+Treasure, 6, Cofre del canal, 500
+Armor, 6, Brazaletes finos, bracers
+Wandering, Abominación
+
+[STAIRS]
+22, 16, 0
+23, 16, 0
+24, 16, 0
+22, 17, 0
+23, 17, 0
+24, 17, 0
+
+[DOORS]
+14, 3, E, secreta
+10, 5, S
+16, 4, S
+18, 3, E
+21, 3, E
+20, 5, S
+23, 5, S
+21, 7, E
+17, 10, E
+14, 12, S
+12, 14, E
+11, 12, S
+21, 16, E
+21, 18, S
+17, 16, E

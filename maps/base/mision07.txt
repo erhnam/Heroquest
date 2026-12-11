@@ -1,0 +1,90 @@
+# Misión 7 - El Mago Perdido (del Libro de Misiones oficial)
+
+[MISSION]
+Wardoz, el Mago personal del Rey, ha desaparecido. Su Majestad teme que el mago haya sido asesinado o haya sucumbido a los encantos de la magia del Terror. Debéis averiguar qué le ha pasado a Wardoz. Se os pagarán 100 Monedas de Oro a cada uno, al volver a la escalera.
+
+[TILES]
+############################
+############################
+############################
+############################
+############################
+##66668888##################
+##66668888###XX#############
+##66668888........##########
+##66668888.######.##########
+##66668888.######.##########
+##X........######....X######
+##111122##.######.AAAA######
+##111122##.######.AAAA######
+##111122##........AAAA######
+##11113333###XX5555AAA######
+##777733P3#####55559994444##
+##77773333#####55559994444##
+##77773333#####55559994444##
+##777733P3#####55559994444##
+##X.......X#################
+############################
+
+[ENTITIES]
+# Héroes en la Escalera (sala 8)
+Hero, 8, 5, 8, Human, Barbarian, broad_sword
+Hero, 9, 5, 8, Dwarf, Dwarf, short_sword
+Hero, 8, 6, 8, Elf, Elf, short_sword
+Hero, 9, 6, 8, Human, Mage, dagger
+# Enemigos
+Enemy, 10, 7, 0, TerrorWarrior, Minion, -, defensa=5
+Enemy, 10, 13, 0, TerrorWarrior, Minion, -, defensa=5
+Enemy, 17, 7, 0, TerrorWarrior, Minion, -, defensa=5
+Enemy, 17, 13, 0, TerrorWarrior, Minion, -, defensa=5
+Enemy, 17, 15, 5, Zombie, Warrior, -, -, nombre=Wardoz
+Enemy, 5, 8, 6, Skeleton, Warrior, -
+Enemy, 4, 7, 6, Skeleton, Warrior, -
+Enemy, 4, 14, 1, Skeleton, Warrior, -
+Enemy, 2, 12, 1, Skeleton, Warrior, -
+Enemy, 3, 13, 1, Skeleton, Warrior, -
+Enemy, 2, 17, 7, Skeleton, Warrior, -
+Enemy, 3, 18, 7, Skeleton, Warrior, -
+Enemy, 23, 15, 4, Skeleton, Warrior, -
+Enemy, 23, 16, 4, Mummy, Warrior, -
+Enemy, 19, 14, 10, Skeleton, Warrior, -
+Enemy, 23, 17, 4, Skeleton, Warrior, -
+Enemy, 20, 18, 9, Gargoyle, Minion, -
+# Muebles
+Furniture, 2, 6, 6, Armario, A, 1, 3, giro=0
+Furniture, 25, 15, 4, Armero, A, 1, 3, giro=180
+Furniture, 15, 14, 5, Banco del alquimista, B, 2, 3, giro=0
+Furniture, 8, 14, 3, Cofre, C, 1, 1, false, Aguja envenenada:2, giro=0
+Furniture, 15, 18, 5, Cofre, C, 1, 1, giro=180
+Furniture, 20, 11, 10, Mesa, T, 2, 3, giro=0
+
+# Tesoros y errantes
+# A: los cuatro Guerreros del Terror son de piedra y llevan defensa=5 (+1).
+# B: la Armadura de Borin está en la Sala de Armas (sala 4).
+Armor, 4, Armero B, borin
+# C: el Cofre de la sala 3 tiene aguja envenenada (2 PC); el líquido púrpura
+#    que convierte en piedra durante cinco turnos no se modela.
+# D: el Zombi es Wardoz y lleva la Túnica de Mago (artefacto no soportado);
+#    el Cofre de su sala contiene 144 monedas y, tras vencerlo, unos papeles
+#    que explican su transformación (documento no modelado).
+Treasure, 5, Cofre D, 144
+Wandering, Momia
+
+[STAIRS]
+8, 5, 8
+8, 6, 8
+9, 5, 8
+9, 6, 8
+
+[DOORS]
+3, 14, S
+3, 18, S
+4, 9, S
+5, 7, E
+5, 13, E
+6, 10, S
+8, 18, S
+18, 16, E
+19, 10, S
+20, 14, S
+21, 16, E

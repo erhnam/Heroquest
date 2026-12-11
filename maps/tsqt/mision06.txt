@@ -1,0 +1,55 @@
+# Misión 6 - Huida Peligrosa (El Tormento de la Reina de los Espíritus)
+[MISSION]
+"Habéis encontrado a Udren, y nos ha contado el destino de Nelath. El espíritu de Nelath ha sido mágicamente obligado a servir a Zargon. Nelath, tomando ahora el nombre de la Reina de los Espíritus, abandonó la fortaleza para recuperar secretos mágicos escondidos en un templo orco. ¡Daos prisa Héroes! Si vamos a seguir el camino de la Reina de los Espíritus, debéis encontrar una forma de salir de la Fortaleza del Pantano Desolado antes de que las fuerzas de Zargon os abrumen y os den muerte".
+
+[TILES]
+############################
+#..........................#
+#..........................#
+#.....#######..###....###..#
+#.....#######..###....###..#
+#.....#######..###....###..#
+#1111.#######..###.........#
+#1111.####.................#
+#1111.####.#####22.........#
+#1111.####.######..........#
+#..........###.............#
+#.######...######333..###..#
+#.######...######333..###..#
+#.######..............###..#
+#.####....##...###....###..#
+#.........#########...###..#
+#.........#########...###..#
+#.........#########...###..#
+#.........###..####...###..#
+#..........................#
+############################
+[ENTITIES]
+# Héroes en la puerta de entrada superior
+Hero, 20, 1, 0, Human, Barbarian, broad_sword
+Hero, 21, 1, 0, Dwarf, Dwarf, short_sword
+Hero, 20, 2, 0, Elf, Elf, short_sword
+Hero, 21, 2, 0, Human, Mage, dagger
+# Cuadrados A: las dos gárgolas con las mitades de la llave de ónix
+Enemy, 9, 10, 0, Gargoyle, Minion, -, -, nombre=Gárgola de la Llave
+Enemy, 14, 10, 0, Gargoyle, Minion, -, -, nombre=Gárgola de la Llave
+# Muebles: los tres cofres B con trampa de Bola en Llamas
+Furniture, 4, 8, 1, Cofre, C, 1, 1, false, Bola en Llamas:1, giro=0
+Furniture, 17, 8, 2, Cofre, C, 1, 1, false, Bola en Llamas:1, giro=0
+Furniture, 18, 11, 3, Cofre, C, 1, 1, false, Bola en Llamas:1, giro=0
+# Tesoros de los cofres
+Treasure, 1, Cofre B, 0
+Scroll, 2, Cofre B, Valentía
+Scroll, 3, Cofre B, Valentía
+Wandering, Goblin, Orco
+
+[DOORS]
+0, 1, E
+0, 3, E
+2, 4, S
+3, 9, S
+16, 8, S
+19, 10, S
+9, 11, S
+12, 13, S
+0, 18, E

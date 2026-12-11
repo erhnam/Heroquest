@@ -1,0 +1,90 @@
+# Misión 4 - Las Madrigueras de los Goblins (El Tormento de la Reina de los Espíritus)
+[MISSION]
+"¡Habéis probado vuestra valía, héroes, con vuestra victoria contra la hechicera Kavra, que parecía poder combinar magia del Terror y magia Elemental! Se han llevado el cadáver de Nelath a La Fortaleza del Pantano Desolado, un lugar vil. Probablemente no serán pocas las fuerzas de Zargon que encontraréis allí. Tened cuidado con los goblins y sus trampas mientras buscáis a Udren, una guardia orca que puede ayudarnos a conocer los planes de Zargon. Encontrad el acceso al nivel inferior, ya que mis visiones sugieren que está bajo tierra".
+
+[TILES]
+############################
+############################
+############################
+##777711111#################
+##77^71111133###############
+##77771111133###############
+######1111133###############
+######11111.......##########
+######11111..^....##########
+######......######.#########
+#...........######..########
+#...........#####.555#######
+##22^22222..#####.555#######
+##22222222..#####.555#######
+##22222222..######...#######
+##....4444#####...6666######
+##....4444#####...^^66######
+##....4444#####...6666######
+##....4444#####...6666######
+############################
+############################
+[ENTITIES]
+# Héroes alineados fuera de la puerta oeste (flecha)
+Hero, 2, 10, 0, Human, Barbarian, broad_sword
+Hero, 3, 10, 0, Dwarf, Dwarf, short_sword
+Hero, 2, 11, 0, Elf, Elf, short_sword
+Hero, 3, 11, 0, Human, Mage, dagger
+# Sala A superior (A1): los goblins que piden ayuda
+Enemy, 7, 3, 1, Goblin, Minion, -
+Enemy, 6, 4, 1, Goblin, Minion, -
+Enemy, 9, 4, 1, Goblin, Minion, -
+Enemy, 7, 6, 1, Goblin, Minion, -
+Enemy, 7, 7, 1, Goblin, Minion, -
+# Sala C superior (C1)
+Enemy, 12, 4, 3, Goblin, Minion, -
+Enemy, 12, 6, 3, Goblin, Minion, -
+# Pasillo central
+Enemy, 9, 9, 0, Goblin, Minion, -
+Enemy, 16, 15, 0, Goblin, Minion, -
+# Sala A izquierda (A2)
+Enemy, 7, 12, 2, Orc, Warrior, -
+Enemy, 8, 12, 2, Orc, Warrior, -
+Enemy, 9, 13, 2, Goblin, Minion, -
+Enemy, 6, 14, 2, Orc, Warrior, -
+# Sala C derecha (C2)
+Enemy, 19, 12, 5, Orc, Warrior, -
+Enemy, 20, 12, 5, Orc, Warrior, -
+# Sala B: el potro de tortura y sus guardianes
+Enemy, 9, 15, 4, Goblin, Minion, -
+Enemy, 9, 16, 4, Goblin, Minion, -
+Enemy, 9, 18, 4, Orc, Warrior, -
+# Sala D: cofres con trampas y guardianes
+Enemy, 18, 15, 6, Orc, Warrior, -
+Enemy, 20, 15, 6, Orc, Warrior, -
+Enemy, 20, 17, 6, Skeleton, Warrior, -
+# Muebles
+Furniture, 6, 16, 4, Potro, P, 2, 3, giro=90
+Furniture, 12, 5, 3, Cofre, C, 1, 1, false, Aguja envenenada:1, giro=0
+Furniture, 20, 11, 5, Cofre, C, 1, 1, false, Aguja envenenada:1, giro=0
+Furniture, 20, 18, 6, Cofre, C, 1, 1, false, Dormir:1, giro=0
+Furniture, 14, 7, 0, Escombros, X, 1, 1, giro=0
+Furniture, 15, 7, 0, Escombros, X, 1, 1, giro=0
+# Tesoros especiales de los cofres
+Treasure, 3, Cofre C, 80
+Treasure, 5, Cofre C, 80
+Scroll, 6, Cofre D, Valentía
+Wandering, Goblin
+
+[STAIRS]
+8, 17, 4
+9, 17, 4
+8, 18, 4
+
+[DOORS]
+0, 9, E
+5, 3, E
+10, 4, E
+11, 6, S
+8, 8, S
+4, 11, S
+9, 11, S
+7, 14, S
+17, 11, E
+17, 15, E, secreta
+20, 14, S, secreta

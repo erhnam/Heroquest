@@ -1,0 +1,123 @@
+# Misión 8 - Las Cuevas Prohibidas (El Retorno del Señor de los Brujos)
+[MISSION]
+Nadie ha entrado nunca en la Cueva Prohibida. Incluso Loretome puede decirnos poco de ella. Se dice que los Pasillos están llenos a rebosar de muertos vivientes, siervos sin mente de Zargon. También debéis tener cuidado con la propia caverna, porque pueden derrumbarse en cualquier momento. Debéis encontrar la Salida de madera para continuar vuestra misión.
+
+
+[TILES]
+############################
+##########################.#
+######4444############.....#
+######4444############55555#
+######4444############55555#
+######4444############55555#
+######4444############.....#
+######4444############66666#
+######4444#..#...#####66666#
+######4444#.......####66666#
+#####.4444.................#
+#.11112222#9999999.........#
+#.11112222.9999999....77777#
+#.11112222.9999999....77777#
+##11112222###99####...77777#
+######2222############.....#
+######3333############88888#
+######3333############88888#
+######3333############88888#
+#####.3333.###############.#
+############################
+
+[ENTITIES]
+# Notas del libro: refuerzos al inicio de cada turno de Zargon en las casillas
+#   marcadas X (no modelado; el motor no tiene puntos de refuerzo). A) 360 oro
+#   y dos Agujas contra el Veneno (artefacto sin equivalente en el catálogo;
+#   queda documentado). B) cofre vacío. C) pergaminos Cura Corporal y Valentía.
+#   D) cofre con aguja envenenada (3 PC) y dos Espadas Cortas + dos Espadas
+#   Largas; si se busca antes de desactivar, el libro destruye dos Espadas
+#   Largas, cosa que el motor no modela.
+# Héroes en la Escalera de caracol central
+Hero, 11, 8, 0, Human, Barbarian, broad_sword
+Hero, 12, 8, 0, Dwarf, Dwarf, short_sword
+Hero, 11, 9, 0, Elf, Elf, short_sword
+Hero, 12, 9, 0, Human, Mage, dagger
+# Sala D (Guerreros del Terror)
+Enemy, 7, 4, 4, TerrorWarrior, Minion, -
+Enemy, 6, 5, 4, TerrorWarrior, Minion, -
+Enemy, 9, 5, 4, TerrorWarrior, Minion, -
+# Sala 1 (zombis y momias)
+Enemy, 2, 11, 1, Zombie, Warrior, -
+Enemy, 5, 11, 1, Mummy, Warrior, -
+Enemy, 2, 13, 1, Zombie, Warrior, -
+Enemy, 5, 13, 1, Mummy, Warrior, -
+Enemy, 2, 14, 1, Zombie, Warrior, -
+# Salas 2 y 3
+Enemy, 6, 15, 2, Zombie, Warrior, -
+Enemy, 8, 15, 2, Zombie, Warrior, -
+Enemy, 6, 16, 3, Zombie, Warrior, -
+Enemy, 8, 16, 3, Zombie, Warrior, -
+# Cueva central (sala 9)
+Enemy, 11, 13, 9, Zombie, Warrior, -
+Enemy, 12, 13, 9, Zombie, Warrior, -
+Enemy, 17, 13, 9, Zombie, Warrior, -
+# Salas E (esqueletos)
+Enemy, 22, 3, 5, Skeleton, Warrior, -
+Enemy, 22, 7, 6, Skeleton, Warrior, -
+Enemy, 22, 12, 7, Skeleton, Warrior, -
+Enemy, 22, 16, 8, Skeleton, Warrior, -
+# Muebles
+Furniture, 6, 7, 4, Sarcofago, S, 3, 2, giro=0
+Furniture, 7, 12, 2, Sarcofago, S, 3, 2, giro=0
+Furniture, 6, 17, 3, Sarcofago, S, 3, 2, giro=0
+Furniture, 23, 4, 5, Estante, E, 3, 1, giro=0
+Furniture, 22, 8, 6, Estante, E, 3, 1, giro=0
+Furniture, 23, 13, 7, Estante, E, 3, 1, giro=0
+Furniture, 23, 17, 8, Estante, E, 3, 1, giro=0
+Furniture, 14, 11, 9, Mesa de hechicero, M, 3, 2, giro=0
+Furniture, 13, 12, 9, Cofre, C, 1, 1, giro=0
+Furniture, 9, 3, 4, Cofre, D, 1, 1, false, Aguja envenenada:3, giro=0
+Furniture, 8, 11, 2, Cofre, A, 1, 1, giro=0
+Furniture, 9, 18, 3, Cofre, B, 1, 1, giro=0
+# Tesoros
+Treasure, 2, Cofre A (360 oro + 2 Agujas contra el Veneno), 360
+Treasure, 3, Cofre B, 0
+Scroll, 9, Mesa del Hechicero, Cura Corporal
+Scroll, 9, Mesa del Hechicero, Valentía
+Weapon, 4, Cofre D, Espada corta
+Weapon, 4, Cofre D, Espada corta
+Weapon, 4, Cofre D, Espada larga
+Weapon, 4, Cofre D, Espada larga
+Wandering, TerrorWarrior
+
+
+[DOORS]
+22, 9, S
+26, 9, S
+9, 10, S
+26, 18, S
+1, 11, E
+24, 5, S
+24, 6, S
+24, 9, S
+22, 14, S
+9, 10, E
+5, 10, E
+9, 19, E
+2, 10, S
+5, 14, E
+7, 10, S
+7, 15, S
+5, 19, E
+7, 9, S
+25, 2, S
+25, 6, S
+25, 11, S
+25, 15, S
+10, 12, E
+17, 12, E
+13, 10, S
+
+[STAIRS]
+11, 8, 0
+12, 8, 0
+11, 9, 0
+12, 9, 0
+

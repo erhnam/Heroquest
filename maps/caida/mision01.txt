@@ -1,0 +1,232 @@
+# Misión Online 003 - Caída del Caballero (Libro de Misiones, trad. Eudoxio)
+#
+# NOTAS (texto oficial del Libro de Misiones; las notas que el formato no puede
+# representar se documentan al final de cada una):
+#
+# NOTAS
+# A lo largo de cada nueva misión, Mentor usa su hechizo de voz lejana para
+# comunicarse mágicamente con los héroes a distancia. Si esta es la primera vez
+# que los héroes se encuentran, haz que Mentor les pida a los héroes que se
+# presenten a él y entre ellos (por ejemplo: turnándose para leer en voz alta el
+# reverso de su carta de héroe).
+#
+# A. "La puerta del Este conduce a los prisioneros más peligrosos, pero presiento
+# que está bloqueada. Encontrad la oficina del alcaide, ya que ella tenía la
+# llave". La puerta al Este está cerrada, requiere la llave que se encuentra en
+# la sala "F". No se permite su venta.
+# Modelado: el motor no tiene cerraduras con llave; la puerta A-G existe como
+# puerta normal y la llave de F se guarda como tesoro narrativo (oro 0).
+#
+# B. "Esto otrora fue una sala de guardia. Esos cuerpos en el suelo son los
+# antiguos guardias. ¡Les han quitado las armas! Podéis esperar que cualquier
+# prisionero que encontréis esté armado y preparado para vuestra llegada. Tened
+# cuidado, porque aún puede haber peligro en esta sala".
+# Este cofre del tesoro contiene una trampa de aguja envenenada. Si un héroe
+# busca tesoro antes de que se desactive la trampa, perderá 1 Punto Corporal.
+# El cofre contiene 60 monedas de oro y una Poción de Curación que recupera
+# hasta 4 Puntos Corporales perdidos cuando se consume.
+#
+# C. Cuando un héroe entra en este pasillo, el Orco en el pasillo del Oeste y los
+# Monstruos en las salas marcadas con "D", abren ambas puertas y se activan.
+#
+# D. "Estos Orcos y Goblins han escapado de sus celdas ¡y están armados! Cuidado,
+# son enemigos peligrosos y miembros del ejército de Zargon". Cuando son vistos
+# por primera vez, el Orco grita a los Goblins, "¡Matad a esos entrometidos y
+# encontrad la armería oculta que busca el jefe!".
+#
+# E. "La armería de los Guardias. ¡La habéis encontrado antes que el enemigo!".
+# En esta habitación secreta, las armas en el estante son principalmente
+# acolchadas para entrenamiento. Sin embargo, el primer héroe que busque tesoro
+# encontrará un Bastón y el segundo héroe que busque tesoro encontrará una
+# Ballesta. Entrega las cartas de equipo correspondientes a los héroes que los
+# reclamen. No se puede encontrar ningún otro tesoro en esta sala.
+#
+# F. "Esta es la oficina del alcaide. Ahí yace su cuerpo, muerta en la silla.
+# ¿Quizás su llave sigue aquí?". El primer héroe que busque tesoro encontrará
+# una llave plateada (da acceso al área "G") y dos frascos medio llenos de
+# Poción de Curación. Cada Poción recupera hasta 2 Puntos Corporales perdidos
+# cuando se consume. Sin embargo, cuando cojan la llave, la estatua se vuelve
+# una Gárgola que se mueve al lado del héroe que busca y le ataca inmediatamente.
+# La Gárgola no se puede detectar buscando trampas.
+# Modelado: llave como tesoro sin objeto; dos tesoros de Poción de curación;
+# gárgola inerte + trampa de mueble "Gárgola" que la despierta al registrar.
+#
+# G. Las puertas de esta sala necesitan la llave plateada del área F para
+# abrirse. Dile a los héroes que estas criaturas acaban de entrar en la sala
+# desde el Este. La Abominación tiene una herida punzante por encima de su
+# cintura. "Fijaos cómo está herida esa abominación. ¿Qué podría haberla
+# dañado?". La Abominación usa sus estadísticas, pero solo tiene 1 Punto
+# Corporal restante.
+# Modelado: Abominación con cuerpo=1; la llave no se consume (no hay cerradura).
+#
+# H. "¡Eh! Ese es un Guerrero del Terror, uno de los soldados altamente
+# entrenados de Zargon. ¡Muchos héroes han caído bajo su espada!".
+# El primer héroe que busque tesoro encontrará 100 monedas de oro y un
+# pergamino, permite a cualquier héroe usar el hechizo de Valentía antes de
+# convertirse en polvo.
+# Modelado: tesoro de 100 oro + pergamino de Valentía (dos registros de la
+# misma sala; el motor los reclama en búsquedas consecutivas).
+#
+# I. Dile a los héroes cuando entren, que ven a dos hombres saliendo por la
+# puerta del sur, que se cierra tras ellos.
+# "¡Sir Ragnar y Skulmar! ¿Cómo puede ser? ¿Ha renunciado Sir Ragnar a su
+# juramento sagrado como Caballero Guardián del reino y se ha aliado con Zargon
+# y su Legión del Terror?! ¡Traidor! ¡Pero esperad! Han dañado las protecciones
+# de la prisión arcana. No debéis permitir que las criaturas de la oscuridad
+# contenidas escapen de esta habitación, para que no dañen a innumerables
+# inocentes".
+# Espectros emergen a través de las sólidas paredes del Bastidor Arcano,
+# mientras gritan lamentos de amenaza a los héroes.
+# ESPECTROS DEL TERROR: Movimiento 8, Ataque 3, Defensa 3, Cuerpo 1, Mente 0.
+# Cada Espectro puede lanzar el siguiente hechizo cada turno: Canalizar Terror.
+# Canalizar Terror: el lanzador ataca la fuerza vital del héroe con poder del
+# Terror. Lanza 1 dado rojo. Por cada Espectro adyacente al lanzador, suma 1
+# punto al total. 1, 2 ó 3 = el héroe resiste el ataque; 4 ó 5 = 1 Punto de Daño
+# Corporal; 6+ = 2 Puntos de Daño Corporal.
+# Los Espectros son Etéreos: pueden moverse a través de héroes, paredes y otros
+# objetos sólidos, pero siempre deben terminar su movimiento en un espacio
+# desocupado y no pueden moverse a áreas no descubiertas. Cuando los héroes
+# lanzan dados de Ataque contra Monstruos Etéreos, aciertan con escudos negros
+# (en lugar de calaveras) con ataques que no provengan de artefactos ni hechizos.
+# Modelado: raza Specter con overrides 8/3/3/1/0 y nombre "Espectro del Terror".
+# El rasgo Etéreo y Canalizar Terror no tienen directiva de mapa en el motor;
+# se documentan aquí.
+#
+# J. Coloca la Puerta Secreta cuando los héroes entren, ya está abierta. Sir
+# Ragnar y Skulmar ya han escapado.
+# "Esos esqueletos son antiguos guardias. Tal vez uno de ellos cayó bajo el
+# dominio de Sir Ragnar y le reveló la puerta secreta. El mal traiciona, y ahora
+# ellos han pagado el precio por dar la espalda al Reino. Temo que Skulmar y Sir
+# Ragnar hayan escapado, ¡pero este Guerrero del Terror debe encontrar aquí su
+# final!". La misión termina cuando estos últimos enemigos han sido derrotados.
+# Modelado: puerta secreta de borde en la entrada de J; escalera decorativa al
+# sur (los villanos ya han escapado por ella).
+
+[MISSION]
+Pido vuestra ayuda, amigos, porque la fuga de la prisión está en progreso y ¡debe detenerse! Soy Mentor, un mago al servicio del Reino. No sé cómo, pero los agentes al servicio del malvado Zargon han encontrado un camino hacia la prisión. Seguro que buscan liberar a los cautivos retenidos allí, incluyendo a Skulmar el retorcido. El peligro es grande, pero confío en que os alzaréis y os convertiréis en héroes para el Reino en este momento de necesidad. Puedo proporcionar orientación mientras viajáis utilizando el hechizo de voz lejana, aunque no puedo intervenir en vuestro favor para que Zargon no descubra vuestro papel y envíe refuerzos. ¡Tomad las escaleras, más allá encontraréis vuestra misión!
+
+[TILES]
+############################
+############################
+##########888##888#999######
+##########88888888.999######
+##########88888888.999######
+##2222111188888888.999######
+##2222111188888888##########
+#.22221111........##########
+#.22221111#777777.##########
+#.2222....#777777.##########
+#.222233333777777.AAAA######
+#.666633333777777.AAAA######
+#.66664455#777777.AAAA######
+#.66664455########AAAA######
+#66666############AAAA######
+###############....#########
+###############BBBB#########
+###############BBBB#########
+###############BBBB#########
+################BBB#########
+############################
+
+[ENTITIES]
+# Héroes en la escalera de entrada (sala 1 = A)
+Hero, 6, 5, 1, Human, Barbarian, broad_sword
+Hero, 7, 5, 1, Dwarf, Dwarf, short_sword
+Hero, 6, 6, 1, Elf, Elf, short_sword
+Hero, 7, 6, 1, Human, Mage, dagger
+# Sala 2 (B): cofre con aguja envenenada, 60 oro y Poción de curación mayor.
+Furniture, 2, 6, 2, Cama, C, 3, 2, giro=0
+Furniture, 2, 10, 2, Cofre, C, 1, 1, false, Aguja envenenada:1, giro=0
+Treasure, 2, Cofre B, 60, Poción de curación mayor
+# Sala 3 (C): pasillo de activación; el Orco del pasillo del Oeste.
+Enemy, 6, 10, 3, Orc, Warrior, -
+# Salas 4 y 5 (D): orcos y goblins escapados de sus celdas.
+Enemy, 6, 12, 4, Goblin, Minion, -
+Enemy, 7, 13, 4, Orc, Warrior, -
+Enemy, 8, 12, 5, Orc, Warrior, -
+Enemy, 9, 13, 5, Goblin, Minion, -
+# Sala 6 (E): armería secreta; primer Bastón, después Ballesta.
+Furniture, 2, 14, 6, Estante de armas, E, 3, 1, giro=0
+Weapon, 6, Estante de armas, Bastón
+Weapon, 6, Estante de armas, Ballesta
+# Sala 7 (F): oficina del alcaide; llave, dos pociones y estatua-gárgola.
+Furniture, 13, 8, 7, Estante, E, 3, 1, giro=0
+Furniture, 13, 9, 7, Mesa, T, 3, 2, giro=0
+Furniture, 16, 10, 7, Trono, T, 1, 1, giro=0
+Furniture, 12, 11, 7, Estatua, E, 1, 1, false, Gárgola:0
+Treasure, 7, Llave plateada, 0
+Treasure, 7, Poción de curación A, 0, Poción de curación
+Treasure, 7, Poción de curación B, 0, Poción de curación
+Enemy, 16, 11, 7, Gargoyle, Minion, -, -, nombre=Gárgola, inerte=1
+# Sala 8 (G): prisioneros armados; Abominación herida con 1 PC.
+Enemy, 15, 2, 8, Goblin, Minion, -
+Enemy, 17, 3, 8, Orc, Warrior, -
+Enemy, 15, 4, 8, Abomination, Warrior, -, -, nombre=Abominación herida, cuerpo=1
+Enemy, 11, 4, 8, Orc, Warrior, -
+Enemy, 12, 4, 8, Goblin, Minion, -
+Enemy, 12, 5, 8, Goblin, Minion, -
+Enemy, 17, 5, 8, Goblin, Minion, -
+Furniture, 13, 3, 8, Escombros, E, 1, 1
+Furniture, 14, 3, 8, Escombros, E, 1, 1
+Furniture, 13, 4, 8, Escombros, E, 1, 1
+Furniture, 16, 3, 8, Cofre, C, 1, 1, giro=0
+Furniture, 16, 5, 8, Cofre, C, 1, 1, giro=0
+# Sala 9 (H): Guerrero del Terror, 100 oro y pergamino de Valentía.
+Enemy, 20, 3, 9, Orc, Warrior, -
+Enemy, 21, 3, 9, TerrorWarrior, Minion, -
+Enemy, 19, 2, 9, Goblin, Minion, -
+Furniture, 20, 4, 9, Cama, C, 2, 2, giro=0
+Furniture, 21, 2, 9, Cofre, C, 1, 1, giro=0
+Treasure, 9, Cofre H, 100
+Scroll, 9, Pergamino de Valentía, Valentía
+# Sala 10 (I): prisión arcana; tres Espectros del Terror y un Orco.
+Enemy, 20, 10, 10, Orc, Warrior, -
+Enemy, 19, 12, 10, Specter, Mage, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro del Terror
+Enemy, 19, 13, 10, Specter, Mage, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro del Terror
+Enemy, 19, 14, 10, Specter, Mage, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro del Terror
+Furniture, 20, 12, 10, Altar, A, 2, 3, giro=0
+Furniture, 18, 12, 10, Escombros, E, 1, 1
+Furniture, 18, 13, 10, Escombros, E, 1, 1
+# Sala 11 (J): esqueletos guardianes y el Guerrero del Terror final.
+Enemy, 15, 17, 11, Skeleton, Warrior, -
+Enemy, 16, 17, 11, Skeleton, Warrior, -
+Enemy, 17, 17, 11, Skeleton, Warrior, -
+Enemy, 17, 18, 11, TerrorWarrior, Warrior, -, -, nombre=Guerrero del Terror
+Furniture, 16, 16, 11, Brasero, B, 1, 1
+Furniture, 16, 19, 11, Escalera corta, E, 3, 1, giro=0
+Wandering, Goblin
+
+[STAIRS]
+6, 5, 1
+7, 5, 1
+6, 6, 1
+7, 6, 1
+
+[DOORS]
+# A-B y A-G (la puerta Este de A es la que la nota A describe como cerrada).
+5, 8, E
+9, 6, E
+# A al corredor central y de ahí a C.
+9, 7, E
+9, 8, S
+9, 9, S
+# B-C.
+5, 10, E
+# Corredor-F y F-C.
+11, 7, S
+16, 9, E
+10, 10, E
+# C a las dos salas D.
+6, 11, S
+9, 11, S
+# C a la armería secreta E (nota E).
+5, 11, E, secreta
+# Corredor a G y G a la antesala de H.
+14, 6, S
+17, 3, E
+18, 3, E
+# Corredor a I y puerta sur de I (por la que huyen los dos hombres).
+17, 11, E
+18, 14, S
+# Puerta secreta de J, ya abierta en la ficción (nota J).
+18, 15, S, secreta

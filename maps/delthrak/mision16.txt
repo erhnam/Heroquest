@@ -1,0 +1,58 @@
+# Misión 16 - La Coronación (Las Junglas de Delthrak)
+#
+# NOTAS oficiales y cómo se modelan:
+#   Las NOTAS se detallan en los comentarios de [ENTITIES].
+#   La geometría es una digitalización aproximada del plano del
+#   libreto (26x19 jugables + borde de roca).
+
+[MISSION]
+El desgarro planar palpita frente a vosotros mientras sus parasitarios zarcillos se alimentan de la jungla que lo rodea. Con un movimiento rápido, la gigantesca última línea de defensa de Zargon se gira hacia vosotros y un gélido escalofrío os invade. La barrera de Monstruos y de flora corrompida es impenetrable. Vuestros enemigos son tan superiores en número que no hay ninguna esperanza de que salgáis victoriosos. Pero ¿qué es ese sonido? Es el parloteo de un ejército de plantas que se aproxima y viene liderado por el mismísimo ¡Alegraíz! ¡Lanza un vehemente grito de guerra y se lanza a la carga seguido por toda la tribu! Si pueden contener un poco más a las fuerzas de Zargon, tendréis bastante tiempo como para colocar la Tiara de la Gema en el Cráneo de Zafiros y arrojarlos juntos al desgarro abierto, ¡poniendo fin a esta locura de una vez por todas!
+
+[TILES]
+############################
+#############33#############
+#############33#############
+#############33#############
+#############..#############
+#############..#############
+#############..#############
+#########2222222222#########
+#########2222222222#########
+#########2222XX2222#########
+#########2222XX2222#########
+#########2222222222#########
+#########2222222222#########
+#########2222222222#########
+#########2222222222#########
+############1111############
+############1111############
+############1111############
+############1111############
+#############..#############
+############################
+
+[ENTITIES]
+# Héroes (4) en la entrada/ Escalera.
+Hero, 13, 16, 1, Human, Barbarian, broad_sword
+Hero, 14, 16, 1, Dwarf, Dwarf, short_sword
+Hero, 13, 17, 1, Elf, Elf, short_sword
+Hero, 14, 17, 1, Human, Mage, dagger
+# Enemigos
+Enemy, 11, 8, 2, Skeleton, Warrior, -
+Enemy, 16, 11, 2, Zombie, Warrior, -
+Enemy, 12, 12, 2, Goblin, Minion, -
+Enemy, 17, 8, 2, Skeleton, Warrior, -
+# Muebles
+Furniture, 10, 7, 2, Roca, R, 1, 1
+# Tesoros, objetos y monstruos errantes
+
+[STAIRS]
+13, 16, 1
+14, 16, 1
+13, 17, 1
+14, 17, 1
+
+[DOORS]
+13, 3, S
+13, 6, S
+13, 14, S

@@ -1,0 +1,109 @@
+# Misión 1 - La Prueba (del Libro de Misiones oficial)
+[MISSION]
+Habéis aprendido bien, amigos míos. Ahora ha llegado el momento de vuestra primera prueba. Primero debéis entrar en las catacumbas que contienen la tumba de Fellmarg. Debéis buscar y destruir a Verag, una asquerosa Gárgola que se esconde en las catacumbas. Esta Misión no es fácil, y debéis trabajar juntos para sobrevivir. Este es vuestro primer paso en el camino para convertiros en verdaderos Héroes. Tened cuidado, amigos Zargon, puedes decirles a todos que no hay Trampas ni Puertas Secretas en esta primera Misión. Sin embargo, también debes advertirles que se trata de una aventura difícil. Sugiéreles que sus posibilidades de supervivencia dependen de lo bien que trabajen en equipo.
+
+[TILES]
+############################
+############################
+#X11112222333###############
+#.11112222333###############
+#.11112222333###############
+#.44445555333###############
+#.44445555333XX#############
+#.44445555........##########
+#.44445555.666666.##########
+#.44445555.666666.##########
+#..........666666.X#########
+#.7777####.666666.##########
+#.7777####.666666.##########
+#.7777####........##########
+#.77779999AAA..BBBB#########
+#.88889999AAA..BBBB#########
+#.88889999AAA..BBBB#########
+#.88889999AAA..BBBB#########
+#.88889999AAA..BBBB#########
+#..............X############
+############################
+
+[ENTITIES]
+# Héroes en la Escalera (sala 8)
+Hero, 2, 15, 8, Human, Barbarian, broad_sword
+Hero, 2, 16, 8, Dwarf, Dwarf, short_sword
+Hero, 3, 15, 8, Elf, Elf, short_sword
+Hero, 3, 16, 8, Human, Mage, dagger
+# Sala 1
+Enemy, 3, 3, 1, Skeleton, Warrior, -
+Enemy, 4, 3, 1, Skeleton, Warrior, -
+# Sala 2 (Momia guardiana: 4 dados de ataque)
+Enemy, 7, 3, 2, Mummy, Warrior, -, -, 4
+Enemy, 7, 2, 2, Zombie, Warrior, -
+Enemy, 7, 4, 2, Zombie, Warrior, -
+# Sala 3 (tumba de Fellmarg)
+Enemy, 10, 2, 3, Skeleton, Warrior, -
+Enemy, 10, 4, 3, Skeleton, Warrior, -
+Enemy, 10, 5, 3, Mummy, Warrior, -
+# Sala 4 (trono)
+Enemy, 5, 6, 4, Orc, Warrior, -
+Enemy, 4, 7, 4, Goblin, Minion, -
+# Sala 5 (mesa)
+Enemy, 7, 8, 5, Goblin, Minion, -
+Enemy, 8, 8, 5, Goblin, Minion, -
+# Sala 6 (Verag)
+Enemy, 13, 9, 6, Gargoyle, Minion, -, -, nombre=Verag
+Enemy, 15, 9, 6, Orc, Warrior, -
+Enemy, 12, 12, 6, Orc, Warrior, -
+Enemy, 15, 12, 6, TerrorWarrior, Minion, -
+# Sala 7 (potro)
+Enemy, 3, 12, 7, Goblin, Minion, -
+Enemy, 3, 13, 7, Orc, Warrior, -
+# Sala 9 (alquimista)
+Enemy, 8, 15, 9, Orc, Warrior, -
+Enemy, 9, 16, 9, Orc, Warrior, -
+# Sala A (estante)
+Enemy, 11, 15, 10, Goblin, Minion, -
+Enemy, 11, 17, 10, Abomination, Warrior, -
+# Sala B (tesoro)
+Enemy, 17, 16, 11, TerrorWarrior, Minion, -
+Enemy, 16, 17, 11, TerrorWarrior, Minion, -
+# Muebles
+Furniture, 11, 2, 3, Sarcofago, C, 2, 3, giro=180
+Furniture, 11, 6, 3, Cofre, C, 1, 1, giro=180
+Furniture, 2, 6, 4, Altar, A, 2, 3, giro=0
+Furniture, 7, 6, 5, Mesa, T, 3, 2, giro=0
+Furniture, 12, 8, 6, Cofre, C, 1, 1, giro=0
+Furniture, 13, 8, 6, Chimenea, H, 3, 1, giro=0
+Furniture, 11, 9, 6, Trono, T, 1, 1, giro=270
+Furniture, 12, 10, 6, Mesa, T, 3, 2, giro=0
+Furniture, 4, 11, 7, Potro, P, 2, 3, giro=180
+Furniture, 6, 16, 9, Banco del alquimista, L, 2, 3, giro=0
+Furniture, 6, 14, 9, Aparador, A, 3, 1, giro=0
+Furniture, 12, 16, 10, Estante de armas, E, 1, 3, giro=180
+Furniture, 16, 14, 11, Armario, A, 3, 1, giro=0
+Furniture, 16, 18, 11, Estantería, E, 3, 1, giro=0
+Furniture, 18, 17, 11, Cofre, C, 1, 1, giro=90
+# Tesoros especiales (primer registro de la sala)
+Treasure, 3, Cofre D, 84
+Treasure, 6, Cofre E, 120
+Treasure, 11, Cofre B, 0
+Treasure, 10, Estante A, 0
+Wandering, Orco
+
+[STAIRS]
+2, 15, 8
+2, 16, 8
+3, 15, 8
+3, 16, 8
+
+[DOORS]
+5, 3, E
+9, 3, E
+4, 4, S
+16, 10, E
+1, 12, E
+11, 13, S
+14, 16, E
+9, 16, E
+4, 9, S
+8, 9, S
+4, 18, S
+8, 18, S

@@ -1,0 +1,83 @@
+# NOTAS oficiales y modelado:
+# A: los héroes empiezan alrededor de la mesa de la taberna. Se colocan en la
+#    sala de la escalera (sala 1), el escondite; la mesa no tiene ficha propia.
+# B: el tabernero huye por una puerta secreta y recompensa con el Anillo de
+#    Retorno (artefacto `retorno`). Modelado como puerta secreta + artefacto.
+#    El anillo no puede devolver a los héroes a su escondite en esta misión;
+#    el motor no permite limitar el destino, se documenta.
+# C: herrería en ruinas; la herrera entrega una daga mágica arrojadiza.
+#    Modelado como arma `Daga` (arrojadiza en el catálogo).
+# D: cofre con trampa de dardo venenoso (2 PC) y dos pociones de velocidad.
+# Errante: Orco.
+# Misión 1 - La Taberna 'La Rata y la Vela' (La Cripta de la Oscuridad Perpetua)
+[MISSION]
+Toda gran aventura comienza... en una taberna. La ciudad está ocupada por fuerzas enemigas y, mientras disfrutáis de un tiempo de inactividad entre misiones, escucháis las divagaciones de un gnomo borracho que cuenta historias sobre una cripta enterrada en el Pantano de las Penas, que fue el último lugar de descanso de una antigua arma de fabricación enana. El gnomo saca un mapa de su bolsa y os ofrece una parte de la recompensa si le ayudáis a encontrarla. De repente el gnomo grita y cae sin vida sobre la mesa. Un goblin con un largo cuchillo ensangrentado muestra una sonrisa de afilados dientes y dice: "Yo me llevaré ese mapa".
+
+[TILES]
+############################
+#..........................#
+#.###########..###11111111.#
+#.###########..###11111111.#
+#.###########..###11111111.#
+#.3333#######..###11111111.#
+#.3333#######..###11111111.#
+#.3333####222222...........#
+#.3333####222222...........#
+#.....####.................#
+#..........................#
+#.4444####.........5555555.#
+#.4444####.........5555555.#
+#.4444####.........5555555.#
+#.....#######..#####.......#
+#.####################6666.#
+#.####################6666.#
+#.####################6666.#
+#.####################6666.#
+#.########################.#
+############################
+
+[ENTITIES]
+# Héroes en la mesa A / escondite de la escalera (sala 1)
+Hero, 22, 2, 1, Human, Barbarian, broad_sword
+Hero, 23, 2, 1, Dwarf, Dwarf, short_sword
+Hero, 22, 3, 1, Elf, Elf, short_sword
+Hero, 23, 3, 1, Human, Mage, dagger
+# Ciudad ocupada: orcos y goblins por calles y salas
+Enemy, 3, 1, 0, Orc, Warrior, -
+Enemy, 4, 1, 0, Goblin, Minion, -
+Enemy, 6, 10, 0, Goblin, Minion, -
+Enemy, 10, 10, 0, Orc, Warrior, -
+Enemy, 11, 10, 0, Goblin, Minion, -
+Enemy, 14, 10, 0, Orc, Warrior, -
+Enemy, 13, 7, 2, Goblin, Minion, -
+Enemy, 20, 9, 0, Orc, Warrior, -
+Enemy, 24, 10, 0, Goblin, Minion, -
+Enemy, 23, 12, 5, Orc, Warrior, -
+Enemy, 24, 13, 5, Goblin, Minion, -
+Enemy, 23, 16, 6, Orc, Warrior, -
+Enemy, 24, 17, 6, Gargoyle, Minion, -
+# Muebles y tesoros
+Furniture, 22, 4, 1, Mesa, T, 3, 2, false, giro=0
+Furniture, 24, 16, 6, Cofre, C, 1, 1, false, Dardo envenenado:2, giro=180
+Furniture, 2, 13, 4, Armario, E, 3, 1, giro=0
+Treasure, 6, Cofre D, 0, Poción de velocidad
+Treasure, 6, Cofre D, 0, Poción de velocidad
+Treasure, 1, Tabernero asustado, 0
+Artifact, 1, Anillo del Retorno, retorno
+Weapon, 5, Herrería en ruinas, Daga
+Wandering, Orco
+
+[STAIRS]
+24, 2, 1
+25, 2, 1
+24, 3, 1
+25, 3, 1
+
+[DOORS]
+25, 2, E
+25, 3, E, secreta
+1, 5, E
+15, 7, E
+1, 11, E
+22, 13, S
+25, 15, E

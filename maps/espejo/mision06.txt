@@ -1,0 +1,89 @@
+# Misión 6 - Los Huéspedes de Tormuk
+[MISSION]
+Sinestra ha vuelto a atacar. Tormuk el Necromante ha hechizado a dos de los guardaespaldas de la Reina, los mejores Arqueros Elfos. Entrad en el antiguo castillo al sur de las Tierras Élficas por la Puerta de Hierro y escapad por la Puerta de Salida de Madera.
+
+[TILES]
+############################
+############################
+######4444444###############
+######4444444###############
+######4444444###############
+###111.111444#############.#
+##11111111444..###AAAA77773#
+##1111111122222222A#AA77773#
+##1111111125555552AAAA77773#
+##1111111125#5#552AAAA77773#
+#########.25#5#552.33333333#
+##########25555552####88883#
+##########25555552####88883#
+##########22222222####88883#
+#############226#6####88883#
+#############22666#66#99993#
+#############2266666#699993#
+#############22666666699993#
+#############..66666#699993#
+#################.P33333333#
+############################
+
+[ENTITIES]
+Hero, 2, 6, 1, Human, Barbarian, broad_sword
+Hero, 3, 6, 1, Dwarf, Dwarf, short_sword
+Hero, 2, 7, 1, Elf, Elf, short_sword
+Hero, 4, 6, 1, Human, Mage, dagger
+Enemy, 8, 3, 4, Orc, Warrior, -
+Enemy, 11, 5, 4, OrcArcher, Archer, -
+Enemy, 12, 6, 4, Skeleton, Warrior, -
+Enemy, 10, 7, 2, Orc, Warrior, -
+Enemy, 11, 7, 2, Orc, Warrior, -
+Enemy, 4, 8, 1, OrcArcher, Archer, -
+Enemy, 24, 9, 7, Skeleton, Warrior, -
+Enemy, 26, 9, 3, Orc, Warrior, -
+Enemy, 15, 10, 5, Orc, Warrior, -
+Enemy, 25, 10, 3, OrcArcher, Archer, -
+Enemy, 23, 11, 8, Skeleton, Warrior, -
+Enemy, 17, 13, 2, Orc, Warrior, -
+Enemy, 13, 15, 2, Orc, Warrior, -
+Enemy, 15, 17, 6, OrcArcher, Archer, -
+Enemy, 16, 17, 6, Skeleton, Warrior, -
+Enemy, 15, 10, 5, ChaosSorcerer, Mage, -, ataque=4, defensa=4, cuerpo=6, mente=6, mov=8, nombre=Tormuk, terror=Dormir;Dominación;Miedo;Invocar Muertos Vivientes
+Furniture, 14, 7, 2, Cofre, A, 1, 1
+Furniture, 23, 7, 7, Cofre, B, 1, 1
+Furniture, 23, 15, 9, Cofre, B, 1, 1
+Furniture, 18, 6, 10, Armario, A, 3, 1
+Furniture, 11, 11, 5, Mesa, C, 3, 2
+Treasure, 2, Cofre A, 0, Poción curativa
+Treasure, 2, Cofre A bis, 0, Poción curativa
+Treasure, 7, Cofre B, 1000
+Weapon, 7, Báculo Ancestral, staff
+Treasure, 9, Cofre B bis, 1000
+Wandering, Abomination
+
+# Tormuk (8/4/4/6/6) conoce Orden Imperiosa, Espejo Mágico, Estallido Mental, Reanimación, Invocar Lobos y La Maldición del Hombre Lobo. El catálogo no tiene esos nombres: se usan Dormir, Dominación, Miedo e Invocar Muertos Vivientes.
+# NOTA A: el armario A contiene dos Pociones Curativas.
+# NOTA B: todos los cofres tienen trampa; si se busca antes de desactivarla, se pierden 2 PC por trampa. El cofre B tiene 1000 Monedas de Oro y el Báculo Ancestral (se modela como staff).
+# NOTA C: Tormuk está en la casilla TOR.
+# NOTA D: si todos los demás monstruos mueren, los dos Arqueros Elfos quedan del lado de la elfa. No es automatizable: se juega en mesa.
+# Monstruo errante: Abominación.
+
+[DOORS]
+6, 4, S
+7, 4, S
+5, 5, E
+26, 5, S
+10, 6, S
+13, 6, S
+21, 6, E
+25, 6, E
+9, 7, E
+11, 7, S
+17, 7, E
+18, 9, S
+19, 9, S
+22, 10, S
+15, 13, S
+22, 14, S
+25, 15, E
+21, 16, E
+14, 18, E
+19, 18, S
+26, 5, E

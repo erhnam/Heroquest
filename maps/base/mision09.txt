@@ -1,0 +1,97 @@
+# Misión 9 - La Carrera Contra el Tiempo (del Libro de Misiones oficial)
+
+[MISSION]
+Un guía os ha conducido a un laberinto subterráneo que se rumorea que guarda un gran secreto. Os ha conducido por muchos pasillos oscuros y finalmente os encontráis en una habitación con tres puertas. De repente, el guía apaga su antorcha y, en la oscuridad, se le oye reír. Adiós, mis queridos héroes, se burla mientras escapa. Con horror, os dais cuenta de que es una trampa. Tenéis que escapar (volver a la escalera) o perecer en este agujero oscuro y olvidado.
+
+[TILES]
+############################
+#.....X#####################
+#.7777######################
+#.7777######################
+#.7777######################
+#.11118888##################
+#.11118888##################
+#.11118888##################
+#.11118888##################
+#.11118888##################
+#.....X#####################
+#.22229966########DDDD######
+#.22229966########DDDD######
+#.22229966########DDDD######
+#.22223333444XX5555DDD######
+#.AAAA3333444..5555BBBCCCC##
+#.AAAA3333444..5555BBBCCCC##
+#.AAAA3333444..5555BBBCCCC##
+#.AAAA3333444..5555BBBCCCC##
+#.....................X#####
+############################
+
+[ENTITIES]
+# A: los Héroes comienzan en la sala de las tres puertas (sala 11); la
+#    escalera de la sala 8 es la salida.
+Hero, 19, 16, 11, Human, Barbarian, broad_sword
+Hero, 20, 16, 11, Dwarf, Dwarf, short_sword
+Hero, 19, 17, 11, Elf, Elf, short_sword
+Hero, 20, 17, 11, Human, Mage, dagger
+# Enemigos
+Enemy, 14, 15, 0, Orc, Warrior, -
+Enemy, 2, 1, 0, Orc, Warrior, -
+Enemy, 5, 10, 0, Orc, Warrior, -
+Enemy, 3, 5, 1, Goblin, Minion, -
+Enemy, 4, 6, 1, Goblin, Minion, -
+Enemy, 3, 7, 1, Goblin, Minion, -
+Enemy, 5, 5, 1, Goblin, Minion, -
+Enemy, 6, 11, 9, Orc, Minion, -
+Enemy, 6, 13, 9, Orc, Warrior, -
+Enemy, 8, 13, 6, TerrorWarrior, Warrior, -
+Enemy, 8, 16, 3, Abomination, Warrior, -
+Enemy, 8, 15, 3, Goblin, Minion, -
+Enemy, 18, 16, 5, Goblin, Minion, -
+Enemy, 19, 13, 13, Orc, Warrior, -
+Enemy, 20, 13, 13, Orc, Warrior, -
+Enemy, 21, 13, 13, Orc, Warrior, -
+Enemy, 17, 17, 5, Orc, Minion, -
+Enemy, 18, 18, 5, Goblin, Minion, -
+Enemy, 11, 15, 4, Goblin, Warrior, -
+Enemy, 11, 16, 4, Goblin, Warrior, -
+Enemy, 10, 16, 4, TerrorWarrior, Warrior, -
+Enemy, 22, 16, 12, Goblin, Warrior, -
+Enemy, 22, 18, 12, Goblin, Warrior, -
+Enemy, 23, 17, 12, Orc, Warrior, -
+
+# Muebles
+Furniture, 2, 16, 10, Chimenea, H, 1, 3, giro=0
+Furniture, 9, 12, 6, Cofre, C, 1, 1, false, Gas tóxico:3, giro=90
+Furniture, 7, 11, 9, Cofre, C, 1, 1, giro=90
+Furniture, 7, 13, 9, Cofre, C, 1, 1, giro=90
+Furniture, 6, 17, 3, Mesa, M, 3, 2, giro=0
+
+# Tesoros y errantes
+# B: cada uno de los dos Cofres de la sala 9 contiene 100 monedas.
+Treasure, 9, Cofre B izquierdo, 100
+Treasure, 9, Cofre B derecho, 100
+# C: el Cofre de la sala 6 tiene gas tóxico (3 PC); el Elixir de Vida que
+#    contiene no tiene id de artefacto soportado (revive a un Héroe muerto).
+Wandering, Abominación
+
+[STAIRS]
+8, 5, 8
+8, 6, 8
+9, 5, 8
+9, 6, 8
+
+[DOORS]
+3, 1, S
+3, 14, S
+4, 4, S
+5, 6, E
+5, 9, S
+5, 12, E
+5, 16, E
+9, 16, E
+12, 15, E
+18, 17, E
+20, 14, S
+21, 17, E
+7, 12, E, secreta
+20, 18, S, secreta

@@ -1,0 +1,93 @@
+# Misión 3 - Terror bajo la Lluvia (La Luna del Terror)
+# Digitalizado del Libro de Misiones, pág. 19. Plano de 26x18 sobre tablero
+# 28x21. La búsqueda de información tras las tres puertas X, las Fichas de
+# Reputación y los disfraces se juegan en mesa; aquí se marcan las puertas.
+[MISSION]
+"Una lluvia torrencial cae sobre vosotros al salir de las profundidades de la ciudad subterránea. Las oscuras calles de Elethorn están inquietantemente silenciosas. Deberéis encontrar ciudadanos leales para que os guíen hasta la Cuadrilla del Velo del Cuervo, como sugirió nuestro misterioso benefactor. ¡Pero tened mucho cuidado! Los enemigos de la Reina saben de vuestra presencia. Demasiadas preguntas podrán llevaros a la cárcel o a las fauces de los corruptos Guardias Mágicos de Elethorn".
+
+[TILES]
+############################
+##########888889999999AAAAA#
+##########888889999999AAAAA#
+##########888889999999AAAAA#
+######....1111.9999999AAAAA#
+#######...1111.444.........#
+######....1111.444.....#...#
+#######...22222444.........#
+######....22222444....5555.#
+######....22222.......5555.#
+########..3333........5555##
+########..3333........5555##
+########..3333........5555##
+##########...#.#......######
+##########...###......6666##
+##########...###......6666##
+##########.####77777..6666##
+##########...##77777..6666.#
+############...77777.......#
+############################
+############################
+
+[ENTITIES]
+# NOTA A: héroes en la Escalera (sala A); puertas de la habitación abiertas.
+Hero, 16, 18, 7, Human, Barbarian, broad_sword
+Hero, 17, 18, 7, Dwarf, Dwarf, short_sword
+Hero, 18, 18, 7, Elf, Elf, short_sword
+Hero, 16, 17, 7, Human, Mage, dagger
+
+# Sala E (1)
+Enemy, 11, 4, 1, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
+# Sala C (2): enemigos agitados; primer registro con 200 oro, Bomba de Humo,
+# Espada Larga, Ballesta y dos Pociones al azar.
+Enemy, 10, 7, 2, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
+Enemy, 12, 7, 2, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
+# Sala D (3)
+Enemy, 10, 10, 3, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
+Enemy, 11, 11, 3, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
+# Sala G (4)
+Enemy, 15, 5, 4, Sectario, Mage, -, -, ataque=2, defensa=2, cuerpo=1, mente=2, mov=7, nombre=Sectario del Terror, terror=Nube de Terror
+# Sala F (5)
+Enemy, 22, 8, 5, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
+Enemy, 23, 9, 5, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
+# Sala B (6)
+Enemy, 22, 14, 6, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
+Enemy, 23, 15, 6, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
+# Calles
+Enemy, 17, 10, 0, Sectario, Mage, -, -, ataque=2, defensa=2, cuerpo=1, mente=2, mov=7, nombre=Sectario del Terror, terror=Nube de Terror
+Enemy, 18, 12, 0, Sectario, Mage, -, -, ataque=2, defensa=2, cuerpo=1, mente=2, mov=7, nombre=Sectario del Terror, terror=Nube de Terror
+
+# Muebles
+Furniture, 10, 1, 8, Potro, P, 2, 3, giro=0
+Furniture, 22, 1, 10, Mesa de Hechicero, M, 3, 2, giro=0
+Furniture, 22, 10, 5, Mesa de Hechicero, M, 3, 2, giro=0
+Furniture, 12, 8, 2, Mesa, T, 3, 2, giro=0
+Furniture, 18, 17, 7, Chimenea, H, 2, 1, giro=0
+
+# NOTA C: primer registro de la sala C.
+Treasure, 2, Alijo del ciudadano, 200
+Treasure, 2, Bomba de Humo del alijo, 0
+Weapon, 2, Espada Larga pulida, Espada Larga
+Weapon, 2, Ballesta del alijo, Ballesta
+Treasure, 2, Poción al azar (primera), 0, Poción curativa
+Treasure, 2, Poción al azar (segunda), 0, Poción curativa
+# NOTA B: la casa del amigo de la Elfa; sin recompensa mecánica.
+Treasure, 6, Casa del amigo de la Elfa, 0
+Wandering, Espectro
+
+[STAIRS]
+15, 17, 7
+16, 17, 7
+15, 18, 7
+16, 18, 7
+
+[DOORS]
+13, 7, E
+13, 9, S
+13, 11, E
+14, 6, E
+20, 5, E
+21, 12, S
+20, 14, E
+13, 14, E, secreta
+13, 16, S, secreta
+19, 17, E

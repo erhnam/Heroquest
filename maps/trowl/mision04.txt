@@ -1,0 +1,113 @@
+# Misión 4 - Los Salones de la Visión (El Retorno del Señor de los Brujos)
+[MISSION]
+El Rey Agrain fue uno de los más grandes gobernantes en una época anterior al Terror. Aunque era un guerrero poderoso y temido, también era conocido por su justicia. Agrain se adentró en la magia y creó los Salones de la Visión, un laberinto de Habitaciones mágicas. El secreto de los Salones se encuentra en las Llaves de Agrain. Debéis encontrar esas valiosas Llaves y llegar a la seguridad de la Puerta de Salida de madera.
+
+
+[TILES]
+############################
+#..........................#
+#.########.........3333333.#
+#.########.........3333333.#
+#.########.........3333333.#
+#.####2222.........3333333.#
+#.####2222....#...########.#
+#.####2222........########.#
+#.####2222........########.#
+#.####.....111111.########.#
+#..........11111155555.....#
+#.44444444.11111155555####.#
+#.44444444.11111155555####.#
+#.44444444.......55555####.#
+#.....####.....####...####.#
+#.....####.#...###########.#
+#.....####.....###########.#
+#.....####.....###########.#
+#.#...####.....###########.#
+#.....................#....#
+############################
+
+[ENTITIES]
+# Notas del libro: A) cuatro Habitaciones mágicas (salas 2-5), cada una con
+#   una Momia; al matarla se retira la puerta marcada con flecha (no modelado).
+#   Las Momias no atacan a portadores de las Llaves de Agrain (no modelado;
+#   Esqueletos y Zombis sí). B) Laboratorio Secreto: dos pergaminos (Fuego de
+#   la Ira y Bola de Fuego) y cuatro Llaves de Agrain de 200 oro cada una
+#   (800 en total, repartibles).
+# Héroes en la Escalera de caracol (suroeste)
+Hero, 3, 17, 0, Human, Barbarian, broad_sword
+Hero, 4, 17, 0, Dwarf, Dwarf, short_sword
+Hero, 3, 18, 0, Elf, Elf, short_sword
+Hero, 4, 18, 0, Human, Mage, dagger
+# Monstruos de los corredores y salas
+Enemy, 1, 1, 0, Skeleton, Warrior, -
+Enemy, 13, 1, 0, Skeleton, Warrior, -
+Enemy, 14, 1, 0, Skeleton, Warrior, -
+Enemy, 26, 1, 0, Skeleton, Warrior, -
+Enemy, 13, 2, 0, Skeleton, Warrior, -
+Enemy, 24, 2, 3, Mummy, Warrior, -
+Enemy, 19, 3, 3, Skeleton, Warrior, -
+Enemy, 20, 4, 3, Mummy, Warrior, -
+Enemy, 6, 5, 2, Mummy, Warrior, -
+Enemy, 15, 5, 0, Mummy, Warrior, -
+Enemy, 16, 7, 0, TerrorWarrior, Minion, -
+Enemy, 9, 8, 2, Zombie, Warrior, -
+Enemy, 14, 8, 0, Skeleton, Warrior, -
+Enemy, 15, 8, 0, Skeleton, Warrior, -
+Enemy, 16, 8, 0, Skeleton, Warrior, -
+Enemy, 14, 9, 1, TerrorWarrior, Minion, -
+Enemy, 15, 9, 1, Skeleton, Warrior, -
+Enemy, 16, 9, 1, Skeleton, Warrior, -
+Enemy, 1, 10, 0, Skeleton, Warrior, -
+Enemy, 15, 10, 1, Skeleton, Warrior, -
+Enemy, 16, 10, 1, Skeleton, Warrior, -
+Enemy, 14, 11, 1, TerrorWarrior, Minion, -
+Enemy, 15, 11, 1, Skeleton, Warrior, -
+Enemy, 16, 11, 1, Skeleton, Warrior, -
+Enemy, 2, 12, 4, Zombie, Warrior, -
+Enemy, 6, 12, 4, Zombie, Warrior, -
+Enemy, 14, 12, 1, Skeleton, Warrior, -
+Enemy, 15, 12, 1, Skeleton, Warrior, -
+Enemy, 16, 12, 1, Skeleton, Warrior, -
+Enemy, 6, 13, 4, Mummy, Warrior, -
+Enemy, 13, 13, 0, Zombie, Warrior, -
+Enemy, 14, 13, 0, Zombie, Warrior, -
+Enemy, 20, 13, 5, Skeleton, Warrior, -
+Enemy, 21, 13, 5, Skeleton, Warrior, -
+Enemy, 1, 19, 0, Skeleton, Warrior, -
+Enemy, 5, 19, 0, TerrorWarrior, Minion, -
+Enemy, 6, 19, 0, Skeleton, Warrior, -
+Enemy, 7, 19, 0, Skeleton, Warrior, -
+Enemy, 8, 19, 0, Skeleton, Warrior, -
+Enemy, 26, 19, 0, Skeleton, Warrior, -
+# Muebles
+Furniture, 11, 9, 1, Banco del alquimista, B, 3, 2, giro=0
+Furniture, 11, 12, 1, Cofre, C, 1, 1, giro=0
+# Tesoros y pergaminos del Laboratorio Secreto
+Scroll, 1, Banco, Fuego de la Ira
+Scroll, 1, Banco, Bola de Fuego
+Treasure, 1, Llaves de Agrain, 800
+Wandering, Mummy
+
+
+[DOORS]
+19, 13, S
+9, 6, E
+7, 8, S
+21, 1, S
+18, 3, E
+25, 2, E
+5, 10, S
+9, 12, E
+17, 9, S
+21, 10, E
+10, 11, E
+16, 10, E
+14, 8, S
+13, 12, S
+
+[STAIRS]
+3, 17, 0
+4, 17, 0
+3, 18, 0
+4, 18, 0
+

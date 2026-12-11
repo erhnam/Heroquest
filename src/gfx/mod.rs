@@ -1,0 +1,911 @@
+pub mod assets;
+pub mod editor;
+pub mod input;
+pub mod map;
+pub mod menu;
+pub mod modals;
+pub mod panels;
+pub mod state;
+pub mod toolbar;
+
+use std::collections::VecDeque;
+
+use crate::game::{Event, GameState, Phase};
+use crate::game::profile::{self, ProfileData};
+use macroquad::prelude::*;
+
+use state::{Modal, UiState};
+
+#[derive(Clone)]
+enum Starter {
+    /// Campaña arbitraria: la lista de misiones viaja con el perfil/partida.
+    Missions {
+        missions: Vec<String>,
+        from: usize,
+    },
+    Mission(String),
+}
+
+struct GameScreen {
+    game: GameState,
+    ui: UiState,
+    starter: Starter,
+    classes: Vec<String>,
+    events: bool,
+    /// Perfil de grupo al que se autoguarda la partida (si es una campaña).
+    profile_path: Option<String>,
+    profile_name: Option<String>,
+}
+
+impl GameScreen {
+    fn start_with_heroes(
+        starter: Starter,
+        classes: &[String],
+        events: bool,
+    ) -> Result<Self, String> {
+        let game = match &starter {
+            Starter::Missions { missions, from } => {
+                GameState::from_missions(missions.clone(), *from, classes)?
+            }
+            Starter::Mission(path) if classes.is_empty() => GameState::single_mission(path)?,
+            Starter::Mission(path) => GameState::single_mission_with_heroes(path, classes)?,
+        };
+        let mut game = game;
+        game.set_dungeon_events(events);
+        let mut ui = UiState::default();
+        if let Some(intro) = game.board.map.intro.clone() {
+            ui.notices.push_back(intro);
+            ui.modal = Modal::Notice;
+        }
+        ui.last_mission = Some(game.mission_index);
+        ui.status = format!(
+            "Turno de {}. Clic en monstruo: atacar. Arrastra al héroe para mover.",
+            game.current_hero()
+                .map(|h| h.name().to_string())
+                .unwrap_or_default()
+        );
+        // Las campañas crean un perfil de grupo; las misiones sueltas no.
+        let is_campaign = !matches!(starter, Starter::Mission(_));
+        let (profile_path, profile_name) = if is_campaign {
+            let name = profile::next_group_name();
+            match profile::save_profile(&game, &name) {
+                Ok(path) => (Some(path), Some(name)),
+                Err(err) => {
+                    eprintln!("No se pudo crear el perfil de grupo: {err}");
+                    (None, None)
+                }
+            }
+        } else {
+            (None, None)
+        };
+        Ok(Self {
+            game,
+            ui,
+            starter,
+            classes: classes.to_vec(),
+            events,
+            profile_path,
+            profile_name,
+        })
+    }
+
+    fn restart(&self) -> Result<Self, String> {
+        let mut fresh = Self::start_with_heroes(self.starter.clone(), &self.classes, self.events)?;
+        // Al reiniciar (F2 o derrota) se conserva el mismo perfil: si la
+        // construcción creó uno nuevo, se descarta ese archivo.
+        if let Some(new_path) = fresh.profile_path.clone() {
+            if Some(&new_path) != self.profile_path.as_ref() {
+                let _ = profile::delete_profile(&new_path);
+            }
+        }
+        fresh.profile_path = self.profile_path.clone();
+        fresh.profile_name = self.profile_name.clone();
+        fresh.autosave();
+        Ok(fresh)
+    }
+
+    fn autosave(&self) {
+        if let (Some(path), Some(name)) = (&self.profile_path, &self.profile_name) {
+            if let Err(err) = profile::write_profile_at(path, name, &self.game) {
+                eprintln!("No se pudo guardar el perfil: {err}");
+            }
+        }
+    }
+
+    fn from_profile(data: ProfileData, game: GameState) -> Self {
+        let classes: Vec<String> = game
+            .board
+            .living_heroes()
+            .iter()
+            .filter_map(|id| game.board.entity(*id))
+            .map(|e| e.identity.class.clone())
+            .collect();
+        let starter = starter_from_game(&game);
+        let events = game.dungeon.enabled;
+        let mut ui = UiState::default();
+        ui.last_mission = Some(game.mission_index);
+        ui.status = format!(
+            "Grupo {} recuperado en la misión {}/{}.",
+            data.name,
+            game.mission_index + 1,
+            game.missions.len().max(1)
+        );
+        Self {
+            game,
+            ui,
+            starter,
+            classes,
+            events,
+            profile_path: Some(data.path),
+            profile_name: Some(data.name),
+        }
+    }
+}
+
+enum Screen {
+    Menu(menu::StartMenu),
+    Profiles(menu::ProfilePicker),
+    Campaigns(menu::CampaignPicker),
+    Missions(menu::MissionBrowser),
+    Heroes {
+        starter: Starter,
+        picker: menu::HeroPicker,
+    },
+    Game(GameScreen),
+    Editor(editor::EditorState),
+}
+
+fn fresh_menu() -> menu::StartMenu {
+    menu::StartMenu {
+        index: 0,
+        has_save: std::path::Path::new("savegame.json").exists(),
+        has_profiles: !profile::list_profiles().is_empty(),
+        fullscreen: false,
+    }
+}
+
+/// Bucle principal con menú, juego y editor. El motor no se toca: solo se
+/// lee el estado y se emiten `Action`s.
+pub async fn run() {
+    let assets = assets::Assets::load().await;
+    let missing = assets.missing();
+    if !missing.is_empty() {
+        eprintln!("PNG no encontrados (fallback a letras): {missing:?}");
+    }
+    // Arranca maximizado (ventana que ocupa la pantalla), sin pantalla completa.
+    let (sw, sh) = macroquad::miniquad::window::screen_size();
+    macroquad::window::request_new_screen_size((sw - 40.0).max(800.0), (sh - 90.0).max(600.0));
+    let mut screen = Screen::Menu(fresh_menu());
+    loop {
+        if is_key_pressed(KeyCode::F11) {
+            let mut full = false;
+            if let Screen::Menu(m) = &screen {
+                full = m.fullscreen;
+            }
+            set_fullscreen(!full);
+            if let Screen::Menu(m) = &mut screen {
+                m.fullscreen = !full;
+            }
+        }
+        clear_background(Color::new(0.10, 0.10, 0.14, 1.0));
+        let transition: Option<Screen> = match &mut screen {
+            Screen::Menu(m) => start_frame(m, &assets),
+            Screen::Profiles(p) => profiles_frame(p, &assets),
+            Screen::Campaigns(p) => campaigns_frame(p, &assets),
+            Screen::Missions(b) => missions_frame(b, &assets),
+            Screen::Heroes { starter, picker } => heroes_frame(starter, picker, &assets),
+            Screen::Game(game) => game_frame(game, &assets),
+            Screen::Editor(ed) => editor_frame(ed),
+        };
+        if let Some(next) = transition {
+            screen = next;
+        }
+        next_frame().await
+    }
+}
+
+fn campaign_label(starter: &Starter) -> String {
+    match starter {
+        Starter::Missions { missions, from } => {
+            let key = profile::campaign_key_from_path(
+                missions.first().map(String::as_str).unwrap_or(""),
+            );
+            format!(
+                "{} · desde la misión {}",
+                profile::campaign_label(&key),
+                from + 1
+            )
+        }
+        Starter::Mission(path) => format!("Misión suelta · {}", menu::map_title(path)),
+    }
+}
+
+fn heroes_screen(starter: Starter) -> Screen {
+    Screen::Heroes {
+        starter,
+        picker: menu::HeroPicker {
+            selected: vec![0, 1, 2, 3],
+            cursor: 0,
+            events_enabled: false,
+        },
+    }
+}
+
+/// Menú principal: transición según lo elegido.
+fn start_frame(m: &mut menu::StartMenu, assets: &assets::Assets) -> Option<Screen> {
+    use menu::StartChoice;
+    match menu::draw_start(m, assets)? {
+        StartChoice::Quit => std::process::exit(0),
+        StartChoice::Profiles => Some(Screen::Profiles(menu::ProfilePicker {
+            index: 0,
+            confirm: None,
+            rename: None,
+        })),
+        StartChoice::Campaigns => Some(Screen::Campaigns(menu::CampaignPicker { index: 0 })),
+        StartChoice::Missions => Some(Screen::Missions(menu::MissionBrowser {
+            index: 0,
+            entries: menu::collect_entries(),
+            campaign: None,
+        })),
+        StartChoice::Load => match GameState::load_from("savegame.json") {
+            Ok(game) => {
+                let mut ui = UiState::default();
+                ui.status = "Partida cargada.".to_string();
+                let classes: Vec<String> = game
+                    .board
+                    .living_heroes()
+                    .iter()
+                    .filter_map(|id| game.board.entity(*id))
+                    .map(|e| e.identity.class.clone())
+                    .collect();
+                let starter = starter_from_game(&game);
+                let events = game.dungeon.enabled;
+                Some(Screen::Game(GameScreen {
+                    game,
+                    ui,
+                    starter,
+                    classes,
+                    events,
+                    profile_path: None,
+                    profile_name: None,
+                }))
+            }
+            Err(err) => {
+                eprintln!("No se pudo cargar: {err}");
+                None
+            }
+        },
+        StartChoice::Editor => Some(Screen::Editor(editor::EditorState::new())),
+    }
+}
+
+/// Cualquier partida cargada (perfil, guardado o expansión futura) conserva
+/// su propia lista de misiones; no depende de constantes por campaña.
+fn starter_from_game(game: &GameState) -> Starter {
+    Starter::Missions {
+        missions: game.missions.clone(),
+        from: game.mission_index,
+    }
+}
+
+fn profiles_frame(p: &mut menu::ProfilePicker, assets: &assets::Assets) -> Option<Screen> {
+    use menu::ProfileChoice;
+    match menu::draw_profiles(p, assets)? {
+        ProfileChoice::Continue(path) => match profile::load_profile(&path) {
+            Ok((data, game)) => {
+                let mut data = data;
+                data.path = path;
+                Some(Screen::Game(GameScreen::from_profile(data, game)))
+            }
+            Err(err) => {
+                eprintln!("No se pudo cargar el grupo: {err}");
+                None
+            }
+        },
+        ProfileChoice::Delete(path) => {
+            if let Err(err) = profile::delete_profile(&path) {
+                eprintln!("No se pudo borrar el grupo: {err}");
+            }
+            p.confirm = None;
+            p.index = 0;
+            None
+        }
+        ProfileChoice::NewGroup => Some(Screen::Campaigns(menu::CampaignPicker { index: 0 })),
+        ProfileChoice::Back => Some(Screen::Menu(fresh_menu())),
+    }
+}
+
+fn campaigns_frame(p: &mut menu::CampaignPicker, assets: &assets::Assets) -> Option<Screen> {
+    use menu::CampaignChoice;
+    match menu::draw_campaigns(p, assets)? {
+        CampaignChoice::Pick(campaign) => Some(Screen::Missions(menu::MissionBrowser {
+            index: 0,
+            entries: Vec::new(),
+            campaign: Some(campaign),
+        })),
+        CampaignChoice::Back => Some(Screen::Menu(fresh_menu())),
+    }
+}
+
+fn missions_frame(b: &mut menu::MissionBrowser, assets: &assets::Assets) -> Option<Screen> {
+    use menu::MissionChoice;
+    match menu::draw_missions(b, assets)? {
+        MissionChoice::Pick(path) => {
+            let starter = match &b.campaign {
+                Some(key) => {
+                    let missions = menu::campaign_missions(key);
+                    let from = missions.iter().position(|p| *p == path).unwrap_or(0);
+                    Starter::Missions { missions, from }
+                }
+                None => Starter::Mission(path),
+            };
+            Some(heroes_screen(starter))
+        }
+        MissionChoice::Back => Some(Screen::Menu(fresh_menu())),
+    }
+}
+
+fn heroes_frame(
+    starter: &Starter,
+    picker: &mut menu::HeroPicker,
+    assets: &assets::Assets,
+) -> Option<Screen> {
+    use menu::HeroChoice;
+    match menu::draw_heroes(picker, &campaign_label(starter), assets)? {
+        HeroChoice::Back => Some(Screen::Menu(fresh_menu())),
+        HeroChoice::Start(classes) => match GameScreen::start_with_heroes(
+            starter.clone(),
+            &classes,
+            picker.events_enabled,
+        ) {
+            Ok(game) => Some(Screen::Game(game)),
+            Err(err) => {
+                eprintln!("No se pudo empezar: {err}");
+                None
+            }
+        },
+    }
+}
+
+/// Convierte los eventos con tirada en lanzamientos para la bandeja: el
+/// jugador pulsa ¡TIRAR! y ve caer las caras reales antes del registro.
+fn dice_rolls_for(events: &[Event]) -> VecDeque<state::DiceRoll> {
+    use state::{DiceFaceView, DiceRoll};
+    let mut rolls = VecDeque::new();
+    let mut moves = 0usize;
+    for event in events {
+        if matches!(event, Event::MonsterMoved { .. }) {
+            moves += 1;
+        }
+        match event {
+            Event::TurnStarted {
+                name,
+                movement,
+                move_faces,
+                ..
+            } => {
+                if !move_faces.is_empty() {
+                    let faces: Vec<DiceFaceView> = move_faces
+                        .iter()
+                        .map(|d| DiceFaceView::Red(*d))
+                        .collect();
+                    rolls.push_back(DiceRoll {
+                        after_steps: moves,
+                        title: format!(
+                            "Movimiento de {name} ({} dados)",
+                            move_faces.len()
+                        ),
+                        faces,
+                        faces2: Vec::new(),
+                        result: format!("Mueves {movement}."),
+                    });
+                }
+            }
+            Event::AttackResolved {
+                attacker_name,
+                defender_name,
+                attack_dice,
+                attack_hits,
+                attack_faces,
+                defense_dice,
+                defense_blocks,
+                defense_faces,
+                defender_is_hero: _,
+                damage,
+                killed,
+                blunt,
+                stunned,
+                ..
+            } => {
+                let attack_faces: Vec<DiceFaceView> = attack_faces
+                    .iter()
+                    .map(|f| DiceFaceView::Combat(*f))
+                    .collect();
+                let defense_faces: Vec<DiceFaceView> = defense_faces
+                    .iter()
+                    .map(|f| DiceFaceView::Combat(*f))
+                    .collect();
+                rolls.push_back(DiceRoll {
+                        after_steps: moves,
+                    title: format!(
+                        "Enfrentamiento: {attacker_name} ({attack_dice}) vs {defender_name} ({defense_dice})"
+                    ),
+                    faces: attack_faces,
+                    faces2: defense_faces,
+                    result: {
+                        let hits = if *blunt { "impactos" } else { "calaveras" };
+                        let mut text = format!(
+                            "{attack_hits} {hits} · {defense_blocks} bloqueos. Daño: {damage}."
+                        );
+                        if *stunned {
+                            text.push_str(" ¡Aturdido!");
+                        }
+                        if *killed {
+                            text.push_str(&format!(" ¡{defender_name} eliminado!"));
+                        }
+                        text
+                    },
+                });
+            }
+            Event::TrapTriggered {
+                name,
+                kind,
+                damage,
+                dodged,
+                faces,
+                ..
+            } => {
+                if !faces.is_empty() {
+                    let faces: Vec<DiceFaceView> = faces
+                        .iter()
+                        .map(|f| DiceFaceView::Combat(*f))
+                        .collect();
+                    rolls.push_back(DiceRoll {
+                        after_steps: moves,
+                        title: format!(
+                            "¡Trampa de {}! ({name})",
+                            crate::game::event::trap_name(*kind)
+                        ),
+                        faces,
+                        faces2: Vec::new(),
+                        result: if *dodged {
+                            "¡Esquivada!".into()
+                        } else {
+                            format!("{damage} de daño.")
+                        },
+                    });
+                }
+            }
+            Event::TrapDisarmed { name, face, .. } => {
+                rolls.push_back(DiceRoll {
+                        after_steps: moves,
+                    title: format!("{name} desactiva la trampa"),
+                    faces: vec![DiceFaceView::Combat(*face)],
+                    faces2: Vec::new(),
+                    result: "¡Desactivada!".into(),
+                });
+            }
+            Event::TrapDisarmFailed {
+                name, face, damage, ..
+            } => {
+                rolls.push_back(DiceRoll {
+                        after_steps: moves,
+                    title: format!("{name} falla al desactivar"),
+                    faces: vec![DiceFaceView::Combat(*face)],
+                    faces2: Vec::new(),
+                    result: format!("La trampa se dispara: {damage} de daño."),
+                });
+            }
+            Event::DungeonEventCheck {
+                roll,
+                threshold,
+                drawn,
+                ..
+            } => {
+                rolls.push_back(DiceRoll {
+                    after_steps: moves,
+                    title: "Dado de eventos de Zargon".to_string(),
+                    faces: vec![DiceFaceView::Red(*roll)],
+                    faces2: Vec::new(),
+                    result: if *drawn {
+                        format!("{roll} (umbral {threshold}): ¡se roba carta!")
+                    } else {
+                        format!("{roll} (umbral {threshold}): no ocurre nada.")
+                    },
+                });
+            }
+            Event::DungeonRedRoll {
+                title,
+                faces,
+                result,
+            } => {
+                let faces: Vec<DiceFaceView> =
+                    faces.iter().map(|d| DiceFaceView::Red(*d)).collect();
+                rolls.push_back(DiceRoll {
+                    after_steps: moves,
+                    title: title.clone(),
+                    faces,
+                    faces2: Vec::new(),
+                    result: result.clone(),
+                });
+            }
+            Event::JumpRoll {
+                name,
+                faces,
+                success,
+                ..
+            } => {
+                let faces: Vec<DiceFaceView> =
+                    faces.iter().map(|f| DiceFaceView::Combat(*f)).collect();
+                rolls.push_back(DiceRoll {
+                    after_steps: moves,
+                    title: format!("Salto de {name}"),
+                    faces,
+                    faces2: Vec::new(),
+                    result: if *success {
+                        "¡Salta la trampa!".into()
+                    } else {
+                        "Falla el salto: cae en la trampa.".into()
+                    },
+                });
+            }
+            Event::SpellRoll {
+                caster_name,
+                spell,
+                faces,
+                result,
+            } => {
+                let faces: Vec<DiceFaceView> =
+                    faces.iter().map(|d| DiceFaceView::Red(*d)).collect();
+                rolls.push_back(DiceRoll {
+                    after_steps: moves,
+                    title: format!("{spell} ({caster_name})"),
+                    faces,
+                    faces2: Vec::new(),
+                    result: result.clone(),
+                });
+            }
+            Event::DungeonDiceRoll {
+                title,
+                faces,
+                result,
+            } => {
+                let faces: Vec<DiceFaceView> =
+                    faces.iter().map(|f| DiceFaceView::Combat(*f)).collect();
+                rolls.push_back(DiceRoll {
+                    after_steps: moves,
+                    title: title.clone(),
+                    faces,
+                    faces2: Vec::new(),
+                    result: result.clone(),
+                });
+            }
+            Event::ExitRoll {
+                faces,
+                total,
+                success,
+            } => {
+                let faces: Vec<DiceFaceView> =
+                    faces.iter().map(|d| DiceFaceView::Red(*d)).collect();
+                rolls.push_back(DiceRoll {
+                    after_steps: moves,
+                    title: "Salida de la escalera mágica (2 dados rojos)".to_string(),
+                    faces,
+                    faces2: Vec::new(),
+                    result: if *success {
+                        format!("{total}: ¡salís de la misión!")
+                    } else {
+                        format!("{total}: hace falta 2 o 12.")
+                    },
+                });
+            }
+            Event::TeleportRoll {
+                name,
+                faces,
+                total,
+                to,
+            } => {
+                let faces: Vec<DiceFaceView> = faces
+                    .iter()
+                    .map(|d| DiceFaceView::Red(*d))
+                    .collect();
+                let result = match to {
+                    Some(pos) => {
+                        format!("{total}: puerta mágica a ({},{})", pos.x, pos.y)
+                    }
+                    None => format!("{total}: no hay casilla con ese número"),
+                };
+                rolls.push_back(DiceRoll {
+                    after_steps: moves,
+                    title: format!("Puerta mágica de {name} (2 dados rojos)"),
+                    faces,
+                    faces2: Vec::new(),
+                    result,
+                });
+            }
+            _ => {}
+        }
+    }
+    rolls
+}
+
+/// Un frame de partida. Devuelve la pantalla siguiente si hay transición.
+fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen> {
+    // F2: interruptor de depuración. Al revelar recarga la misión del disco
+    // (para ver cambios del mapa sin salir); al pulsar de nuevo, oculta.
+    if is_key_pressed(KeyCode::F2) {
+        if screen.ui.debug_revealed {
+            for row in screen.game.board.map.visible.iter_mut() {
+                row.fill(false);
+            }
+            for (i, a) in screen.game.board.map.active_rooms.iter_mut().enumerate() {
+                *a = i == 0;
+            }
+            for e in screen.game.board.entities.iter_mut() {
+                if e.is_enemy() {
+                    e.active = false;
+                }
+            }
+            screen.game.board.update_visibility();
+            screen.ui.debug_revealed = false;
+            screen.ui.debug_coords = false;
+            screen.ui.status = "Depuración desactivada: el panel vuelve a mostrar solo objetivo y controles.".to_string();
+        } else {
+            if let Ok(fresh) = screen.restart() {
+                screen.game = fresh.game;
+            }
+            screen.ui.close_modal();
+            screen.ui.dice_queue.clear();
+            screen.ui.pending_commit.clear();
+            screen.ui.dead_ghosts.clear();
+            screen.ui.enemy_queue.clear();
+            screen.ui.enemy_anim = None;
+            screen.ui.pending.clear();
+            screen.ui.move_tray = None;
+            screen.ui.notices.clear();
+            screen.game.board.debug_reveal_all();
+            screen.game.board.update_visibility();
+            screen.ui.debug_revealed = true;
+            screen.ui.debug_coords = true;
+            screen.ui.status =
+                "DEPURACIÓN: misión recargada y mapa revelado (F2 de nuevo oculta)."
+                    .to_string();
+        }
+        return None;
+    }
+
+    let mut dirty = false;
+    let game = &mut screen.game;
+    let ui = &mut screen.ui;
+    // Carta de evento pendiente de decisión.
+    if matches!(game.phase, Phase::EventChoice) && ui.modal == Modal::None {
+        ui.modal = Modal::EventChoice;
+        ui.modal_index = 0;
+    }
+    // Al empezar la misión, el Elfo y el Sacerdote Guerrero eligen magia.
+    if ui.modal == Modal::None
+        && matches!(game.phase, Phase::HeroTurn)
+        && ui.pending.is_empty()
+        && ui.notices.is_empty()
+    {
+        if game.needs_elf_choice().is_some() {
+            ui.modal = Modal::ElfChoice;
+            ui.modal_index = 0;
+        } else if game.needs_mage_choice().is_some() {
+            ui.modal = Modal::MageChoice;
+            ui.mage_selection.clear();
+            ui.modal_index = 0;
+        } else if let Some(hero) = game.needs_prayer_choice() {
+            ui.modal = Modal::PrayerChoice;
+            ui.prayer_hero = Some(hero);
+            ui.prayer_selection.clear();
+            ui.modal_index = 0;
+        }
+    }
+    // Nueva misión (campaña): presenta su introducción antes de jugar.
+    if ui.last_mission != Some(game.mission_index) {
+        ui.last_mission = Some(game.mission_index);
+        dirty = true;
+        if let Some(intro) = game.board.map.intro.clone() {
+            ui.notices.push_back(intro);
+            ui.modal = Modal::Notice;
+            ui.status = "Lee la introducción de la misión.".to_string();
+        }
+    }
+    let side_panel = if ui.debug_revealed { 340.0 } else { 10.0 };
+    let layout = map::layout_for(game.board.map.width, game.board.map.height, side_panel);
+
+    if matches!(game.phase, Phase::Victory | Phase::Defeat) {
+        ui.modal = Modal::GameOver;
+        if is_key_pressed(KeyCode::R) {
+            if let Ok(fresh) = screen.restart() {
+                *screen = fresh;
+            }
+            return None;
+        }
+        if is_key_pressed(KeyCode::Q) {
+            return Some(Screen::Menu(fresh_menu()));
+        }
+    }
+    if ui.want_menu {
+        ui.want_menu = false;
+        return Some(Screen::Menu(fresh_menu()));
+    }
+    if is_key_pressed(KeyCode::F9) {
+        match GameState::load_from("savegame.json") {
+            Ok(loaded) => {
+                screen.game = loaded;
+                screen.ui.close_modal();
+                screen.ui.enemy_queue.clear();
+                screen.ui.enemy_anim = None;
+                screen.ui.status = "Partida cargada.".to_string();
+            }
+            Err(err) => screen.ui.status = format!("No se pudo cargar: {err}"),
+        }
+        return None;
+    }
+
+    // 1. Input → como mucho una Action por frame. Mientras hay dados por
+    // ver, el input queda bloqueado en la bandeja.
+    if is_key_pressed(KeyCode::Q) {
+        std::process::exit(0);
+    }
+    let mut pending = Vec::new();
+    if ui.modal != Modal::Dice && ui.dice_queue.is_empty() && !ui.enemy_busy() {
+        if let Some(action) = input::poll(ui, game, &layout) {
+            pending.push(action);
+        }
+        while let Some(action) = ui.pending.pop_front() {
+            pending.push(action);
+        }
+    }
+
+    // 2. Motor puro. Los eventos con tiradas van a la bandeja de dados y su
+    // registro/flash se difiere hasta verlos caer. Los pasos enemigos se
+    // encolan para animarlos uno por vez.
+    for action in pending {
+        // Foto de los enemigos vivos antes de resolver: los que mueran se
+        // mantienen dibujados hasta que el jugador vea su tirada.
+        let before: Vec<_> = game
+            .board
+            .entities
+            .iter()
+            .filter(|e| e.is_enemy() && e.is_alive())
+            .map(|e| {
+                (
+                    e.id,
+                    e.position.x,
+                    e.position.y,
+                    e.identity.race.clone(),
+                    e.identity.class.clone(),
+                )
+            })
+            .collect();
+        // Las búsquedas siempre deben responder con un modal, también cuando
+        // se bloquean (monstruos en la habitación, acción ya usada, etc.).
+        let is_search = matches!(
+            &action,
+            crate::game::Action::SearchTreasure
+                | crate::game::Action::SearchSecretDoors
+                | crate::game::Action::SearchTraps
+        );
+        let events = game.apply(action);
+        dirty = true;
+        if is_search {
+            for event in &events {
+                if let Event::Blocked { reason, .. } = event {
+                    if !ui.notices.contains(reason) {
+                        ui.notices.push_back(reason.clone());
+                    }
+                }
+            }
+        }
+        if events.iter().any(|e| matches!(e, Event::MonsterTurnStarted)) {
+            ui.enemy_steps_done = 0;
+        }
+        for event in &events {
+            if let Event::MonsterMoved { enemy, from, to, .. } = event {
+                ui.enemy_queue.push_back(state::EnemyStep {
+                    id: *enemy,
+                    from: (from.x, from.y),
+                    to: (to.x, to.y),
+                });
+            }
+        }
+        let mut rolls = dice_rolls_for(&events);
+        if !rolls.is_empty() {
+            for (id, x, y, race, class) in before {
+                let still = game
+                    .board
+                    .entity(id)
+                    .is_some_and(|e| e.is_alive());
+                if !still {
+                    ui.dead_ghosts.push((id, x, y, race, class));
+                }
+            }
+        }
+        if rolls.is_empty() {
+            if let Some(event) = events.last() {
+                ui.status = panels::clean(&event.text());
+            }
+            panels::push_log(ui, &events);
+            panels::push_notices(ui, &events);
+            panels::push_events(ui, game, &events);
+        } else {
+            ui.dice_queue.append(&mut rolls);
+            ui.pending_commit.extend(events);
+        }
+        if ui.dice_queue.is_empty() {
+            if matches!(game.phase, Phase::Shop) {
+                ui.modal = Modal::Shop {
+                    item: 0,
+                    hero_pos: 0,
+                };
+            } else if matches!(game.phase, Phase::Victory | Phase::Defeat) {
+                ui.modal = Modal::GameOver;
+            } else if !ui.notices.is_empty() {
+                ui.modal = Modal::Notice;
+            } else if matches!(game.phase, Phase::EventChoice) {
+                ui.modal = Modal::EventChoice;
+                ui.modal_index = 0;
+            }
+        }
+    }
+
+    // La bandeja se abre cuando los monstruos ya se han colocado (sus
+    // ataques se resuelven tras el desplazamiento).
+    if ui.modal != Modal::Dice
+        && ui.dice_queue.front().is_some_and(|r| r.after_steps <= ui.enemy_steps_done)
+    {
+        ui.modal = Modal::Dice;
+    }
+    ui.tick_anims(get_frame_time());
+    ui.tick_enemy(get_time());
+    ui.snap_to_hero(game);
+    map::draw(game, ui, &layout, assets);
+    toolbar::draw(game, ui);
+    toolbar::draw_hero_bar(game, ui);
+    // Objetivo siempre visible, sin abrir el panel de depuración.
+    let objective = format!("Objetivo: {}", game.objective_text());
+    let ow = measure_text(&objective, None, 16, 1.0).width;
+    draw_rectangle(
+        10.0,
+        toolbar::TOP_H + 4.0,
+        ow + 18.0,
+        24.0,
+        Color::new(0.08, 0.07, 0.11, 0.82),
+    );
+    draw_text(
+        &objective,
+        19.0,
+        toolbar::TOP_H + 21.0,
+        16.0,
+        Color::new(0.95, 0.80, 0.35, 1.0),
+    );
+    panels::draw(game, ui);
+    modals::draw(game, ui, assets);
+
+    draw_text(
+        &ui.status,
+        10.0,
+        screen_height() - 12.0,
+        18.0,
+        Color::new(1.0, 0.95, 0.70, 1.0),
+    );
+    if dirty {
+        screen.autosave();
+    }
+    None
+}
+
+/// Un frame del editor de misiones.
+fn editor_frame(ed: &mut editor::EditorState) -> Option<Screen> {
+    use editor::{EditorOutcome, draw_editor, handle_editor};
+    draw_editor(ed);
+    match handle_editor(ed) {
+        EditorOutcome::Continue => None,
+        EditorOutcome::Exit => Some(Screen::Menu(fresh_menu())),
+        EditorOutcome::Play(path) => Some(heroes_screen(Starter::Mission(path))),
+    }
+}
+

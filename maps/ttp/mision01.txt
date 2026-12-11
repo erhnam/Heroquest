@@ -1,0 +1,101 @@
+# Misión 1 - Retorno al Laberinto de Melar (La Profecía de Telor)
+[MISSION]
+Mentor os habla con el hechizo de voz lejana. "Ha pasado mucho tiempo desde la última vez que estuvisteis aquí. Puede que todo no sea como lo recordáis. Descubristeis el Talismán de la Sabiduría, pero hay algo más de lo que no nos hemos dado cuenta. Melar estaba investigando algo antes de desaparecer. He visto algunas de sus notas crípticas. Melar obviamente quería que los experimentos se mantuvieran en secreto. Debéis buscar en la biblioteca. Tal vez allí podáis encontrar más pistas sobre la investigación que se estaba realizando y sobre lo que le sucedió a Melar".
+
+[TILES]
+############################
+#..........#################
+#.11112222##################
+#.11112222##################
+#.11112222##################
+#.33334444##################
+#.33334444##################
+#.33334444######..##########
+#.33334444#777777.##########
+#.33334444.777777.##########
+#..........777777..#########
+#.555555##.777777.####6666##
+#.555555##.777777.####6666##
+#.555555##........####6666##
+#.55555555555..6666###6666.#
+#.####5555555..66666666666.#
+#.####5555555..66666666666.#
+#.####5555555..66666666666.#
+#.####5555555..66666666666.#
+#...............############
+############################
+
+[ENTITIES]
+# Héroes en la puerta de salida este (flecha del plano)
+Hero,26,15,0,Human,Barbarian,broad_sword
+Hero,26,16,0,Dwarf,Dwarf,short_sword
+Hero,26,17,0,Elf,Elf,short_sword
+Hero,26,18,0,Human,Mage,dagger
+# Sala 1 (escalera de caracol)
+Enemy,8,5,4,Goblin,Minion,-
+Enemy,5,6,3,Goblin,Minion,-
+# Sala 2
+Enemy,7,6,4,Orc,Warrior,-
+# Sala 4 (A: puerta secreta ya abierta)
+Enemy,13,8,7,Orc,Warrior,-
+Enemy,4,9,3,Goblin,Minion,-
+# Sala 5 (B: nota en el escritorio)
+Enemy,7,9,4,Orc,Warrior,-
+# Sala central D (diario de Melar)
+Enemy,13,11,7,Zombie,Warrior,-
+Enemy,16,11,7,Orc,Warrior,-
+# Salas 11-16 (C: armario)
+Enemy,2,12,5,Skeleton,Warrior,-
+Enemy,6,12,5,Zombie,Warrior,-
+Enemy,7,12,5,Skeleton,Warrior,-
+Enemy,4,13,5,Skeleton,Warrior,-
+Enemy,7,13,5,Zombie,Warrior,-
+Enemy,3,14,5,Skeleton,Warrior,-
+Enemy,9,16,5,Mummy,Warrior,-
+Enemy,14,16,0,Orc,Warrior,-
+Enemy,14,18,0,Orc,Warrior,-
+# Salas 17-20 (patio de las escaleras)
+Enemy,18,16,6,Goblin,Minion,-
+Enemy,20,16,6,Orc,Warrior,-
+Enemy,24,16,6,Gargoyle,Minion,-
+Enemy,20,18,6,Goblin,Minion,-
+Enemy,3,19,0,Orc,Warrior,-
+# NOTAS DEL LIBRO
+# Nota A: la puerta secreta entre las dos habitaciones ya está abierta
+#   (borde 5,7 E). Se representa como puerta normal. El motor coloca las dos
+#   habitaciones y sus monstruos al entrar, tal como pide la nota.
+# Nota B: la nota descolorida está en el escritorio de la sala 4 (no en la 5).
+# Nota C: el armario con la poción está en la sala 5. El texto para el portador
+#   y el turno extra no se pueden automatizar; se juegan en mesa.
+# Nota D: el diario está en la sala 7, protegido por un estante con trampa:
+#   al registrar la sala se dispara "Diario protegido" (1 PC) y después se
+#   puede volver a buscar para recogerlo.
+# Muebles
+Furniture,5,4,1,Escalera larga,E,5,1,giro=0
+Furniture,7,7,4,Mesa,T,3,2,giro=0
+Furniture,11,12,7,Estante,E,3,1,false,Diario protegido:1,giro=0
+Furniture,13,9,7,Mesa,T,3,2,giro=0
+Furniture,12,15,5,Armario,A,3,1,giro=0
+Furniture,23,17,6,Mesa,T,3,2,giro=0
+# Tesoros especiales (primer registro de la sala)
+Treasure, 4, Nota descolorida del escritorio, 0
+Treasure, 5, Armario con poción, 0, Poción curativa
+Treasure, 7, Diario de Melar, 0
+Wandering, Orco
+
+[DOORS]
+15, 18, S
+# A: puerta secreta ya abierta entre la sala 3 y la sala 4.
+5, 7, E
+5, 3, E
+7, 1, S
+1, 8, E
+5, 8, E
+6, 9, S
+3, 10, S
+6, 10, S
+16, 7, S
+13, 13, S
+13, 18, S
+21, 17, E
+25, 15, E

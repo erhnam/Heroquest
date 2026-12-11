@@ -1,0 +1,496 @@
+use crate::game::GameState;
+use crate::{Action, Direction, Phase};
+use macroquad::prelude::*;
+use macroquad::ui::root_ui;
+
+use super::map::{BoardLayout, pixel_to_cell};
+use super::state::{InputMode, Modal, UiState};
+
+fn dir_from_key(code: KeyCode) -> Option<Direction> {
+    match code {
+        KeyCode::Up | KeyCode::W => Some(Direction::North),
+        KeyCode::Down | KeyCode::S => Some(Direction::South),
+        KeyCode::Right | KeyCode::D => Some(Direction::East),
+        KeyCode::Left | KeyCode::A => Some(Direction::West),
+        _ => None,
+    }
+}
+
+/// Traduce el frame actual a como mucho una Action. Los modales bloquean
+/// el tablero; Esc siempre cierra el modal y vuelve a modo Mover.
+pub fn poll(state: &mut UiState, game: &GameState, layout: &BoardLayout) -> Option<Action> {
+    // Hover siempre.
+    let (mx, my) = mouse_position();
+    state.hover = pixel_to_cell(mx, my, layout, game.board.map.width, game.board.map.height);
+
+    // Click sobre UI de macroquad: lo consume la ventana.
+    let ui_captured = root_ui().is_mouse_captured();
+    let clicked = is_mouse_button_pressed(MouseButton::Left) && !ui_captured;
+
+    if state.modal != Modal::None {
+        // La bandeja de dados es obligatoria: hay que tirar y ver caer.
+        if state.modal == Modal::Dice {
+            return None;
+        }
+        // Aviso con OK: Enter/Espacio/click lo acepta (Esc también lo quita).
+        if state.modal == Modal::Notice {
+            if is_key_pressed(KeyCode::Enter)
+                || is_key_pressed(KeyCode::Space)
+                || is_key_pressed(KeyCode::Escape)
+                || clicked
+            {
+                state.notices.pop_front();
+                if state.notices.is_empty() {
+                    state.close_modal();
+                }
+            }
+            return None;
+        }
+        if is_key_pressed(KeyCode::Escape) {
+            state.close_modal();
+        }
+        // En modales de dirección, las flechas actúan directamente.
+        match state.modal {
+            Modal::Jump | Modal::Disarm | Modal::OpenDoor => {
+                for code in [
+                    KeyCode::Up,
+                    KeyCode::Down,
+                    KeyCode::Left,
+                    KeyCode::Right,
+                    KeyCode::W,
+                    KeyCode::A,
+                    KeyCode::S,
+                    KeyCode::D,
+                ] {
+                    if is_key_pressed(code) {
+                        if let Some(dir) = dir_from_key(code) {
+                            let action = match state.modal {
+                                Modal::Jump => Action::Jump(dir),
+                                Modal::Disarm => Action::Disarm(dir),
+                                _ => Action::OpenDoor(dir),
+                            };
+                            state.close_modal();
+                            return Some(action);
+                        }
+                    }
+                }
+                // Click en casilla adyacente también vale como dirección.
+                if clicked {
+                    if let Some(action) = click_as_direction(state, game) {
+                        state.close_modal();
+                        return Some(action);
+                    }
+                }
+            }
+            Modal::Shop { .. } => {
+                if is_key_pressed(KeyCode::N) {
+                    return None; // lo gestiona draw_shop
+                }
+            }
+            _ => {}
+        }
+        return None;
+    }
+
+    if is_key_pressed(KeyCode::Escape) {
+        state.mode = InputMode::Move;
+        return None;
+    }
+
+    // Atajos globales.
+    if is_key_pressed(KeyCode::F5) {
+        match game.save_to("savegame.json") {
+            Ok(()) => state.status = "Partida guardada.".to_string(),
+            Err(err) => state.status = format!("No se pudo guardar: {err}"),
+        }
+        return None;
+    }
+    if is_key_pressed(KeyCode::Q) {
+        std::process::exit(0);
+    }
+    if is_key_pressed(KeyCode::F10) {
+        state.want_menu = true;
+        return None;
+    }
+    if is_key_pressed(KeyCode::F1) {
+        state.modal = Modal::Help;
+        return None;
+    }
+    if is_key_pressed(KeyCode::F3) {
+        state.modal = Modal::Options;
+        state.options_index = 0;
+        return None;
+    }
+    if game.phase == Phase::Shop {
+        if is_key_pressed(KeyCode::P) {
+            state.modal = Modal::Group {
+                hero: 0,
+                item: 0,
+                dest: 1,
+                gold_step: 10,
+                return_shop: true,
+            };
+        } else {
+            state.modal = Modal::Shop {
+                item: 0,
+                hero_pos: 0,
+            };
+        }
+        return None;
+    }
+    if game.phase != Phase::HeroTurn {
+        return None;
+    }
+    if is_key_pressed(KeyCode::E) {
+        state.modal = Modal::Equipment;
+        return None;
+    }
+    if is_key_pressed(KeyCode::P) {
+        state.modal = Modal::Group {
+            hero: 0,
+            item: 0,
+            dest: 1,
+            gold_step: 10,
+            return_shop: false,
+        };
+        return None;
+    }
+
+    // Barra superior de acciones (clicks).
+    if let Some(action) = super::toolbar::poll(game, state) {
+        return Some(action);
+    }
+
+    // Flechas: mueven al héroe directamente (paso) y el cursor le sigue.
+    // Click en adyacente también mueve; click lejano solo inspecciona.
+    let bw = game.board.map.width as i32;
+    let bh = game.board.map.height as i32;
+    if is_key_pressed(KeyCode::Right) {
+        state.cursor.0 = (state.cursor.0 + 1).min(bw - 1);
+        return step_or_roll(state, game, Direction::East);
+    }
+    if is_key_pressed(KeyCode::Left) {
+        state.cursor.0 = (state.cursor.0 - 1).max(0);
+        return step_or_roll(state, game, Direction::West);
+    }
+    if is_key_pressed(KeyCode::Down) {
+        state.cursor.1 = (state.cursor.1 + 1).min(bh - 1);
+        return step_or_roll(state, game, Direction::South);
+    }
+    if is_key_pressed(KeyCode::Up) {
+        state.cursor.1 = (state.cursor.1 - 1).max(0);
+        return step_or_roll(state, game, Direction::North);
+    }
+
+    // Acciones directas de héroe.
+    if is_key_pressed(KeyCode::Space) || is_key_pressed(KeyCode::Enter) {
+        return Some(Action::EndTurn);
+    }
+    if is_key_pressed(KeyCode::A) {
+        // Atacar es directo: se arma el modo y se pulsa sobre el monstruo.
+        state.mode = InputMode::Attack;
+        state.modal = Modal::None;
+        return None;
+    }
+    if is_key_pressed(KeyCode::C) {
+        if game.available_casts().is_empty() {
+            state.status = "No te quedan hechizos ni pergaminos (C). Las habilidades van con H.".to_string();
+        } else {
+            state.modal = Modal::SpellList;
+        }
+        return None;
+    }
+    if is_key_pressed(KeyCode::H) {
+        if game.available_abilities().is_empty() {
+            state.status = "Sin habilidades (H). Los hechizos van con C.".to_string();
+        } else {
+            state.modal = Modal::AbilityList;
+        }
+        return None;
+    }
+    // Mover: tira los dados directamente (ventana con la tirada).
+    if is_key_pressed(KeyCode::M) {
+        super::toolbar::request_move_roll(game, state);
+        return None;
+    }
+    if is_key_pressed(KeyCode::V) {
+        state.modal = Modal::Potion;
+        return None;
+    }
+    if is_key_pressed(KeyCode::B) {
+        state.modal = Modal::HolyWater;
+        return None;
+    }
+    if is_key_pressed(KeyCode::S) {
+        state.modal = Modal::Search;
+        return None;
+    }
+    if is_key_pressed(KeyCode::Y) {
+        let has = game
+            .current_hero()
+            .is_some_and(|h| h.artifacts.iter().any(|a| a == "retorno"));
+        if has {
+            return Some(Action::UseRingOfReturn);
+        }
+        state.status = "No llevas el Anillo del Retorno.".to_string();
+        return None;
+    }
+    if is_key_pressed(KeyCode::G) {
+        return Some(Action::PickUp);
+    }
+    if is_key_pressed(KeyCode::T) {
+        return Some(Action::SearchTreasure);
+    }
+    if is_key_pressed(KeyCode::U) {
+        return Some(Action::SearchSecretDoors);
+    }
+    if is_key_pressed(KeyCode::R) {
+        return Some(Action::SearchTraps);
+    }
+    if is_key_pressed(KeyCode::D) {
+        state.mode = InputMode::Disarm;
+        state.modal = Modal::Disarm;
+        return None;
+    }
+    if is_key_pressed(KeyCode::J) {
+        state.mode = InputMode::Jump;
+        state.modal = Modal::Jump;
+        return None;
+    }
+    if is_key_pressed(KeyCode::O) {
+        state.mode = InputMode::OpenDoor;
+        state.modal = Modal::OpenDoor;
+        return None;
+    }
+
+    // Arrastre del héroe: primero (consume la pulsación si empieza en el
+    // héroe); si no hay arrastre, clic normal.
+    drag_poll(state, game, clicked);
+    if clicked && state.drag_path.is_empty() {
+        return click_action(state, game);
+    }
+    None
+}
+
+/// Camino arrastrado con el ratón desde la casilla del héroe.
+fn drag_poll(state: &mut UiState, game: &GameState, clicked: bool) {
+    if game.phase != Phase::HeroTurn
+        || state.modal != Modal::None
+        || !state.dice_queue.is_empty()
+    {
+        state.drag_path.clear();
+        return;
+    }
+    let Some(hero) = game.current_hero() else {
+        state.drag_path.clear();
+        return;
+    };
+    let here = (hero.position.x, hero.position.y);
+    if clicked && state.hover == Some(here) {
+        state.drag_path = vec![here];
+        return;
+    }
+    if state.drag_path.is_empty() {
+        return;
+    }
+    if is_mouse_button_down(MouseButton::Left) {
+        let Some(&last) = state.drag_path.last() else {
+            return;
+        };
+        let Some(cell) = state.hover else {
+            return;
+        };
+        if cell == last {
+            return;
+        }
+        // Retroceder sobre el camino lo acorta.
+        if state.drag_path.len() >= 2 && state.drag_path[state.drag_path.len() - 2] == cell {
+            state.drag_path.pop();
+            return;
+        }
+        let adjacent = (cell.0 - last.0).abs() + (cell.1 - last.1).abs() == 1;
+        if !adjacent || state.drag_path.contains(&cell) {
+            return;
+        }
+        let cap = if game.turn.pending_move.is_some() {
+            13 // 12 pasos máx. sin tirar (el motor corta al agotarse)
+        } else {
+            game.turn.movement_remaining.max(1) as usize + 1
+        };
+        if state.drag_path.len() < cap {
+            state.drag_path.push(cell);
+        }
+        return;
+    }
+    // Soltado: si hay que tirar primero, el camino espera a la bandeja
+    // (al darle a Vale el héroe lo anda); si son los 8, anda directo.
+    let path = std::mem::take(&mut state.drag_path);
+    if path.len() > 1 {
+        let mut steps = Vec::new();
+        for w in path.windows(2) {
+            let dx = w[1].0 - w[0].0;
+            let dy = w[1].1 - w[0].1;
+            match (dx, dy) {
+                (1, 0) => steps.push(Action::Step(Direction::East)),
+                (-1, 0) => steps.push(Action::Step(Direction::West)),
+                (0, 1) => steps.push(Action::Step(Direction::South)),
+                (0, -1) => steps.push(Action::Step(Direction::North)),
+                _ => continue,
+            }
+        }
+        if !game.turn.must_leave && needs_roll(game) {
+            state.pending_drag = steps;
+            super::toolbar::request_move_roll(game, state);
+        } else {
+            for a in steps {
+                state.push(a);
+            }
+        }
+    }
+}
+
+/// Hay que tirar para seguir: ya se gastó el mínimo gratis y aún queda
+/// tirada pendiente. El caso de 8 sin enemigos no pide dados.
+fn needs_roll(game: &GameState) -> bool {
+    match game.turn.pending_move {
+        Some(2) if !game.board.has_visible_enemies() => false,
+        Some(_) => game.turn.movement_remaining == 0,
+        None => false,
+    }
+}
+
+/// Paso con flechas: anda el mínimo gratis; al agotarlo, abre la bandeja
+/// para tirar y seguir moviendo.
+fn step_or_roll(state: &mut UiState, game: &GameState, dir: Direction) -> Option<Action> {
+    if !game.turn.must_leave && needs_roll(game) {
+        if let Some(hero) = game.current_hero() {
+            state.cursor = (
+                hero.position.x + dir.delta().0,
+                hero.position.y + dir.delta().1,
+            );
+        }
+        super::toolbar::request_move_roll(game, state);
+        return None;
+    }
+    step_hero(state, game, dir)
+}
+
+/// Paso directo del héroe con las flechas; el cursor le sigue.
+/// (El motor valida; si está bloqueado llega como Event::Blocked.)
+fn step_hero(state: &mut UiState, game: &GameState, dir: Direction) -> Option<Action> {
+    if game.phase != Phase::HeroTurn || game.current_hero().is_none() {
+        return None;
+    }
+    if let Some(hero) = game.current_hero() {
+        state.cursor = (
+            hero.position.x + dir.delta().0,
+            hero.position.y + dir.delta().1,
+        );
+    }
+    Some(Action::Step(dir))
+}
+
+/// Click en casilla adyacente al héroe → dirección (para modales J/D/O).
+fn click_as_direction(state: &UiState, game: &GameState) -> Option<Action> {
+    let hero = game.current_hero()?;
+    let (mx, my) = mouse_position();
+    let _ = (mx, my);
+    let (cx, cy) = state.hover?;
+    let dir = match (cx - hero.position.x, cy - hero.position.y) {
+        (1, 0) => Direction::East,
+        (-1, 0) => Direction::West,
+        (0, 1) => Direction::South,
+        (0, -1) => Direction::North,
+        _ => return None,
+    };
+    Some(match state.modal {
+        Modal::Jump => Action::Jump(dir),
+        Modal::Disarm => Action::Disarm(dir),
+        _ => Action::OpenDoor(dir),
+    })
+}
+
+/// Click según InputMode.
+fn click_action(state: &mut UiState, game: &GameState) -> Option<Action> {
+    let hero = game.current_hero()?;
+    let (cx, cy) = state.hover?;
+    let here = hero.position;
+    let adjacent = (cx - here.x, cy - here.y);
+    let dir = match adjacent {
+        (1, 0) => Some(Direction::East),
+        (-1, 0) => Some(Direction::West),
+        (0, 1) => Some(Direction::South),
+        (0, -1) => Some(Direction::North),
+        _ => None,
+    };
+    match state.mode {
+        InputMode::Move => {
+            // Clic directo en un monstruo válido = atacar (sin botón).
+            if let Some(entity) = game.board.entity_at(cx, cy) {
+                if game.valid_attack_targets().contains(&entity.id) {
+                    return Some(Action::Attack(entity.id));
+                }
+            }
+            // Click en adyacente = paso; en otra parte = mover cursor.
+            if let Some(dir) = dir {
+                state.cursor = (cx, cy);
+                if !game.turn.must_leave && needs_roll(game) {
+                    super::toolbar::request_move_roll(game, state);
+                    return None;
+                }
+                Some(Action::Step(dir))
+            } else {
+                state.cursor = (cx, cy);
+                None
+            }
+        }
+        InputMode::Attack => {
+            if let Some(entity) = game.board.entity_at(cx, cy) {
+                if game.valid_attack_targets().contains(&entity.id) {
+                    state.close_modal();
+                    return Some(Action::Attack(entity.id));
+                }
+            }
+            state.status = "Objetivo no válido.".to_string();
+            None
+        }
+        InputMode::Spell(kind, spell) => {
+            if let Some(entity) = game.board.entity_at(cx, cy) {
+                if game.valid_cast_targets(kind, spell).contains(&entity.id) {
+                    state.close_modal();
+                    return match kind {
+                        crate::game::CastKind::Spell => Some(Action::Cast {
+                            spell,
+                            target: Some(entity.id),
+                        }),
+                        crate::game::CastKind::Scroll => Some(Action::CastScroll {
+                            scroll: spell,
+                            target: Some(entity.id),
+                        }),
+                    };
+                }
+            }
+            // Click en uno mismo (casilla del héroe) para autocuración.
+            if (cx, cy) == (here.x, here.y) {
+                state.close_modal();
+                return match kind {
+                    crate::game::CastKind::Spell => Some(Action::Cast {
+                        spell,
+                        target: Some(hero.id),
+                    }),
+                    crate::game::CastKind::Scroll => Some(Action::CastScroll {
+                        scroll: spell,
+                        target: Some(hero.id),
+                    }),
+                };
+            }
+            state.status = "Objetivo no válido.".to_string();
+            None
+        }
+        InputMode::Disarm | InputMode::OpenDoor | InputMode::Jump => {
+            // Estos modos usan modal + flechas; el click solo mueve el cursor.
+            state.cursor = (cx, cy);
+            None
+        }
+    }
+}

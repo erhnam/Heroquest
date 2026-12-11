@@ -1,0 +1,702 @@
+//! Iconos PNG de `images/` para el frontend gráfico (solo gfx).
+//!
+//! Asocia cada letra/glifo del tablero con su PNG: monstruos por raza
+//! normalizada, puertas, trampas y tiles sueltos de expansiones. Si un PNG
+//! no carga, el dibujado usa el glifo de letra anterior (fallback).
+
+use macroquad::prelude::*;
+use std::collections::{HashMap, HashSet};
+
+/// Raza normalizada → PNG en `images/Monsters/`.
+pub fn monster_icon(normalized_race: &str) -> Option<&'static str> {
+    Some(match normalized_race {
+        "goblin" => "images/Monsters/Goblin.png",
+        "orc" => "images/Monsters/Orc.png",
+        "abomination" => "images/Monsters/Abomination.png",
+        "skeleton" => "images/Monsters/Skeleton.png",
+        "zombie" => "images/Monsters/Zombie.png",
+        "mummy" => "images/Monsters/Mummy.png",
+        // Guerrero del Terror: usa la miniatura del Guerrero del Caos, su
+        // equivalente oficial en la caja base.
+        "terrorwarrior" => "images/Monsters/Chaos_Warrior.png",
+        "chaoswarrior" => "images/Monsters/Chaos_Warrior.png",
+        "chaossorcerer" => "images/Monsters/Dread_Sorcerer.png",
+        "gargoyle" => "images/Monsters/Gargoyle.png",
+        "fimir" => "images/Monsters/Fimir.png",
+        "ogrewarrior" => "images/Monsters/Ogre_Warrior.png",
+        "ogrechampion" => "images/Monsters/Ogre_champion.png",
+        "ogrecommander" => "images/Monsters/Ogre_chief.png",
+        "ogrelord" => "images/Monsters/Ogre_Lord.png",
+        "ogremercenary" => "images/Monsters/Ogre_Warrior.png",
+        "goblinarcher" => "images/Monsters/Goblin_Archer.png",
+        "orcarcher" => "images/Monsters/Orc_Archer.png",
+        "skeletonarcher" => "images/Monsters/Skeleton_Archer.png",
+        "polarwarbear" => "images/Monsters/Polar_Bear.png",
+        // Razas de expansiones (pasan sin normalizar): mejor esfuerzo.
+        "giantwolf" => "images/Monsters/Giant_Wolf.png",
+        "giantspider" => "images/Monsters/Giant_Spider.png",
+        "spider" => "images/Monsters/Spider.png",
+        "serpent" | "giantserpent" => "images/Monsters/Serpent.png",
+        "yeti" => "images/Monsters/Yeti.png",
+        "troll" | "stonetroll" => "images/Monsters/Stone_Troll.png",
+        "minotaur" => "images/Monsters/Minotaur.png",
+        "golem" => "images/Monsters/Golem.png",
+        "specter" | "spectre" => "images/Monsters/Specter.png",
+        "wraith" => "images/Monsters/Dread_Wraith.png",
+        "cultist" | "dreadcultist" => "images/Monsters/Dread_Cultist.png",
+        "lich" | "liche" => "images/Monsters/Liche.png",
+        "ghoul" => "images/Monsters/Ghoul.png",
+        "cyclops" => "images/Monsters/Cyclops.png",
+        "medusa" => "images/Monsters/Medusa.png",
+        "dragon" => "images/Monsters/Dragon.png",
+        "beholder" => "images/Monsters/Beholder.png",
+        "kraken" => "images/Monsters/kraken.png",
+        "balrog" => "images/Monsters/Balrog.png",
+        "tiamat" => "images/Monsters/Tiamat.png",
+        "nazgul" => "images/Monsters/Nazgul.png",
+        "wendigo" => "images/Monsters/Wendigo.png",
+        "skaven" => "images/Monsters/Skaven.png",
+        "banshee" => "images/Monsters/Banshee.png",
+        "assassin" | "assasin" => "images/Monsters/Assasin.png",
+        "archimage" => "images/Monsters/Archimage.png",
+        "highmage" => "images/Monsters/High_mage.png",
+        "nigromante" | "necromancer" => "images/Monsters/Nigromante.png",
+        "lizardman" | "lizardmanwarrior" => "images/Monsters/Lizardman_warrior.png",
+        "lizardmanspear" => "images/Monsters/Lizardman_spear.png",
+        "skeletonwarrior" => "images/Monsters/Skeleton_Warrior.png",
+        "elvisharcher" | "elvenarcher" => "images/Monsters/Elvish_archer.png",
+        "elvishwarrior" | "elvenwarrior" => "images/Monsters/Elvish_warrior.png",
+        "ogreshaman" | "orcshaman" => "images/Monsters/Orc_Shaman.png",
+        "ape" | "giantape" => "images/Monsters/Giant_Ape.png",
+        _ => return None,
+    })
+}
+
+/// PNG para cada puerta/escalera/botín/bloqueo.
+pub fn tile_icon(kind: TileIcon) -> &'static str {
+    match kind {
+        TileIcon::DoorClosed => "images/Doors/Door.png",
+        TileIcon::DoorOpen => "images/Doors/Door_out.png",
+        TileIcon::SecretClosed => "images/Doors/SecretDoor.png",
+        TileIcon::SecretOpen => "images/Doors/SecretDoorOpen.png",
+        TileIcon::Stairs => "images/Items/Stairway.png",
+        TileIcon::StairsLong => "images/Items/stairway_long.png",
+        TileIcon::StairsShort => "images/Items/stairway_short.png",
+        TileIcon::StairsWide => "images/Items/Stairway2.png",
+        TileIcon::CliffEdge => "images/Items/cliff_edge.png",
+        TileIcon::Loot => "images/Items/Treasure.png",
+        TileIcon::Blocked => "images/Items/SingleBlockedSquare.png",
+        TileIcon::Trap(kind) => match kind {
+            crate::map::TrapType::Spear => "images/Traps/SpearTrap.png",
+            crate::map::TrapType::FallingBlock => "images/Traps/FallingRock.png",
+            crate::map::TrapType::SwingingAxe => "images/Traps/Axe_Black.png",
+            crate::map::TrapType::SwingingBlade => "images/Traps/Axe_White.png",
+            crate::map::TrapType::Acid => "images/Traps/Acid_Pit.png",
+            crate::map::TrapType::Pit => "images/Traps/PitTrap.png",
+            crate::map::TrapType::MovingBlock => "images/Traps/FallingRock.png",
+        },
+        TileIcon::Pit => "images/Traps/PitTrap.png",
+        TileIcon::Undiscovered => "images/Traps/undiscovered.png",
+    }
+}
+
+#[derive(Debug, Clone, Copy)]
+pub enum TileIcon {
+    DoorClosed,
+    DoorOpen,
+    SecretClosed,
+    SecretOpen,
+    Stairs,
+    /// Escalera larga de pasillo (5x1) y corta (3x1).
+    StairsLong,
+    StairsShort,
+    /// Escalera de 2x1 (Stairway2.png; si es vertical se rota al dibujar).
+    StairsWide,
+    /// Borde de acantilado (1x8): registrado para uso futuro, sin mapas aún.
+    CliffEdge,
+    Loot,
+    Blocked,
+    Trap(crate::map::TrapType),
+    Pit,
+    /// Trampa marcada al buscar, aún sin identificar (no se sabe cuál es).
+    Undiscovered,
+}
+
+/// Cara de dado de combate → PNG de `images/dice/`.
+pub fn combat_die(face: crate::dice::DiceFace) -> &'static str {
+    use crate::dice::DiceFace as F;
+    match face {
+        F::Skull => "images/dice/skull.png",
+        F::WhiteShield => "images/dice/white_shield.png",
+        F::BlackShield => "images/dice/black_shield.png",
+    }
+}
+
+/// Dado rojo sin puntos: tapa los dados hasta pulsar ¡TIRAR!.
+pub fn blank_die() -> &'static str {
+    "images/dice/red_blank.png"
+}
+
+/// Dado rojo de movimiento (valor 1-6) → PNG de `images/dice/`.
+pub fn red_die(value: u8) -> Option<&'static str> {
+    Some(match value {
+        1 => "images/dice/red_1.png",
+        2 => "images/dice/red_2.png",
+        3 => "images/dice/red_3.png",
+        4 => "images/dice/red_4.png",
+        5 => "images/dice/red_5.png",
+        6 => "images/dice/red_6.png",
+        _ => return None,
+    })
+}
+
+/// Letra A-Z → `images/Markers/Token_<L>.png` (marcadores de misión y
+/// símbolos de mueble/letras del tablero).
+pub fn token_icon(letter: char) -> Option<&'static str> {
+    let upper = letter.to_ascii_uppercase();
+    if !upper.is_ascii_alphabetic() {
+        return None;
+    }
+    Some(match upper {
+        'A' => "images/Markers/Token_A.png",
+        'B' => "images/Markers/Token_B.png",
+        'C' => "images/Markers/Token_C.png",
+        'D' => "images/Markers/Token_D.png",
+        'E' => "images/Markers/Token_E.png",
+        'F' => "images/Markers/Token_F.png",
+        'G' => "images/Markers/Token_G.png",
+        'H' => "images/Markers/Token_H.png",
+        'I' => "images/Markers/Token_I.png",
+        'J' => "images/Markers/Token_J.png",
+        'K' => "images/Markers/Token_K.png",
+        'L' => "images/Markers/Token_L.png",
+        'M' => "images/Markers/Token_M.png",
+        'N' => "images/Markers/Token_N.png",
+        'O' => "images/Markers/Token_O.png",
+        'P' => "images/Markers/Token_P.png",
+        'Q' => "images/Markers/Token_Q.png",
+        'R' => "images/Markers/Token_R.png",
+        'S' => "images/Markers/Token_S.png",
+        'T' => "images/Markers/Token_T.png",
+        'U' => "images/Markers/Token_U.png",
+        'V' => "images/Markers/Token_V.png",
+        'W' => "images/Markers/Token_W.png",
+        'X' => "images/Markers/Token_X.png",
+        'Y' => "images/Markers/Token_Y.png",
+        'Z' => "images/Markers/Token_Z.png",
+        _ => return None,
+    })
+}
+
+/// Clase de héroe normalizada ("Barbarian", "Dwarf", "Elf", "Elfo",
+/// "Mage", ...) → PNG en `images/Heroes/`.
+/// Sin arte: Berserker (usa Token) y clases futuras desconocidas.
+pub fn hero_icon(class: &str) -> Option<&'static str> {
+    Some(match class {
+        "Barbarian" => "images/Heroes/Barbarian.png",
+        "Dwarf" => "images/Heroes/Dwarf.png",
+        "Elf" | "Elfo" => "images/Heroes/Elf.png",
+        "Mage" => "images/Heroes/Wizard.png",
+        "Knight" => "images/Heroes/Knight.png",
+        "Rogue" => "images/Heroes/Rogue.png",
+        "Monk" => "images/Heroes/Monk.png",
+        "Bard" => "images/Heroes/Bard.png",
+        "Druid" => "images/Heroes/Druid.png",
+        "Warlock" => "images/Heroes/Warlock.png",
+        "WarriorPriest" => "images/Heroes/Priest_Warrior.png",
+        // La Exploradora es la superviviente de la jungla; se le asigna la
+        // Amazona como aproximación visual (provisional).
+        "Explorer" => "images/Heroes/Amazona.png",
+        _ => return None,
+    })
+}
+
+/// Nombre de mueble (minúsculas, sin tildes) → PNG.
+/// Primero `images/Furniture/` (mesas, cofres, trono...), luego piezas
+/// sueltas de `images/Items/` para expansiones. Sin PNG: Token del símbolo.
+pub fn furniture_icon(name: &str) -> Option<&'static str> {
+    Some(match name.trim().to_lowercase().as_str() {
+        // Muebles del sistema base y expansiones (images/Furniture/).
+        "mesa" => "images/Furniture/Table.png",
+        // No hay Altar como tal: lo más parecido es la mesa de hechicero.
+        "altar" | "mesa de hechicero" | "mesa del hechicero" | "mesa del brujo" => {
+            "images/Furniture/SorcerersTable.png"
+        }
+        "mesa arcana" => "images/Furniture/ArcaneSorcerersTable.png",
+        "cofre" => "images/Furniture/Chest.png",
+        "sarcofago" | "tumba" | "ataud" | "tumba real" | "sarcofago real" | "sarcófago real" => "images/Furniture/Tomb.png",
+        "trono" => "images/Furniture/Throne.png",
+        "trono grande" => "images/Furniture/Throne_Large.png",
+        "chimenea" | "hoguera" | "fogata" => "images/Furniture/Fireplace.png",
+        "armario" | "aparador" => "images/Furniture/Cupboard.png",
+        "estante" | "estanteria" | "estantería" | "libreria" | "librería" | "biblioteca" => {
+            "images/Furniture/Bookcase.png"
+        }
+        "potro" | "potro de tortura" => "images/Furniture/torture_rack.png",
+        "armero" | "armeria" | "estante de armas" => "images/Furniture/WeaponsRack.png",
+        "altar arcano" => "images/Furniture/ArcaneSorcerersTable.png",
+        // Sin arte en el lote (no hay Tonel ni Banco): bloque neutro.
+        "banco" | "banca" | "tonel" | "barril" | "barrica" => return None,
+        "prision arcana" | "prisión arcana" => "images/Furniture/Arcane_prison.png",
+        "banco del alquimista" | "mesa del alquimista" => {
+            "images/Furniture/alchemists_bench.png"
+        }
+        // Piezas sueltas de expansiones (images/Items/).
+        "columna" | "columna inestable" => "images/Items/Column.png",
+        "estatua" => "images/Items/Statue.png",
+        "estatua del anciano" | "estatua anciano" => "images/Items/Statue_oldman.png",
+        "pozo" => "images/Items/Water_well.png",
+        "telarana" | "telaraña" | "red" => "images/Items/Web.png",
+        "capullo" | "crisalida" | "crisálida" => "images/Items/Cocoon.png",
+        "escombros" => "images/Items/rubble_1x1.png",
+        "portal" => "images/Items/Portal.png",
+        "palanca" => "images/Items/Switch_lever.png",
+        "forja" => "images/Items/forge.png",
+        "yunque" => "images/Items/Anvil.png",
+        "espejo arquera" | "arquera del espejo" => "images/Items/Mirror_Archer.png",
+        "espejo princesa" | "princesa del espejo" => "images/Items/Mirror_Princess.png",
+        "desconocido" | "extraño" | "extrano" => "images/Items/Stranger.png",
+        "piedra" | "roca" => "images/Items/stone.png",
+        "borde" | "borde de acantilado" | "acantilado" => "images/Items/cliff_edge.png",
+        "escalera corta" => "images/Items/stairway_short.png",
+        "escalera larga" => "images/Items/stairway_long.png",
+        "forja enana" => "images/Items/forge.png",
+        "lava" => "images/Items/Lava.png",
+        "agua" | "estanque" => "images/Items/Water.png",
+        "inundado" | "cuenca" => "images/Items/Flooded.png",
+        "niebla" | "niebla del caos" => "images/Items/chaos_fog.png",
+        "muerte brumosa" | "bruma mortal" => "images/Items/deathmist.png",
+        "huesos" | "huesos de la jungla" => "images/Items/jungle_bones.png",
+        "muro de fuego" => "images/Items/wall_of_fire.png",
+        "muro de hielo" => "images/Items/wall_of_ice.png",
+        "muro de piedra" => "images/Items/wall_of_stone.png",
+        "nucleo de cristal" | "núcleo de cristal" => "images/Items/Cristal_Core.png",
+        "nucleo de fuego" | "núcleo de fuego" => "images/Items/Fire_Core.png",
+        "pico" => "images/Items/Pickaxe.png",
+        "abrojos" => "images/Items/Abrojos.png",
+        _ => return None,
+    })
+}
+
+/// Caché de texturas cargadas una vez al arrancar el gfx.
+#[derive(Default)]
+pub struct Assets {
+    tex: HashMap<&'static str, Texture2D>,
+    failed: HashSet<&'static str>,
+}
+
+impl Assets {
+    /// Carga todos los PNG mapeados; los que falten quedan en `failed` y el
+    /// tablero usa el glifo de letra anterior.
+    pub async fn load() -> Self {
+        let mut assets = Assets::default();
+        let mut paths: Vec<&'static str> = Vec::new();
+        for race in [
+            "goblin",
+            "orc",
+            "abomination",
+            "skeleton",
+            "zombie",
+            "mummy",
+            "terrorwarrior",
+            "chaoswarrior",
+            "chaossorcerer",
+            "gargoyle",
+            "fimir",
+            "ogrewarrior",
+            "ogrechampion",
+            "ogrecommander",
+            "ogrelord",
+            "ogremercenary",
+            "goblinarcher",
+            "orcarcher",
+            "skeletonarcher",
+            "polarwarbear",
+            "giantwolf",
+            "giantspider",
+            "spider",
+            "serpent",
+            "yeti",
+            "stonetroll",
+            "minotaur",
+            "golem",
+            "specter",
+            "dreadcultist",
+            "liche",
+            "ghoul",
+            "cyclops",
+            "medusa",
+            "dragon",
+            "beholder",
+            "kraken",
+            "balrog",
+            "tiamat",
+            "nazgul",
+            "wendigo",
+            "skaven",
+            "banshee",
+            "assasin",
+            "archimage",
+            "highmage",
+            "nigromante",
+            "lizardmanwarrior",
+            "lizardmanspear",
+            "skeletonwarrior",
+            "elvisharcher",
+            "elvishwarrior",
+            "orcshaman",
+            "giantape",
+        ] {
+            if let Some(p) = monster_icon(race) {
+                if !paths.contains(&p) {
+                    paths.push(p);
+                }
+            }
+        }
+        for kind in [
+            TileIcon::DoorClosed,
+            TileIcon::DoorOpen,
+            TileIcon::SecretClosed,
+            TileIcon::SecretOpen,
+            TileIcon::Stairs,
+            TileIcon::StairsLong,
+            TileIcon::StairsShort,
+            TileIcon::StairsWide,
+            TileIcon::CliffEdge,
+            TileIcon::Loot,
+            TileIcon::Blocked,
+            TileIcon::Pit,
+            TileIcon::Undiscovered,
+        ] {
+            let p = tile_icon(kind);
+            if !paths.contains(&p) {
+                paths.push(p);
+            }
+        }
+        for kind in [
+            crate::map::TrapType::Spear,
+            crate::map::TrapType::FallingBlock,
+            crate::map::TrapType::SwingingAxe,
+            crate::map::TrapType::SwingingBlade,
+            crate::map::TrapType::Acid,
+            crate::map::TrapType::Pit,
+            crate::map::TrapType::MovingBlock,
+        ] {
+            let p = tile_icon(TileIcon::Trap(kind));
+            if !paths.contains(&p) {
+                paths.push(p);
+            }
+        }
+        for path in paths {
+            match load_texture(path).await {
+                Ok(t) => {
+                    assets.tex.insert(path, t);
+                }
+                Err(_) => {
+                    assets.failed.insert(path);
+                }
+            }
+        }
+        // Dados de combate, rojos y tapa-dados (bandeja de dados).
+        for face in ["skull", "white_shield", "black_shield"] {
+            let p: &'static str = match face {
+                "skull" => "images/dice/skull.png",
+                "white_shield" => "images/dice/white_shield.png",
+                _ => "images/dice/black_shield.png",
+            };
+            if !assets.tex.contains_key(p) && !assets.failed.contains(p) {
+                match load_texture(p).await {
+                    Ok(t) => {
+                        assets.tex.insert(p, t);
+                    }
+                    Err(_) => {
+                        assets.failed.insert(p);
+                    }
+                }
+            }
+        }
+        for path in [
+            crate::gfx::assets::blank_die(),
+            "images/dice/red_1.png",
+            "images/dice/red_2.png",
+            "images/dice/red_3.png",
+            "images/dice/red_4.png",
+            "images/dice/red_5.png",
+            "images/dice/red_6.png",
+        ] {
+            let p: &'static str = path;
+            if !assets.tex.contains_key(p) && !assets.failed.contains(p) {
+                match load_texture(p).await {
+                    Ok(t) => {
+                        assets.tex.insert(p, t);
+                    }
+                    Err(_) => {
+                        assets.failed.insert(p);
+                    }
+                }
+            }
+        }
+        // Marcadores A-Z y muebles: se cargan bajo demanda con la misma
+        // lista; aquí se precargan los tokens y la tabla de muebles.
+        for letter in 'A'..='Z' {
+            if let Some(p) = token_icon(letter) {
+                if !assets.tex.contains_key(p) && !assets.failed.contains(p) {
+                    match load_texture(p).await {
+                        Ok(t) => {
+                            assets.tex.insert(p, t);
+                        }
+                        Err(_) => {
+                            assets.failed.insert(p);
+                        }
+                    }
+                }
+            }
+        }
+        for name in [
+            "mesa",
+            "mesa del hechicero",
+            "mesa arcana",
+            "cofre",
+            "sarcofago",
+            "tumba",
+            "trono",
+            "chimenea",
+            "hoguera",
+            "armario",
+            "aparador",
+            "estante",
+            "potro",
+            "armero",
+            "altar",
+            "altar arcano",
+            "prision arcana",
+            "banco del alquimista",
+            "columna",
+            "estatua",
+            "estatua del anciano",
+            "pozo",
+            "telaraña",
+            "capullo",
+            "crisalida",
+            "escombros",
+            "portal",
+            "palanca",
+            "forja",
+            "yunque",
+            "espejo arquera",
+            "espejo princesa",
+            "extraño",
+            "piedra",
+            "lava",
+            "agua",
+            "estanque",
+            "niebla",
+            "huesos",
+            "muro de fuego",
+            "muro de hielo",
+            "muro de piedra",
+            "nucleo de cristal",
+            "nucleo de fuego",
+            "pico",
+            "abrojos",
+            "barbarian",
+            "dwarf",
+            "elf",
+            "mage",
+            "knight",
+            "rogue",
+            "monk",
+            "bard",
+            "druid",
+            "warlock",
+            "explorer",
+            "warriorpriest",
+        ] {
+            // Héroes por clase; el resto por nombre de mueble.
+            let found = if matches!(
+                name,
+                "barbarian"
+                    | "dwarf"
+                    | "elf"
+                    | "mage"
+                    | "knight"
+                    | "rogue"
+                    | "monk"
+                    | "bard"
+                    | "druid"
+                    | "warlock"
+                    | "explorer"
+                    | "warriorpriest"
+            ) {
+                let class = match name {
+                    "barbarian" => "Barbarian",
+                    "dwarf" => "Dwarf",
+                    "elf" => "Elf",
+                    "mage" => "Mage",
+                    "knight" => "Knight",
+                    "rogue" => "Rogue",
+                    "monk" => "Monk",
+                    "bard" => "Bard",
+                    "druid" => "Druid",
+                    "warlock" => "Warlock",
+                    "warriorpriest" => "WarriorPriest",
+                    _ => "Explorer",
+                };
+                hero_icon(class)
+            } else {
+                furniture_icon(name)
+            };
+            if let Some(p) = found {
+                if !assets.tex.contains_key(p) && !assets.failed.contains(p) {
+                    match load_texture(p).await {
+                        Ok(t) => {
+                            assets.tex.insert(p, t);
+                        }
+                        Err(_) => {
+                            assets.failed.insert(p);
+                        }
+                    }
+                }
+            }
+        }
+        assets
+    }
+
+    pub fn get(&self, path: &str) -> Option<&Texture2D> {
+        self.tex.get(path)
+    }
+
+    pub fn missing(&self) -> Vec<&'static str> {
+        self.failed.iter().copied().collect()
+    }
+}
+
+/// Dibuja un PNG encajado en la casilla conservando proporción, o false.
+pub fn draw_icon(assets: &Assets, path: &str, px: f32, py: f32, tile: f32) -> bool {
+    draw_fit(assets, path, px, py, tile, tile)
+}
+
+/// Encaja un PNG en un rectángulo conservando proporción, centrado.
+/// Devuelve false si no está cargado.
+pub fn draw_fit(
+    assets: &Assets,
+    path: &str,
+    px: f32,
+    py: f32,
+    w: f32,
+    h: f32,
+) -> bool {
+    if let Some(tex) = assets.get(path) {
+        let (tw, th) = (tex.width(), tex.height());
+        if tw <= 0.0 || th <= 0.0 {
+            return false;
+        }
+        let s = (w / tw).min(h / th);
+        let (dw, dh) = (tw * s, th * s);
+        draw_texture_ex(
+            tex,
+            px + (w - dw) / 2.0,
+            py + (h - dh) / 2.0,
+            WHITE,
+            DrawTextureParams {
+                dest_size: Some(vec2(dw, dh)),
+                ..Default::default()
+            },
+        );
+        true
+    } else {
+        false
+    }
+}
+
+/// Dibuja un PNG en un rectángulo de píxeles (alias de `draw_fit`).
+pub fn draw_icon_sized(
+    assets: &Assets,
+    path: &str,
+    px: f32,
+    py: f32,
+    w: f32,
+    h: f32,
+) -> bool {
+    draw_fit(assets, path, px, py, w, h)
+}
+
+/// Puerta: el arte ya es una barra horizontal a casilla completa.
+/// Si el muro es vertical (`rotate`) se gira 90° para cubrir el hueco.
+pub fn draw_door(
+    assets: &Assets,
+    path: &str,
+    px: f32,
+    py: f32,
+    tile: f32,
+    rotate: bool,
+) -> bool {
+    if let Some(tex) = assets.get(path) {
+        draw_texture_ex(
+            tex,
+            px,
+            py,
+            WHITE,
+            DrawTextureParams {
+                dest_size: Some(vec2(tile, tile)),
+                rotation: if rotate {
+                    std::f32::consts::FRAC_PI_2
+                } else {
+                    0.0
+                },
+                pivot: Some(vec2(px + tile / 2.0, py + tile / 2.0)),
+                ..Default::default()
+            },
+        );
+        true
+    } else {
+        false
+    }
+}
+
+/// Mueble: encaja el PNG en su huella (ancho×alto en píxeles). Si la
+/// orientación del arte (apaisado/vertical) es la contraria a la huella,
+/// se rota 90° para que no salga aplastado.
+pub fn draw_furniture(
+    assets: &Assets,
+    path: &str,
+    px: f32,
+    py: f32,
+    fw: f32,
+    fh: f32,
+    quarter_turns: u8,
+) -> bool {
+    if let Some(tex) = assets.get(path) {
+        let (tw, th) = (tex.width(), tex.height());
+        if tw <= 0.0 || th <= 0.0 || fw <= 0.0 || fh <= 0.0 {
+            return false;
+        }
+        let tex_landscape = tw > th * 1.2;
+        let tex_portrait = th > tw * 1.2;
+        let rect_landscape = fw > fh * 1.2;
+        let rect_portrait = fh > fw * 1.2;
+        // Giro base para encajar arte horizontal en una huella vertical (o
+        // al revés), más los cuartos de vuelta pedidos por el mapa.
+        let mismatch = (tex_landscape && rect_portrait) || (tex_portrait && rect_landscape);
+        let base = if mismatch { -std::f32::consts::FRAC_PI_2 } else { 0.0 };
+        let rotation = base + quarter_turns as f32 * std::f32::consts::FRAC_PI_2;
+        let (dw, dh) = if mismatch { (fh, fw) } else { (fw, fh) };
+        let cx = px + fw / 2.0;
+        let cy = py + fh / 2.0;
+        draw_texture_ex(
+            tex,
+            cx - dw / 2.0,
+            cy - dh / 2.0,
+            WHITE,
+            DrawTextureParams {
+                dest_size: Some(vec2(dw, dh)),
+                rotation,
+                pivot: Some(vec2(cx, cy)),
+                ..Default::default()
+            },
+        );
+        true
+    } else {
+        false
+    }
+}

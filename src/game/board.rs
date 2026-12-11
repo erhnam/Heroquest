@@ -1,0 +1,3764 @@
+use serde::{Deserialize, Serialize};
+
+use crate::dice::{Dice, roll_defense};
+use crate::entity::shared::Potion;
+use crate::entity::shared::Weapon;
+use crate::entity::{Entity, EntityId, EntityType, Position};
+use crate::game::event::Event;
+use crate::map::{Map, Tile, TrapType};
+use crate::turn::HeroTurnState;
+use std::collections::HashSet;
+
+/// Botín que deja un héroe muerto: oro, pociones y arma. Otro héroe puede
+/// recogerlo gratis con la acción Recoger (no consume acción).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct LootPile {
+    pub pos: Position,
+    pub gold: u32,
+    pub potions: Vec<Potion>,
+    pub weapon: Option<Weapon>,
+}
+
+impl LootPile {
+    pub fn is_empty(&self) -> bool {
+        self.gold == 0 && self.potions.is_empty() && self.weapon.is_none()
+    }
+
+    pub fn describe(&self) -> String {
+        let mut parts = Vec::new();
+        if self.gold > 0 {
+            parts.push(format!("{} monedas de oro", self.gold));
+        }
+        for potion in &self.potions {
+            parts.push(potion.name.clone());
+        }
+        if let Some(weapon) = &self.weapon {
+            parts.push(weapon.name.clone());
+        }
+        if parts.is_empty() {
+            "nada".into()
+        } else {
+            parts.join(", ")
+        }
+    }
+}
+
+#[derive(Clone, Serialize, Deserialize)]
+pub struct Board {
+    pub map: Map,
+    pub entities: Vec<Entity>,
+    next_id: u64,
+    pub kill_all: bool,
+    pub return_to_stairs: bool,
+    pub objective_met: bool,
+    pub loot: Vec<LootPile>,
+    /// Monstruos errantes de la misión.
+    pub wandering: Vec<String>,
+    /// Salas cuyo tesoro especial ya se reclamó (una vez por misión).
+    pub claimed_special: HashSet<u32>,
+    /// Tesoros especiales ya reclamados por índice (puede haber varios por sala).
+    #[serde(default)]
+    pub claimed_special_idx: HashSet<usize>,
+    /// Oro maldito de la mina ya cogido (Misión 10).
+    #[serde(default)]
+    pub mine_gold_taken: bool,
+    /// Héroe que lleva el oro de la mina.
+    #[serde(default)]
+    pub mine_gold_carrier: Option<EntityId>,
+    /// La partida ya ha salido de la escalera (evita "escapar" sin jugar).
+    #[serde(default)]
+    pub mission_started: bool,
+    searched_treasure: HashSet<(EntityId, u32)>,
+    searched_traps: HashSet<(EntityId, u32)>,
+    searched_secret_doors: HashSet<(EntityId, u32)>,
+}
+
+impl Board {
+    pub fn new(map: Map) -> Self {
+        // La misión 10 usa una salida especial (todos en la escalera y 2/12).
+        let return_to_stairs = !map.stairs().is_empty() && !map.has_teleport();
+        let wandering = map.wandering.clone();
+        let mut board = Self {
+            map,
+            entities: Vec::new(),
+            next_id: 1,
+            kill_all: true,
+            return_to_stairs,
+            objective_met: false,
+            loot: Vec::new(),
+            wandering,
+            claimed_special: HashSet::new(),
+            claimed_special_idx: HashSet::new(),
+            mine_gold_taken: false,
+            mine_gold_carrier: None,
+            mission_started: false,
+            searched_treasure: HashSet::new(),
+            searched_traps: HashSet::new(),
+            searched_secret_doors: HashSet::new(),
+        };
+        let placements = std::mem::take(&mut board.map.entity_placements);
+        for placement in placements {
+            let mut entity = placement.entity;
+            entity.id = board.alloc_id();
+            board.entities.push(entity);
+        }
+        board.update_visibility();
+        board
+    }
+
+    fn alloc_id(&mut self) -> EntityId {
+        let id = EntityId(self.next_id);
+        self.next_id += 1;
+        id
+    }
+
+    pub fn add_entity(&mut self, mut entity: Entity) -> EntityId {
+        entity.id = self.alloc_id();
+        let id = entity.id;
+        self.entities.push(entity);
+        id
+    }
+
+    pub fn entity(&self, id: EntityId) -> Option<&Entity> {
+        self.entities.iter().find(|e| e.id == id)
+    }
+
+    pub fn entity_mut(&mut self, id: EntityId) -> Option<&mut Entity> {
+        self.entities.iter_mut().find(|e| e.id == id)
+    }
+
+    pub fn position_of(&self, id: EntityId) -> Option<Position> {
+        self.entity(id).map(|e| e.position)
+    }
+
+    pub fn living_heroes(&self) -> Vec<EntityId> {
+        self.entities
+            .iter()
+            .filter(|e| e.is_hero() && e.is_alive())
+            .map(|e| e.id)
+            .collect()
+    }
+
+    pub fn living_enemies(&self) -> Vec<EntityId> {
+        self.entities
+            .iter()
+            .filter(|e| e.is_enemy() && e.is_alive())
+            .map(|e| e.id)
+            .collect()
+    }
+
+    pub fn heroes_in_order(&self) -> Vec<EntityId> {
+        self.entities
+            .iter()
+            .filter(|e| e.is_hero())
+            .map(|e| e.id)
+            .collect()
+    }
+
+    pub fn enemies_in_order(&self) -> Vec<EntityId> {
+        self.entities
+            .iter()
+            .filter(|e| e.is_enemy())
+            .map(|e| e.id)
+            .collect()
+    }
+
+    pub fn furniture_at(&self, x: i32, y: i32) -> Option<&crate::map::Furniture> {
+        self.map.furniture.iter().find(|f| f.covers(x, y))
+    }
+
+    pub fn entity_at(&self, x: i32, y: i32) -> Option<&Entity> {
+        self.entities
+            .iter()
+            .find(|e| e.is_alive() && e.position.x == x && e.position.y == y)
+    }
+
+    pub fn is_tile_occupied(&self, x: i32, y: i32, ignore: Option<EntityId>) -> bool {
+        if self.furniture_at(x, y).is_some() {
+            return true;
+        }
+        self.entities
+            .iter()
+            .any(|e| e.is_alive() && Some(e.id) != ignore && e.position.x == x && e.position.y == y)
+    }
+
+    /// Solo la Escalera (despliegue inicial) y el Foso permiten compartir
+    /// casilla con otra entidad viva.
+    pub fn tile_allows_sharing(&self, x: i32, y: i32) -> bool {
+        matches!(
+            self.map.tile_at(x, y),
+            Some(Tile::Stairs) | Some(Tile::Pit { .. })
+        )
+    }
+
+    /// Comprueba si el héroe comparte ilegalmente su casilla con otra entidad
+    /// viva (solo se permite en Escalera o Foso).
+    pub fn sharing_violation(&self, hero: EntityId) -> bool {
+        let Some(entity) = self.entity(hero) else {
+            return false;
+        };
+        if self.tile_allows_sharing(entity.position.x, entity.position.y) {
+            return false;
+        }
+        self.entities
+            .iter()
+            .any(|e| e.is_alive() && e.id != hero && e.position == entity.position)
+    }
+
+    /// Clave de "una búsqueda por habitación": si el héroe está en un foso,
+    /// cada foso cuenta como habitación independiente (REGLAS.md §5.1).
+    fn search_key(&self, hero: EntityId) -> (EntityId, u32) {
+        let (pos, in_pit) = self
+            .entity(hero)
+            .map(|e| (e.position, e.in_pit))
+            .unwrap_or((Position::new(0, 0), false));
+        if in_pit {
+            let key = 10_000 + (pos.x.max(0) as u32) * 1_000 + (pos.y.max(0) as u32);
+            (hero, key)
+        } else {
+            (hero, self.map.room_id_at(pos.x, pos.y))
+        }
+    }
+
+    pub fn loot_at(&self, x: i32, y: i32) -> Option<&LootPile> {
+        self.loot
+            .iter()
+            .find(|pile| pile.pos.x == x && pile.pos.y == y)
+    }
+
+    fn loot_at_mut(&mut self, x: i32, y: i32) -> Option<&mut LootPile> {
+        self.loot
+            .iter_mut()
+            .find(|pile| pile.pos.x == x && pile.pos.y == y)
+    }
+
+    /// Trampa de mueble activa en una casilla (si la hay).
+    pub fn furniture_trap_at(&self, x: i32, y: i32) -> Option<(usize, &crate::map::FurnitureTrap)> {
+        self.map
+            .furniture
+            .iter()
+            .enumerate()
+            .filter(|(_, f)| f.covers(x, y))
+            .find_map(|(i, f)| f.trap.as_ref().filter(|t| t.active).map(|t| (i, t)))
+    }
+
+    /// ¿Tiene el héroe alguna casilla libre adyacente a la que salir?
+    pub fn has_free_adjacent(&self, hero: EntityId) -> bool {
+        self.free_adjacent_to(hero).is_some()
+    }
+
+    /// Primera casilla ortogonal libre junto al héroe (para Senda Aérea, etc.).
+    pub fn free_adjacent_to(&self, hero: EntityId) -> Option<Position> {
+        let Some(entity) = self.entity(hero) else {
+            return None;
+        };
+        let from = entity.position;
+        [(1, 0), (-1, 0), (0, 1), (0, -1)].iter().find_map(|(dx, dy)| {
+            let to = from.offset(*dx, *dy);
+            (self.map.in_bounds(to.x, to.y)
+                && self.map.is_walkable(to.x, to.y)
+                && !self.map.edge_blocked(from.x, from.y, to.x, to.y)
+                && !self.is_tile_occupied(to.x, to.y, Some(hero)))
+            .then_some(to)
+        })
+    }
+
+    /// Primera casilla ortogonal libre junto a un objetivo (para Senda Aérea y
+    /// Patada Voladora: el lanzador aparece junto al enemigo).
+    pub fn free_adjacent_to_target(
+        &self,
+        mover: EntityId,
+        target: EntityId,
+    ) -> Option<Position> {
+        let target_pos = self.entity(target)?.position;
+        [(1, 0), (-1, 0), (0, 1), (0, -1)].iter().find_map(|(dx, dy)| {
+            let to = target_pos.offset(*dx, *dy);
+            (self.map.in_bounds(to.x, to.y)
+                && self.map.is_walkable(to.x, to.y)
+                && !self.map.edge_blocked(target_pos.x, target_pos.y, to.x, to.y)
+                && !self.is_tile_occupied(to.x, to.y, Some(mover)))
+            .then_some(to)
+        })
+    }
+
+    /// ¿Debe el héroe apartarse antes de terminar? Comparte ilegalmente su
+    /// casilla, está consciente y tiene una casilla libre adyacente a la que
+    /// salir (el paso de recuperación vale aunque no quede movimiento).
+    pub fn can_recover_from_sharing(&self, hero: EntityId) -> bool {
+        self.sharing_violation(hero)
+            && self
+                .entity(hero)
+                .is_some_and(|e| e.is_alive() && !e.sleeping && e.stunned_turns == 0)
+            && self.has_free_adjacent(hero)
+    }
+
+    /// Parada con Escudo: si el defensor es un héroe y un Caballero aliado
+    /// adyacente tiene la parada preparada (y lleva escudo), cancela el daño.
+    /// Consume la parada. Devuelve true si paró el golpe.
+    pub fn try_parry(&mut self, defender: EntityId, damage: u8) -> bool {
+        if damage == 0 {
+            return false;
+        }
+        let Some(def_pos) = self.entity(defender).map(|e| e.position) else {
+            return false;
+        };
+        // Solo protege a héroes.
+        if !self.entity(defender).is_some_and(|e| e.is_hero()) {
+            return false;
+        }
+        let parrier = self
+            .living_heroes()
+            .into_iter()
+            .filter(|id| *id != defender)
+            .find(|id| {
+                self.entity(*id).is_some_and(|e| {
+                    e.parry_ready
+                        && e.armor_items.iter().any(|i| i == "shield")
+                        && e.position.is_orthogonal_adjacent(&def_pos)
+                })
+            });
+        if let Some(id) = parrier {
+            if let Some(e) = self.entity_mut(id) {
+                e.parry_ready = false;
+            }
+            return true;
+        }
+        false
+    }
+
+    /// ¿Hay enemigos a la vista (casilla visible)? Solo entonces se exige
+    /// tirar dados; sin enemigos descubiertos se puede mover 8 sin tirar.
+    /// Cuenta solo monstruos mostrados (activos): los de pasillo se activan
+    /// al ser vistos, como los de sala al abrir su puerta.
+    pub fn has_visible_enemies(&self) -> bool {
+        self.entities.iter().any(|e| {
+            e.is_enemy() && e.is_alive() && e.active && self.map.is_visible(e.position.x, e.position.y)
+        })
+    }
+
+    /// Rechazo estándar cuando el héroe intenta actuar compartiendo casilla
+    /// o dentro de un muro (A Través de la Roca).
+    pub fn sharing_blocked(&self, hero: EntityId) -> Option<Event> {
+        let entity = self.entity(hero)?;
+        if self.sharing_violation(hero) {
+            return Some(Event::Blocked {
+                hero,
+                name: entity.name().to_string(),
+                reason: "No puedes actuar compartiendo casilla; apártate primero.".into(),
+            });
+        }
+        if matches!(
+            self.map.tile_at(entity.position.x, entity.position.y),
+            Some(Tile::Wall)
+        ) {
+            return Some(Event::Blocked {
+                hero,
+                name: entity.name().to_string(),
+                reason: "No puedes actuar dentro de un muro; sal a una casilla libre.".into(),
+            });
+        }
+        None
+    }
+
+    pub fn on_wall(&self, hero: EntityId) -> bool {
+        self.entity(hero).is_some_and(|e| {
+            matches!(
+                self.map.tile_at(e.position.x, e.position.y),
+                Some(Tile::Wall)
+            )
+        })
+    }
+
+    /// Línea de visión del manual: recta de centro a centro; bloquean pared,
+    /// puerta cerrada, héroe y monstruo; tocar esquina o borde no bloquea.
+    /// Los muebles no bloquean (REGLAS.md §3).
+    pub fn line_of_sight(&self, from: Position, to: Position) -> bool {
+        self.los_internal(from, to, false)
+    }
+
+    /// Visión para descubrir el mapa (explorar): las miniaturas no tapan,
+    /// solo paredes y puertas cerradas. Los hechizos y ataques sí usan
+    /// `line_of_sight` (los monstruos bloquean).
+    pub fn line_of_sight_sight(&self, from: Position, to: Position) -> bool {
+        self.los_internal(from, to, true)
+    }
+
+    /// Como `line_of_sight`, pero las miniaturas no bloquean: para determinar
+    /// lo que se coloca al abrir una puerta (así lo dice el manual).
+    pub fn line_of_sight_placing(&self, from: Position, to: Position) -> bool {
+        self.los_internal(from, to, true)
+    }
+
+    fn los_internal(&self, from: Position, to: Position, placing: bool) -> bool {
+        if from == to {
+            return true;
+        }
+        let (x0, y0) = (from.x as f64 + 0.5, from.y as f64 + 0.5);
+        let (x1, y1) = (to.x as f64 + 0.5, to.y as f64 + 0.5);
+        let (dx, dy) = (x1 - x0, y1 - y0);
+        let step_x = if dx > 0.0 { 1 } else { -1 };
+        let step_y = if dy > 0.0 { 1 } else { -1 };
+        // Amanatides & Woo: primera frontera de cada eje.
+        let mut t_max_x = if dx == 0.0 {
+            f64::INFINITY
+        } else if step_x > 0 {
+            (from.x as f64 + 1.0 - x0) / dx
+        } else {
+            (x0 - from.x as f64) / -dx
+        };
+        let mut t_max_y = if dy == 0.0 {
+            f64::INFINITY
+        } else if step_y > 0 {
+            (from.y as f64 + 1.0 - y0) / dy
+        } else {
+            (y0 - from.y as f64) / -dy
+        };
+        let (t_delta_x, t_delta_y) = ((1.0 / dx).abs(), ((1.0 / dy).abs()));
+        let (mut cx, mut cy) = (from.x, from.y);
+        loop {
+            let (px, py) = (cx, cy);
+            if t_max_x < t_max_y {
+                cx += step_x;
+                t_max_x += t_delta_x;
+            } else {
+                cy += step_y;
+                t_max_y += t_delta_y;
+            }
+            // Cruzar un borde con muro o puerta cerrada corta la vista.
+            if self.map.edge_blocked(px, py, cx, cy) {
+                return false;
+            }
+            // Llegar a la casilla objetivo es verla (su ocupante no tapa).
+            if cx == to.x && cy == to.y {
+                return true;
+            }
+            if !self.map.in_bounds(cx, cy) {
+                return false;
+            }
+            if self.los_cell_blocked(cx, cy, placing, x0, y0, dx, dy) {
+                return false;
+            }
+        }
+    }
+
+    /// Una casilla intermedia tapa si es sólida (muro, bloqueo, puerta
+    /// cerrada) u ocupada por una miniatura viva, y la recta cruza de verdad
+    /// su interior (celda encogida: rozar esquina o borde no cuenta).
+    fn los_cell_blocked(
+        &self,
+        x: i32,
+        y: i32,
+        placing: bool,
+        x0: f64,
+        y0: f64,
+        dx: f64,
+        dy: f64,
+    ) -> bool {
+        let solid = self.blocks_los(x, y);
+        let occupied = !placing
+            && self
+                .entities
+                .iter()
+                .any(|e| e.is_alive() && e.position.x == x && e.position.y == y);
+        if !solid && !occupied {
+            return false;
+        }
+        Self::segment_hits_inner(x0, y0, dx, dy, x, y)
+    }
+
+    /// La recta (origen + t·(dx,dy), t en [0,1]) cruza el interior de la
+    /// casilla (encogida un 2% por lado): rozar esquina o borde no cuenta.
+    fn segment_hits_inner(x0: f64, y0: f64, dx: f64, dy: f64, cx: i32, cy: i32) -> bool {
+        const E: f64 = 0.02;
+        let (xmin, xmax) = (cx as f64 + E, cx as f64 + 1.0 - E);
+        let (ymin, ymax) = (cy as f64 + E, cy as f64 + 1.0 - E);
+        let (mut t0, mut t1): (f64, f64) = (0.0, 1.0);
+        if dx.abs() < 1e-12 {
+            if x0 < xmin || x0 > xmax {
+                return false;
+            }
+        } else {
+            let (mut ta, mut tb) = ((xmin - x0) / dx, (xmax - x0) / dx);
+            if ta > tb {
+                std::mem::swap(&mut ta, &mut tb);
+            }
+            t0 = t0.max(ta);
+            t1 = t1.min(tb);
+            if t0 > t1 {
+                return false;
+            }
+        }
+        if dy.abs() < 1e-12 {
+            if y0 < ymin || y0 > ymax {
+                return false;
+            }
+        } else {
+            let (mut ta, mut tb) = ((ymin - y0) / dy, (ymax - y0) / dy);
+            if ta > tb {
+                std::mem::swap(&mut ta, &mut tb);
+            }
+            t0 = t0.max(ta);
+            t1 = t1.min(tb);
+            if t0 > t1 {
+                return false;
+            }
+        }
+        true
+    }
+
+    fn blocks_los(&self, x: i32, y: i32) -> bool {
+        match self.map.tile_at(x, y) {
+            Some(Tile::Wall) | Some(Tile::Blocked) => true,
+            Some(Tile::Door { open }) => !*open,
+            Some(Tile::SecretDoor { discovered, open }) => !*discovered || !*open,
+            _ => false,
+        }
+    }
+
+    pub fn can_see(&self, observer: EntityId, target: EntityId) -> bool {
+        let (Some(observer), Some(target_entity)) = (self.entity(observer), self.entity(target))
+        else {
+            return false;
+        };
+        // La Niebla oculta al héroe de los monstruos.
+        if target_entity.fog && observer.id != target {
+            return false;
+        }
+        target_entity.is_alive() && self.line_of_sight(observer.position, target_entity.position)
+    }
+
+    pub fn visible_enemies(&self, hero: EntityId) -> Vec<EntityId> {
+        self.living_enemies()
+            .into_iter()
+            .filter(|enemy| self.can_see(hero, *enemy))
+            .collect()
+    }
+
+    /// Recalcula la visibilidad desde los héroes y activa habitaciones.
+    /// Al mostrar un tramo se enseña su contorno ortogonal (muros y puertas
+    /// adyacentes; por la esquina no se cuela la sala vecina): lo único que
+    /// sigue oculto es lo que exige buscar (puertas secretas y trampas/fosos
+    /// tienen su propio flag de descubrimiento).
+    /// Una sala se activa (y revela entera) solo con un héroe dentro o con
+    /// una puerta abierta: mirarla por una esquina no la coloca.
+    pub fn update_visibility(&mut self) -> Vec<u32> {
+        let heroes = self.living_heroes();
+        let width = self.map.width;
+        let height = self.map.height;
+        for hero_id in &heroes {
+            let Some(hero) = self.entity(*hero_id) else {
+                continue;
+            };
+            let origin = hero.position;
+            for y in 0..height {
+                for x in 0..width {
+                    if self.line_of_sight_sight(origin, Position::new(x as i32, y as i32)) {
+                        self.map.visible[y][x] = true;
+                    }
+                }
+            }
+        }
+        // En los mapas de bordes el muro se dibuja en la línea: no hay que
+        // revelar casillas de roca (serían zona oculta visible).
+        if self.map.edge_walls {
+            let mut newly_active = Vec::new();
+            for room in 1..self.map.active_rooms.len() as u32 {
+                if self.room_should_activate(room) && self.activate_room(room) {
+                    newly_active.push(room);
+                }
+            }
+            let seen: Vec<EntityId> = self
+                .living_enemies()
+                .into_iter()
+                .filter(|id| {
+                    self.entity(*id)
+                        .is_some_and(|e| self.map.is_visible(e.position.x, e.position.y))
+                })
+                .collect();
+            for id in seen {
+                if let Some(enemy) = self.entity_mut(id) {
+                    enemy.active = true;
+                }
+            }
+            return newly_active;
+        }
+        // Contorno: del suelo visto se ven las casillas ortogonales vecinas
+        // (muros y puertas del tramo). Las diagonales no: por la esquina de
+        // un muro se colaría la sala vecina y se revelaría entera.
+        let mut shell = Vec::new();
+        for y in 0..height {
+            for x in 0..width {
+                if !self.map.visible[y][x] {
+                    continue;
+                }
+                let open_passage = matches!(
+                    self.map.tile_at(x as i32, y as i32),
+                    Some(
+                        Tile::Floor
+                            | Tile::Stairs
+                            | Tile::Trap { .. }
+                            | Tile::Pit { .. }
+                            | Tile::Door { open: true }
+                            | Tile::SecretDoor {
+                                discovered: true,
+                                open: true
+                            }
+                    )
+                );
+                if !open_passage {
+                    continue;
+                }
+                for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                    let (nx, ny) = (x as i32 + dx, y as i32 + dy);
+                    // Solo el borde (muros, bloqueos y puertas): el suelo
+                    // vecino no, o el contorno iría comiéndose el pasillo
+                    // casilla a casilla en cada acción.
+                    let edge = matches!(
+                        self.map.tile_at(nx, ny),
+                        Some(Tile::Wall)
+                            | Some(Tile::Blocked)
+                            | Some(Tile::Door { .. })
+                            | Some(Tile::SecretDoor { .. })
+                    );
+                    if edge && self.map.in_bounds(nx, ny) {
+                        shell.push((nx, ny));
+                    }
+                }
+            }
+        }
+        for (x, y) in shell {
+            self.map.visible[y as usize][x as usize] = true;
+        }
+        // Poda de vistazos: una baldosa de suelo aislada (vista solo por
+        // rozar la esquina de un muro) no se enseña, salvo que esté en una
+        // sala ya colocada o pegada a otra baldosa visible.
+        let walkable = |t: Option<&Tile>| {
+            matches!(
+                t,
+                Some(Tile::Floor)
+                    | Some(Tile::Stairs)
+                    | Some(Tile::Trap { .. })
+                    | Some(Tile::Pit { .. })
+            )
+        };
+        let mut prune = Vec::new();
+        for y in 0..height {
+            for x in 0..width {
+                if !self.map.visible[y][x] {
+                    continue;
+                }
+                let (px, py) = (x as i32, y as i32);
+                if !walkable(self.map.tile_at(px, py)) {
+                    continue;
+                }
+                let room = self.map.room_ids[y][x];
+                if room > 0
+                    && self
+                        .map
+                        .active_rooms
+                        .get(room as usize)
+                        .copied()
+                        .unwrap_or(false)
+                {
+                    continue;
+                }
+                let has_hero = heroes
+                    .iter()
+                    .filter_map(|id| self.entity(*id))
+                    .any(|h| h.position.x == px && h.position.y == py);
+                let connected = [(1, 0), (-1, 0), (0, 1), (0, -1)].iter().any(|(dx, dy)| {
+                    let (nx, ny) = (px + dx, py + dy);
+                    self.map.in_bounds(nx, ny)
+                        && self.map.visible[ny as usize][nx as usize]
+                        && (walkable(self.map.tile_at(nx, ny))
+                            || matches!(self.map.tile_at(nx, ny), Some(Tile::Door { open: true })))
+                });
+                if !has_hero && !connected {
+                    prune.push((x, y));
+                }
+            }
+        }
+        for (x, y) in prune {
+            self.map.visible[y][x] = false;
+        }
+        let mut newly_active = Vec::new();
+        for room in 1..self.map.active_rooms.len() as u32 {
+            if self.room_should_activate(room) && self.activate_room(room) {
+                newly_active.push(room);
+            }
+        }
+        // Los monstruos de pasillo (sala 0) no tienen puerta que los revele:
+        // se activan al ser vistos, como el resto al abrir la suya.
+        let seen: Vec<EntityId> = self
+            .living_enemies()
+            .into_iter()
+            .filter(|id| {
+                self.entity(*id)
+                    .is_some_and(|e| self.map.is_visible(e.position.x, e.position.y))
+            })
+            .collect();
+        for id in seen {
+            if let Some(enemy) = self.entity_mut(id) {
+                enemy.active = true;
+            }
+        }
+        newly_active
+    }
+
+    /// Una sala se coloca (activa) con un héroe dentro o con una puerta
+    /// abierta que dé a ella. Mirarla por una esquina o rendija no basta.
+    pub fn room_should_activate(&self, room: u32) -> bool {
+        if room == 0 || room as usize >= self.map.active_rooms.len() {
+            return false;
+        }
+        // Un héroe dentro de la sala la coloca (las escaleras heredan la
+        // sala a la que pertenecen).
+        if self
+            .living_heroes()
+            .iter()
+            .filter_map(|id| self.entity(*id))
+            .any(|h| self.map.room_id_at(h.position.x, h.position.y) == room)
+        {
+            return true;
+        }
+        for y in 0..self.map.height as i32 {
+            for x in 0..self.map.width as i32 {
+                if self.map.room_id_at(x, y) != room {
+                    continue;
+                }
+                for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                    match self.map.tile_at(x + dx, y + dy) {
+                        Some(Tile::Door { open: true })
+                        | Some(Tile::SecretDoor {
+                            discovered: true,
+                            open: true,
+                        }) => return true,
+                        _ => {}
+                    }
+                }
+                // Puerta de borde abierta que da a esta sala (los cuatro lados).
+                for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                    let (nx, ny) = (x + dx, y + dy);
+                    if let Some(i) = self.map.door_between(x, y, nx, ny) {
+                        if self.map.doors[i].open {
+                            return true;
+                        }
+                    }
+                }
+            }
+        }
+        false
+    }
+
+    pub fn room_has_visible_tile(&self, room: u32) -> bool {
+        for y in 0..self.map.height {
+            for x in 0..self.map.width {
+                if self.map.room_ids[y][x] == room && self.map.visible[y][x] {
+                    return true;
+                }
+            }
+        }
+        false
+    }
+
+    /// Truco de depuración (F2): revela todo el mapa con su contenido,
+    /// incluidas puertas secretas y trampas, para probar más rápido.
+    pub fn debug_reveal_all(&mut self) {
+        for y in 0..self.map.height {
+            for x in 0..self.map.width {
+                self.map.visible[y][x] = true;
+            }
+        }
+        for room in 1..self.map.active_rooms.len() {
+            self.map.active_rooms[room] = true;
+        }
+        for enemy in self.entities.iter_mut() {
+            if enemy.is_enemy() {
+                enemy.active = true;
+            }
+        }
+        for tile in self.map.tiles.iter_mut() {
+            match tile {
+                Tile::SecretDoor { discovered, .. } => *discovered = true,
+                Tile::Trap {
+                    discovered,
+                    identified,
+                    ..
+                }
+                | Tile::Pit {
+                    discovered,
+                    identified,
+                    ..
+                } => {
+                    *discovered = true;
+                    *identified = true;
+                }
+                _ => {}
+            }
+        }
+        for furniture in self.map.furniture.iter_mut() {
+            if let Some(trap) = furniture.trap.as_mut() {
+                trap.discovered = true;
+            }
+        }
+    }
+
+    /// Activa todos los monstruos de una habitación y revela sus teselas.
+    pub fn activate_room(&mut self, room: u32) -> bool {
+        if room == 0 || room as usize >= self.map.active_rooms.len() {
+            return false;
+        }
+        let newly = !self.map.active_rooms[room as usize];
+        self.map.reveal_room(room);
+        for enemy in self.entities.iter_mut() {
+            if enemy.is_enemy()
+                && (enemy.room_id == room
+                    || self.map.room_id_at(enemy.position.x, enemy.position.y) == room)
+            {
+                enemy.active = true;
+            }
+        }
+        newly
+    }
+
+    /// Revela lo visible desde `start` (puerta abierta o casilla de llegada):
+    /// solo línea de vista (muros, puertas cerradas y miniaturas tapan;
+    /// las esquinas no). Las habitaciones con alguna casilla vista se
+    /// activan y revelan enteras, como al abrir su puerta.
+    /// Con `placing` (abrir puertas) las miniaturas no bloquean, como dice
+    /// el manual al determinar lo que se coloca.
+    pub fn reveal_area(&mut self, start: Position, placing: bool) -> Vec<u32> {
+        if self.map.in_bounds(start.x, start.y) {
+            self.map.visible[start.y as usize][start.x as usize] = true;
+        }
+        for y in 0..self.map.height {
+            for x in 0..self.map.width {
+                let to = Position::new(x as i32, y as i32);
+                let seen = if placing {
+                    self.line_of_sight_placing(start, to)
+                } else {
+                    self.line_of_sight_sight(start, to)
+                };
+                if seen {
+                    self.map.visible[y][x] = true;
+                }
+            }
+        }
+        let mut newly_active = Vec::new();
+        for room in 1..self.map.active_rooms.len() as u32 {
+            if self.room_should_activate(room) && self.activate_room(room) {
+                newly_active.push(room);
+            }
+        }
+        newly_active
+    }
+
+    pub fn open_door(&mut self, by: EntityId, dir: crate::game::Direction) -> Vec<Event> {
+        let mut events = Vec::new();
+        let Some(actor) = self.entity(by) else {
+            return events;
+        };
+        let name = actor.name().to_string();
+        let pos = actor.position;
+        let (dx, dy) = dir.delta();
+        let target = pos.offset(dx, dy);
+        // Puerta de borde entre esta casilla y la de enfrente.
+        if let Some(i) = self.map.door_between(pos.x, pos.y, target.x, target.y) {
+            let secret = self.map.doors[i].secret;
+            if secret && !self.map.doors[i].open {
+                events.push(Event::Blocked {
+                    hero: by,
+                    name,
+                    reason: "Hay un muro; quizá una puerta secreta sin descubrir.".into(),
+                });
+                return events;
+            }
+            if !self.map.doors[i].open {
+                self.map.doors[i].open = true;
+                events.push(Event::DoorOpened {
+                    by,
+                    name,
+                    pos: target,
+                    secret,
+                });
+                for room in self.reveal_area(target, true) {
+                    events.push(Event::RoomRevealed { room });
+                }
+                events.extend(
+                    self.update_visibility()
+                        .into_iter()
+                        .map(|room| Event::RoomRevealed { room }),
+                );
+            } else {
+                events.push(Event::Info("La puerta ya está abierta.".into()));
+            }
+            return events;
+        }
+        let Some(tile) = self.map.tile_at(target.x, target.y).copied() else {
+            events.push(Event::Blocked {
+                hero: by,
+                name,
+                reason: "No hay ninguna puerta ahí.".into(),
+            });
+            return events;
+        };
+        match tile {
+            Tile::Door { open: false } => {
+                if let Some(Tile::Door { open }) = self.map.tile_at_mut(target.x, target.y) {
+                    *open = true;
+                }
+                events.push(Event::DoorOpened {
+                    by,
+                    name,
+                    pos: target,
+                    secret: false,
+                });
+                for room in self.reveal_area(target, true) {
+                    events.push(Event::RoomRevealed { room });
+                }
+                events.extend(
+                    self.update_visibility()
+                        .into_iter()
+                        .map(|room| Event::RoomRevealed { room }),
+                );
+            }
+            Tile::SecretDoor {
+                discovered: true,
+                open: false,
+            } => {
+                if let Some(Tile::SecretDoor { open, .. }) =
+                    self.map.tile_at_mut(target.x, target.y)
+                {
+                    *open = true;
+                }
+                events.push(Event::DoorOpened {
+                    by,
+                    name,
+                    pos: target,
+                    secret: true,
+                });
+                for room in self.reveal_area(target, true) {
+                    events.push(Event::RoomRevealed { room });
+                }
+                events.extend(
+                    self.update_visibility()
+                        .into_iter()
+                        .map(|room| Event::RoomRevealed { room }),
+                );
+            }
+            Tile::SecretDoor {
+                discovered: false, ..
+            } => {
+                events.push(Event::Blocked {
+                    hero: by,
+                    name,
+                    reason: "No ves ninguna puerta en esa dirección.".into(),
+                });
+            }
+            _ => {
+                events.push(Event::Blocked {
+                    hero: by,
+                    name,
+                    reason: "No hay una puerta cerrada en esa dirección.".into(),
+                });
+            }
+        }
+        events
+    }
+
+    /// Movimiento de un héroe, un paso. Aplica reglas de puertas y trampas.
+    pub fn move_step(
+        &mut self,
+        hero: EntityId,
+        dir: crate::game::Direction,
+        turn: &mut HeroTurnState,
+        dice: &mut dyn Dice,
+    ) -> Vec<Event> {
+        let mut events = Vec::new();
+        let Some(actor) = self.entity(hero) else {
+            return events;
+        };
+        if !actor.is_alive() || !actor.is_hero() {
+            return events;
+        }
+        // Recuperación: si el héroe comparte ilegalmente su casilla (p. ej.
+        // terminó de pasar sobre otro héroe), puede apartarse a una casilla
+        // libre adyacente aunque no le quede movimiento.
+        let stacked = self.sharing_violation(hero);
+        if !turn.can_move() && !turn.must_leave && !stacked {
+            events.push(Event::Blocked {
+                hero,
+                name: actor.name().to_string(),
+                reason: if turn.pending_move.is_some() {
+                    "Elige movimiento primero (botón Mover o tecla M)."
+                } else {
+                    "No te queda movimiento este turno."
+                }
+                .into(),
+            });
+            return events;
+        }
+        let name = actor.name().to_string();
+        let can_pass_through = actor.abilities.can_pass_through_monsters;
+        let phase_walls = actor.phase_walls;
+        let fog = actor.fog;
+        let from = actor.position;
+        let (dx, dy) = dir.delta();
+        let to = from.offset(dx, dy);
+
+        if turn.must_leave {
+            // Saliendo de los escombros: solo vale moverse a una casilla libre.
+            if self.is_tile_occupied(to.x, to.y, Some(hero)) {
+                events.push(Event::Blocked {
+                    hero,
+                    name,
+                    reason: "Debes salir de los escombros a una casilla libre.".into(),
+                });
+                return events;
+            }
+        }
+
+        if !self.map.in_bounds(to.x, to.y) {
+            events.push(Event::Blocked {
+                hero,
+                name,
+                reason: "Estás en el borde del tablero.".into(),
+            });
+            return events;
+        }
+
+        // Solo una puerta mágica por turno (misión 10).
+        if turn.door_crossed && self.map.door_between(from.x, from.y, to.x, to.y).is_some() {
+            events.push(Event::Blocked {
+                hero,
+                name,
+                reason: "Solo puedes cruzar una puerta mágica por turno.".into(),
+            });
+            return events;
+        }
+
+        // Muros y puertas del borde entre casillas (modelo del tablero).
+        if self.map.edge_blocked(from.x, from.y, to.x, to.y) {
+            if let Some(i) = self.map.door_between(from.x, from.y, to.x, to.y) {
+                let is_secret = self.map.doors[i].secret;
+                let open = self.map.doors[i].open;
+                if is_secret && !open {
+                    events.push(Event::Blocked {
+                        hero,
+                        name,
+                        reason: "Hay un muro; quizá una puerta secreta sin descubrir.".into(),
+                    });
+                    return events;
+                }
+                if !open {
+                    // Atravesar andando una puerta cerrada equivale a abrirla.
+                    self.map.doors[i].open = true;
+                    events.push(Event::DoorOpened {
+                        by: hero,
+                        name: name.clone(),
+                        pos: to,
+                        secret: is_secret,
+                    });
+                    for room in self.reveal_area(to, true) {
+                        events.push(Event::RoomRevealed { room });
+                    }
+                    events.extend(
+                        self.update_visibility()
+                            .into_iter()
+                            .map(|room| Event::RoomRevealed { room }),
+                    );
+                }
+            } else {
+                events.push(Event::Blocked {
+                    hero,
+                    name,
+                    reason: "Hay un muro.".into(),
+                });
+                return events;
+            }
+        }
+
+        let tile = *self.map.tile_at(to.x, to.y).unwrap_or(&Tile::Wall);
+        match tile {
+            Tile::Wall if !phase_walls => {
+                events.push(Event::Blocked {
+                    hero,
+                    name,
+                    reason: "Hay un muro o una casilla bloqueada.".into(),
+                });
+                return events;
+            }
+            Tile::Blocked => {
+                events.push(Event::Blocked {
+                    hero,
+                    name,
+                    reason: "Hay un muro o una casilla bloqueada.".into(),
+                });
+                return events;
+            }
+            Tile::Wall => {} // A Través de la Roca: se atraviesa el muro.
+            Tile::Door { open: false } => {
+                // Abrir la puerta es gratis y no entra en la casilla.
+                events.extend(self.open_door(hero, dir));
+                events.push(Event::Info(
+                    "La puerta está abierta. Muévete de nuevo para entrar.".into(),
+                ));
+                return events;
+            }
+            Tile::SecretDoor {
+                discovered: false, ..
+            } => {
+                events.push(Event::Blocked {
+                    hero,
+                    name,
+                    reason: "Hay un muro; quizá una puerta secreta sin descubrir.".into(),
+                });
+                return events;
+            }
+            Tile::SecretDoor {
+                discovered: true,
+                open: false,
+            } => {
+                events.extend(self.open_door(hero, dir));
+                events.push(Event::Info(
+                    "La puerta secreta está abierta. Muévete de nuevo para entrar.".into(),
+                ));
+                return events;
+            }
+            _ => {}
+        }
+
+        // Los muebles bloquean siempre. Se puede pasar por encima de otros
+        // héroes, pero no terminar en su casilla (salvo foso o escalera). Los
+        // monstruos bloquean el paso, salvo Niebla o habilidad de expansión.
+        if self.furniture_at(to.x, to.y).is_some() {
+            events.push(Event::Blocked {
+                hero,
+                name,
+                reason: "Hay un mueble en esa casilla.".into(),
+            });
+            return events;
+        }
+        let occupant = self.entity_at(to.x, to.y).filter(|e| e.id != hero);
+        if self.is_tile_occupied(to.x, to.y, Some(hero)) && !self.tile_allows_sharing(to.x, to.y) {
+            let pass_hero = occupant.is_some_and(|e| e.is_alive() && e.is_hero());
+            let pass_monster =
+                (can_pass_through || fog) && occupant.is_some_and(|e| e.is_alive() && e.is_enemy());
+            if pass_hero || pass_monster {
+                if turn.movement_remaining <= 1 {
+                    events.push(Event::Blocked {
+                        hero,
+                        name,
+                        reason: "No puedes terminar tu movimiento en una casilla ocupada.".into(),
+                    });
+                    return events;
+                }
+            } else {
+                events.push(Event::Blocked {
+                    hero,
+                    name,
+                    reason: "La casilla está ocupada.".into(),
+                });
+                return events;
+            }
+        }
+
+        match tile {
+            Tile::Trap {
+                kind, active: true, ..
+            } => {
+                // Al pisarla se identifica: ahora sí se sabe de cuál se trata.
+                if let Some(Tile::Trap { discovered, identified, .. }) =
+                    self.map.tile_at_mut(to.x, to.y)
+                {
+                    *discovered = true;
+                    *identified = true;
+                }
+                events.extend(self.trigger_trap_on_enter(hero, &name, to, kind, turn, dice));
+            }
+            Tile::Pit { active: true, .. } => {
+                if let Some(Tile::Pit {
+                    discovered,
+                    identified,
+                    ..
+                }) = self.map.tile_at_mut(to.x, to.y)
+                {
+                    *discovered = true;
+                    *identified = true;
+                }
+                // La Exploradora (y criaturas con la habilidad) cruza fosos sin caer.
+                let crosser = self
+                    .entity(hero)
+                    .map(|e| e.can_cross_pits())
+                    .unwrap_or(false);
+                if crosser {
+                    if let Some(entity) = self.entity_mut(hero) {
+                        entity.position = to;
+                        entity.in_pit = false;
+                    }
+                    if !self.map.is_stairs(to.x, to.y) {
+                        self.mission_started = true;
+                    }
+                    turn.consume_step();
+                    events.push(Event::Moved {
+                        hero,
+                        name,
+                        from,
+                        to,
+                        remaining: turn.movement_remaining,
+                    });
+                    let room = self.map.room_id_at(to.x, to.y);
+                    if room > 0 && self.activate_room(room) {
+                        events.push(Event::RoomRevealed { room });
+                    }
+                    self.finish_must_leave_step(hero, turn, &mut events);
+                    return events;
+                }
+                if let Some(entity) = self.entity_mut(hero) {
+                    entity.position = to;
+                    entity.in_pit = true;
+                    entity.take_damage(1);
+                }
+                turn.consume_step();
+                turn.end_turn();
+                events.push(Event::TrapTriggered {
+                    hero,
+                    name,
+                    pos: to,
+                    kind: TrapType::Pit,
+                    damage: 1,
+                    dodged: false,
+                    faces: Vec::new(),
+                });
+                events.push(Event::Info("Has caído en un foso. Turno terminado.".into()));
+            }
+            _ => {
+                if let Some(entity) = self.entity_mut(hero) {
+                    entity.position = to;
+                    entity.in_pit = false;
+                }
+                if !self.map.is_stairs(to.x, to.y) {
+                    self.mission_started = true;
+                }
+                turn.consume_step();
+                events.push(Event::Moved {
+                    hero,
+                    name,
+                    from,
+                    to,
+                    remaining: turn.movement_remaining,
+                });
+                let room = self.map.room_id_at(to.x, to.y);
+                if room > 0 {
+                    if self.activate_room(room) {
+                        events.push(Event::RoomRevealed { room });
+                    }
+                }
+                for room in self.reveal_area(to, false) {
+                    events.push(Event::RoomRevealed { room });
+                }
+                events.extend(
+                    self.update_visibility()
+                        .into_iter()
+                        .map(|room| Event::RoomRevealed { room }),
+                );
+                self.finish_must_leave_step(hero, turn, &mut events);
+            }
+        }
+        events
+    }
+
+    fn trigger_trap_on_enter(
+        &mut self,
+        hero: EntityId,
+        name: &str,
+        pos: Position,
+        kind: TrapType,
+        turn: &mut HeroTurnState,
+        dice: &mut dyn Dice,
+    ) -> Vec<Event> {
+        let mut events = Vec::new();
+        match kind {
+            TrapType::Spear => {
+                let face = dice.face();
+                let skull = face.is_skull();
+                if let Some(entity) = self.entity_mut(hero) {
+                    entity.position = pos;
+                    entity.in_pit = false;
+                    if skull {
+                        entity.take_damage(1);
+                    }
+                }
+                if let Some(tile) = self.map.tile_at_mut(pos.x, pos.y) {
+                    *tile = Tile::Floor; // la lanza desaparece siempre
+                }
+                turn.consume_step();
+                if skull {
+                    turn.end_turn();
+                }
+                events.push(Event::TrapTriggered {
+                    hero,
+                    name: name.to_string(),
+                    pos,
+                    kind,
+                    damage: u8::from(skull),
+                    dodged: !skull,
+                    faces: vec![face],
+                });
+                self.finish_must_leave_step(hero, turn, &mut events);
+            }
+            TrapType::SwingingAxe | TrapType::SwingingBlade => {
+                let axe_faces: Vec<crate::dice::DiceFace> =
+                    (0..2).map(|_| dice.face()).collect();
+                let hits = axe_faces.iter().filter(|f| f.is_skull()).count() as u8;
+                if let Some(entity) = self.entity_mut(hero) {
+                    entity.position = pos;
+                    entity.in_pit = false;
+                    entity.take_damage(hits);
+                }
+                if let Some(tile) = self.map.tile_at_mut(pos.x, pos.y) {
+                    *tile = Tile::Floor; // el hacha queda inservible
+                }
+                turn.consume_step();
+                events.push(Event::TrapTriggered {
+                    hero,
+                    name: name.to_string(),
+                    pos,
+                    kind,
+                    damage: hits,
+                    dodged: hits == 0,
+                    faces: axe_faces,
+                });
+                if hits > 0 {
+                    turn.end_turn();
+                }
+                // La cuchilla oscilante alcanza las casillas vecinas.
+                if kind == TrapType::SwingingBlade {
+                    for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                        let target = pos.offset(dx, dy);
+                        let Some(victim) = self.entity_at(target.x, target.y).map(|e| e.id) else {
+                            continue;
+                        };
+                        let victim_is_hero = self
+                            .entity(victim)
+                            .is_some_and(|e| e.is_hero() && e.is_alive());
+                        if !victim_is_hero || victim == hero {
+                            continue;
+                        }
+                        let cut_face = dice.face();
+                        let cut = u8::from(cut_face.is_skull());
+                        if cut > 0 {
+                            if let Some(entity) = self.entity_mut(victim) {
+                                entity.take_damage(cut);
+                            }
+                        }
+                        if let Some(entity) = self.entity(victim) {
+                            events.push(Event::TrapTriggered {
+                                hero: victim,
+                                name: entity.name().to_string(),
+                                pos: target,
+                                kind,
+                                damage: cut,
+                                dodged: cut == 0,
+                                faces: vec![cut_face],
+                            });
+                        }
+                    }
+                }
+                self.finish_must_leave_step(hero, turn, &mut events);
+            }
+            TrapType::Acid => {
+                if let Some(entity) = self.entity_mut(hero) {
+                    entity.position = pos;
+                    entity.in_pit = true; // el ácido cubre como un foso
+                    entity.take_damage(2);
+                }
+                turn.consume_step();
+                turn.end_turn();
+                events.push(Event::TrapTriggered {
+                    hero,
+                    name: name.to_string(),
+                    pos,
+                    kind,
+                    damage: 2,
+                    dodged: false,
+                    faces: Vec::new(),
+                });
+                self.finish_must_leave_step(hero, turn, &mut events);
+            }
+            TrapType::FallingBlock => {
+                let block_faces: Vec<crate::dice::DiceFace> =
+                    (0..3).map(|_| dice.face()).collect();
+                let hits = block_faces.iter().filter(|f| f.is_skull()).count() as u8;
+                if let Some(tile) = self.map.tile_at_mut(pos.x, pos.y) {
+                    *tile = Tile::Blocked;
+                }
+                if let Some(entity) = self.entity_mut(hero) {
+                    // La figura queda sobre los escombros y debe salir a una
+                    // casilla libre adyacente (avanzar o retroceder).
+                    entity.position = pos;
+                    entity.in_pit = false;
+                    entity.take_damage(hits);
+                }
+                turn.consume_step();
+                turn.must_leave = true;
+                events.push(Event::TrapTriggered {
+                    hero,
+                    name: name.to_string(),
+                    pos,
+                    kind,
+                    damage: hits,
+                    dodged: false,
+                    faces: block_faces,
+                });
+                events.push(Event::Info(
+                    "El techo se derrumba. Sal a una casilla libre adyacente en cualquier dirección (aunque no te quede movimiento).".into(),
+                ));
+            }
+            TrapType::MovingBlock => {
+                let roll = dice.d6();
+                let helmet = self
+                    .entity(hero)
+                    .is_some_and(|e| e.armor_items.iter().any(|i| i == "helmet"));
+                let damage = u8::from((helmet && roll == 6) || (!helmet && roll >= 4));
+                if let Some(entity) = self.entity_mut(hero) {
+                    entity.position = pos;
+                    entity.in_pit = false;
+                    entity.take_damage(damage);
+                }
+                turn.consume_step();
+                events.push(Event::DungeonRedRoll {
+                    title: format!("{name} pisa un bloque movedizo"),
+                    faces: vec![roll],
+                    result: if damage > 0 {
+                        "Pierde 1 PC.".into()
+                    } else {
+                        "Resiste.".into()
+                    },
+                });
+                events.push(Event::TrapTriggered {
+                    hero,
+                    name: name.to_string(),
+                    pos,
+                    kind,
+                    damage,
+                    dodged: damage == 0,
+                    faces: Vec::new(),
+                });
+            }
+            TrapType::Pit => {
+                if let Some(entity) = self.entity_mut(hero) {
+                    entity.position = pos;
+                    entity.in_pit = true;
+                    entity.take_damage(1);
+                }
+                turn.consume_step();
+                turn.end_turn();
+                events.push(Event::TrapTriggered {
+                    hero,
+                    name: name.to_string(),
+                    pos,
+                    kind,
+                    damage: 1,
+                    dodged: false,
+                    faces: Vec::new(),
+                });
+                self.finish_must_leave_step(hero, turn, &mut events);
+            }
+        }
+        events
+    }
+
+    /// Tras dar un paso saliendo de los escombros, el turno termina.
+    fn finish_must_leave_step(
+        &self,
+        hero: EntityId,
+        turn: &mut HeroTurnState,
+        events: &mut Vec<Event>,
+    ) {
+        if turn.must_leave {
+            turn.must_leave = false;
+            turn.end_turn();
+            if let Some(entity) = self.entity(hero) {
+                events.push(Event::Info(format!(
+                    "{} sale de los escombros. Turno terminado.",
+                    entity.name()
+                )));
+            }
+        }
+    }
+
+    /// Varios pasos seguidos; se detiene al bloquearse, activar una trampa o
+    /// terminar el turno. Abrir una puerta no consume el paso.
+    pub fn move_steps(
+        &mut self,
+        hero: EntityId,
+        dir: crate::game::Direction,
+        steps: u8,
+        turn: &mut HeroTurnState,
+        dice: &mut dyn Dice,
+    ) -> Vec<Event> {
+        let mut events = Vec::new();
+        let mut remaining_steps = steps;
+        let mut attempts = 0;
+        while remaining_steps > 0 && attempts < steps.saturating_add(4) {
+            attempts += 1;
+            let before = turn.movement_remaining;
+            let step_events = self.move_step(hero, dir, turn, dice);
+            let blocked = step_events
+                .iter()
+                .any(|e| matches!(e, Event::Blocked { .. }));
+            let opened_door = step_events
+                .iter()
+                .any(|e| matches!(e, Event::DoorOpened { .. }));
+            let crossed_door = step_events.iter().any(|e| {
+                if let Event::Moved { from, to, .. } = e {
+                    self.map.door_between(from.x, from.y, to.x, to.y).is_some()
+                } else {
+                    false
+                }
+            });
+            events.extend(step_events);
+            if crossed_door {
+                break;
+            }
+            if blocked {
+                break;
+            }
+            if turn.turn_over {
+                break;
+            }
+            if opened_door && turn.movement_remaining == before {
+                continue;
+            }
+            if before > turn.movement_remaining {
+                remaining_steps = remaining_steps.saturating_sub(1);
+            }
+            if !turn.can_move() {
+                break;
+            }
+        }
+        events
+    }
+
+    /// Salto sobre una trampa de foso (o cualquier trampa descubierta).
+    pub fn jump(
+        &mut self,
+        hero: EntityId,
+        dir: crate::game::Direction,
+        turn: &mut HeroTurnState,
+        dice: &mut dyn Dice,
+    ) -> Vec<Event> {
+        let mut events = Vec::new();
+        let Some(actor) = self.entity(hero) else {
+            return events;
+        };
+        if !turn.can_move() {
+            events.push(Event::Blocked {
+                hero,
+                name: actor.name().to_string(),
+                reason: "No te queda movimiento.".into(),
+            });
+            return events;
+        }
+        if turn.must_leave {
+            events.push(Event::Blocked {
+                hero,
+                name: actor.name().to_string(),
+                reason: "Estás entre escombros: sal a una casilla libre.".into(),
+            });
+            return events;
+        }
+        if turn.movement_remaining < 2 {
+            events.push(Event::Blocked {
+                hero,
+                name: actor.name().to_string(),
+                reason: "Necesitas al menos 2 casillas de movimiento para saltar.".into(),
+            });
+            return events;
+        }
+        let name = actor.name().to_string();
+        let from = actor.position;
+        let (dx, dy) = dir.delta();
+        let trap_pos = from.offset(dx, dy);
+        let landing = from.offset(dx * 2, dy * 2);
+
+        let trap = match self.map.tile_at(trap_pos.x, trap_pos.y) {
+            Some(Tile::Pit {
+                discovered: true,
+                active: true,
+                ..
+            }) => Some(TrapType::Pit),
+            Some(Tile::Trap {
+                kind,
+                discovered: true,
+                active: true,
+                ..
+            }) => Some(*kind),
+            _ => None,
+        };
+        let Some(kind) = trap else {
+            events.push(Event::Blocked {
+                hero,
+                name,
+                reason: "No hay una trampa descubierta que saltar ahí.".into(),
+            });
+            return events;
+        };
+
+        if !self.map.in_bounds(landing.x, landing.y)
+            || !self.map.is_walkable(landing.x, landing.y)
+            || self.is_tile_occupied(landing.x, landing.y, Some(hero))
+            || matches!(
+                self.map.tile_at(landing.x, landing.y),
+                Some(Tile::Trap { active: true, .. }) | Some(Tile::Pit { active: true, .. })
+            )
+        {
+            events.push(Event::Blocked {
+                hero,
+                name,
+                reason: "No puedes aterrizar al otro lado.".into(),
+            });
+            return events;
+        }
+
+        let entry = dice.face();
+        let skull = entry.is_skull();
+        events.push(Event::JumpRoll {
+            hero,
+            name: name.clone(),
+            faces: vec![entry],
+            success: !skull,
+        });
+        // Dados adicionales de la trampa (hacha, bloque...); la tirada de
+        // salto va aparte en `JumpRoll`.
+        let mut jump_faces = Vec::new();
+        if skull {
+            // Falla el salto: activa la trampa y termina el turno en ella.
+            // Al activarse queda identificada.
+            if let Some(Tile::Trap { identified, .. }) =
+                self.map.tile_at_mut(trap_pos.x, trap_pos.y)
+            {
+                *identified = true;
+            }
+            if let Some(Tile::Pit { identified, .. }) =
+                self.map.tile_at_mut(trap_pos.x, trap_pos.y)
+            {
+                *identified = true;
+            }
+            let trap_is_pit = matches!(
+                self.map.tile_at(trap_pos.x, trap_pos.y),
+                Some(Tile::Pit { .. })
+                    | Some(Tile::Trap {
+                        kind: TrapType::Acid,
+                        ..
+                    })
+            );
+            if let Some(entity) = self.entity_mut(hero) {
+                entity.position = trap_pos;
+                entity.in_pit = trap_is_pit;
+            }
+            let damage = match kind {
+                TrapType::Spear => {
+                    let is_pit = matches!(
+                        self.map.tile_at(trap_pos.x, trap_pos.y),
+                        Some(Tile::Pit { .. })
+                    );
+                    if is_pit {
+                        if let Some(entity) = self.entity_mut(hero) {
+                            entity.take_damage(1);
+                        }
+                    } else {
+                        if let Some(tile) = self.map.tile_at_mut(trap_pos.x, trap_pos.y) {
+                            *tile = Tile::Floor;
+                        }
+                        if let Some(entity) = self.entity_mut(hero) {
+                            entity.take_damage(1);
+                        }
+                    }
+                    1
+                }
+                TrapType::FallingBlock => {
+                    let block_faces: Vec<crate::dice::DiceFace> =
+                        (0..3).map(|_| dice.face()).collect();
+                    let hits = block_faces.iter().filter(|f| f.is_skull()).count() as u8;
+                    jump_faces.extend(block_faces);
+                    if let Some(tile) = self.map.tile_at_mut(trap_pos.x, trap_pos.y) {
+                        *tile = Tile::Blocked;
+                    }
+                    if let Some(entity) = self.entity_mut(hero) {
+                        entity.take_damage(hits);
+                    }
+                    // Queda sobre los escombros: deberá salir a una casilla libre.
+                    turn.must_leave = true;
+                    hits
+                }
+                TrapType::SwingingAxe | TrapType::SwingingBlade => {
+                    let axe_faces: Vec<crate::dice::DiceFace> =
+                        (0..2).map(|_| dice.face()).collect();
+                    let hits = axe_faces.iter().filter(|f| f.is_skull()).count() as u8;
+                    jump_faces.extend(axe_faces);
+                    if let Some(tile) = self.map.tile_at_mut(trap_pos.x, trap_pos.y) {
+                        *tile = Tile::Floor;
+                    }
+                    if let Some(entity) = self.entity_mut(hero) {
+                        entity.in_pit = false;
+                        entity.take_damage(hits);
+                    }
+                    hits
+                }
+                TrapType::Acid => {
+                    if let Some(entity) = self.entity_mut(hero) {
+                        entity.in_pit = true;
+                        entity.take_damage(2);
+                    }
+                    2
+                }
+                TrapType::MovingBlock => {
+                    let roll = dice.d6();
+                    let helmet = self
+                        .entity(hero)
+                        .is_some_and(|e| e.armor_items.iter().any(|i| i == "helmet"));
+                    let damage = u8::from((helmet && roll == 6) || (!helmet && roll >= 4));
+                    if let Some(entity) = self.entity_mut(hero) {
+                        entity.position = trap_pos;
+                        entity.in_pit = false;
+                        entity.take_damage(damage);
+                    }
+                    events.push(Event::DungeonRedRoll {
+                        title: format!("{name} cae en un bloque movedizo"),
+                        faces: vec![roll],
+                        result: if damage > 0 {
+                            "Pierde 1 PC.".into()
+                        } else {
+                            "Resiste.".into()
+                        },
+                    });
+                    damage
+                }
+                TrapType::Pit => {
+                    if let Some(entity) = self.entity_mut(hero) {
+                        entity.in_pit = true;
+                        entity.take_damage(1);
+                    }
+                    1
+                }
+            };
+            turn.movement_remaining = turn.movement_remaining.saturating_sub(2);
+            turn.end_turn();
+            events.push(Event::TrapTriggered {
+                hero,
+                name,
+                pos: trap_pos,
+                kind,
+                damage,
+                dodged: false,
+                faces: jump_faces,
+            });
+            return events;
+        }
+
+        if let Some(entity) = self.entity_mut(hero) {
+            entity.position = landing;
+            entity.in_pit = false;
+        }
+        turn.movement_remaining = turn.movement_remaining.saturating_sub(2);
+        turn.moved = true;
+        events.push(Event::Moved {
+            hero,
+            name,
+            from,
+            to: landing,
+            remaining: turn.movement_remaining,
+        });
+        events.push(Event::Info("Saltas la trampa con éxito.".into()));
+        for room in self.reveal_area(landing, false) {
+            events.push(Event::RoomRevealed { room });
+        }
+        events.extend(
+            self.update_visibility()
+                .into_iter()
+                .map(|room| Event::RoomRevealed { room }),
+        );
+        events
+    }
+
+    /// Desactivar una trampa descubierta: el héroe se mueve a la casilla y tira.
+    pub fn disarm(
+        &mut self,
+        hero: EntityId,
+        dir: crate::game::Direction,
+        turn: &mut HeroTurnState,
+        dice: &mut dyn Dice,
+    ) -> Vec<Event> {
+        let mut events = Vec::new();
+        let Some(actor) = self.entity(hero) else {
+            return events;
+        };
+        if !turn.can_take_action() {
+            events.push(Event::Blocked {
+                hero,
+                name: actor.name().to_string(),
+                reason: "Ya has realizado tu acción.".into(),
+            });
+            return events;
+        }
+        if let Some(blocked) = self.sharing_blocked(hero) {
+            events.push(blocked);
+            return events;
+        }
+        if !turn.can_move() && turn.movement_remaining == 0 {
+            events.push(Event::Blocked {
+                hero,
+                name: actor.name().to_string(),
+                reason: "Necesitas moverte a la casilla de la trampa.".into(),
+            });
+            return events;
+        }
+        let name = actor.name().to_string();
+        let can_always = actor.identity.can_always_disarm;
+        let has_tools = actor.has_tools;
+        let from = actor.position;
+        let (dx, dy) = dir.delta();
+        let pos = from.offset(dx, dy);
+
+        // Trampa de mueble: no se puede entrar en el mueble; se desactiva
+        // desde la casilla adyacente sin moverse.
+        if let Some((furniture_index, trap)) = self.furniture_trap_at(pos.x, pos.y) {
+            if !trap.discovered {
+                events.push(Event::Blocked {
+                    hero,
+                    name,
+                    reason: "Ahí no ves ninguna trampa.".into(),
+                });
+                return events;
+            }
+        if !can_always && !has_tools {
+                events.push(Event::Blocked {
+                    hero,
+                    name,
+                    reason: "Necesitas un Conjunto de Herramientas para desactivar trampas.".into(),
+                });
+                return events;
+            }
+            let trap_name = trap.name.clone();
+            let face = dice.face();
+            let success = if can_always {
+                !face.is_black()
+            } else {
+                !face.is_skull()
+            };
+            if success {
+                if let Some(furniture) = self.map.furniture.get_mut(furniture_index) {
+                    if let Some(trap) = furniture.trap.as_mut() {
+                        trap.active = false;
+                    }
+                }
+                turn.take_action();
+                events.push(Event::SearchResult(format!(
+                    "{name} desactiva la trampa del mueble ({trap_name})."
+                )));
+            } else {
+                let damage = trap.damage;
+                if let Some(furniture) = self.map.furniture.get_mut(furniture_index) {
+                    if let Some(trap) = furniture.trap.as_mut() {
+                        trap.active = false; // al fallar se dispara y se gasta
+                    }
+                }
+                if let Some(entity) = self.entity_mut(hero) {
+                    entity.take_damage(damage);
+                }
+                turn.take_action();
+                turn.end_turn();
+                events.push(Event::HazardDrawn {
+                    hero,
+                    name,
+                    hazard: trap_name,
+                    damage,
+                });
+            }
+            return events;
+        }
+
+        let trap = match self.map.tile_at(pos.x, pos.y) {
+            Some(Tile::Trap {
+                kind,
+                discovered: true,
+                active: true,
+                ..
+            }) => Some(*kind),
+            Some(Tile::Pit {
+                discovered: true,
+                active: true,
+                ..
+            }) => Some(TrapType::Pit),
+            _ => None,
+        };
+        let Some(kind) = trap else {
+            events.push(Event::Blocked {
+                hero,
+                name,
+                reason: "No hay una trampa descubierta y activa ahí.".into(),
+            });
+            return events;
+        };
+        if matches!(kind, TrapType::MovingBlock) {
+            events.push(Event::Blocked {
+                hero,
+                name,
+                reason: "No se puede desactivar: es una casilla de bloque movedizo.".into(),
+            });
+            return events;
+        }
+        if !can_always && !has_tools {
+            events.push(Event::Blocked {
+                hero,
+                name,
+                reason: "Necesitas un Conjunto de Herramientas para desactivar trampas.".into(),
+            });
+            return events;
+        }
+        if self.is_tile_occupied(pos.x, pos.y, Some(hero)) {
+            events.push(Event::Blocked {
+                hero,
+                name,
+                reason: "La casilla de la trampa está ocupada.".into(),
+            });
+            return events;
+        }
+
+        // Moverse a la casilla de la trampa.
+        if let Some(entity) = self.entity_mut(hero) {
+            entity.position = pos;
+            entity.in_pit = false;
+        }
+        turn.consume_step();
+
+        let face = dice.face();
+        let success = if can_always {
+            // Enano: solo falla con escudo negro.
+            !face.is_black()
+        } else {
+            // Con herramientas: solo falla con calavera.
+            !face.is_skull()
+        };
+
+        if success {
+            if let Some(tile) = self.map.tile_at_mut(pos.x, pos.y) {
+                *tile = Tile::Floor;
+            }
+            turn.take_action();
+            events.push(Event::TrapDisarmed {
+                hero,
+                name,
+                pos,
+                kind,
+                face,
+            });
+        } else {
+            let damage = match kind {
+                TrapType::Spear => {
+                    let is_pit = matches!(self.map.tile_at(pos.x, pos.y), Some(Tile::Pit { .. }));
+                    if is_pit {
+                        if let Some(entity) = self.entity_mut(hero) {
+                            entity.in_pit = true;
+                            entity.take_damage(1);
+                        }
+                    } else {
+                        if let Some(tile) = self.map.tile_at_mut(pos.x, pos.y) {
+                            *tile = Tile::Floor;
+                        }
+                        if let Some(entity) = self.entity_mut(hero) {
+                            entity.take_damage(1);
+                        }
+                    }
+                    1
+                }
+                TrapType::SwingingAxe | TrapType::SwingingBlade => {
+                    let hits = (0..2).filter(|_| dice.face().is_skull()).count() as u8;
+                    if let Some(tile) = self.map.tile_at_mut(pos.x, pos.y) {
+                        *tile = Tile::Floor;
+                    }
+                    if let Some(entity) = self.entity_mut(hero) {
+                        entity.take_damage(hits);
+                    }
+                    hits
+                }
+                TrapType::Acid => {
+                    if let Some(entity) = self.entity_mut(hero) {
+                        entity.in_pit = true;
+                        entity.take_damage(2);
+                    }
+                    // Al fallar se dispara y queda identificada.
+                    if let Some(Tile::Trap { identified, .. }) =
+                        self.map.tile_at_mut(pos.x, pos.y)
+                    {
+                        *identified = true;
+                    }
+                    2
+                }
+                TrapType::FallingBlock => {
+                    let hits = (0..3).filter(|_| dice.face().is_skull()).count() as u8;
+                    if let Some(tile) = self.map.tile_at_mut(pos.x, pos.y) {
+                        *tile = Tile::Blocked;
+                    }
+                    if let Some(entity) = self.entity_mut(hero) {
+                        entity.position = from;
+                        entity.take_damage(hits);
+                    }
+                    hits
+                }
+                TrapType::MovingBlock => 0,
+                TrapType::Pit => {
+                    if let Some(entity) = self.entity_mut(hero) {
+                        entity.in_pit = true;
+                        entity.take_damage(1);
+                    }
+                    // Al fallar se dispara y queda identificado.
+                    if let Some(Tile::Pit { identified, .. }) =
+                        self.map.tile_at_mut(pos.x, pos.y)
+                    {
+                        *identified = true;
+                    }
+                    1
+                }
+            };
+            turn.take_action();
+            turn.end_turn();
+            events.push(Event::TrapDisarmFailed {
+                hero,
+                name,
+                pos,
+                kind,
+                damage,
+                face,
+            });
+            self.finish_must_leave_step(hero, turn, &mut events);
+        }
+        events
+    }
+
+    pub fn search_traps(&mut self, hero: EntityId, turn: &mut HeroTurnState) -> Vec<Event> {
+        let mut events = Vec::new();
+        let Some(actor) = self.entity(hero) else {
+            return events;
+        };
+        let origin = actor.position;
+        if !turn.can_take_action() {
+            events.push(Event::SearchResult(
+                "Ya has realizado tu acción este turno; podrás buscar en el siguiente.".into(),
+            ));
+            return events;
+        }
+        if let Some(blocked) = self.sharing_blocked(hero) {
+            if let Event::Blocked { reason, .. } = blocked {
+                events.push(Event::SearchResult(reason));
+            }
+            return events;
+        }
+        if !self.visible_enemies(hero).is_empty() {
+            events.push(Event::SearchResult(
+                "No puedes buscar trampas con monstruos visibles.".into(),
+            ));
+            return events;
+        }
+        let key = self.search_key(hero);
+        let room = key.1;
+        if !self.searched_traps.insert(key) {
+            events.push(Event::SearchResult(
+                "Ya has buscado trampas en esta zona.".into(),
+            ));
+            return events;
+        }
+        let mut found = 0;
+        let area = self.search_area(origin, room);
+        for (x, y) in area {
+            match self.map.tile_at_mut(x, y) {
+                Some(Tile::Trap {
+                    kind,
+                    discovered,
+                    active: true,
+                    ..
+                }) if !*discovered => {
+                    *discovered = true;
+                    let kind = *kind;
+                    found += 1;
+                    events.push(Event::TrapDiscovered {
+                        pos: Position::new(x, y),
+                        kind,
+                    });
+                }
+                Some(Tile::Pit {
+                    discovered,
+                    active: true,
+                    ..
+                }) if !*discovered => {
+                    *discovered = true;
+                    found += 1;
+                    events.push(Event::TrapDiscovered {
+                        pos: Position::new(x, y),
+                        kind: TrapType::Pit,
+                    });
+                }
+                _ => {}
+            }
+        }
+        // Trampas de cofres y muebles: Zargon dice qué mueble parece peligroso.
+        let mut furniture_indices = Vec::new();
+        for (i, furniture) in self.map.furniture.iter().enumerate() {
+            let visible = (furniture.y..furniture.y + furniture.height as i32).any(|y| {
+                (furniture.x..furniture.x + furniture.width as i32)
+                    .any(|x| self.map.is_visible(x, y))
+            });
+            if visible {
+                if let Some(trap) = furniture.trap.as_ref() {
+                    if trap.active && !trap.discovered {
+                        furniture_indices.push(i);
+                    }
+                }
+            }
+        }
+        for i in furniture_indices {
+            if let Some(furniture) = self.map.furniture.get_mut(i) {
+                if let Some(trap) = furniture.trap.as_mut() {
+                    trap.discovered = true;
+                    found += 1;
+                    events.push(Event::FurnitureTrapDiscovered {
+                        pos: Position::new(furniture.x, furniture.y),
+                        name: format!("{} ({})", furniture.name, trap.name),
+                    });
+                }
+            }
+        }
+        turn.take_action();
+        events.insert(
+            0,
+            Event::SearchResult(if found == 0 {
+                "No encuentras trampas.".into()
+            } else {
+                format!("Encuentras {found} trampa(s).")
+            }),
+        );
+        events
+    }
+
+    pub fn search_secret_doors(&mut self, hero: EntityId, turn: &mut HeroTurnState) -> Vec<Event> {
+        let mut events = Vec::new();
+        let Some(actor) = self.entity(hero) else {
+            return events;
+        };
+        let origin = actor.position;
+        if !turn.can_take_action() {
+            events.push(Event::SearchResult(
+                "Ya has realizado tu acción este turno; podrás buscar en el siguiente.".into(),
+            ));
+            return events;
+        }
+        if let Some(blocked) = self.sharing_blocked(hero) {
+            if let Event::Blocked { reason, .. } = blocked {
+                events.push(Event::SearchResult(reason));
+            }
+            return events;
+        }
+        if !self.visible_enemies(hero).is_empty() {
+            events.push(Event::SearchResult(
+                "No puedes buscar puertas secretas con monstruos visibles.".into(),
+            ));
+            return events;
+        }
+        let key = self.search_key(hero);
+        let room = key.1;
+        if !self.searched_secret_doors.insert(key) {
+            events.push(Event::SearchResult(
+                "Ya has buscado puertas secretas en esta zona.".into(),
+            ));
+            return events;
+        }
+        let mut found = 0;
+        let area = self.search_area(origin, room);
+        for (x, y) in area.iter().copied() {
+            if let Some(Tile::SecretDoor { discovered, .. }) = self.map.tile_at_mut(x, y) {
+                if !*discovered {
+                    *discovered = true;
+                    found += 1;
+                    events.push(Event::SecretDoorDiscovered {
+                        pos: Position::new(x, y),
+                    });
+                }
+            }
+        }
+        // Puertas secretas de borde: al descubrirlas dejan de ser secretas
+        // y pasan a dibujarse y abrirse como una puerta normal cerrada.
+        let mut edged = Vec::new();
+        for (i, door) in self.map.doors.iter().enumerate() {
+            if !door.secret {
+                continue;
+            }
+            let (nx, ny) = crate::map::Map::edge_neighbor(door.x, door.y, door.dir);
+            if area.contains(&(door.x, door.y)) || area.contains(&(nx, ny)) {
+                edged.push(i);
+            }
+        }
+        for i in edged {
+            if let Some(door) = self.map.doors.get_mut(i) {
+                door.secret = false;
+                found += 1;
+                events.push(Event::SecretDoorDiscovered {
+                    pos: Position::new(door.x, door.y),
+                });
+            }
+        }
+        turn.take_action();
+        events.insert(
+            0,
+            Event::SearchResult(if found == 0 {
+                "No encuentras puertas secretas.".into()
+            } else {
+                format!("Encuentras {found} puerta(s) secreta(s).")
+            }),
+        );
+        events
+    }
+
+    /// Equipa un arma de la mochila del héroe (cambio gratuito).
+    pub fn equip_weapon(&mut self, hero: EntityId, index: usize) -> Vec<Event> {
+        let mut events = Vec::new();
+        let Some(entity) = self.entity_mut(hero) else {
+            return events;
+        };
+        if entity.weapons.is_empty() {
+            if let Some(w) = entity.weapon.clone() {
+                entity.weapons.push(w);
+            }
+        }
+        let Some(weapon) = entity.weapons.get(index).cloned() else {
+            events.push(Event::Info("Esa arma no está en tu equipo.".into()));
+            return events;
+        };
+        entity.weapon = Some(weapon.clone());
+        entity.combat.attack = weapon.attack_dice;
+        let two_handed = matches!(weapon.name.as_str(), "Bastón" | "Hacha de Batalla");
+        let has_shield = entity.armor_items.iter().any(|i| i == "shield");
+        let name = entity.name().to_string();
+        events.push(Event::Info(if two_handed && has_shield {
+            format!("{name} empuña {} (a dos manos); el escudo no cuenta.", weapon.name)
+        } else {
+            format!("{name} empuña {}.", weapon.name)
+        }));
+        events
+    }
+
+    /// Pasa oro de un héroe a otro (no cuesta acción).
+    pub fn transfer_gold(
+        &mut self,
+        from: EntityId,
+        to: EntityId,
+        amount: u32,
+    ) -> Vec<Event> {
+        let mut events = Vec::new();
+        if from == to {
+            events.push(Event::Info("Elige otro héroe como destinatario.".into()));
+            return events;
+        }
+        let Some(source_name) = self.entity(from).map(|e| e.name().to_string()) else {
+            events.push(Event::Info("Héroe de origen no disponible.".into()));
+            return events;
+        };
+        if !self.entity(from).is_some_and(|e| e.is_hero() && e.is_alive())
+            || !self.entity(to).is_some_and(|e| e.is_hero() && e.is_alive())
+        {
+            events.push(Event::Info("Solo los héroes vivos pueden intercambiar.".into()));
+            return events;
+        }
+        let available = self.entity(from).map(|e| e.gold).unwrap_or(0);
+        let moved = amount.min(available);
+        if moved == 0 {
+            events.push(Event::Info(format!("{source_name} no tiene oro.")));
+            return events;
+        }
+        if let Some(entity) = self.entity_mut(from) {
+            entity.gold -= moved;
+        }
+        if let Some(entity) = self.entity_mut(to) {
+            entity.gold += moved;
+        }
+        let to_name = self.entity(to).map(|e| e.name().to_string()).unwrap_or_default();
+        events.push(Event::Info(format!(
+            "{source_name} entrega {moved} de oro a {to_name}."
+        )));
+        events
+    }
+
+    /// Pasa un objeto del inventario a otro héroe (no cuesta acción).
+    pub fn transfer_item(
+        &mut self,
+        from: EntityId,
+        to: EntityId,
+        slot: crate::game::event::InventorySlot,
+    ) -> Vec<Event> {
+        use crate::game::event::InventorySlot;
+        let mut events = Vec::new();
+        if from == to {
+            events.push(Event::Info("Elige otro héroe como destinatario.".into()));
+            return events;
+        }
+        if !self.entity(from).is_some_and(|e| e.is_hero() && e.is_alive())
+            || !self.entity(to).is_some_and(|e| e.is_hero() && e.is_alive())
+        {
+            events.push(Event::Info("Solo los héroes vivos pueden intercambiar.".into()));
+            return events;
+        }
+        let source_name = self.entity(from).map(|e| e.name().to_string()).unwrap_or_default();
+        let target_is_mage = self.entity(to).is_some_and(crate::game::shop::is_mage);
+
+        // Nombre del objeto para el mensaje.
+        let item_name: String;
+        match slot {
+            InventorySlot::Potion(i) => {
+                let Some(potion) = self
+                    .entity_mut(from)
+                    .and_then(|e| {
+                        if i < e.potions.len() {
+                            Some(e.potions.remove(i))
+                        } else {
+                            None
+                        }
+                    })
+                else {
+                    events.push(Event::Info("Esa poción ya no está.".into()));
+                    return events;
+                };
+                item_name = potion.name.clone();
+                if let Some(entity) = self.entity_mut(to) {
+                    entity.potions.push(potion);
+                }
+            }
+            InventorySlot::Scroll(i) => {
+                let Some(scroll) = self
+                    .entity_mut(from)
+                    .and_then(|e| {
+                        if i < e.scrolls.len() {
+                            Some(e.scrolls.remove(i))
+                        } else {
+                            None
+                        }
+                    })
+                else {
+                    events.push(Event::Info("Ese pergamino ya no está.".into()));
+                    return events;
+                };
+                item_name = scroll.clone();
+                if let Some(entity) = self.entity_mut(to) {
+                    entity.scrolls.push(scroll);
+                }
+            }
+            InventorySlot::Weapon(i) => {
+                if let Some(entity) = self.entity_mut(from) {
+                    // El arma empuñada puede no estar todavía en la mochila;
+                    // se añade para que el índice de la ventana de grupo valga.
+                    if let Some(w) = entity.weapon.clone() {
+                        if !entity.weapons.iter().any(|x| x.name == w.name) {
+                            entity.weapons.push(w);
+                        }
+                    }
+                }
+                let Some(weapon) = self
+                    .entity_mut(from)
+                    .and_then(|e| {
+                        if i < e.weapons.len() {
+                            Some(e.weapons.remove(i))
+                        } else {
+                            None
+                        }
+                    })
+                else {
+                    events.push(Event::Info("Esa arma ya no está.".into()));
+                    return events;
+                };
+                item_name = weapon.name.clone();
+                if target_is_mage
+                    && matches!(
+                        weapon.name.as_str(),
+                        "Espada corta"
+                            | "Espada ancha"
+                            | "Espada larga"
+                            | "Hacha Enana"
+                            | "Hacha de Batalla"
+                            | "Estoque"
+                            | "Ballesta"
+                            | "Filo del Espíritu"
+                            | "Azote de Orcos"
+                    )
+                {
+                    if let Some(entity) = self.entity_mut(from) {
+                        entity.weapons.insert(i.min(entity.weapons.len()), weapon);
+                    }
+                    events.push(Event::Info("El Mago no puede llevar esa arma.".into()));
+                    return events;
+                }
+                if let Some(entity) = self.entity_mut(to) {
+                    if !entity.weapons.iter().any(|w| w.name == weapon.name) {
+                        entity.weapons.push(weapon.clone());
+                    }
+                    let current = entity.weapon.as_ref().map(|w| w.attack_dice).unwrap_or(0);
+                    if weapon.attack_dice > current {
+                        entity.weapon = Some(weapon.clone());
+                        entity.combat.attack = weapon.attack_dice;
+                    }
+                }
+                // Reequipa al donante si entregó el arma empuñada.
+                if let Some(entity) = self.entity_mut(from) {
+                    let equipped_missing = entity
+                        .weapon
+                        .as_ref()
+                        .is_some_and(|w| w.name == item_name);
+                    if equipped_missing {
+                        let best = entity
+                            .weapons
+                            .iter()
+                            .max_by_key(|w| w.attack_dice)
+                            .cloned();
+                        entity.combat.attack = best.as_ref().map(|w| w.attack_dice).unwrap_or(1);
+                        entity.weapon = best;
+                    }
+                }
+            }
+            InventorySlot::Armor(i) => {
+                let Some(piece) = self
+                    .entity_mut(from)
+                    .and_then(|e| {
+                        if i < e.armor_items.len() {
+                            Some(e.armor_items.remove(i))
+                        } else {
+                            None
+                        }
+                    })
+                else {
+                    events.push(Event::Info("Esa armadura ya no está.".into()));
+                    return events;
+                };
+                let display = match piece.as_str() {
+                    "helmet" => "Yelmo",
+                    "shield" => "Escudo",
+                    "mail" => "Cota de Malla",
+                    "bracers" => "Brazaletes",
+                    "plate" => "Coraza",
+                    "borin" => "Armadura de Borin",
+                    other => other,
+                };
+                item_name = display.to_string();
+                if target_is_mage && matches!(piece.as_str(), "helmet" | "shield" | "mail" | "plate")
+                {
+                    if let Some(entity) = self.entity_mut(from) {
+                        entity.armor_items.insert(i.min(entity.armor_items.len()), piece);
+                    }
+                    events.push(Event::Info("El Mago no puede llevar esa armadura.".into()));
+                    return events;
+                }
+                if let Some(entity) = self.entity_mut(to) {
+                    if !entity.armor_items.iter().any(|p| p == &piece) {
+                        entity.armor_items.push(piece);
+                    }
+                }
+            }
+            InventorySlot::Artifact(i) => {
+                let Some(artifact) = self
+                    .entity_mut(from)
+                    .and_then(|e| {
+                        if i < e.artifacts.len() {
+                            Some(e.artifacts.remove(i))
+                        } else {
+                            None
+                        }
+                    })
+                else {
+                    events.push(Event::Info("Ese artefacto ya no está.".into()));
+                    return events;
+                };
+                item_name = artifact.clone();
+                if let Some(entity) = self.entity_mut(to) {
+                    entity.artifacts.push(artifact);
+                }
+            }
+            InventorySlot::Tools => {
+                if !self.entity(from).is_some_and(|e| e.has_tools) {
+                    events.push(Event::Info("No hay herramientas que entregar.".into()));
+                    return events;
+                }
+                item_name = "Conjunto de herramientas".to_string();
+                if let Some(entity) = self.entity_mut(from) {
+                    entity.has_tools = false;
+                }
+                if let Some(entity) = self.entity_mut(to) {
+                    entity.has_tools = true;
+                }
+            }
+            InventorySlot::HolyWater => {
+                if !self.entity(from).is_some_and(|e| e.holy_water > 0) {
+                    events.push(Event::Info("No hay Agua Bendita que entregar.".into()));
+                    return events;
+                }
+                item_name = "Agua Bendita".to_string();
+                if let Some(entity) = self.entity_mut(from) {
+                    entity.holy_water -= 1;
+                }
+                if let Some(entity) = self.entity_mut(to) {
+                    entity.holy_water += 1;
+                }
+            }
+        }
+        let to_name = self.entity(to).map(|e| e.name().to_string()).unwrap_or_default();
+        events.push(Event::Info(format!(
+            "{source_name} entrega {item_name} a {to_name}."
+        )));
+        events
+    }
+
+    pub fn search_treasure(
+        &mut self,
+        hero: EntityId,
+        turn: &mut HeroTurnState,
+        dice: &mut dyn Dice,
+        deck: &mut crate::game::TreasureDeck,
+    ) -> Vec<Event> {
+        let mut events = Vec::new();
+        let Some(actor) = self.entity(hero) else {
+            return events;
+        };
+        let actor_name = actor.name().to_string();
+        let origin = actor.position;
+        let in_pit = actor.in_pit;
+        if !turn.can_take_action() {
+            events.push(Event::SearchResult(
+                "Ya has realizado tu acción este turno; podrás buscar en el siguiente.".into(),
+            ));
+            return events;
+        }
+        if let Some(blocked) = self.sharing_blocked(hero) {
+            if let Event::Blocked { reason, .. } = blocked {
+                events.push(Event::SearchResult(reason));
+            }
+            return events;
+        }
+        let room = self.map.room_id_at(origin.x, origin.y);
+        // Desde un foso se registra como habitación independiente; en el
+        // resto del tablero solo se busca en habitaciones.
+        if room == 0 && !in_pit {
+            events.push(Event::SearchResult(
+                "Solo se buscan tesoros en habitaciones.".into(),
+            ));
+            return events;
+        }
+        // Las gárgolas-estatua inertes no impiden registrar la habitación.
+        let enemies_in_room = self.entities.iter().any(|e| {
+            e.is_enemy()
+                && e.is_alive()
+                && !e.dormant
+                && self.map.room_id_at(e.position.x, e.position.y) == room
+        });
+        if enemies_in_room && !in_pit {
+            events.push(Event::SearchResult(
+                "No puedes buscar tesoros con monstruos en la habitación.".into(),
+            ));
+            return events;
+        }
+        let key = self.search_key(hero);
+        if !self.searched_treasure.insert(key) {
+            events.push(Event::SearchResult(
+                "Ya has buscado tesoro en esta habitación.".into(),
+            ));
+            return events;
+        }
+
+        // Trampa de cofre/mobiliario activa en la habitación: se dispara
+        // antes de poder registrar nada (hay que desactivarla primero).
+        let trapped = self
+            .map
+            .furniture
+            .iter()
+            .enumerate()
+            .filter(|(_, f)| f.room_id == room)
+            .find_map(|(i, f)| {
+                f.trap
+                    .as_ref()
+                    .filter(|t| t.active)
+                    .map(|t| (i, f.name.clone(), t.name.clone(), t.damage))
+            });
+        if let Some((index, furniture_name, trap_name, damage)) = trapped {
+            if let Some(furniture) = self.map.furniture.get_mut(index) {
+                if let Some(trap) = furniture.trap.as_mut() {
+                    trap.active = false; // al dispararse se gasta
+                }
+            }
+            let lower = trap_name.to_lowercase();
+            if lower.contains("gárgola") || lower.contains("gargola") {
+                // La gárgola-estatua despierta y actúa inmediatamente.
+                let gargoyles: Vec<EntityId> = self
+                    .entities
+                    .iter()
+                    .filter(|e| {
+                        e.is_enemy()
+                            && e.dormant
+                            && self.map.room_id_at(e.position.x, e.position.y) == room
+                    })
+                    .map(|e| e.id)
+                    .collect();
+                for id in &gargoyles {
+                    if let Some(entity) = self.entity_mut(*id) {
+                        entity.dormant = false;
+                        entity.active = true;
+                    }
+                }
+                for id in gargoyles {
+                    events.extend(self.act_enemy(id, dice));
+                }
+                turn.take_action();
+                turn.end_turn();
+                events.push(Event::SearchResult(format!(
+                    "¡La gárgola del {furniture_name} cobra vida y ataca!"
+                )));
+                return events;
+            }
+            if let Some(entity) = self.entity_mut(hero) {
+                entity.take_damage(damage);
+            }
+            turn.take_action();
+            turn.end_turn();
+            events.push(Event::HazardDrawn {
+                hero,
+                name: actor_name,
+                hazard: format!("trampa en {furniture_name} ({trap_name})"),
+                damage,
+            });
+            return events;
+        }
+
+        // Tesoro especial de la misión: lo encuentra el primer héroe que
+        // registra la sala (oro, pergamino y/o arma), en lugar de robar carta.
+        // Puede haber varios tesoros en la misma sala: se reclaman por
+        // índice, uno por búsqueda, cada uno una sola vez.
+        let pending = {
+            let claimed = &self.claimed_special_idx;
+            self.map
+                .special_treasures
+                .iter()
+                .enumerate()
+                .find(|(i, s)| s.room == room && !claimed.contains(i))
+                .map(|(i, s)| (i, s.clone()))
+        };
+        if let Some((special_idx, special)) = pending {
+            {
+                // Restricciones de equipo también para el botín: si el héroe
+                // no puede llevar el arma, no se reclama (otro podrá).
+                if let Some(weapon_name) = special.weapon.clone() {
+                    let blocked = self
+                        .entity(hero)
+                        .and_then(|e| {
+                            if crate::game::shop::is_mage(e)
+                                && matches!(
+                                    weapon_name.as_str(),
+                                    "Filo del Espíritu" | "Azote de Orcos"
+                                )
+                            {
+                                return Some(format!(
+                                    "{} no puede llevar {}.",
+                                    e.name(),
+                                    weapon_name
+                                ));
+                            }
+                            crate::game::shop::find_weapon_item(&weapon_name).and_then(
+                                |item| {
+                                    if item.no_mage
+                                        && crate::game::shop::is_mage(e)
+                                    {
+                                        Some(format!(
+                                            "{} no puede llevar {}.",
+                                            e.name(),
+                                            item.name
+                                        ))
+                                    } else {
+                                        crate::game::shop::class_deny_reason(e, &item)
+                                    }
+                                },
+                            )
+                        });
+                    if let Some(reason) = blocked {
+                        turn.take_action();
+                        events.push(Event::SearchResult(reason));
+                        return events;
+                    }
+                }
+                if let Some(armor_id) = special.armor.clone() {
+                    let blocked = self.entity(hero).and_then(|e| {
+                        crate::game::shop::armor_item(&armor_id).and_then(|item| {
+                            if item.no_mage && crate::game::shop::is_mage(e) {
+                                Some(format!(
+                                    "{} no puede llevar {}.",
+                                    e.name(),
+                                    item.name
+                                ))
+                            } else {
+                                crate::game::shop::class_deny_reason(e, &item)
+                            }
+                        })
+                    });
+                    if let Some(reason) = blocked {
+                        turn.take_action();
+                        events.push(Event::SearchResult(reason));
+                        return events;
+                    }
+                }
+                self.claimed_special.insert(room);
+                self.claimed_special_idx.insert(special_idx);
+                if special.gold > 0 {
+                    if let Some(entity) = self.entity_mut(hero) {
+                        entity.gold += special.gold;
+                    }
+                }
+                if let Some(artifact) = special.artifact.clone() {
+                    if let Some(entity) = self.entity_mut(hero) {
+                        if !entity.artifacts.contains(&artifact) {
+                            entity.artifacts.push(artifact.clone());
+                        }
+                    }
+                    if special.gold > 0 {
+                        events.push(Event::GoldFound {
+                            hero,
+                            name: actor_name.clone(),
+                            amount: special.gold,
+                        });
+                    }
+                    let artifact_name = match artifact.as_str() {
+                        "retorno" => "Anillo del Retorno",
+                        "estrella" => "Estrella de Occidente",
+                        "hechizos" => "Anillo de Hechizos",
+                        _ => "Artefacto",
+                    };
+                    turn.take_action();
+                    events.push(Event::ArtifactFound {
+                        hero,
+                        name: actor_name,
+                        artifact: artifact_name.to_string(),
+                    });
+                    return events;
+                }
+                if let Some(armor_id) = special.armor.clone() {
+                    let armor_name = crate::game::shop::armor_item(&armor_id)
+                        .map(|item| item.name.to_string())
+                        .unwrap_or_else(|| armor_id.clone());
+                    if let Some(entity) = self.entity_mut(hero) {
+                        if !entity.armor_items.iter().any(|item| item == &armor_id) {
+                            entity.armor_items.push(armor_id);
+                        }
+                    }
+                    if special.gold > 0 {
+                        events.push(Event::GoldFound {
+                            hero,
+                            name: actor_name.clone(),
+                            amount: special.gold,
+                        });
+                    }
+                    turn.take_action();
+                    events.push(Event::ArmorFound {
+                        hero,
+                        name: actor_name,
+                        armor: armor_name,
+                    });
+                    return events;
+                }
+                if let Some(scroll) = special.scroll.clone() {
+                    if let Some(entity) = self.entity_mut(hero) {
+                        entity.scrolls.push(scroll.clone());
+                    }
+                    turn.take_action();
+                    events.push(Event::ScrollFound {
+                        hero,
+                        name: actor_name,
+                        scroll,
+                    });
+                    return events;
+                }
+                if let Some(weapon_name) = special.weapon.clone() {
+                    if let Some(weapon) =
+                        crate::entity::shared::weapon::by_name(&weapon_name)
+                    {
+                        let attack = weapon.attack_dice;
+                        if let Some(entity) = self.entity_mut(hero) {
+                            if !entity.weapons.iter().any(|w| w.name == weapon.name) {
+                                entity.weapons.push(weapon.clone());
+                            }
+                            entity.weapon = Some(weapon.clone());
+                            entity.combat.attack = attack;
+                        }
+                    }
+                    turn.take_action();
+                    events.push(Event::WeaponFound {
+                        hero,
+                        name: actor_name,
+                        weapon: weapon_name,
+                    });
+                    return events;
+                }
+                let mut extra = String::new();
+                if let Some(potion_name) = special.potion.clone() {
+                    if let Some(potion) = crate::entity::shared::potion::by_name(&potion_name) {
+                        if let Some(entity) = self.entity_mut(hero) {
+                            entity.potions.push(potion.clone());
+                        }
+                        events.push(Event::PotionFound {
+                            hero,
+                            name: actor_name.clone(),
+                            potion: potion.name.clone(),
+                        });
+                        extra = format!(" + {}", potion.name);
+                    }
+                }
+                turn.take_action();
+                events.push(Event::SearchResult(if special.gold > 0 || !extra.is_empty() {
+                    if special.gold > 0 {
+                        format!("{}: {} monedas de oro{}.", special.label, special.gold, extra)
+                    } else {
+                        format!("{}:{}.", special.label, extra)
+                    }
+                } else {
+                    format!("{}: nada de valor.", special.label)
+                }));
+                return events;
+            }
+        }
+
+        let Some(card) = deck.draw() else {
+            turn.take_action();
+            events.push(Event::SearchResult(
+                "Registras la habitación pero no encuentras ningún tesoro.".into(),
+            ));
+            return events;
+        };
+        let returned = if card.returns_to_deck() {
+            Some(card.clone())
+        } else {
+            None
+        };
+        let describe = card.describe();
+        match card {
+            crate::game::TreasureCard::Gold { amount, .. } => {
+                if let Some(entity) = self.entity_mut(hero) {
+                    entity.gold += amount;
+                }
+                turn.take_action();
+                events.push(Event::GoldFound {
+                    hero,
+                    name: actor_name,
+                    amount,
+                });
+            }
+            crate::game::TreasureCard::Potion(potion) => {
+                let potion_name = potion.name.clone();
+                if let Some(entity) = self.entity_mut(hero) {
+                    entity.potions.push(potion);
+                }
+                turn.take_action();
+                events.push(Event::PotionFound {
+                    hero,
+                    name: actor_name,
+                    potion: potion_name,
+                });
+            }
+            crate::game::TreasureCard::Hazard { damage, .. } => {
+                if let Some(entity) = self.entity_mut(hero) {
+                    entity.take_damage(damage);
+                }
+                turn.take_action();
+                events.push(Event::HazardDrawn {
+                    hero,
+                    name: actor_name,
+                    hazard: describe,
+                    damage,
+                });
+            }
+            crate::game::TreasureCard::WanderingMonster => {
+                turn.take_action();
+                events.push(Event::SearchResult(describe));
+                events.extend(self.spawn_wandering_monster(hero, dice));
+            }
+            crate::game::TreasureCard::Nothing => {
+                turn.take_action();
+                events.push(Event::SearchResult(describe));
+            }
+        }
+        if let Some(card) = returned {
+            deck.return_to_deck(card, dice);
+        }
+        events
+    }
+
+    /// Un monstruo errante sale junto al héroe y lo ataca de inmediato.
+    /// Después permanece en el tablero como un monstruo normal.
+    /// Reto del Caballero: si un Caballero en la misma habitación lo tiene
+    /// armado, el errante sale junto a él y lo ataca a él.
+    pub fn spawn_wandering_monster(&mut self, near: EntityId, dice: &mut dyn Dice) -> Vec<Event> {
+        let mut events = Vec::new();
+        let Some(searcher) = self.entity(near) else {
+            return events;
+        };
+        // Reto del Caballero: redirige el encuentro al retador.
+        let mut target_id = near;
+        let searcher_room = self.map.room_id_at(searcher.position.x, searcher.position.y);
+        let challenger = self
+            .living_heroes()
+            .into_iter()
+            .find(|id| {
+                self.entity(*id).is_some_and(|e| {
+                    e.challenge_armed
+                        && self.map.room_id_at(e.position.x, e.position.y) == searcher_room
+                })
+            });
+        if let Some(cid) = challenger {
+            if let Some(e) = self.entity_mut(cid) {
+                e.challenge_armed = false;
+            }
+            target_id = cid;
+            events.push(Event::Info("¡Reto del Caballero! El errante va a por él.".into()));
+        }
+        let Some(searcher) = self.entity(target_id) else {
+            return events;
+        };
+        let origin = searcher.position;
+        let room = self.map.room_id_at(origin.x, origin.y);
+        let free = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+            .iter()
+            .map(|(dx, dy)| origin.offset(*dx, *dy))
+            .find(|pos| {
+                self.map.in_bounds(pos.x, pos.y)
+                    && self.map.is_walkable(pos.x, pos.y)
+                    && !self.is_tile_occupied(pos.x, pos.y, None)
+            });
+        let Some(pos) = free else {
+            events.push(Event::Info(
+                "Oyes algo en las paredes... pero no hay sitio para que salga.".into(),
+            ));
+            return events;
+        };
+        // El errante lo indica el Libro de Misiones (tabla por misión).
+        let race = self
+            .wandering
+            .first()
+            .cloned()
+            .unwrap_or_else(|| "Goblin".to_string());
+        let mut monster = crate::entity::enemy::new_enemy(&race, "Minion", None, pos, room);
+        monster.active = true;
+        let monster_name = monster.name().to_string();
+        let monster_id = self.add_entity(monster);
+        events.push(Event::WanderingMonster {
+            enemy: monster_id,
+            name: monster_name.clone(),
+            pos,
+        });
+        // Ataque inmediato solo contra el buscador (o el retador).
+        if let (Some(attacker), Some(defender)) =
+            (self.entity(monster_id), self.entity(target_id))
+        {
+            let attack_dice = attacker.attack_dice();
+            let defense_dice = defender.defense_dice();
+            let defender_is_hero = defender.is_hero();
+            let defender_name = defender.name().to_string();
+            let attack_faces = crate::dice::roll_attack_faces(dice, attack_dice);
+            let attack_hits = attack_faces.iter().filter(|f| f.is_skull()).count() as u8;
+            let (defense_faces, defense_blocks) = if attack_hits == 0 {
+                (Vec::new(), 0)
+            } else {
+                let faces =
+                    crate::dice::roll_defense_faces(dice, defense_dice, defender_is_hero);
+                let blocks = faces
+                    .iter()
+                    .filter(|f| {
+                        if defender_is_hero {
+                            f.is_white()
+                        } else {
+                            f.is_black()
+                        }
+                    })
+                    .count() as u8;
+                (faces, blocks)
+            };
+            let mut damage = attack_hits.saturating_sub(defense_blocks);
+            if self.try_parry(target_id, damage) {
+                damage = 0;
+                events.push(Event::Info("¡Parada con Escudo! El daño queda cancelado.".into()));
+            }
+            if let Some(defender) = self.entity_mut(target_id) {
+                defender.take_damage(damage);
+            }
+            let killed = self
+                .entity(target_id)
+                .map(|e| !e.is_alive())
+                .unwrap_or(true);
+            events.push(Event::AttackResolved {
+                attacker: monster_id,
+                attacker_name: monster_name,
+                defender: target_id,
+                defender_name,
+                attack_dice,
+                defense_dice,
+                attack_hits,
+                attack_faces,
+                defense_blocks,
+                defense_faces,
+                defender_is_hero,
+                damage,
+                killed,
+                blunt: false,
+                stunned: false,
+            });
+        }
+        events
+    }
+
+    fn search_area(&self, origin: Position, room: u32) -> Vec<(i32, i32)> {
+        let _ = origin;
+        let _ = room;
+        // Reglas: se busca en la habitación o pasillo donde está el héroe.
+        // Aproximación: todas las casillas visibles (las trampas y puertas
+        // secretas solo existen en tiles con room 0 en el formato actual).
+        let mut result = Vec::new();
+        for y in 0..self.map.height as i32 {
+            for x in 0..self.map.width as i32 {
+                if self.map.is_visible(x, y) {
+                    result.push((x, y));
+                }
+            }
+        }
+        result
+    }
+
+    /// Elimina entidades muertas y devuelve los eventos de muerte. El botín de
+    /// un héroe muerto (oro, pociones y arma) queda en su casilla si hay otro
+    /// héroe vivo en la habitación; si no, los monstruos lo reclaman y se pierde.
+    pub fn remove_dead(&mut self, dice: &mut dyn Dice) -> Vec<Event> {
+        let mut events = Vec::new();
+        // Salvación a 0 Puntos: beber una poción curativa de inmediato.
+        let dying: Vec<EntityId> = self
+            .entities
+            .iter()
+            .filter(|e| {
+                e.is_hero() && !e.is_alive() && e.potions.iter().any(|p| p.saves_from_death())
+            })
+            .map(|e| e.id)
+            .collect();
+        for id in dying {
+            let best = self
+                .entity(id)
+                .map(|e| {
+                    e.potions
+                        .iter()
+                        .enumerate()
+                        .filter(|(_, p)| p.saves_from_death())
+                        .max_by_key(|(_, p)| match &p.effect {
+                            crate::entity::shared::PotionEffect::FullRestore => 100,
+                            crate::entity::shared::PotionEffect::RestoreRedDie => 50,
+                            crate::entity::shared::PotionEffect::Restore(n) => *n,
+                            _ => 0,
+                        })
+                        .map(|(i, _)| i)
+                })
+                .flatten();
+            if let Some(index) = best {
+                if let Some((potion, text)) = self
+                    .entity_mut(id)
+                    .and_then(|e| e.drink_potion(index, dice))
+                {
+                    if self.entity(id).map(|e| e.is_alive()).unwrap_or(false) {
+                        if let Some(entity) = self.entity(id) {
+                            events.push(Event::PotionDrunk {
+                                hero: id,
+                                name: entity.name().to_string(),
+                                potion: potion.clone(),
+                                text: text.clone(),
+                            });
+                            events.push(Event::Info(format!(
+                                "¡{} se salva de la muerte con {}!",
+                                entity.name(),
+                                potion
+                            )));
+                        }
+                    }
+                }
+            }
+        }
+        // Salvación con magia a 0 Puntos: si no hay poción (o no bastó),
+        // el héroe se lanza su mejor curación sin usar (o un pergamino).
+        let still_dying: Vec<EntityId> = self
+            .entities
+            .iter()
+            .filter(|e| e.is_hero() && !e.is_alive())
+            .map(|e| e.id)
+            .collect();
+        for id in still_dying {
+            // Mejor hechizo propio sin usar que cure al lanzador.
+            let best = self.entity(id).and_then(|e| {
+                e.spells
+                    .iter()
+                    .enumerate()
+                    .filter(|(i, s)| {
+                        !e.spell_used.get(*i).copied().unwrap_or(true)
+                            && matches!(
+                                s.effect,
+                                crate::entity::shared::SpellEffect::HealMajor
+                                    | crate::entity::shared::SpellEffect::HealingSong
+                            )
+                    })
+                    .max_by_key(|(_, s)| match s.effect {
+                        crate::entity::shared::SpellEffect::HealMajor => 4,
+                        _ => 2,
+                    })
+                    .map(|(i, s)| (i, s.name.clone(), s.effect))
+            });
+            if let Some((index, spell_name, effect)) = best {
+                if let Some(entity) = self.entity_mut(id) {
+                    if let Some(used) = entity.spell_used.get_mut(index) {
+                        *used = true;
+                    }
+                    // Cura Corporal / Agua Milagrosa / Fuerza Vital: hasta 4.
+                    // Canción Curativa: 2 (más 2 a los visibles, abajo).
+                    entity.heal(if matches!(effect, crate::entity::shared::SpellEffect::HealMajor) { 4 } else { 2 });
+                }
+                // Canción Curativa también alivia a los héroes visibles.
+                if matches!(
+                    effect,
+                    crate::entity::shared::SpellEffect::HealingSong
+                ) {
+                    let allies: Vec<EntityId> = self
+                        .living_heroes()
+                        .into_iter()
+                        .filter(|ally| *ally != id && self.can_see(id, *ally))
+                        .collect();
+                    for ally in allies {
+                        if let Some(entity) = self.entity_mut(ally) {
+                            entity.heal(2);
+                        }
+                    }
+                }
+                if self.entity(id).map(|e| e.is_alive()).unwrap_or(false) {
+                    if let Some(entity) = self.entity(id) {
+                        let name = entity.name().to_string();
+                        events.push(Event::SpellCast {
+                            caster: id,
+                            caster_name: name.clone(),
+                            spell: spell_name.clone(),
+                            target_name: Some(name.clone()),
+                            text: "cura sus heridas al borde de la muerte".into(),
+                        });
+                        events.push(Event::Info(format!(
+                            "¡{name} se salva de la muerte con {spell_name}!"
+                        )));
+                    }
+                    continue;
+                }
+            }
+            // Último recurso: un pergamino de curación.
+            let scroll = self.entity(id).and_then(|e| {
+                e.scrolls.iter().find_map(|s| {
+                    crate::entity::shared::spell::by_name(s).and_then(|spell| {
+                        matches!(
+                            spell.effect,
+                            crate::entity::shared::SpellEffect::HealMajor
+                                | crate::entity::shared::SpellEffect::HealingSong
+                        )
+                        .then(|| spell.name.clone())
+                    })
+                })
+            });
+            if let Some(scroll_name) = scroll {
+                if let Some(entity) = self.entity_mut(id) {
+                    entity.heal(4);
+                    entity.scrolls.retain(|s| s != &scroll_name);
+                }
+                if self.entity(id).map(|e| e.is_alive()).unwrap_or(false) {
+                    if let Some(entity) = self.entity(id) {
+                        let name = entity.name().to_string();
+                        events.push(Event::SpellCast {
+                            caster: id,
+                            caster_name: name.clone(),
+                            spell: scroll_name.clone(),
+                            target_name: Some(name.clone()),
+                            text: "cura sus heridas al borde de la muerte".into(),
+                        });
+                        events.push(Event::Info(format!(
+                            "¡{name} se salva de la muerte con un pergamino de {scroll_name}! (se convierte en polvo)"
+                        )));
+                    }
+                }
+            }
+        }
+        // El oro de la mina desaparece con el héroe que lo llevaba.
+        let mine_amount = self
+            .map
+            .mine_gold
+            .as_ref()
+            .map(|g| g.amount)
+            .unwrap_or(0);
+        let mut mine_lost = false;
+        for entity in self.entities.iter_mut() {
+            if entity.carrying_mine_gold && !entity.is_alive() {
+                entity.gold = entity.gold.saturating_sub(mine_amount);
+                entity.carrying_mine_gold = false;
+                mine_lost = true;
+            }
+        }
+        if mine_lost {
+            self.mine_gold_carrier = None;
+        }
+        let dead: Vec<EntityId> = self
+            .entities
+            .iter()
+            .filter(|e| !e.is_alive())
+            .map(|e| e.id)
+            .collect();
+        for id in dead {
+            let (is_hero, name, pos, room, gold, potions, weapon, loot_gold, loot_weapon) =
+                match self.entity(id) {
+                    Some(entity) => (
+                        entity.is_hero(),
+                        entity.name().to_string(),
+                        entity.position,
+                        self.map.room_id_at(entity.position.x, entity.position.y),
+                        entity.gold,
+                        entity.potions.clone(),
+                        entity.weapon.clone(),
+                        entity.loot_gold,
+                        entity.loot_weapon.clone(),
+                    ),
+                    None => continue,
+                };
+            if is_hero {
+                events.push(Event::HeroDied {
+                    hero: id,
+                    name: name.clone(),
+                });
+                let has_loot = gold > 0 || !potions.is_empty() || weapon.is_some();
+                if has_loot {
+                    let companion_near = self.entities.iter().any(|e| {
+                        e.is_alive()
+                            && e.is_hero()
+                            && e.id != id
+                            && self.map.room_id_at(e.position.x, e.position.y) == room
+                    });
+                    if companion_near {
+                        match self.loot_at_mut(pos.x, pos.y) {
+                            Some(pile) => {
+                                pile.gold += gold;
+                                pile.potions.extend(potions);
+                                if pile.weapon.is_none() {
+                                    pile.weapon = weapon;
+                                }
+                            }
+                            None => self.loot.push(LootPile {
+                                pos,
+                                gold,
+                                potions,
+                                weapon,
+                            }),
+                        }
+                        events.push(Event::Info(format!(
+                            "El botín de {name} queda en ({},{}).",
+                            pos.x, pos.y
+                        )));
+                    } else {
+                        events.push(Event::Info(format!(
+                            "Sin héroes en la habitación, las posesiones de {name} se pierden."
+                        )));
+                    }
+                }
+            } else {
+                events.push(Event::EnemyDied { enemy: id, name });
+                if loot_gold > 0 || loot_weapon.is_some() {
+                    match self.loot_at_mut(pos.x, pos.y) {
+                        Some(pile) => {
+                            pile.gold += loot_gold;
+                            if pile.weapon.is_none() {
+                                pile.weapon = loot_weapon;
+                            }
+                        }
+                        None => {
+                            if loot_gold > 0 || loot_weapon.is_some() {
+                                self.loot.push(LootPile {
+                                    pos,
+                                    gold: loot_gold,
+                                    potions: Vec::new(),
+                                    weapon: loot_weapon,
+                                });
+                            }
+                        }
+                    }
+                    events.push(Event::Info(format!(
+                        "El botín queda en ({},{}).",
+                        pos.x, pos.y
+                    )));
+                }
+            }
+            self.entities.retain(|e| e.id != id);
+        }
+        events
+    }
+
+    /// Agua Bendita: en lugar de atacar, mata a un Muerto Viviente adyacente.
+    /// Consume la acción del héroe.
+    pub fn use_holy_water(
+        &mut self,
+        hero: EntityId,
+        target: EntityId,
+        turn: &mut HeroTurnState,
+    ) -> Vec<Event> {
+        let mut events = Vec::new();
+        let Some(actor) = self.entity(hero) else {
+            return events;
+        };
+        if !turn.can_take_action() {
+            events.push(Event::Blocked {
+                hero,
+                name: actor.name().to_string(),
+                reason: "Ya has realizado tu acción.".into(),
+            });
+            return events;
+        }
+        if let Some(blocked) = self.sharing_blocked(hero) {
+            events.push(blocked);
+            return events;
+        }
+        let name = actor.name().to_string();
+        if actor.holy_water == 0 {
+            events.push(Event::Blocked {
+                hero,
+                name,
+                reason: "No tienes Agua Bendita.".into(),
+            });
+            return events;
+        }
+        let Some(victim) = self.entity(target) else {
+            events.push(Event::Info("El objetivo ya no está.".into()));
+            return events;
+        };
+        let undead = matches!(
+            crate::entity::enemy::normalize_race(&victim.identity.race).as_str(),
+            "skeleton" | "zombie" | "mummy"
+        );
+        if !victim.is_enemy() || !victim.is_alive() || !undead {
+            events.push(Event::Info(
+                "El Agua Bendita solo afecta a Muertos Vivientes.".into(),
+            ));
+            return events;
+        }
+        if !actor.position.is_orthogonal_adjacent(&victim.position) {
+            events.push(Event::Info(
+                "El Muerto Viviente debe estar adyacente.".into(),
+            ));
+            return events;
+        }
+        if !self.line_of_sight(actor.position, victim.position) {
+            events.push(Event::Info("El objetivo no está a la vista.".into()));
+            return events;
+        }
+        let victim_name = victim.name().to_string();
+        if let Some(entity) = self.entity_mut(hero) {
+            entity.holy_water -= 1;
+        }
+        if let Some(entity) = self.entity_mut(target) {
+            entity.take_damage(255);
+        }
+        turn.take_action();
+        self.grant_direct_loot(hero, target, &mut events);
+        events.push(Event::Info(format!(
+            "¡{name} arroja Agua Bendita y {victim_name} se deshace!"
+        )));
+        events
+    }
+
+    /// Anillo del Retorno: devuelve a todos los héroes visibles al inicio.
+    pub fn use_ring_of_return(
+        &mut self,
+        hero: EntityId,
+        turn: &mut HeroTurnState,
+    ) -> Vec<Event> {
+        let mut events = Vec::new();
+        let Some(actor) = self.entity(hero) else {
+            return events;
+        };
+        if !actor.is_alive() || !actor.is_hero() {
+            return events;
+        }
+        if !turn.can_take_action() {
+            events.push(Event::Blocked {
+                hero,
+                name: actor.name().to_string(),
+                reason: "Ya has realizado tu acción.".into(),
+            });
+            return events;
+        }
+        if !actor.artifacts.iter().any(|a| a == "retorno") {
+            events.push(Event::Blocked {
+                hero,
+                name: actor.name().to_string(),
+                reason: "No llevas el Anillo del Retorno.".into(),
+            });
+            return events;
+        }
+        let Some((sx, sy)) = self
+            .map
+            .stairs()
+            .first()
+            .copied()
+            .or_else(|| self.map.hero_spawns.first().copied())
+        else {
+            events.push(Event::Blocked {
+                hero,
+                name: actor.name().to_string(),
+                reason: "No hay un punto de partida al que volver.".into(),
+            });
+            return events;
+        };
+        let visible: Vec<EntityId> = self
+            .living_heroes()
+            .into_iter()
+            .filter(|id| *id == hero || self.can_see(hero, *id))
+            .collect();
+        let name = actor.name().to_string();
+        for id in &visible {
+            if let Some(entity) = self.entity_mut(*id) {
+                entity.position = Position::new(sx, sy);
+                entity.in_pit = false;
+            }
+        }
+        if let Some(entity) = self.entity_mut(hero) {
+            entity.artifacts.retain(|a| a != "retorno");
+        }
+        turn.take_action();
+        events.push(Event::ArtifactUsed {
+            hero,
+            name,
+            artifact: "Anillo del Retorno".to_string(),
+        });
+        events
+    }
+
+    /// Recoger el botín de la casilla (gratis, no consume acción).
+    pub fn pick_up(&mut self, hero: EntityId, turn: &mut HeroTurnState) -> Vec<Event> {
+        let mut events = Vec::new();
+        let Some(actor) = self.entity(hero) else {
+            return events;
+        };
+        if !actor.is_alive() || !actor.is_hero() {
+            return events;
+        }
+        if turn.turn_over {
+            events.push(Event::Blocked {
+                hero,
+                name: actor.name().to_string(),
+                reason: "Tu turno ya ha terminado.".into(),
+            });
+            return events;
+        }
+        if let Some(blocked) = self.sharing_blocked(hero) {
+            events.push(blocked);
+            return events;
+        }
+        let name = actor.name().to_string();
+        let pos = actor.position;
+        let Some(index) = self.loot.iter().position(|p| p.pos == pos) else {
+            events.push(Event::Blocked {
+                hero,
+                name,
+                reason: "Aquí no hay ningún botín que recoger.".into(),
+            });
+            return events;
+        };
+        let pile = self.loot.remove(index);
+        let mut taken_gold = 0;
+        let mut taken_potions = Vec::new();
+        let mut taken_weapon = None;
+        if let Some(entity) = self.entity_mut(hero) {
+            taken_gold = pile.gold;
+            entity.gold += pile.gold;
+            taken_potions = pile.potions.iter().map(|p| p.name.clone()).collect();
+            entity.potions.extend(pile.potions);
+            if let Some(weapon) = pile.weapon {
+                if crate::game::shop::is_upgrade(&entity.weapon, &weapon) {
+                    let old = std::mem::replace(&mut entity.weapon, Some(weapon.clone()));
+                    entity.combat.attack = weapon.attack_dice;
+                    taken_weapon = Some(weapon.name.clone());
+                    if let Some(old_weapon) = old {
+                        self.loot.push(LootPile {
+                            pos,
+                            gold: 0,
+                            potions: Vec::new(),
+                            weapon: Some(old_weapon),
+                        });
+                    }
+                } else {
+                    self.loot.push(LootPile {
+                        pos,
+                        gold: 0,
+                        potions: Vec::new(),
+                        weapon: Some(weapon),
+                    });
+                }
+            }
+        }
+        events.push(Event::LootTaken {
+            hero,
+            name,
+            gold: taken_gold,
+            potions: taken_potions,
+            weapon: taken_weapon,
+        });
+        events
+    }
+
+    /// Beber una poción (gratis, no consume acción; turno propio).
+    pub fn drink_potion(
+        &mut self,
+        hero: EntityId,
+        index: usize,
+        turn: &mut HeroTurnState,
+        dice: &mut dyn Dice,
+    ) -> Vec<Event> {
+        let mut events = Vec::new();
+        let Some(actor) = self.entity(hero) else {
+            return events;
+        };
+        if !actor.is_alive() {
+            return events;
+        }
+        if turn.turn_over {
+            events.push(Event::Blocked {
+                hero,
+                name: actor.name().to_string(),
+                reason: "Tu turno ya ha terminado.".into(),
+            });
+            return events;
+        }
+        let name = actor.name().to_string();
+        match self
+            .entity_mut(hero)
+            .and_then(|e| e.drink_potion(index, dice))
+        {
+            Some((potion, text)) => {
+                events.push(Event::PotionDrunk {
+                    hero,
+                    name,
+                    potion,
+                    text,
+                });
+            }
+            None => {
+                events.push(Event::Blocked {
+                    hero,
+                    name,
+                    reason: "No tienes esa poción.".into(),
+                });
+            }
+        }
+        events
+    }
+
+    /// Al entrar en la sala del oro maldito se coge automáticamente.
+    pub fn claim_mine_gold(&mut self, hero: EntityId) -> Option<Event> {
+        let (room, amount) = {
+            let gold = self.map.mine_gold.as_ref()?;
+            if self.mine_gold_taken {
+                return None;
+            }
+            (gold.room, gold.amount)
+        };
+        let entity = self.entity(hero)?;
+        if !entity.is_hero() || !entity.is_alive() {
+            return None;
+        }
+        if self.map.room_id_at(entity.position.x, entity.position.y) != room {
+            return None;
+        }
+        let name = entity.name().to_string();
+        self.mine_gold_taken = true;
+        self.mine_gold_carrier = Some(hero);
+        if let Some(entity) = self.entity_mut(hero) {
+            entity.gold += amount;
+            entity.carrying_mine_gold = true;
+        }
+        Some(Event::MineGoldTaken {
+            hero,
+            name,
+            amount,
+        })
+    }
+
+    /// El héroe suelta el oro de la mina: desaparece y no se puede recuperar.
+    pub fn drop_mine_gold(&mut self, hero: EntityId) -> Option<Event> {
+        if self.mine_gold_carrier != Some(hero) {
+            return None;
+        }
+        let amount = self.map.mine_gold.as_ref().map(|g| g.amount).unwrap_or(0);
+        self.mine_gold_carrier = None;
+        let name = self.entity(hero).map(|e| e.name().to_string())?;
+        if let Some(entity) = self.entity_mut(hero) {
+            entity.gold = entity.gold.saturating_sub(amount);
+            entity.carrying_mine_gold = false;
+        }
+        Some(Event::MineGoldDropped {
+            hero,
+            name,
+            amount,
+        })
+    }
+
+    /// Al terminar la misión el oro de la mina resulta ser falso.
+    pub fn confiscate_mine_gold(&mut self) -> Option<Event> {
+        let carrier = self.mine_gold_carrier.take()?;
+        let amount = self.map.mine_gold.as_ref().map(|g| g.amount).unwrap_or(0);
+        let name = self.entity(carrier).map(|e| e.name().to_string())?;
+        if let Some(entity) = self.entity_mut(carrier) {
+            entity.gold = entity.gold.saturating_sub(amount);
+            entity.carrying_mine_gold = false;
+        }
+        Some(Event::Info(format!(
+            "El oro de la mina era falso: {name} pierde {amount} monedas."
+        )))
+    }
+
+    /// Todos los héroes vivos están en la escalera (salida de la misión 10).
+    pub fn all_heroes_on_stairs(&self) -> bool {
+        if !self.mission_started {
+            return false;
+        }
+        let heroes = self.living_heroes();
+        !heroes.is_empty()
+            && heroes.iter().all(|id| {
+                self.entity(*id).is_some_and(|e| {
+                    self.map.is_stairs(e.position.x, e.position.y)
+                })
+            })
+    }
+
+    /// Casillas a las que el héroe puede llegar con `max_steps` pasos.
+    /// Las puertas cerradas se consideran abribles gratis; los monstruos
+    /// bloquean el paso y los héroes se pueden atravesar.
+    pub fn reachable_cells(
+        &self,
+        hero: EntityId,
+        max_steps: u8,
+    ) -> std::collections::HashSet<(i32, i32)> {
+        use std::collections::{HashSet, VecDeque};
+        let mut out = HashSet::new();
+        let Some(start) = self.entity(hero).map(|e| e.position) else {
+            return out;
+        };
+        let max_steps = max_steps as i32;
+        let mut best: std::collections::HashMap<(i32, i32), i32> =
+            std::collections::HashMap::new();
+        let mut queue = VecDeque::new();
+        best.insert((start.x, start.y), 0);
+        queue.push_back((start.x, start.y, 0));
+        while let Some((x, y, steps)) = queue.pop_front() {
+            if steps >= max_steps {
+                continue;
+            }
+            for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                let (nx, ny) = (x + dx, y + dy);
+                if !self.map.in_bounds(nx, ny) || !self.map.is_walkable_or_door(nx, ny) {
+                    continue;
+                }
+                if self.furniture_at(nx, ny).is_some() {
+                    continue;
+                }
+                // Puerta de borde: se puede abrir gratis. Muro: no.
+                if self.map.door_between(x, y, nx, ny).is_none()
+                    && self.map.edge_blocked(x, y, nx, ny)
+                {
+                    continue;
+                }
+                if let Some(occupant) = self.entity_at(nx, ny) {
+                    if occupant.id != hero
+                        && occupant.is_enemy()
+                        && occupant.is_alive()
+                        && !occupant.dormant
+                    {
+                        continue;
+                    }
+                }
+                let next = steps + 1;
+                if best.get(&(nx, ny)).is_some_and(|d| *d <= next) {
+                    continue;
+                }
+                best.insert((nx, ny), next);
+                out.insert((nx, ny));
+                queue.push_back((nx, ny, next));
+            }
+        }
+        out.remove(&(start.x, start.y));
+        out
+    }
+
+    pub fn check_objective(&mut self) -> Option<Event> {
+        if self.kill_all && !self.living_enemies().is_empty() {
+            return None;
+        }
+        if !self.objective_met {
+            self.objective_met = true;
+            if !self.return_to_stairs {
+                return Some(Event::Victory);
+            }
+            return Some(Event::ObjectiveMet);
+        }
+        if self.return_to_stairs && self.heroes_on_stairs() {
+            return Some(Event::Victory);
+        }
+        None
+    }
+
+    pub fn heroes_on_stairs(&self) -> bool {
+        self.living_heroes().into_iter().any(|id| {
+            self.entity(id)
+                .map(|e| self.map.is_stairs(e.position.x, e.position.y))
+                .unwrap_or(false)
+        })
+    }
+
+    /// Movimiento de monstruos usado por la IA: sin trampas, atravesando fosos.
+    pub fn move_monster_step(&mut self, enemy: EntityId, to: Position) -> bool {
+        let is_pit = matches!(
+            self.map.tile_at(to.x, to.y),
+            Some(Tile::Pit { active: true, .. })
+        );
+        let Some(entity) = self.entity_mut(enemy) else {
+            return false;
+        };
+        entity.position = to;
+        entity.in_pit = is_pit;
+        true
+    }
+
+    /// Defensa usada por ataques de monstruos.
+    pub fn roll_defense_for(&self, defender: EntityId, dice: &mut dyn Dice) -> u8 {
+        let Some(defender) = self.entity(defender) else {
+            return 0;
+        };
+        let count = defender.defense_dice();
+        roll_defense(dice, count, defender.is_hero())
+    }
+
+    pub fn tile_name(&self, x: i32, y: i32) -> &'static str {
+        match self.map.tile_at(x, y) {
+            Some(Tile::Floor) => "suelo",
+            Some(Tile::Wall) => "muro",
+            Some(Tile::Door { .. }) => "puerta",
+            Some(Tile::SecretDoor { .. }) => "puerta secreta",
+            Some(Tile::Trap { .. }) => "trampa",
+            Some(Tile::Pit { .. }) => "foso",
+            Some(Tile::Blocked) => "bloqueado",
+            Some(Tile::Stairs) => "escalera",
+            None => "fuera del mapa",
+        }
+    }
+
+    pub fn entity_type_at(&self, x: i32, y: i32) -> Option<EntityType> {
+        self.entity_at(x, y).map(|e| e.entity_type)
+    }
+}

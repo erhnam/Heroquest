@@ -1,0 +1,1599 @@
+use serde::{Deserialize, Serialize};
+
+use crate::entity::shared::spell;
+use crate::entity::shared::weapon::by_name as weapon_by_name;
+use crate::entity::{Entity, EntityType};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum TrapType {
+    Spear,
+    FallingBlock,
+    /// Hacha oscilante (The Frozen Horror): 2 dados, 1 daño por calavera.
+    SwingingAxe,
+    /// Cuchilla oscilante (Against the Ogre Horde): como el hacha pero
+    /// alcanza también a los héroes de las casillas ortogonales vecinas.
+    SwingingBlade,
+    /// Pozo de ácido (expansiones): como un foso pero con 2 de daño.
+    Acid,
+    /// Solo para etiquetar eventos de foso (el foso es su propio tile).
+    Pit,
+    /// Bloque movedizo especial de la misión 13: no bloquea; tirada roja.
+    MovingBlock,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Tile {
+    Floor,
+    Wall,
+    /// Puerta cerrada; al abrirse pasa a `open: true`.
+    Door {
+        open: bool,
+    },
+    /// Puerta secreta: no se ve hasta buscarla; no se abre hasta declararlo.
+    SecretDoor {
+        discovered: bool,
+        open: bool,
+    },
+    /// Trampa oculta/descubierta. `active` indica si sigue armada.
+    /// `identified` se pone al activarse: al buscarla solo se marca como
+    /// sospechosa (icono undiscovered) sin revelar de cuál se trata.
+    Trap {
+        kind: TrapType,
+        discovered: bool,
+        active: bool,
+        identified: bool,
+    },
+    /// Foso: permanece para siempre una vez activado. Como las trampas,
+    /// al buscarlo solo se marca como sospechoso (`identified` al caer).
+    Pit {
+        discovered: bool,
+        active: bool,
+        identified: bool,
+    },
+    /// Casilla bloqueada permanentemente (bloque movedizo activado).
+    Blocked,
+    /// Escalera de inicio/fin de misión.
+    Stairs,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Furniture {
+    pub name: String,
+    pub symbol: char,
+    pub x: i32,
+    pub y: i32,
+    pub width: u32,
+    pub height: u32,
+    pub blocks_vision: bool,
+    pub room_id: u32,
+    /// Trampa de cofre/mobiliario (aguja, gas, dardo...). Ver REGLAS.md §5.4.
+    pub trap: Option<FurnitureTrap>,
+    /// Giro manual en cuartos de vuelta (0-3). Si falta, se deduce del arte.
+    #[serde(default)]
+    pub rotation: Option<u8>,
+}
+
+/// Trampa oculta en un cofre o mueble. Se revela con Buscar Trampas, se
+/// dispara al buscar tesoro sin desactivarla antes y se desactiva desde
+/// una casilla adyacente (mismas reglas de dados que el resto).
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct FurnitureTrap {
+    pub name: String,
+    pub damage: u8,
+    pub discovered: bool,
+    pub active: bool,
+}
+
+impl Furniture {
+    pub fn covers(&self, x: i32, y: i32) -> bool {
+        x >= self.x
+            && x < self.x + self.width as i32
+            && y >= self.y
+            && y < self.y + self.height as i32
+    }
+}
+
+/// Tamaños canónicos de cada mueble (ancho x alto en casillas, sin rotar),
+/// según el arte oficial. Es la única fuente de verdad: el parser los impone
+/// sobre los valores escritos en el mapa, aceptando también su rotado
+/// (p. ej. una Mesa de lado es 2x3). Los muebles sin arte (banco, silla,
+/// sofá, tapiz, alacena...) conservan el tamaño del mapa.
+pub fn furniture_size(name: &str) -> Option<(u32, u32)> {
+    Some(match name.trim().to_lowercase().as_str() {
+        "mesa" => (3, 2),
+        "altar" => (2, 3),
+        "mesa de hechicero" | "mesa del hechicero" | "mesa del brujo" => (3, 2),
+        "mesa arcana" | "altar arcano" => (3, 2),
+        "cofre" => (1, 1),
+        "sarcofago" | "tumba" | "ataud" => (3, 2),
+        "tumba real" | "sarcofago real" | "sarcófago real" => (1, 3),
+        "trono" => (1, 1),
+        "trono grande" => (2, 1),
+        "chimenea" | "hoguera" | "fogata" => (3, 1),
+        "armario" | "aparador" => (3, 1),
+        "estante" | "estanteria" | "estantería" | "libreria" | "librería" | "biblioteca" => {
+            (3, 1)
+        }
+        "potro" | "potro de tortura" => (3, 2),
+        "armero" | "armeria" | "estante de armas" => (3, 1),
+        "prision arcana" | "prisión arcana" => (3, 2),
+        "banco del alquimista" | "mesa del alquimista" => (3, 2),
+        "forja" | "forja enana" => (3, 1),
+        "roca" | "piedra" | "escombros" => (1, 1),
+        "borde" | "borde de acantilado" | "acantilado" => (8, 1),
+        "escalera corta" => (3, 1),
+        "escalera larga" => (5, 1),
+        _ => return None,
+    })
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct EntityPlacement {
+    pub entity: Entity,
+    pub declared_room: u32,
+}
+
+/// Tesoro especial de misión: el primer héroe que registra la sala lo
+/// encuentra en lugar de robar carta (oro 0 = cofre vacío / nada de valor).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SpecialTreasure {
+    pub room: u32,
+    pub label: String,
+    pub gold: u32,
+    /// Pergamino (nombre de hechizo) escondido aquí, si lo hay.
+    pub scroll: Option<String>,
+    /// Poción que se entrega además del oro, si la hay.
+    #[serde(default)]
+    pub potion: Option<String>,
+    /// Arma escondida aquí (nombre de arma), si la hay.
+    pub weapon: Option<String>,
+    /// Pieza de armadura/artefacto que se encuentra aquí (id de `shop`).
+    #[serde(default)]
+    pub armor: Option<String>,
+    /// Artefacto de un solo uso (p. ej. `retorno` = Anillo del Retorno).
+    #[serde(default)]
+    pub artifact: Option<String>,
+}
+
+#[derive(Clone, Serialize, Deserialize)]
+pub struct Map {
+    pub width: usize,
+    pub height: usize,
+    pub tiles: Vec<Tile>,
+    pub visible: Vec<Vec<bool>>,
+    pub room_ids: Vec<Vec<u32>>,
+    pub hero_spawns: Vec<(i32, i32)>,
+    pub entity_placements: Vec<EntityPlacement>,
+    pub furniture: Vec<Furniture>,
+    pub active_rooms: Vec<bool>,
+    /// Monstruos errantes de la misión (por orden de preferencia).
+    pub wandering: Vec<String>,
+    /// Tesoros especiales por sala (primer registro de la sala).
+    pub special_treasures: Vec<SpecialTreasure>,
+    /// Puertas dibujadas en el borde entre dos casillas (como en el tablero).
+    #[serde(default)]
+    pub doors: Vec<DoorEdge>,
+    /// Muros automáticos en los bordes entre salas (mapas nuevos con [DOORS]).
+    #[serde(default)]
+    pub edge_walls: bool,
+    /// Texto de introducción de la misión (sección [MISSION]).
+    #[serde(default)]
+    pub intro: Option<String>,
+    /// Casillas numeradas de teletransporte (sección [TELEPORT]).
+    #[serde(default)]
+    pub teleport_cells: Vec<TeleportCell>,
+    /// Oro maldito de la mina (sección [MINE_GOLD]).
+    #[serde(default)]
+    pub mine_gold: Option<MineGold>,
+    /// La misión marca [NO_SHOP]: no se abre la tienda al terminarla.
+    #[serde(default)]
+    pub no_shop: bool,
+}
+
+/// Oro maldito que se coge al entrar en una sala (Misión 10).
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct MineGold {
+    pub room: u32,
+    pub amount: u32,
+}
+
+/// Casilla con un número de teletransporte (2-12; 2 y 12 pueden compartir).
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct TeleportCell {
+    pub number: u8,
+    pub x: i32,
+    pub y: i32,
+}
+
+/// Puerta en el borde de una casilla: `dir` 0 = borde Este, 1 = borde Sur.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct DoorEdge {
+    pub x: i32,
+    pub y: i32,
+    pub dir: u8,
+    pub open: bool,
+    pub secret: bool,
+}
+
+impl Map {
+    /// Carga el mapa por defecto resolviendo rutas relativas al proyecto.
+    pub fn load(path: &str) -> Result<Self, String> {
+        match Self::from_file(path) {
+            Ok(map) => Ok(map),
+            Err(first_err) => {
+                let manifest = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(path);
+                Self::from_file(manifest.to_str().unwrap_or(path)).map_err(|_| first_err)
+            }
+        }
+    }
+
+    pub fn from_file(path: &str) -> Result<Self, String> {
+        let content = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
+        Self::parse(&content)
+    }
+
+    pub fn parse(content: &str) -> Result<Self, String> {
+        let mut section = String::new();
+        let mut tile_lines: Vec<String> = Vec::new();
+        let mut entity_lines: Vec<String> = Vec::new();
+        let mut door_lines: Vec<String> = Vec::new();
+        let mut stair_lines: Vec<String> = Vec::new();
+        let mut teleport_lines: Vec<String> = Vec::new();
+        let mut mine_gold_lines: Vec<String> = Vec::new();
+        let mut mission_lines: Vec<String> = Vec::new();
+        let mut no_shop = false;
+        let edge_walls = content.lines().any(|l| l.trim().eq_ignore_ascii_case("[DOORS]"));
+
+        for raw in content.lines() {
+            let line = raw.trim();
+            if line.is_empty() {
+                continue;
+            }
+            if line.eq_ignore_ascii_case("[TILES]") {
+                section = "TILES".into();
+                continue;
+            }
+            if line.eq_ignore_ascii_case("[ENTITIES]") {
+                section = "ENTITIES".into();
+                continue;
+            }
+            if line.eq_ignore_ascii_case("[DOORS]") {
+                section = "DOORS".into();
+                continue;
+            }
+            if line.eq_ignore_ascii_case("[STAIRS]") {
+                section = "STAIRS".into();
+                continue;
+            }
+            if line.eq_ignore_ascii_case("[TELEPORT]")
+                || line.eq_ignore_ascii_case("[TELETRANSPORTE]")
+            {
+                section = "TELEPORT".into();
+                continue;
+            }
+            if line.eq_ignore_ascii_case("[MINE_GOLD]")
+                || line.eq_ignore_ascii_case("[ORO_MINA]")
+            {
+                section = "MINE_GOLD".into();
+                continue;
+            }
+            if line.eq_ignore_ascii_case("[MISSION]") {
+                section = "MISSION".into();
+                continue;
+            }
+            if line.eq_ignore_ascii_case("[NO_SHOP]") {
+                no_shop = true;
+                section = "NO_SHOP".into();
+                continue;
+            }
+            match section.as_str() {
+                "TILES" => tile_lines.push(line.to_string()),
+                "ENTITIES" => {
+                    if !line.starts_with('#') {
+                        entity_lines.push(line.to_string());
+                    }
+                }
+                "MISSION" => {
+                    mission_lines.push(raw.to_string());
+                }
+                "DOORS" => {
+                    if !line.starts_with('#') {
+                        door_lines.push(line.to_string());
+                    }
+                }
+                "STAIRS" => {
+                    if !line.starts_with('#') {
+                        stair_lines.push(line.to_string());
+                    }
+                }
+                "TELEPORT" => {
+                    if !line.starts_with('#') {
+                        teleport_lines.push(line.to_string());
+                    }
+                }
+                "MINE_GOLD" => {
+                    if !line.starts_with('#') {
+                        mine_gold_lines.push(line.to_string());
+                    }
+                }
+                _ => {
+                    if !line.starts_with('#') {
+                        return Err(format!("Línea fuera de sección: '{}'", line));
+                    }
+                }
+            }
+        }
+
+        if tile_lines.is_empty() {
+            return Err("La sección [TILES] está vacía".into());
+        }
+
+        let (tiles, room_ids, width, height) = parse_tiles(&tile_lines)?;
+        let mut hero_spawns: Vec<(i32, i32)> = Vec::new();
+        let mut entity_placements = Vec::new();
+        let mut furniture = Vec::new();
+        let mut wandering: Vec<String> = vec!["Goblin".to_string()];
+        let mut special_treasures: Vec<SpecialTreasure> = Vec::new();
+
+        for line in &entity_lines {
+            // Directiva de misión: Wandering, Orco, Momia, ...
+            if line.trim().to_ascii_lowercase().starts_with("wandering") {
+                let parts: Vec<&str> = line.split(',').map(str::trim).collect();
+                let races: Vec<String> = parts
+                    .into_iter()
+                    .skip(1)
+                    .filter(|s| !s.is_empty() && !is_default_marker(s))
+                    .map(|s| s.to_string())
+                    .collect();
+                if !races.is_empty() {
+                    wandering = races;
+                }
+                continue;
+            }
+            // Tesoro especial: Treasure, sala, etiqueta, oro.
+            if line.trim().to_ascii_lowercase().starts_with("treasure") {
+                let parts: Vec<&str> = line.split(',').map(str::trim).collect();
+                if parts.len() < 4 {
+                    return Err(format!(
+                        "Línea '{}' inválida: Treasure requiere sala,etiqueta,oro",
+                        line
+                    ));
+                }
+                let room: u32 = parts[1]
+                    .parse()
+                    .map_err(|_| format!("Sala inválida: '{}'", parts[1]))?;
+                let gold: u32 = parts[3]
+                    .parse()
+                    .map_err(|_| format!("Oro inválido: '{}'", parts[3]))?;
+                let potion = parts.get(4).map(|s| s.to_string());
+                if let Some(name) = &potion {
+                    if crate::entity::shared::potion::by_name(name).is_none() {
+                        return Err(format!("Poción desconocida: '{name}'"));
+                    }
+                }
+                special_treasures.push(SpecialTreasure {
+                    room,
+                    label: parts[2].to_string(),
+                    gold,
+                    scroll: None,
+                    weapon: None,
+                    armor: None,
+                    artifact: None,
+                    potion,
+                });
+                continue;
+            }
+            // Pergamino escondido: Scroll, sala, etiqueta, hechizo.
+            // (p. ej. `Scroll, 3, Altar, Bola de Fuego`).
+            if line.trim().to_ascii_lowercase().starts_with("scroll") {
+                let parts: Vec<&str> = line.split(',').map(str::trim).collect();
+                if parts.len() < 4 {
+                    return Err(format!(
+                        "Línea '{}' inválida: Scroll requiere sala,etiqueta,hechizo",
+                        line
+                    ));
+                }
+                let room: u32 = parts[1]
+                    .parse()
+                    .map_err(|_| format!("Sala inválida: '{}'", parts[1]))?;
+                let spell_name = parts[3].to_string();
+                if crate::entity::shared::spell::by_name(&spell_name).is_none() {
+                    return Err(format!("Hechizo desconocido: '{}'", parts[3]));
+                }
+                special_treasures.push(SpecialTreasure {
+                    room,
+                    label: parts[2].to_string(),
+                    gold: 0,
+                    scroll: Some(spell_name),
+                    weapon: None,
+                    armor: None,
+                    artifact: None,
+                    potion: None,
+                });
+                continue;
+            }
+            // Artefacto de un solo uso: Artifact, sala, etiqueta, id.
+            // (p. ej. `Artifact, 10, Anillo del Retorno, retorno`).
+            if line.trim().to_ascii_lowercase().starts_with("artifact")
+                || line.trim().to_ascii_lowercase().starts_with("artefacto")
+            {
+                let parts: Vec<&str> = line.split(',').map(str::trim).collect();
+                if parts.len() < 4 {
+                    return Err(format!(
+                        "Línea '{}' inválida: Artifact requiere sala,etiqueta,id",
+                        line
+                    ));
+                }
+                let room: u32 = parts[1]
+                    .parse()
+                    .map_err(|_| format!("Sala inválida: '{}'", parts[1]))?;
+                let artifact = parts[3].to_ascii_lowercase();
+                if artifact != "retorno" && artifact != "estrella" && artifact != "hechizos" {
+                    return Err(format!("Artefacto desconocido: '{}'", parts[3]));
+                }
+                special_treasures.push(SpecialTreasure {
+                    room,
+                    label: parts[2].to_string(),
+                    gold: 0,
+                    scroll: None,
+                    weapon: None,
+                    armor: None,
+                    artifact: Some(artifact),
+                    potion: None,
+                });
+                continue;
+            }
+            // Armadura/artefacto escondido: Armor, sala, etiqueta, id.
+            // (p. ej. `Armor, 4, Armero B, borin`).
+            if line.trim().to_ascii_lowercase().starts_with("armor")
+                || line.trim().to_ascii_lowercase().starts_with("armadura")
+            {
+                let parts: Vec<&str> = line.split(',').map(str::trim).collect();
+                if parts.len() < 4 {
+                    return Err(format!(
+                        "Línea '{}' inválida: Armor requiere sala,etiqueta,id",
+                        line
+                    ));
+                }
+                let room: u32 = parts[1]
+                    .parse()
+                    .map_err(|_| format!("Sala inválida: '{}'", parts[1]))?;
+                let armor_id = parts[3].to_ascii_lowercase();
+                if crate::game::shop::armor_item(&armor_id).is_none() {
+                    return Err(format!("Armadura desconocida: '{}'", parts[3]));
+                }
+                special_treasures.push(SpecialTreasure {
+                    room,
+                    label: parts[2].to_string(),
+                    gold: 0,
+                    scroll: None,
+                    weapon: None,
+                    armor: Some(armor_id),
+                    artifact: None,
+                    potion: None,
+                });
+                continue;
+            }
+            // Arma escondida: Weapon, sala, etiqueta, arma.
+            // (p. ej. `Weapon, 4, Armero, Espada larga`).
+            if line.trim().to_ascii_lowercase().starts_with("weapon") {
+                let parts: Vec<&str> = line.split(',').map(str::trim).collect();
+                if parts.len() < 4 {
+                    return Err(format!(
+                        "Línea '{}' inválida: Weapon requiere sala,etiqueta,arma",
+                        line
+                    ));
+                }
+                let room: u32 = parts[1]
+                    .parse()
+                    .map_err(|_| format!("Sala inválida: '{}'", parts[1]))?;
+                let weapon_name = parts[3].to_string();
+                if crate::entity::shared::weapon::by_name(&weapon_name).is_none() {
+                    return Err(format!("Arma desconocida: '{}'", parts[3]));
+                }
+                special_treasures.push(SpecialTreasure {
+                    room,
+                    label: parts[2].to_string(),
+                    gold: 0,
+                    scroll: None,
+                    weapon: Some(weapon_name),
+                    armor: None,
+                    artifact: None,
+                    potion: None,
+                });
+                continue;
+            }
+            match parse_entity_line(line, &tiles, &room_ids, width, height)? {
+                EntityKind::Hero {
+                    x,
+                    y,
+                    room,
+                    race,
+                    class,
+                    weapon,
+                    spells,
+                } => {
+                    hero_spawns.push((x, y));
+                    let mut entity = crate::entity::hero::new_hero(
+                        &race,
+                        &class,
+                        weapon,
+                        crate::entity::Position::new(x, y),
+                        room,
+                    );
+                    if let Some(spells) = spells {
+                        entity.spells.extend(spells);
+                        entity.spell_used = vec![false; entity.spells.len()];
+                    }
+                    entity_placements.push(EntityPlacement {
+                        entity,
+                        declared_room: room,
+                    });
+                }
+                EntityKind::Enemy {
+                    x,
+                    y,
+                    room,
+                    race,
+                    class,
+                    weapon,
+                    spells,
+                    attack,
+                    defense_override,
+                    body_override,
+                    mind_override,
+                    movement_override,
+                    name_override,
+                    terror,
+                    fire_immune,
+                    escape_to,
+                    dormant,
+                    loot_weapon,
+                    only_spirit_blade,
+                } => {
+                    let mut entity = crate::entity::enemy::new_enemy(
+                        &race,
+                        &class,
+                        weapon,
+                        crate::entity::Position::new(x, y),
+                        room,
+                    );
+                    if let Some(spells) = spells {
+                        entity.spells.extend(spells);
+                        entity.spell_used = vec![false; entity.spells.len()];
+                    }
+                    if let Some(attack) = attack {
+                        entity.combat.attack = attack;
+                    }
+                    if let Some(defense) = defense_override {
+                        entity.combat.defense = defense;
+                    }
+                    if let Some(body) = body_override {
+                        entity.vitality.body = body;
+                        entity.vitality.max_body = body;
+                    }
+                    if let Some(mind) = mind_override {
+                        entity.vitality.mind = mind;
+                        entity.vitality.max_mind = mind;
+                    }
+                    if let Some(movement) = movement_override {
+                        entity.fixed_movement = movement;
+                    }
+                    if let Some(name) = name_override {
+                        entity.identity.name = name;
+                        // Las criaturas con nombre propio son inmunes al aturdimiento.
+                        entity.stun_immune = true;
+                    }
+                    if let Some(terror) = terror {
+                        entity.terror_spells = terror;
+                        entity.terror_used = vec![false; entity.terror_spells.len()];
+                    }
+                    if fire_immune.unwrap_or(false) {
+                        entity.abilities.fire_immune = true;
+                    }
+                    entity.escape_to = escape_to;
+                    if dormant.unwrap_or(false) {
+                        entity.dormant = true;
+                    }
+                    if let Some(weapon) = loot_weapon {
+                        entity.loot_weapon = Some(weapon);
+                        entity.direct_loot = true;
+                    }
+                    if only_spirit_blade.unwrap_or(false) {
+                        entity.only_spirit_blade = true;
+                    }
+                    entity_placements.push(EntityPlacement {
+                        entity,
+                        declared_room: room,
+                    });
+                }
+                EntityKind::Furniture {
+                    x,
+                    y,
+                    room,
+                    name,
+                    symbol,
+                    width: fw,
+                    height: fh,
+                    blocks_vision,
+                    trap,
+                    rotation,
+                } => {
+                    furniture.push(Furniture {
+                        name,
+                        symbol,
+                        x,
+                        y,
+                        width: fw,
+                        height: fh,
+                        blocks_vision,
+                        room_id: room,
+                        trap,
+                        rotation,
+                    });
+                }
+            }
+        }
+
+        if hero_spawns.is_empty() {
+            return Err("No hay héroes definidos en [ENTITIES]".into());
+        }
+
+        // Escaleras declaradas explícitamente con su sala (esquinas de sala).
+        let mut tiles = tiles;
+        let mut room_ids = room_ids;
+        for line in &stair_lines {
+            let parts: Vec<&str> = line.split(',').map(str::trim).collect();
+            if parts.len() < 3 {
+                return Err(format!("Escalera inválida: '{line}' (x, y, sala)"));
+            }
+            let x: i32 = parts[0].parse().map_err(|_| format!("x inválida en '{line}'"))?;
+            let y: i32 = parts[1].parse().map_err(|_| format!("y inválida en '{line}'"))?;
+            let room: u32 = parts[2].parse().map_err(|_| format!("sala inválida en '{line}'"))?;
+            if x < 0 || y < 0 || x as usize >= width || y as usize >= height {
+                return Err(format!("Escalera fuera del mapa en '{line}'"));
+            }
+            tiles[y as usize * width + x as usize] = Tile::Stairs;
+            room_ids[y as usize][x as usize] = room;
+        }
+
+        // Escaleras, trampas y fosos dentro de una sala heredan su número
+        // (en el texto son sala 0, pero pertenecen a la habitación).
+        {
+            let mut inherit = Vec::new();
+            for y in 0..height {
+                for x in 0..width {
+                    if room_ids[y][x] != 0 {
+                        continue;
+                    }
+                    let inside = matches!(
+                        tiles[y * width + x],
+                        Tile::Stairs | Tile::Trap { .. } | Tile::Pit { .. }
+                    );
+                    if !inside {
+                        continue;
+                    }
+                    // Solo hereda una sala si TODAS las casillas transitables
+                    // vecinas pertenecen a esa misma sala. Una trampa en un
+                    // pasillo junto a una sala (una sola vecina de sala) debe
+                    // seguir siendo pasillo: si heredara la sala, el modelo de
+                    // bordes cortaría la línea de visión y el paso del pasillo.
+                    let walkable = |tile: &Tile| {
+                        matches!(
+                            tile,
+                            Tile::Floor
+                                | Tile::Stairs
+                                | Tile::Trap { .. }
+                                | Tile::Pit { .. }
+                                | Tile::Door { open: true }
+                                | Tile::SecretDoor {
+                                    discovered: true,
+                                    open: true
+                                }
+                        )
+                    };
+                    let mut counts: std::collections::HashMap<u32, usize> =
+                        std::collections::HashMap::new();
+                    let mut walkable_neighbors = 0usize;
+                    for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                        let (nx, ny) = (x as i32 + dx, y as i32 + dy);
+                        if nx < 0 || ny < 0 || nx >= width as i32 || ny >= height as i32 {
+                            continue;
+                        }
+                        let idx = ny as usize * width + nx as usize;
+                        if !walkable(&tiles[idx]) {
+                            continue;
+                        }
+                        walkable_neighbors += 1;
+                        let r = room_ids[ny as usize][nx as usize];
+                        if r != 0 {
+                            *counts.entry(r).or_insert(0) += 1;
+                        }
+                    }
+                    if let Some((&r, &same)) = counts.iter().max_by_key(|(_, n)| **n) {
+                        if walkable_neighbors > 0 && same == walkable_neighbors {
+                            inherit.push((x, y, r));
+                        }
+                    }
+                }
+            }
+            for (x, y, r) in inherit {
+                room_ids[y][x] = r;
+            }
+        }
+
+        let max_room = room_ids
+            .iter()
+            .flat_map(|r| r.iter())
+            .copied()
+            .max()
+            .unwrap_or(0);
+        let mut active_rooms = vec![false; (max_room + 1) as usize];
+        active_rooms[0] = true;
+
+        let mut doors: Vec<DoorEdge> = Vec::new();
+        for line in &door_lines {
+            let parts: Vec<&str> = line.split(',').map(str::trim).collect();
+            if parts.len() < 3 {
+                return Err(format!("Puerta inválida: '{line}' (x, y, E|S[, secreta])"));
+            }
+            let x: i32 = parts[0].parse().map_err(|_| format!("x inválida en '{line}'"))?;
+            let y: i32 = parts[1].parse().map_err(|_| format!("y inválida en '{line}'"))?;
+            let dir = match parts[2].to_ascii_uppercase().as_str() {
+                "E" | "ESTE" => 0u8,
+                "S" | "SUR" => 1u8,
+                _ => return Err(format!("Lado de puerta inválido en '{line}'")),
+            };
+            let secret = parts
+                .get(3)
+                .is_some_and(|s| s.eq_ignore_ascii_case("secreta"));
+            if x < 0 || y < 0 || x as usize >= width || y as usize >= height {
+                return Err(format!("Puerta fuera del mapa en '{line}'"));
+            }
+            doors.push(DoorEdge { x, y, dir, open: false, secret });
+        }
+
+        let mut teleport_cells = Vec::new();
+        for line in &teleport_lines {
+            let parts: Vec<&str> = line.split(',').map(str::trim).collect();
+            if parts.len() < 3 {
+                return Err(format!(
+                    "Teletransporte inválido: '{line}' (número, x, y)"
+                ));
+            }
+            let x: i32 = parts[1]
+                .parse()
+                .map_err(|_| format!("x inválida en '{line}'"))?;
+            let y: i32 = parts[2]
+                .parse()
+                .map_err(|_| format!("y inválida en '{line}'"))?;
+            if x < 0 || y < 0 || x as usize >= width || y as usize >= height {
+                return Err(format!("Teletransporte fuera del mapa en '{line}'"));
+            }
+            for raw_number in parts[0].split('/') {
+                let number: u8 = raw_number
+                    .trim()
+                    .parse()
+                    .map_err(|_| format!("número inválido en '{line}'"))?;
+                if !(2..=12).contains(&number) {
+                    return Err(format!("número de teletransporte fuera de 2-12 en '{line}'"));
+                }
+                teleport_cells.push(TeleportCell { number, x, y });
+            }
+        }
+
+        let mine_gold = if let Some(line) = mine_gold_lines.first() {
+            let parts: Vec<&str> = line.split(',').map(str::trim).collect();
+            if parts.len() < 2 {
+                return Err(format!("Oro de mina inválido: '{line}' (sala, cantidad)"));
+            }
+            Some(MineGold {
+                room: parts[0]
+                    .parse()
+                    .map_err(|_| format!("sala inválida en '{line}'"))?,
+                amount: parts[1]
+                    .parse()
+                    .map_err(|_| format!("cantidad inválida en '{line}'"))?,
+            })
+        } else {
+            None
+        };
+
+        let intro = {
+            let text = mission_lines.join("\n").trim().to_string();
+            if text.is_empty() { None } else { Some(text) }
+        };
+
+        Ok(Self {
+            width,
+            height,
+            tiles,
+            visible: vec![vec![false; width]; height],
+            room_ids,
+            hero_spawns,
+            entity_placements,
+            furniture,
+            active_rooms,
+            wandering,
+            special_treasures,
+            doors,
+            edge_walls,
+            intro,
+            teleport_cells,
+            mine_gold,
+            no_shop,
+        })
+    }
+
+    pub fn index(&self, x: i32, y: i32) -> Option<usize> {
+        if x < 0 || y < 0 || x >= self.width as i32 || y >= self.height as i32 {
+            return None;
+        }
+        Some(y as usize * self.width + x as usize)
+    }
+
+    pub fn tile_at(&self, x: i32, y: i32) -> Option<&Tile> {
+        let idx = self.index(x, y)?;
+        Some(&self.tiles[idx])
+    }
+
+    pub fn tile_at_mut(&mut self, x: i32, y: i32) -> Option<&mut Tile> {
+        let idx = self.index(x, y)?;
+        Some(&mut self.tiles[idx])
+    }
+
+    pub fn room_id_at(&self, x: i32, y: i32) -> u32 {
+        if x < 0 || y < 0 || x >= self.width as i32 || y >= self.height as i32 {
+            return 0;
+        }
+        self.room_ids[y as usize][x as usize]
+    }
+
+    /// Casilla vecina en la dirección del borde (0 = Este, 1 = Sur).
+    pub fn edge_neighbor(x: i32, y: i32, dir: u8) -> (i32, i32) {
+        if dir == 0 { (x + 1, y) } else { (x, y + 1) }
+    }
+
+    /// Índice de la puerta de borde entre dos casillas ortogonales.
+    pub fn door_between(&self, ax: i32, ay: i32, bx: i32, by: i32) -> Option<usize> {
+        let (ex, ey, dir) = if bx == ax + 1 && by == ay {
+            (ax, ay, 0u8)
+        } else if bx == ax - 1 && by == ay {
+            (bx, by, 0u8)
+        } else if by == ay + 1 && bx == ax {
+            (ax, ay, 1u8)
+        } else if by == ay - 1 && bx == ax {
+            (bx, by, 1u8)
+        } else {
+            return None;
+        };
+        self.doors
+            .iter()
+            .position(|d| d.x == ex && d.y == ey && d.dir == dir)
+    }
+
+    /// Muro entre dos casillas según el tablero: roca, casilla sólida o
+    /// cambio de sala (las salas solo se comunican por puertas).
+    pub fn edge_blocked(&self, ax: i32, ay: i32, bx: i32, by: i32) -> bool {
+        if !self.in_bounds(bx, by) {
+            return true;
+        }
+        if !self.edge_walls {
+            // Mapas antiguos: los muros son casillas, no bordes.
+            return false;
+        }
+        match (self.tile_at(ax, ay), self.tile_at(bx, by)) {
+            (_, Some(Tile::Wall))
+            | (_, Some(Tile::Blocked))
+            | (_, None)
+            | (None, _) => return true,
+            _ => {}
+        }
+        let door_cell = |px: i32, py: i32| {
+            matches!(
+                self.tile_at(px, py),
+                Some(Tile::Door { .. }) | Some(Tile::SecretDoor { .. })
+            )
+        };
+        if door_cell(ax, ay) || door_cell(bx, by) {
+            return false;
+        }
+        if let Some(i) = self.door_between(ax, ay, bx, by) {
+            // Una puerta cerrada bloquea paso y vista hasta abrirla.
+            return !self.doors[i].open;
+        }
+        let ra = self.room_id_at(ax, ay);
+        let rb = self.room_id_at(bx, by);
+        if ra == rb {
+            return false;
+        }
+        (ra != 0) || (rb != 0)
+    }
+
+    /// Como `is_walkable`, pero considera las puertas cerradas/secretas como
+    /// transitorias (se abren al andar). Útil para previsualizar movimiento.
+    pub fn is_walkable_or_door(&self, x: i32, y: i32) -> bool {
+        matches!(
+            self.tile_at(x, y),
+            Some(Tile::Floor)
+                | Some(Tile::Trap { .. })
+                | Some(Tile::Pit { .. })
+                | Some(Tile::Stairs)
+                | Some(Tile::Door { .. })
+                | Some(Tile::SecretDoor { .. })
+        )
+    }
+
+    pub fn is_walkable(&self, x: i32, y: i32) -> bool {
+        match self.tile_at(x, y) {
+            Some(Tile::Floor)
+            | Some(Tile::Trap { .. })
+            | Some(Tile::Pit { .. })
+            | Some(Tile::Stairs) => true,
+            Some(Tile::Door { open }) => *open,
+            Some(Tile::SecretDoor { discovered, open }) => *discovered && *open,
+            Some(Tile::Wall) | Some(Tile::Blocked) | None => false,
+        }
+    }
+
+    pub fn in_bounds(&self, x: i32, y: i32) -> bool {
+        self.index(x, y).is_some()
+    }
+
+    pub fn mark_visible(&mut self, x: i32, y: i32) {
+        if let Some(idx) = self.index(x, y) {
+            let width = self.width;
+            self.visible[idx / width][idx % width] = true;
+        }
+    }
+
+    pub fn is_visible(&self, x: i32, y: i32) -> bool {
+        self.index(x, y)
+            .map(|idx| self.visible[idx / self.width][idx % self.width])
+            .unwrap_or(false)
+    }
+
+    pub fn is_stairs(&self, x: i32, y: i32) -> bool {
+        matches!(self.tile_at(x, y), Some(Tile::Stairs))
+    }
+
+    /// Número de la casilla de teletransporte (si la hay).
+    pub fn teleport_number_at(&self, x: i32, y: i32) -> Option<u8> {
+        self.teleport_cells
+            .iter()
+            .find(|c| c.x == x && c.y == y)
+            .map(|c| c.number)
+    }
+
+    /// Casilla a la que lleva un resultado de 2d6.
+    pub fn teleport_destination(&self, number: u8) -> Option<crate::entity::Position> {
+        self.teleport_cells
+            .iter()
+            .find(|c| c.number == number)
+            .map(|c| crate::entity::Position::new(c.x, c.y))
+    }
+
+    /// ¿El mapa usa las puertas mágicas de teletransporte?
+    pub fn has_teleport(&self) -> bool {
+        !self.teleport_cells.is_empty()
+    }
+
+    pub fn reveal_room(&mut self, room_id: u32) {
+        if room_id == 0 || room_id as usize >= self.active_rooms.len() {
+            return;
+        }
+        self.active_rooms[room_id as usize] = true;
+        for y in 0..self.height {
+            for x in 0..self.width {
+                if self.room_ids[y][x] == room_id {
+                    self.visible[y][x] = true;
+                }
+            }
+        }
+    }
+
+    pub fn stairs(&self) -> Vec<(i32, i32)> {
+        let mut result = Vec::new();
+        for y in 0..self.height as i32 {
+            for x in 0..self.width as i32 {
+                if matches!(self.tile_at(x, y), Some(Tile::Stairs)) {
+                    result.push((x, y));
+                }
+            }
+        }
+        result
+    }
+
+    pub fn visible_monsters_for_room(&self, room: u32) -> bool {
+        self.room_ids.iter().enumerate().any(|(y, row)| {
+            row.iter()
+                .enumerate()
+                .any(|(x, r)| *r == room && self.visible[y][x])
+        })
+    }
+}
+
+fn parse_tiles(lines: &[String]) -> Result<(Vec<Tile>, Vec<Vec<u32>>, usize, usize), String> {
+    let width = lines[0].chars().count();
+    let height = lines.len();
+    let mut tiles = Vec::with_capacity(width * height);
+    let mut room_ids = vec![vec![0u32; width]; height];
+
+    for (y, line) in lines.iter().enumerate() {
+        let line_width = line.chars().count();
+        if line_width != width {
+            return Err(format!(
+                "Línea {} con ancho incorrecto ({} != {})",
+                y, line_width, width
+            ));
+        }
+        for (x, c) in line.chars().enumerate() {
+            let (tile, room) = match c {
+                '#' => (Tile::Wall, 0),
+                '.' | ' ' => (Tile::Floor, 0),
+                'X' => (Tile::Blocked, 0),
+                '<' => (Tile::Stairs, 0),
+                // Puertas de casilla de los mapas antiguos. Se usan '+' y '-'
+                // para dejar 'D' libre como sala 13.
+                '+' => (Tile::Door { open: false }, 0),
+                '-' => (Tile::Door { open: true }, 0),
+                'S' => (
+                    Tile::SecretDoor {
+                        discovered: false,
+                        open: false,
+                    },
+                    0,
+                ),
+                's' => (
+                    Tile::SecretDoor {
+                        discovered: true,
+                        open: true,
+                    },
+                    0,
+                ),
+                '^' => (
+                    Tile::Trap {
+                        kind: TrapType::Spear,
+                        discovered: false,
+                        active: true,
+                        identified: false,
+                    },
+                    0,
+                ),
+                '@' => (
+                    Tile::Trap {
+                        kind: TrapType::FallingBlock,
+                        discovered: false,
+                        active: true,
+                        identified: false,
+                    },
+                    0,
+                ),
+                '!' => (
+                    Tile::Trap {
+                        kind: TrapType::SwingingAxe,
+                        discovered: false,
+                        active: true,
+                        identified: false,
+                    },
+                    0,
+                ),
+                '=' => (
+                    Tile::Trap {
+                        kind: TrapType::SwingingBlade,
+                        discovered: false,
+                        active: true,
+                        identified: false,
+                    },
+                    0,
+                ),
+                '~' => (
+                    Tile::Trap {
+                        kind: TrapType::Acid,
+                        discovered: false,
+                        active: true,
+                        identified: false,
+                    },
+                    0,
+                ),
+                '%' => (
+                    Tile::Trap {
+                        kind: TrapType::MovingBlock,
+                        discovered: true,
+                        active: true,
+                        identified: true,
+                    },
+                    0,
+                ),
+                'P' => (
+                    Tile::Pit {
+                        discovered: false,
+                        active: true,
+                        identified: false,
+                    },
+                    0,
+                ),
+                '0' => (
+                    Tile::Pit {
+                        discovered: true,
+                        active: true,
+                        identified: false,
+                    },
+                    0,
+                ),
+                'o' => (
+                    Tile::Pit {
+                        discovered: true,
+                        active: true,
+                        identified: true,
+                    },
+                    0,
+                ),
+                d if d.is_ascii_digit() => {
+                    let room = (d as u32) - ('0' as u32);
+                    (Tile::Floor, room)
+                }
+                l if l.is_ascii_uppercase() => {
+                    let room = 10 + (l as u32) - ('A' as u32);
+                    (Tile::Floor, room)
+                }
+                other => {
+                    return Err(format!("Símbolo inválido '{}' en ({},{})", other, x, y));
+                }
+            };
+            tiles.push(tile);
+            room_ids[y][x] = room;
+        }
+    }
+
+    Ok((tiles, room_ids, width, height))
+}
+
+enum EntityKind {
+    Hero {
+        x: i32,
+        y: i32,
+        room: u32,
+        race: String,
+        class: String,
+        weapon: Option<crate::entity::Weapon>,
+        spells: Option<Vec<spell::Spell>>,
+    },
+    Enemy {
+        x: i32,
+        y: i32,
+        room: u32,
+        race: String,
+        class: String,
+        weapon: Option<crate::entity::Weapon>,
+        spells: Option<Vec<spell::Spell>>,
+        /// Sobrescribe los dados de ataque (jefes con stats especiales).
+        attack: Option<u8>,
+        defense_override: Option<u8>,
+        body_override: Option<u8>,
+        mind_override: Option<u8>,
+        movement_override: Option<u32>,
+        name_override: Option<String>,
+        /// Hechizos de Terror concretos (jefes).
+        terror: Option<Vec<crate::game::TerrorSpell>>,
+        /// Inmunidad solo a hechizos de fuego (Balur).
+        fire_immune: Option<bool>,
+        /// Destino de Huida Fugaz (jefe que se teletransporta).
+        escape_to: Option<crate::entity::Position>,
+        /// Gárgola-estatua inerte (misión 11).
+        dormant: Option<bool>,
+        /// Arma que suelta al morir (botín directo al que la mate).
+        loot_weapon: Option<crate::entity::Weapon>,
+        /// Solo el Filo del Espíritu le daña.
+        only_spirit_blade: Option<bool>,
+    },
+    Furniture {
+        x: i32,
+        y: i32,
+        room: u32,
+        name: String,
+        symbol: char,
+        width: u32,
+        height: u32,
+        blocks_vision: bool,
+        trap: Option<FurnitureTrap>,
+        rotation: Option<u8>,
+    },
+}
+
+fn parse_entity_line(
+    line: &str,
+    tiles: &[Tile],
+    room_ids: &[Vec<u32>],
+    width: usize,
+    height: usize,
+) -> Result<EntityKind, String> {
+    let parts: Vec<&str> = line.split(',').map(str::trim).collect();
+    if parts.is_empty() {
+        return Err("Línea vacía".into());
+    }
+
+    match parts[0] {
+        "Hero" | "Enemy" => {
+            if parts.len() < 6 {
+                return Err(format!(
+                    "Línea '{}' inválida: Hero/Enemy requiere tipo,x,y,sala,raza,clase[,arma[,hechizos]]",
+                    line
+                ));
+            }
+            let x: i32 = parts[1]
+                .parse()
+                .map_err(|_| format!("Coordenada x inválida: '{}'", parts[1]))?;
+            let y: i32 = parts[2]
+                .parse()
+                .map_err(|_| format!("Coordenada y inválida: '{}'", parts[2]))?;
+            let room: u32 = parts[3]
+                .parse()
+                .map_err(|_| format!("Sala inválida: '{}'", parts[3]))?;
+            let race = parts[4].to_string();
+            let class = parts[5].to_string();
+            // Campos posicionales: arma, hechizos, ataque. Y overrides
+            // `clave=valor` para jefes: ataque, defensa, cuerpo, mente, mov,
+            // nombre. Ej.: `Enemy, 7, 15, 4, Orc, Warrior, -, -, ataque=4,
+            // defensa=5, cuerpo=2, mente=3, mov=10, nombre=Ulag`.
+            let mut positional: Vec<&str> = Vec::new();
+            let mut ov_attack = None;
+            let mut ov_defense = None;
+            let mut ov_body = None;
+            let mut ov_mind = None;
+            let mut ov_move = None;
+            let mut ov_name = None;
+            let mut ov_terror = None;
+            let mut ov_fire_immune = None;
+            let mut ov_escape_to = None;
+            let mut ov_dormant = None;
+            let mut ov_loot_weapon = None;
+            let mut ov_only_spirit_blade = None;
+            for part in parts.iter().skip(6) {
+                let part = part.trim();
+                if let Some((key, value)) = part.split_once('=') {
+                    let key = key.trim().to_ascii_lowercase();
+                    let value = value.trim();
+                    match key.as_str() {
+                        "ataque" | "atk" => {
+                            ov_attack = Some(value.parse::<u8>().map_err(|_| {
+                                format!("Ataque inválido: '{value}'")
+                            })?)
+                        }
+                        "defensa" | "def" => {
+                            ov_defense = Some(value.parse::<u8>().map_err(|_| {
+                                format!("Defensa inválida: '{value}'")
+                            })?)
+                        }
+                        "cuerpo" | "pc" => {
+                            ov_body = Some(value.parse::<u8>().map_err(|_| {
+                                format!("Cuerpo inválido: '{value}'")
+                            })?)
+                        }
+                        "mente" | "pm" => {
+                            ov_mind = Some(value.parse::<u8>().map_err(|_| {
+                                format!("Mente inválida: '{value}'")
+                            })?)
+                        }
+                        "mov" | "movimiento" => {
+                            ov_move = Some(value.parse::<u32>().map_err(|_| {
+                                format!("Movimiento inválido: '{value}'")
+                            })?)
+                        }
+                        "nombre" | "name" => ov_name = Some(value.to_string()),
+                        "terror" | "hechizos_terror" => {
+                            ov_terror = Some(parse_terror_spells(value)?)
+                        }
+                        "inmune_fuego" | "fuego_inmune" => {
+                            ov_fire_immune = Some(parse_bool(value)?)
+                        }
+                        "huida" | "escape" => {
+                            ov_escape_to = Some(parse_position(value)?)
+                        }
+                        "inerte" | "dormido" | "dormant" => {
+                            ov_dormant = Some(parse_bool(value)?)
+                        }
+                        "botin" | "loot" | "arma_botin" => {
+                            let weapon = crate::entity::shared::weapon::by_name(value)
+                                .ok_or_else(|| format!("Arma de botín desconocida: '{value}'"))?;
+                            ov_loot_weapon = Some(weapon);
+                        }
+                        "solo_filo" | "solo_espiritu" | "solo_espíritu" => {
+                            ov_only_spirit_blade = Some(parse_bool(value)?);
+                        }
+                        other => return Err(format!("Override desconocido: '{other}'")),
+                    }
+                } else {
+                    positional.push(part);
+                }
+            }
+            let weapon = positional
+                .first()
+                .and_then(|name| crate::entity::hero::weapon_from_name(Some(name)));
+            let spells = positional
+                .get(1)
+                .filter(|s| !is_default_marker(s))
+                .map(|s| parse_spells(s))
+                .transpose()?;
+            let attack = positional
+                .get(2)
+                .filter(|s| !is_default_marker(s))
+                .map(|s| {
+                    s.parse::<u8>()
+                        .map_err(|_| format!("Ataque inválido: '{}'", s))
+                })
+                .transpose()?
+                .or(ov_attack);
+
+            validate_entity_placement(x, y, room, tiles, room_ids, width, height, parts[0])?;
+
+            if parts[0] == "Hero" {
+                Ok(EntityKind::Hero {
+                    x,
+                    y,
+                    room,
+                    race,
+                    class,
+                    weapon,
+                    spells,
+                })
+            } else {
+                Ok(EntityKind::Enemy {
+                    x,
+                    y,
+                    room,
+                    race,
+                    class,
+                    weapon,
+                    spells,
+                    attack,
+                    defense_override: ov_defense,
+                    body_override: ov_body,
+                    mind_override: ov_mind,
+                    movement_override: ov_move,
+                    name_override: ov_name,
+                    terror: ov_terror,
+                    fire_immune: ov_fire_immune,
+                    escape_to: ov_escape_to,
+                    dormant: ov_dormant,
+                    loot_weapon: ov_loot_weapon,
+                    only_spirit_blade: ov_only_spirit_blade,
+                })
+            }
+        }
+        "Furniture" => {
+            if parts.len() < 8 {
+                return Err(format!(
+                    "Línea '{}' inválida: Furniture requiere tipo,x,y,sala,nombre,símbolo,w,h[,bloquea_vision]",
+                    line
+                ));
+            }
+            let x: i32 = parts[1]
+                .parse()
+                .map_err(|_| format!("Coordenada x inválida: '{}'", parts[1]))?;
+            let y: i32 = parts[2]
+                .parse()
+                .map_err(|_| format!("Coordenada y inválida: '{}'", parts[2]))?;
+            let room: u32 = parts[3]
+                .parse()
+                .map_err(|_| format!("Sala inválida: '{}'", parts[3]))?;
+            let name = parts[4].to_string();
+            let symbol = parts[5]
+                .chars()
+                .next()
+                .ok_or_else(|| format!("Símbolo de mueble vacío: '{}'", parts[5]))?;
+            let w: u32 = parts[6]
+                .parse()
+                .map_err(|_| format!("Ancho inválido: '{}'", parts[6]))?;
+            let h: u32 = parts[7]
+                .parse()
+                .map_err(|_| format!("Alto inválido: '{}'", parts[7]))?;
+            // Giro manual opcional: cualquier parte con forma `giro=N`.
+            let mut rotation: Option<u8> = None;
+            let mut parts: Vec<&str> = parts;
+            parts.retain(|p| {
+                let lower = p.to_ascii_lowercase();
+                if let Some(v) = lower.strip_prefix("giro=") {
+                    if let Ok(deg) = v.trim().parse::<u32>() {
+                        rotation = Some(((deg / 90) % 4) as u8);
+                    }
+                    false
+                } else {
+                    true
+                }
+            });
+            let (blocks_vision, trap) = match parts.get(8) {
+                None => (false, None),
+                Some(extra) if extra.eq_ignore_ascii_case("true") => (
+                    true,
+                    parts
+                        .get(9)
+                        .map(|s| parse_furniture_trap(s))
+                        .transpose()?
+                        .flatten(),
+                ),
+                Some(extra) if extra.eq_ignore_ascii_case("false") => (
+                    false,
+                    parts
+                        .get(9)
+                        .map(|s| parse_furniture_trap(s))
+                        .transpose()?
+                        .flatten(),
+                ),
+                Some(extra) => (
+                    parts
+                        .get(9)
+                        .map(|s| s.eq_ignore_ascii_case("true"))
+                        .unwrap_or(false),
+                    parse_furniture_trap(extra)?,
+                ),
+            };
+
+            validate_entity_placement(x, y, room, tiles, room_ids, width, height, "Furniture")?;
+            // Los tamaños canónicos mandan sobre los escritos en el mapa
+            // (aceptando su rotado, como en el plano del libro).
+            let (w, h) = match furniture_size(&name) {
+                Some((cw, ch)) if (w, h) == (ch, cw) => (w, h),
+                Some((cw, ch)) => (cw, ch),
+                None => (w, h),
+            };
+
+            Ok(EntityKind::Furniture {
+                x,
+                y,
+                room,
+                name,
+                symbol,
+                width: w,
+                height: h,
+                blocks_vision,
+                trap,
+                rotation,
+            })
+        }
+        other => Err(format!("Tipo de entidad desconocido: '{}'", other)),
+    }
+}
+
+fn is_default_marker(value: &str) -> bool {
+    matches!(
+        value.trim().to_ascii_lowercase().as_str(),
+        "" | "-" | "none" | "default" | "ninguno"
+    )
+}
+
+/// Trampa de cofre/mobiliario: `Nombre:daño`, p. ej. `Aguja envenenada:1`.
+/// Los campos `-` o vacíos significan sin trampa.
+fn parse_furniture_trap(value: &str) -> Result<Option<FurnitureTrap>, String> {
+    if is_default_marker(value) {
+        return Ok(None);
+    }
+    let (name, damage) = match value.rsplit_once(':') {
+        Some((name, damage)) => (name.trim(), damage.trim()),
+        None => {
+            return Err(format!(
+                "Trampa de mueble inválida: '{}' (formato Nombre:daño)",
+                value
+            ));
+        }
+    };
+    if name.is_empty() {
+        return Err(format!("Trampa de mueble sin nombre: '{}'", value));
+    }
+    let damage: u8 = damage
+        .parse()
+        .map_err(|_| format!("Daño de trampa inválido: '{}'", value))?;
+    Ok(Some(FurnitureTrap {
+        name: name.to_string(),
+        damage,
+        discovered: false,
+        active: true,
+    }))
+}
+
+fn parse_spells(value: &str) -> Result<Vec<spell::Spell>, String> {
+    let mut result = Vec::new();
+    for raw in value.split([';', '|']) {
+        let name = raw.trim();
+        if name.is_empty() {
+            continue;
+        }
+        let spell =
+            spell::by_name(name).ok_or_else(|| format!("Hechizo desconocido: '{}'", name))?;
+        result.push(spell);
+    }
+    Ok(result)
+}
+
+fn parse_terror_spells(value: &str) -> Result<Vec<crate::game::TerrorSpell>, String> {
+    let mut result = Vec::new();
+    for raw in value.split([';', '|']) {
+        let name = raw.trim();
+        if name.is_empty() {
+            continue;
+        }
+        let spell = crate::game::terror::by_name(name)
+            .ok_or_else(|| format!("Hechizo de Terror desconocido: '{}'", name))?;
+        result.push(spell);
+    }
+    Ok(result)
+}
+
+fn parse_bool(value: &str) -> Result<bool, String> {
+    match value.trim().to_ascii_lowercase().as_str() {
+        "1" | "true" | "si" | "sí" | "yes" => Ok(true),
+        "0" | "false" | "no" => Ok(false),
+        other => Err(format!("Valor booleano inválido: '{other}'")),
+    }
+}
+
+fn parse_position(value: &str) -> Result<crate::entity::Position, String> {
+    // Se admiten 'x,y', 'x:y' y 'x/y' (la coma separa campos de la línea).
+    let parts: Vec<&str> = value.split([',', ':', '/']).collect();
+    if parts.len() != 2 {
+        return Err(format!("Posición inválida: '{value}' (usa x:y)"));
+    }
+    Ok(crate::entity::Position::new(
+        parts[0]
+            .trim()
+            .parse()
+            .map_err(|_| format!("x inválida en '{value}'"))?,
+        parts[1]
+            .trim()
+            .parse()
+            .map_err(|_| format!("y inválida en '{value}'"))?,
+    ))
+}
+
+fn validate_entity_placement(
+    x: i32,
+    y: i32,
+    room: u32,
+    tiles: &[Tile],
+    room_ids: &[Vec<u32>],
+    width: usize,
+    height: usize,
+    kind: &str,
+) -> Result<(), String> {
+    if x < 0 || y < 0 || x >= width as i32 || y >= height as i32 {
+        return Err(format!(
+            "{} en ({},{}) está fuera del mapa ({}x{})",
+            kind, x, y, width, height
+        ));
+    }
+    let idx = y as usize * width + x as usize;
+    let on_stairs = matches!(tiles.get(idx), Some(Tile::Stairs));
+    if let Some(tile) = tiles.get(idx) {
+        if matches!(tile, Tile::Wall | Tile::Blocked) {
+            return Err(format!("{} en ({},{}) está sobre un muro", kind, x, y));
+        }
+    }
+    // Los héroes pueden empezar sobre la Escalera (sala de inicio).
+    if on_stairs && kind == "Hero" {
+        return Ok(());
+    }
+    let actual_room = room_ids[y as usize][x as usize];
+    if actual_room != room {
+        return Err(format!(
+            "{} en ({},{}) declara sala {} pero el tile pertenece a la sala {}",
+            kind, x, y, room, actual_room
+        ));
+    }
+    Ok(())
+}
+
+/// Helper para tests: construye un mapa desde cadenas.
+pub fn from_parts(tiles: &str, entities: &str) -> Result<Map, String> {
+    let content = format!("[TILES]\n{}\n[ENTITIES]\n{}", tiles.trim(), entities.trim());
+    Map::parse(&content)
+}
+
+/// Evita que `weapon_by_name` quede sin usar si el parser cambia.
+pub fn weapon_name_exists(name: &str) -> bool {
+    weapon_by_name(name).is_some()
+}
+
+/// Comprueba si una entidad es un héroe (helper del parser).
+pub fn is_hero(entity: &Entity) -> bool {
+    entity.entity_type == EntityType::Hero
+}

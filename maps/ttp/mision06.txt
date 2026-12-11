@@ -1,0 +1,86 @@
+# Misión 6 - Las Ruinas del Templo de Gilgarreth (La Profecía de Telor)
+[MISSION]
+Viajáis a las derrumbadas ruinas, y acampáis. Es casi de noche cuando Mentor habla con vosotros. Esta vez también aparece como una visión parpadeante e incolora sobre las llamas de la hoguera. "Debéis ir al templo y recuperar la Corona del Hechicero. El poseedor del talismán os guiará. Volveré a hablar con vosotros. Haced exactamente lo que os diga. Entraremos por la Puerta Bruja". Detrás de vosotros, una luz azul brilla en las paredes de las ruinas revelando una puerta secreta y entráis.
+
+[TILES]
+############################
+#############..#############
+#############..#############
+#############..#############
+#############..#############
+######1111###..#############
+######1111###..#############
+######1111........##########
+#.####1111.333333.##########
+#.####1111.333333.########.#
+#..........333333..........#
+#.2222####.333333.########.#
+#.2222####.333333.########.#
+##2222####........########.#
+##22222222222.############.#
+##22222222222..###########.#
+##22222222222..###########.#
+##22222222222..###########.#
+##22222222222..###########.#
+#########..................#
+############################
+
+[ENTITIES]
+# Héroes en la Puerta Bruja (norte, A)
+Hero,13,1,0,Human,Barbarian,broad_sword
+Hero,14,1,0,Dwarf,Dwarf,short_sword
+Hero,13,2,0,Elf,Elf,short_sword
+Hero,14,2,0,Human,Mage,dagger
+# Sala 5 (norte)
+Enemy,6,5,1,Zombie,Warrior,-
+Enemy,9,5,1,Zombie,Warrior,-
+# Sala central 21 (camino del portador)
+Enemy,12,8,3,Skeleton,Warrior,-
+Enemy,16,8,3,Skeleton,Warrior,-
+Enemy,14,10,3,Zombie,Warrior,-
+Enemy,11,11,3,Skeleton,Warrior,-
+# Pasillos laterales
+Enemy,1,9,0,Orc,Warrior,-
+Enemy,1,11,0,Orc,Warrior,-
+# Salas inferiores 11-16
+Enemy,2,11,2,Orc,Warrior,-
+Enemy,4,11,2,Orc,Warrior,-
+Enemy,3,12,2,Orc,Warrior,-
+Enemy,3,13,2,Gargoyle,Minion,-
+Enemy,4,15,2,Orc,Warrior,-
+Enemy,6,15,2,Orc,Warrior,-
+Enemy,8,15,2,Orc,Warrior,-
+Enemy,12,15,2,Orc,Warrior,-
+Enemy,13,15,0,Zombie,Warrior,-
+Enemy,14,15,0,Zombie,Warrior,-
+Enemy,3,16,2,Orc,Warrior,-
+Enemy,11,16,2,Orc,Warrior,-
+Enemy,14,17,0,Zombie,Warrior,-
+Enemy,7,18,2,Orc,Warrior,-
+Enemy,9,18,2,Orc,Warrior,-
+Enemy,10,18,2,Orc,Warrior,-
+# NOTAS DEL LIBRO
+# Nota A: la Puerta Bruja es la puerta secreta norte (13,0 S). La nota dice
+#   que se cierra tras entrar el último héroe y hay que salir por la puerta
+#   principal; el motor no cierra puertas automáticamente. Se juega en mesa.
+# Nota B: el portador que cae en la casilla (26,12) oye la voz y empieza a
+#   correr. Es una regla de recorrido guiado sin soporte automático.
+# Nota C: el portador que termina en (26,19) tira 2 Dados Rojos, se mueve esa
+#   cantidad por el camino marcado y gana 1 Punto de Mente. Se resuelve en
+#   mesa.
+# Además, el portador debe ir primero en cada turno y moverse 9 casillas por
+# el camino durante los tres primeros turnos (regla de la misión 6); el motor
+# no impone ese recorrido.
+# Muebles
+Furniture,8,6,1,Altar,A,2,3,giro=0
+Furniture,13,3,0,Roca,R,1,1,giro=0
+Furniture,14,3,0,Roca,R,1,1,giro=0
+Wandering, Orco
+
+[DOORS]
+13, 0, S, secreta
+0, 10, E
+7, 9, S
+3, 10, S
+11, 7, S
+16, 11, E

@@ -1,0 +1,2002 @@
+use serde::{Deserialize, Serialize};
+
+use crate::dice::{Dice, RandomDice};
+use crate::entity::hero::normalize_class;
+use crate::entity::shared::SpellEffect;
+use crate::entity::{Entity, EntityId};
+use crate::game::board::Board;
+use crate::game::dungeon::{DungeonDeck, PendingEvent};
+use crate::game::event::{Event, EventTone};
+use crate::game::treasure::TreasureDeck;
+use crate::map::Map;
+use crate::turn::HeroTurnState;
+
+/// Misiones de la campaña, en orden.
+pub const CAMPAIGN: &[&str] = &["maps/level1.txt", "maps/level2.txt", "maps/level3.txt"];
+
+/// Campaña oficial del juego base: la prueba + las misiones 02-14.
+pub const BASE_CAMPAIGN: &[&str] = &[
+    "maps/base/mision01.txt",
+    "maps/base/mision02.txt",
+    "maps/base/mision03.txt",
+    "maps/base/mision04.txt",
+    "maps/base/mision05.txt",
+    "maps/base/mision06.txt",
+    "maps/base/mision07.txt",
+    "maps/base/mision08.txt",
+    "maps/base/mision09.txt",
+    "maps/base/mision10.txt",
+    "maps/base/mision11.txt",
+    "maps/base/mision12.txt",
+    "maps/base/mision13.txt",
+    "maps/base/mision14.txt",
+];
+
+/// Campaña de la expansión La Torre de Kellar (10 misiones).
+pub const LTDK_CAMPAIGN: &[&str] = &[
+    "maps/ltdk/mision01.txt",
+    "maps/ltdk/mision02.txt",
+    "maps/ltdk/mision03.txt",
+    "maps/ltdk/mision04.txt",
+    "maps/ltdk/mision05.txt",
+    "maps/ltdk/mision06.txt",
+    "maps/ltdk/mision07.txt",
+    "maps/ltdk/mision08.txt",
+    "maps/ltdk/mision09.txt",
+    "maps/ltdk/mision10.txt",
+];
+
+/// Campaña de El Retorno del Señor de los Brujos (10 misiones).
+pub const TROWL_CAMPAIGN: &[&str] = &[
+    "maps/trowl/mision01.txt",
+    "maps/trowl/mision02.txt",
+    "maps/trowl/mision03.txt",
+    "maps/trowl/mision04.txt",
+    "maps/trowl/mision05.txt",
+    "maps/trowl/mision06.txt",
+    "maps/trowl/mision07.txt",
+    "maps/trowl/mision08.txt",
+    "maps/trowl/mision09.txt",
+    "maps/trowl/mision10.txt",
+];
+
+/// Campaña de La Profecía de Telor (13 misiones).
+pub const TTP_CAMPAIGN: &[&str] = &[
+    "maps/ttp/mision01.txt",
+    "maps/ttp/mision02.txt",
+    "maps/ttp/mision03.txt",
+    "maps/ttp/mision04.txt",
+    "maps/ttp/mision05.txt",
+    "maps/ttp/mision06.txt",
+    "maps/ttp/mision07.txt",
+    "maps/ttp/mision08.txt",
+    "maps/ttp/mision09.txt",
+    "maps/ttp/mision10.txt",
+    "maps/ttp/mision11.txt",
+    "maps/ttp/mision12.txt",
+    "maps/ttp/mision13.txt",
+];
+
+/// Campaña de El Tormento de la Reina de los Espíritus (14 misiones).
+pub const TSQT_CAMPAIGN: &[&str] = &[
+    "maps/tsqt/mision01.txt",
+    "maps/tsqt/mision02.txt",
+    "maps/tsqt/mision03.txt",
+    "maps/tsqt/mision04.txt",
+    "maps/tsqt/mision05.txt",
+    "maps/tsqt/mision06.txt",
+    "maps/tsqt/mision07.txt",
+    "maps/tsqt/mision08.txt",
+    "maps/tsqt/mision09.txt",
+    "maps/tsqt/mision10.txt",
+    "maps/tsqt/mision11.txt",
+    "maps/tsqt/mision12.txt",
+    "maps/tsqt/mision13.txt",
+    "maps/tsqt/mision14.txt",
+];
+
+/// Entrada del menú de lanzamiento: hechizo propio o pergamino de un uso.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CastKind {
+    Spell,
+    Scroll,
+}
+
+/// Sustituye los héroes del mapa por las clases elegidas (1-4, sin duplicar),
+/// conservando las posiciones de aparición en orden.
+fn apply_hero_selection(map: &mut Map, classes: &[String]) -> Result<(), String> {
+    if classes.is_empty() {
+        return Ok(());
+    }
+    if classes.len() > 4 {
+        return Err("Máximo 4 héroes.".to_string());
+    }
+    let mut seen = std::collections::HashSet::new();
+    for class in classes {
+        let key = crate::entity::hero::normalize_class(class);
+        if !seen.insert(key) {
+            return Err(format!("Héroe duplicado: {class}."));
+        }
+    }
+    let spawns: Vec<(crate::entity::Position, u32)> = map
+        .entity_placements
+        .iter()
+        .filter(|p| p.entity.is_hero())
+        .map(|p| (p.entity.position, p.declared_room))
+        .collect();
+    if spawns.is_empty() {
+        return Err("El mapa no tiene posiciones de héroe.".to_string());
+    }
+    if classes.len() > spawns.len() {
+        return Err(format!(
+            "El mapa solo tiene {} posiciones de héroe.",
+            spawns.len()
+        ));
+    }
+    map.entity_placements.retain(|p| !p.entity.is_hero());
+    for (class, (pos, room)) in classes.iter().zip(spawns.into_iter()) {
+        let class = crate::entity::hero::normalize_class(class);
+        let race = match class.as_str() {
+            "Dwarf" => "Dwarf",
+            "Elfo" => "Elf",
+            _ => "Human",
+        };
+        let entity = crate::entity::hero::new_hero(race, &class, None, pos, room);
+        map.entity_placements.push(crate::map::EntityPlacement {
+            entity,
+            declared_room: room,
+        });
+    }
+    map.hero_spawns = map
+        .entity_placements
+        .iter()
+        .filter(|p| p.entity.is_hero())
+        .map(|p| (p.entity.position.x, p.entity.position.y))
+        .collect();
+    Ok(())
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Phase {
+    HeroTurn,
+    EnemyTurn,
+    /// Entre misiones: Armería y Alquimista con el oro acumulado.
+    Shop,
+    /// Carta de evento de mazmorra esperando una decisión del jugador.
+    EventChoice,
+    Victory,
+    Defeat,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct LogEntry {
+    pub text: String,
+    pub tone: EventTone,
+}
+
+pub struct GameState {
+    pub board: Board,
+    pub dice: Box<dyn Dice>,
+    pub phase: Phase,
+    pub hero_order: Vec<EntityId>,
+    pub(crate) hero_cursor: usize,
+    pub active_hero: Option<EntityId>,
+    pub turn: HeroTurnState,
+    pub round: u32,
+    pub log: Vec<LogEntry>,
+    pub events: Vec<Event>,
+    pub mission_index: usize,
+    pub missions: Vec<String>,
+    pub deck: TreasureDeck,
+    /// Mazo de eventos de mazmorra (regla opcional).
+    pub dungeon: DungeonDeck,
+    /// Cartas de evento pendientes de resolver.
+    pub pending_event: Option<PendingEvent>,
+    /// Héroe seleccionado en la tienda.
+    pub shop_hero: Option<EntityId>,
+}
+
+/// Partida guardada en disco (JSON). Los dados no se serializan: al cargar
+/// se crean dados nuevos.
+#[derive(Clone, Serialize, Deserialize)]
+pub struct SaveData {
+    pub version: u32,
+    pub mission_index: usize,
+    pub missions: Vec<String>,
+    pub board: Board,
+    pub hero_order: Vec<EntityId>,
+    pub hero_cursor: usize,
+    pub active_hero: Option<EntityId>,
+    pub turn: HeroTurnState,
+    pub round: u32,
+    pub deck: TreasureDeck,
+    #[serde(default)]
+    pub dungeon: DungeonDeck,
+    #[serde(default)]
+    pub pending_event: Option<PendingEvent>,
+    /// La partida quedó detenida en la tienda entre misiones.
+    #[serde(default)]
+    pub shop_phase: bool,
+    pub log: Vec<LogEntry>,
+}
+
+pub const SAVE_VERSION: u32 = 3;
+
+impl GameState {
+    pub fn new() -> Result<Self, String> {
+        let missions: Vec<String> = CAMPAIGN.iter().map(|s| s.to_string()).collect();
+        let map = Map::load(&missions[0])?;
+        let mut deck = TreasureDeck::full();
+        let mut dice = RandomDice::new();
+        deck.shuffle(&mut dice);
+        // Mazo personalizado si el usuario aporta maps/treasure.txt.
+        let custom = Self::load_custom_deck(&mut dice);
+        Ok(Self::with_missions(
+            map,
+            Box::new(dice),
+            missions,
+            0,
+            custom.unwrap_or(deck),
+        ))
+    }
+
+    pub fn with_dice(map: Map, dice: Box<dyn Dice>) -> Self {
+        Self::with_missions(
+            map,
+            dice,
+            vec!["maps/level1.txt".to_string()],
+            0,
+            TreasureDeck::full(),
+        )
+    }
+
+    /// Misión suelta fuera de campaña (del editor o de maps/*.txt).
+    pub fn single_mission(path: &str) -> Result<Self, String> {
+        Self::single_mission_with_heroes(path, &[])
+    }
+
+    /// Misión suelta con héroes elegidos (1-4 clases, sin duplicados).
+    /// Si `classes` está vacío se usan los héroes definidos en el mapa.
+    pub fn single_mission_with_heroes(path: &str, classes: &[String]) -> Result<Self, String> {
+        let mut map = Map::load(path)?;
+        apply_hero_selection(&mut map, classes)?;
+        let mut dice = RandomDice::new();
+        let mut deck = TreasureDeck::full();
+        deck.shuffle(&mut dice);
+        let custom = Self::load_custom_deck(&mut dice);
+        Ok(Self::with_missions(
+            map,
+            Box::new(dice),
+            vec![path.to_string()],
+            0,
+            custom.unwrap_or(deck),
+        ))
+    }
+
+    /// Campaña oficial del juego base con los héroes del mapa.
+    pub fn new_base() -> Result<Self, String> {
+        Self::campaign_from(&BASE_CAMPAIGN, &[])
+    }
+
+    /// Campaña oficial del juego base con héroes elegidos (1-4, sin duplicados).
+    pub fn base_campaign_with_heroes(classes: &[String]) -> Result<Self, String> {
+        Self::campaign_from(&BASE_CAMPAIGN, classes)
+    }
+
+    /// Campaña con héroes elegidos (1-4 clases, sin duplicados).
+    pub fn campaign_with_heroes(classes: &[String]) -> Result<Self, String> {
+        Self::campaign_from(&CAMPAIGN, classes)
+    }
+
+    /// Campaña base empezando por la misión `start` (0 = la primera).
+    pub fn base_campaign_from(start: usize, classes: &[String]) -> Result<Self, String> {
+        Self::campaign_from_start(&BASE_CAMPAIGN, start, classes)
+    }
+
+    /// Campaña de La Torre de Kellar con héroes elegidos.
+    pub fn ltdk_campaign_with_heroes(classes: &[String]) -> Result<Self, String> {
+        Self::campaign_from(&LTDK_CAMPAIGN, classes)
+    }
+
+    /// Campaña de La Torre de Kellar empezando por la misión `start`.
+    pub fn ltdk_campaign_from(start: usize, classes: &[String]) -> Result<Self, String> {
+        Self::campaign_from_start(&LTDK_CAMPAIGN, start, classes)
+    }
+
+    /// Campaña de El Retorno del Señor de los Brujos con héroes elegidos.
+    pub fn trowl_campaign_with_heroes(classes: &[String]) -> Result<Self, String> {
+        Self::campaign_from(&TROWL_CAMPAIGN, classes)
+    }
+
+    /// Campaña de El Retorno del Señor de los Brujos desde `start`.
+    pub fn trowl_campaign_from(start: usize, classes: &[String]) -> Result<Self, String> {
+        Self::campaign_from_start(&TROWL_CAMPAIGN, start, classes)
+    }
+
+    /// Campaña de La Profecía de Telor con héroes elegidos.
+    pub fn ttp_campaign_with_heroes(classes: &[String]) -> Result<Self, String> {
+        Self::campaign_from(&TTP_CAMPAIGN, classes)
+    }
+
+    /// Campaña de La Profecía de Telor desde `start`.
+    pub fn ttp_campaign_from(start: usize, classes: &[String]) -> Result<Self, String> {
+        Self::campaign_from_start(&TTP_CAMPAIGN, start, classes)
+    }
+
+    /// Campaña de El Tormento de la Reina de los Espíritus con héroes elegidos.
+    pub fn tsqt_campaign_with_heroes(classes: &[String]) -> Result<Self, String> {
+        Self::campaign_from(&TSQT_CAMPAIGN, classes)
+    }
+
+    /// Campaña de El Tormento de la Reina de los Espíritus desde `start`.
+    pub fn tsqt_campaign_from(start: usize, classes: &[String]) -> Result<Self, String> {
+        Self::campaign_from_start(&TSQT_CAMPAIGN, start, classes)
+    }
+
+    /// Campaña corta empezando por la misión `start` (0 = la primera).
+    pub fn campaign_from_index(start: usize, classes: &[String]) -> Result<Self, String> {
+        Self::campaign_from_start(&CAMPAIGN, start, classes)
+    }
+
+    fn campaign_from(missions: &[&str], classes: &[String]) -> Result<Self, String> {
+        Self::campaign_from_start(missions, 0, classes)
+    }
+
+    /// Arranca una campaña desde una lista de misiones arbitraria. Es la vía
+    /// genérica que usan los perfiles guardados y servirá a futuras campañas
+    /// sin depender de rutas o constantes concretas.
+    pub fn from_missions(
+        missions: Vec<String>,
+        start: usize,
+        classes: &[String],
+    ) -> Result<Self, String> {
+        if missions.is_empty() {
+            return Err("La campaña no tiene misiones.".to_string());
+        }
+        let start = start.min(missions.len().saturating_sub(1));
+        let mut map = Map::load(&missions[start])?;
+        apply_hero_selection(&mut map, classes)?;
+        let mut dice = RandomDice::new();
+        let mut deck = TreasureDeck::full();
+        deck.shuffle(&mut dice);
+        let custom = Self::load_custom_deck(&mut dice);
+        Ok(Self::with_missions(
+            map,
+            Box::new(dice),
+            missions,
+            start,
+            custom.unwrap_or(deck),
+        ))
+    }
+
+    fn campaign_from_start(
+        missions: &[&str],
+        start: usize,
+        classes: &[String],
+    ) -> Result<Self, String> {
+        let missions: Vec<String> = missions.iter().map(|s| s.to_string()).collect();
+        Self::from_missions(missions, start, classes)
+    }
+
+    pub(crate) fn with_missions(
+        map: Map,
+        dice: Box<dyn Dice>,
+        missions: Vec<String>,
+        mission_index: usize,
+        deck: TreasureDeck,
+    ) -> Self {
+        let board = Board::new(map);
+        let hero_order = board.heroes_in_order();
+        let mut state = Self {
+            board,
+            dice,
+            phase: Phase::HeroTurn,
+            hero_order,
+            hero_cursor: 0,
+            active_hero: None,
+            turn: HeroTurnState::default(),
+            round: 1,
+            log: Vec::new(),
+            events: Vec::new(),
+            mission_index,
+            missions,
+            deck,
+            dungeon: DungeonDeck::default(),
+            pending_event: None,
+            shop_hero: None,
+        };
+        let mut events = Vec::new();
+        state.start_or_enemy(&mut events);
+        state.commit(events);
+        state
+    }
+
+    /// Lee `maps/treasure.txt` si existe (formato en REGLAS.md, Anexo E).
+    fn load_custom_deck(dice: &mut dyn Dice) -> Option<TreasureDeck> {
+        for path in ["maps/treasure.txt", "treasure.txt"] {
+            let manifest = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(path);
+            let content = std::fs::read_to_string(path)
+                .or_else(|_| std::fs::read_to_string(&manifest))
+                .ok()?;
+            match Self::parse_deck(&content) {
+                Ok(mut deck) => {
+                    deck.shuffle(dice);
+                    return Some(deck);
+                }
+                Err(_) => continue,
+            }
+        }
+        None
+    }
+
+    /// Formato: `Gold, cantidad, etiqueta` / `Potion, nombre` /
+    /// `Hazard, nombre, descripción, daño` / `Wandering`.
+    pub fn parse_deck(content: &str) -> Result<TreasureDeck, String> {
+        use crate::game::TreasureCard;
+        let mut cards = Vec::new();
+        for (number, raw) in content.lines().enumerate() {
+            let line = raw.trim();
+            if line.is_empty() || line.starts_with('#') {
+                continue;
+            }
+            if line.eq_ignore_ascii_case("[TREASURE]") {
+                continue;
+            }
+            let parts: Vec<&str> = line.split(',').map(str::trim).collect();
+            match parts.first().map(|s| s.to_ascii_lowercase()).as_deref() {
+                Some("gold") => {
+                    if parts.len() < 3 {
+                        return Err(format!(
+                            "Línea {}: Gold necesita cantidad y etiqueta",
+                            number + 1
+                        ));
+                    }
+                    let amount: u32 = parts[1]
+                        .parse()
+                        .map_err(|_| format!("Línea {}: oro inválido", number + 1))?;
+                    cards.push(TreasureCard::Gold {
+                        amount,
+                        label: parts[2].to_string(),
+                    });
+                }
+                Some("potion") => {
+                    if parts.len() < 2 {
+                        return Err(format!("Línea {}: Potion necesita nombre", number + 1));
+                    }
+                    match crate::entity::shared::potion::by_name(parts[1]) {
+                        Some(potion) => cards.push(TreasureCard::Potion(potion)),
+                        None => return Err(format!("Línea {}: poción desconocida", number + 1)),
+                    }
+                }
+                Some("hazard") => {
+                    if parts.len() < 4 {
+                        return Err(format!(
+                            "Línea {}: Hazard necesita nombre, descripción y daño",
+                            number + 1
+                        ));
+                    }
+                    let damage: u8 = parts[3]
+                        .parse()
+                        .map_err(|_| format!("Línea {}: daño inválido", number + 1))?;
+                    cards.push(TreasureCard::Hazard {
+                        name: parts[1].to_string(),
+                        description: parts[2].to_string(),
+                        damage,
+                    });
+                }
+                Some("wandering") => cards.push(TreasureCard::WanderingMonster),
+                other => {
+                    return Err(format!(
+                        "Línea {}: carta desconocida '{:?}'",
+                        number + 1,
+                        other
+                    ));
+                }
+            }
+        }
+        if cards.is_empty() {
+            return Err("El mazo personalizado está vacío".into());
+        }
+        Ok(TreasureDeck::with_cards(cards))
+    }
+
+    pub fn current_hero(&self) -> Option<&Entity> {
+        self.active_hero.and_then(|id| self.board.entity(id))
+    }
+
+    pub fn current_hero_id(&self) -> Option<EntityId> {
+        self.active_hero
+    }
+
+    pub fn is_hero_phase(&self) -> bool {
+        self.phase == Phase::HeroTurn
+    }
+
+    pub fn is_finished(&self) -> bool {
+        matches!(self.phase, Phase::Victory | Phase::Defeat)
+    }
+
+    pub fn mission_name(&self) -> String {
+        format!("Misión {}/{}", self.mission_index + 1, self.missions.len())
+    }
+
+    pub fn apply(&mut self, action: crate::game::Action) -> Vec<Event> {
+        let mut events = Vec::new();
+        // Intercambio de objetos y oro entre héroes: gratis y válido tanto
+        // durante la misión como en la pantalla de grupo entre misiones.
+        match &action {
+            crate::game::Action::TransferGold { from, to, amount } => {
+                events.extend(self.board.transfer_gold(*from, *to, *amount));
+                self.commit(events);
+                return self.events.clone();
+            }
+            crate::game::Action::TransferItem { from, to, slot } => {
+                events.extend(self.board.transfer_item(*from, *to, *slot));
+                self.commit(events);
+                return self.events.clone();
+            }
+            crate::game::Action::ChoosePrayers { hero, names } => {
+                events.extend(self.choose_prayers(*hero, names));
+                self.commit(events);
+                return self.events.clone();
+            }
+            crate::game::Action::ChooseElfSpells { element } => {
+                events.extend(self.choose_elf_spells(element));
+                self.commit(events);
+                return self.events.clone();
+            }
+            crate::game::Action::ChooseMageSpells { groups } => {
+                events.extend(self.choose_mage_spells(groups));
+                self.commit(events);
+                return self.events.clone();
+            }
+            _ => {}
+        }
+        if self.phase == Phase::Shop {
+            events.push(Event::Info(
+                "Estás en la tienda entre misiones: compra y pulsa N para continuar.".into(),
+            ));
+            self.commit(events);
+            return self.events.clone();
+        }
+        if self.phase == Phase::EventChoice {
+            match action {
+                crate::game::Action::ResolveEvent { choice } => {
+                    self.resolve_event_choice(choice, &mut events);
+                }
+                _ => events.push(Event::Info(
+                    "Resuelve la carta de evento pendiente para continuar.".into(),
+                )),
+            }
+            self.commit(events);
+            return self.events.clone();
+        }
+        if self.phase != Phase::HeroTurn {
+            let text = match self.phase {
+                Phase::Victory => "La campaña ha terminado en victoria.",
+                Phase::Defeat => "La misión ha terminado en derrota.",
+                _ => "No es el turno de los héroes.",
+            };
+            events.push(Event::Info(text.into()));
+            self.commit(events);
+            return self.events.clone();
+        }
+        let Some(hero_id) = self.active_hero else {
+            events.push(Event::Info("No hay héroe activo.".into()));
+            self.commit(events);
+            return self.events.clone();
+        };
+        // Si el turno ya terminó (p. ej. héroe aturdido), se avanza. Pero un
+        // paso de recuperación (héroe compartiendo casilla que aún puede
+        // apartarse) tiene prioridad: se ejecuta antes de avanzar.
+        if self.turn.turn_over {
+            if let crate::game::Action::Step(dir) = action {
+                if self.board.can_recover_from_sharing(hero_id) {
+                    events.extend(self.board.move_step(
+                        hero_id,
+                        dir,
+                        &mut self.turn,
+                        &mut *self.dice,
+                    ));
+                    if !self.board.sharing_violation(hero_id) {
+                        self.finish_hero_turn(&mut events);
+                    }
+                    self.commit(events);
+                    return self.events.clone();
+                }
+            }
+            self.finish_hero_turn(&mut events);
+            self.commit(events);
+            return self.events.clone();
+        }
+
+        match action {
+            crate::game::Action::TransferGold { .. }
+            | crate::game::Action::TransferItem { .. }
+            | crate::game::Action::ChoosePrayers { .. }
+            | crate::game::Action::ChooseElfSpells { .. }
+            | crate::game::Action::ChooseMageSpells { .. } => {
+                // Ya se han resuelto antes de llegar al turno.
+            }
+            crate::game::Action::ResolveEvent { .. } => {
+                events.push(Event::Info(
+                    "No hay ninguna carta de evento pendiente.".into(),
+                ));
+            }
+            crate::game::Action::EndTurn => {
+                // Terminar sin haber elegido movimiento lo pierde.
+                self.turn.pending_move = None;
+                if self.turn.must_leave && self.board.has_free_adjacent(hero_id) {
+                    events.push(Event::Blocked {
+                        hero: hero_id,
+                        name: self
+                            .board
+                            .entity(hero_id)
+                            .map(|e| e.name().to_string())
+                            .unwrap_or_default(),
+                        reason: "Estás entre escombros: sal a una casilla libre.".into(),
+                    });
+                    self.commit(events);
+                    return self.events.clone();
+                }
+                if self.board.sharing_violation(hero_id) || self.board.on_wall(hero_id) {
+                    // Compartir casilla (o estar en un muro) no termina el turno
+                    // si aún puede apartarse a una casilla libre.
+                    let must_step_off = self.board.on_wall(hero_id)
+                        || self.board.can_recover_from_sharing(hero_id);
+                    if must_step_off {
+                        events.push(Event::Blocked {
+                            hero: hero_id,
+                            name: self
+                                .board
+                                .entity(hero_id)
+                                .map(|e| e.name().to_string())
+                                .unwrap_or_default(),
+                            reason: "No puedes terminar compartiendo casilla: apártate a una libre (vale aunque no te quede movimiento).".into(),
+                        });
+                        self.commit(events);
+                        return self.events.clone();
+                    }
+                }
+                self.turn.end_turn();
+            }
+            crate::game::Action::Step(dir) => {
+                self.take_pending_move(hero_id, &mut events);
+                let moved = self
+                    .board
+                    .move_step(hero_id, dir, &mut self.turn, &mut *self.dice);
+                let crossed =
+                    crate::game::teleport::crossed_door(&moved, &self.board.map).is_some();
+                events.extend(moved);
+                if crossed {
+                    self.teleport_after_door(hero_id, &mut events);
+                }
+                if let Some(event) = self.board.claim_mine_gold(hero_id) {
+                    events.push(event);
+                }
+            }
+            crate::game::Action::Move { dir, steps } => {
+                self.take_pending_move(hero_id, &mut events);
+                let moved = self.board.move_steps(
+                    hero_id,
+                    dir,
+                    steps,
+                    &mut self.turn,
+                    &mut *self.dice,
+                );
+                let crossed =
+                    crate::game::teleport::crossed_door(&moved, &self.board.map).is_some();
+                events.extend(moved);
+                if crossed {
+                    self.teleport_after_door(hero_id, &mut events);
+                }
+                if let Some(event) = self.board.claim_mine_gold(hero_id) {
+                    events.push(event);
+                }
+            }
+            crate::game::Action::Jump(dir) => {
+                self.take_pending_move(hero_id, &mut events);
+                events.extend(
+                    self.board
+                        .jump(hero_id, dir, &mut self.turn, &mut *self.dice),
+                );
+                if let Some(event) = self.board.claim_mine_gold(hero_id) {
+                    events.push(event);
+                }
+            }
+            crate::game::Action::OpenDoor(dir) => {
+                if self.turn.must_leave {
+                    events.push(Event::Blocked {
+                        hero: hero_id,
+                        name: self
+                            .board
+                            .entity(hero_id)
+                            .map(|e| e.name().to_string())
+                            .unwrap_or_default(),
+                        reason: "Estás entre escombros: sal a una casilla libre.".into(),
+                    });
+                } else {
+                    events.extend(self.board.open_door(hero_id, dir));
+                }
+            }
+            crate::game::Action::Attack(target) => {
+                events.extend(self.board.attack_action(
+                    hero_id,
+                    target,
+                    Some(&mut self.turn),
+                    &mut *self.dice,
+                ));
+            }
+            crate::game::Action::Cast { spell, target } => {
+                events.extend(self.board.cast_spell(
+                    hero_id,
+                    spell,
+                    target,
+                    Some(&mut self.turn),
+                    &mut *self.dice,
+                ));
+            }
+            crate::game::Action::CastScroll { scroll, target } => {
+                events.extend(self.board.cast_scroll(
+                    hero_id,
+                    scroll,
+                    target,
+                    Some(&mut self.turn),
+                    &mut *self.dice,
+                ));
+            }
+            crate::game::Action::EquipWeapon { weapon } => {
+                events.extend(self.board.equip_weapon(hero_id, weapon));
+            }
+            crate::game::Action::DrinkPotion { potion } => {
+                events.extend(self.board.drink_potion(
+                    hero_id,
+                    potion,
+                    &mut self.turn,
+                    &mut *self.dice,
+                ));
+            }
+            crate::game::Action::UseRingOfReturn => {
+                events.extend(self.board.use_ring_of_return(hero_id, &mut self.turn));
+            }
+            crate::game::Action::PickUp => {
+                // Con el oro de la mina, G lo suelta (y desaparece).
+                if let Some(event) = self.board.drop_mine_gold(hero_id) {
+                    events.push(event);
+                } else {
+                    events.extend(self.board.pick_up(hero_id, &mut self.turn));
+                }
+            }
+            crate::game::Action::UseHolyWater { target } => {
+                events.extend(self.board.use_holy_water(hero_id, target, &mut self.turn));
+            }
+            crate::game::Action::SearchTreasure => {
+                events.extend(self.board.search_treasure(
+                    hero_id,
+                    &mut self.turn,
+                    &mut *self.dice,
+                    &mut self.deck,
+                ));
+            }
+            crate::game::Action::SearchSecretDoors => {
+                events.extend(self.board.search_secret_doors(hero_id, &mut self.turn));
+            }
+            crate::game::Action::SearchTraps => {
+                events.extend(self.board.search_traps(hero_id, &mut self.turn));
+            }
+            crate::game::Action::RollMove { faces } => {
+                if let Some(dice_count) = self.turn.pending_move.take() {
+                    // Caras válidas de la bandeja del jugador; si no, las tira el motor.
+                    let acted = self.turn.action_taken;
+                    // Pasos ya dados con el mínimo gratis: la tirada es el
+                    // total del turno, así que se descuentan de lo que queda.
+                    let used = self
+                        .turn
+                        .movement_total
+                        .saturating_sub(self.turn.movement_remaining);
+                    let (turn, move_faces) = if !faces.is_empty()
+                        && faces.len() <= 8
+                        && faces.iter().all(|&d| (1..=6).contains(&d))
+                    {
+                        let total: u8 = faces.iter().sum();
+                        (
+                            HeroTurnState {
+                                movement_total: total,
+                                movement_remaining: total.saturating_sub(used),
+                                moved: used > 0,
+                                action_taken: acted,
+                                turn_over: false,
+                                must_leave: false,
+                                door_crossed: false,
+                                pending_move: None,
+                            },
+                            Vec::new(),
+                        )
+                    } else {
+                        let (mut turn, move_faces) =
+                            HeroTurnState::begin_with_faces(&mut *self.dice, dice_count);
+                        turn.action_taken = acted;
+                        turn.movement_remaining = turn.movement_total.saturating_sub(used);
+                        turn.moved = used > 0;
+                        (turn, move_faces)
+                    };
+                    self.turn = turn;
+                    if let Some(entity) = self.board.entity(hero_id) {
+                        events.push(Event::TurnStarted {
+                            hero: hero_id,
+                            name: entity.name().to_string(),
+                            movement: self.turn.movement_total,
+                            move_faces,
+                        });
+                    }
+                } else {
+                    events.push(Event::Info("Ya tienes movimiento este turno.".into()));
+                }
+            }
+            crate::game::Action::AdjustMove { delta } => {
+                if let Some(n) = self.turn.pending_move {
+                    let next = (n as i16 + delta as i16).clamp(1, 8) as u8;
+                    self.turn.pending_move = Some(next);
+                    if !self.turn.moved {
+                        self.turn.movement_total = next;
+                        self.turn.movement_remaining = next;
+                    }
+                    events.push(Event::Info(format!("Movimiento: {next} dados.")));
+                } else {
+                    events.push(Event::Info("No hay movimiento pendiente de ajustar.".into()));
+                }
+            }
+            crate::game::Action::TakeEight => {
+                // Los 8 sin tirar solo valen sin enemigos descubiertos y con
+                // tirada estándar (2 dados); si no, hay que tirar.
+                let ok = matches!(self.turn.pending_move, Some(2))
+                    && !self.board.has_visible_enemies();
+                if ok {
+                    self.turn.pending_move = None;
+                    self.turn.movement_total = 8;
+                    self.turn.movement_remaining = 8;
+                    if let Some(entity) = self.board.entity(hero_id) {
+                        events.push(Event::TurnStarted {
+                            hero: hero_id,
+                            name: entity.name().to_string(),
+                            movement: 8,
+                            move_faces: Vec::new(),
+                        });
+                    }
+                } else if self.turn.pending_move.is_some() {
+                    events.push(Event::Info(
+                        "Con enemigos a la vista hay que tirar los dados (M).".into(),
+                    ));
+                } else {
+                    events.push(Event::Info("Ya tienes movimiento este turno.".into()));
+                }
+            }
+            crate::game::Action::Disarm(dir) => {
+                events.extend(
+                    self.board
+                        .disarm(hero_id, dir, &mut self.turn, &mut *self.dice),
+                );
+            }
+        }
+
+        events.extend(self.board.remove_dead(&mut *self.dice));
+        self.check_end(&mut events);
+        if !self.is_finished() && self.phase == Phase::HeroTurn && self.turn.turn_over {
+            self.finish_hero_turn(&mut events);
+        }
+        self.commit(events);
+        self.events.clone()
+    }
+
+    /// Resuelve el movimiento pendiente al empezar a andar sin tirar:
+    /// - Sin enemigos descubiertos y tirada estándar (2 dados): 8 casillas.
+    /// - En otro caso se conserva el mínimo gratis ya inicializado (1 por
+    ///   dado); el jugador podrá tirar M cuando intente pasar de ahí.
+    fn take_pending_move(&mut self, hero_id: EntityId, events: &mut Vec<Event>) {
+        let Some(n) = self.turn.pending_move else {
+            return;
+        };
+        if n == 2 && !self.board.has_visible_enemies() {
+            self.turn.pending_move = None;
+            self.turn.movement_total = 8;
+            self.turn.movement_remaining = 8;
+            if let Some(entity) = self.board.entity(hero_id) {
+                events.push(Event::TurnStarted {
+                    hero: hero_id,
+                    name: entity.name().to_string(),
+                    movement: 8,
+                    move_faces: Vec::new(),
+                });
+            }
+        }
+    }
+
+    fn finish_hero_turn(&mut self, events: &mut Vec<Event>) {
+        // Detener el Tiempo: el héroe repite turno (consume la marca).
+        if let Some(id) = self.active_hero {
+            if self
+                .board
+                .entity(id)
+                .is_some_and(|e| e.time_stop && e.is_alive())
+            {
+                if let Some(entity) = self.board.entity_mut(id) {
+                    entity.time_stop = false;
+                }
+                if let Some(entity) = self.board.entity(id) {
+                    events.push(Event::TurnEnded {
+                        hero: id,
+                        name: entity.name().to_string(),
+                    });
+                }
+                self.active_hero = None;
+                // No avanza hero_cursor: repite el mismo héroe.
+                if !self.is_finished() && self.phase == Phase::HeroTurn {
+                    self.start_hero_turn(id, events);
+                }
+                return;
+            }
+            // No se puede terminar compartiendo casilla si aún puede apartarse
+            // a una libre (el paso de recuperación no gasta movimiento).
+            if self.board.can_recover_from_sharing(id) {
+                events.push(Event::Blocked {
+                    hero: id,
+                    name: self
+                        .board
+                        .entity(id)
+                        .map(|e| e.name().to_string())
+                        .unwrap_or_default(),
+                    reason: "No puedes terminar compartiendo casilla: apártate a una libre (vale aunque no te quede movimiento).".into(),
+                });
+                return;
+            }
+            if let Some(entity) = self.board.entity(id) {
+                events.push(Event::TurnEnded {
+                    hero: id,
+                    name: entity.name().to_string(),
+                });
+            }
+        }
+        self.active_hero = None;
+        self.hero_cursor += 1;
+        if !self.is_finished() && self.phase == Phase::HeroTurn {
+            self.start_or_enemy(events);
+        }
+    }
+
+    pub(crate) fn start_or_enemy(&mut self, events: &mut Vec<Event>) {
+        if self.board.living_heroes().is_empty() {
+            self.phase = Phase::Defeat;
+            events.push(Event::Defeat);
+            return;
+        }
+        if let Some(id) = self.next_living_hero() {
+            self.start_hero_turn(id, events);
+            return;
+        }
+        self.run_enemy_phase(events);
+    }
+
+    fn next_living_hero(&mut self) -> Option<EntityId> {
+        while self.hero_cursor < self.hero_order.len() {
+            let id = self.hero_order[self.hero_cursor];
+            if self.board.entity(id).map(|e| e.is_alive()).unwrap_or(false) {
+                return Some(id);
+            }
+            self.hero_cursor += 1;
+        }
+        None
+    }
+
+    fn start_hero_turn(&mut self, id: EntityId, events: &mut Vec<Event>) {
+        // Rupturas de control mental: 1 rojo por mente, con 6 se rompe.
+        let mut skip_turn = false;
+        let mut woke = false;
+        if self
+            .board
+            .entity(id)
+            .is_some_and(|e| e.sleeping || e.dominated || e.feared)
+        {
+            if self.board.mind_break(id, &mut *self.dice) {
+                if let Some(entity) = self.board.entity_mut(id) {
+                    entity.sleeping = false;
+                    entity.dominated = false;
+                    entity.feared = false;
+                    woke = true;
+                }
+            } else {
+                skip_turn = true;
+            }
+        }
+        let _ = woke;
+        // Para la regla de movimiento sin monstruos (se mira antes del
+        // préstamo mutable de la entidad): solo cuentan los enemigos en
+        // casillas descubiertas.
+        let no_foes = !self.board.has_visible_enemies();
+        let Some(entity) = self.board.entity_mut(id) else {
+            self.hero_cursor += 1;
+            self.start_or_enemy(events);
+            return;
+        };
+        entity.start_turn_effects();
+        // La Niebla y el paso de muros duran hasta el siguiente turno.
+        entity.fog = false;
+        entity.phase_walls = false;
+        let name = entity.name().to_string();
+        // Movimiento: Coraza = 1 dado; Velocidad/Ráfaga = doble.
+        let dice_count = if entity.unconscious() {
+            1
+        } else if entity.has_plate() {
+            1
+        } else if entity.double_move {
+            entity.double_move = false;
+            4
+        } else {
+            2
+        };
+        self.active_hero = Some(id);
+        self.phase = Phase::HeroTurn;
+        // El movimiento nunca se tira solo al empezar: el jugador decide
+        // cuándo tirar (M / botón Mover) y puede actuar o beber antes.
+        // Sin enemigos descubiertos y tirada estándar (2 dados), andar
+        // equivale a aceptar los 8. En el resto de casos puede andar gratis
+        // el mínimo garantizado (1 casilla por dado) antes de tirar.
+        self.turn = HeroTurnState::awaiting_choice(dice_count);
+        if !(dice_count == 2 && no_foes) {
+            self.turn.movement_total = dice_count;
+            self.turn.movement_remaining = dice_count;
+        }
+        if entity.stunned_turns > 0 {
+            if let Some(entity) = self.board.entity_mut(id) {
+                entity.stunned_turns -= 1;
+            }
+            skip_turn = true;
+        }
+        if skip_turn || self.board.entity(id).is_some_and(|e| e.dominated) {
+            self.turn.end_turn();
+            let label = if self.board.entity(id).is_some_and(|e| e.sleeping) {
+                Event::HeroAsleep { hero: id, name }
+            } else if self.board.entity(id).is_some_and(|e| e.dominated) {
+                Event::Info(format!("{name} está bajo el control de Zargon."))
+            } else {
+                Event::HeroStunned { hero: id, name }
+            };
+            events.push(label);
+            return;
+        }
+        if dice_count == 2 && no_foes {
+            events.push(Event::Info(format!(
+                "{name}: sin enemigos descubiertos. Muévete y serán 8, o pulsa M (ver barra superior) para tirar los dados."
+            )));
+        } else {
+            events.push(Event::Info(format!(
+                "{name}: puedes andar {dice_count} casilla(s) gratis; para mover más, pulsa M y tira los dados. También puedes actuar o beber antes."
+            )));
+        }
+    }
+
+    fn run_enemy_phase(&mut self, events: &mut Vec<Event>) {
+        if self.is_finished() {
+            return;
+        }
+        if self.board.living_heroes().is_empty() {
+            self.phase = Phase::Defeat;
+            events.push(Event::Defeat);
+            return;
+        }
+        self.phase = Phase::EnemyTurn;
+        events.extend(self.board.enemy_turn(&mut *self.dice));
+        events.extend(self.board.remove_dead(&mut *self.dice));
+        for entity in self.board.entities.iter_mut() {
+            entity.end_round_effects();
+        }
+        self.round += 1;
+        self.check_end(events);
+        if self.is_finished() || self.phase == Phase::Shop {
+            return;
+        }
+        // Misión 10: la salida exige que todos los héroes estén en la
+        // escalera y sacar 2 o 12 al final de la ronda.
+        if self.board.map.has_teleport() && self.board.all_heroes_on_stairs() {
+            let faces = vec![self.dice.d6(), self.dice.d6()];
+            let total: u8 = faces.iter().sum();
+            let success = total == 2 || total == 12;
+            events.push(Event::ExitRoll {
+                faces,
+                total,
+                success,
+            });
+            if success {
+                self.mission_victory(events);
+                return;
+            }
+        }
+        // Mazo de eventos opcional: al final de la ronda, si no queda ningún
+        // monstruo en el tablero, Zargon tira 1d6.
+        if self.trigger_dungeon_event(events) {
+            return;
+        }
+        self.hero_cursor = 0;
+        self.start_or_enemy(events);
+    }
+
+    pub(crate) fn check_end(&mut self, events: &mut Vec<Event>) {
+        if self.board.living_heroes().is_empty() {
+            if self.phase != Phase::Defeat {
+                self.phase = Phase::Defeat;
+                events.push(Event::Defeat);
+            }
+            return;
+        }
+        if let Some(event) = self.board.check_objective() {
+            match event {
+                Event::Victory => self.mission_victory(events),
+                Event::ObjectiveMet => {
+                    events.push(Event::ObjectiveMet);
+                }
+                other => events.push(other),
+            }
+        }
+    }
+
+    /// Cierra la misión con victoria (y pasa a la tienda o a la campaña).
+    fn mission_victory(&mut self, events: &mut Vec<Event>) {
+        // Última misión: campaña ganada. Si no, a la tienda.
+        if self.mission_index + 1 >= self.missions.len() {
+            self.phase = Phase::Victory;
+            events.push(Event::Victory);
+        } else if self.board.map.no_shop {
+            // [NO_SHOP]: se pasa directamente a la siguiente misión.
+            events.push(Event::Victory);
+            events.push(Event::Info(
+                "¡Misión completada! Esta misión no permite comprar: pasáis directamente a la siguiente.".into(),
+            ));
+            if let Err(err) = self.next_mission() {
+                events.push(Event::Info(format!("No se pudo avanzar: {err}")));
+            }
+            return;
+        } else {
+            self.phase = Phase::Shop;
+            self.active_hero = None;
+            self.shop_hero = self.board.living_heroes().first().copied();
+            events.push(Event::Victory);
+            events.push(Event::Info(
+                "¡Misión completada! Hora de visitar la Armería.".into(),
+            ));
+        }
+        if let Some(event) = self.board.confiscate_mine_gold() {
+            events.push(event);
+        }
+    }
+
+    /// Oro total del grupo: al comprar se une el de todos los héroes.
+    pub fn group_gold(&self) -> u32 {
+        self.board
+            .living_heroes()
+            .into_iter()
+            .filter_map(|id| self.board.entity(id))
+            .map(|h| h.gold)
+            .sum()
+    }
+
+    /// Compra un artículo de la tienda para un héroe (fase Shop).
+    /// El precio se paga con el oro unificado del grupo, empezando por el
+    /// héroe comprador y repartiendo el resto entre los demás.
+    pub fn buy_for(&mut self, hero: EntityId, item_id: &str) -> Vec<Event> {
+        let mut events = Vec::new();
+        if self.phase != Phase::Shop {
+            events.push(Event::Info("La tienda solo abre entre misiones.".into()));
+            return events;
+        }
+        let Some(item) = crate::game::shop::find(item_id) else {
+            events.push(Event::Info("Ese artículo no existe.".into()));
+            return events;
+        };
+        let price = item.price;
+        let name = item.name.to_string();
+        if !self.board.entity(hero).is_some_and(|e| e.is_hero() && e.is_alive()) {
+            events.push(Event::Info("Héroe no disponible.".into()));
+            return events;
+        }
+        if self.group_gold() < price {
+            let hero_name = self
+                .board
+                .entity(hero)
+                .map(|e| e.name().to_string())
+                .unwrap_or_default();
+            events.push(Event::Info(format!(
+                "El grupo solo tiene {} de oro; {} cuesta {}.",
+                self.group_gold(),
+                hero_name,
+                item.name
+            )));
+            return events;
+        }
+        // Guarda el oro de cada héroe para restaurarlo si la compra no vale.
+        let before: Vec<(EntityId, u32)> = self
+            .board
+            .living_heroes()
+            .into_iter()
+            .filter_map(|id| self.board.entity(id).map(|e| (id, e.gold)))
+            .collect();
+        // Reúne el oro en el comprador si le falta.
+        let mut missing = price.saturating_sub(
+            self.board.entity(hero).map(|e| e.gold).unwrap_or(0),
+        );
+        if missing > 0 {
+            let others: Vec<EntityId> = self
+                .board
+                .living_heroes()
+                .into_iter()
+                .filter(|id| *id != hero)
+                .collect();
+            for id in others {
+                if missing == 0 {
+                    break;
+                }
+                let taken = self
+                    .board
+                    .entity(id)
+                    .map(|e| e.gold.min(missing))
+                    .unwrap_or(0);
+                if taken > 0 {
+                    if let Some(entity) = self.board.entity_mut(id) {
+                        entity.gold -= taken;
+                    }
+                    if let Some(entity) = self.board.entity_mut(hero) {
+                        entity.gold += taken;
+                    }
+                    missing -= taken;
+                }
+            }
+        }
+        match self.board.entity_mut(hero) {
+            Some(entity) if entity.is_hero() && entity.is_alive() => {
+                match crate::game::shop::apply_purchase(entity, &item) {
+                    Ok(_) => {
+                        events.push(Event::ShopBought {
+                            hero,
+                            name: entity.name().to_string(),
+                            item: name,
+                            price,
+                        });
+                    }
+                    Err(reason) => {
+                        for (id, gold) in &before {
+                            if let Some(entity) = self.board.entity_mut(*id) {
+                                entity.gold = *gold;
+                            }
+                        }
+                        events.push(Event::Info(reason));
+                    }
+                }
+            }
+            _ => events.push(Event::Info("Héroe no disponible.".into())),
+        }
+        events
+    }
+
+    /// Avanza a la siguiente misión llevando oro, equipo y pociones.
+    /// Devuelve `Ok(true)` si queda campaña por jugar.
+    pub fn next_mission(&mut self) -> Result<bool, String> {
+        if self.mission_index + 1 >= self.missions.len() {
+            return Ok(false);
+        }
+        let next_index = self.mission_index + 1;
+        let path = self.missions[next_index].clone();
+        let map = Map::load(&path)?;
+        // Conserva las pertenencias de los héroes supervivientes, por clase.
+        let mut carried: std::collections::HashMap<
+            String,
+            (
+                u32,
+                Vec<crate::entity::shared::Potion>,
+                Option<crate::entity::shared::Weapon>,
+                Vec<String>,
+                bool,
+                u32,
+            ),
+        > = std::collections::HashMap::new();
+        for entity in self
+            .board
+            .entities
+            .iter()
+            .filter(|e| e.is_hero() && e.is_alive())
+        {
+            carried.insert(
+                entity.identity.class.clone(),
+                (
+                    entity.gold,
+                    entity.potions.clone(),
+                    entity.weapon.clone(),
+                    entity.armor_items.clone(),
+                    entity.has_tools,
+                    entity.holy_water,
+                ),
+            );
+        }
+        let mut board = Board::new(map);
+        for entity in board.entities.iter_mut().filter(|e| e.is_hero()) {
+            if let Some((gold, potions, weapon, armor, tools, holy)) =
+                carried.remove(&entity.identity.class)
+            {
+                entity.gold = gold;
+                entity.potions = potions;
+                if let Some(weapon) = weapon {
+                    entity.weapon = Some(weapon.clone());
+                    entity.combat.attack = weapon.attack_dice;
+                }
+                entity.armor_items = armor;
+                entity.has_tools = entity.has_tools || tools;
+                entity.holy_water = holy;
+            }
+            // Entre misiones se restauran cuerpo y mente y se recuperan hechizos.
+            entity.vitality.body = entity.vitality.max_body;
+            entity.vitality.mind = entity.vitality.max_mind;
+            entity.spell_used = vec![false; entity.spells.len()];
+            entity.terror_used = vec![false; entity.terror_spells.len()];
+            entity
+                .modifiers
+                .retain(|m| matches!(m.duration, crate::entity::shared::Duration::Permanent));
+            entity.in_pit = false;
+            entity.stunned_turns = 0;
+            entity.sleeping = false;
+            entity.dominated = false;
+            entity.feared = false;
+            entity.cowering = false;
+            entity.fog = false;
+            entity.phase_walls = false;
+            entity.double_move = false;
+            entity.valour = 0;
+            entity.rock_skin = false;
+            entity.demon_form = false;
+            entity.bear_form = false;
+            entity.dark_wings = false;
+        }
+        let mut deck = TreasureDeck::full();
+        deck.shuffle(&mut *self.dice);
+        self.board = board;
+        self.deck = deck;
+        self.mission_index = next_index;
+        self.hero_order = self.board.heroes_in_order();
+        self.hero_cursor = 0;
+        self.active_hero = None;
+        self.turn = HeroTurnState::default();
+        self.round = 1;
+        self.phase = Phase::HeroTurn;
+        self.pending_event = None;
+        self.shop_hero = None;
+        let mut events = Vec::new();
+        events.push(Event::Info(format!(
+            "Comienza la misión {}/{}. Cuerpo y mente restaurados.",
+            self.mission_index + 1,
+            self.missions.len()
+        )));
+        self.start_or_enemy(&mut events);
+        self.commit(events);
+        Ok(true)
+    }
+
+    /// Instantánea completa de la partida (para guardados y perfiles).
+    pub fn snapshot(&self) -> Result<SaveData, String> {
+        Ok(SaveData {
+            version: SAVE_VERSION,
+            mission_index: self.mission_index,
+            missions: self.missions.clone(),
+            board: self.board_snapshot()?,
+            hero_order: self.hero_order.clone(),
+            hero_cursor: self.hero_cursor,
+            active_hero: self.active_hero,
+            turn: self.turn,
+            round: self.round,
+            deck: self.deck.clone(),
+            dungeon: self.dungeon.clone(),
+            pending_event: self.pending_event.clone(),
+            shop_phase: self.phase == Phase::Shop,
+            log: self.log.clone(),
+        })
+    }
+
+    pub fn save_to(&self, path: &str) -> Result<(), String> {
+        let data = self.snapshot()?;
+        let json = serde_json::to_string_pretty(&data).map_err(|e| e.to_string())?;
+        std::fs::write(path, json).map_err(|e| e.to_string())?;
+        Ok(())
+    }
+
+    fn board_snapshot(&self) -> Result<Board, String> {
+        serde_json::to_string(&self.board)
+            .and_then(|json| serde_json::from_str(&json))
+            .map_err(|e| e.to_string())
+    }
+
+    pub fn load_from(path: &str) -> Result<Self, String> {
+        let content = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
+        let data: SaveData = serde_json::from_str(&content).map_err(|e| e.to_string())?;
+        Self::from_save_data(data)
+    }
+
+    pub fn from_save_data(data: SaveData) -> Result<Self, String> {
+        if data.version != SAVE_VERSION {
+            return Err(format!(
+                "Versión de guardado incompatible: {}",
+                data.version
+            ));
+        }
+        let mut state = Self {
+            board: data.board,
+            dice: Box::new(RandomDice::new()),
+            phase: Phase::HeroTurn,
+            hero_order: data.hero_order,
+            hero_cursor: data.hero_cursor,
+            active_hero: data.active_hero,
+            turn: data.turn,
+            round: data.round,
+            log: data.log.clone(),
+            events: Vec::new(),
+            mission_index: data.mission_index,
+            missions: data.missions,
+            deck: data.deck,
+            dungeon: data.dungeon,
+            pending_event: data.pending_event,
+            shop_hero: None,
+        };
+        // Recalcula la fase según el estado cargado.
+        if state.board.living_heroes().is_empty() {
+            state.phase = Phase::Defeat;
+        } else if data.shop_phase {
+            state.phase = Phase::Shop;
+            state.active_hero = None;
+            state.shop_hero = state.board.living_heroes().first().copied();
+        } else if state
+            .pending_event
+            .as_ref()
+            .is_some_and(|pending| pending.current.is_some())
+        {
+            state.phase = Phase::EventChoice;
+        } else if state.active_hero.is_some() {
+            state.phase = Phase::HeroTurn;
+        } else {
+            let mut events = Vec::new();
+            state.start_or_enemy(&mut events);
+            state.commit(events);
+            return Ok(state);
+        }
+        Ok(state)
+    }
+
+    /// Sacerdote Guerrero que aún no ha elegido sus 3 plegarias.
+    pub fn needs_prayer_choice(&self) -> Option<EntityId> {
+        self.board
+            .living_heroes()
+            .into_iter()
+            .find(|id| {
+                self.board.entity(*id).is_some_and(|e| {
+                    crate::entity::hero::normalize_class(&e.identity.class)
+                        == "WarriorPriest"
+                        && e.spells.is_empty()
+                })
+            })
+    }
+
+    /// Asigna las 3 Plegarias elegidas al Sacerdote Guerrero.
+    pub fn choose_prayers(&mut self, hero: EntityId, names: &[String]) -> Vec<Event> {
+        let mut events = Vec::new();
+        if names.len() != 3 {
+            events.push(Event::Info(
+                "El Sacerdote Guerrero debe elegir exactamente 3 plegarias.".into(),
+            ));
+            return events;
+        }
+        let catalog = crate::entity::shared::spell::by_element(
+            crate::entity::shared::spell::SpellElement::Prayer,
+        );
+        let mut chosen = Vec::new();
+        for name in names {
+            let Some(spell) = catalog
+                .iter()
+                .find(|s| s.name.eq_ignore_ascii_case(name.trim()))
+                .cloned()
+            else {
+                events.push(Event::Info(format!("Plegaria desconocida: {name}.")));
+                return events;
+            };
+            if chosen.iter().any(|s: &crate::entity::shared::Spell| s.name == spell.name) {
+                events.push(Event::Info("No puedes repetir plegarias.".into()));
+                return events;
+            }
+            chosen.push(spell);
+        }
+        let Some(entity) = self.board.entity_mut(hero) else {
+            events.push(Event::Info("Sacerdote no disponible.".into()));
+            return events;
+        };
+        if crate::entity::hero::normalize_class(&entity.identity.class) != "WarriorPriest" {
+            events.push(Event::Info("Ese héroe no es Sacerdote Guerrero.".into()));
+            return events;
+        }
+        entity.spells = chosen.clone();
+        entity.spell_used = vec![false; chosen.len()];
+        events.push(Event::Info(format!(
+            "{} prepara sus plegarias: {}.",
+            entity.name(),
+            chosen
+                .iter()
+                .map(|s| s.name.as_str())
+                .collect::<Vec<_>>()
+                .join(", ")
+        )));
+        events
+    }
+
+    /// Elfo base que aún no ha elegido grupo de hechizos.
+    pub fn needs_elf_choice(&self) -> Option<EntityId> {
+        self.board
+            .living_heroes()
+            .into_iter()
+            .find(|id| {
+                self.board.entity(*id).is_some_and(|e| {
+                    normalize_class(&e.identity.class) == "Elfo" && e.spells.is_empty()
+                })
+            })
+    }
+
+    /// Elfo elige grupo elemental (fire/water/earth/air) o los 3 élficos.
+    /// El Mago recibe automáticamente los grupos normales que no elija el Elfo.
+    pub fn choose_elf_spells(&mut self, element: &str) -> Vec<Event> {
+        use crate::entity::shared::spell::{SpellElement, by_element};
+        let mut events = Vec::new();
+        let key = element.trim().to_lowercase();
+        let elf = self
+            .board
+            .living_heroes()
+            .into_iter()
+            .find(|id| {
+                self.board
+                    .entity(*id)
+                    .is_some_and(|e| normalize_class(&e.identity.class) == "Elfo")
+            });
+        let Some(elf) = elf else {
+            events.push(Event::Info("No hay Elfo en el grupo.".into()));
+            return events;
+        };
+        let normal = match key.as_str() {
+            "fire" | "fuego" => Some(SpellElement::Fire),
+            "water" | "agua" => Some(SpellElement::Water),
+            "earth" | "tierra" => Some(SpellElement::Earth),
+            "air" | "aire" => Some(SpellElement::Air),
+            "elven" | "elfico" | "élfico" | "elf" => None,
+            _ => {
+                events.push(Event::Info("Grupo de hechizos desconocido.".into()));
+                return events;
+            }
+        };
+        let elf_spells = match normal {
+            Some(element) => by_element(element),
+            // Opción élfica: 3 hechizos élficos de la lista disponible.
+            None => by_element(SpellElement::Elven).into_iter().take(3).collect(),
+        };
+        let elf_name = self
+            .board
+            .entity(elf)
+            .map(|e| e.name().to_string())
+            .unwrap_or_default();
+        if let Some(entity) = self.board.entity_mut(elf) {
+            entity.spells = elf_spells.clone();
+            entity.spell_used = vec![false; elf_spells.len()];
+        }
+        // El Mago recibe los grupos normales restantes.
+        let mage = self
+            .board
+            .living_heroes()
+            .into_iter()
+            .find(|id| {
+                self.board
+                    .entity(*id)
+                    .is_some_and(|e| normalize_class(&e.identity.class) == "Mage")
+            });
+        if let Some(mage) = mage {
+            if let Some(chosen) = normal {
+                // El Elfo cogió un elemento: el Mago recibe los otros 3.
+                let mut mage_spells = Vec::new();
+                for group in [
+                    SpellElement::Fire,
+                    SpellElement::Water,
+                    SpellElement::Earth,
+                    SpellElement::Air,
+                ] {
+                    if group != chosen {
+                        mage_spells.extend(by_element(group));
+                    }
+                }
+                if let Some(entity) = self.board.entity_mut(mage) {
+                    entity.spells = mage_spells.clone();
+                    entity.spell_used = vec![false; mage_spells.len()];
+                }
+            } else if let Some(entity) = self.board.entity_mut(mage) {
+                // Elfo élfico: el Mago elige 3 de los 4 grupos.
+                entity.spells.clear();
+                entity.spell_used.clear();
+            }
+        }
+        let label = match normal {
+            Some(SpellElement::Fire) => "Fuego",
+            Some(SpellElement::Water) => "Agua",
+            Some(SpellElement::Earth) => "Tierra",
+            Some(SpellElement::Air) => "Aire",
+            None => "Élfico",
+            _ => "?",
+        };
+        events.push(Event::Info(format!(
+            "{elf_name} elige el grupo de {label}. El Mago recibe el resto."
+        )));
+        events
+    }
+
+    /// Mago que aún no ha elegido sus 3 grupos (sin Elfo o Elfo élfico).
+    pub fn needs_mage_choice(&self) -> Option<EntityId> {
+        self.board
+            .living_heroes()
+            .into_iter()
+            .find(|id| {
+                self.board.entity(*id).is_some_and(|e| {
+                    normalize_class(&e.identity.class) == "Mage" && e.spells.is_empty()
+                })
+            })
+    }
+
+    /// Asigna al Mago exactamente 3 de los 4 grupos elementales.
+    pub fn choose_mage_spells(&mut self, groups: &[String]) -> Vec<Event> {
+        use crate::entity::shared::spell::{SpellElement, by_element};
+        let mut events = Vec::new();
+        let mut chosen = Vec::new();
+        for raw in groups {
+            let key = raw.trim().to_lowercase();
+            let group = match key.as_str() {
+                "fire" | "fuego" => SpellElement::Fire,
+                "water" | "agua" => SpellElement::Water,
+                "earth" | "tierra" => SpellElement::Earth,
+                "air" | "aire" => SpellElement::Air,
+                _ => {
+                    events.push(Event::Info(format!("Grupo desconocido: {raw}.")));
+                    return events;
+                }
+            };
+            if chosen.contains(&group) {
+                events.push(Event::Info("No puedes repetir grupos de hechizos.".into()));
+                return events;
+            }
+            chosen.push(group);
+        }
+        if chosen.len() != 3 {
+            events.push(Event::Info(
+                "El Mago debe elegir exactamente 3 grupos elementales.".into(),
+            ));
+            return events;
+        }
+        let mage = self
+            .board
+            .living_heroes()
+            .into_iter()
+            .find(|id| {
+                self.board
+                    .entity(*id)
+                    .is_some_and(|e| normalize_class(&e.identity.class) == "Mage")
+            });
+        let Some(mage) = mage else {
+            events.push(Event::Info("No hay Mago en el grupo.".into()));
+            return events;
+        };
+        let mut spells = Vec::new();
+        for group in &chosen {
+            spells.extend(by_element(*group));
+        }
+        let mage_name = self
+            .board
+            .entity(mage)
+            .map(|e| e.name().to_string())
+            .unwrap_or_default();
+        if let Some(entity) = self.board.entity_mut(mage) {
+            entity.spells = spells.clone();
+            entity.spell_used = vec![false; spells.len()];
+        }
+        events.push(Event::Info(format!(
+            "{mage_name} elige 3 grupos elementales ({} hechizos).",
+            spells.len()
+        )));
+        events
+    }
+
+    /// Habilidades pasivas del héroe activo, para mostrarlas con H aunque
+    /// no sean lanzables (Pícara, Tenacidad del Caballero, etc.).
+    pub fn passive_ability_lines(&self) -> Vec<String> {
+        let Some(hero) = self.current_hero() else {
+            return Vec::new();
+        };
+        let class = crate::entity::hero::normalize_class(&hero.identity.class);
+        match class.as_str() {
+            "Rogue" => {
+                let mut lines = vec![
+                    "Ambidiestra: una vez por turno, tras atacar con Espada Corta o Daga, haces un ataque adicional con una Daga.".to_string(),
+                    "Ataque de Oportunidad: una vez por turno, +1 dado al atacar a un monstruo que esté junto a otro Héroe.".to_string(),
+                    "Movilidad de Combate: puedes atravesar casillas ocupadas por monstruos sin ser vista.".to_string(),
+                ];
+                if hero.bandolier {
+                    lines.push("Bandolera: llevas herramientas para desactivar trampas y siempre tienes una Daga disponible.".to_string());
+                } else {
+                    lines.push("Bandolera (tienda, 300): herramientas para desactivar trampas y una Daga siempre disponible.".to_string());
+                }
+                lines
+            }
+            "Knight" => vec![
+                "Tenacidad: una vez por misión, si vas a caer a 0 PC te quedas con 1.".to_string(),
+                "Parada con Escudo y Reto del Caballero se lanzan desde C.".to_string(),
+            ],
+            _ => Vec::new(),
+        }
+    }
+
+    /// Pasos disponibles para previsualizar el movimiento. Incluye el 8
+    /// automático cuando aún no se ha tirado y no hay monstruos visibles.
+    /// Objetivo legible de la misión según sus banderas de mapa.
+    pub fn objective_text(&self) -> &'static str {
+        if self.board.map.has_teleport() {
+            "Elimina a todos los monstruos o sal de la escalera con 2 o 12."
+        } else if self.board.kill_all {
+            if self.board.return_to_stairs {
+                "Elimina a todos los monstruos y vuelve a la escalera."
+            } else {
+                "Elimina a todos los monstruos."
+            }
+        } else {
+            "Explora la mazmorra y cumple el objetivo de la misión."
+        }
+    }
+
+    pub fn movement_preview_steps(&self) -> u8 {
+        if let Some(n) = self.turn.pending_move {
+            if n == 2 && !self.board.has_visible_enemies() {
+                8
+            } else {
+                self.turn.movement_remaining.max(n)
+            }
+        } else {
+            self.turn.movement_remaining
+        }
+    }
+
+    pub fn valid_attack_targets(&self) -> Vec<EntityId> {
+        let Some(hero) = self.active_hero else {
+            return Vec::new();
+        };
+        self.board
+            .living_enemies()
+            .into_iter()
+            .filter(|enemy| self.board.can_attack(hero, *enemy))
+            .collect()
+    }
+
+    pub fn valid_spell_targets(&self, spell_index: usize) -> Vec<EntityId> {
+        let Some(hero_id) = self.active_hero else {
+            return Vec::new();
+        };
+        let Some(hero) = self.board.entity(hero_id) else {
+            return Vec::new();
+        };
+        let Some(spell) = hero.spells.get(spell_index) else {
+            return Vec::new();
+        };
+        self.valid_targets_for(hero_id, spell)
+    }
+
+    /// Objetivos válidos para un lanzamiento (hechizo o pergamino).
+    pub fn valid_targets_for(
+        &self,
+        hero_id: EntityId,
+        spell: &crate::entity::shared::Spell,
+    ) -> Vec<EntityId> {
+        match spell.effect {
+            SpellEffect::WrathFire
+            | SpellEffect::Fireball
+            | SpellEffect::Genie
+            | SpellEffect::Stun
+            | SpellEffect::Sleep
+            | SpellEffect::HypnoticFire
+            | SpellEffect::WarpWood
+            | SpellEffect::Regression
+            | SpellEffect::DeepSleep
+            | SpellEffect::FlyingKick
+            | SpellEffect::PrayerLight
+            | SpellEffect::Cower => self
+                .board
+                .living_enemies()
+                .into_iter()
+                .filter(|enemy| self.board.can_see(hero_id, *enemy))
+                .collect(),
+            SpellEffect::Valour(_) => {
+                // Valentía: cualquier héroe. Cuento Inspirador: todos menos el lanzador.
+                let charm = matches!(spell.element, crate::entity::shared::SpellElement::Charm);
+                self.board
+                    .living_heroes()
+                    .into_iter()
+                    .filter(|id| {
+                        (*id == hero_id || self.board.can_see(hero_id, *id))
+                            && (!charm || *id != hero_id)
+                    })
+                    .collect()
+            }
+            SpellEffect::HealMajor
+            | SpellEffect::Gale
+            | SpellEffect::Mist
+            | SpellEffect::RockSkin
+            | SpellEffect::DemonForm
+            | SpellEffect::DarkWings
+            | SpellEffect::BearForm
+            | SpellEffect::PassWalls
+            | SpellEffect::CounterAir
+            | SpellEffect::WindPath
+            | SpellEffect::Seismic
+            | SpellEffect::StoneSkin
+            | SpellEffect::FireFists
+            | SpellEffect::ShieldParry
+            | SpellEffect::KnightChallenge
+            | SpellEffect::Vanish
+            | SpellEffect::TimeStop
+            | SpellEffect::MirrorImage
+            | SpellEffect::FairyReveal => self
+                .board
+                .living_heroes()
+                .into_iter()
+                .filter(|id| *id == hero_id || self.board.can_see(hero_id, *id))
+                .collect(),
+            SpellEffect::HealingSong | SpellEffect::HealingHands => {
+                self.board.living_heroes()
+            }
+            SpellEffect::PrayerHeal => self
+                .board
+                .living_heroes()
+                .into_iter()
+                .filter(|id| {
+                    *id == hero_id
+                        || self.board.entity(hero_id).is_some_and(|c| {
+                            self.board
+                                .entity(*id)
+                                .is_some_and(|h| c.position.is_orthogonal_adjacent(&h.position))
+                        })
+                })
+                .collect(),
+            SpellEffect::PrayerFury
+            | SpellEffect::PrayerRestore
+            | SpellEffect::PrayerRighteousness
+            | SpellEffect::PrayerJustice
+            | SpellEffect::PrayerOration => vec![hero_id],
+        }
+    }
+
+    pub fn available_spells(&self) -> Vec<(usize, String, String)> {
+        let Some(id) = self.active_hero else {
+            return Vec::new();
+        };
+        self.board
+            .entity(id)
+            .map(|hero| {
+                hero.available_spells()
+                    .into_iter()
+                    .map(|(index, spell)| {
+                        (
+                            index,
+                            spell.name.clone(),
+                            format!("[{}] {}", spell.element.name(), spell.description),
+                        )
+                    })
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+
+    /// Habilidades del héroe activo (tecla propia, separadas de hechizos).
+    pub fn available_abilities(&self) -> Vec<(usize, String, String)> {
+        let Some(id) = self.active_hero else {
+            return Vec::new();
+        };
+        self.board
+            .entity(id)
+            .map(|hero| {
+                hero.available_abilities()
+                    .into_iter()
+                    .map(|(index, spell)| {
+                        (
+                            index,
+                            spell.name.clone(),
+                            format!("[{}] {}", spell.element.name(), spell.description),
+                        )
+                    })
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+
+    /// Objetivos válidos para una habilidad (mismo sistema que hechizos).
+    pub fn valid_ability_targets(&self, ability_index: usize) -> Vec<EntityId> {
+        self.valid_spell_targets(ability_index)
+    }
+
+    /// Hechizos + pergaminos lanzables (tecla `c`): cada entrada indica si
+    /// es hechizo propio o pergamino de un solo uso (vale para no lanzadores).
+    pub fn available_casts(&self) -> Vec<(CastKind, usize, String, String)> {
+        let Some(id) = self.active_hero else {
+            return Vec::new();
+        };
+        let Some(hero) = self.board.entity(id) else {
+            return Vec::new();
+        };
+        let mut out: Vec<(CastKind, usize, String, String)> = hero
+            .available_spells()
+            .into_iter()
+            .map(|(index, spell)| {
+                (
+                    CastKind::Spell,
+                    index,
+                    spell.name.clone(),
+                    format!("[{}] {}", spell.element.name(), spell.description),
+                )
+            })
+            .collect();
+        for (i, name) in hero.scrolls.iter().enumerate() {
+            if let Some(spell) = crate::entity::shared::spell::by_name(name) {
+                out.push((
+                    CastKind::Scroll,
+                    i,
+                    format!("{} (pergamino)", spell.name),
+                    format!("[Pergamino, un uso] {}", spell.description),
+                ));
+            }
+        }
+        out
+    }
+
+    /// Objetivos válidos para una entrada del menú de lanzamiento.
+    pub fn valid_cast_targets(&self, kind: CastKind, index: usize) -> Vec<EntityId> {
+        let Some(hero_id) = self.active_hero else {
+            return Vec::new();
+        };
+        let Some(hero) = self.board.entity(hero_id) else {
+            return Vec::new();
+        };
+        let spell = match kind {
+            CastKind::Spell => hero.spells.get(index).cloned(),
+            CastKind::Scroll => hero
+                .scrolls
+                .get(index)
+                .and_then(|n| crate::entity::shared::spell::by_name(n)),
+        };
+        let Some(spell) = spell else {
+            return Vec::new();
+        };
+        self.valid_targets_for(hero_id, &spell)
+    }
+
+    pub fn phase_text(&self) -> String {
+        match self.phase {
+            Phase::HeroTurn => "Turno de los héroes".into(),
+            Phase::EnemyTurn => "Turno de Zargon".into(),
+            Phase::Shop => "Entre misiones: la tienda".into(),
+            Phase::EventChoice => "Evento de mazmorra: elige una opción".into(),
+            Phase::Victory => "¡Campaña completada!".into(),
+            Phase::Defeat => "Misión fallida".into(),
+        }
+    }
+
+    fn commit(&mut self, events: Vec<Event>) {
+        for event in &events {
+            self.log.push(LogEntry {
+                text: event.text(),
+                tone: event.tone(),
+            });
+        }
+        if self.log.len() > 500 {
+            let drain = self.log.len() - 500;
+            self.log.drain(0..drain);
+        }
+        self.events = events;
+    }
+}

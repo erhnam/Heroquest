@@ -1,0 +1,85 @@
+# Misión 6 - Los Panteones (El Retorno del Señor de los Brujos)
+[MISSION]
+El Mago y el Enano se despiertan en una Celda. Sacudiéndose los efectos del gas venenoso, escuchan la voz de Mentor en su interior. "¡Os ha acaecido un destino terrible! Os habéis convertido en prisioneros del Señor de los Brujos. Vuestros compañeros, la Elfa y el Bárbaro, han sido trasladados a un lugar secreto donde se convertirán en pasto de sus mascotas. Debéis rescatar a vuestros compañeros y escapar a la Escalera de caracol."
+
+
+[TILES]
+############################
+#............###############
+#.#############3333333######
+#.#############3333333######
+#.#############3333333######
+#.####....#####3333333######
+#.####2222###.......444444##
+#.####2222..........444444##
+#.####2222.######...444444##
+#.####2222.######...444444##
+#..........######555########
+#..........######5##########
+#..........######5##########
+#.........66666666##########
+#111111111###66#############
+#111111111###66#############
+#111111111###..#############
+#111111111##################
+#111111111##################
+#..#########################
+############################
+
+[ENTITIES]
+# Notas del libro: A) Mago y Enano en la celda; la puerta se abre y sus
+#   posesiones quedan fuera (se aproxima con el Cofre del equipo de la sala 4).
+#   B/C) el Señor de los Brujos maldice y desaparece: no es un enemigo
+#   combatible; Bárbaro y Elfa quedan libres y su equipo/tesoros (sin oro ni
+#   gemas) se recoge en la primera búsqueda. D) la escalera se coloca al
+#   acercarse (no modelado; ya está en el tablero).
+# Héroes: Mago y Enano en la celda A; Bárbaro y Elfa prisioneros en el Salón del Trono (B)
+Hero, 3, 15, 1, Human, Mage, dagger
+Hero, 4, 15, 1, Dwarf, Dwarf, short_sword
+Hero, 21, 8, 4, Human, Barbarian, broad_sword
+Hero, 22, 8, 4, Elf, Elf, short_sword
+# Panteones y corredores
+Enemy, 20, 2, 3, Mummy, Warrior, -
+Enemy, 15, 4, 3, Mummy, Warrior, -
+Enemy, 19, 7, 0, Mummy, Warrior, -
+Enemy, 8, 8, 2, Mummy, Warrior, -
+Enemy, 18, 10, 5, Skeleton, Warrior, -
+Enemy, 8, 11, 0, Skeleton, Warrior, -
+Enemy, 17, 12, 5, Skeleton, Warrior, -
+Enemy, 11, 13, 6, Skeleton, Warrior, -
+Enemy, 12, 13, 6, Skeleton, Warrior, -
+Enemy, 15, 13, 6, Zombie, Warrior, -
+Enemy, 17, 13, 6, Zombie, Warrior, -
+Enemy, 13, 14, 6, Skeleton, Warrior, -
+Enemy, 14, 14, 6, Skeleton, Warrior, -
+Enemy, 13, 15, 6, Zombie, Warrior, -
+Enemy, 14, 15, 6, Zombie, Warrior, -
+Enemy, 7, 15, 1, Mummy, Warrior, -
+Enemy, 9, 15, 1, Mummy, Warrior, -
+Enemy, 3, 18, 1, Mummy, Warrior, -
+# Muebles
+Furniture, 24, 7, 4, Trono, T, 1, 1, giro=0
+Furniture, 23, 8, 4, Mesa, M, 3, 2, giro=0
+Furniture, 21, 6, 4, Cofre, C, 1, 1, giro=0
+# Equipo del Bárbaro y la Elfa
+Weapon, 4, Cofre del equipo, Espada ancha
+Weapon, 4, Cofre del equipo, Espada corta
+Treasure, 4, Cofre del equipo, 0
+Wandering, Skeleton
+
+
+[DOORS]
+13, 15, S
+5, 13, S
+9, 13, S
+2, 18, S
+7, 5, S
+8, 9, S
+17, 5, S
+20, 5, S
+19, 6, E
+17, 9, S
+19, 9, S
+9, 13, E
+17, 12, S
+

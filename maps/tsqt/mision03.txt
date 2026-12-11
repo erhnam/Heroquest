@@ -1,0 +1,87 @@
+# Misión 3 - La Tumba de Nelath (El Tormento de la Reina de los Espíritus)
+[MISSION]
+"Mi aprendiz fue enterrada en una tumba en la parte sureste de las catacumbas. La tumba de Nelath puede estar escondida y probablemente protegida con trampas. Cualquier información o pertenencia que podáis recuperar será significativa para mí. Si los informes que hallasteis son ciertos, nuestro aliado el orco Sigill es prisionero de la vil hechicera Kavra. Rescatad a Sigill y tomad nota de cualquier talento mágico inusual que Kavra pueda poseer. Una vez que hayáis hecho esto, salid de la Fortaleza del Wyvern y regresad a mí".
+
+[TILES]
+############################
+############################
+############################
+############################
+############################
+############################
+############################
+############################
+##########11111111##########
+##########11111111##########
+##.................#########
+##4444##2277777777...#######
+##4444##2277777777...#######
+##4444##2277777777...#######
+##44443333###........#######
+##55553333#####.....666#####
+##55553333#####.....666#####
+##55553333#####.....666#####
+##55553333#####.....666#####
+############################
+############################
+[ENTITIES]
+# Héroes en la escalera central (nota de misión)
+Hero, 11, 12, 7, Human, Barbarian, broad_sword
+Hero, 11, 13, 7, Dwarf, Dwarf, short_sword
+Hero, 12, 13, 7, Elf, Elf, short_sword
+Hero, 12, 12, 7, Human, Mage, dagger
+# Sala A: el Guerrero del Terror y sus esbirros
+Enemy, 13, 11, 7, Orc, Warrior, -
+Enemy, 17, 11, 7, Orc, Warrior, -
+Enemy, 12, 12, 7, TerrorWarrior, Warrior, -
+Enemy, 14, 9, 1, Orc, Warrior, -
+# Pasillo y sala B (los goblins que debían alertar a Kavra)
+Enemy, 18, 12, 0, Orc, Warrior, -
+Enemy, 9, 13, 2, Goblin, Minion, -
+# Sala D: orcos y la momia escondida tras la estantería
+Enemy, 5, 13, 4, Orc, Warrior, -
+Enemy, 5, 12, 4, Orc, Warrior, -
+Enemy, 5, 14, 4, Mummy, Warrior, -
+# Sala E: la tumba de Nelath y Kavra
+Enemy, 2, 17, 5, Orc, Warrior, -
+Enemy, 4, 16, 5, Orc, Warrior, -
+Enemy, 4, 18, 5, Orc, Warrior, -
+Enemy, 5, 18, 5, Gargoyle, Mage, -, -, ataque=4, defensa=5, cuerpo=3, mente=3, mov=7, nombre=Kavra, terror=Rayo Mortífero;Bola en Llamas
+# Sala C: los goblins que custodian a Sigill
+Enemy, 8, 16, 3, Goblin, Minion, -
+Enemy, 8, 17, 3, Goblin, Minion, -
+Enemy, 9, 17, 3, Orc, Warrior, -
+Enemy, 7, 18, 3, Goblin, Minion, -
+# Corredores derechos
+Enemy, 19, 12, 0, Skeleton, Warrior, -
+Enemy, 16, 17, 0, Orc, Warrior, -
+# Sala F: la tumba de Nelath saqueada
+Enemy, 22, 16, 6, Skeleton, Warrior, -
+Enemy, 22, 17, 6, Skeleton, Warrior, -
+Enemy, 22, 18, 6, Skeleton, Warrior, -
+# Muebles
+Furniture, 2, 11, 4, Potro, P, 2, 3, giro=90
+Furniture, 6, 14, 3, Estante de armas, E, 1, 3, giro=90
+Furniture, 3, 15, 5, Tumba real, T, 1, 3, giro=0
+Furniture, 21, 15, 6, Tumba real, T, 1, 3, giro=0
+# Tesoros especiales: equipo de Sigill y compartimento oculto de la tumba
+Weapon, 3, Estante de armas, Espada larga
+Armor, 3, Estante de armas, shield
+Treasure, 6, Compartimento oculto, 300, Poción de sabiduría ancestral
+Wandering, Goblin
+
+[STAIRS]
+10, 12, 7
+10, 13, 7
+11, 13, 7
+
+[DOORS]
+10, 8, S
+12, 9, S
+14, 13, S
+9, 11, E
+8, 13, S
+4, 10, S
+4, 14, S
+19, 16, E
+16, 11, E

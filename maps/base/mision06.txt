@@ -1,0 +1,95 @@
+# Misión 6 - El Legado del Caudillo Orco (del Libro de Misiones oficial)
+
+[MISSION]
+Grak, el inmundo vástago de Ulag, ha jurado vengarse por la muerte de su padre. Aunque le ha llevado varios meses, finalmente os ha localizado y capturado en una emboscada. Ahora estáis todos prisioneros en sus mazmorras mientras él decide cuándo y cómo encontraréis vuestro final. Mientras el guardia duerme fuera de vuestra Celda, conseguís forzar la cerradura con un viejo hueso de rata. Debéis encontrar vuestros equipos y escapar a la escalera.
+
+[TILES]
+############################
+#..........................#
+#.1111#######XX###########.#
+#.1111####################.#
+#.1111####################.#
+#.########################.#
+#.################3333####.#
+#.################3333####.#
+#.########X222222#3333####.#
+#.########.222222X3333####.#
+#..........222222..........#
+#.####77##.222222X########.#
+#.####77##.222222.########.#
+#.####77##.......P########.#
+#.####8888444..###########.#
+#.55558888444..####666####.#
+#.55558888444..####666####.#
+#.55558888444..####666####.#
+#.55558888444..####666####.#
+#P.X.....P.................#
+############################
+
+[ENTITIES]
+# Regla especial: los Héroes empiezan en la Celda (sala 7) sin equipo ni
+# hechizos hasta recuperarlos en el Armario (sala 1). El formato no permite
+# confiscar/restaurar el equipo ni bloquear hechizos: se deja el equipo
+# inicial y se documenta aquí. En la Celda no hay tesoro que buscar.
+# Héroes prisioneros en la CELDA (sala 7)
+Hero, 6, 11, 7, Human, Barbarian, broad_sword
+Hero, 7, 11, 7, Dwarf, Dwarf, short_sword
+Hero, 6, 12, 7, Elf, Elf, short_sword
+Hero, 7, 12, 7, Human, Mage, dagger
+# Enemigos
+Enemy, 26, 2, 0, Orc, Warrior, -
+Enemy, 13, 13, 0, Abomination, Warrior, -
+Enemy, 18, 10, 0, Goblin, Minion, -
+Enemy, 25, 10, 0, Goblin, Warrior, -
+Enemy, 6, 19, 0, Goblin, Warrior, -
+Enemy, 20, 19, 0, Orc, Warrior, -
+Enemy, 25, 19, 0, Goblin, Warrior, -
+Enemy, 4, 3, 1, Goblin, Minion, -
+Enemy, 12, 9, 2, Orc, Warrior, -
+Enemy, 12, 10, 2, Abomination, Warrior, -
+Enemy, 12, 11, 2, Orc, Warrior, -
+Enemy, 15, 10, 2, Orc, Minion, -
+Enemy, 15, 9, 2, Orc, Warrior, -
+Enemy, 15, 11, 2, Orc, Warrior, -
+Enemy, 18, 6, 3, Orc, Warrior, -
+Enemy, 19, 7, 3, Abomination, Warrior, -
+Enemy, 21, 9, 3, Goblin, Warrior, -
+Enemy, 7, 16, 8, Orc, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Grak, terror=Miedo;Dormir;Tempestad, botin=baston
+# Grak porta además la Capa de Archimago: artefacto no soportado por el
+# formato (queda documentado; el Bastón sí cae con botin=baston).
+Enemy, 9, 16, 8, Goblin, Warrior, -
+Enemy, 8, 17, 8, Orc, Warrior, -
+Enemy, 8, 18, 8, Orc, Minion, -
+Enemy, 6, 17, 8, Goblin, Minion, -
+Enemy, 12, 18, 4, Goblin, Minion, -
+Enemy, 11, 17, 4, Goblin, Minion, -
+Enemy, 10, 18, 4, Goblin, Minion, -
+Enemy, 4, 17, 5, Orc, Warrior, -
+# Muebles
+Furniture, 20, 6, 3, Potro, P, 2, 3, giro=180
+Furniture, 19, 15, 6, Mesa, T, 3, 2, giro=180
+Furniture, 13, 9, 2, Mesa, T, 2, 3, giro=0
+Furniture, 2, 2, 1, Estante, E, 3, 1, giro=0
+Furniture, 2, 4, 1, Armero, A, 3, 1, giro=90
+Furniture, 5, 16, 5, Chimenea, H, 1, 3, giro=180
+Furniture, 15, 12, 2, Cofre, C, 1, 1, giro=0
+# Tesoros y errantes
+Wandering, Abominación
+
+[STAIRS]
+6, 14, 8
+6, 15, 8
+7, 14, 8
+7, 15, 8
+
+[DOORS]
+1, 3, E
+1, 18, E
+6, 10, S
+7, 18, S
+9, 17, E
+10, 9, E
+11, 18, S
+16, 10, E
+19, 9, S
+20, 18, S

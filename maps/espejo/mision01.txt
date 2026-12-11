@@ -1,0 +1,263 @@
+# Misión 1 - El Regreso de la Espada Soberana
+[MISSION]
+La Reina Terrellia os encomienda recuperar la Espada Soberana, robada por secuaces de Zargon y llevada a una pequeña fortaleza al sur del Reino. La Puerta de Hierro es la única entrada y salida. Encontrad la espada y escapa.
+
+[TILES]
+############################
+############################
+######66666##666###B#BCCCC##
+######66666##666##BBBBCCCC##
+######66666#6#####BBBBCCP###
+#######777666#####BBBBCCCC##
+#.####7777.66..###8888..P.##
+#.####777744444.558888PPP.##
+#4####7777422222258888.#.###
+#4####777742#222258888.#.#1#
+#44444444442222225.11111111#
+#4####3..P42222225555599991#
+#4####33.#42222225555599991#
+#.####33PP44.DDD55555599991#
+######3333F##DDEEEE55599991#
+######3333FFFDDEEEEGGGAAPA1#
+######3333FFFDDEEEEGPGAAAA1#
+######3333PPPDDPPPE..#AAAA1#
+######3333...DD..PPHHHAAAA1#
+#############11111111111111#
+############################
+
+[ENTITIES]
+Hero, 1, 8, 4, Human, Barbarian, broad_sword
+Hero, 1, 9, 4, Dwarf, Dwarf, short_sword
+Hero, 1, 10, 4, Elf, Elf, short_sword
+Hero, 1, 11, 4, Human, Mage, dagger
+Enemy, 10, 3, 6, Skeleton, Warrior, -
+Enemy, 19, 3, 11, Zombie, Warrior, -
+Enemy, 20, 3, 11, Mummy, Warrior, -
+Enemy, 24, 3, 12, Orc, Warrior, -
+Enemy, 25, 3, 12, Skeleton, Warrior, -
+Enemy, 9, 4, 6, Zombie, Warrior, -
+Enemy, 18, 4, 11, Mummy, Warrior, -
+Enemy, 19, 4, 11, Orc, Warrior, -
+Enemy, 20, 4, 11, Skeleton, Warrior, -
+Enemy, 8, 5, 7, Zombie, Warrior, -
+Enemy, 15, 7, 0, Mummy, Warrior, -
+Enemy, 20, 7, 8, Orc, Warrior, -
+Enemy, 7, 8, 7, Skeleton, Warrior, -
+Enemy, 8, 8, 7, Zombie, Warrior, -
+Enemy, 15, 8, 2, Mummy, Warrior, -
+Enemy, 18, 8, 8, Orc, Warrior, -
+Furniture, 8, 3, 6, Cofre, F, 1, 1, giro=0
+Furniture, 13, 2, 6, Tumba, G, 3, 2, giro=0
+Furniture, 19, 2, 11, Biblioteca, H, 3, 1, giro=0
+Furniture, 23, 3, 12, Cofre, F, 1, 1, giro=0
+Furniture, 17, 8, 5, Mesa, E, 3, 2, giro=0
+Furniture, 20, 15, 16, Tumba, D, 3, 2, giro=0
+Furniture, 18, 15, 14, Cofre, E, 1, 1, giro=0
+Furniture, 11, 11, 2, Cofre, B, 1, 1, giro=0
+Treasure, 2, Cofre B, 0, Poción curativa
+Weapon, 16, Tumba D, Espada larga
+Armor, 14, Cofre E, bracers
+Wandering, Mummy
+
+[STAIRS]
+11, 6, 6
+6, 12, 3
+
+# NOTA A: las dos trampillas están unidas por un túnel. El motor no simula el túnel: se representan como fosos ocultos (P) y se resuelven en mesa.
+# NOTA B: el Elixir de Vida se modela como Poción curativa en el cofre de la sala B (el formato no tiene id de Elixir).
+# NOTA C: los monstruos de la sala C empiezan inertes; se juega en mesa.
+# NOTA D: el cofre D tiene trampa; la Espada Soberana se modela como Espada larga en la Tumba D (no hay id de artefacto para la espada).
+# NOTA E: los Brazaletes Élficos se encuentran en el cofre E.
+# Recompensa final: Cota de Malla Élfica (+2 defensa). Se documenta aquí; el formato no la coloca en el mapa.
+[DOORS]
+21, 2, E
+21, 3, E
+24, 3, S
+7, 4, S
+8, 4, S
+9, 4, S
+21, 4, E
+23, 4, E
+24, 4, S
+9, 5, E
+10, 5, S
+18, 5, S
+19, 5, S
+20, 5, S
+21, 5, E
+21, 5, S
+22, 5, S
+23, 5, S
+24, 5, S
+25, 5, S
+9, 6, E
+10, 6, E
+10, 6, S
+11, 6, S
+12, 6, E
+12, 6, S
+13, 6, S
+14, 6, S
+21, 6, E
+22, 6, S
+23, 6, E
+23, 6, S
+24, 6, E
+1, 7, S
+9, 7, E
+11, 7, S
+12, 7, S
+13, 7, S
+14, 7, E
+14, 7, S
+15, 7, E
+15, 7, S
+16, 7, S
+17, 7, E
+21, 7, E
+22, 7, S
+24, 7, E
+24, 7, S
+9, 8, E
+10, 8, E
+16, 8, E
+17, 8, E
+21, 8, E
+6, 9, S
+7, 9, S
+8, 9, S
+9, 9, E
+9, 9, S
+10, 9, E
+16, 9, E
+17, 9, E
+18, 9, S
+19, 9, S
+20, 9, S
+21, 9, E
+21, 9, S
+22, 9, S
+24, 9, S
+6, 10, S
+7, 10, S
+8, 10, S
+9, 10, S
+10, 10, E
+16, 10, E
+17, 10, E
+18, 10, E
+18, 10, S
+19, 10, S
+20, 10, S
+21, 10, S
+22, 10, S
+23, 10, S
+24, 10, S
+25, 10, S
+6, 11, E
+7, 11, S
+8, 11, E
+9, 11, E
+10, 11, E
+16, 11, E
+21, 11, E
+25, 11, E
+1, 12, S
+7, 12, E
+8, 12, S
+10, 12, E
+11, 12, S
+12, 12, S
+13, 12, S
+14, 12, S
+15, 12, S
+16, 12, E
+16, 12, S
+21, 12, E
+25, 12, E
+7, 13, E
+8, 13, S
+9, 13, E
+9, 13, S
+10, 13, S
+11, 13, E
+12, 13, E
+15, 13, E
+15, 13, S
+16, 13, S
+17, 13, S
+18, 13, S
+21, 13, E
+25, 13, E
+9, 14, E
+14, 14, E
+18, 14, E
+19, 14, S
+20, 14, S
+21, 14, E
+21, 14, S
+22, 14, S
+23, 14, S
+24, 14, S
+25, 14, E
+25, 14, S
+9, 15, E
+12, 15, E
+14, 15, E
+18, 15, E
+20, 15, S
+21, 15, E
+23, 15, E
+24, 15, E
+24, 15, S
+25, 15, E
+9, 16, E
+10, 16, S
+11, 16, S
+12, 16, E
+12, 16, S
+14, 16, E
+15, 16, S
+16, 16, S
+17, 16, S
+18, 16, E
+19, 16, E
+19, 16, S
+20, 16, E
+20, 16, S
+21, 16, E
+25, 16, E
+9, 17, E
+10, 17, S
+11, 17, S
+12, 17, E
+12, 17, S
+14, 17, E
+15, 17, S
+16, 17, S
+17, 17, E
+18, 17, E
+18, 17, S
+19, 17, S
+20, 17, S
+25, 17, E
+9, 18, E
+12, 18, E
+13, 18, S
+14, 18, E
+14, 18, S
+15, 18, S
+16, 18, E
+16, 18, S
+17, 18, S
+18, 18, E
+18, 18, S
+19, 18, S
+20, 18, S
+21, 18, E
+21, 18, S
+22, 18, S
+23, 18, S
+24, 18, S
+25, 18, E
+25, 18, S

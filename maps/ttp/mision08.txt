@@ -1,0 +1,91 @@
+# Misión 8 - La Tumba de Telor (La Profecía de Telor)
+[MISSION]
+"El saqueo y destrucción de los archivos en Arborenis es una triste noticia. Afortunadamente, encontrasteis el mapa del lugar de descanso de Telor. Una vez que lleguéis a la tumba, debéis entrar a las cuevas superiores y encontrar la entrada a la escalera secreta. Este vial de cristal os ayudará. Su presencia hará que la entrada secreta brille de color azul. El vial lo llevarás tú, portador del talismán. Cuando llegues a la tumba de Telor, rompe el vial e invocará a Telor. Esperemos que pueda ayudaros".
+
+[TILES]
+############################
+############################
+##11111111###############.##
+##11111111##################
+##11111111##################
+#.22223333##################
+#.22223333##################
+#.22223333#######.##########
+#.22223333.666666.##########
+#.22223333.666666.########.#
+#..##......666666..........#
+#.44444444.666666.....#.#..#
+#.44444444.666666.....####.#
+#.44444444.######.....####.#
+#.44444444444#####....####.#
+#.####4444444######555###..#
+#.####4444444######555####.#
+#.####4444444######555####.#
+#.####4444444######555####.#
+#.............####.........#
+############################
+
+[ENTITIES]
+# Héroes en la entrada oeste
+Hero,1,9,0,Human,Barbarian,broad_sword
+Hero,1,10,0,Dwarf,Dwarf,short_sword
+Hero,1,11,0,Elf,Elf,short_sword
+Hero,2,10,0,Human,Mage,dagger
+# Salas superiores
+Enemy,8,6,3,Gargoyle,Minion,-
+Enemy,10,8,0,Gargoyle,Minion,-
+Enemy,16,8,6,Gargoyle,Minion,-
+Enemy,17,8,0,Orc,Warrior,-
+# Pasillos
+Enemy,1,12,0,Gargoyle,Minion,-
+Enemy,10,12,0,Zombie,Warrior,-
+Enemy,12,12,6,Zombie,Warrior,-
+Enemy,17,12,0,Gargoyle,Minion,-
+Enemy,26,12,0,Gargoyle,Minion,-
+Enemy,1,14,0,Gargoyle,Minion,-
+Enemy,26,15,0,Gargoyle,Minion,-
+Enemy,26,19,0,Gargoyle,Minion,-
+# NOTAS DEL LIBRO
+# Portador: sigue la regla de la misión anterior (2 Dados Rojos al inicio del
+#   turno; si saca menos que su Mente pierde 1 PC). Cuando eso ocurre Melar
+#   puede lanzar Invocar Orcos una vez; el motor no lo automatiza.
+# Nota A: al romper el vial se rompe la ilusión y la tumba se convierte en una
+#   mesa sencilla. El motor no transforma muebles en partida; se sustituye en
+#   mesa.
+# Nota B: Elixir de Vida en la sala 4 (se adapta a poción curativa; su carta de
+#   Artefacto no está implementada).
+# Nota C: 250 monedas de oro en la sala 4.
+# Nota D: la pintura de Telor sobre la mesa es ambientación; el portador se
+#   parece a Telor (sin efecto mecánico).
+# Nota E: 300 monedas de oro en la sala 1.
+# Nota F: el escritorio de Telor está en la sala 4; el pergamino permite
+#   lanzar Piel de Roca una vez (Scroll de Piel de Roca).
+# Nota G: la tumba de Telor está en la sala 4. El texto del espíritu y la
+#   pérdida de 1 Punto de Mente del portador se resuelven en mesa.
+# La escalera secreta del plano se representa como salida en (25,10).
+# Muebles
+Furniture,2,2,1,Mesa,T,3,2,giro=0
+Furniture,6,7,3,Estante,E,3,1,giro=0
+Furniture,10,16,4,Tumba,T,3,2,giro=0
+Furniture,6,15,4,Banco del alquimista,L,3,2,giro=0
+Furniture,19,18,5,Cofre,C,1,1,giro=0
+# Tesoros de las notas B, C, E, F y G
+Treasure, 4, Elixir de Vida, 0, Poción curativa
+Treasure, 4, 250 monedas de oro, 250
+Treasure, 1, 300 monedas de oro, 300
+Scroll, 4, Pergamino de Piel de Roca, Piel de Roca
+Treasure, 4, Tumba de Telor, 0
+Wandering, Esqueleto
+
+[STAIRS]
+25, 10, 0
+
+[DOORS]
+3, 4, S
+8, 4, S
+1, 8, E
+7, 9, S
+1, 13, E
+20, 14, S
+16, 10, E
+10, 8, E

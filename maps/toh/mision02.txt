@@ -1,0 +1,55 @@
+# Misión 2 - Probados Dignos (La Horda del Ogro)
+# NOTAS: Doral debe ser uno de los monstruos del Equipo Defensor (6/5/6/7/3).
+# Gruzbella Mano de Martillo aparece al final como PNJ: no se modela como enemiga.
+[MISSION]
+"Los actuales campeones de la Arena del Fin del Mundo son liderados por un feroz ogro luchador llamado Doral. Se hacen llamar los Lobos del Fin del Mundo. Derrotad a estos oponentes y tal vez obtendréis el respeto de la Maestra de la Batalla, que con toda certeza os mira".
+
+[TILES]
+############################
+############################
+############################
+############222222##########
+############222222##########
+############222222##########
+############222222##########
+########11111111111111######
+###333331X11111111.1X14444##
+###333331111111111.1114444##
+###333331111111111.1114444##
+###333331111111111.1114444##
+###333331X11111111.1X14444##
+########11111111111111######
+############555555##########
+############555555##########
+############555555##########
+############555555##########
+############################
+############################
+############################
+
+[ENTITIES]
+Hero, 13, 15, 5, Human, Barbarian, broad_sword
+Hero, 14, 15, 5, Dwarf, Dwarf, short_sword
+Hero, 13, 16, 5, Elf, Elf, short_sword
+Hero, 14, 16, 5, Human, Mage, dagger
+Enemy, 15, 10, 1, OgreChampion, Warrior, -, ataque=6, defensa=5, mov=6, cuerpo=7, mente=3, nombre=Doral
+Enemy, 12, 9, 1, OgreMercenary, Warrior, -, nombre=Lobo del Fin del Mundo
+Enemy, 17, 9, 1, OgreMercenary, Warrior, -, nombre=Lobo del Fin del Mundo
+Enemy, 12, 12, 1, OgreMercenary, Warrior, -, nombre=Lobo del Fin del Mundo
+Enemy, 17, 12, 1, OgreMercenary, Warrior, -, nombre=Lobo del Fin del Mundo
+Enemy, 14, 4, 2, Goblin, Minion, -
+Enemy, 23, 10, 4, OgreWarrior, Warrior, -
+Furniture, 12, 4, 2, Trono grande, T, 2, 1, giro=0
+Wandering, Goblin
+
+[STAIRS]
+13, 16, 5
+14, 16, 5
+
+[DOORS]
+13, 6, S
+16, 6, S
+7, 10, E
+21, 10, E
+14, 13, S
+14, 7, S

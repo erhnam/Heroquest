@@ -1,0 +1,91 @@
+# Misión 13 - La Llama de Zargon (La Profecía de Telor)
+[MISSION]
+"¡Buen trabajo, y realizado con valentía!" Exclama Mentor. "¡La Corona del Hechicero ha sido destruida y el poder de Fellmarak se ha roto! Aunque Zargon no ha abandonado al hechicero. El Loretome revela que a Fellmarak se le ha otorgado el poder de invocar monstruos con la Llama de Zargon. Esas criaturas son difíciles de derrotar, pero pueden ser destruidas con agua curativa. Daos prisa. Fellmarak prepara su plan bajo Gurrok Cairn. Tened cuidado. ¡No hay límites para lo que Fellmarak arriesgará para vengarse de vosotros!"
+
+[TILES]
+############################
+############################
+##11111111222###############
+##11111111222###############
+##11111111222###############
+##1111####222#############.#
+##1111####222#.#######3333.#
+##1111####........####3333.#
+##1111####.666666.####3333.#
+##1111####.666666.####3333.#
+#..........666666..........#
+##4444#####666666.########.#
+##4444####.666666.##########
+##4444####........##########
+##44444444555.##############
+##44444444555###############
+##44444444555###############
+##44444444555###############
+##44444444555###############
+############################
+############################
+
+[ENTITIES]
+# Héroes en la cripta inferior
+Hero,6,17,4,Human,Barbarian,broad_sword
+Hero,6,18,4,Dwarf,Dwarf,short_sword
+Hero,7,18,4,Elf,Elf,short_sword
+Hero,8,18,4,Human,Mage,dagger
+# Salas C: caballeros No Muertos de la Llama
+Enemy,2,3,1,TerrorWarrior,Warrior,-
+Enemy,3,3,1,TerrorWarrior,Warrior,-
+Enemy,2,16,4,TerrorWarrior,Warrior,-
+Enemy,4,16,4,TerrorWarrior,Warrior,-
+Enemy,7,15,4,TerrorWarrior,Warrior,-
+# D y guardianes de la Llama
+Enemy,7,3,1,Gargoyle,Minion,-
+Enemy,11,4,2,Gargoyle,Minion,-
+Enemy,4,9,1,Orc,Warrior,-
+Enemy,3,12,4,Orc,Warrior,-
+Enemy,11,16,5,Zombie,Warrior,-
+# Columna de la Llama en la cámara central
+Enemy,13,8,6,Zombie,Warrior,-
+Enemy,13,9,6,Zombie,Warrior,-
+Enemy,13,10,6,Zombie,Warrior,-
+Enemy,13,11,6,Zombie,Warrior,-
+Enemy,13,12,6,Zombie,Warrior,-
+# E: Fellmarak con la Llama de Zargon (8 / 5 / 4 / 0 / 6)
+Enemy,15,10,6,ChaosSorcerer,Minion,-,-,ataque=5,defensa=4,cuerpo=0,mente=6,mov=8,nombre=Fellmarak,terror=Bola en Llamas;Tempestad;Miedo;Dominación;Oxidación;Nube de Terror;Rayo Mortífero
+# NOTAS DEL LIBRO
+# Nota A: las puertas mágicas A están protegidas por guardianes que aparecen
+#   al verlas. El motor no roba cartas de monstruo al abrir puertas; los
+#   guardianes están colocados de antemano (gárgolas y orcos).
+# Nota B: cuando se abre cualquiera de las puertas B desaparecen todas las
+#   puertas mágicas A. Los monstruos de la Llama de Zargon no tienen Puntos de
+#   Cuerpo: al ser golpeados Zargon dice dos números y tira 1 Dado Rojo; si
+#   coincide, el monstruo queda ileso; si no, se consume. El motor no soporta
+#   esa tirada; se resuelve en mesa.
+# Nota C: los caballeros No Muertos de las salas C, al buscar tesoro, tiran 1
+#   Dado Rojo: 1-3 poción curativa (2 PC), 4-6 monstruo errante. El motor no
+#   hace esa tirada; hay una poción fija en la sala 4 y otra en la sala 1.
+# Nota D: el pergamino de Poción Curativa (dos usos en el libro) está en la
+#   sala 1; el motor lo limita a un uso y lo adapta a Cura Corporal (4 PC).
+# Nota E: Fellmarak está en la casilla X (15,10) y tira 1 Dado Rojo al ser
+#   golpeado. En su turno roba un hechizo de Terror al azar, descarta Invocar
+#   Orcos e Invocar Muertos Vivientes, y si roba Huida Fugaz es destruido. El
+#   motor no baraja hechizos por turno; se usa una lista fija sin las dos
+#   invocaciones. Agua Milagrosa lo golpea automáticamente: se aplica en mesa.
+# Monstruo errante: el libro manda robar una carta de monstruo al azar; se
+#   adapta a la tabla Orco/Momia/Esqueleto.
+# Muebles
+Furniture,2,17,4,Banco del alquimista,L,3,2,giro=0
+Furniture,7,16,4,Mesa,T,3,2,giro=0
+# Tesoros de las notas C y D
+Treasure, 4, Poción de curación, 0, Poción curativa
+Treasure, 1, Poción de curación, 0, Poción curativa
+Scroll, 1, Pergamino de Poción Curativa (adaptado), Cura Corporal
+Wandering, Orco, Momia, Esqueleto
+
+[DOORS]
+3, 10, S
+9, 3, E
+10, 6, S
+10, 13, S
+25, 6, E
+17, 10, E
+10, 8, E

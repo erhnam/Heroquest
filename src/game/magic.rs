@@ -1,0 +1,1303 @@
+use crate::entity::EntityId;
+use crate::entity::shared::{SpellEffect, SpellElement};
+use crate::game::board::Board;
+use crate::game::event::Event;
+use crate::map::Tile;
+use crate::turn::HeroTurnState;
+
+impl Board {
+    /// Lanza un hechizo. Los hechizos son de un solo uso por misión.
+    pub fn cast_spell(
+        &mut self,
+        caster: EntityId,
+        spell_index: usize,
+        target: Option<EntityId>,
+        mut turn: Option<&mut HeroTurnState>,
+        dice: &mut dyn crate::dice::Dice,
+    ) -> Vec<Event> {
+        let mut events = Vec::new();
+        let Some(caster_entity) = self.entity(caster) else {
+            return events;
+        };
+        let caster_name = caster_entity.name().to_string();
+        let caster_is_hero = caster_entity.is_hero();
+        if caster_is_hero {
+            let can_act = turn.as_ref().map(|t| t.can_take_action()).unwrap_or(false);
+            if !can_act {
+                events.push(Event::Blocked {
+                    hero: caster,
+                    name: caster_name,
+                    reason: "Ya has realizado tu acción.".into(),
+                });
+                return events;
+            }
+            if let Some(blocked) = self.sharing_blocked(caster) {
+                events.push(blocked);
+                return events;
+            }
+        }
+
+        let Some(spell) = self
+            .entity(caster)
+            .and_then(|e| e.spells.get(spell_index).cloned())
+        else {
+            events.push(Event::Info("Ese hechizo no existe.".into()));
+            return events;
+        };
+        let already_used = self
+            .entity(caster)
+            .and_then(|e| e.spell_used.get(spell_index).copied())
+            .unwrap_or(true);
+        // Los Estilos del Monje cuestan mente y se reutilizan: no se bloquean.
+        if already_used && spell.mind_cost == 0 {
+            events.push(Event::Info(format!(
+                "{} ya ha sido lanzado en esta misión.",
+                spell.name
+            )));
+            return events;
+        }
+
+        // Objetivo por defecto: el propio lanzador para efectos beneficiosos.
+        let target_id = match spell.effect {
+            SpellEffect::WrathFire
+            | SpellEffect::Fireball
+            | SpellEffect::Genie
+            | SpellEffect::Stun
+            | SpellEffect::Sleep
+            | SpellEffect::Cower
+            | SpellEffect::HypnoticFire
+            | SpellEffect::WarpWood
+            | SpellEffect::Regression
+            | SpellEffect::DeepSleep
+            | SpellEffect::FlyingKick
+            | SpellEffect::PrayerLight => match target {
+                Some(id) => id,
+                None => {
+                    events.push(Event::Info(format!("{} necesita un objetivo.", spell.name)));
+                    return events;
+                }
+            },
+            _ => target.unwrap_or(caster),
+        };
+
+        let Some(target_entity) = self.entity(target_id) else {
+            events.push(Event::Info("El objetivo ya no está en el tablero.".into()));
+            return events;
+        };
+        if !target_entity.is_alive() {
+            events.push(Event::Info("El objetivo ya está derrotado.".into()));
+            return events;
+        }
+
+        let same_position = self
+            .entity(caster)
+            .map(|c| c.position == target_entity.position)
+            .unwrap_or(false);
+        let visible = same_position
+            || self
+                .entity(caster)
+                .map(|c| self.line_of_sight(c.position, target_entity.position))
+                .unwrap_or(false);
+        if !visible {
+            events.push(Event::Info("El objetivo no está a la vista.".into()));
+            return events;
+        }
+
+        let target_name = target_entity.name().to_string();
+        let target_is_enemy = target_entity.is_enemy();
+        let target_is_hero = target_entity.is_hero();
+        let target_resistant = target_entity.abilities.magic_resistant;
+        let target_fire_immune = target_entity.abilities.fire_immune;
+        let target_only_spirit = target_entity.only_spirit_blade;
+        if target_only_spirit {
+            // Ningún hechizo afecta al Señor de los Brujos.
+            if caster_is_hero {
+                if let Some(turn) = turn {
+                    turn.take_action();
+                }
+            }
+            events.push(Event::SpellCast {
+                caster,
+                caster_name,
+                spell: spell.name,
+                target_name: Some(target_name),
+                text: "el Señor de los Brujos es inmune a la hechicería".into(),
+            });
+            return events;
+        }
+        let mut text = String::new();
+        let mut valid_target = true;
+
+        match spell.effect {
+            SpellEffect::WrathFire => {
+                if !target_is_enemy {
+                    valid_target = false;
+                } else if target_resistant || target_fire_immune {
+                    text = "el objetivo resiste la magia".into();
+                } else {
+                    // El monstruo tira 1 rojo: con 5-6 niega el daño.
+                    let roll = dice.d6();
+                    let save = roll >= 5;
+                    if !save {
+                        if let Some(entity) = self.entity_mut(target_id) {
+                            entity.take_damage(1);
+                        }
+                    }
+                    let killed = self
+                        .entity(target_id)
+                        .is_some_and(|e| !e.is_alive());
+                    events.push(Event::SpellRoll {
+                        caster_name: caster_name.clone(),
+                        spell: spell.name.clone(),
+                        faces: vec![roll],
+                        result: if save {
+                            "5-6: resiste (0 de daño)".into()
+                        } else if killed {
+                            "1 de daño. ¡Eliminado!".into()
+                        } else {
+                            "1 de daño".into()
+                        },
+                    });
+                    text = if save {
+                        "el monstruo resiste las llamas".into()
+                    } else if killed {
+                        "1 de daño. ¡Eliminado!".into()
+                    } else {
+                        "1 de daño".into()
+                    };
+                }
+            }
+            SpellEffect::Fireball => {
+                if !target_is_enemy {
+                    valid_target = false;
+                } else if target_resistant || target_fire_immune {
+                    text = "el objetivo resiste la magia".into();
+                } else {
+                    let faces = vec![dice.d6(), dice.d6()];
+                    let reductions = faces.iter().filter(|value| **value >= 5).count() as u8;
+                    let damage = 2u8.saturating_sub(reductions);
+                    if damage > 0 {
+                        if let Some(entity) = self.entity_mut(target_id) {
+                            entity.take_damage(damage);
+                        }
+                    }
+                    let killed = self
+                        .entity(target_id)
+                        .is_some_and(|e| !e.is_alive());
+                    events.push(Event::SpellRoll {
+                        caster_name: caster_name.clone(),
+                        spell: spell.name.clone(),
+                        faces,
+                        result: format!(
+                            "{reductions} reducción(es): {damage} de daño{}",
+                            if killed { " ¡Eliminado!" } else { "" }
+                        ),
+                    });
+                    text = if killed {
+                        format!("{damage} de daño. ¡Eliminado!")
+                    } else {
+                        format!("{damage} de daño")
+                    };
+                }
+            }
+            SpellEffect::Valour(bonus) => {
+                // Cuento Inspirador: no sobre uno mismo.
+                if !target_is_hero || (spell.element == SpellElement::Charm && target_id == caster)
+                {
+                    valid_target = false;
+                } else if let Some(entity) = self.entity_mut(target_id) {
+                    entity.valour = bonus;
+                    text = format!("+{bonus} dados el próximo ataque");
+                }
+            }
+            SpellEffect::Genie => {
+                if !target_is_enemy {
+                    valid_target = false;
+                } else if target_resistant {
+                    text = "el objetivo resiste la magia".into();
+                } else {
+                    // El Genio ataca con 5 dados; el objetivo defiende normal.
+                    let attack_hits = crate::dice::roll_attack(dice, 5);
+                    let defense_dice = self
+                        .entity(target_id)
+                        .map(|e| e.defense_dice())
+                        .unwrap_or(0);
+                    let defender_is_hero = false;
+                    let defense_blocks = if attack_hits == 0 {
+                        0
+                    } else {
+                        crate::dice::roll_defense(dice, defense_dice, defender_is_hero)
+                    };
+                    let damage = attack_hits.saturating_sub(defense_blocks);
+                    if let Some(entity) = self.entity_mut(target_id) {
+                        entity.take_damage(damage);
+                    }
+                    text = format!("el Genio causa {damage} de daño");
+                }
+            }
+            SpellEffect::Stun => {
+                if !target_is_enemy {
+                    valid_target = false;
+                } else if let Some(entity) = self.entity_mut(target_id) {
+                    entity.stunned_turns = entity.stunned_turns.saturating_add(1);
+                    text = "pierde su siguiente turno".into();
+                }
+            }
+            SpellEffect::Sleep => {
+                if !target_is_enemy {
+                    valid_target = false;
+                } else {
+                    let undead = ["skeleton", "zombie", "mummy"].contains(
+                        &crate::entity::enemy::normalize_race(
+                            &self.entity(target_id).unwrap().identity.race,
+                        )
+                        .as_str(),
+                    );
+                    if undead {
+                        events.push(Event::Info(
+                            "No funciona contra Momias, Zombis o Esqueletos.".into(),
+                        ));
+                        return events;
+                    }
+                    if let Some(entity) = self.entity_mut(target_id) {
+                        entity.sleeping = true;
+                        text = "duerme profundamente".into();
+                    }
+                }
+            }
+            SpellEffect::Cower => {
+                if !target_is_enemy {
+                    valid_target = false;
+                } else if let Some(entity) = self.entity_mut(target_id) {
+                    entity.cowering = true;
+                    text = "atacará con 1 dado".into();
+                }
+            }
+            SpellEffect::DemonForm => {
+                if target_id != caster {
+                    valid_target = false;
+                } else if let Some(entity) = self.entity_mut(target_id) {
+                    entity.demon_form = true;
+                    text = "+1 ataque e ignora fosos hasta sufrir daño".into();
+                }
+            }
+            SpellEffect::BearForm => {
+                if target_id != caster {
+                    valid_target = false;
+                } else if let Some(entity) = self.entity_mut(target_id) {
+                    entity.bear_form = true;
+                    text = "+1 ataque y defensa hasta sufrir daño".into();
+                }
+            }
+            SpellEffect::DarkWings => {
+                if target_id != caster {
+                    valid_target = false;
+                } else if let Some(entity) = self.entity_mut(target_id) {
+                    entity.dark_wings = true;
+                    text = "anulará el próximo daño sufrido".into();
+                }
+            }
+            SpellEffect::HealMajor => {
+                if !target_is_hero {
+                    valid_target = false;
+                } else if let Some(entity) = self.entity_mut(target_id) {
+                    let before = entity.vitality.body;
+                    entity.heal(4);
+                    text = format!(
+                        "restaura {} Puntos Corporales",
+                        entity.vitality.body - before
+                    );
+                }
+            }
+            SpellEffect::HealingSong => {
+                // El lanzador y los héroes que puede ver recuperan 2.
+                let caster_pos = self.entity(caster).map(|e| e.position);
+                let mut healed = Vec::new();
+                let allies: Vec<EntityId> = self
+                    .living_heroes()
+                    .into_iter()
+                    .filter(|id| {
+                        *id == caster
+                            || caster_pos.is_some_and(|p| {
+                                self.entity(*id)
+                                    .is_some_and(|e| self.line_of_sight(p, e.position))
+                            })
+                    })
+                    .collect();
+                let mut total = 0;
+                for ally in allies {
+                    if let Some(entity) = self.entity_mut(ally) {
+                        let before = entity.vitality.body;
+                        entity.heal(2);
+                        total += entity.vitality.body - before;
+                        healed.push(entity.name().to_string());
+                    }
+                }
+                if healed.is_empty() {
+                    valid_target = false;
+                } else {
+                    text = format!("{} recuperan {total} en total", healed.join(", "));
+                }
+            }
+            SpellEffect::RockSkin => {
+                if !target_is_hero {
+                    valid_target = false;
+                } else if let Some(entity) = self.entity_mut(target_id) {
+                    entity.rock_skin = true;
+                    text = "+1 defensa hasta sufrir daño".into();
+                }
+            }
+            SpellEffect::Gale => {
+                if !target_is_hero {
+                    valid_target = false;
+                } else if let Some(entity) = self.entity_mut(target_id) {
+                    entity.double_move = true;
+                    text = "tirará el doble de dados al moverse".into();
+                }
+            }
+            SpellEffect::Mist => {
+                if !target_is_hero {
+                    valid_target = false;
+                } else if let Some(entity) = self.entity_mut(target_id) {
+                    entity.fog = true;
+                    text = "se mueve sin ser visto entre monstruos".into();
+                }
+            }
+            SpellEffect::PassWalls => {
+                if target_id != caster {
+                    valid_target = false;
+                } else if let Some(entity) = self.entity_mut(target_id) {
+                    entity.phase_walls = true;
+                    text = "atravesará paredes en su siguiente movimiento".into();
+                }
+            }
+            SpellEffect::FairyReveal => {
+                if target_id != caster {
+                    valid_target = false;
+                } else {
+                    let mut found = 0;
+                    for y in 0..self.map.height as i32 {
+                        for x in 0..self.map.width as i32 {
+                            if !self.map.is_visible(x, y) {
+                                continue;
+                            }
+                            match self.map.tile_at_mut(x, y) {
+                                Some(Tile::Trap {
+                                    discovered,
+                                    active: true,
+                                    ..
+                                })
+                                | Some(Tile::Pit {
+                                    discovered,
+                                    active: true,
+                                    ..
+                                }) if !*discovered => {
+                                    *discovered = true;
+                                    found += 1;
+                                }
+                                Some(Tile::SecretDoor { discovered, .. }) if !*discovered => {
+                                    *discovered = true;
+                                    found += 1;
+                                }
+                                _ => {}
+                            }
+                        }
+                    }
+                    // Revela trampas de muebles en zonas visibles.
+                    let mut reveal_furniture = Vec::new();
+                    for (i, furniture) in self.map.furniture.iter().enumerate() {
+                        let mut any_visible = false;
+                        for y in furniture.y..furniture.y + furniture.height as i32 {
+                            for x in furniture.x..furniture.x + furniture.width as i32 {
+                                if self.map.is_visible(x, y) {
+                                    any_visible = true;
+                                    break;
+                                }
+                            }
+                            if any_visible {
+                                break;
+                            }
+                        }
+                        if any_visible {
+                            reveal_furniture.push(i);
+                        }
+                    }
+                    for i in reveal_furniture {
+                        if let Some(furniture) = self.map.furniture.get_mut(i) {
+                            if let Some(trap) = furniture.trap.as_mut() {
+                                if trap.active && !trap.discovered {
+                                    trap.discovered = true;
+                                    found += 1;
+                                }
+                            }
+                        }
+                    }
+                    text = format!("el Hada revela {found} trampas y puertas");
+                }
+            }
+            // --- Estilos del Monje y Hazañas del Caballero ---
+            SpellEffect::CounterAir => {
+                if target_id != caster || !target_is_hero {
+                    valid_target = false;
+                } else if let Some(entity) = self.entity_mut(target_id) {
+                    entity.counter_air = true;
+                    text = "responderá al próximo ataque con 3 dados".into();
+                }
+            }
+            SpellEffect::WindPath => {
+                if target_id != caster || !target_is_hero {
+                    valid_target = false;
+                } else {
+                    // Senda Aérea: el objetivo real se elige por cercanía visible;
+                    // aquí el hechizo se lanza sobre uno mismo y busca enemigo.
+                    // El flujo de UI pasa el enemigo como objetivo; si es héroe,
+                    // se usa como "vuelo libre" junto a sí mismo.
+                    let dest = self.free_adjacent_to(caster);
+                    match dest {
+                        Some(pos) => {
+                            if let Some(entity) = self.entity_mut(caster) {
+                                entity.position = pos;
+                                entity.valour = 1;
+                                text = format!("aparece en ({},{}) con +1 ataque", pos.x, pos.y);
+                            }
+                        }
+                        None => {
+                            events.push(Event::Info("No hay casilla libre junto al objetivo.".into()));
+                            return events;
+                        }
+                    }
+                }
+            }
+            SpellEffect::Seismic => {
+                if target_id != caster || !target_is_hero {
+                    valid_target = false;
+                } else {
+                    // Golpe Sísmico: 3 dados a cada enemigo adyacente.
+                    let Some(caster_pos) =
+                        self.entity(caster).map(|e| e.position) else {
+                            return events;
+                        };
+                    let foes: Vec<EntityId> = self
+                        .living_enemies()
+                        .into_iter()
+                        .filter(|id| {
+                            self.entity(*id).is_some_and(|e| {
+                                e.position.is_orthogonal_adjacent(&caster_pos)
+                                    || e.position.is_diagonal(&caster_pos)
+                            })
+                        })
+                        .collect();
+                    let mut total = 0u8;
+                    for foe in foes {
+                        let hits = crate::dice::roll_attack(dice, 3);
+                        let def = self.entity(foe).map(|e| e.defense_dice()).unwrap_or(0);
+                        let asleep = self.entity(foe).map(|e| e.sleeping).unwrap_or(false);
+                        let blocks = if hits == 0 || asleep {
+                            0
+                        } else {
+                            crate::dice::roll_defense(dice, def, false)
+                        };
+                        let damage = hits.saturating_sub(blocks);
+                        if let Some(entity) = self.entity_mut(foe) {
+                            entity.take_damage(damage);
+                        }
+                        total += 1;
+                        let _ = damage;
+                    }
+                    text = format!("golpe sísmico a {total} enemigo(s)");
+                }
+            }
+            SpellEffect::StoneSkin => {
+                if target_id != caster || !target_is_hero {
+                    valid_target = false;
+                } else if let Some(entity) = self.entity_mut(target_id) {
+                    entity.stone_skin = true;
+                    text = "+1 defensa hasta tu próximo turno".into();
+                }
+            }
+            SpellEffect::FireFists => {
+                let unarmed = self
+                    .entity(caster)
+                    .map(|e| e.is_hero() && e.weapon.is_none())
+                    .unwrap_or(false);
+                if target_id != caster || !target_is_hero || !unarmed {
+                    if target_id == caster && target_is_hero && !unarmed {
+                        events.push(Event::Info("Puños de Fuego exige atacar sin armas.".into()));
+                        return events;
+                    }
+                    valid_target = false;
+                } else if let Some(entity) = self.entity_mut(target_id) {
+                    entity.valour = 2;
+                    text = "+2 dados al atacar sin armas".into();
+                }
+            }
+            SpellEffect::FlyingKick => {
+                if !target_is_enemy {
+                    valid_target = false;
+                } else {
+                    let dest = self.free_adjacent_to_target(caster, target_id);
+                    match dest {
+                        Some(pos) => {
+                            if let Some(entity) = self.entity_mut(caster) {
+                                entity.position = pos;
+                                entity.valour = 1;
+                            }
+                            // Resuelve el ataque con +1 dado.
+                            let attack_events =
+                                self.attack_action(caster, target_id, None, dice);
+                            let killed = attack_events.iter().any(|e| matches!(
+                                e,
+                                Event::AttackResolved { killed: true, .. }
+                            ));
+                            events.extend(attack_events);
+                            if killed {
+                                let target_pos =
+                                    self.entity(target_id).map(|t| t.position);
+                                if let (Some(tpos), Some(entity)) =
+                                    (target_pos, self.entity_mut(caster))
+                                {
+                                    entity.position = tpos;
+                                }
+                                text = "patada demoledora (ocupa su casilla)".into();
+                            } else {
+                                text = format!("patada voladora a ({},{})", pos.x, pos.y);
+                            }
+                            // El hechizo consume mente y acción (los Estilos se
+                            // reutilizan: no se marcan como usados).
+                            if let Some(entity) = self.entity_mut(caster) {
+                                entity.vitality.mind = entity
+                                    .vitality
+                                    .mind
+                                    .saturating_sub(spell.mind_cost);
+                            }
+                            if let Some(t) = turn.as_deref_mut() {
+                                t.take_action();
+                            }
+                            // Evita la doble consumición de abajo.
+                            events.push(Event::SpellCast {
+                                caster,
+                                caster_name: caster_name.clone(),
+                                spell: spell.name.clone(),
+                                target_name: Some(target_name.clone()),
+                                text: text.clone(),
+                            });
+                            return events;
+                        }
+                        None => {
+                            events.push(Event::Info("No hay casilla libre junto al objetivo.".into()));
+                            return events;
+                        }
+                    }
+                }
+            }
+            SpellEffect::HealingHands => {
+                let adjacent_ally = self.entity(target_id).is_some_and(|t| {
+                    t.is_hero()
+                        && target_id != caster
+                        && self
+                            .entity(caster)
+                            .is_some_and(|c| c.position.is_orthogonal_adjacent(&t.position))
+                });
+                if !adjacent_ally {
+                    valid_target = false;
+                } else if let Some(entity) = self.entity_mut(target_id) {
+                    let before = entity.vitality.body;
+                    entity.heal(2);
+                    text = format!("cura {} Puntos Corporales", entity.vitality.body - before);
+                }
+            }
+            SpellEffect::ShieldParry => {
+                let has_shield = self
+                    .entity(caster)
+                    .is_some_and(|e| e.is_hero() && e.armor_items.iter().any(|i| i == "shield"));
+                if target_id != caster || !target_is_hero {
+                    valid_target = false;
+                } else if !has_shield {
+                    events.push(Event::Info("Parada con Escudo requiere llevar escudo.".into()));
+                    return events;
+                } else if let Some(entity) = self.entity_mut(target_id) {
+                    entity.parry_ready = true;
+                    text = "parará el próximo daño a un aliado adyacente".into();
+                }
+            }
+            SpellEffect::KnightChallenge => {
+                if target_id != caster || !target_is_hero {
+                    valid_target = false;
+                } else if let Some(entity) = self.entity_mut(target_id) {
+                    entity.challenge_armed = true;
+                    text = "el próximo errante vendrá a por él".into();
+                }
+            }
+            SpellEffect::Vanish => {
+                if target_id != caster || !target_is_hero {
+                    valid_target = false;
+                } else if let Some(entity) = self.entity_mut(target_id) {
+                    entity.fog = true;
+                    entity.double_move = true;
+                    text = "invisible y veloz hasta tu próximo turno".into();
+                }
+            }
+            SpellEffect::TimeStop => {
+                if target_id != caster || !target_is_hero {
+                    valid_target = false;
+                } else if let Some(entity) = self.entity_mut(target_id) {
+                    entity.time_stop = true;
+                    text = "jugarás dos turnos seguidos".into();
+                }
+            }
+            SpellEffect::HypnoticFire => {
+                if !target_is_enemy {
+                    valid_target = false;
+                } else {
+                    let mind = self.entity(target_id).map(|e| e.vitality.mind).unwrap_or(0);
+                    let whites: u8 = (0..mind)
+                        .map(|_| u8::from(dice.face().is_white()))
+                        .sum();
+                    if whites == 0 {
+                        text = "el monstruo resiste la hipnosis".into();
+                    } else if let Some(entity) = self.entity_mut(target_id) {
+                        entity.hypnotized = true;
+                        text = "hipnotizado: no ataca ni defiende".into();
+                    }
+                }
+            }
+            SpellEffect::WarpWood => {
+                if !target_is_enemy {
+                    valid_target = false;
+                } else {
+                    let wooden = self.entity(target_id).is_some_and(|e| {
+                        e.weapon.as_ref().is_some_and(|w| {
+                            matches!(w.name.as_str(), "Bastón" | "Arco" | "Ballesta")
+                        })
+                    });
+                    if !wooden {
+                        events.push(Event::Info("El objetivo no empuña un arma de madera.".into()));
+                        return events;
+                    }
+                    if let Some(entity) = self.entity_mut(target_id) {
+                        entity.weapon = None;
+                        entity.combat.attack = 1;
+                        text = "su arma de madera se parte".into();
+                    }
+                }
+            }
+            SpellEffect::Regression => {
+                if !target_is_enemy {
+                    valid_target = false;
+                } else if let Some(entity) = self.entity_mut(target_id) {
+                    entity.add_modifier(
+                        crate::entity::shared::Modifier::new(
+                            "Regresión",
+                            crate::entity::shared::Duration::Mission,
+                        )
+                        .attack_bonus(-1)
+                        .defense_bonus(-1),
+                    );
+                    text = "-1 ataque y defensa hasta fin de misión".into();
+                }
+            }
+            SpellEffect::DeepSleep => {
+                if !target_is_enemy {
+                    valid_target = false;
+                } else {
+                    let undead = matches!(
+                        crate::entity::enemy::normalize_race(
+                            &self.entity(target_id).unwrap().identity.race
+                        )
+                        .as_str(),
+                        "skeleton" | "zombie" | "mummy"
+                    );
+                    if undead {
+                        events.push(Event::Info(
+                            "No funciona contra Momias, Zombis o Esqueletos.".into(),
+                        ));
+                        return events;
+                    }
+                    if let Some(entity) = self.entity_mut(target_id) {
+                        entity.sleeping = true;
+                        entity.deep_sleep = true;
+                        text = "duerme profundamente".into();
+                    }
+                }
+            }
+            SpellEffect::MirrorImage => {
+                if target_id != caster || !target_is_hero {
+                    valid_target = false;
+                } else if let Some(entity) = self.entity_mut(target_id) {
+                    entity.mirror_image = true;
+                    text = "una copia te protege del próximo ataque".into();
+                }
+            }
+            SpellEffect::PrayerHeal => {
+                let adjacent = target_id == caster
+                    || self
+                        .entity(caster)
+                        .is_some_and(|c| c.position.is_orthogonal_adjacent(&target_entity.position));
+                if !target_is_hero || !adjacent {
+                    valid_target = false;
+                } else if let Some(entity) = self.entity_mut(target_id) {
+                    let before = entity.vitality.body;
+                    entity.heal(4);
+                    text = format!(
+                        "restaura {} Puntos Corporales",
+                        entity.vitality.body - before
+                    );
+                }
+            }
+            SpellEffect::PrayerFury => {
+                if target_id != caster {
+                    valid_target = false;
+                } else if let Some(entity) = self.entity_mut(caster) {
+                    entity.furia_sigmar = true;
+                    text = "su próximo ataque gana +1 dado (+2 contra no-muertos)".into();
+                }
+            }
+            SpellEffect::PrayerRestore => {
+                let caster_pos = self.entity(caster).map(|e| e.position);
+                let room = caster_pos.map(|p| self.map.room_id_at(p.x, p.y));
+                let Some(room) = room else {
+                    return events;
+                };
+                let allies: Vec<EntityId> = self
+                    .living_heroes()
+                    .into_iter()
+                    .filter(|id| {
+                        self.entity(*id).is_some_and(|e| {
+                            self.map.room_id_at(e.position.x, e.position.y) == room
+                        })
+                    })
+                    .collect();
+                let mut restored = 0;
+                for ally in allies {
+                    if let Some(entity) = self.entity_mut(ally) {
+                        if entity.vitality.body < entity.vitality.max_body {
+                            entity.vitality.body += 1;
+                            restored += 1;
+                        } else if entity.vitality.mind < entity.vitality.max_mind {
+                            entity.vitality.mind += 1;
+                            restored += 1;
+                        }
+                    }
+                }
+                text = format!("{restored} Puntos restaurados en la sala");
+            }
+            SpellEffect::PrayerLight => {
+                if !target_is_enemy {
+                    valid_target = false;
+                } else {
+                    let undead = matches!(
+                        crate::entity::enemy::normalize_race(&target_entity.identity.race).as_str(),
+                        "skeleton" | "zombie" | "mummy"
+                    );
+                    let defense = if undead {
+                        0
+                    } else {
+                        target_entity.defense_dice()
+                    };
+                    let blocks = if defense == 0 {
+                        0
+                    } else {
+                        crate::dice::roll_defense(dice, defense, target_is_hero)
+                    };
+                    let damage = 3u8.saturating_sub(blocks);
+                    if let Some(entity) = self.entity_mut(target_id) {
+                        entity.take_damage(damage);
+                    }
+                    text = if undead {
+                        format!("la luz abrasa al no-muerto: {damage} de daño sin defensa")
+                    } else {
+                        format!("la luz inflige {damage} de daño")
+                    };
+                }
+            }
+            SpellEffect::PrayerRighteousness => {
+                let caster_pos = self.entity(caster).map(|e| e.position);
+                let room = caster_pos.map(|p| self.map.room_id_at(p.x, p.y));
+                if let Some(room) = room {
+                    let allies: Vec<EntityId> = self
+                        .living_heroes()
+                        .into_iter()
+                        .filter(|id| {
+                            self.entity(*id).is_some_and(|e| {
+                                self.map.room_id_at(e.position.x, e.position.y) == room
+                            })
+                        })
+                        .collect();
+                    for ally in allies {
+                        if let Some(entity) = self.entity_mut(ally) {
+                            entity.sigmar_defense = true;
+                        }
+                    }
+                    text = "los héroes de la sala defienden con +1 dado".into();
+                } else {
+                    valid_target = false;
+                }
+            }
+            SpellEffect::PrayerJustice => {
+                let caster_pos = self.entity(caster).map(|e| e.position);
+                let room = caster_pos.map(|p| self.map.room_id_at(p.x, p.y));
+                if let Some(room) = room {
+                    let allies: Vec<EntityId> = self
+                        .living_heroes()
+                        .into_iter()
+                        .filter(|id| {
+                            self.entity(*id).is_some_and(|e| {
+                                self.map.room_id_at(e.position.x, e.position.y) == room
+                            })
+                        })
+                        .collect();
+                    for ally in allies {
+                        if let Some(entity) = self.entity_mut(ally) {
+                            entity.sigmar_attack = true;
+                        }
+                    }
+                    text = "los héroes de la sala atacan con +1 dado".into();
+                } else {
+                    valid_target = false;
+                }
+            }
+            SpellEffect::PrayerOration => {
+                if !self.visible_enemies(caster).is_empty() {
+                    valid_target = false;
+                    text = "no puedes orar con monstruos a la vista".into();
+                } else {
+                    let restored = self.entity_mut(caster).and_then(|entity| {
+                        let idx = entity
+                            .spell_used
+                            .iter()
+                            .enumerate()
+                            .position(|(i, used)| *used && i != spell_index)?;
+                        entity.spell_used[idx] = false;
+                        entity.spells.get(idx).map(|s| s.name.clone())
+                    });
+                    text = match restored {
+                        Some(name) => format!("recupera el uso de {name}"),
+                        None => "no hay plegarias usadas que recuperar".into(),
+                    };
+                }
+            }
+        }
+
+        if !valid_target {
+            events.push(Event::Info(
+                "Ese hechizo no puede lanzarse sobre ese objetivo.".into(),
+            ));
+            return events;
+        }
+
+        // Coste en Puntos Mentales (Estilos del Monje): se pagan al lanzar y
+        // el hechizo NO se marca como usado (se reutiliza mientras haya mente).
+        if spell.mind_cost > 0 {
+            let mind = self.entity(caster).map(|e| e.vitality.mind).unwrap_or(0);
+            if mind < spell.mind_cost {
+                events.push(Event::Info("No te queda mente suficiente.".into()));
+                return events;
+            }
+            if let Some(entity) = self.entity_mut(caster) {
+                entity.vitality.mind = entity.vitality.mind.saturating_sub(spell.mind_cost);
+            }
+        } else if let Some(entity) = self.entity_mut(caster) {
+            if let Some(used) = entity.spell_used.get_mut(spell_index) {
+                *used = true;
+            }
+        }
+        if caster_is_hero {
+            if let Some(turn) = turn {
+                // Furia de Sigmar permite atacar en el mismo turno.
+                if !matches!(spell.effect, SpellEffect::PrayerFury) {
+                    turn.take_action();
+                }
+            }
+        }
+        if target_id != caster {
+            self.grant_direct_loot(caster, target_id, &mut events);
+        }
+        events.push(Event::SpellCast {
+            caster,
+            caster_name,
+            spell: spell.name,
+            target_name: Some(target_name),
+            text,
+        });
+        events
+    }
+}
+
+impl Board {
+    /// Tira 1 Dado Rojo por Punto Mental: con un 6 se rompe el efecto.
+    pub fn mind_break(&self, id: EntityId, dice: &mut dyn crate::dice::Dice) -> bool {
+        let mind = self.entity(id).map(|e| e.vitality.mind).unwrap_or(0);
+        (0..mind).any(|_| dice.d6() >= 6)
+    }
+
+    /// Lanza un Hechizo de Terror (Zargon). Un solo uso por misión.
+    pub fn cast_terror(
+        &mut self,
+        caster: EntityId,
+        spell_index: usize,
+        target: Option<EntityId>,
+        dice: &mut dyn crate::dice::Dice,
+    ) -> Vec<Event> {
+        let mut events = Vec::new();
+        let Some(caster_entity) = self.entity(caster) else {
+            return events;
+        };
+        if caster_entity.is_hero() || !caster_entity.is_alive() {
+            return events;
+        }
+        let caster_name = caster_entity.name().to_string();
+        let caster_pos = caster_entity.position;
+        let caster_room = self.map.room_id_at(caster_pos.x, caster_pos.y);
+        let Some(spell) = self
+            .entity(caster)
+            .and_then(|e| e.terror_spells.get(spell_index).cloned())
+        else {
+            return events;
+        };
+        let already_used = self
+            .entity(caster)
+            .and_then(|e| e.terror_used.get(spell_index).copied())
+            .unwrap_or(true);
+        if already_used {
+            return events;
+        }
+
+        // Hechizos con objetivo necesitan un objetivo visible.
+        let targeted = matches!(
+            spell.effect,
+            crate::game::TerrorEffect::Tempest
+                | crate::game::TerrorEffect::Sleep
+                | crate::game::TerrorEffect::Oxidize
+                | crate::game::TerrorEffect::Lightning
+                | crate::game::TerrorEffect::Fireball
+                | crate::game::TerrorEffect::Fear
+                | crate::game::TerrorEffect::Dominate
+        );
+        let target_id = if targeted {
+            match target {
+                Some(id) => id,
+                None => return events,
+            }
+        } else {
+            caster
+        };
+        if targeted {
+            let is_valid_target = match spell.effect {
+                // El Rayo puede apuntarse contra cualquiera en línea recta.
+                crate::game::TerrorEffect::Lightning => self
+                    .entity(target_id)
+                    .is_some_and(|t| t.is_alive() && target_id != caster),
+                _ => self
+                    .entity(target_id)
+                    .is_some_and(|t| t.is_alive() && t.is_hero()),
+            };
+            let ok = is_valid_target
+                && self.line_of_sight(caster_pos, self.entity(target_id).unwrap().position);
+            if !ok {
+                return events;
+            }
+        }
+        let target_name = self
+            .entity(target_id)
+            .map(|e| e.name().to_string())
+            .unwrap_or_default();
+        let mut text = String::new();
+
+        match spell.effect {
+            crate::game::TerrorEffect::Tempest => {
+                if let Some(entity) = self.entity_mut(target_id) {
+                    entity.stunned_turns = entity.stunned_turns.saturating_add(1);
+                    text = "pierde su siguiente turno".into();
+                }
+            }
+            crate::game::TerrorEffect::Sleep => {
+                if let Some(entity) = self.entity_mut(target_id) {
+                    entity.sleeping = true;
+                    text = "duerme profundamente".into();
+                }
+            }
+            crate::game::TerrorEffect::Fear => {
+                if let Some(entity) = self.entity_mut(target_id) {
+                    entity.feared = true;
+                    text = "atacará con 1 dado".into();
+                }
+            }
+            crate::game::TerrorEffect::Dominate => {
+                if let Some(entity) = self.entity_mut(target_id) {
+                    entity.dominated = true;
+                    text = "luchará para Zargon".into();
+                }
+            }
+            crate::game::TerrorEffect::Fireball => {
+                let mut damage = 2u8;
+                for _ in 0..2 {
+                    if dice.d6() >= 5 {
+                        damage = damage.saturating_sub(1);
+                    }
+                }
+                if let Some(entity) = self.entity_mut(target_id) {
+                    entity.take_damage(damage);
+                }
+                text = format!("{damage} de daño");
+            }
+            crate::game::TerrorEffect::Oxidize => {
+                let destroyed = if let Some(entity) = self.entity_mut(target_id) {
+                    if entity
+                        .weapon
+                        .as_ref()
+                        .is_some_and(|w| w.is_metal() && w.name != "Varita")
+                    {
+                        let name = entity.weapon.as_ref().unwrap().name.clone();
+                        entity.weapon = None;
+                        entity.combat.attack = 1;
+                        Some(format!("su {name} se deshace"))
+                    } else if entity.armor_items.iter().any(|i| i == "helmet") {
+                        entity.armor_items.retain(|i| i != "helmet");
+                        Some("su yelmo se deshace".into())
+                    } else {
+                        None
+                    }
+                } else {
+                    None
+                };
+                match destroyed {
+                    Some(what) => text = what,
+                    None => text = "pero no lleva metal".into(),
+                }
+            }
+            crate::game::TerrorEffect::Lightning => {
+                let goal = self
+                    .entity(target_id)
+                    .map(|e| e.position)
+                    .unwrap_or(caster_pos);
+                let dx = (goal.x - caster_pos.x).signum();
+                let dy = (goal.y - caster_pos.y).signum();
+                let aligned = dx == 0
+                    || dy == 0
+                    || (goal.x - caster_pos.x).abs() == (goal.y - caster_pos.y).abs();
+                if !aligned || (dx == 0 && dy == 0) {
+                    return events;
+                }
+                let mut hit = 0;
+                let mut pos = caster_pos.offset(dx, dy);
+                while self.map.in_bounds(pos.x, pos.y) {
+                    match self.map.tile_at(pos.x, pos.y) {
+                        Some(crate::map::Tile::Wall)
+                        | Some(crate::map::Tile::Door { open: false })
+                        | Some(crate::map::Tile::SecretDoor { .. }) => break,
+                        _ => {}
+                    }
+                    if let Some(victim) = self.entity_at(pos.x, pos.y).map(|e| e.id) {
+                        if victim != caster {
+                            if let Some(entity) = self.entity_mut(victim) {
+                                entity.take_damage(2);
+                                hit += 1;
+                            }
+                        }
+                    }
+                    pos = pos.offset(dx, dy);
+                }
+                text = format!("alcanza a {hit} en línea recta");
+            }
+            crate::game::TerrorEffect::TerrorCloud => {
+                let ids: Vec<EntityId> = self
+                    .living_heroes()
+                    .into_iter()
+                    .filter(|id| {
+                        self.entity(*id).is_some_and(|e| {
+                            self.map.room_id_at(e.position.x, e.position.y) == caster_room
+                        })
+                    })
+                    .collect();
+                for id in &ids {
+                    if let Some(entity) = self.entity_mut(*id) {
+                        entity.sleeping = true;
+                    }
+                }
+                text = format!("paraliza a {} héroe(s)", ids.len());
+            }
+            crate::game::TerrorEffect::Firestorm => {
+                if caster_room == 0 {
+                    events.push(Event::Info(
+                        "La Tormenta necesita una habitación (no pasillo).".into(),
+                    ));
+                    return events;
+                }
+                let ids: Vec<EntityId> = self
+                    .entities
+                    .iter()
+                    .filter(|e| {
+                        e.is_alive()
+                            && e.id != caster
+                            && self.map.room_id_at(e.position.x, e.position.y) == caster_room
+                    })
+                    .map(|e| e.id)
+                    .collect();
+                let mut total = 0;
+                for id in ids {
+                    let mut damage = 3u8;
+                    for _ in 0..2 {
+                        if dice.d6() >= 5 {
+                            damage = damage.saturating_sub(1);
+                        }
+                    }
+                    if let Some(entity) = self.entity_mut(id) {
+                        entity.take_damage(damage);
+                        total += damage;
+                    }
+                }
+                text = format!("{total} de daño en la habitación");
+            }
+            crate::game::TerrorEffect::SummonUndead => {
+                let roll = dice.d6();
+                let kinds: Vec<&str> = if roll <= 2 {
+                    vec!["Skeleton", "Skeleton", "Skeleton", "Skeleton"]
+                } else if roll <= 4 {
+                    vec!["Skeleton", "Skeleton", "Skeleton", "Zombie", "Zombie"]
+                } else {
+                    vec!["Zombie", "Zombie", "Mummy", "Mummy"]
+                };
+                let count = self.summon_around(caster, &kinds);
+                text = format!("invoca {count} muertos vivientes");
+                events.push(Event::MonstersSummoned {
+                    caster,
+                    name: caster_name.clone(),
+                    count,
+                });
+            }
+            crate::game::TerrorEffect::SummonOrcs => {
+                let roll = dice.d6();
+                let n = if roll <= 3 {
+                    4
+                } else if roll <= 5 {
+                    5
+                } else {
+                    6
+                };
+                let kinds = vec!["Orc"; n as usize];
+                let count = self.summon_around(caster, &kinds);
+                text = format!("invoca {count} orcos");
+                events.push(Event::MonstersSummoned {
+                    caster,
+                    name: caster_name.clone(),
+                    count,
+                });
+            }
+            crate::game::TerrorEffect::Escape => {
+                let destination = self.entity(caster).and_then(|e| e.escape_to);
+                if let Some(pos) = destination {
+                    if let Some(entity) = self.entity_mut(caster) {
+                        entity.position = pos;
+                        entity.in_pit = false;
+                    }
+                    text = format!("se teletransporta a ({},{})", pos.x, pos.y);
+                } else {
+                    self.entities.retain(|e| e.id != caster);
+                    text = "desaparece a un lugar seguro".into();
+                }
+            }
+        }
+
+        if self.entity(caster).is_some() {
+            if let Some(entity) = self.entity_mut(caster) {
+                if let Some(used) = entity.terror_used.get_mut(spell_index) {
+                    *used = true;
+                }
+            }
+        }
+        events.push(Event::SpellCast {
+            caster,
+            caster_name,
+            spell: spell.name,
+            target_name: Some(target_name),
+            text,
+        });
+        events
+    }
+
+    /// Lanza un pergamino del héroe (cualquier héroe puede, un solo uso).
+    /// Reutiliza `cast_spell` con un hechizo temporal; si el lanzamiento
+    /// tiene éxito, el pergamino se tacha (se elimina).
+    pub fn cast_scroll(
+        &mut self,
+        caster: EntityId,
+        scroll_index: usize,
+        target: Option<EntityId>,
+        turn: Option<&mut HeroTurnState>,
+        dice: &mut dyn crate::dice::Dice,
+    ) -> Vec<Event> {
+        let Some(name) = self
+            .entity(caster)
+            .and_then(|e| e.scrolls.get(scroll_index).cloned())
+        else {
+            return vec![Event::Info("Ese pergamino no existe.".into())];
+        };
+        let Some(spell) = crate::entity::shared::spell::by_name(&name) else {
+            return vec![Event::Info("Ese pergamino es ilegible.".into())];
+        };
+        let spell_name = spell.name.clone();
+        let Some(temp_index) = self.entity_mut(caster).map(|entity| {
+            entity.spells.push(spell);
+            entity.spell_used.push(false);
+            entity.spells.len() - 1
+        }) else {
+            return Vec::new();
+        };
+        let mut events = self.cast_spell(caster, temp_index, target, turn, dice);
+        let success = events
+            .iter()
+            .any(|e| matches!(e, Event::SpellCast { caster: c, .. } if *c == caster));
+        // Retira el hechizo temporal en ambos casos; el pergamino solo si
+        // el lanzamiento tuvo éxito.
+        if let Some(entity) = self.entity_mut(caster) {
+            if temp_index < entity.spells.len() {
+                entity.spells.remove(temp_index);
+            }
+            if temp_index < entity.spell_used.len() {
+                entity.spell_used.remove(temp_index);
+            }
+            if success && scroll_index < entity.scrolls.len() {
+                entity.scrolls.remove(scroll_index);
+                events.push(Event::Info(format!(
+                    "El pergamino de {spell_name} se convierte en polvo."
+                )));
+            }
+        }
+        events
+    }
+
+    /// Invoca monstruos en casillas libres alrededor del lanzador.
+    fn summon_around(&mut self, caster: EntityId, kinds: &[&str]) -> u8 {
+        let Some(origin) = self.position_of(caster) else {
+            return 0;
+        };
+        let room = self.map.room_id_at(origin.x, origin.y);
+        let mut placed = 0u8;
+        let mut spots = Vec::new();
+        for (dx, dy) in [
+            (1, 0),
+            (-1, 0),
+            (0, 1),
+            (0, -1),
+            (1, 1),
+            (1, -1),
+            (-1, 1),
+            (-1, -1),
+        ] {
+            let pos = origin.offset(dx, dy);
+            if self.map.in_bounds(pos.x, pos.y)
+                && self.map.is_walkable(pos.x, pos.y)
+                && !self.is_tile_occupied(pos.x, pos.y, None)
+            {
+                spots.push(pos);
+            }
+        }
+        for (kind, pos) in kinds.iter().zip(spots.into_iter()) {
+            let mut monster = crate::entity::enemy::new_enemy(kind, "Minion", None, pos, room);
+            monster.active = true;
+            self.add_entity(monster);
+            placed += 1;
+        }
+        placed
+    }
+}

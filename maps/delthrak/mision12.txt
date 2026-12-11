@@ -1,0 +1,62 @@
+# Misión 12 - El Desgarro de la Maldición (Las Junglas de Delthrak)
+#
+# NOTAS oficiales y cómo se modelan:
+#   Las NOTAS se detallan en los comentarios de [ENTITIES].
+#   La geometría es una digitalización aproximada del plano del
+#   libreto (26x19 jugables + borde de roca).
+
+[MISSION]
+No ha sido un viaje fácil, pero lo habéis logrado. Ya podéis ver el escalofriante destino que resplandece tras la cortina de agua embravecida de la cascada: el refulgente desgarro planar. Distorsiona todo lo que toca, obligando al agua a cambiar su curso y bordearlo. El desgarro es una grieta en el tejido de la realidad. Lo protege una aterradora servidora de Zargon y sus lugartenientes. Debéis derrotarla y arrojar la Tiara de la Gema al desgarro para sellarlo de manera permanente y poner fin a esta maldición que ha caído sobre la jungla. ¡Daos prisa! No hay tiempo que perder.
+
+[TILES]
+############################
+#############..#############
+#############11#############
+#############11#############
+#############..#############
+#############..#############
+#############..#############
+#########2222222222#########
+#########2222222222#########
+#########2222XX2222#########
+#########2222XX2222#########
+#########2222222222#########
+#########2222222222#########
+#########2222222222#########
+#########2222222222#########
+#############33#############
+#############33#############
+#############33#############
+#############33#############
+#############..#############
+############################
+
+[ENTITIES]
+# Héroes (4) en la entrada/ Escalera.
+Hero, 13, 2, 1, Human, Barbarian, broad_sword
+Hero, 14, 2, 1, Dwarf, Dwarf, short_sword
+Hero, 13, 3, 1, Elf, Elf, short_sword
+Hero, 14, 3, 1, Human, Mage, dagger
+# Enemigos
+Enemy, 13, 11, 2, ChaosSorcerer, Mage, -, -, ataque=4, defensa=3, cuerpo=5, mente=6, mov=6, nombre=Gretzl la Oradora, terror=Miedo;Tempestad
+Enemy, 11, 9, 2, Abomination, Warrior, -
+Enemy, 15, 9, 2, Abomination, Warrior, -
+Enemy, 12, 13, 2, Abomination, Warrior, -
+Enemy, 16, 12, 2, Gargoyle, Minion, -
+# Muebles
+# Tesoros, objetos y monstruos errantes
+
+[STAIRS]
+13, 2, 1
+14, 2, 1
+13, 3, 1
+14, 3, 1
+13, 17, 3
+14, 17, 3
+13, 18, 3
+14, 18, 3
+
+[DOORS]
+13, 3, S
+13, 6, S
+13, 14, S

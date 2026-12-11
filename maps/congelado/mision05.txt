@@ -1,0 +1,89 @@
+# Misión 5 - Las Letales Profundidades
+[MISSION]
+"En toda la Montaña de Hielo, las alarmas están sonando y los malvados sirvientes del Horror Congelado están despertando. Vuestro camino hacia la fortaleza se ha vuelto más complicado. Os espera el Brujo del Terror conocido como Vilor en esta misión. Entrad por la puerta de hierro y buscad la puerta de salida de madera. Tenéis que ir muy lejos antes de enfrentaros al Horror Congelado. Considerad la posibilidad de contratar mercenarios en las misiones restantes, ya que los peligros pueden ser demasiado grandes para que sobreviváis sin ayuda".
+
+[TILES]
+############################
+#..........................#
+#....###22222222##.3333333.#
+#.11111#22222222##.3333333.#
+#.11111#22222222##.3333333.#
+#.11111#22222222##.3333333.#
+#.11111#22222222##.3333333.#
+#.11111#222244444#.3333333.#
+#.11111#222244444#.#######.#
+#.#########.44444#.#######.#
+#...........44444..........#
+#.#########.44444#.#######.#
+#..........................#
+#.5555#66666##.###.7777777.#
+#.5555#66666##.###.77P7P77.#
+#.5555#66666##.###.7777777.#
+#.5555#66666##.###.7777777.#
+#.5555#66666##.###.7777777.#
+#.5555#66666##.###.#######.#
+#..........................#
+############################
+
+[ENTITIES]
+Hero, 1, 1, 0, Human, Barbarian, broad_sword
+Hero, 2, 1, 0, Dwarf, Dwarf, short_sword
+Hero, 1, 2, 0, Elf, Elf, short_sword
+Hero, 2, 2, 0, Human, Mage, dagger
+# Sala 1 (D): cofre con 400 monedas y un Pergamino
+Enemy, 3, 3, 1, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 5, 3, 1, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 3, 5, 1, Skeleton, Warrior, -
+Furniture, 4, 3, 1, Cofre, C, 1, 1, giro=0
+Treasure, 1, Cofre D, 400
+Scroll, 1, Cofre D, Bola de Fuego
+# Sala 2 (C): cámara de la cripta
+Enemy, 9, 3, 2, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 11, 3, 2, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 10, 5, 2, Skeleton, Warrior, -
+Enemy, 9, 7, 2, Skeleton, Warrior, -
+Furniture, 10, 4, 2, Altar, A, 2, 3, giro=0
+# Sala 3 (B): las dos puertas que se cierran
+Enemy, 20, 3, 3, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 23, 3, 3, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 22, 5, 3, Skeleton, Warrior, -
+Enemy, 20, 6, 3, PolarWarbear, Warrior, -, -, ataque=4, defensa=3, cuerpo=6, mente=2, mov=6, nombre=Oso de Guerra Polar
+Furniture, 24, 5, 3, Trono, R, 1, 1, giro=0
+# Sala 4 (G): Vilor el Brujo del Terror
+Enemy, 15, 9, 4, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Furniture, 14, 8, 4, Altar, A, 2, 3, giro=0
+Enemy, 13, 10, 4, ChaosSorcerer, Mage, -, -, ataque=4, defensa=3, cuerpo=4, mente=5, mov=8, nombre=Vilor, terror=Rayo Mortífero;Tormenta de Fuego;Dormir;Tempestad
+# Sala 5 (E): Tumba con el Anillo de Calidez
+Enemy, 3, 14, 5, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 4, 16, 5, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Furniture, 2, 14, 5, Tumba, T, 3, 2, giro=0
+Artifact, 5, Tumba E, retorno
+# Sala 6 (F): dos Pociones Curativas
+Enemy, 8, 14, 6, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 10, 16, 6, Skeleton, Warrior, -
+Furniture, 9, 15, 6, Cofre, C, 1, 1, giro=0
+Treasure, 6, Cofre F, 0, Poción curativa
+Treasure, 6, Cofre F, 0, Poción curativa
+# Sala 7 (A): túnel de hielo
+Enemy, 20, 14, 7, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 22, 16, 7, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 24, 15, 7, PolarWarbear, Warrior, -, -, ataque=4, defensa=3, cuerpo=6, mente=2, mov=6, nombre=Oso de Guerra Polar
+Furniture, 19, 16, 7, Tumba, T, 3, 2, giro=0
+Wandering, Momia
+
+
+[STAIRS]
+1, 1, 0
+2, 1, 0
+1, 2, 0
+2, 2, 0
+
+[DOORS]
+3, 2, S
+9, 1, S
+20, 1, S
+24, 1, S
+1, 15, E
+8, 12, S
+22, 12, S
+13, 11, S

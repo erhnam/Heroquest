@@ -1,0 +1,965 @@
+use crate::entity::{Entity, EntityType};
+use crate::game::{GameState, Phase};
+use crate::map::{Tile, TrapType};
+use macroquad::prelude::*;
+
+use super::assets::{
+    draw_door, draw_fit, draw_furniture, draw_icon, furniture_icon, hero_icon, monster_icon,
+    tile_icon, token_icon, TileIcon,
+};
+use super::state::UiState;
+
+/// Geometría del tablero en píxeles (recalculada cada frame).
+#[derive(Debug, Clone, Copy)]
+pub struct BoardLayout {
+    pub ox: f32,
+    pub oy: f32,
+    pub tile: f32,
+}
+
+pub fn layout_for(board_w: usize, board_h: usize, side_panel_w: f32) -> BoardLayout {
+    let top = super::toolbar::TOP_H;
+    let avail_w = (screen_width() - side_panel_w - 20.0).max(200.0);
+    let avail_h = (screen_height() - top - 34.0).max(200.0);
+    let tile = (avail_w / board_w as f32)
+        .min(avail_h / board_h as f32)
+        .min(64.0)
+        .max(8.0);
+    BoardLayout {
+        ox: (screen_width() - side_panel_w - tile * board_w as f32) / 2.0,
+        oy: top + (avail_h - tile * board_h as f32) / 2.0,
+        tile,
+    }
+}
+
+pub fn pixel_to_cell(
+    mx: f32,
+    my: f32,
+    layout: &BoardLayout,
+    w: usize,
+    h: usize,
+) -> Option<(i32, i32)> {
+    if mx < layout.ox || my < layout.oy {
+        return None;
+    }
+    let cx = ((mx - layout.ox) / layout.tile) as i32;
+    let cy = ((my - layout.oy) / layout.tile) as i32;
+    if cx >= 0 && cy >= 0 && (cx as usize) < w && (cy as usize) < h {
+        Some((cx, cy))
+    } else {
+        None
+    }
+}
+
+fn tile_color(map: &crate::map::Map, x: i32, y: i32, ux: usize, uy: usize) -> Color {
+    if !map.visible[uy][ux] {
+        return Color::new(0.07, 0.07, 0.10, 1.0);
+    }
+    match map.tile_at(x, y) {
+        Some(Tile::Wall) => Color::new(0.25, 0.24, 0.28, 1.0),
+        Some(Tile::Blocked) => Color::new(0.35, 0.33, 0.36, 1.0),
+        Some(Tile::Floor) => {
+            if (x + y) % 2 == 0 {
+                Color::new(0.82, 0.78, 0.68, 1.0)
+            } else {
+                Color::new(0.74, 0.70, 0.60, 1.0)
+            }
+        }
+        Some(Tile::Stairs) => Color::new(0.30, 0.55, 0.35, 1.0),
+        Some(Tile::Door { open: false }) => Color::new(0.72, 0.55, 0.25, 1.0),
+        Some(Tile::Door { open: true }) => Color::new(0.55, 0.45, 0.30, 1.0),
+        Some(Tile::SecretDoor { discovered, open }) => {
+            if *discovered {
+                if *open {
+                    Color::new(0.55, 0.35, 0.60, 1.0)
+                } else {
+                    Color::new(0.45, 0.30, 0.55, 1.0)
+                }
+            } else {
+                Color::new(0.25, 0.24, 0.28, 1.0)
+            }
+        }
+        Some(Tile::Trap {
+            kind,
+            discovered,
+            active,
+            ..
+        }) => {
+            if *active && *discovered {
+                match kind {
+                    TrapType::Acid => Color::new(0.20, 0.45, 0.70, 1.0),
+                    _ => Color::new(0.70, 0.25, 0.22, 1.0),
+                }
+            } else {
+                checker(x, y)
+            }
+        }
+        Some(Tile::Pit { discovered, active, .. }) => {
+            if *active && *discovered {
+                Color::new(0.15, 0.15, 0.35, 1.0)
+            } else {
+                checker(x, y)
+            }
+        }
+        None => Color::new(0.07, 0.07, 0.10, 1.0),
+    }
+}
+
+fn checker(x: i32, y: i32) -> Color {
+    if (x + y) % 2 == 0 {
+        Color::new(0.82, 0.78, 0.68, 1.0)
+    } else {
+        Color::new(0.74, 0.70, 0.60, 1.0)
+    }
+}
+
+fn glyph_for_tile(map: &crate::map::Map, x: i32, y: i32) -> Option<(&'static str, Color)> {
+    match map.tile_at(x, y) {
+        Some(Tile::Stairs) => Some(("<", WHITE)),
+        Some(Tile::Door { open: false }) => Some(("D", BLACK)),
+        Some(Tile::Door { open: true }) => Some(("d", BLACK)),
+        Some(Tile::SecretDoor {
+            discovered: true,
+            open,
+        }) => Some((if *open { "s" } else { "S" }, WHITE)),
+        Some(Tile::Trap {
+            kind,
+            discovered: true,
+            active: true,
+            identified,
+        }) => {
+            if !identified {
+                return Some(("?", WHITE));
+            }
+            let symbol = match kind {
+                TrapType::Spear => "^",
+                TrapType::FallingBlock => "B",
+                TrapType::SwingingAxe => "x",
+                TrapType::SwingingBlade => "*",
+                TrapType::Acid => "~",
+                TrapType::Pit => "O",
+                TrapType::MovingBlock => "%",
+            };
+            Some((symbol, WHITE))
+        }
+        Some(Tile::Pit {
+            discovered: true,
+            active: true,
+            identified,
+        }) => Some(if *identified {
+            ("O", WHITE)
+        } else {
+            ("?", WHITE)
+        }),
+        _ => None,
+    }
+}
+
+/// PNG asociado a la casilla (trampas descubiertas, fosos, escalera,
+/// bloqueo, puerta secreta) o `None` si sigue con color + letra.
+/// Las puertas normales van aparte (`draw_door`) porque se rotan según
+/// la orientación del paso.
+fn icon_for_tile(map: &crate::map::Map, x: i32, y: i32) -> Option<&'static str> {
+    match map.tile_at(x, y) {
+        Some(Tile::SecretDoor {
+            discovered: true,
+            open,
+        }) => Some(tile_icon(if *open {
+            TileIcon::SecretOpen
+        } else {
+            TileIcon::SecretClosed
+        })),
+        Some(Tile::Trap {
+            kind,
+            discovered: true,
+            active: true,
+            identified,
+        }) => Some(if *identified {
+            tile_icon(TileIcon::Trap(*kind))
+        } else {
+            // Marcada al buscar pero sin identificar: no se sabe cuál es
+            // hasta que se activa.
+            tile_icon(TileIcon::Undiscovered)
+        }),
+        Some(Tile::Pit {
+            discovered: true,
+            active: true,
+            identified,
+        }) => Some(if *identified {
+            tile_icon(TileIcon::Pit)
+        } else {
+            // Foso marcado pero sin identificar (igual que las trampas).
+            tile_icon(TileIcon::Undiscovered)
+        }),
+        Some(Tile::Stairs) => Some(tile_icon(TileIcon::Stairs)),
+        Some(Tile::Blocked) => Some(tile_icon(TileIcon::Blocked)),
+        _ => None,
+    }
+}
+
+/// Orientación de la puerta: el arte ya es una barra horizontal (dintel).
+/// Si el muro que atraviesa es vertical (hay muro al Norte o al Sur y no
+/// al Este/Oeste), se gira 90° para cubrir el hueco. Se miran los muros
+/// (no el paso) para que dos puertas contiguas roten igual que una sola.
+/// Paredes, bloqueos, fuera del mapa y secretas cerradas = muro.
+fn door_should_rotate(map: &crate::map::Map, x: i32, y: i32) -> bool {
+    let wall = |x: i32, y: i32| match map.tile_at(x, y) {
+        Some(Tile::Wall)
+        | Some(Tile::Blocked)
+        | Some(Tile::SecretDoor { open: false, .. })
+        | None => true,
+        _ => false,
+    };
+    (wall(x, y - 1) || wall(x, y + 1)) && !(wall(x - 1, y) || wall(x + 1, y))
+}
+
+/// Bloques de escalera conectados (para dibujar un solo PNG por bloque).
+fn stairs_blocks(map: &crate::map::Map) -> Vec<(i32, i32, u32, u32)> {
+    let mut seen = std::collections::HashSet::new();
+    let mut out = Vec::new();
+    for y in 0..map.height as i32 {
+        for x in 0..map.width as i32 {
+            if !matches!(map.tile_at(x, y), Some(Tile::Stairs)) || !seen.insert((x, y)) {
+                continue;
+            }
+            let mut stack = vec![(x, y)];
+            let (mut x0, mut y0, mut x1, mut y1) = (x, y, x, y);
+            let mut n = 0;
+            while let Some((cx, cy)) = stack.pop() {
+                n += 1;
+                x0 = x0.min(cx);
+                y0 = y0.min(cy);
+                x1 = x1.max(cx);
+                y1 = y1.max(cy);
+                for (nx, ny) in [(cx + 1, cy), (cx - 1, cy), (cx, cy + 1), (cx, cy - 1)] {
+                    if matches!(map.tile_at(nx, ny), Some(Tile::Stairs)) && seen.insert((nx, ny)) {
+                        stack.push((nx, ny));
+                    }
+                }
+            }
+            let (w, h) = ((x1 - x0 + 1) as u32, (y1 - y0 + 1) as u32);
+            if n as u32 == w * h {
+                out.push((x0, y0, w, h));
+            }
+        }
+    }
+    out
+}
+
+/// PNG de escalera según la huella del bloque (2x2, 5x1, 3x1, 2x1...).
+/// Lo de 1xN vertical se rota al dibujar.
+fn stairs_art(w: u32, h: u32) -> Option<TileIcon> {
+    match (w, h) {
+        (2, 2) => Some(TileIcon::Stairs),
+        (5, 1) | (1, 5) => Some(TileIcon::StairsLong),
+        (3, 1) | (1, 3) => Some(TileIcon::StairsShort),
+        (2, 1) | (1, 2) => Some(TileIcon::StairsWide),
+        _ => None,
+    }
+}
+
+pub fn draw(
+    game: &GameState,
+    ui: &UiState,
+    layout: &BoardLayout,
+    assets: &super::assets::Assets,
+) {
+    let map = &game.board.map;
+    let tile = layout.tile;
+    // Escaleras: un solo PNG por bloque rectangular visible (2x2, 5x1...).
+    let blocks = stairs_blocks(map);
+    let mut covered: std::collections::HashSet<(i32, i32)> = std::collections::HashSet::new();
+    let mut spanning: Vec<(i32, i32, u32, u32, TileIcon)> = Vec::new();
+    for (bx, by, w, h) in blocks {
+        let Some(art) = stairs_art(w, h) else { continue };
+        let mut all_visible = true;
+        for y in by..by + h as i32 {
+            for x in bx..bx + w as i32 {
+                if !map.is_visible(x, y) {
+                    all_visible = false;
+                }
+            }
+        }
+        if !all_visible {
+            continue;
+        }
+        for y in by..by + h as i32 {
+            for x in bx..bx + w as i32 {
+                covered.insert((x, y));
+            }
+        }
+        spanning.push((bx, by, w, h, art));
+    }
+    for y in 0..map.height as i32 {
+        for x in 0..map.width as i32 {
+            let px = layout.ox + x as f32 * tile;
+            let py = layout.oy + y as f32 * tile;
+            let ux = x as usize;
+            let uy = y as usize;
+            draw_rectangle(px, py, tile, tile, tile_color(map, x, y, ux, uy));
+            // Una puerta se ve cuando el héroe ve su casilla. Las secretas
+            // descubiertas siguen visibles aunque el resto de la niebla no.
+            let discovered_secret = matches!(
+                map.tile_at(x, y),
+                Some(Tile::SecretDoor {
+                    discovered: true,
+                    ..
+                })
+            );
+            if map.is_visible(x, y) || discovered_secret {
+                let mut icon_done = false;
+                // Escalera multipieza: el PNG cubre todo el bloque (una vez).
+                if covered.contains(&(x, y)) {
+                    icon_done = true;
+                }
+                // Puertas normales: PNG rotado según la orientación del paso.
+                if let Some(open) = match map.tile_at(x, y) {
+                    Some(Tile::Door { open }) => Some(*open),
+                    _ => None,
+                } {
+                    let path = tile_icon(if open {
+                        TileIcon::DoorOpen
+                    } else {
+                        TileIcon::DoorClosed
+                    });
+                    icon_done = draw_door(
+                        assets,
+                        path,
+                        px,
+                        py,
+                        tile,
+                        door_should_rotate(map, x, y),
+                    );
+                }
+                if !icon_done {
+                    if let Some(path) = icon_for_tile(map, x, y) {
+                        icon_done = draw_icon(assets, path, px, py, tile);
+                    }
+                }
+                if !icon_done {
+                    if let Some((glyph, color)) = glyph_for_tile(map, x, y) {
+                        draw_text(glyph, px + tile * 0.30, py + tile * 0.70, tile * 0.5, color);
+                    }
+                }
+                if game.board.loot_at(x, y).is_some()
+                    && !draw_icon(assets, tile_icon(TileIcon::Loot), px, py, tile)
+                {
+                    draw_text("$", px + tile * 0.32, py + tile * 0.68, tile * 0.45, GOLD);
+                }
+            }
+            draw_rectangle_lines(px, py, tile, tile, 1.0, Color::new(0.0, 0.0, 0.0, 0.35));
+        }
+    }
+
+    // Muros y puertas de borde (modelo del tablero): se dibujan entre
+    // casillas, así las salas conservan el tamaño exacto del plano.
+    let wall_w = (tile * 0.10).max(2.0);
+    let wall_col = Color::new(0.36, 0.28, 0.32, 1.0);
+    for y in 0..map.height as i32 {
+        for x in 0..map.width as i32 {
+            let here_visible = map.is_visible(x, y);
+            let px = layout.ox + x as f32 * tile;
+            let py = layout.oy + y as f32 * tile;
+            for dir in 0..2u8 {
+                let (nx, ny) = crate::map::Map::edge_neighbor(x, y, dir);
+                if map.tile_at(nx, ny).is_none() {
+                    continue;
+                }
+                // El borde se dibuja si se ve cualquiera de las dos casillas:
+                // así la puerta aparece al asomarse al pasillo, al abrir una
+                // sala o al revelarse la habitación, pero no flota en la niebla.
+                if !here_visible && !map.is_visible(nx, ny) {
+                    continue;
+                }
+                if let Some(i) = map.door_between(x, y, nx, ny) {
+                    let d = &map.doors[i];
+                    let (dx, dy, dw, dh) = if dir == 0 {
+                        (px + tile - wall_w, py + 2.0, wall_w * 2.0, tile - 4.0)
+                    } else {
+                        (px + 2.0, py + tile - wall_w, tile - 4.0, wall_w * 2.0)
+                    };
+                    let color = if d.secret && !d.open {
+                        wall_col
+                    } else if d.open {
+                        Color::new(0.55, 0.45, 0.30, 0.9)
+                    } else {
+                        Color::new(0.72, 0.55, 0.25, 1.0)
+                    };
+                    draw_rectangle(dx, dy, dw, dh, color);
+                    if !d.open {
+                        draw_rectangle_lines(dx, dy, dw, dh, 1.0, Color::new(0.2, 0.12, 0.1, 1.0));
+                    }
+                    continue;
+                }
+                if !map.edge_blocked(x, y, nx, ny) {
+                    continue;
+                }
+                // En los mapas de bordes, la roca no está visible: hay que
+                // dibujar igualmente el filo para cerrar la sala.
+                if !map.edge_walls
+                    && (matches!(map.tile_at(x, y), Some(Tile::Wall) | Some(Tile::Blocked))
+                        || matches!(
+                            map.tile_at(nx, ny),
+                            Some(Tile::Wall) | Some(Tile::Blocked)
+                        ))
+                {
+                    continue;
+                }
+                if dir == 0 {
+                    draw_rectangle(px + tile - wall_w / 2.0, py, wall_w, tile, wall_col);
+                } else {
+                    draw_rectangle(px, py + tile - wall_w / 2.0, tile, wall_w, wall_col);
+                }
+            }
+        }
+    }
+
+    // Escaleras multipieza (un PNG por bloque, tras el fondo).
+    for (bx, by, w, h, art) in &spanning {
+        let px = layout.ox + *bx as f32 * tile;
+        let py = layout.oy + *by as f32 * tile;
+        draw_furniture(
+            assets,
+            tile_icon(*art),
+            px,
+            py,
+            *w as f32 * tile,
+            *h as f32 * tile,
+            0,
+        );
+    }
+
+    // Muebles (segunda pasada: los PNG pueden ocupar varias casillas y no
+    // deben ser tapados por el fondo de las celdas vecinas). Los de sala
+    // solo se dibujan si la sala está activa (colocada al abrir su puerta).
+    for furniture in &game.board.map.furniture {
+        if !map.is_visible(furniture.x, furniture.y) {
+            continue;
+        }
+        if furniture.room_id > 0
+            && !game.board.map.active_rooms
+                .get(furniture.room_id as usize)
+                .copied()
+                .unwrap_or(false)
+        {
+            continue;
+        }
+        let px = layout.ox + furniture.x as f32 * tile;
+        let py = layout.oy + furniture.y as f32 * tile;
+        let fw = furniture.width.max(1) as f32 * tile;
+        let fh = furniture.height.max(1) as f32 * tile;
+        // PNG propio a su tamaño; si no hay, bloque de madera neutro sobre
+        // toda la huella (sin letras: los símbolos son códigos de misión,
+        // no deben pintarse en el tablero).
+        let mut furniture_done = false;
+        if let Some(path) = furniture_icon(&furniture.name) {
+            // Orientación: el potro va girado 180º; los tronos apoyan el
+            // respaldo en la pared más cercana (asiento hacia la sala).
+            let fname = furniture.name.to_lowercase();
+            // `giro=90|180|270` en la línea del mueble manda sobre lo deducido.
+            let turns = if let Some(r) = furniture.rotation {
+                r
+            } else if fname.contains("potro") {
+                2
+            } else if fname.contains("trono") {
+                let wall = |dx: i32, dy: i32| {
+                    let (nx, ny) = (furniture.x + dx, furniture.y + dy);
+                    matches!(map.tile_at(nx, ny), Some(Tile::Wall) | Some(Tile::Blocked) | None)
+                        || map.edge_blocked(furniture.x, furniture.y, nx, ny)
+                };
+                if wall(0, -1) {
+                    0
+                } else if wall(1, 0) {
+                    1
+                } else if wall(0, 1) {
+                    2
+                } else if wall(-1, 0) {
+                    3
+                } else {
+                    0
+                }
+            } else {
+                0
+            };
+            furniture_done = draw_furniture(assets, path, px, py, fw, fh, turns);
+            if furniture_done
+                && furniture
+                    .trap
+                    .as_ref()
+                    .is_some_and(|t| t.active && t.discovered)
+            {
+                draw_rectangle_lines(px, py, fw, fh, 2.0, RED);
+            }
+        }
+        if !furniture_done {
+            let trapped = furniture
+                .trap
+                .as_ref()
+                .is_some_and(|t| t.active && t.discovered);
+            let color = if trapped { RED } else { DARKBROWN };
+            draw_rectangle(px + 1.0, py + 1.0, fw - 2.0, fh - 2.0, color);
+            if trapped {
+                draw_rectangle_lines(px, py, fw, fh, 2.0, RED);
+            }
+        }
+    }
+
+    // Resaltado de movimiento y enemigos atacables.
+    if game.phase == Phase::HeroTurn {
+        if let Some(hero) = game.current_hero() {
+            let steps = game.movement_preview_steps();
+            if steps > 0 {
+                for (x, y) in game.board.reachable_cells(hero.id, steps) {
+                    if !map.is_visible(x, y) {
+                        continue;
+                    }
+                    let px = layout.ox + x as f32 * tile;
+                    let py = layout.oy + y as f32 * tile;
+                    let reach_color = if ui.high_contrast {
+                        Color::new(1.0, 0.75, 0.10, 0.24)
+                    } else {
+                        Color::new(0.35, 0.65, 1.0, 0.16)
+                    };
+                    draw_rectangle(
+                        px + 2.0,
+                        py + 2.0,
+                        tile - 4.0,
+                        tile - 4.0,
+                        reach_color,
+                    );
+                }
+            }
+            for id in game.valid_attack_targets() {
+                if let Some(enemy) = game.board.entity(id) {
+                    if !map.is_visible(enemy.position.x, enemy.position.y) {
+                        continue;
+                    }
+                    let cx = layout.ox + (enemy.position.x as f32 + 0.5) * tile;
+                    let cy = layout.oy + (enemy.position.y as f32 + 0.5) * tile;
+                    let ring = if ui.high_contrast {
+                        Color::new(0.10, 1.0, 1.0, 1.0)
+                    } else {
+                        RED
+                    };
+                    draw_circle_lines(cx, cy, tile * 0.44, 2.0, ring);
+                }
+            }
+        }
+    }
+
+    // Entidades. Un monstruo derrotado sigue en el tablero hasta que se ve
+    // la tirada que lo mata (el registro/flash se difiere a la bandeja).
+    let pending_kill = |id: crate::entity::EntityId| {
+        ui.pending_commit.iter().any(|e| {
+            matches!(
+                e,
+                crate::game::Event::AttackResolved {
+                    defender,
+                    killed: true,
+                    ..
+                } if *defender == id
+            )
+        })
+    };
+    for entity in &game.board.entities {
+        if !entity.is_alive() && !pending_kill(entity.id) {
+            continue;
+        }
+        let (x, y) = (entity.position.x, entity.position.y);
+        if x < 0 || y < 0 || (x as usize) >= map.width || (y as usize) >= map.height {
+            continue;
+        }
+        if !map.is_visible(x, y) {
+            continue;
+        }
+        if entity.entity_type == EntityType::Enemy && !entity.active {
+            continue;
+        }
+        draw_entity(entity, layout, game, ui, assets);
+    }
+
+    // Ficha de combate al pasar el ratón por un monstruo.
+    draw_combat_tooltip(game, ui, layout);
+
+    // Camino arrastrado (números de paso sobre cada casilla).
+    if ui.drag_path.len() > 1 {
+        for (i, (x, y)) in ui.drag_path.iter().enumerate().skip(1) {
+            if *x < 0 || *y < 0 || (*x as usize) >= map.width || (*y as usize) >= map.height {
+                continue;
+            }
+            let px = layout.ox + *x as f32 * tile;
+            let py = layout.oy + *y as f32 * tile;
+            draw_rectangle(
+                px + 1.0,
+                py + 1.0,
+                tile - 2.0,
+                tile - 2.0,
+                Color::new(1.0, 1.0, 1.0, 0.35),
+            );
+            let n = i.to_string();
+            let dims = measure_text(&n, None, (tile * 0.5) as u16, 1.0);
+            draw_text(
+                &n,
+                px + (tile - dims.width) / 2.0,
+                py + tile * 0.72,
+                tile * 0.5,
+                BLACK,
+            );
+        }
+    }
+
+    // Animaciones (flashes).
+    for anim in &ui.anims {
+        let alpha = (anim.ttl / 0.8).clamp(0.0, 1.0) * 0.55;
+        let (px, py) = (
+            layout.ox + anim.cell.0 as f32 * tile,
+            layout.oy + anim.cell.1 as f32 * tile,
+        );
+        draw_rectangle(
+            px,
+            py,
+            tile,
+            tile,
+            Color::new(anim.color.r, anim.color.g, anim.color.b, alpha),
+        );
+    }
+
+    // Enemigos derrotados cuya tirada aún no se ha visto: se dibujan
+    // atenuados hasta confirmar la bandeja.
+    for (id, gx, gy, race, _class) in &ui.dead_ghosts {
+        let _ = id;
+        if *gx < 0 || *gy < 0 || (*gx as usize) >= map.width || (*gy as usize) >= map.height {
+            continue;
+        }
+        let px = layout.ox + *gx as f32 * tile;
+        let py = layout.oy + *gy as f32 * tile;
+        let key = crate::entity::enemy::normalize_race(race);
+        if let Some(path) = monster_icon(&key) {
+            if let Some(tex) = assets.get(path) {
+                let s = ((tile / tex.width()).min(tile / tex.height())).max(1.0);
+                draw_texture_ex(
+                    tex,
+                    px + (tile - tex.width() * s) / 2.0,
+                    py + (tile - tex.height() * s) / 2.0,
+                    Color::new(1.0, 1.0, 1.0, 0.55),
+                    DrawTextureParams {
+                        dest_size: Some(vec2(tex.width() * s, tex.height() * s)),
+                        ..Default::default()
+                    },
+                );
+                draw_rectangle_lines(px + 2.0, py + 2.0, tile - 4.0, tile - 4.0, 2.0, RED);
+            }
+        }
+    }
+
+    // Coordenadas de depuración (F2).
+    if ui.debug_coords {
+        for y in 0..map.height as i32 {
+            for x in 0..map.width as i32 {
+                if !map.is_visible(x, y) {
+                    continue;
+                }
+                let px = layout.ox + x as f32 * tile;
+                let py = layout.oy + y as f32 * tile;
+                let label = format!("{x},{y}");
+                let size = (tile * 0.34).max(13.0);
+                // Sombra para que se lea sobre cualquier fondo.
+                draw_text(
+                    &label,
+                    px + tile * 0.05 + 1.0,
+                    py + tile * 0.40 + 1.0,
+                    size,
+                    Color::new(0.0, 0.0, 0.0, 0.9),
+                );
+                draw_text(
+                    &label,
+                    px + tile * 0.05,
+                    py + tile * 0.40,
+                    size,
+                    Color::new(1.0, 0.95, 0.2, 1.0),
+                );
+            }
+        }
+    }
+
+    // Cursor y hover.
+    if let Some((hx, hy)) = ui.hover {
+        if hx >= 0 && hy >= 0 && (hx as usize) < map.width && (hy as usize) < map.height {
+            draw_rectangle_lines(
+                layout.ox + hx as f32 * tile,
+                layout.oy + hy as f32 * tile,
+                tile,
+                tile,
+                2.0,
+                Color::new(1.0, 1.0, 1.0, 0.6),
+            );
+        }
+    }
+    let (cx, cy) = ui.cursor;
+    if cx >= 0 && cy >= 0 && (cx as usize) < map.width && (cy as usize) < map.height {
+        draw_rectangle_lines(
+            layout.ox + cx as f32 * tile,
+            layout.oy + cy as f32 * tile,
+            tile,
+            tile,
+            3.0,
+            YELLOW,
+        );
+    }
+}
+
+/// Pequeña ficha flotante con los dados del combate y el alcance.
+fn draw_combat_tooltip(game: &GameState, ui: &UiState, layout: &BoardLayout) {
+    let Some((hx, hy)) = ui.hover else {
+        return;
+    };
+    let Some(enemy) = game.board.entity_at(hx, hy) else {
+        return;
+    };
+    if !enemy.is_enemy() || !enemy.is_alive() || !enemy.active {
+        return;
+    }
+    let Some(hero) = game.current_hero() else {
+        return;
+    };
+    let visible = game.board.map.is_visible(hx, hy);
+    if !visible {
+        return;
+    }
+    let attack = hero.attack_dice();
+    let defense = enemy.defense_dice();
+    let reachable = game.valid_attack_targets().contains(&enemy.id);
+    let blunt = hero
+        .weapon
+        .as_ref()
+        .is_some_and(|w| w.blunt);
+    let expected = (attack as f32 / 3.0 - defense as f32 / 3.0).max(0.0);
+    let mut lines = vec![
+        enemy.name().to_string(),
+        format!("Ataque {attack}D  ·  Defensa {defense}D"),
+    ];
+    if reachable {
+        lines.push(format!("Daño medio ≈ {expected:.1}"));
+    } else {
+        lines.push("Fuera de alcance".to_string());
+    }
+    if blunt {
+        lines.push("Contundente: escudos; puede aturdir".to_string());
+        if enemy.stun_immune {
+            lines.push("Inmune al aturdimiento".to_string());
+        }
+    }
+    let tile = layout.tile;
+    let px = layout.ox + hx as f32 * tile;
+    let py = layout.oy + hy as f32 * tile;
+    let bw = 270.0_f32.min(screen_width() - 20.0);
+    let bh = 14.0 + lines.len() as f32 * 18.0;
+    let mut bx = px + tile + 8.0;
+    if bx + bw > screen_width() - 8.0 {
+        bx = (px - bw - 8.0).max(8.0);
+    }
+    let mut by = py;
+    if by + bh > screen_height() - 8.0 {
+        by = (screen_height() - bh - 8.0).max(8.0);
+    }
+    draw_rectangle(bx, by, bw, bh, Color::new(0.09, 0.08, 0.12, 0.96));
+    draw_rectangle_lines(bx, by, bw, bh, 1.5, Color::new(0.95, 0.80, 0.35, 0.9));
+    let mut ty = by + 18.0;
+    for (i, line) in lines.iter().enumerate() {
+        let color = if i == 0 {
+            Color::new(0.95, 0.80, 0.35, 1.0)
+        } else {
+            Color::new(0.92, 0.90, 0.86, 1.0)
+        };
+        draw_text(line, bx + 10.0, ty, 15.0, color);
+        ty += 18.0;
+    }
+}
+
+fn draw_entity(
+    entity: &Entity,
+    layout: &BoardLayout,
+    game: &GameState,
+    ui: &UiState,
+    assets: &super::assets::Assets,
+) {
+    let tile = layout.tile;
+    let mut px = layout.ox + entity.position.x as f32 * tile;
+    let mut py = layout.oy + entity.position.y as f32 * tile;
+    // Deslizamiento enemigo: se dibuja entre casillas mientras dura.
+    if let Some(anim) = ui.enemy_anim {
+        if anim.id == entity.id {
+            let k = ((get_time() - anim.t0) as f32 / anim.dur).clamp(0.0, 1.0);
+            let fx = layout.ox + anim.from.0 as f32 * tile;
+            let fy = layout.oy + anim.from.1 as f32 * tile;
+            let tx = layout.ox + anim.to.0 as f32 * tile;
+            let ty = layout.oy + anim.to.1 as f32 * tile;
+            px = fx + (tx - fx) * k;
+            py = fy + (ty - fy) * k;
+        }
+    }
+    let cx = px + tile / 2.0;
+    let cy = py + tile / 2.0;
+    // Monstruos: PNG de images/Monsters si existe; si no, Token de su
+    // letra; si tampoco, círculo + letra como antes.
+    if entity.entity_type == EntityType::Enemy {
+        let key = crate::entity::enemy::normalize_race(&entity.identity.race);
+        if let Some(path) = monster_icon(&key) {
+            if draw_icon(assets, path, px, py, tile) {
+                draw_enemy_overlays(entity, px, py, tile);
+                return;
+            }
+        }
+        let initial = enemy_letter(entity);
+        if let Some(token) = initial
+            .chars()
+            .next()
+            .and_then(token_icon)
+        {
+            if draw_icon(assets, token, px, py, tile) {
+                draw_enemy_overlays(entity, px, py, tile);
+                return;
+            }
+        }
+        draw_circle(cx, cy, tile * 0.35, RED);
+        if entity.in_pit {
+            draw_circle_lines(cx, cy, tile * 0.28, 2.0, SKYBLUE);
+        }
+        if entity.sleeping {
+            draw_text("z", px + tile * 0.62, py + tile * 0.38, tile * 0.35, WHITE);
+        }
+        if entity.stunned_turns > 0 {
+            draw_stun_icon(px, py, tile);
+        }
+        draw_text(
+            &initial,
+            px + tile * 0.32,
+            py + tile * 0.68,
+            tile * 0.38,
+            WHITE,
+        );
+        draw_hp_bar(entity, px, py, tile, ORANGE);
+        return;
+    }
+    // Héroes: PNG de images/Heroes por clase; si no hay (Berserker),
+    // Token de la inicial; si tampoco, círculo + letra como antes.
+    if let Some(path) = hero_icon(&entity.identity.class) {
+        if draw_fit(assets, path, px, py, tile, tile) {
+            draw_hero_overlays(entity, layout, game, px, py, cx, cy, tile);
+            return;
+        }
+    }
+    let initial: String = entity.name().chars().next().unwrap_or('?').to_string();
+    if let Some(token) = initial.chars().next().and_then(token_icon) {
+        if draw_icon(assets, token, px, py, tile) {
+            draw_hero_overlays(entity, layout, game, px, py, cx, cy, tile);
+            return;
+        }
+    }
+    let active = game.current_hero_id() == Some(entity.id);
+    let fill = if active { GREEN } else { BLUE };
+    draw_circle(cx, cy, tile * 0.35, fill);
+    draw_text(
+        &initial,
+        px + tile * 0.32,
+        py + tile * 0.68,
+        tile * 0.38,
+        WHITE,
+    );
+    draw_hero_overlays(entity, layout, game, px, py, cx, cy, tile);
+    return;
+}
+
+/// Anillo de turno, foso, sueño y barra de vida del héroe (sobre PNG o no).
+fn draw_hero_overlays(
+    entity: &Entity,
+    _layout: &BoardLayout,
+    game: &GameState,
+    px: f32,
+    py: f32,
+    cx: f32,
+    cy: f32,
+    tile: f32,
+) {
+    if game.current_hero_id() == Some(entity.id) {
+        draw_circle_lines(cx, cy, tile * 0.42, 2.0, YELLOW);
+    }
+    if entity.in_pit {
+        draw_circle_lines(cx, cy, tile * 0.28, 2.0, SKYBLUE);
+    }
+    if entity.sleeping {
+        draw_text("z", px + tile * 0.62, py + tile * 0.38, tile * 0.35, WHITE);
+    }
+    if entity.stunned_turns > 0 {
+        draw_stun_icon(px, py, tile);
+    }
+    // Barra de vida mínima.
+    draw_hp_bar(entity, px, py, tile, LIME);
+}
+
+/// Anillos de foso/sueño + barra de vida sobre el PNG del monstruo.
+fn draw_enemy_overlays(entity: &Entity, px: f32, py: f32, tile: f32) {
+    if entity.in_pit {
+        draw_circle_lines(
+            px + tile / 2.0,
+            py + tile / 2.0,
+            tile * 0.42,
+            2.0,
+            SKYBLUE,
+        );
+    }
+    if entity.sleeping {
+        draw_text("z", px + tile * 0.62, py + tile * 0.38, tile * 0.35, WHITE);
+    }
+    if entity.stunned_turns > 0 {
+        draw_stun_icon(px, py, tile);
+    }
+    draw_hp_bar(entity, px, py, tile, ORANGE);
+}
+
+/// Icono de aturdimiento: tres estrellitas amarillas girando junto a la cabeza.
+fn draw_stun_icon(px: f32, py: f32, tile: f32) {
+    let cx = px + tile * 0.74;
+    let cy = py + tile * 0.24;
+    let r = (tile * 0.075).max(1.5);
+    for (dx, dy) in [(-1.0, 0.0), (0.7, -0.7), (0.7, 0.9)] {
+        draw_circle(cx + dx * r * 1.7, cy + dy * r * 1.7, r, YELLOW);
+    }
+}
+
+fn draw_hp_bar(entity: &Entity, px: f32, py: f32, tile: f32, color: Color) {
+    let ratio = if entity.vitality.max_body > 0 {
+        entity.vitality.body as f32 / entity.vitality.max_body as f32
+    } else {
+        0.0
+    };
+    let bw = tile * 0.7;
+    draw_rectangle(px + tile * 0.15, py + tile * 0.06, bw, 3.0, DARKGRAY);
+    draw_rectangle(
+        px + tile * 0.15,
+        py + tile * 0.06,
+        bw * ratio.clamp(0.0, 1.0),
+        3.0,
+        color,
+    );
+}
+
+fn enemy_letter(enemy: &Entity) -> String {
+    let key = crate::entity::enemy::normalize_race(&enemy.identity.race);
+    let ch = match key.as_str() {
+        "goblin" | "goblinarcher" => 'g',
+        "orc" | "orcarcher" => 'o',
+        "skeleton" | "skeletonarcher" => 's',
+        "zombie" => 'z',
+        "mummy" => 'm',
+        "chaoswarrior" | "terrorwarrior" => 'c',
+        "chaossorcerer" => 'C',
+        "gargoyle" => 'G',
+        "polarwarbear" => 'B',
+        "abomination" => 'A',
+        "fimir" => 'F',
+        _ if key.starts_with("ogre") => 'O',
+        _ => '?',
+    };
+    ch.to_string()
+}

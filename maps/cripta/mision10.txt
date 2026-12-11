@@ -1,0 +1,81 @@
+# NOTAS oficiales y modelado:
+# Los pozos de ácido se modelan con `~` (pozo de ácido del motor).
+# A: trampa indetectable que desliza al héroe hasta X. No hay deslizamiento en
+#    el motor: se aproxima con una trampa de lanza `^` en A y se documenta.
+# B: puerta bloqueada que no se puede abrir: no se coloca puerta.
+# C: puerta secreta que oculta la guarida del dragón.
+# La guarida: la oscuridad mágica (-2/-1 dados al atacar) no está modelada;
+#    se documenta. Venim, dragón 9/6/6/5/4, se representa con Gárgola (alada)
+#    y overrides; sus hechizos son Nube de Terror, Miedo, Dominación, Dormir y
+#    respirar ácido (Tormenta de Fuego con daño de ácido, aproximada).
+# D: los cofres suman 1.200 monedas de oro (tres cofres de 400).
+# E: al salir por esta puerta se lee el epílogo.
+# Errante: Guerrero del Terror.
+# Misión 10 - La Cripta de la Oscuridad Perpetua (La Cripta de la Oscuridad Perpetua)
+[MISSION]
+Detrás del trono del caballero de la muerte había un pasaje secreto que revelaba un sistema de túneles más allá de donde terminaba el mapa del gnomo. El vapor se eleva entre los resbaladizos suelos de piedra y las pasarelas, desprendiendo un olor agudo, acre y penetrante en el aire. La mucosidad se acumula en las fosas nasales y la garganta se reseca en unas pocas inhalaciones. Los ojos se humedecen y las palmas de las manos empiezan a sudar. Os adentráis en esta oscura guarida a la que algún nuevo habitante llama "hogar". De un modo u otro, vuestra búsqueda terminará pronto, ya que algo poderoso os espera en esta turbia cripta subterránea...
+
+[TILES]
+############################
+#1111#1#11111222222#####22.#
+##1#~~~#1111122###########.#
+#111~#1~#111122#############
+#11#1~1#1111122###########.#
+#1#111~1~11#122###########.#
+#111~###1####22###2##2####.#
+#1#####~###11222222222####.#
+#1########11##2222222#####.#
+##########34##44444445####.#
+#33333333#344#44#444455^55##
+#333333333344#4444########.#
+#33333333334#44#4#########.#
+#333333333344444##########.#
+#33333#####4444444########.#
+#33333#######44##4########.#
+#33333####344444444#######.#
+#33333####344444#44#######.#
+##3333####3444#444########.#
+#........#........#........#
+############################
+
+[ENTITIES]
+# Héroes entran por el pasaje secreto tras el trono (sala 1)
+Hero, 1, 10, 3, Human, Barbarian, broad_sword
+Hero, 2, 10, 3, Dwarf, Dwarf, short_sword
+Hero, 3, 10, 3, Elf, Elf, short_sword
+Hero, 2, 11, 3, Human, Mage, dagger
+# No-muertos y guardianes de la cripta
+Enemy, 9, 2, 1, Zombie, Warrior, -
+Enemy, 8, 6, 1, Skeleton, Warrior, -
+Enemy, 14, 2, 2, Skeleton, Warrior, -
+Enemy, 18, 6, 2, Zombie, Warrior, -
+Enemy, 4, 12, 3, Skeleton, Warrior, -
+Enemy, 10, 16, 3, Zombie, Warrior, -
+Enemy, 12, 10, 4, Skeleton, Warrior, -
+Enemy, 16, 14, 4, Zombie, Warrior, -
+Enemy, 14, 17, 4, Skeleton, Warrior, -
+Enemy, 22, 10, 5, Zombie, Warrior, -
+Enemy, 26, 16, 0, Skeleton, Warrior, -
+# Venim, el dragón (nota C). Sin raza Dragón: Gárgola alada con overrides.
+Enemy, 10, 4, 1, Gargoyle, Minion, -, -, ataque=6, defensa=6, cuerpo=5, mente=4, mov=9, nombre=Venim, terror=Nube de Terror;Miedo;Dominación;Dormir;Tormenta de Fuego
+# Muebles y tesoros
+Furniture, 12, 16, 4, Cofre, D, 1, 1, giro=0
+Furniture, 13, 16, 4, Cofre, D, 1, 1, giro=0
+Furniture, 14, 16, 4, Cofre, D, 1, 1, giro=0
+Treasure, 4, Cofre D1, 400
+Treasure, 4, Cofre D2, 400
+Treasure, 4, Cofre D3, 400
+Wandering, Guerrero del Terror
+
+[DOORS]
+12, 1, E
+25, 1, E
+6, 5, E
+10, 8, S
+11, 8, S, secreta
+14, 8, S
+10, 9, E
+20, 9, E
+22, 10, E
+2, 18, S
+11, 18, S
