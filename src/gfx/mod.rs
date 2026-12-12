@@ -841,7 +841,7 @@ fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen
                 ui.status = panels::clean(&event.text());
             }
             panels::push_log(ui, &events);
-            panels::push_notices(ui, &events);
+            panels::push_notices(ui, game, &events);
             panels::push_events(ui, game, &events);
         } else {
             ui.dice_queue.append(&mut rolls);

@@ -104,6 +104,11 @@ fn m02_notas() {
         .filter(|t| t.room == 6 && t.weapon.as_deref() == Some("Daga"))
         .count();
     assert_eq!(daggers, 2, "nota B: dos Dagas Mágicas Arrojadizas");
+    assert!(
+        map.room_notes
+            .iter()
+            .any(|(room, text)| *room == 3 && text.contains("Armaduras Encantadas"))
+    );
     assert_eq!(map.wandering, vec!["Abominación".to_string()]);
 }
 

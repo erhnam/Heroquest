@@ -7,7 +7,7 @@ Zargon ha bloqueado el pasaje principal a la puerta oriental. Está escrito en L
 ##########################.#
 #..........@...............#
 #.P111#######..222####3333.#
-#.1P11#######..222####3333.#
+#.1.11#######..222####3333.#
 #.P111#######..222####3333.#
 #.###########..222####3333.#
 #.###########..222########.#
@@ -41,6 +41,7 @@ Enemy, 16, 3, 2, Orc, Warrior, -
 Enemy, 16, 5, 2, Orc, Warrior, -
 Enemy, 15, 6, 2, Orc, Warrior, -
 # Sala 3
+Enemy, 23, 5, 3, Gargoyle, Warrior, -, -, nombre=Gárgola de la mina
 Enemy, 24, 3, 3, Skeleton, Warrior, -
 Enemy, 25, 4, 3, Mummy, Warrior, -
 # Salas 4
@@ -68,7 +69,13 @@ Enemy, 22, 19, 0, Goblin, Minion, -
 Enemy, 23, 19, 0, Goblin, Minion, -
 # Muebles
 Furniture, 22, 2, 3, Mesa, T, 2, 3, giro=0
+Furniture, 24, 2, 3, Cofre, C, 1, 1, false, Gas venenoso:2, giro=0
+Furniture, 25, 2, 3, Cofre, C, 1, 1, false, Gas venenoso:2, giro=0
+Furniture, 24, 4, 3, Cofre, C, 1, 1, false, Gas venenoso:2, giro=0
 Furniture, 20, 15, 6, Cofre, C, 1, 1, giro=0
+Treasure, 3, Cofre de gas A, 200
+Treasure, 3, Cofre de gas B, 200
+Treasure, 3, Cofre de gas C, 200
 # Nota B: la Armería secreta entrega dos Dagas Mágicas Arrojadizas; el formato
 # las reclama en dos búsquedas consecutivas de la sala 6 (no reparte ambas en
 # la primera búsqueda).
@@ -88,4 +95,3 @@ Wandering, Abominación
 9, 13, E
 20, 18, S
 1, 19, S
-

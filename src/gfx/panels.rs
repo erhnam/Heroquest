@@ -45,7 +45,7 @@ pub fn push_log(ui: &mut UiState, events: &[Event]) {
 }
 
 /// Hallazgos de tesoro: se muestran en ventana (OK), no solo en el registro.
-pub fn push_notices(ui: &mut UiState, events: &[Event]) {
+pub fn push_notices(ui: &mut UiState, game: &GameState, events: &[Event]) {
     for event in events {
         let line = match event {
             Event::GoldFound { name, amount, .. } => {
@@ -91,6 +91,18 @@ pub fn push_notices(ui: &mut UiState, events: &[Event]) {
                 } else {
                     format!("La escalera no cede ({total}): hacen falta 2 o 12.")
                 }
+            }
+            Event::RoomRevealed { room } => {
+                let Some((_, text)) = game
+                    .board
+                    .map
+                    .room_notes
+                    .iter()
+                    .find(|(r, _)| *r == *room)
+                else {
+                    continue;
+                };
+                text.clone()
             }
             Event::DungeonEventCard { card, outcome } => {
                 // La carta ya se ha mostrado antes de resolverla: aquí solo

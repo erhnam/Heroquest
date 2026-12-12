@@ -64,22 +64,17 @@ Enemy, 16, 13, 0, Abomination, Warrior, -
 Enemy, 17, 13, 0, Abomination, Warrior, -
 Enemy, 3, 10, 0, Skeleton, Warrior, -
 Enemy, 4, 10, 0, Skeleton, Warrior, -
-# Trampillas (nota C): se aproximan con fosos descubiertos
-# Nota A: el gas se aplica al buscador de cada cofre, no a todos los héroes
-# de la sala a la vez. Nota C: las dos Trampillas están unidas por un túnel;
-# el formato no soporta el enlace, se aproximan con dos fosos ocultos (`P`).
-# Nota D: la puerta de salida conduce a la Puerta Oriental (sin regla extra).
-# Muebles y trampas de la mina
+# Muebles
 Furniture, 7, 11, 5, Armeria, A, 1, 3, giro=0
+
 # Tesoros de los tres cofres con gas (nota A)
-Treasure, 3, Cofre de gas A, 200
-Treasure, 3, Cofre de gas B, 200
-Treasure, 3, Cofre de gas C, 200
+Weapon, 6, Daga mágica A, Daga
+Weapon, 6, Daga mágica B, Daga
+
 Wandering, Abominación
 
 [DOORS]
 14, 0, S
-14, 19, S
 11, 1, S
 16, 1, S
 11, 6, S
@@ -96,8 +91,8 @@ Wandering, Abominación
 23, 18, S
 6, 10, S
 
-[OBJECTIVE]
-Sal por la puerta de madera del sur (14,19).
-
 [EXIT]
-14, 19
+14, 19, S
+
+[ROOM_NOTE]
+3, Los Guerreros del Terror son en realidad Armaduras Encantadas. Fueron utilizadas hace siglos para probar las habilidades de combate de los Guerreros Enanos. Tienen las mismas características que los verdaderos Guerreros del Terror.

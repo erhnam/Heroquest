@@ -668,7 +668,7 @@ fn draw_dice_tray(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
                 ui.status = super::panels::clean(&event.text());
             }
             super::panels::push_log(ui, &pending);
-            super::panels::push_notices(ui, &pending);
+            super::panels::push_notices(ui, game, &pending);
             super::panels::push_events(ui, game, &pending);
             if matches!(game.phase, crate::game::Phase::Shop) {
                 ui.modal = Modal::Shop {

@@ -197,6 +197,9 @@ pub struct Map {
     /// Casilla de salida de la misión (sección [EXIT]).
     #[serde(default)]
     pub exit: Option<(i32, i32)>,
+    /// Mensajes que se muestran al descubrir una sala (sección [ROOM_NOTE]).
+    #[serde(default)]
+    pub room_notes: Vec<(u32, String)>,
     /// La misión marca [NO_SHOP]: no se abre la tienda al terminarla.
     #[serde(default)]
     pub no_shop: bool,
@@ -273,6 +276,7 @@ impl Map {
         let mut trapdoor_lines: Vec<String> = Vec::new();
         let mut tunnel_lines: Vec<String> = Vec::new();
         let mut exit_line: Option<String> = None;
+        let mut room_note_lines: Vec<String> = Vec::new();
         let mut mission_lines: Vec<String> = Vec::new();
         let mut objective_lines: Vec<String> = Vec::new();
         let mut no_shop = false;
@@ -321,6 +325,11 @@ impl Map {
             }
             if line.eq_ignore_ascii_case("[EXIT]") || line.eq_ignore_ascii_case("[SALIDA]") {
                 section = "EXIT".into();
+                continue;
+            }
+            if line.eq_ignore_ascii_case("[ROOM_NOTE]") || line.eq_ignore_ascii_case("[NOTA_SALA]")
+            {
+                section = "ROOM_NOTE".into();
                 continue;
             }
             if line.eq_ignore_ascii_case("[MISSION]") {
@@ -380,6 +389,11 @@ impl Map {
                 "EXIT" => {
                     if !line.starts_with('#') {
                         exit_line = Some(line.to_string());
+                    }
+                }
+                "ROOM_NOTE" => {
+                    if !line.starts_with('#') {
+                        room_note_lines.push(line.to_string());
                     }
                 }
                 _ => {
@@ -907,6 +921,18 @@ impl Map {
             });
         }
 
+        let mut room_notes = Vec::new();
+        for line in &room_note_lines {
+            let Some((room, text)) = line.split_once(',') else {
+                return Err(format!("Nota de sala inválida: '{line}' (sala, texto)"));
+            };
+            let room: u32 = room
+                .trim()
+                .parse()
+                .map_err(|_| format!("Sala de nota inválida: '{line}'"))?;
+            room_notes.push((room, text.trim().to_string()));
+        }
+
         let exit = if let Some(line) = &exit_line {
             let parts: Vec<&str> = line.split(',').map(str::trim).collect();
             if parts.len() < 2 {
@@ -967,6 +993,7 @@ impl Map {
             trapdoors,
             tunnels,
             exit,
+            room_notes,
             no_shop,
         })
     }
