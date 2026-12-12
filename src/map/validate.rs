@@ -336,15 +336,13 @@ pub fn suggest_wall_breaks(map: &Map) -> Vec<(i32, i32)> {
                 {
                     continue;
                 }
-                if !matches!(
-                    map.tile_at(wx, wy),
-                    Some(Tile::Wall) | Some(Tile::Blocked)
-                ) {
+                if !matches!(map.tile_at(wx, wy), Some(Tile::Wall) | Some(Tile::Blocked)) {
                     continue;
                 }
                 // El muro debe tener otra casilla alcanzable al otro lado.
                 let other = (x + dx * 2, y + dy * 2);
-                if !reachable.contains(&other) || !walkable_for_connectivity(map.tile_at(other.0, other.1))
+                if !reachable.contains(&other)
+                    || !walkable_for_connectivity(map.tile_at(other.0, other.1))
                 {
                     continue;
                 }

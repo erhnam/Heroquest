@@ -169,7 +169,9 @@ fn m04_notas() {
     let map = load(4);
     assert_eq!(treasure(&map, 4, "Despensa del carcelero").gold, 800);
     assert_eq!(
-        treasure(&map, 4, "Brazaletes de la despensa").armor.as_deref(),
+        treasure(&map, 4, "Brazaletes de la despensa")
+            .armor
+            .as_deref(),
         Some("bracers")
     );
     assert_eq!(treasure(&map, 2, "Manto viejo con insignia").gold, 0);
@@ -188,7 +190,10 @@ fn m04_notas() {
 fn m05_notas() {
     let map = load(5);
     assert_eq!(count_traps(&map, TrapType::FallingBlock), 1, "nota A");
-    assert_eq!(treasure(&map, 4, "Cofre de la cerradura de estrella").gold, 700);
+    assert_eq!(
+        treasure(&map, 4, "Cofre de la cerradura de estrella").gold,
+        700
+    );
     let trap = furniture(&map, "Cofre", 7)
         .trap
         .as_ref()
@@ -196,7 +201,10 @@ fn m05_notas() {
     assert_eq!(trap.name, "Dardo envenenado");
     assert_eq!(trap.damage, 3);
     assert_eq!(treasure(&map, 7, "Cofre del dardo").gold, 400);
-    assert_eq!(furniture(&map, "Banco del alquimista", 6).name, "Banco del alquimista");
+    assert_eq!(
+        furniture(&map, "Banco del alquimista", 6).name,
+        "Banco del alquimista"
+    );
     assert_eq!(map.wandering, vec!["Guardia Mágico".to_string()]);
 }
 
@@ -229,7 +237,9 @@ fn m06_notas() {
     let skeletons = map
         .entity_placements
         .iter()
-        .filter(|p| p.entity.is_enemy() && p.entity.identity.race == "Skeleton" && p.entity.position.y > 10)
+        .filter(|p| {
+            p.entity.is_enemy() && p.entity.identity.race == "Skeleton" && p.entity.position.y > 10
+        })
         .count();
     assert_eq!(skeletons, 6, "nota G");
     assert!(map.doors.iter().any(|d| d.secret), "nota C");
@@ -270,7 +280,9 @@ fn m08_notas() {
     let specters = map
         .entity_placements
         .iter()
-        .filter(|p| p.entity.is_enemy() && p.entity.identity.name == "Espectro" && p.entity.position.x <= 11)
+        .filter(|p| {
+            p.entity.is_enemy() && p.entity.identity.name == "Espectro" && p.entity.position.x <= 11
+        })
         .count();
     assert!(specters >= 3, "nota D: grieta con tres Espectros");
     assert!(count_pits(&map) >= 1, "grieta del Reino del Reflejo");
@@ -294,7 +306,10 @@ fn m09_notas() {
         .filter(|t| t.room == 1 && t.weapon.as_deref() == Some("Daga"))
         .count();
     assert_eq!(dagas, 2, "nota A: dos Dagas");
-    assert_eq!(furniture(&map, "Banco del alquimista", 3).name, "Banco del alquimista");
+    assert_eq!(
+        furniture(&map, "Banco del alquimista", 3).name,
+        "Banco del alquimista"
+    );
     assert_eq!(treasure(&map, 3, "Moneda Lunar").gold, 0);
     assert_eq!(treasure(&map, 5, "Amuleto Lunar del Palacio").gold, 0);
     assert_eq!(map.wandering, vec!["Asesina".to_string()]);

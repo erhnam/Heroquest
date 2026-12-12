@@ -42,6 +42,8 @@ pub enum Modal {
     Options,
     /// Elegir un objeto de la mochila para tirarlo.
     DropItem,
+    /// Briefing público de la misión (objetivo + introducción).
+    Briefing,
     /// Ventana de grupo: intercambio de oro y objetos entre héroes.
     Group {
         hero: usize,

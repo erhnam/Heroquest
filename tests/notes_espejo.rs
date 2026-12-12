@@ -381,7 +381,9 @@ fn m08_notas() {
 fn m09_notas() {
     let map = load(9);
     assert_eq!(
-        treasure(&map, 10, "Banco del alquimista C").potion.as_deref(),
+        treasure(&map, 10, "Banco del alquimista C")
+            .potion
+            .as_deref(),
         Some("Poción de velocidad")
     );
     assert_eq!(

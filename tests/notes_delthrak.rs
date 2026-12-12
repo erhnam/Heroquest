@@ -555,4 +555,3 @@ fn m16_notas() {
     );
     assert!(map.stairs().len() >= 4);
 }
-

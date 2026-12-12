@@ -295,6 +295,16 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
         Modal::DropItem => {
             draw_drop_item(game, ui);
         }
+        Modal::Briefing => {
+            let mut lines = vec![format!("Objetivo: {}", game.objective_text())];
+            if let Some(intro) = game.board.map.intro.clone() {
+                lines.push(String::new());
+                lines.extend(intro.lines().map(|l| l.to_string()));
+            }
+            if super::menu::message_modal("Briefing de la misión", &lines, "Cerrar (Esc)") {
+                ui.close_modal();
+            }
+        }
         Modal::Help => {
             let lines: Vec<String> = vec![
                 format!("Objetivo: {}", game.objective_text()),
@@ -305,7 +315,8 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
                 "+/-: ajustar dados · S: buscar · T: tesoro".to_string(),
                 "U: puertas secretas · R: trampas · G: recoger".to_string(),
                 "V: poción · B: agua bendita · P: grupo · D/J/O + flecha".to_string(),
-                "E: personaje · P: grupo · F3: opciones · F5: guardar · F9: cargar".to_string(),
+                "E: personaje · P: grupo · F3: opciones · F4: briefing · F5: guardar · F9: cargar"
+                    .to_string(),
                 "El turno empieza sin tirar movimiento: anda el mínimo gratis o pulsa M."
                     .to_string(),
             ];
