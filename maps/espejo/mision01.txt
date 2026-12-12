@@ -5,7 +5,7 @@ Como prueba de tus habilidades, La Reina Terrellia quiere que recuperes una reli
 [TILES]
 ############################
 ############################
-######66666########B#BCCCC##
+######66666########B+BCCCC##
 ######66666#######BBBBCCCC##
 ######66666#6#####BBBBCCP###
 #######777666#####BBBBCCCC##

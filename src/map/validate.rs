@@ -131,6 +131,237 @@ pub fn validate_map(map: &Map) -> Vec<String> {
     errors
 }
 
+fn walkable_for_connectivity(tile: Option<&Tile>) -> bool {
+    passable_tile(tile)
+}
+
+fn furniture_set(map: &Map) -> HashSet<(i32, i32)> {
+    let mut out = HashSet::new();
+    for f in &map.furniture {
+        for y in f.y..f.y + f.height as i32 {
+            for x in f.x..f.x + f.width as i32 {
+                out.insert((x, y));
+            }
+        }
+    }
+    out
+}
+
+/// Casillas alcanzables desde la escalera (o los héroes), con puertas
+/// cerradas tratadas como abribles y teletransportes conectados.
+pub fn reachable_from_start(map: &Map) -> HashSet<(i32, i32)> {
+    let mut furniture = furniture_set(map);
+    let mut starts: Vec<(i32, i32)> = map.stairs();
+    if starts.is_empty() {
+        starts = map
+            .entity_placements
+            .iter()
+            .filter(|p| p.entity.is_hero())
+            .map(|p| (p.entity.position.x, p.entity.position.y))
+            .collect();
+    }
+    let mut visited = HashSet::new();
+    let mut queue = VecDeque::new();
+    for start in starts {
+        if in_bounds(map, start.0, start.1) && !furniture.contains(&start) {
+            visited.insert(start);
+            queue.push_back(start);
+        }
+    }
+    while let Some((x, y)) = queue.pop_front() {
+        if map.teleport_cells.iter().any(|c| c.x == x && c.y == y) {
+            for cell in &map.teleport_cells {
+                let p = (cell.x, cell.y);
+                if !visited.contains(&p)
+                    && !furniture.contains(&p)
+                    && passable_tile(map.tile_at(p.0, p.1))
+                {
+                    visited.insert(p);
+                    queue.push_back(p);
+                }
+            }
+        }
+        for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+            let (nx, ny) = (x + dx, y + dy);
+            if !in_bounds(map, nx, ny) || visited.contains(&(nx, ny)) {
+                continue;
+            }
+            if furniture.contains(&(nx, ny)) || !passable_tile(map.tile_at(nx, ny)) {
+                continue;
+            }
+            if edge_blocks(map, x, y, nx, ny) {
+                continue;
+            }
+            visited.insert((nx, ny));
+            queue.push_back((nx, ny));
+        }
+    }
+    furniture.clear();
+    visited
+}
+
+/// Propone una puerta por cada componente de sala inaccesible, eligiendo
+/// preferentemente un borde contra pasillo (sala 0).
+pub fn suggest_connections(map: &Map) -> Vec<(i32, i32, u8)> {
+    let furniture = furniture_set(map);
+    let reachable = reachable_from_start(map);
+    let w = map.width as i32;
+    let h = map.height as i32;
+    let mut components: Vec<Vec<(i32, i32)>> = Vec::new();
+    let mut seen: HashSet<(i32, i32)> = HashSet::new();
+    for y in 0..h {
+        for x in 0..w {
+            let p = (x, y);
+            if seen.contains(&p)
+                || reachable.contains(&p)
+                || furniture.contains(&p)
+                || !walkable_for_connectivity(map.tile_at(x, y))
+            {
+                continue;
+            }
+            let mut comp = Vec::new();
+            let mut q = VecDeque::new();
+            q.push_back(p);
+            seen.insert(p);
+            while let Some((cx, cy)) = q.pop_front() {
+                comp.push((cx, cy));
+                for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                    let np = (cx + dx, cy + dy);
+                    if !in_bounds(map, np.0, np.1)
+                        || seen.contains(&np)
+                        || reachable.contains(&np)
+                        || furniture.contains(&np)
+                        || !walkable_for_connectivity(map.tile_at(np.0, np.1))
+                    {
+                        continue;
+                    }
+                    seen.insert(np);
+                    q.push_back(np);
+                }
+            }
+            components.push(comp);
+        }
+    }
+    let mut out = Vec::new();
+    for comp in components {
+        let mut best: Option<(usize, i32, i32, u8)> = None;
+        for (x, y) in &comp {
+            for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                let (nx, ny) = (x + dx, y + dy);
+                if !reachable.contains(&(nx, ny)) {
+                    continue;
+                }
+                if !walkable_for_connectivity(map.tile_at(nx, ny)) {
+                    continue;
+                }
+                if map.door_between(*x, *y, nx, ny).is_some() {
+                    continue;
+                }
+                if !edge_blocks(map, *x, *y, nx, ny) {
+                    continue;
+                }
+                let dir = if *x != nx { 0u8 } else { 1u8 };
+                let ex = (*x).min(nx);
+                let ey = (*y).min(ny);
+                let pref = if map.room_id_at(nx, ny) == 0 { 0 } else { 1 };
+                let cand = (pref, ex, ey, dir);
+                if best.as_ref().is_none_or(|b| cand < *b) {
+                    best = Some(cand);
+                }
+            }
+        }
+        if let Some((_, x, y, dir)) = best {
+            out.push((x, y, dir));
+        }
+    }
+    out.sort();
+    out.dedup();
+    out
+}
+
+/// Propone abrir un tile-puerta (`+`) en un muro que separe una componente
+/// aislada de una zona alcanzable. Útil cuando no hay bordes pisables.
+pub fn suggest_wall_breaks(map: &Map) -> Vec<(i32, i32)> {
+    let furniture = furniture_set(map);
+    let reachable = reachable_from_start(map);
+    let w = map.width as i32;
+    let h = map.height as i32;
+    let mut components: Vec<Vec<(i32, i32)>> = Vec::new();
+    let mut seen: HashSet<(i32, i32)> = HashSet::new();
+    for y in 0..h {
+        for x in 0..w {
+            let p = (x, y);
+            if seen.contains(&p)
+                || reachable.contains(&p)
+                || furniture.contains(&p)
+                || !walkable_for_connectivity(map.tile_at(x, y))
+            {
+                continue;
+            }
+            let mut comp = Vec::new();
+            let mut q = VecDeque::new();
+            q.push_back(p);
+            seen.insert(p);
+            while let Some((cx, cy)) = q.pop_front() {
+                comp.push((cx, cy));
+                for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                    let np = (cx + dx, cy + dy);
+                    if !in_bounds(map, np.0, np.1)
+                        || seen.contains(&np)
+                        || reachable.contains(&np)
+                        || furniture.contains(&np)
+                        || !walkable_for_connectivity(map.tile_at(np.0, np.1))
+                    {
+                        continue;
+                    }
+                    seen.insert(np);
+                    q.push_back(np);
+                }
+            }
+            components.push(comp);
+        }
+    }
+    let mut out = Vec::new();
+    for comp in components {
+        let mut best: Option<(i32, i32)> = None;
+        for (x, y) in &comp {
+            for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                let (wx, wy) = (x + dx, y + dy);
+                if !in_bounds(map, wx, wy)
+                    || wx == 0
+                    || wy == 0
+                    || wx == w - 1
+                    || wy == h - 1
+                    || furniture.contains(&(wx, wy))
+                {
+                    continue;
+                }
+                if !matches!(
+                    map.tile_at(wx, wy),
+                    Some(Tile::Wall) | Some(Tile::Blocked)
+                ) {
+                    continue;
+                }
+                // El muro debe tener otra casilla alcanzable al otro lado.
+                let other = (x + dx * 2, y + dy * 2);
+                if !reachable.contains(&other) || !walkable_for_connectivity(map.tile_at(other.0, other.1))
+                {
+                    continue;
+                }
+                if best.as_ref().is_none_or(|b| (wx, wy) < *b) {
+                    best = Some((wx, wy));
+                }
+            }
+        }
+        if let Some(p) = best {
+            out.push(p);
+        }
+    }
+    out.sort();
+    out.dedup();
+    out
+}
+
 /// Diagnóstico de accesibilidad: comprueba que todas las salas se alcanzan
 /// desde la escalera (o desde los héroes) atravesando puertas, escaleras y
 /// teletransportes. Se mantiene aparte porque algunas misiones usan rutas

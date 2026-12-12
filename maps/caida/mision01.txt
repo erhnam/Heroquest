@@ -231,3 +231,4 @@ Wandering, Goblin
 # Puerta secreta de J, ya abierta en la ficción (nota J).
 18, 15, S, secreta
 1, 8, E
+1, 13, S

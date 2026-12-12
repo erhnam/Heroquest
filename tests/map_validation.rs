@@ -1,7 +1,7 @@
 //! Validador estructural de mapas y round-trip de tiles del editor.
 
 use rolegame::gfx::editor::{Brush, EditorHero, EditorState};
-use rolegame::map::{Map, Tile, TrapType, validate_map, validate_reachability};
+use rolegame::map::{Map, Tile, TrapType, suggest_connections, suggest_wall_breaks, validate_map, validate_reachability};
 
 fn campaign_maps(key: &str) -> Vec<String> {
     let dir = std::path::Path::new("maps").join(key);
@@ -39,6 +39,10 @@ fn all_finished_campaigns_pass_the_validator() {
         "caida",
         "cripta",
         "reinabruja",
+        "congelado",
+        "espejo",
+        "luna",
+        "delthrak",
     ];
     let mut failures = Vec::new();
     for key in campaigns {
@@ -83,6 +87,10 @@ fn reachability_report() {
         "caida",
         "cripta",
         "reinabruja",
+        "congelado",
+        "espejo",
+        "luna",
+        "delthrak",
     ];
     let mut failures = Vec::new();
     for key in campaigns {
@@ -161,5 +169,38 @@ fn base_missions_define_their_objective() {
             map.objective.as_deref().is_some_and(|o| !o.is_empty()),
             "{path} sin [OBJECTIVE]"
         );
+    }
+}
+
+#[test]
+#[ignore]
+fn suggest_connections_report() {
+    let campaigns = [
+        "trowl", "ttp", "tsqt", "rogar", "caida", "cripta", "reinabruja",
+        "congelado", "espejo", "luna", "delthrak",
+    ];
+    for key in campaigns {
+        for path in campaign_maps(key) {
+            let map = Map::load(&path).unwrap();
+            let suggestions = suggest_connections(&map);
+            if !suggestions.is_empty() {
+                println!("{path}: {suggestions:?}");
+            }
+        }
+    }
+}
+
+#[test]
+#[ignore]
+fn suggest_wall_breaks_report() {
+    let campaigns = ["trowl", "ttp", "tsqt", "rogar", "caida", "cripta", "reinabruja", "espejo"];
+    for key in campaigns {
+        for path in campaign_maps(key) {
+            let map = Map::load(&path).unwrap();
+            let breaks = suggest_wall_breaks(&map);
+            if !breaks.is_empty() {
+                println!("{path}: {breaks:?}");
+            }
+        }
     }
 }

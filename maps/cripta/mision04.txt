@@ -77,3 +77,4 @@ Wandering, Zombie
 5, 15, E
 6, 15, S
 1, 18, S
+11, 7, S
