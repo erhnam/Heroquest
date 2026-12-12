@@ -4,68 +4,86 @@ Os guiaré hasta la Gran Puerta. Más allá, os esperan temibles enemigos. Vigil
 
 [TILES]
 ############################
-#..######..................#
-#.########111..2223333####.#
-#.########111..2223333####.#
+..X######X.................#
+#.########1P1XX2223333####.#
+#.########11P..2223333####.#
 #.########111..2223333####.#
 #.44445555111..2223333####.#
 #.44445555111..2226666####.#
-#.44445555##.....#6666####.#
+#.44445555##X...X#6666####.#
+#X44445555#777777#6666####.#
 #.44445555#777777#6666####.#
-#.44445555#777777#6666####.#
-#.........#777777#.........#
+#.......^X#777777#X........#
 #.#########777777#########.#
 #.#########777777#########.#
-#.##########....##########.#
+#.##########X..X##########.#
+#.###########P.###########.#
+#.###########..###########.#
+#.###########..###########X#
 #.###########..###########.#
 #.###########..###########.#
-#.###########..###########.#
-#.###########..###########.#
-#.###########..###########.#
-#..........................#
+#...........X........<<<<<.#
 ############################
 
 [ENTITIES]
 # Héroes en la puerta de entrada (D, borde oeste)
-Hero, 1, 1, 0, Human, Barbarian, broad_sword
-Hero, 1, 2, 0, Dwarf, Dwarf, short_sword
-Hero, 1, 3, 0, Elf, Elf, short_sword
-Hero, 1, 4, 0, Human, Mage, dagger
+Hero, 0, 1, 0, Human, Barbarian, broad_sword
+Hero, 0, 1, 0, Dwarf, Dwarf, short_sword
+Hero, 0, 1, 0, Elf, Elf, short_sword
+Hero, 0, 1, 0, Human, Mage, dagger
 # Sala 1 (cofre A vacío)
 Enemy, 10, 2, 1, Abomination, Warrior, -
 Enemy, 11, 5, 1, Orc, Warrior, -
 # Sala 2
-Enemy, 15, 7, 0, Orc, Warrior, -
+Enemy, 16, 3, 2, Goblin, Minion, -
+Enemy, 16, 4, 2, Goblin, Minion, -
+Enemy, 16, 5, 2, Goblin, Minion, -
+Enemy, 15, 5, 2, Goblin, Minion, -
+Enemy, 17, 4, 2, Goblin, Minion, -
 # Sala 3
-Enemy, 19, 4, 3, Orc, Warrior, -
+Enemy, 19, 3, 3, Goblin, Minion, -
+Enemy, 18, 4, 3, Goblin, Minion, -
+Enemy, 19, 4, 3, Abomination, Warrior, -
 # Sala 4
 Enemy, 2, 5, 4, Goblin, Minion, -
-Enemy, 3, 6, 4, Orc, Warrior, -
-Enemy, 4, 7, 4, Goblin, Minion, -
-Enemy, 2, 9, 4, Orc, Warrior, -
+Enemy, 3, 6, 4, Goblin, Warrior, -
+Enemy, 4, 7, 4, Orc, Warrior, -
+Enemy, 2, 9, 4, Goblin, Minion, -
+Enemy, 3, 8, 4, Goblin, Minion, -
+Enemy, 3, 7, 4, Goblin, Minion, -
 # Sala 5
-Enemy, 7, 7, 5, Goblin, Minion, -
-Enemy, 9, 6, 5, Goblin, Minion, -
+Enemy, 7, 7, 5, Orc, Warrior, -
+Enemy, 9, 6, 5, Orc, Warrior, -
+Enemy, 6, 8, 5, Goblin, Minion, -
 # Sala 6 (gárgola de la nota C)
 Enemy, 20, 8, 6, Gargoyle, Minion, -, -, nombre=Gárgola, inerte=1
 # Sala 7
 Enemy, 12, 11, 7, Orc, Warrior, -
 Enemy, 13, 11, 7, Orc, Warrior, -
 Enemy, 14, 11, 7, Orc, Warrior, -
+Enemy, 12, 9, 7, Goblin, Minion, -
+Enemy, 14, 9, 7, Goblin, Minion, -
+Enemy, 16, 9, 7, Goblin, Minion, -
 Enemy, 15, 10, 7, Goblin, Minion, -
 Enemy, 13, 12, 7, Abomination, Warrior, -
+
 # Pasillos
-Enemy, 13, 5, 0, Goblin, Minion, -
+Enemy, 14, 3, 0, Goblin, Minion, -
+Enemy, 13, 7, 0, Goblin, Minion, -
+Enemy, 13, 5, 0, Orc, Warrior, -
 Enemy, 26, 17, 0, Abomination, Warrior, -
+Enemy, 15, 7, 0, Orc, Warrior, -
 # Notas A/C modeladas; B (puertas secretas mágicas) no es una regla del motor:
 # las tres puertas secretas están marcadas en [DOORS].
 # Muebles
 Furniture, 20, 2, 3, Potro, P, 2, 3, giro=180
 Furniture, 6, 5, 5, Mesa, T, 3, 2, giro=0
 Furniture, 7, 8, 5, Mesa, T, 3, 2, giro=0
-Furniture, 11, 2, 1, Cofre, C, 1, 1, giro=0
-Furniture, 12, 3, 1, Cofre, C, 1, 1, giro=180
-Furniture, 21, 9, 6, Cofre, C, 1, 1, false, Gárgola:0, giro=0
+Furniture, 10, 3, 1, Cofre, C, 1, 1, giro=0
+Furniture, 21, 9, 6, Cofre, C, 1, 1, false, Gárgola:0, giro=180
+Furniture, 18, 7, 6, Libreria, L, 1, 3, giro=0
+Furniture, 11, 9, 7, Chimenea, H, 1, 3, giro=0
+
 # Tesoros especiales: cofre A vacío y cofre C de 200 monedas
 Treasure, 1, Cofre A, 0
 Treasure, 6, Cofre C, 200
@@ -74,23 +92,16 @@ Wandering, Orco
 [DOORS]
 0, 1, E
 10, 1, S
-14, 3, E
 17, 3, E, secreta
 14, 4, E, secreta
-17, 5, E
 12, 5, E
 9, 5, E
 1, 7, E
 5, 7, E
-17, 6, E, secreta
-17, 7, E
-10, 8, E
 6, 9, S
-21, 5, S
-18, 9, S
-10, 10, E
-17, 10, E
+19, 5, S, secreta
 13, 12, S
 13, 13, S
 26, 19, E
 12, 1, S
+
