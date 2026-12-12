@@ -575,6 +575,20 @@ Marca la casilla de salida. La misión se gana cuando **todos los héroes vivos*
 están en ella. La salida se dibuja con un anillo dorado y el texto «SALIDA».
 Puede compartirse la casilla de salida aunque no sea escalera ni foso.
 
+### `[LABEL]`
+
+```text
+[LABEL]
+1, 1, A
+26, 5, B
+24, 7, C
+3, 14, D
+```
+
+Dibuja una letra de plano sobre la casilla indicada. Se usa para las letras
+A/B/C/D del libro de misiones (trampas, salidas falsas, escaleras, etc.).
+También se acepta `[LETRA]`.
+
 ### `[ROOM_NOTE]`
 
 ```text

@@ -340,6 +340,32 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
                         draw_text(glyph, px + tile * 0.30, py + tile * 0.70, tile * 0.5, color);
                     }
                 }
+                // Letras de plano (A, B, C…): pequeño sello dorado.
+                if let Some(label) = map.label_at(x, y) {
+                    let lw = tile * 0.34;
+                    draw_rectangle(
+                        px + 2.0,
+                        py + 2.0,
+                        lw,
+                        lw,
+                        Color::new(0.20, 0.12, 0.08, 0.92),
+                    );
+                    draw_rectangle_lines(
+                        px + 2.0,
+                        py + 2.0,
+                        lw,
+                        lw,
+                        1.0,
+                        Color::new(0.95, 0.80, 0.35, 1.0),
+                    );
+                    draw_text(
+                        label,
+                        px + 4.0,
+                        py + 2.0 + lw * 0.82,
+                        lw * 0.82,
+                        Color::new(0.95, 0.80, 0.35, 1.0),
+                    );
+                }
                 if game.board.loot_at(x, y).is_some()
                     && !draw_icon(assets, tile_icon(TileIcon::Loot), px, py, tile)
                 {

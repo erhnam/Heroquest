@@ -200,6 +200,9 @@ pub struct Map {
     /// Mensajes que se muestran al descubrir una sala (sección [ROOM_NOTE]).
     #[serde(default)]
     pub room_notes: Vec<(u32, String)>,
+    /// Letras de plano visibles sobre casillas (sección [LABEL]).
+    #[serde(default)]
+    pub labels: Vec<MapLabel>,
     /// La misión marca [NO_SHOP]: no se abre la tienda al terminarla.
     #[serde(default)]
     pub no_shop: bool,
@@ -236,6 +239,14 @@ pub struct TunnelLink {
     pub ay: i32,
     pub bx: i32,
     pub by: i32,
+}
+
+/// Letra de plano (A, B, C…) dibujada sobre una casilla.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct MapLabel {
+    pub x: i32,
+    pub y: i32,
+    pub text: String,
 }
 
 /// Puerta en el borde de una casilla: `dir` 0 = borde Este, 1 = borde Sur.
@@ -277,6 +288,7 @@ impl Map {
         let mut tunnel_lines: Vec<String> = Vec::new();
         let mut exit_line: Option<String> = None;
         let mut room_note_lines: Vec<String> = Vec::new();
+        let mut label_lines: Vec<String> = Vec::new();
         let mut mission_lines: Vec<String> = Vec::new();
         let mut objective_lines: Vec<String> = Vec::new();
         let mut no_shop = false;
@@ -330,6 +342,10 @@ impl Map {
             if line.eq_ignore_ascii_case("[ROOM_NOTE]") || line.eq_ignore_ascii_case("[NOTA_SALA]")
             {
                 section = "ROOM_NOTE".into();
+                continue;
+            }
+            if line.eq_ignore_ascii_case("[LABEL]") || line.eq_ignore_ascii_case("[LETRA]") {
+                section = "LABEL".into();
                 continue;
             }
             if line.eq_ignore_ascii_case("[MISSION]") {
@@ -394,6 +410,11 @@ impl Map {
                 "ROOM_NOTE" => {
                     if !line.starts_with('#') {
                         room_note_lines.push(line.to_string());
+                    }
+                }
+                "LABEL" => {
+                    if !line.starts_with('#') {
+                        label_lines.push(line.to_string());
                     }
                 }
                 _ => {
@@ -921,6 +942,23 @@ impl Map {
             });
         }
 
+        let mut labels = Vec::new();
+        for line in &label_lines {
+            let parts: Vec<&str> = line.split(',').map(str::trim).collect();
+            if parts.len() < 3 {
+                return Err(format!("Etiqueta inválida: '{line}' (x,y,texto)"));
+            }
+            labels.push(MapLabel {
+                x: parts[0]
+                    .parse()
+                    .map_err(|_| format!("Etiqueta x inválida: '{line}'"))?,
+                y: parts[1]
+                    .parse()
+                    .map_err(|_| format!("Etiqueta y inválida: '{line}'"))?,
+                text: parts[2].to_string(),
+            });
+        }
+
         let mut room_notes = Vec::new();
         for line in &room_note_lines {
             let Some((room, text)) = line.split_once(',') else {
@@ -994,6 +1032,7 @@ impl Map {
             tunnels,
             exit,
             room_notes,
+            labels,
             no_shop,
         })
     }
@@ -1175,6 +1214,14 @@ impl Map {
             }
         }
         None
+    }
+
+    /// Etiqueta de plano en una casilla, si la hay.
+    pub fn label_at(&self, x: i32, y: i32) -> Option<&str> {
+        self.labels
+            .iter()
+            .find(|l| l.x == x && l.y == y)
+            .map(|l| l.text.as_str())
     }
 
     /// Casilla enlazada por un túnel de hielo.

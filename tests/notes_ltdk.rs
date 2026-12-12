@@ -118,6 +118,13 @@ fn m02_notas() {
 #[test]
 fn m03_notas() {
     let map = load(3);
+    // Letras de plano visibles (A/B/C/D).
+    for letter in ["A", "B", "C", "D"] {
+        assert!(
+            map.labels.iter().any(|l| l.text == letter),
+            "falta la letra {letter}"
+        );
+    }
     assert_eq!(count_traps(&map, TrapType::FallingBlock), 1, "nota A");
     assert!(
         count_traps(&map, TrapType::Spear) >= 5,
