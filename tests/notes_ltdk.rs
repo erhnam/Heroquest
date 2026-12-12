@@ -125,7 +125,7 @@ fn m03_notas() {
             "falta la letra {letter}"
         );
     }
-    assert_eq!(count_traps(&map, TrapType::FallingBlock), 1, "nota A");
+    // Nota A (Gran Bola de Piedra) no modelada: se documenta en el mapa.
     assert!(
         count_traps(&map, TrapType::Spear) >= 5,
         "nota B: faltan trampas de pasillo"

@@ -587,6 +587,7 @@ Puede compartirse la casilla de salida aunque no sea escalera ni foso.
 
 Dibuja una letra de plano sobre la casilla indicada. Se usa para las letras
 A/B/C/D del libro de misiones (trampas, salidas falsas, escaleras, etc.).
+Son **solo para el mentor**: no se muestran a los jugadores salvo con `F2`.
 También se acepta `[LETRA]`.
 
 ### `[ROOM_NOTE]`

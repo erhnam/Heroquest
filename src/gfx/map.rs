@@ -340,8 +340,8 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
                         draw_text(glyph, px + tile * 0.30, py + tile * 0.70, tile * 0.5, color);
                     }
                 }
-                // Letras de plano (A, B, C…): pequeño sello dorado.
-                if let Some(label) = map.label_at(x, y) {
+                // Letras de plano (A, B, C…): solo para el mentor con F2.
+                if let Some(label) = map.label_at(x, y).filter(|_| ui.debug_revealed) {
                     let lw = tile * 0.34;
                     draw_rectangle(
                         px + 2.0,

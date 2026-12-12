@@ -4,7 +4,7 @@ Otra gigantesca puerta de hierro se alza ante vosotros. Más allá, una serie de
 
 [TILES]
 ############################
-.@.........<<<.............#
+...........<<<.............#
 #.###########XX11122223333.#
 #X#############11122223333.#
 ###############11122223333P#
@@ -26,6 +26,10 @@ Otra gigantesca puerta de hierro se alza ante vosotros. Más allá, una serie de
 ############################
 
 [ENTITIES]
+# Nota A: la Gran Bola de Piedra no está modelada; se activa al pasar
+# el último héroe por la casilla A.
+
+
 Hero, 0, 1, 0, Human, Barbarian, broad_sword
 Hero, 0, 1, 0, Dwarf, Dwarf, short_sword
 Hero, 0, 1, 0, Elf, Elf, short_sword
