@@ -777,3 +777,26 @@ fn ice_tunnels_link_without_damage() {
     assert_eq!(entity.vitality.body, body);
     assert!(!turn.turn_over);
 }
+
+#[test]
+fn exit_cell_wins_when_all_heroes_reach_it() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #1..1.#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         [EXIT]\n\
+         3, 1",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let hero = board.entities.iter().find(|e| e.is_hero()).unwrap().id;
+    let mut turn = fresh_turn();
+    let mut dice = ScriptedDice::new(vec![]);
+    board.move_step(hero, rolegame::game::Direction::East, &mut turn, &mut dice);
+    board.move_step(hero, rolegame::game::Direction::East, &mut turn, &mut dice);
+    assert_eq!(board.entity(hero).unwrap().position, Position::new(3, 1));
+    assert!(matches!(board.check_objective(), Some(Event::Victory)));
+}

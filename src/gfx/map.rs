@@ -573,6 +573,22 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
         draw_entity(entity, layout, game, ui, assets);
     }
 
+    // Marca de salida de misión.
+    if let Some((ex, ey)) = map.exit {
+        if map.is_visible(ex, ey) {
+            let cx = layout.ox + (ex as f32 + 0.5) * tile;
+            let cy = layout.oy + (ey as f32 + 0.5) * tile;
+            draw_circle_lines(cx, cy, tile * 0.40, 2.0, Color::new(0.95, 0.80, 0.35, 1.0));
+            draw_text(
+                "SALIDA",
+                cx - tile * 0.32,
+                cy + tile * 0.08,
+                tile * 0.22,
+                Color::new(0.95, 0.80, 0.35, 1.0),
+            );
+        }
+    }
+
     // Ficha de combate al pasar el ratón por un monstruo.
     draw_combat_tooltip(game, ui, layout);
 

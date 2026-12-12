@@ -76,13 +76,14 @@ pub struct Board {
 impl Board {
     pub fn new(map: Map) -> Self {
         // La misión 10 usa una salida especial (todos en la escalera y 2/12).
-        let return_to_stairs = !map.stairs().is_empty() && !map.has_teleport();
+        let has_exit = map.exit.is_some();
+        let return_to_stairs = !map.stairs().is_empty() && !map.has_teleport() && !has_exit;
         let wandering = map.wandering.clone();
         let mut board = Self {
             map,
             entities: Vec::new(),
             next_id: 1,
-            kill_all: true,
+            kill_all: !has_exit,
             return_to_stairs,
             objective_met: false,
             loot: Vec::new(),
@@ -185,10 +186,11 @@ impl Board {
     /// Solo la Escalera (despliegue inicial) y el Foso permiten compartir
     /// casilla con otra entidad viva.
     pub fn tile_allows_sharing(&self, x: i32, y: i32) -> bool {
-        matches!(
-            self.map.tile_at(x, y),
-            Some(Tile::Stairs) | Some(Tile::Pit { .. })
-        )
+        self.map.exit == Some((x, y))
+            || matches!(
+                self.map.tile_at(x, y),
+                Some(Tile::Stairs) | Some(Tile::Pit { .. })
+            )
     }
 
     /// Comprueba si el héroe comparte ilegalmente su casilla con otra entidad
@@ -3853,6 +3855,18 @@ impl Board {
     }
 
     pub fn check_objective(&mut self) -> Option<Event> {
+        if let Some((ex, ey)) = self.map.exit {
+            let heroes = self.living_heroes();
+            if !heroes.is_empty()
+                && heroes.iter().all(|id| {
+                    self.entity(*id)
+                        .is_some_and(|e| e.position.x == ex && e.position.y == ey)
+                })
+            {
+                return Some(Event::Victory);
+            }
+            return None;
+        }
         if self.kill_all && !self.living_enemies().is_empty() {
             return None;
         }

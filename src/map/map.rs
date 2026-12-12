@@ -194,6 +194,9 @@ pub struct Map {
     /// Túneles de hielo: enlaces instantáneos sin daño (sección [TUNNEL]).
     #[serde(default)]
     pub tunnels: Vec<TunnelLink>,
+    /// Casilla de salida de la misión (sección [EXIT]).
+    #[serde(default)]
+    pub exit: Option<(i32, i32)>,
     /// La misión marca [NO_SHOP]: no se abre la tienda al terminarla.
     #[serde(default)]
     pub no_shop: bool,
@@ -269,6 +272,7 @@ impl Map {
         let mut mine_gold_lines: Vec<String> = Vec::new();
         let mut trapdoor_lines: Vec<String> = Vec::new();
         let mut tunnel_lines: Vec<String> = Vec::new();
+        let mut exit_line: Option<String> = None;
         let mut mission_lines: Vec<String> = Vec::new();
         let mut objective_lines: Vec<String> = Vec::new();
         let mut no_shop = false;
@@ -313,6 +317,10 @@ impl Map {
             }
             if line.eq_ignore_ascii_case("[TUNNEL]") || line.eq_ignore_ascii_case("[TUNEL]") {
                 section = "TUNNEL".into();
+                continue;
+            }
+            if line.eq_ignore_ascii_case("[EXIT]") || line.eq_ignore_ascii_case("[SALIDA]") {
+                section = "EXIT".into();
                 continue;
             }
             if line.eq_ignore_ascii_case("[MISSION]") {
@@ -367,6 +375,11 @@ impl Map {
                 "TUNNEL" => {
                     if !line.starts_with('#') {
                         tunnel_lines.push(line.to_string());
+                    }
+                }
+                "EXIT" => {
+                    if !line.starts_with('#') {
+                        exit_line = Some(line.to_string());
                     }
                 }
                 _ => {
@@ -894,6 +907,23 @@ impl Map {
             });
         }
 
+        let exit = if let Some(line) = &exit_line {
+            let parts: Vec<&str> = line.split(',').map(str::trim).collect();
+            if parts.len() < 2 {
+                return Err(format!("Salida inválida: '{line}' (x,y)"));
+            }
+            Some((
+                parts[0]
+                    .parse()
+                    .map_err(|_| format!("Salida x inválida: '{line}'"))?,
+                parts[1]
+                    .parse()
+                    .map_err(|_| format!("Salida y inválida: '{line}'"))?,
+            ))
+        } else {
+            None
+        };
+
         let mine_gold = if let Some(line) = mine_gold_lines.first() {
             let parts: Vec<&str> = line.split(',').map(str::trim).collect();
             if parts.len() < 2 {
@@ -936,6 +966,7 @@ impl Map {
             mine_gold,
             trapdoors,
             tunnels,
+            exit,
             no_shop,
         })
     }
