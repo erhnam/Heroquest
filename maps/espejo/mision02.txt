@@ -1,13 +1,13 @@
 # Misión 2 - En Tierra Sagrada
 [MISSION]
-La segunda prueba de la elfa consiste en rescatar a dos palaciegos de la Reina, secuestrados por criaturas del Terror y llevados a una caverna al sur del Reino Élfico. La única entrada es una Escalera de Caracol que desciende al subsuelo. Luchad hasta los palaciegos, liberadlos y volved a subir por la escalera.
+Tu segunda prueba consiste en rescatar a dos palaciegos de La Reina que fueron secuestrados recientemente. Unas viles criaturas del Terror han llevado a estos dos Elfos a una caverna subterránea ubicada en el sur del Reino Élfico. La única entrada de esta fortaleza es una Escalera de Caracol que desciende hacia las profundidades del subsuelo. Partiendo desde la escalera, deberás luchar hasta llegar a los palaciegos de La Reina, liberarlos y luego traerlos de vuelta subiendo por la escalera.
 
 [TILES]
 ############################
 #1111111111111111111111111.#
 #.####99#911111.#.#333####A#
 ######999911111###3333####A#
-######9999...111113333####A#
+######9999.P.111113333####A#
 ##########PP.111113333####A#
 ###########..1111133337777A#
 ##########222..22233337777A#
@@ -27,6 +27,9 @@ La segunda prueba de la elfa consiste en rescatar a dos palaciegos de la Reina, 
 
 [ENTITIES]
 Hero, 1, 2, 0, Human, Barbarian, broad_sword
+Hero, 1, 1, 1, Dwarf, Dwarf, short_sword
+Hero, 2, 1, 1, Elf, Elf, short_sword
+Hero, 3, 1, 1, Human, Mage, dagger
 Enemy, 20, 2, 3, Orc, Warrior, -
 Enemy, 7, 3, 9, Skeleton, Warrior, -
 Enemy, 11, 3, 1, Zombie, Warrior, -
@@ -41,11 +44,11 @@ Enemy, 24, 6, 7, Skeleton, Warrior, -
 Enemy, 15, 7, 2, Zombie, Warrior, -
 Enemy, 16, 7, 2, Orc, Warrior, -
 Furniture, 8, 3, 9, Cofre, A, 1, 1
-Furniture, 11, 4, 0, Cofre, B, 1, 1
+Furniture, 10, 3, 1, Cofre, B, 1, 1
 Furniture, 11, 2, 1, Biblioteca, C, 3, 1
 Furniture, 8, 4, 9, Cofre, D, 1, 1
 Treasure, 9, Cofre A, 300
-Armor, 0, Cofre B, helmet
+Armor, 1, Cofre B, helmet
 Treasure, 1, Biblioteca C, 0, Poción curativa
 Treasure, 9, Cofre D, 200
 Wandering, Orc, Orc

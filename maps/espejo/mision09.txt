@@ -1,6 +1,6 @@
 # Misión 9 - La Guarida de Sinestra (1)
 [MISSION]
-Habéis llegado a las profundidades de la Fortaleza de Sinestra. Buscad el gran espejo, entrada al Reino del Reflejo donde yace aprisionada la Princesa Millandriell. Extended el Lunarium sobre el espejo para entrar.
+Habéis llegado a las profundidades de la Fortaleza de Sinestra, su recinto privado conocido como La Guarida de Sinestra. Buscad el gran espejo. Es la entrada al Reino del Reflejo, en donde se encuentra aprisionada la Princesa. Extended el Lunarium sobre la superficie del espejo para entrar. Luego entrad en este Reino para rescatar a la Princesa Millandriell. Sin embargo, también tendréis que lidiar con Sinestra. Encontrad el Arco Élfico de la Venganza, un arma mágica que os ayudará a destruirla. Empezad en la Escalera de Caracol y buscad a la niña y a la Archimaga.
 
 [TILES]
 ############################
@@ -26,6 +26,10 @@ Habéis llegado a las profundidades de la Fortaleza de Sinestra. Buscad el gran 
 ############################
 
 [ENTITIES]
+Hero, 2, 16, 6, Human, Barbarian, broad_sword
+Hero, 1, 16, 9, Dwarf, Dwarf, short_sword
+Hero, 2, 17, 6, Elf, Elf, short_sword
+Hero, 2, 15, 6, Human, Mage, dagger
 Enemy, 6, 2, 7, TerrorWarrior, Warrior, -
 Enemy, 8, 2, 7, Orc, Warrior, -
 Enemy, 9, 2, 7, Mummy, Warrior, -
@@ -41,10 +45,11 @@ Enemy, 7, 7, 3, Mummy, Warrior, -
 Enemy, 9, 7, 3, TerrorWarrior, Warrior, -
 Enemy, 11, 7, 4, Orc, Warrior, -
 Furniture, 3, 10, 4, Estante de armas, A, 3, 1
-Furniture, 3, 15, 6, Banco del alquimista, C, 3, 2
+Furniture, 3, 16, 6, Banco del alquimista, C, 3, 2
 Furniture, 6, 14, 5, Biblioteca, D, 3, 1
 Furniture, 3, 7, 2, Prisión arcana, B, 3, 2
-Treasure, 0, Estante de armas A, 0
+Treasure, 4, Estante de armas A, 0
+Treasure, 4, Llave de Cobre, 0
 Treasure, 10, Banco del alquimista C, 0, Poción de velocidad
 Treasure, 10, Biblioteca D, 0, Poción de magia
 Wandering, TerrorWarrior, TerrorWarrior
@@ -61,6 +66,7 @@ Wandering, TerrorWarrior, TerrorWarrior
 # NOTA F: el Sanctasanctórum de Sinestra está en la Misión 10.
 
 [DOORS]
+5, 15, E
 2, 1, S
 4, 1, S
 6, 1, S
@@ -75,14 +81,10 @@ Wandering, TerrorWarrior, TerrorWarrior
 10, 6, S
 9, 7, E
 12, 7, E
-3, 9, S
 6, 10, S
 8, 10, S
 7, 11, E
 8, 12, S
 1, 13, S
-6, 13, S
 7, 13, E
-8, 13, S
 1, 15, E
-5, 15, E

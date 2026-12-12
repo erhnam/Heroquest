@@ -1,6 +1,6 @@
 # Misión 6 - Los Huéspedes de Tormuk
 [MISSION]
-Sinestra ha vuelto a atacar. Tormuk el Necromante ha hechizado a dos de los guardaespaldas de la Reina, los mejores Arqueros Elfos. Entrad en el antiguo castillo al sur de las Tierras Élficas por la Puerta de Hierro y escapad por la Puerta de Salida de Madera.
+¡Sinestra ha vuelto a atacar! Uno de sus siervos, Tormuk el Necromante, lanzó un Hechizo sobre dos de los guardaespaldas de La Reina Terrellia, los mejores Arqueros Elfos del Reino. Los Arqueros ahora luchan junto a Tormuk. La Reina quiere que encontréis a los Arqueros. El Hechizo puede ser roto una vez que estéis solos con ellos. Los exploradores dicen que la guarida de Tormuk es un antiguo castillo al sur de las Tierras Élficas. Entrad en el castillo por la Puerta de Hierro y escapad por la Puerta de Salida de Madera.
 
 [TILES]
 ############################
@@ -30,25 +30,25 @@ Hero, 2, 6, 1, Human, Barbarian, broad_sword
 Hero, 3, 6, 1, Dwarf, Dwarf, short_sword
 Hero, 2, 7, 1, Elf, Elf, short_sword
 Hero, 4, 6, 1, Human, Mage, dagger
-Enemy, 8, 3, 4, Orc, Warrior, -
-Enemy, 11, 5, 4, OrcArcher, Archer, -
+Enemy, 8, 3, 4, Orc, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2, mov=6, nombre=Guerrero Elfo
+Enemy, 11, 5, 4, OrcArcher, Archer, -, -, ataque=4, defensa=2, cuerpo=3, mente=2, mov=6, nombre=Arquero Elfo
 Enemy, 12, 6, 4, Skeleton, Warrior, -
-Enemy, 10, 7, 2, Orc, Warrior, -
-Enemy, 11, 7, 2, Orc, Warrior, -
-Enemy, 4, 8, 1, OrcArcher, Archer, -
+Enemy, 10, 7, 2, Orc, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2, mov=6, nombre=Guerrero Elfo
+Enemy, 11, 7, 2, Orc, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2, mov=6, nombre=Guerrero Elfo
+Enemy, 4, 8, 1, OrcArcher, Archer, -, -, ataque=4, defensa=2, cuerpo=3, mente=2, mov=6, nombre=Arquero Elfo
 Enemy, 24, 9, 7, Skeleton, Warrior, -
-Enemy, 26, 9, 3, Orc, Warrior, -
-Enemy, 15, 10, 5, Orc, Warrior, -
-Enemy, 25, 10, 3, OrcArcher, Archer, -
+Enemy, 26, 9, 3, Orc, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2, mov=6, nombre=Guerrero Elfo
+Enemy, 15, 10, 5, Orc, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2, mov=6, nombre=Guerrero Elfo
+Enemy, 25, 10, 3, OrcArcher, Archer, -, -, ataque=4, defensa=2, cuerpo=3, mente=2, mov=6, nombre=Arquero Elfo
 Enemy, 23, 11, 8, Skeleton, Warrior, -
-Enemy, 17, 13, 2, Orc, Warrior, -
-Enemy, 13, 15, 2, Orc, Warrior, -
-Enemy, 15, 17, 6, OrcArcher, Archer, -
+Enemy, 17, 13, 2, Orc, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2, mov=6, nombre=Guerrero Elfo
+Enemy, 13, 15, 2, Orc, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2, mov=6, nombre=Guerrero Elfo
+Enemy, 15, 17, 6, OrcArcher, Archer, -, -, ataque=4, defensa=2, cuerpo=3, mente=2, mov=6, nombre=Arquero Elfo
 Enemy, 16, 17, 6, Skeleton, Warrior, -
 Enemy, 15, 10, 5, ChaosSorcerer, Mage, -, ataque=4, defensa=4, cuerpo=6, mente=6, mov=8, nombre=Tormuk, terror=Dormir;Dominación;Miedo;Invocar Muertos Vivientes
-Furniture, 14, 7, 2, Cofre, A, 1, 1
-Furniture, 23, 7, 7, Cofre, B, 1, 1
-Furniture, 23, 15, 9, Cofre, B, 1, 1
+Furniture, 14, 7, 2, Cofre, A, 1, 1, false, Aguja envenenada:2
+Furniture, 23, 7, 7, Cofre, B, 1, 1, false, Aguja envenenada:2
+Furniture, 23, 15, 9, Cofre, B, 1, 1, false, Aguja envenenada:2
 Furniture, 18, 6, 10, Armario, A, 3, 1
 Furniture, 11, 11, 5, Mesa, C, 3, 2
 Treasure, 2, Cofre A, 0, Poción curativa

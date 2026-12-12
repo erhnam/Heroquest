@@ -1,6 +1,6 @@
 # Misión 3 - El Laberinto de Terrellia
 [MISSION]
-Como prueba final, la Reina Terrellia ha diseñado un peligroso laberinto. Ha introducido monstruos y les ha prometido la libertad si logran matar a la elfa. Para superar la prueba hay que encontrar un libro de oro y escapar por la Puerta de Hierro.
+Como tu prueba final, La Reina Terrellia ha decretado que deberás atravesar un peligroso laberinto que ella misma ha diseñado. La Reina ha introducido Monstruos en este laberinto, y les ha prometido la libertad si lo logran matar. Para superar la prueba, deberás encontrar un libro de oro y escapar del laberinto para contarlo. Los Guardianes de La Reina te llevan hasta la Puerta de Hierro que conduce al laberinto. Regresa a la Puerta de Hierro para salir del laberinto y terminar la prueba.
 
 [TILES]
 ############################
@@ -28,30 +28,30 @@ Como prueba final, la Reina Terrellia ha diseñado un peligroso laberinto. Ha in
 [ENTITIES]
 Hero, 1, 6, 3, Human, Barbarian, broad_sword
 Hero, 1, 7, 3, Dwarf, Dwarf, short_sword
-Hero, 1, 8, 3, Elf, Elf, short_sword
-Hero, 1, 9, 3, Human, Mage, dagger
+Hero, 1, 5, 0, Elf, Elf, short_sword
+Hero, 1, 8, 3, Human, Mage, dagger
 Enemy, 4, 2, 5, Orc, Warrior, -
 Enemy, 3, 3, 5, Skeleton, Warrior, -
 Enemy, 12, 3, 1, Zombie, Warrior, -
 Enemy, 2, 4, 5, Orc, Warrior, -
 Enemy, 11, 4, 1, Skeleton, Warrior, -
-Enemy, 1, 5, 0, Zombie, Warrior, -
-Enemy, 10, 5, 1, Orc, Warrior, -
-Enemy, 10, 6, 1, Skeleton, Warrior, -
-Enemy, 19, 7, 1, Zombie, Warrior, -
-Enemy, 10, 8, 3, Orc, Warrior, -
-Enemy, 20, 8, 1, Skeleton, Warrior, -
-Enemy, 10, 9, 3, Zombie, Warrior, -
+Enemy, 10, 5, 1, Zombie, Warrior, -
+Enemy, 10, 6, 1, Orc, Warrior, -
+Enemy, 19, 7, 1, Skeleton, Warrior, -
+Enemy, 10, 8, 3, Zombie, Warrior, -
+Enemy, 20, 8, 1, Orc, Warrior, -
+Enemy, 10, 9, 3, Skeleton, Warrior, -
+Enemy, 17, 9, 0, Zombie, Warrior, -
 Furniture, 11, 9, 4, Mesa, A, 3, 2
-Furniture, 10, 11, 3, Cofre, C, 1, 1
+Furniture, 10, 11, 3, Cofre, C, 1, 1, false, Aguja envenenada:1
 Furniture, 10, 13, 3, Biblioteca, D, 3, 1
 Furniture, 15, 14, 2, Estante de armas, E, 3, 1
-Furniture, 13, 18, 0, Cofre, F, 1, 1
-Treasure, 0, Mesa A, 0
-Treasure, 0, Cofre C, 200
+Furniture, 13, 17, 3, Cofre, F, 1, 1, false, Cerradura explosiva:2
+Treasure, 3, Mesa A, 0
+Treasure, 3, Cofre C, 200
 Treasure, 3, Biblioteca D, 0, Poción curativa
 Weapon, 3, Estante de armas E, Espada larga
-Treasure, 0, Cofre F, 300
+Treasure, 3, Cofre F, 300
 
 [STAIRS]
 4, 3, 5
@@ -62,9 +62,10 @@ Treasure, 0, Cofre F, 300
 # NOTA D: la Biblioteca D esconde una Poción Curativa.
 # NOTA E: el libro de oro revela una puerta secreta; tras ella hay un Estante de Armas del que se puede elegir cualquier arma de la Armería (se modela con Espada larga).
 # NOTA F: el cofre F tiene una trampa explosiva y 300 Monedas de Oro.
-# En esta misión no se usan cartas de Tesoro ni hay monstruos errantes.
+# En esta misión no se usan cartas de Tesoro ni hay monstruos errantes. El motor usa Goblin por defecto si no hay línea Wandering; se documenta como limitación del formato.
 
 [DOORS]
+17, 12, E, secreta
 2, 1, S
 9, 1, S
 15, 1, E

@@ -1,6 +1,6 @@
 # Misión 4 - El Prospector Élfico
 [MISSION]
-La Reina quiere que liberéis al Prospector Real, aprisionado en una antigua mina por los secuaces de Zargon. Solo él puede identificar el Lunarium, necesario para rescatar a la Princesa Millandriell. Entrad por la Puerta de Hierro, encontrad al Prospector y salid por la Puerta de Salida de Madera.
+Tus compañeros se unen a ti para emprender la primera parte de la Misión para rescatar a La Princesa Millandriell. La Reina quiere que liberéis al Prospector Real, quien ha sido aprisionado dentro de una antigua mina por los secuaces de Zargon. Solo este Prospector puede identificar el Lunarium, una sustancia mágica necesaria para rescatar a La Princesa. Deberéis entrar en la mina por medio de la Puerta de Hierro, encontrar al Prospector y luego salir por la Puerta de Salida de Madera con el Prospector.
 
 [TILES]
 ############################
@@ -27,9 +27,9 @@ La Reina quiere que liberéis al Prospector Real, aprisionado en una antigua min
 
 [ENTITIES]
 Hero, 1, 10, 5, Human, Barbarian, broad_sword
-Hero, 1, 9, 5, Dwarf, Dwarf, short_sword
-Hero, 1, 8, 5, Elf, Elf, short_sword
-Hero, 1, 7, 5, Human, Mage, dagger
+Hero, 2, 10, 0, Dwarf, Dwarf, short_sword
+Hero, 1, 11, 2, Elf, Elf, short_sword
+Hero, 1, 9, 5, Human, Mage, dagger
 Enemy, 12, 1, 0, OgreWarrior, Warrior, -, ataque=6, mov=4, mente=2, nombre=Ogro
 Enemy, 22, 2, 1, Orc, Warrior, -
 Enemy, 25, 2, 1, Goblin, Minion, -
@@ -44,7 +44,6 @@ Enemy, 3, 8, 7, Orc, Warrior, -
 Enemy, 12, 8, 3, Goblin, Minion, -
 Enemy, 14, 8, 3, OgreWarrior, Warrior, -, ataque=6, mov=4, mente=2, nombre=Ogro
 Enemy, 19, 8, 10, Orc, Warrior, -
-Furniture, 10, 7, 0, Rastrillo, A, 1, 1
 Furniture, 12, 7, 4, Estante de armas, C, 3, 1
 Furniture, 18, 8, 10, Cofre, C, 1, 1
 Furniture, 13, 13, 8, Cofre, B, 1, 1
@@ -74,7 +73,6 @@ Wandering, TerrorWarrior, TerrorWarrior
 17, 7, S
 10, 8, E
 16, 8, E
-17, 8, E
 2, 9, S
 18, 9, S
 1, 10, S

@@ -1,6 +1,6 @@
 # Misión 8 - Se avecina la Tormenta
 [MISSION]
-Sinestra está al tanto de vuestra misión. Ha reunido a sus siervos para haceros frente. Partiendo de la Escalera de Caracol que os trajo del primer nivel, revisad este segundo nivel y encontrad otra Escalera de Caracol que os llevará más profundo.
+Sinestra ahora está al tanto de vuestra Misión. Ha reunido a sus malvados siervos para que os hagan frente. Habréis de avanzar con prontitud a pesar de sus esfuerzos. Mientras más os acerquéis al nivel inferior del castillo, mayor será el peligro que correrá la Princesa. La rapidez es vuestra única aliada. Partiendo de la Escalera de Caracol que os trajo del primer nivel, revisad este segundo nivel y encontrad una Escalera de Caracol. Esta os llevará a un nivel aún más profundo.
 
 [TILES]
 ############################
@@ -30,27 +30,27 @@ Hero, 23, 3, 2, Human, Barbarian, broad_sword
 Hero, 22, 3, 2, Dwarf, Dwarf, short_sword
 Hero, 23, 4, 2, Elf, Elf, short_sword
 Hero, 23, 2, 2, Human, Mage, dagger
-Enemy, 17, 2, 7, OrcArcher, Archer, -
-Enemy, 20, 2, 2, Orc, Warrior, -
+Enemy, 17, 2, 7, OrcArcher, Archer, -, -, ataque=4, defensa=2, cuerpo=3, mente=2, mov=6, nombre=Arquero Elfo
+Enemy, 20, 2, 2, Orc, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2, mov=6, nombre=Guerrero Elfo
 Enemy, 17, 3, 7, Skeleton, Warrior, -
-Enemy, 18, 3, 2, OrcArcher, Archer, -
-Enemy, 19, 3, 2, Orc, Warrior, -
+Enemy, 18, 3, 2, OrcArcher, Archer, -, -, ataque=4, defensa=2, cuerpo=3, mente=2, mov=6, nombre=Arquero Elfo
+Enemy, 19, 3, 2, Orc, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2, mov=6, nombre=Guerrero Elfo
 Enemy, 21, 3, 2, Skeleton, Warrior, -
-Enemy, 15, 4, 7, OrcArcher, Archer, -
-Enemy, 16, 4, 7, Orc, Warrior, -
+Enemy, 15, 4, 7, OrcArcher, Archer, -, -, ataque=4, defensa=2, cuerpo=3, mente=2, mov=6, nombre=Arquero Elfo
+Enemy, 16, 4, 7, Orc, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2, mov=6, nombre=Guerrero Elfo
 Enemy, 19, 4, 2, Skeleton, Warrior, -
-Enemy, 20, 4, 2, OrcArcher, Archer, -
-Enemy, 21, 7, 2, Orc, Warrior, -
+Enemy, 20, 4, 2, OrcArcher, Archer, -, -, ataque=4, defensa=2, cuerpo=3, mente=2, mov=6, nombre=Arquero Elfo
+Enemy, 21, 7, 2, Orc, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2, mov=6, nombre=Guerrero Elfo
 Enemy, 23, 7, 5, Skeleton, Warrior, -
-Enemy, 25, 7, 5, OrcArcher, Archer, -
-Enemy, 20, 8, 2, Orc, Warrior, -
-Enemy, 15, 13, 9, Gargoyle, Minion, -, terror=Dominación;Tormenta de Fuego
-Furniture, 11, 15, 3, Cofre, B, 1, 1
+Enemy, 25, 7, 5, OrcArcher, Archer, -, -, ataque=4, defensa=2, cuerpo=3, mente=2, mov=6, nombre=Arquero Elfo
+Enemy, 20, 8, 2, Orc, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2, mov=6, nombre=Guerrero Elfo
+Enemy, 15, 13, 9, Gargoyle, Minion, -, -, nombre=Gárgola, terror=Dominación;Tormenta de Fuego
+Furniture, 11, 15, 3, Cofre, B, 1, 1, false, Gas tóxico:1
 Furniture, 18, 16, 6, Cofre, D, 1, 1
 Furniture, 24, 15, 4, Cofre, D, 1, 1
 Treasure, 3, Cofre B, 500
 Weapon, 3, Varita de Hueso, wand
-Treasure, 0, Cofre D, 900
+Treasure, 6, Cofre D, 900
 Treasure, 4, Cofre D bis, 0, Poción heroica
 Wandering, TerrorWarrior
 

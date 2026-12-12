@@ -1,6 +1,6 @@
 # Misión 7 - El Pantano de Gliness
 [MISSION]
-Ha llegado la hora de atacar la Fortaleza de Sinestra, entre las ciénagas del Pantano de Gliness. Entrad en su castillo y buscad la Escalera de Caracol que desciende al primer nivel. La vida de la Princesa Millandriell está en vuestras manos.
+Ha llegado la hora de atacar la Fortaleza de Sinestra. Ella reside entre las ciénagas del Pantano de Gliness. Deberéis entrar en su castillo para empezar la búsqueda de la Princesa Millandriell. Nuestros espías nos han informado que la entrada al Reino del Reflejo se encuentra en la mazmorra más profunda del castillo. Una Escalera de Caracol desciende hasta el primer nivel del castillo. Buscad otra Escalera de Caracol para llegar al siguiente nivel inferior. La vida de La Princesa Millandriell está en vuestras manos, amigos.
 
 [TILES]
 ############################
@@ -42,7 +42,7 @@ Enemy, 24, 10, 0, Skeleton, Warrior, -
 Enemy, 15, 14, 4, Abomination, Warrior, -, mov=9, ataque=6, defensa=3, cuerpo=5, mente=1, nombre=Hombre Lobo
 Enemy, 18, 16, 4, Orc, Warrior, -
 Enemy, 11, 17, 6, Skeleton, Warrior, -
-Furniture, 11, 15, 6, Cofre, B, 1, 1
+Furniture, 11, 15, 6, Cofre, B, 1, 1, false, Gas tóxico:1
 Furniture, 16, 14, 4, Estante de armas, C, 3, 1
 Furniture, 14, 12, 1, Mesa, G, 3, 2
 Furniture, 19, 2, 3, Rastrillo, H, 1, 1
@@ -80,6 +80,5 @@ Wandering, Abomination
 25, 3, E
 17, 6, S
 10, 13, S
-15, 13, S
 13, 16, S
 12, 17, E

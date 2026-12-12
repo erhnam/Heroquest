@@ -1,6 +1,6 @@
 # Misión 5 - El Laboratorio del Alquimista
 [MISSION]
-Solo el Laboratorio del malvado Gran Alquimista, en la frontera occidental de las Tierras Élficas, contiene la única reserva conocida de Lunarium. Llevad al Prospector al Laboratorio, conseguid el Frasco de Lunarium y escapad por la Puerta de Salida de Madera.
+Solo el Laboratorio del malvado Gran Alquimista ubicado en la frontera occidental de las Tierras Élficas contiene la única reserva de Lunarium conocida. Deberás llevar al Prospector al Laboratorio para encontrar el Frasco de Lunarium. Solo el Lunarium puede abrir la Entrada hacia el Reino del Reflejo en donde la princesa yace cautiva. Entra en el Laboratorio por la Puerta de Hierro y encuentra la Puerta de Salida de Madera para escapar tras haber conseguido el Frasco de Lunarium.
 
 [TILES]
 ############################
@@ -27,6 +27,9 @@ Solo el Laboratorio del malvado Gran Alquimista, en la frontera occidental de la
 
 [ENTITIES]
 Hero, 1, 10, 0, Human, Barbarian, broad_sword
+Hero, 2, 10, 4, Dwarf, Dwarf, short_sword
+Hero, 3, 10, 4, Elf, Elf, short_sword
+Hero, 2, 11, 4, Human, Mage, dagger
 Enemy, 20, 3, 3, Zombie, Warrior, -
 Enemy, 8, 6, 7, Skeleton, Warrior, -
 Enemy, 20, 6, 9, Zombie, Warrior, -
@@ -39,10 +42,10 @@ Enemy, 12, 11, 2, Zombie, Warrior, -
 Enemy, 3, 12, 4, Skeleton, Warrior, -
 Enemy, 10, 12, 1, Zombie, Warrior, -
 Enemy, 11, 15, 10, Skeleton, Warrior, -
-Enemy, 8, 8, 7, ChaosSorcerer, Mage, -, ataque=3, defensa=3, cuerpo=4, mente=4, mov=8, nombre=Gran Alquimista, terror=Dormir;Miedo;Invocar Muertos Vivientes;Tempestad
+Enemy, 7, 7, 7, ChaosSorcerer, Mage, -, ataque=3, defensa=3, cuerpo=4, mente=4, mov=8, nombre=Gran Alquimista, terror=Dormir;Miedo;Invocar Muertos Vivientes;Tempestad
 Furniture, 7, 8, 7, Banco del alquimista, A, 3, 2
 Furniture, 14, 2, 5, Rastrillo, D, 1, 1
-Furniture, 16, 10, 2, Cofre, B, 1, 1
+Furniture, 16, 10, 2, Cofre, B, 1, 1, false, Dardo envenenado:2
 Furniture, 16, 11, 2, Cofre, C, 1, 1
 Armor, 2, Cofre B, bracers
 Treasure, 2, Llave de Cobre, 0
@@ -60,7 +63,6 @@ Wandering, Zombie, Zombie, Zombie
 [DOORS]
 12, 1, E
 15, 1, S
-14, 2, E
 6, 5, E
 18, 5, S
 9, 6, S
@@ -77,7 +79,6 @@ Wandering, Zombie, Zombie, Zombie
 10, 10, E
 17, 10, S
 7, 11, E
-16, 11, E
 6, 13, S
 10, 13, S
 2, 14, S
@@ -86,4 +87,4 @@ Wandering, Zombie, Zombie, Zombie
 5, 15, E
 10, 15, S
 9, 16, E
-26, 9, E
+21, 9, E
