@@ -7,7 +7,7 @@
 //! (`maps/luna/misionNN.txt`) y no se comprueban aquí.
 
 use rolegame::entity::Entity;
-use rolegame::map::{Map, Tile, TrapType};
+use rolegame::map::{Map, Tile, TrapType, validate_map};
 
 fn load(n: u32) -> Map {
     let path = format!("maps/luna/mision{n:02}.txt");
@@ -72,6 +72,8 @@ fn luna_maps_parse() {
         assert_eq!(map.hero_spawns.len(), 4, "{path}: cuatro héroes");
         assert!(!map.doors.is_empty(), "{path}: sin puertas");
         assert!(map.intro.as_deref().is_some_and(|s| !s.trim().is_empty()));
+        let errors = validate_map(&map);
+        assert!(errors.is_empty(), "{path}: {errors:?}");
     }
 }
 
@@ -112,4 +114,211 @@ fn m01_notas() {
     );
     assert!(count_traps(&map, TrapType::Spear) >= 1);
     assert_eq!(map.wandering, vec!["Abominación".to_string()]);
+}
+
+// 2. La Guardia de los Contrabandistas: A inicio con disfraces; B Guerrero
+// Élfico y alijo; C Goblin y bloque movedizo; D Guardia Mágico; E cofre con
+// llave; F Escondite; G Mercado Negro; H salida.
+#[test]
+fn m02_notas() {
+    let map = load(2);
+    assert_eq!(treasure(&map, 1, "Cofre del contrabandista").gold, 200);
+    assert_eq!(treasure(&map, 6, "Alijo del Guerrero Élfico").gold, 100);
+    assert_eq!(
+        treasure(&map, 6, "Yelmo del alijo").armor.as_deref(),
+        Some("helmet")
+    );
+    assert_eq!(enemy(&map, "Guerrero Élfico").identity.race, "ElfWarrior");
+    assert_eq!(enemy(&map, "Guardia Mágico").identity.race, "MagicGuard");
+    assert_eq!(count_traps(&map, TrapType::FallingBlock), 1, "nota C");
+    assert_eq!(map.stairs().len(), 4, "nota H");
+    assert_eq!(map.wandering, vec!["Ladrón".to_string()]);
+}
+
+// 3. Terror bajo la Lluvia: A inicio en la escalera; B casa del amigo;
+// C alijo de 200, Espada Larga, Ballesta y dos pociones; D disfraz.
+#[test]
+fn m03_notas() {
+    let map = load(3);
+    assert_eq!(treasure(&map, 2, "Alijo del ciudadano").gold, 200);
+    assert_eq!(
+        treasure(&map, 2, "Espada Larga pulida").weapon.as_deref(),
+        Some("Espada Larga")
+    );
+    assert_eq!(
+        treasure(&map, 2, "Ballesta del alijo").weapon.as_deref(),
+        Some("Ballesta")
+    );
+    let potions = map
+        .special_treasures
+        .iter()
+        .filter(|t| t.room == 2 && t.potion.as_deref() == Some("Poción curativa"))
+        .count();
+    assert_eq!(potions, 2, "nota C: dos pociones");
+    assert!(count_pits(&map) >= 1, "pozos ocultos del plano");
+    assert!(count_traps(&map, TrapType::Spear) >= 1);
+    assert!(map.doors.iter().any(|d| d.secret));
+    assert_eq!(map.stairs().len(), 4, "nota A");
+    assert_eq!(map.wandering, vec!["Espectro".to_string()]);
+}
+
+// 4. Ten amigos hasta en la Cárcel: A CELDA; B palanca secreta; C manto con
+// insignia; E 800 oro, pociones, Agua Bendita y Brazaletes; F amuleto.
+#[test]
+fn m04_notas() {
+    let map = load(4);
+    assert_eq!(treasure(&map, 4, "Despensa del carcelero").gold, 800);
+    assert_eq!(
+        treasure(&map, 4, "Brazaletes de la despensa").armor.as_deref(),
+        Some("bracers")
+    );
+    assert_eq!(treasure(&map, 2, "Manto viejo con insignia").gold, 0);
+    assert_eq!(treasure(&map, 5, "Amuleto en forma de estrella").gold, 0);
+    assert_eq!(furniture(&map, "Estante", 2).name, "Estante");
+    assert!(
+        map.doors.iter().filter(|d| d.secret).count() >= 2,
+        "nota B: palanca y puertas secretas"
+    );
+    assert_eq!(map.wandering, vec!["Guardia Mágico".to_string()]);
+}
+
+// 5. Caos en las Calles: A bloque de piedra; B prueba élfica; C mercader;
+// D cofre con cerradura de estrella; F dos pociones; G dardo y 400 oro.
+#[test]
+fn m05_notas() {
+    let map = load(5);
+    assert_eq!(count_traps(&map, TrapType::FallingBlock), 1, "nota A");
+    assert_eq!(treasure(&map, 4, "Cofre de la cerradura de estrella").gold, 700);
+    let trap = furniture(&map, "Cofre", 7)
+        .trap
+        .as_ref()
+        .expect("nota G: dardo envenenado");
+    assert_eq!(trap.name, "Dardo envenenado");
+    assert_eq!(trap.damage, 3);
+    assert_eq!(treasure(&map, 7, "Cofre del dardo").gold, 400);
+    assert_eq!(furniture(&map, "Banco del alquimista", 6).name, "Banco del alquimista");
+    assert_eq!(map.wandering, vec!["Guardia Mágico".to_string()]);
+}
+
+// 6. Los Túneles de la Cuadrilla Secreta: A sectarios; B cofre con flecha y
+// Pergamino de Ráfaga; C estatua y salida secreta; D Manto de las Sombras;
+// E 500 oro y A Través de la Roca; F dos pociones; G seis esqueletos.
+#[test]
+fn m06_notas() {
+    let map = load(6);
+    let trap = furniture(&map, "Cofre", 2)
+        .trap
+        .as_ref()
+        .expect("nota B: flecha");
+    assert_eq!(trap.name, "Flecha");
+    assert_eq!(trap.damage, 3);
+    assert_eq!(treasure(&map, 2, "Cofre de la flecha").gold, 500);
+    assert_eq!(
+        treasure(&map, 2, "Pergamino de Hechizo de Ráfaga")
+            .scroll
+            .as_deref(),
+        Some("Ráfaga")
+    );
+    assert_eq!(
+        treasure(&map, 5, "Pergamino de Hechizo A Través de la Roca")
+            .scroll
+            .as_deref(),
+        Some("A Través de la Roca")
+    );
+    assert_eq!(treasure(&map, 4, "Manto de las Sombras").gold, 0);
+    let skeletons = map
+        .entity_placements
+        .iter()
+        .filter(|p| p.entity.is_enemy() && p.entity.identity.race == "Skeleton" && p.entity.position.y > 10)
+        .count();
+    assert_eq!(skeletons, 6, "nota G");
+    assert!(map.doors.iter().any(|d| d.secret), "nota C");
+    assert_eq!(map.wandering, vec!["Espectro".to_string()]);
+}
+
+// 7. El Templo Élfico de la Luna: A/E Amuletos; B altar; C Escamas de
+// Eletthom con trampa; F grieta; G Biblioteca; H Cenizas de Fénix.
+#[test]
+fn m07_notas() {
+    let map = load(7);
+    let trap = furniture(&map, "Cofre", 3)
+        .trap
+        .as_ref()
+        .expect("nota C: Escamas de Eletthom");
+    assert_eq!(trap.name, "Escamas de Eletthom");
+    assert_eq!(trap.damage, 2);
+    let amulets = map
+        .special_treasures
+        .iter()
+        .filter(|t| t.label.contains("Amuleto Lunar"))
+        .count();
+    assert!(amulets >= 4, "faltan Amuletos Lunares");
+    assert_eq!(treasure(&map, 8, "Cenizas de Fénix").gold, 0);
+    assert_eq!(map.wandering, vec!["Asesina".to_string()]);
+}
+
+// 8. Voces del Otro Lado: A Forastero; B soldado Leal; C Escudo del Alba;
+// D grieta con tres Espectros; E Zerse; F puerta rota.
+#[test]
+fn m08_notas() {
+    let map = load(8);
+    assert_eq!(
+        treasure(&map, 3, "Escudo del Alba").armor.as_deref(),
+        Some("shield")
+    );
+    assert_eq!(treasure(&map, 1, "Forastero encapuchado").gold, 0);
+    let specters = map
+        .entity_placements
+        .iter()
+        .filter(|p| p.entity.is_enemy() && p.entity.identity.name == "Espectro" && p.entity.position.x <= 11)
+        .count();
+    assert!(specters >= 3, "nota D: grieta con tres Espectros");
+    assert!(count_pits(&map) >= 1, "grieta del Reino del Reflejo");
+    assert_eq!(map.stairs().len(), 4);
+    assert_eq!(map.wandering, vec!["Guerrero del Terror".to_string()]);
+}
+
+// 9. El Palacio Real os espera: A Asesina en el cofre; B Sir Ragnar
+// 5/5/5/4/4; C Banco del Alquimista y Moneda Lunar; D estatua Gárgola;
+// E Amuleto Lunar.
+#[test]
+fn m09_notas() {
+    let map = load(9);
+    let ragnar = enemy(&map, "Sir Ragnar");
+    assert_eq!(ragnar.identity.race, "SirRagnar");
+    assert_eq!(stats(ragnar), (5, 5, 5, 4, 4));
+    assert_eq!(treasure(&map, 1, "Cofre de la Asesina").gold, 250);
+    let dagas = map
+        .special_treasures
+        .iter()
+        .filter(|t| t.room == 1 && t.weapon.as_deref() == Some("Daga"))
+        .count();
+    assert_eq!(dagas, 2, "nota A: dos Dagas");
+    assert_eq!(furniture(&map, "Banco del alquimista", 3).name, "Banco del alquimista");
+    assert_eq!(treasure(&map, 3, "Moneda Lunar").gold, 0);
+    assert_eq!(treasure(&map, 5, "Amuleto Lunar del Palacio").gold, 0);
+    assert_eq!(map.wandering, vec!["Asesina".to_string()]);
+}
+
+// 10. Bajo La Luna del Terror: A Mentor; B pociones; C Reina en la Prisión
+// Arcana; D 1989 oro; Magrian 9/6/4/5/5 con Hechizos de Terror.
+#[test]
+fn m10_notas() {
+    let map = load(10);
+    assert_eq!(treasure(&map, 1, "Proyección de Mentor").gold, 0);
+    assert_eq!(treasure(&map, 4, "Tesoro del Palacio").gold, 1989);
+    let potions = map
+        .special_treasures
+        .iter()
+        .filter(|t| t.room == 4 && t.potion.as_deref() == Some("Poción curativa"))
+        .count();
+    assert_eq!(potions, 3, "nota D: tres pociones");
+    assert_eq!(furniture(&map, "Prisión arcana", 3).name, "Prisión arcana");
+    let magrian = enemy(&map, "Magrian");
+    assert_eq!(magrian.identity.race, "TerrorApparition");
+    assert_eq!(stats(magrian), (9, 6, 4, 5, 5));
+    assert!(magrian.terror_spells.iter().any(|s| s.name == "Miedo"));
+    assert!(!magrian.terror_spells.is_empty());
+    assert!(map.stairs().is_empty(), "sin escalera: se sale al vencer");
+    assert_eq!(map.wandering, vec!["Espectro".to_string()]);
 }

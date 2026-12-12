@@ -9,11 +9,11 @@
 ############################
 ##########888889999999AAAAA#
 ##########888889999999AAAAA#
-##########888889999999AAAAA#
+##########88P889999999AAAAA#
 ######....1111.9999999AAAAA#
 #######...1111.444.........#
 ######....1111.444.....#...#
-#######...22222444.........#
+#######...22^22444.........#
 ######....22222444....5555.#
 ######....22222.......5555.#
 ########..3333........5555##
@@ -29,6 +29,17 @@
 ############################
 
 [ENTITIES]
+# NOTAS DEL LIBRO
+# A. Los héroes empiezan en la Escalera y pueden usar Fichas de Disfraz; las
+#    puertas de la habitación ya están abiertas.
+# B. La casa del amigo de la Elfa permite desbloquear un Mercenario Élfico.
+# C. Enemigos agitados: con reputación huyen; el primer registro de la sala C
+#    da 200 monedas, una Bomba de Humo, una Espada Larga, una Ballesta y dos
+#    Pociones al azar.
+# D. Un héroe disfrazado puede eliminar a un enemigo adyacente una vez.
+# Las tres puertas X ocultan a los informantes; se necesitan tres éxitos en
+# Dados de Combate para abrir la correcta. Esa pesquisa no se automatiza.
+# El monstruo errante es Espectro si hay disfraz y Guardia Mágico si no.
 # NOTA A: héroes en la Escalera (sala A); puertas de la habitación abiertas.
 Hero, 16, 18, 7, Human, Barbarian, broad_sword
 Hero, 17, 18, 7, Dwarf, Dwarf, short_sword
@@ -40,7 +51,7 @@ Enemy, 11, 4, 1, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente
 # Sala C (2): enemigos agitados; primer registro con 200 oro, Bomba de Humo,
 # Espada Larga, Ballesta y dos Pociones al azar.
 Enemy, 10, 7, 2, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
-Enemy, 12, 7, 2, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
+Enemy, 11, 8, 2, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
 # Sala D (3)
 Enemy, 10, 10, 3, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
 Enemy, 11, 11, 3, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
@@ -81,13 +92,86 @@ Wandering, Espectro
 16, 18, 7
 
 [DOORS]
-13, 7, E
-13, 9, S
-13, 11, E
+14, 1, E
+14, 2, E
+10, 3, S
+11, 3, S
+13, 3, S
+14, 3, E
+14, 3, S
+21, 3, E
+9, 4, E
+13, 4, E, secreta
+14, 4, E
+15, 4, S
+16, 4, S
+17, 4, S
+18, 4, S
+19, 4, S
+20, 4, S
+21, 4, E
+21, 4, S
+22, 4, S
+23, 4, S
+24, 4, S
+25, 4, S
+26, 4, S
+9, 5, E
+13, 5, E
+14, 5, E
+17, 5, E
+9, 6, E
+10, 6, S
+11, 6, S
+13, 6, E, secreta
+13, 6, S
 14, 6, E
-20, 5, E
-21, 12, S
-20, 14, E
-13, 14, E, secreta
-13, 16, S, secreta
-19, 17, E
+14, 6, S
+17, 6, E
+9, 7, E
+14, 7, E
+17, 7, E
+22, 7, S
+23, 7, S
+24, 7, S
+25, 7, S
+9, 8, E
+15, 8, S
+16, 8, S
+17, 8, E
+17, 8, S
+21, 8, E
+25, 8, E
+9, 9, E
+10, 9, S
+11, 9, S
+21, 9, E
+25, 9, E
+9, 10, E
+13, 10, E
+9, 11, E
+13, 11, E
+9, 12, E
+10, 12, S
+11, 12, S
+12, 12, S
+13, 12, E
+21, 12, E
+21, 14, E
+16, 15, S
+17, 15, S
+18, 15, S
+19, 15, S
+21, 15, E
+19, 16, E
+21, 16, E
+21, 17, E
+22, 17, S
+23, 17, S
+24, 17, S
+25, 17, E
+25, 17, S
+14, 18, E
+19, 18, E
+
+[NO_SHOP]

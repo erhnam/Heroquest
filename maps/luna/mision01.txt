@@ -22,12 +22,23 @@
 ##########888..###7777....##
 ##########888..###7777....##
 ##########888..###7777...###
-##########888..###7777..#.##
+##########888..###7777..####
 ##########888.....7777.#####
 ############################
 ############################
-
 [ENTITIES]
+# NOTAS DEL LIBRO
+# A. Gran batalla; el primer registro de la sala 7 encuentra el Hacha de Batalla.
+# B. El cofre de la sala 2 tiene una Poción de Destino Imprevisible y un
+#    Pergamino de Hechizo de Ráfaga.
+# C. Sala seca con estatua; al abrir la puerta contigua se sustituye por una
+#    Gárgola que ataca salvo que se haya lanzado un Hechizo de Aire. Se coloca
+#    la Gárgola activa; la condición del Hechizo de Aire no se automatiza.
+# D. El cofre de la sala 6 tiene 500 monedas, 2 Bombas de Humo y Brazaletes.
+# E. La salida es la escalera inferior derecha.
+# Las letras F, G y H del plano no tienen nota en el libro.
+# Canales: no se puede Buscar Trampas en el agua y el arrastre por dobles en
+# los Dados Rojos no se modela (se usan trampas normales donde hay foso).
 # Héroes en la entrada inferior (flecha del plano)
 Hero, 14, 18, 0, Human, Barbarian, broad_sword
 Hero, 15, 18, 0, Dwarf, Dwarf, short_sword
@@ -44,12 +55,12 @@ Enemy, 15, 2, 2, ElfArcher, Archer, -, -, ataque=4, defensa=2, cuerpo=3, mente=2
 Enemy, 17, 2, 2, ElfWarrior, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2, mov=6, nombre=Guerrero Élfico
 Enemy, 16, 4, 2, ElfArcher, Archer, -, -, ataque=4, defensa=2, cuerpo=3, mente=2, mov=6, nombre=Arquero Élfico
 # NOTA C: sala 4, la estatua que despierta como Gárgola.
-Enemy, 24, 3, 4, Gargoyle, Minion, -, -, nombre=Gárgola de la estatua
+Enemy, 24, 2, 4, Gargoyle, Minion, -, -, nombre=Gárgola de la estatua
 # Salas 1 y 3 (sectarios y guardias)
 Enemy, 11, 2, 1, Sectario, Mage, -, -, ataque=2, defensa=2, cuerpo=1, mente=2, mov=7, nombre=Sectario del Terror, terror=Nube de Terror
 Enemy, 12, 2, 1, Sectario, Mage, -, -, ataque=2, defensa=2, cuerpo=1, mente=2, mov=7, nombre=Sectario del Terror, terror=Nube de Terror
 Enemy, 11, 4, 1, Sectario, Mage, -, -, ataque=2, defensa=2, cuerpo=1, mente=2, mov=7, nombre=Sectario del Terror, terror=Nube de Terror
-Enemy, 20, 2, 3, ElfWarrior, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2, mov=6, nombre=Guerrero Élfico
+Enemy, 21, 2, 3, ElfWarrior, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2, mov=6, nombre=Guerrero Élfico
 # Sala 5 (F): guardia élfica
 Enemy, 23, 7, 5, ElfWarrior, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2, mov=6, nombre=Guerrero Élfico
 Enemy, 24, 8, 5, ElfArcher, Archer, -, -, ataque=4, defensa=2, cuerpo=3, mente=2, mov=6, nombre=Arquero Élfico
@@ -69,11 +80,11 @@ Enemy, 24, 12, 0, Skeleton, Warrior, -
 # Muebles (sin tapar puertas ni pasos)
 Furniture, 13, 3, 1, Potro, P, 1, 3, giro=0
 Furniture, 15, 3, 2, Cofre, C, 1, 1, giro=0
-Furniture, 19, 2, 3, Mesa de Hechicero, M, 3, 1, giro=0
+Furniture, 19, 4, 3, Mesa de Hechicero, M, 3, 2, giro=0
 Furniture, 23, 3, 4, Estatua, E, 2, 2, giro=0
 Furniture, 23, 6, 5, Chimenea, H, 3, 2, giro=0
 Furniture, 15, 9, 6, Cofre, C, 1, 1, giro=0
-Furniture, 20, 15, 7, Altar, A, 2, 2, giro=0
+Furniture, 18, 15, 7, Tumba real, T, 1, 3, giro=0
 Furniture, 10, 13, 8, Potro, P, 1, 3, giro=0
 
 # NOTA A: Hacha de Batalla dorada entre los escombros de la sala 7.
@@ -95,18 +106,56 @@ Wandering, Abominación
 24, 17, 0
 
 [DOORS]
-14, 3, E, secreta
-10, 5, S
-16, 4, S
+14, 1, E
+18, 1, E
+23, 1, S
+25, 1, S
+14, 2, E, secreta
+18, 2, E
+21, 2, E
 18, 3, E
 21, 3, E
-20, 5, S
-23, 5, S
+16, 4, S
+18, 4, S
+10, 5, S
+11, 5, S
+12, 5, S
+13, 5, S
+14, 5, E
+14, 5, S
+22, 5, S
+21, 6, E
 21, 7, E
+14, 8, S
+16, 8, S
+17, 8, S
+21, 8, E
+13, 9, E
+17, 9, E
+21, 9, E
+22, 9, S
+23, 9, S
+24, 9, S
+25, 9, S
+13, 10, E
 17, 10, E
+13, 11, E
+17, 11, E
+13, 12, E
 14, 12, S
-12, 14, E
-11, 12, S
+17, 12, E
+19, 13, S
+20, 13, S
+21, 13, S
+21, 14, E
+12, 15, E
+21, 15, E
+12, 16, E
 21, 16, E
-21, 18, S
-17, 16, E
+12, 17, E
+21, 17, E
+12, 18, E
+17, 18, E
+21, 18, E
+
+[NO_SHOP]

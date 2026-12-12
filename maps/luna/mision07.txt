@@ -1,0 +1,177 @@
+# Misión 7 - El Templo Élfico de la Luna (La Luna del Terror)
+# Digitalizado del Libro de Misiones, pág. 27. Plano de 26x18 sobre tablero
+# 28x21. El agua del templo se representa como suelo transitable (el motor no
+# tiene casilla de agua); los Portales Espejo y los Amuletos Lunares se juegan
+# en mesa y se documentan en las notas.
+[MISSION]
+"El Templo de la Luna está en ruinas. No se sabe quién o qué causó esta profanación. Todavía quedan innumerables santuarios saqueados y estatuas derruidas humeando por los incendios de los expoliadores. Las estructuras que una vez representaron la cultura y sabiduría de los Elfos ahora no son más que escombros, y la malévola magia del Terror todavía se percibe dentro del Templo. ¡Héroes, deberéis reunir todos los Amuletos Lunares posibles y huir antes de que lleguen las fuerzas de Zargon!".
+
+[TILES]
+############################
+###########..##...##########
+##########........##########
+##########2222....##########
+##.3333...2222....##########
+###3333...2222......########
+###3333...2222..6666#.######
+##.3333.........6666#.######
+##.3333.........6666..######
+##.......5555...66677777.###
+##....##.5555..#P6677777####
+###...###5555...66677777####
+##....##.5555......77777####
+##.....44444#888###11111####
+######.44444#888###11111####
+######.44444#888###11111####
+######.44444#888############
+######.44444################
+############################
+############################
+############################
+[ENTITIES]
+# NOTAS DEL LIBRO
+# A. Sala de mármol con estatua de Guerrero Élfico; el primer registro halla
+#    un Amuleto Lunar.
+# B. El primer registro puede robar carta de monstruo/tesoro y halla un Amuleto
+#    Lunar y una Poción al azar.
+# C. El cofre guarda las Escamas de Eletthom; sin Amuleto Lunar causa 2 PC.
+# D. La estatua ataca con un Hechizo de Terror al primer registro.
+# E. El primer registro halla un Amuleto Lunar.
+# F. Sala oscura: con Amuleto Lunar se tira 1 dado rojo (1-4: 1 PC; 5-6: nada);
+#    el primer registro halla Amuleto Lunar y Poción al azar.
+# G. Los Portales Espejo conducen al Reino del Reflejo (H); la Biblioteca
+#    esconde una ilusión.
+# H. El Reino del Reflejo inferior guarda una Poción al azar y las Cenizas de
+#    Fénix.
+# El agua del templo se representa como suelo; los Portales se juegan en mesa.
+# Héroes en la escalera (sala E, nota D)
+Hero, 10, 11, 5, Human, Barbarian, broad_sword
+Hero, 11, 11, 5, Dwarf, Dwarf, short_sword
+Hero, 10, 12, 5, Elf, Elf, short_sword
+Hero, 11, 12, 5, Human, Mage, dagger
+
+# NOTA A: estatuas derruidas y Amuleto Lunar.
+Enemy, 20, 13, 1, Skeleton, Warrior, -
+Enemy, 21, 13, 1, Skeleton, Warrior, -
+Enemy, 20, 14, 1, Gargoyle, Minion, -, -, nombre=Gárgola de la estatua
+# NOTA B
+Enemy, 11, 4, 2, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
+# NOTA C
+Enemy, 4, 5, 3, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
+# NOTA D: la estatua ataca con un Hechizo de Terror.
+Enemy, 8, 14, 4, Gargoyle, Minion, -, -, nombre=Estatua de la sala D, terror=Nube de Terror
+# NOTA E
+Enemy, 9, 10, 5, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
+# NOTA F
+Enemy, 17, 7, 6, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
+# NOTA G
+Enemy, 20, 10, 7, Assassin, Warrior, -, -, ataque=5, defensa=3, cuerpo=2, mente=3, mov=10, nombre=Asesina
+# NOTA H
+Enemy, 13, 14, 8, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
+# Aguas del templo
+Enemy, 14, 9, 0, Skeleton, Warrior, -
+Enemy, 13, 16, 8, Skeleton, Warrior, -
+
+# Muebles
+Furniture, 11, 3, 2, Alacena, A, 2, 1, giro=0
+Furniture, 3, 4, 3, Cofre, C, 1, 1, false, Escamas de Eletthom:2, giro=0
+Furniture, 20, 15, 1, Mesa, T, 3, 2, giro=0
+Furniture, 14, 13, 8, Altar, A, 2, 3, giro=0
+
+# NOTA A / E: Amuleto Lunar.
+Treasure, 1, Amuleto Lunar de la estatua, 0
+Treasure, 5, Amuleto Lunar de la escalera, 0
+# NOTA B: Amuleto Lunar y Poción al azar.
+Treasure, 2, Amuleto Lunar del altar, 0
+Treasure, 2, Poción al azar del altar, 0, Poción curativa
+# NOTA C: Escamas de Eletthom (trampa de 2 PC si no hay Amuleto).
+Treasure, 3, Escamas de Eletthom, 0
+# NOTA F: Amuleto Lunar y Poción al azar.
+Treasure, 6, Amuleto Lunar de la grieta, 0
+Treasure, 6, Poción al azar de la grieta, 0, Poción curativa
+# NOTA G: ilusión de la Biblioteca.
+Treasure, 7, Biblioteca ilusoria, 0
+# NOTA H: Poción al azar y Cenizas de Fénix.
+Treasure, 8, Poción al azar del Reflejo, 0, Poción curativa
+Treasure, 8, Cenizas de Fénix, 0
+Wandering, Asesina
+
+[STAIRS]
+10, 10, 5
+11, 10, 5
+10, 11, 5
+11, 11, 5
+
+[DOORS]
+10, 2, S
+13, 2, S
+13, 3, E
+6, 4, E
+9, 4, E
+13, 4, E
+6, 5, E
+9, 5, E
+13, 5, E
+16, 5, S
+17, 5, S
+18, 5, S
+19, 5, S
+6, 6, E
+9, 6, E
+10, 6, S
+11, 6, S
+12, 6, S
+13, 6, E
+13, 6, S
+15, 6, E
+2, 7, E
+6, 7, E
+15, 7, E
+2, 8, E
+3, 8, S
+4, 8, S
+5, 8, S
+6, 8, E
+6, 8, S
+9, 8, S
+10, 8, S
+11, 8, S
+12, 8, S
+15, 8, E
+19, 8, E
+19, 8, S
+20, 8, S
+21, 8, S
+8, 9, E
+12, 9, E
+15, 9, E
+18, 9, E
+23, 9, E
+8, 10, E
+12, 10, E
+18, 10, E
+12, 11, E
+15, 11, E
+16, 11, S
+17, 11, S
+18, 11, E
+18, 11, S
+8, 12, E
+8, 12, S
+9, 12, S
+10, 12, S
+11, 12, S
+12, 12, E
+13, 12, S
+18, 12, E
+19, 12, S
+20, 12, S
+21, 12, S
+22, 12, S
+23, 12, S
+6, 13, E
+6, 14, E
+6, 15, E
+6, 16, E
+6, 17, E
+

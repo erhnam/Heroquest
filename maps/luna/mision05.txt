@@ -19,7 +19,7 @@
 #......##.33322222....6666.#
 #......###33322222....5555.#
 #....#..##33322222....5555.#
-#......#..33322222....5555.#
+#......#..33322222.@..5555.#
 #.####....##..7777.#115555.#
 #.####....###.7777.#115555.#
 #..###....###.7777.#115555.#
@@ -29,6 +29,17 @@
 ############################
 
 [ENTITIES]
+# NOTAS DEL LIBRO
+# A. Empieza la misión; pasar por A sin disfraz activa el bloque de piedra X.
+# B. Los Elfos prueban la lealtad; con reputación abren la puerta de C.
+# C. Si se entra desde E no hay monstruos; si no, un mercader es atacado.
+# D. La puerta tiene cerradura en forma de estrella; el cofre guarda 700
+#    monedas y dos Pociones de Curación.
+# E. La puerta está bloqueada por una barricada.
+# F. El primer registro del Banco del Alquimista da dos Pociones al azar.
+# G. El cofre tiene un dardo envenenado (3 PC), 400 monedas y una Poción de
+#    Destino Imprevisible.
+# Disfraces, reputación y mercenarios se juegan en mesa.
 # NOTA A: héroes en la escalera (sala A); el bloque de piedra de la puerta X
 # se modela con una trampa de bloque movedizo junto a la entrada.
 Hero, 20, 18, 1, Human, Barbarian, broad_sword
@@ -43,7 +54,7 @@ Enemy, 15, 11, 2, ElfWarrior, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, ment
 Enemy, 10, 10, 3, Sectario, Mage, -, -, ataque=2, defensa=2, cuerpo=1, mente=2, mov=7, nombre=Sectario del Terror, terror=Nube de Terror
 Enemy, 10, 11, 3, Sectario, Mage, -, -, ataque=2, defensa=2, cuerpo=1, mente=2, mov=7, nombre=Sectario del Terror, terror=Nube de Terror
 # Sala D (cofre con la cerradura de estrella)
-Enemy, 10, 7, 4, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
+Enemy, 11, 8, 4, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
 # Sala E (puerta barricada)
 Enemy, 23, 12, 5, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
 # Sala F (banco del alquimista)
@@ -74,13 +85,82 @@ Treasure, 2, Prueba de lealtad élfica, 0
 Treasure, 3, Mercader atacado, 0
 Wandering, Guardia Mágico
 
+[STAIRS]
+21, 17, 1
+21, 18, 1
+22, 18, 1
+23, 18, 1
+
 [DOORS]
-19, 15, E
-11, 10, E
-12, 10, E
-12, 7, E, secreta
-21, 12, E
+11, 6, S
+12, 6, S
+13, 6, S
+21, 7, E
+13, 8, E
 21, 8, E
-13, 15, E
+25, 8, E
+9, 9, E
+10, 9, S
+11, 9, S
+12, 9, S
+13, 9, S
+16, 9, S
+17, 9, S
+21, 9, E
+25, 9, E
+9, 10, E
+12, 10, E
+17, 10, E
+21, 10, E
+22, 10, S
+23, 10, S
+24, 10, S
+25, 10, E
+25, 10, S
+12, 11, E
+17, 11, E
+21, 11, E
+25, 11, E
+12, 12, E
+17, 12, E
+21, 12, E
+25, 12, E
+9, 13, E
+12, 13, E
+12, 13, S
+13, 13, S
+14, 13, S
+15, 13, S
+16, 13, S
+17, 13, E
+17, 13, S
+20, 13, S
+21, 13, E
+21, 13, S
+25, 13, E
+13, 14, E
 17, 14, E
-19, 17, S
+21, 14, E
+25, 14, E
+17, 15, E
+21, 15, E
+25, 15, E
+13, 16, E
+17, 16, E
+21, 16, E
+25, 16, E
+13, 17, E
+14, 17, S
+15, 17, S
+16, 17, S
+17, 17, E
+17, 17, S
+21, 17, E
+22, 17, S
+23, 17, S
+24, 17, S
+25, 17, E
+25, 17, S
+19, 18, E
+24, 18, E
+

@@ -29,6 +29,16 @@
 ############################
 
 [ENTITIES]
+# NOTAS DEL LIBRO
+# A. Los héroes empiezan en la CELDA; su equipo confiscado les es devuelto.
+# B. Una palanca oculta abre las celdas y libera a los presos (puerta secreta).
+# C. Un manto viejo con la insignia de la Orden cuelga del Estante.
+# D. Un preso rencoroso con Sir Ragnar puede desbloquear un mercenario.
+# E. El primer registro de la despensa da 800 monedas, dos Pociones al azar,
+#    Agua Bendita y un par de Brazaletes.
+# F. El Elfo herido entrega un amuleto en forma de estrella para la siguiente
+#    misión si se gasta una Ficha de Reputación.
+# No se puede visitar ningún puesto de venta después de esta misión.
 # NOTA A: héroes en la CELDA; equipo confiscado devuelto (en mesa).
 Hero, 4, 17, 1, Human, Barbarian, broad_sword
 Hero, 5, 17, 1, Dwarf, Dwarf, short_sword
@@ -38,7 +48,7 @@ Hero, 5, 16, 1, Human, Mage, dagger
 # Carceleros y presos
 Enemy, 6, 15, 3, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
 Enemy, 7, 15, 3, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
-Enemy, 3, 11, 2, Sectario, Mage, -, -, ataque=2, defensa=2, cuerpo=1, mente=2, mov=7, nombre=Sectario del Terror, terror=Nube de Terror
+Enemy, 3, 13, 2, Sectario, Mage, -, -, ataque=2, defensa=2, cuerpo=1, mente=2, mov=7, nombre=Sectario del Terror, terror=Nube de Terror
 Enemy, 7, 13, 3, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
 Enemy, 13, 12, 4, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
 Enemy, 14, 13, 4, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
@@ -66,15 +76,73 @@ Treasure, 6, Preso rencoroso, 0
 Wandering, Guardia Mágico
 
 [DOORS]
-5, 13, E
-4, 12, S
+10, 1, E
+13, 1, E
+19, 1, S
+20, 1, S
+21, 1, S
+10, 2, E
+13, 2, E
+18, 2, E
+10, 3, E
+11, 3, S
+12, 3, S
+13, 3, E
+13, 3, S
+18, 3, E
+18, 4, E
+20, 4, S
+21, 4, S
+1, 8, E
+2, 8, S
+3, 8, S
+4, 8, S
+5, 8, S
+5, 10, S
+13, 11, S
+14, 11, S
+15, 11, S
+1, 12, E
+3, 12, E, secreta
+5, 12, E
+7, 12, S
+8, 12, S
+12, 12, E
+15, 12, E
+1, 13, E
+2, 13, S
+3, 13, S
 8, 13, E
 12, 13, E
 15, 13, E
-13, 3, S
-18, 4, S
+8, 14, E, secreta
+12, 14, E
+15, 14, E
+3, 15, E
+5, 15, E
+6, 15, S
+7, 15, S
+8, 15, E
+8, 15, S
+9, 15, S
+10, 15, S
+11, 15, S
+12, 15, E
+13, 15, S
+14, 15, S
+15, 15, E
+15, 15, S
+3, 16, E
+5, 16, E
+8, 16, E
 11, 16, E
-6, 5, E
-2, 8, S
-2, 12, E, secreta
-8, 14, S, secreta
+3, 17, E
+4, 17, S
+5, 17, E
+5, 17, S
+8, 17, E
+11, 17, E
+8, 18, E
+11, 18, E
+
+[NO_SHOP]

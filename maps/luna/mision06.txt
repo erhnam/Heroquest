@@ -1,0 +1,167 @@
+# Misión 6 - Los Túneles de la Cuadrilla Secreta (La Luna del Terror)
+# Digitalizado del Libro de Misiones, pág. 25. Plano de 26x18 sobre tablero
+# 28x21. El Amuleto Lunar, las pistas por Reputación y el Hechizo A Través de
+# la Roca se juegan en mesa; se documentan en las notas.
+[MISSION]
+"El misterioso forastero que os ha ayudado en estas peligrosas aventuras revela su identidad. Es Ithraen, un consejero de la Reina Terrellia y miembro de la Cuadrilla del Velo del Cuervo, una orden secreta consagrada a proteger a la Familia Real de Elethorn. Ithraen os informa de que el Templo de la Luna aloja muchas de las históricas reliquias de Elethorn, incluidos los sagrados Amuletos Lunares que, según mis predicciones, tendrán una gran importancia en nuestras pruebas futuras. Los agentes de Zargon han bloqueado la entrada del Templo, anticipándose a la inminente Luna del Terror. Deberéis encontrar otra entrada al Templo en algún rincón de estos antiguos recintos".
+
+[TILES]
+############################
+##11111........2222#########
+##11111....##..2222#########
+##11111........2222#########
+##44411###.....#############
+##44411###.....#############
+##44411###........##########
+##444.####........##########
+##444.####.....6666##...#.##
+##...3333......66668888#..##
+##...3333#.....66668888#..##
+##...3333#.....66668888#...#
+##...3333#.....66668888....#
+##...555###....77778888....#
+##...555##.....77778888..#.#
+##...555##.....7777##......#
+##...555##.....7777........#
+##...555##.....7777........#
+#########..................#
+############################
+############################
+
+[ENTITIES]
+# NOTAS DEL LIBRO
+# A. Los Sectarios forman un círculo de invocación; al inicio del turno de
+#    Zargon, si quedan al menos dos, aparecen Espectros. Se colocan ya presentes.
+# B. El cofre dispara una flecha (3 PC) si no se buscaron trampas; guarda 500
+#    monedas y un Pergamino de Hechizo de Ráfaga.
+# C. Tras una estantería hay una puerta secreta; la estatua gira y revela una
+#    salida secreta que conecta con B mediante una Trampilla.
+# D. La cámara solo es accesible con A Través de la Roca; la Momia se vuelve
+#    polvo ante el Amuleto Lunar y el primer registro halla el Manto de las
+#    Sombras.
+# E. El cofre tiene 500 monedas y un Pergamino de A Través de la Roca.
+# F. El primer registro da dos Pociones al azar.
+# G. Seis Esqueletos pueden lanzar Fuego de la Ira una vez cada uno; el motor
+#    no permite lanzar hechizos de héroe a monstruos, se documenta.
+# H. Salida de la misión.
+# Héroes en la entrada superior izquierda (sala A)
+Hero, 2, 2, 1, Human, Barbarian, broad_sword
+Hero, 3, 2, 1, Dwarf, Dwarf, short_sword
+Hero, 2, 3, 1, Elf, Elf, short_sword
+Hero, 3, 3, 1, Human, Mage, dagger
+
+# NOTA A: círculo de invocación de los Sectarios (los Espectros invocados se
+# representan ya colocados; la invocación por turno no se automatiza).
+Enemy, 3, 2, 1, Sectario, Mage, -, -, ataque=2, defensa=2, cuerpo=1, mente=2, mov=7, nombre=Sectario del Terror, terror=Nube de Terror
+Enemy, 5, 2, 1, Sectario, Mage, -, -, ataque=2, defensa=2, cuerpo=1, mente=2, mov=7, nombre=Sectario del Terror, terror=Nube de Terror
+Enemy, 6, 3, 1, Sectario, Mage, -, -, ataque=2, defensa=2, cuerpo=1, mente=2, mov=7, nombre=Sectario del Terror, terror=Nube de Terror
+Enemy, 5, 2, 1, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
+Enemy, 6, 2, 1, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
+# NOTA B: guardián del cofre con trampa de flecha.
+Enemy, 16, 2, 2, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
+# NOTA C: estatua que gira y revela la salida secreta.
+Enemy, 7, 9, 3, Gargoyle, Minion, -, -, nombre=Gárgola de la estatua
+# NOTA D: Momia que se convierte en polvo ante el Amuleto Lunar.
+Enemy, 2, 5, 4, Mummy, Warrior, -, -, nombre=Momia de la cámara
+# NOTA E: guardián del cofre.
+Enemy, 5, 14, 5, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
+# NOTA F
+Enemy, 16, 9, 6, Sectario, Mage, -, -, ataque=2, defensa=2, cuerpo=1, mente=2, mov=7, nombre=Sectario del Terror, terror=Nube de Terror
+# NOTA G: seis Esqueletos que pueden lanzar Fuego de la Ira una vez.
+Enemy, 15, 13, 7, Skeleton, Warrior, -
+Enemy, 16, 13, 7, Skeleton, Warrior, -
+Enemy, 17, 13, 7, Skeleton, Warrior, -
+Enemy, 15, 15, 7, Skeleton, Warrior, -
+Enemy, 16, 15, 7, Skeleton, Warrior, -
+Enemy, 17, 15, 7, Skeleton, Warrior, -
+# Túneles
+Enemy, 10, 12, 0, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
+Enemy, 12, 7, 0, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
+
+# Muebles
+Furniture, 15, 1, 2, Cofre, C, 1, 1, false, Flecha:3, giro=0
+Furniture, 5, 9, 3, Estatua, E, 2, 2, giro=0
+Furniture, 15, 16, 7, Mesa, T, 3, 2, giro=0
+
+# NOTA B: 500 monedas y Pergamino de Ráfaga (trampa de flecha en el cofre).
+Treasure, 2, Cofre de la flecha, 500
+Scroll, 2, Pergamino de Hechizo de Ráfaga, Ráfaga
+# NOTA D: Manto de las Sombras.
+Treasure, 4, Manto de las Sombras, 0
+# NOTA E: 500 monedas y Pergamino A Través de la Roca.
+Treasure, 5, Cofre del túnel, 500
+Scroll, 5, Pergamino de Hechizo A Través de la Roca, A Través de la Roca
+# NOTA F: dos Pociones al azar.
+Treasure, 6, Poción al azar (primera), 0, Poción curativa
+Treasure, 6, Poción al azar (segunda), 0, Poción curativa
+# NOTA C: la salida secreta y la Trampilla se aproximan con una puerta secreta.
+Treasure, 3, Estatua girada, 0
+Wandering, Espectro
+
+[STAIRS]
+19, 9, 8
+20, 9, 8
+19, 10, 8
+20, 10, 8
+
+[DOORS]
+6, 1, E
+6, 2, E
+14, 2, E
+2, 3, S
+3, 3, S
+4, 3, S
+6, 3, E
+14, 3, E
+4, 4, E
+4, 5, E
+4, 6, E
+5, 6, S
+4, 7, E
+15, 7, S
+16, 7, S
+17, 7, S
+2, 8, S
+3, 8, S
+4, 8, E
+4, 8, S
+14, 8, E
+21, 8, S
+22, 8, S
+8, 9, E
+14, 9, E, secreta
+18, 9, E
+14, 10, E
+18, 10, E
+4, 11, E
+14, 11, E
+18, 11, E
+4, 12, E
+5, 12, S
+6, 12, S
+7, 12, S
+14, 12, E
+15, 12, S
+16, 12, S
+17, 12, S
+18, 12, E
+18, 12, S
+22, 12, E
+4, 13, E
+14, 13, E
+18, 13, E
+22, 13, E
+4, 14, E
+14, 14, E
+18, 14, E
+21, 14, S
+22, 14, E
+22, 14, S
+4, 15, E
+14, 15, E
+4, 16, E
+18, 16, E
+4, 17, E
+18, 17, E
+18, 17, S
+

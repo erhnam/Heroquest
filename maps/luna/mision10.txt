@@ -1,0 +1,129 @@
+# Misión 10 - Bajo La Luna del Terror (La Luna del Terror)
+# Digitalizado del Libro de Misiones, pág. 33 (plano en pág. 9). Plano de
+# 26x18 sobre tablero 28x21. Los Portales Espejo, la Moneda Lunar y las
+# habilidades especiales de Magrian se juegan en mesa; se documentan aquí.
+# El Poder de la Luna del Terror (monstruos con 1 dado de ataque adicional),
+# la etérea de Magrian y sus cuatro habilidades únicas no se automatizan.
+[MISSION]
+"Salís de los Portales Espejo y os encontráis en la cima de la Torre Arcana, rodeados por un vórtice vertiginoso de energías esotéricas. Hay terribles fórmulas mágicas grabadas en el piso de piedra, diseñadas para canalizar magia del Terror hacia Elethorn desde el Reino del Reflejo. Los cimientos de la Torre se estremecen al resquebrajarse la barrera entre los mundos, tras los envites de la magia del Terror. La Reina se encuentra en algún sitio de este oscuro lugar, y las runas del Loretome me informan de que está en grave peligro. ¡Apenas queda tiempo para detener el ritual que amenaza con destruir no solo Elethorn y a su población, sino también toda la realidad!".
+
+[TILES]
+############################
+#############..###55555555##
+#############..###55555555##
+#############..###55555555##
+######2222###..###55555555##
+######2222###..###55555555##
+######2222............######
+######2222.....#......######
+######2222............######
+##.......................###
+##......##............######
+##......##............######
+##......##............######
+##1111.......3333#4444######
+##1111.......3333#4444..#.##
+##1111.......3333#4444....##
+##1111.......3333#4444....##
+##1111.......3333#4444....##
+#########....3333..........#
+############################
+############################
+
+[ENTITIES]
+# NOTAS DEL LIBRO
+# El Poder de la Luna del Terror: los monstruos tiran 1 dado de ataque
+# adicional. No se automatiza. Los héroes empiezan en la habitación de los
+# Portales Espejo. Al derrotar a Magrian concluye la misión.
+# A. Una proyección de Mentor grita "¡Rescatad a la Reina!" y desaparece.
+# B. El primer registro del Banco del Alquimista da dos Pociones al azar.
+# C. La Reina Terrellia está cautiva en la Prisión Arcana; mientras Magrian
+#    viva, en su turno recupera 1 PC robándoselo a la Reina.
+# D. El primer registro del Tesoro halla 1989 monedas y tres Pociones al azar.
+# Magrian, la Aparición del Terror 9/6/4/5/5, es etéreo y puede lanzar una vez
+# por misión Luces del Terror, Canalizar el Terror, Miedo e Invocar Espectros,
+# además de sus habilidades únicas Terror, Consumir Magia, Reflexión y Alterar
+# Realidad. El catálogo no tiene esos cuatro hechizos: se aproximan con Miedo,
+# Nube de Terror, Invocar Muertos Vivientes y Tormenta de Fuego.
+# Héroes en la sala A (proyección de Mentor). Sin escalera: la salida es
+# derrotar a Magrian; los Portales Espejo se juegan en mesa.
+Hero, 2, 17, 1, Human, Barbarian, broad_sword
+Hero, 3, 17, 1, Dwarf, Dwarf, short_sword
+Hero, 2, 16, 1, Elf, Elf, short_sword
+Hero, 3, 16, 1, Human, Mage, dagger
+
+# NOTA A: proyección de Mentor (sin combate).
+Treasure, 1, Proyección de Mentor, 0
+# NOTA B: dos Pociones al azar en el Banco del Alquimista.
+Treasure, 2, Poción al azar (primera), 0, Poción curativa
+Treasure, 2, Poción al azar (segunda), 0, Poción curativa
+# NOTA C: la Reina Terrellia en la Prisión Arcana.
+Treasure, 3, Reina Terrellia, 0
+# NOTA D: 1989 monedas y tres Pociones al azar.
+Treasure, 4, Tesoro del Palacio, 1989
+Treasure, 4, Poción al azar (primera), 0, Poción curativa
+Treasure, 4, Poción al azar (segunda), 0, Poción curativa
+Treasure, 4, Poción al azar (tercera), 0, Poción curativa
+
+# Magrian: Aparición del Terror 9/6/4/5/5. Sus cuatro habilidades únicas
+# (Luces del Terror, Canalizar el Terror, Reflejo y Alterar Realidad) no
+# tienen efecto equivalente; se aproximan con Hechizos de Terror del catálogo.
+Enemy, 20, 3, 5, TerrorApparition, Mage, -, -, ataque=6, defensa=4, cuerpo=5, mente=5, mov=9, nombre=Magrian, terror=Miedo;Nube de Terror;Invocar Muertos Vivientes;Tormenta de Fuego
+# Guardia de Magrian
+Enemy, 19, 2, 5, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
+Enemy, 22, 2, 5, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
+Enemy, 18, 4, 5, Assassin, Warrior, -, -, ataque=5, defensa=3, cuerpo=2, mente=3, mov=10, nombre=Asesina
+# Pasillos del Palacio
+Enemy, 10, 9, 0, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
+Enemy, 14, 9, 0, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
+Enemy, 8, 14, 0, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
+Enemy, 18, 10, 0, Assassin, Warrior, -, -, ataque=5, defensa=3, cuerpo=2, mente=3, mov=10, nombre=Asesina
+Enemy, 21, 16, 4, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
+
+# Muebles
+Furniture, 2, 14, 1, Portal, P, 2, 2, giro=0
+Furniture, 6, 4, 2, Banco del alquimista, B, 3, 2, giro=0
+Furniture, 13, 14, 3, Prisión arcana, P, 3, 2, giro=0
+Furniture, 19, 13, 4, Mesa, T, 3, 2, giro=0
+
+Wandering, Espectro
+
+[DOORS]
+18, 5, S
+19, 5, S
+20, 5, S
+21, 5, S
+9, 6, E
+9, 7, E
+6, 8, S
+7, 8, S
+8, 8, S
+9, 8, E
+9, 8, S
+2, 12, S
+3, 12, S
+4, 12, S
+5, 12, S
+13, 12, S
+14, 12, S
+15, 12, S
+16, 12, S
+18, 12, S
+5, 13, E
+12, 13, E
+5, 14, E
+5, 15, E
+21, 15, E
+5, 16, E
+12, 16, E
+21, 16, E
+5, 17, E
+12, 17, E
+18, 17, S
+19, 17, S
+20, 17, S
+21, 17, E
+21, 17, S
+12, 18, E
+16, 18, E
+

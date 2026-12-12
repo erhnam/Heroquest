@@ -1,0 +1,149 @@
+# Misión 8 - Voces del Otro Lado (La Luna del Terror)
+# Digitalizado del Libro de Misiones, pág. 29. Plano de 26x18 sobre tablero
+# 28x21. La reanimación de muertos, las Fichas de Reputación y la grieta del
+# Reino del Reflejo se juegan en mesa; se documentan en las notas.
+[MISSION]
+"Con vuestros Amuletos Lunares en mano, regresáis a la ciudad subterránea. El fragor de la guerra civil de Elethorn sigue en pleno auge tanto aquí como en las calles de la superficie. La magia del Terror que emana de los Portales Espejo acrecienta la batalla y reanima los cuerpos de los enemigos del Terror caídos. Ithraeon os informa de que la magia del Terror que se origina en el Reino del Reflejo ha afectado a los Portales Espejo del Palacio Real y ha creado Portales inestables entre ambos mundos. Hay que detener este insidioso ritual. Derrotad a las fuerzas de Zargon, salvad a los refugiados de la ciudad subterránea, ¡y buscad un pasaje hacia el Palacio Real antes de que sea demasiado tarde!".
+
+[TILES]
+############################
+######2222........##########
+######2222......#.##########
+######2222........##########
+#.11112222........##########
+#.11112222...#.....###3333.#
+#.1111.............###3333.#
+#.1111................3333.#
+#.1111................3333.#
+#.1111....444.555555..3333.#
+#.....##..P44.555555###....#
+#.....##..444.555555##.....#
+#.....##..444.555555##.....#
+#.........444#55555666666..#
+#.........###......666666#.#
+#.........###......666666#.#
+#.......#.###....##666666#.#
+#.........###....##666666#.#
+###############.#...#####..#
+############################
+############################
+[ENTITIES]
+# NOTAS DEL LIBRO
+# La magia del Terror reanima a los muertos: al derrotar a un monstruo que no
+# sea Zombi se tira 1 Dado de Combate y un Escudo Negro lo sustituye por un
+# Zombi. No se automatiza.
+# A. El Forastero encapuchado vende Fichas de Reputación por 200 monedas.
+# B. El soldado Leal de Elethorn desbloquea un Mercenario Élfico.
+# C. Tras vencer a los muertos vivientes, el fantasma entrega el Escudo del Alba.
+# D. La grieta del Reino del Reflejo: al abrirla, 1-4 hace aparecer tres
+#    Espectros; 5-6 causa 1 PC mental. Se colocan los tres Espectros.
+# E. El mercader Zerse regenta el Mercado Negro.
+# F. Los monstruos intentan romper una puerta (2 PC, 3 dados de defensa de
+#    Zargon); si resiste, se gana una Ficha de Reputación.
+# Héroes en la entrada oeste (flecha izquierda)
+Hero, 1, 9, 0, Human, Barbarian, broad_sword
+Hero, 1, 10, 0, Dwarf, Dwarf, short_sword
+Hero, 2, 10, 0, Elf, Elf, short_sword
+Hero, 3, 10, 0, Human, Mage, dagger
+
+# NOTA A: Forastero encapuchado (no combatiente).
+Treasure, 1, Forastero encapuchado, 0
+# NOTA B: soldado Leal de Elethorn.
+Enemy, 6, 2, 2, ElfWarrior, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2, mov=6, nombre=Soldado Leal de Elethorn
+Treasure, 2, Soldado Leal de Elethorn, 0
+# NOTA C: tras vencer a los muertos vivientes aparece el Escudo del Alba.
+Enemy, 22, 6, 3, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
+Enemy, 23, 7, 3, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
+Armor, 3, Escudo del Alba, shield
+# NOTA D: grieta del Reino del Reflejo; tres Espectros atacan.
+Enemy, 10, 9, 4, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
+Enemy, 11, 10, 4, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
+Enemy, 10, 11, 4, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
+# NOTA E: mercader Zerse.
+Treasure, 5, Mercader Zerse, 0
+# NOTA F: puerta que los monstruos intentan romper.
+Enemy, 19, 14, 6, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
+Enemy, 21, 15, 6, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
+# Calles
+Enemy, 13, 11, 0, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
+Enemy, 17, 15, 0, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
+Enemy, 8, 14, 0, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
+
+# Muebles
+Furniture, 4, 4, 1, Mesa, T, 3, 2, giro=0
+Furniture, 14, 9, 5, Banco del alquimista, B, 3, 2, giro=0
+Furniture, 22, 13, 6, Estante, E, 3, 1, giro=0
+
+# NOTA A: el Forastero vende Fichas de Reputación; sin efecto mecánico.
+# NOTA B: desbloquea un Mercenario Élfico; sin efecto mecánico.
+# NOTA E: Zerse da acceso al Mercado Negro; sin tienda en el motor.
+Wandering, Guerrero del Terror
+
+[STAIRS]
+25, 9, 3
+26, 9, 0
+25, 10, 3
+26, 10, 0
+
+[DOORS]
+9, 1, E
+9, 2, E
+9, 3, E
+1, 4, E
+9, 4, E
+1, 5, E
+7, 5, S
+8, 5, S
+9, 5, E
+9, 5, S
+25, 5, E
+1, 6, E
+5, 6, E
+25, 6, E
+1, 7, E
+5, 7, E
+21, 7, E
+25, 7, E
+1, 8, E
+5, 8, E
+10, 8, S
+11, 8, S
+12, 8, S
+17, 8, S
+18, 8, S
+19, 8, S
+21, 8, E
+25, 8, E
+1, 9, E
+2, 9, S
+3, 9, S
+4, 9, S
+5, 9, E
+5, 9, S
+9, 9, E
+12, 9, E
+19, 9, E
+21, 9, E
+23, 9, S
+24, 9, S
+25, 9, E
+25, 9, S
+12, 10, E
+9, 11, E
+12, 11, E
+13, 11, E
+9, 12, E
+12, 12, E
+13, 12, E
+19, 12, S
+9, 13, E
+14, 13, S
+15, 13, S
+16, 13, S
+17, 13, S
+18, 13, E
+18, 13, S
+18, 14, E
+18, 15, E
+19, 17, S
+

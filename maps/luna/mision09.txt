@@ -1,0 +1,178 @@
+# Misión 9 - El Palacio Real os espera (La Luna del Terror)
+# Digitalizado del Libro de Misiones, pág. 31. Plano de 26x18 sobre tablero
+# 28x21. La Moneda Lunar, los Portales Espejo y la transformación del Amuleto
+# se juegan en mesa; se documentan en las notas. El Poder de la Luna del Terror
+# (los monstruos tiran 1 dado de ataque adicional) no se automatiza.
+[MISSION]
+"Las impolutas estatuas de mármol y los sublimes jardines del Palacio Real contrastan con el Reino arasado por la discordia. La Luna del Terror brilla en el cielo nocturno. Con su ominosa luz ilumina un paisaje de violencia y disturbios civiles. La valerosa Reina Terrellia ha intentado sellar los Portales Espejo que conectan con la Torre Arcana para impedir que la magia del Terror siga entrando en Elethorn, pero, en el proceso, ha quedado atrapada en la Torre. Héroes, os queda muy poco tiempo. El traidor Sir Ragnar patrulla el Palacio con sus secuaces. ¡Deberéis derrotar a Sir Ragnar y encontrar una manera de entrar en la Torre para salvar a La Reina!".
+
+[TILES]
+############################
+#####.............##########
+#####.....22222...##########
+#####.....22244444##########
+#####..##.22244444##########
+#####..##.22244444.#......##
+#####.#...22244444555555#.##
+##########22222...555555..##
+##########22222...555555..##
+#######...22222...555555####
+########..22222.666.33333###
+########.#......666.33333###
+########........666.33333###
+##########......666.33333###
+##########..7777....33333.##
+##1111......7777.........###
+##1111####.#7777#.........##
+##1111####..7777..........##
+##1111######7777.###########
+############################
+############################
+[ENTITIES]
+# NOTAS DEL LIBRO
+# El Poder de la Luna del Terror: los monstruos tiran 1 dado de ataque
+# adicional. No se automatiza.
+# A. Una Asesina se esconde en el cofre de la sala A; su alijo tiene 250
+#    monedas, dos Dagas, Abrojos, una Bomba de Humo y dos Pociones de Curación.
+# B. Sir Ragnar 5/5/5/4*/4; la primera vez que sus PC llegan a 0 se queda en 1.
+# C. Junto al Banco del Alquimista se puede transformar un Amuleto Lunar en
+#    Lunarium; los Portales Espejo exigen Lunarium para cruzar.
+# D. El primer registro de la estatua la sustituye por una Gárgola.
+# E. El primer registro de estas habitaciones halla un Amuleto Lunar.
+# No se visitan puestos de venta ni se restauran PC después de la misión.
+# Héroes en la escalera de entrada (sala 6)
+Hero, 16, 12, 6, Human, Barbarian, broad_sword
+Hero, 17, 12, 6, Dwarf, Dwarf, short_sword
+Hero, 16, 13, 6, Elf, Elf, short_sword
+Hero, 17, 13, 6, Human, Mage, dagger
+
+# NOTA A: Asesina escondida en el cofre de la sala A.
+Enemy, 3, 16, 1, Assassin, Warrior, -, -, ataque=5, defensa=3, cuerpo=2, mente=3, mov=10, nombre=Asesina del cofre
+# NOTA B: Sir Ragnar 5/5/5/4/4.
+Enemy, 12, 6, 2, SirRagnar, Warrior, -, -, ataque=5, defensa=5, cuerpo=4, mente=4, mov=5, nombre=Sir Ragnar
+# NOTA D: estatua que despierta como Gárgola al buscar.
+Enemy, 15, 4, 4, Gargoyle, Minion, -, -, nombre=Gárgola de la estatua
+# Guardias del Palacio
+Enemy, 11, 3, 2, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
+Enemy, 13, 8, 2, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
+Enemy, 22, 12, 3, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
+Enemy, 19, 7, 5, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
+Enemy, 21, 6, 5, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
+Enemy, 10, 14, 0, Assassin, Warrior, -, -, ataque=5, defensa=3, cuerpo=2, mente=3, mov=10, nombre=Asesina
+Enemy, 14, 16, 7, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
+Enemy, 20, 15, 0, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
+
+# Muebles
+Furniture, 2, 16, 1, Cofre, C, 1, 1, giro=0
+Furniture, 13, 4, 4, Estatua, E, 2, 2, giro=0
+Furniture, 20, 10, 3, Banco del alquimista, B, 3, 2, giro=0
+
+# NOTA A: 250 monedas, dos Dagas, Abrojos, Bomba de Humo y dos Pociones.
+Treasure, 1, Cofre de la Asesina, 250
+Weapon, 1, Daga de la Asesina (primera), Daga
+Weapon, 1, Daga de la Asesina (segunda), Daga
+Treasure, 1, Abrojos del cofre, 0
+Treasure, 1, Bomba de Humo del cofre, 0
+Treasure, 1, Poción al azar (primera), 0, Poción curativa
+Treasure, 1, Poción al azar (segunda), 0, Poción curativa
+# NOTA C: Moneda Lunar en el Banco del Alquimista.
+Treasure, 3, Moneda Lunar, 0
+Treasure, 3, Portal Espejo del Palacio, 0
+# NOTA E: Amuleto Lunar.
+Treasure, 5, Amuleto Lunar del Palacio, 0
+# NOTA B: Sir Ragnar y los cautivos.
+Treasure, 2, Prisioneros del Palacio, 0
+Wandering, Asesina
+
+[STAIRS]
+16, 10, 6
+17, 10, 6
+16, 11, 6
+17, 11, 6
+
+[DOORS]
+10, 1, S
+11, 1, S
+12, 1, S
+13, 1, S
+14, 1, S
+9, 2, E
+13, 2, S
+14, 2, E
+14, 2, S
+15, 2, S
+16, 2, S
+17, 2, S
+9, 3, E
+12, 3, E
+9, 4, E
+9, 5, E
+17, 5, E
+18, 5, S
+20, 5, S
+21, 5, S
+22, 5, S
+23, 5, S
+9, 6, E
+12, 6, E
+13, 6, S
+14, 6, S
+15, 6, S
+16, 6, S
+17, 6, E
+17, 6, S
+14, 7, E
+17, 7, E
+23, 7, E
+14, 8, E
+17, 8, E
+23, 8, E
+9, 9, E
+14, 9, E
+16, 9, S
+17, 9, E
+17, 9, S
+18, 9, S
+19, 9, S
+23, 9, S
+9, 10, E
+10, 10, S
+11, 10, S
+12, 10, S
+13, 10, S
+14, 10, E
+14, 10, S
+15, 10, E
+18, 10, E
+15, 11, E
+18, 11, E
+15, 12, E
+18, 12, E
+19, 12, E
+12, 13, S
+13, 13, S
+14, 13, S
+15, 13, E
+15, 13, S
+16, 13, S
+17, 13, S
+18, 13, E
+18, 13, S
+19, 13, E
+11, 14, E
+15, 14, E
+19, 14, E
+20, 14, S
+21, 14, S
+22, 14, S
+23, 14, S
+24, 14, E
+24, 14, S
+5, 15, E
+11, 15, E
+15, 15, E
+11, 17, E
+15, 17, E
+15, 18, E
+
+[NO_SHOP]

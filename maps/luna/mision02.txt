@@ -13,7 +13,7 @@
 ##1166666..#.###############
 ##1#6666#...3###############
 ####6666#...33##############
-####66666...333..###########
+####6@666...333..###########
 ##..........#3#..###########
 ##..........#3#..###########
 ##4444####.......###########
@@ -29,6 +29,17 @@
 ############################
 
 [ENTITIES]
+# NOTAS DEL LIBRO
+# A. Los héroes empiezan en la sala A y pueden coger una Ficha de Disfraz.
+# B. El Guerrero Élfico ignora a los disfrazados; su alijo tiene 100 monedas,
+#    2 Bombas de Humo, una Poción de Curación y un Yelmo.
+# C. El Goblin ignora a los disfrazados; al acercarse activa un Bloque Movedizo.
+# D. La puerta vigilada por el Guardia Mágico cierra si el héroe no se disfraza.
+# E. El cofre tiene 200 monedas y la Llave del Escondite H.
+# F. El Escondite de refugiados permite pagar 200 monedas por reputación.
+# G. Zerse regenta el Mercado Negro.
+# H. La misión concluye cuando todos los héroes entran en el Escondite.
+# Disfraces, reputación, mercenarios y Mercado Negro se juegan en mesa.
 # Héroes en la sala A (inicio, flecha inferior)
 Hero, 9, 16, 5, Human, Barbarian, broad_sword
 Hero, 10, 16, 5, Dwarf, Dwarf, short_sword
@@ -67,13 +78,44 @@ Wandering, Ladrón
 11, 3, 2
 
 [DOORS]
-5, 5, E
-4, 8, S
-6, 8, S
-7, 13, E
-12, 14, E
-12, 13, S
-4, 13, E
+11, 1, E
+11, 2, E
+4, 3, S
 5, 3, S
-10, 5, E
-8, 14, E
+10, 3, S
+11, 3, E
+3, 4, E
+8, 4, E
+12, 4, S
+11, 5, E
+11, 6, E
+4, 7, S
+6, 7, S
+7, 7, S
+8, 7, E
+8, 7, S
+11, 7, E
+14, 7, E
+2, 9, S
+3, 9, S
+4, 9, S
+5, 9, S
+13, 9, S
+5, 13, E
+5, 14, E
+7, 14, E
+5, 15, E
+7, 15, E
+12, 15, E
+7, 16, E
+12, 16, E
+5, 17, E
+5, 17, S
+7, 17, E
+8, 17, S
+9, 17, S
+10, 17, S
+11, 17, S
+12, 17, E
+12, 17, S
+
