@@ -1,4 +1,12 @@
 # Misión 10 - El Horror Congelado
+# NOTAS (p. 33): G escalera de vuelta a la misión 9; H/I/L Túneles de Hielo
+# (fosos P); J Pergamino y 2 Pociones en la estantería; K Habitación del Tesoro
+# del Gremlin de Hielo (la Llave de Cristal se modela como artefacto estrella);
+# M cofre con Aguja Envenenada (2 PC), Llave de Cristal y Poción Curativa.
+# Al destruir al Horror Congelado termina la misión (la Conclusión no se
+# automatiza). El texto de [MISSION] es una reconstrucción del objetivo de la
+# misión doble 9-10. Los Hechizos de Terror de hielo del Horror se aproximan
+# con los nombres disponibles en el catálogo del motor.
 [MISSION]
 "La batalla final ha comenzado. El Horror Congelado os espera en lo más profundo de la Montaña de Hielo. Destruidlo y la misión terminará. Recordad que la Escalera de Caracol de la Misión 9 es vuestra única salida: encontrad la Llave de Cristal, abrid la puerta de la Sede del Poder y acabad con el Horror Congelado para siempre".
 
@@ -34,7 +42,7 @@ Hero, 9, 7, 1, Human, Mage, dagger
 # Sala 1 (G): escalera de regreso a la Misión 9
 # Sala 2 (K): Habitación del Tesoro del Gremlin de Hielo
 Enemy, 4, 12, 2, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Enemy, 6, 13, 2, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 6, 12, 2, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 Enemy, 5, 15, 2, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 Furniture, 4, 13, 2, Tumba, T, 3, 2, giro=0
 Artifact, 2, Tumba K, estrella

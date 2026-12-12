@@ -1,4 +1,8 @@
 # Misión 6 - El Camino Congelado
+# NOTAS (p. 25): A 120 monedas + Espada Larga + Pergamino; B Coraza en el
+# Estante de Armas; C 250 monedas + Poción Curativa; D Ballesta + Gema de 300;
+# E 2 Pergaminos; F cofre con Trampa de gas tóxico (2 PC) vacío; G cornisa de
+# hielo (4 fosos P).
 [MISSION]
 "La puerta de hierro os conduce a unos pasillos que han permanecido vacíos durante muchos siglos. Ahora los pasillos están habitados de nuevo por las inmundas criaturas del Terror. Los secuaces del Horror Congelado se están reuniendo para impedir que encontréis la puerta de salida de madera. Pero debéis encontrarla si queréis adentraros en el corazón de la Montaña de Hielo".
 
@@ -18,10 +22,10 @@
 #.33333#22222#...888888888.#
 #.33333#22222#...888888888.#
 #.33333#22222#...888888888.#
-#7777###22222#...888888888.#
-#7777###22222#...888888888.#
-#7777###22222#...888888888.#
-#7777###22222#.###########.#
+#P777###22222#...888888888.#
+#P777###22222#...888888888.#
+#P777###22222#...888888888.#
+#P777###22222#.###########.#
 #..........................#
 ############################
 
@@ -31,12 +35,12 @@ Hero, 2, 1, 0, Dwarf, Dwarf, short_sword
 Hero, 1, 2, 0, Elf, Elf, short_sword
 Hero, 2, 2, 0, Human, Mage, dagger
 # Sala 1 (C): cofre con 250 monedas y una Poción Curativa
-Enemy, 3, 7, 1, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 2, 7, 1, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 Enemy, 5, 8, 1, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 Furniture, 3, 6, 1, Tumba, T, 3, 2, giro=0
 Treasure, 1, Cofre C, 250, Poción curativa
 # Sala 2 (A/F): cofre con 120 monedas, Espada Larga y Pergamino
-Enemy, 9, 12, 2, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 9, 11, 2, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 Enemy, 11, 13, 2, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 Enemy, 10, 16, 2, Skeleton, Warrior, -
 Furniture, 9, 12, 2, Cofre, C, 1, 1, false, Gas tóxico:2, giro=0
@@ -44,7 +48,7 @@ Treasure, 2, Cofre A, 120
 Weapon, 2, Cofre A, Espada larga
 Scroll, 2, Cofre A, Bola de Fuego
 # Sala 3 (B): Estante de Armas con una Coraza
-Enemy, 3, 12, 3, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 3, 11, 3, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 Enemy, 5, 13, 3, Skeleton, Warrior, -
 Furniture, 2, 12, 3, Estante, E, 3, 1, giro=0
 Armor, 3, Estante B, plate
@@ -57,7 +61,7 @@ Furniture, 20, 2, 4, Estante, E, 3, 1, giro=0
 Weapon, 4, Estante D, Ballesta
 Treasure, 4, Gema D, 300
 # Sala 5 (E): dos Pergaminos de Hechizos
-Enemy, 9, 4, 5, Skeleton, Warrior, -
+Enemy, 8, 4, 5, Skeleton, Warrior, -
 Enemy, 11, 5, 5, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 Furniture, 9, 3, 5, Mesa, M, 3, 2, giro=0
 Scroll, 5, Mesa E, Bola de Fuego
@@ -84,9 +88,9 @@ Wandering, Guerrero del Terror
 [DOORS]
 1, 7, E
 9, 10, S
-1, 12, E
+1, 13, E
 18, 1, S
-9, 2, S
+8, 2, S
 4, 1, S
 3, 14, S
 16, 12, E

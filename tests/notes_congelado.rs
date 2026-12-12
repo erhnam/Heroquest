@@ -142,6 +142,7 @@ fn mapas_coherentes() {
         );
         assert_every_room_has_door(&map, n);
 
+
         // Los muebles no pueden tapar muros, escaleras, trampas, fosos ni
         // las casillas de acceso a una puerta.
         for f in &map.furniture {
@@ -191,15 +192,24 @@ fn mapas_coherentes() {
             );
         }
 
-        // Los héroes empiezan en una casilla transitable.
+        // Los héroes empiezan en una casilla transitable y ninguna entidad
+        // queda dentro de la huella de un mueble.
         for p in &map.entity_placements {
+            let (x, y) = (p.entity.position.x, p.entity.position.y);
             if p.entity.is_hero() {
                 assert!(
                     !matches!(
-                        tile(&map, p.entity.position.x, p.entity.position.y),
+                        tile(&map, x, y),
                         Tile::Wall | Tile::Blocked | Tile::Pit { .. }
                     ),
                     "misión {n}: héroe sobre casilla no transitable"
+                );
+            }
+            for f in &map.furniture {
+                assert!(
+                    !f.covers(x, y),
+                    "misión {n}: entidad sobre el mueble {} en ({x},{y})",
+                    f.name
                 );
             }
         }
@@ -554,3 +564,4 @@ fn m10_notas() {
     assert_eq!(stats(horror), (8, 5, 4, 6, 4));
     assert_eq!(map.wandering, vec!["PolarWarbear".to_string()]);
 }
+

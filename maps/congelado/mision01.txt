@@ -1,4 +1,9 @@
 # Misión 1 - El Paso de Xanon
+# NOTAS (p. 15): A cofre con 75 monedas; B el Ballestero malvado no se mueve,
+# dispara una vez por turno y se rinde al ser atacado entregando su Ballesta
+# (modelado con botin=Ballesta; la rendición no se automatiza); C Escudo en la
+# Tumba; D Espada Larga en el Estante de Armas. Las misiones 1-3 son en
+# solitario en el libro, pero el motor exige los 4 héroes del grupo.
 [MISSION]
 "¡Buena suerte en la primera de las tres pruebas, Bárbaro! Los sirvientes del Horror Congelado han bloqueado la fortaleza que defiende el Paso de Xanon. Este es el único paso a través de la Cordillera Ciberiana, y debes cruzarlo para llegar a la Montaña de Hielo. La Puerta de Hierro es tu única entrada a la fortaleza. Deberás encontrar la puerta de salida de madera que te llevará al otro lado del paso".
 

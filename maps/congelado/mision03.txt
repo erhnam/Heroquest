@@ -1,4 +1,9 @@
 # Misión 3 - El Rescate
+# NOTAS (p. 19): A Hacha en el Estante de Armas; B 70 monedas; C Yelmo en el
+# cofre; D cofre con Aguja Envenenada (1 PC) y 150 monedas; E Gothar
+# 6/1/2/2/4 atado al potro por dos Guerreros del Terror. Gothar se modela con
+# inerte=1 (cautivo invulnerable); liberarlo y escoltarlo a la escalera no se
+# automatiza.
 [MISSION]
 "Los secuaces del Horror Congelado han capturado a Gothar, el Gran Anciano de la tribu bárbara. Lo han llevado a una fortaleza del Terror cerca de la Montaña de Hielo. Gothar posee una gran sabiduría, pero es viejo y frágil. No puede sobrevivir mucho tiempo en las crueles manos de las criaturas del Terror. Tu última prueba en solitario es entrar en la fortaleza, encontrar a Gothar y rescatarlo. Comienza en la escalera de caracol y vuelve a ella para terminar tu Misión".
 
@@ -41,12 +46,12 @@ Enemy, 4, 12, 2, Skeleton, Warrior, -
 Furniture, 4, 10, 2, Cofre, C, 1, 1, false, Aguja envenenada:1, giro=0
 Treasure, 2, Cofre D, 150
 # Sala 3 (A): Estante de Armas con un Hacha
-Enemy, 8, 10, 3, Skeleton, Warrior, -
+Enemy, 10, 9, 3, Skeleton, Warrior, -
 Enemy, 10, 11, 3, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Furniture, 8, 9, 3, Estante, E, 3, 1, giro=0
+Furniture, 8, 10, 3, Estante, E, 3, 1, giro=0
 Weapon, 3, Estante A, Hacha de Batalla
 # Sala 4 (E): Gothar atado al potro por dos Guerreros del Terror
-Enemy, 16, 9, 4, TerrorWarrior, Warrior, -
+Enemy, 16, 8, 4, TerrorWarrior, Warrior, -
 Enemy, 17, 11, 4, TerrorWarrior, Warrior, -
 Furniture, 14, 9, 4, Potro, P, 3, 2, giro=0
 Enemy, 13, 12, 4, Abomination, Warrior, -, -, ataque=1, defensa=2, cuerpo=2, mente=4, mov=6, nombre=Gothar, inerte=1

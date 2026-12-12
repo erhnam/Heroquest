@@ -1,4 +1,11 @@
 # Misión 8 - La Búsqueda del Cetro
+# NOTAS (p. 29): A/D/E Túneles de Hielo conectados (fosos P; sin
+# teletransporte); B Pergamino en la Estantería; C cofre con Aguja Envenenada
+# (2 PC), 200 monedas y 2 Pociones; F cornisa de hielo (fosos P); G Cetro de la
+# Majestad Glacial en la esquina superior derecha (artefacto estrella; destruirlo
+# con una calavera y la explosión de 2 PC no se automatizan). Los errantes
+# "Gremlin de Hielo" se escriben como Goblin (no hay raza propia) con las
+# estadísticas oficiales 10/2/3/3/3 sobrescritas.
 [MISSION]
 "Habéis llegado lejos, Héroes, pero aún os queda mucho por recorrer. Cerca está el lugar de descanso del Cetro de la Majestad Glacial, la fuente de gran parte del poder del Horror Congelado. Debéis encontrarlo y destruirlo. Después de entrar por la puerta de hierro, buscad el Cetro. Mientras exista, el Horror Congelado no podrá ser derrotado. Una vez que hayáis destruido el Cetro, buscad la puerta de salida de madera y atravesadla para llegar a la batalla final contra el Horror Congelado".
 
@@ -56,8 +63,8 @@ Enemy, 2, 5, 5, Skeleton, Warrior, -
 Enemy, 4, 6, 5, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 Enemy, 5, 7, 5, PolarWarbear, Warrior, -, -, ataque=4, defensa=3, cuerpo=6, mente=2, mov=6, nombre=Oso de Guerra Polar
 # Sala 6: cámara central
-Enemy, 9, 5, 6, Skeleton, Warrior, -
-Enemy, 11, 6, 6, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 9, 4, 6, Skeleton, Warrior, -
+Enemy, 12, 6, 6, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 Enemy, 10, 7, 6, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 Furniture, 9, 5, 6, Mesa, M, 3, 2, giro=0
 # Sala 7: cámara sur

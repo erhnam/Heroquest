@@ -1,4 +1,14 @@
 # Misión 9 - El Corazón de Hielo
+# NOTAS (p. 31): A Escalera de Caracol que lleva a la sala G de la misión 10;
+# B Habitación de la Niebla Viviente (ver misión 7-D); C Túneles de Hielo (fosos
+# P); D cofre con Cerradura Explosiva (1 PC), 400 monedas y 2 Pociones; E
+# Pergamino y Poción en la mesa del alquimista; F la puerta de la Sede del Poder
+# requiere la Llave de Cristal (el motor no tiene llaves: la puerta queda
+# practicable) y el Horror Congelado es 8/5/4/6/4. El texto de [MISSION] es una
+# reconstrucción: el libro escaneado no incluye la introducción literal de la
+# misión doble 9-10. Los Hechizos de Terror de hielo del Horror se aproximan
+# con Rayo Mortífero, Tormenta de Fuego, Nube de Terror, Dominación, Tempestad
+# y Miedo, los nombres disponibles en el catálogo del motor.
 [MISSION]
 "Habéis llegado al corazón de la Montaña de Hielo. El Horror Congelado os espera en su Sede del Poder, rodeado de sus últimas criaturas. La Escalera de Caracol que os ha traído hasta aquí es también vuestra única salida: encontrad la Llave de Cristal, abrid la puerta de la Sede del Poder y destruid al Horror Congelado. Solo entonces podréis volver a la escalera y escapar".
 
@@ -33,8 +43,8 @@ Hero, 6, 7, 1, Elf, Elf, short_sword
 Hero, 7, 7, 1, Human, Mage, dagger
 # Sala 1 (A): Escalera de Caracol
 # Sala 2 (B): Habitación de la Niebla Viviente
-Enemy, 2, 12, 2, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Enemy, 3, 13, 2, Skeleton, Warrior, -
+Enemy, 2, 11, 2, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 3, 14, 2, Skeleton, Warrior, -
 Furniture, 2, 12, 2, Tumba, T, 3, 2, giro=0
 # Sala 3 (D): Bóveda de Hielo con 400 monedas y 2 Pociones
 Enemy, 20, 15, 3, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
@@ -43,8 +53,8 @@ Furniture, 21, 15, 3, Cofre, C, 1, 1, false, Cerradura explosiva:1, giro=0
 Treasure, 3, Cofre D, 400, Poción curativa
 Treasure, 3, Cofre D, 0, Poción curativa
 # Sala 4 (E): mesa del alquimista con Pergamino y Poción
-Enemy, 16, 3, 4, Skeleton, Warrior, -
-Enemy, 18, 4, 4, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 16, 2, 4, Skeleton, Warrior, -
+Enemy, 19, 4, 4, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 Furniture, 16, 3, 4, Banco del alquimista, A, 3, 2, giro=0
 Scroll, 4, Mesa E, Bola de Fuego
 Treasure, 4, Mesa E, 0, Poción curativa

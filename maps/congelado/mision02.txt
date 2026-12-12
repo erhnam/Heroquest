@@ -1,4 +1,9 @@
 # Misión 2 - La Prueba de Hielo
+# NOTAS (p. 17): A dos Túneles de Hielo conectados (se modelan como dos fosos
+# P; el traslado instantáneo entre ellos no está soportado); B cofre vacío;
+# C Poción de Calidez en la mesa del Hechicero (se usa "Poción curativa", la
+# poción curativa disponible en el catálogo); D 120 monedas en el cofre;
+# E Krag 7/5/5/4/3.
 [MISSION]
 "El Paso de Xanon conduce a un puesto subterráneo de avanzada en las laderas de la Cordillera Ciberiana. Este puesto de avanzada es una base de operaciones de los secuaces del Horror Congelado. Es una amenaza real para varios pueblos cercanos. Debes entrar en el puesto de avanzada y matar a uno de los lugartenientes del Horror Congelado, un Guerrero del Terror llamado Krag. La única manera de entrar o salir es a través de la entrada de la Cueva de Hielo. Tu misión comienza y termina allí".
 
@@ -33,12 +38,12 @@ Hero, 1, 2, 0, Elf, Elf, short_sword
 Hero, 2, 2, 0, Human, Mage, dagger
 # Sala 1 (C): mesa del Hechicero con Poción de Calidez
 Enemy, 4, 3, 1, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Furniture, 2, 3, 1, Banco del alquimista, A, 3, 2, giro=0
+Furniture, 2, 4, 1, Banco del alquimista, A, 3, 2, giro=0
 Treasure, 1, Mesa del Hechicero, 0, Poción curativa
 # Sala 2 (D): cofre con 120 monedas
 Enemy, 5, 8, 2, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 Furniture, 3, 6, 2, Tumba, T, 3, 2, giro=0
-Furniture, 2, 8, 2, Cofre, C, 1, 1, giro=0
+Furniture, 5, 9, 2, Cofre, C, 1, 1, giro=0
 Treasure, 2, Cofre D, 120
 # Sala 3 (B): cofre vacío
 Enemy, 8, 2, 3, Skeleton, Warrior, -

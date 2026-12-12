@@ -1,4 +1,7 @@
 # Misión 7 - Los Salones de Kelvinos
+# NOTAS (p. 27): A 500 monedas en la Bóveda de Hielo; B 2 Pociones Curativas;
+# C Kelvinos 5/4/4/4/0; D Niebla Viviente (la ilusión de combate de la nota no
+# está soportada: la sala se marca con una Tumba y queda documentada).
 [MISSION]
 "Escuchad, poderosos Héroes. Kelvinos fue un Bárbaro de gran poder y fama que expulsó al Horror Congelado de la Montaña de Hielo, poniendo fin al reinado del Terror hace siglos. Por desgracia, Kelvinos no regresó de esa batalla final, y su cuerpo nunca fue encontrado. Algunos dicen que vuelve a caminar, pero como muerto-viviente que sirve al Terror. Deberéis empezar en la puerta de hierro y explorar hasta encontrar la puerta de salida de madera que os acerque al Horror Congelado".
 
@@ -50,11 +53,11 @@ Enemy, 21, 7, 3, Zombie, Warrior, -, -, ataque=4, defensa=4, cuerpo=4, mente=0, 
 # Sala 4 (D): Habitación de la Niebla Viviente
 Enemy, 14, 3, 4, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 Enemy, 16, 3, 4, Skeleton, Warrior, -
-Enemy, 15, 5, 4, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Furniture, 14, 2, 4, Tumba, T, 3, 2, giro=0
+Enemy, 14, 6, 4, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Furniture, 13, 4, 4, Tumba, T, 3, 2, giro=0
 # Sala 5: salón de entrada
 Enemy, 3, 3, 5, Skeleton, Warrior, -
-Enemy, 5, 4, 5, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 5, 5, 5, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 Furniture, 4, 3, 5, Potro, P, 3, 2, giro=0
 # Sala 6: cámara este
 Enemy, 20, 11, 6, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
@@ -74,5 +77,5 @@ Wandering, Yeti
 9, 12, S
 19, 4, E
 14, 1, S
-4, 2, S
+3, 2, S
 22, 9, S
