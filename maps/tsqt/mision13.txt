@@ -74,3 +74,6 @@ Wandering, TerrorWarrior
 21, 6, S
 5, 13, S
 17, 12, S
+6, 18, S
+8, 14, E
+16, 7, E

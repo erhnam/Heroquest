@@ -88,3 +88,4 @@ Wandering, Goblin
 17, 11, E
 17, 15, E, secreta
 20, 14, S, secreta
+2, 14, S

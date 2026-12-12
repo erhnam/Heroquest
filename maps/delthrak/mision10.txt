@@ -62,3 +62,4 @@ Wandering, Abominación
 13, 14, S
 20, 7, E
 21, 13, S
+13, 18, S

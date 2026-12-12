@@ -70,3 +70,4 @@ Wandering, Momia
 10, 9, E
 16, 9, E
 13, 18, S
+4, 8, S

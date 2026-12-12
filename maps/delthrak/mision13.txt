@@ -90,3 +90,4 @@ Wandering, Esqueleto
 9, 16, E
 16, 7, E
 11, 13, S
+22, 5, E

@@ -66,6 +66,7 @@ Wandering, Mummy
 16, 11, E
 18, 11, E
 21, 8, S
+2, 17, E
 
 [STAIRS]
 3, 17, 0

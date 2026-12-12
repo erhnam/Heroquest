@@ -88,3 +88,5 @@ Wandering, Esqueleto
 5, 12, E
 18, 11, E
 20, 14, S, secreta
+5, 14, E
+18, 14, E

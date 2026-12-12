@@ -173,5 +173,7 @@ Wandering, Espectro
 25, 17, S
 14, 18, E
 19, 18, E
+11, 7, E
+12, 2, S
 
 [NO_SHOP]

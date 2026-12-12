@@ -70,3 +70,4 @@ Wandering, Esqueleto
 10, 6, S
 18, 6, S
 22, 4, E, secreta
+22, 1, E

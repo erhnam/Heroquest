@@ -81,3 +81,4 @@ Wandering, Guerrero del Terror
 20, 14, E, secreta
 1, 18, S
 13, 18, S
+6, 18, S

@@ -72,3 +72,5 @@ Wandering, Skeleton
 12, 10, E
 20, 10, E
 16, 13, S
+10, 1, S
+17, 5, E

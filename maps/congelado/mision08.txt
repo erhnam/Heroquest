@@ -91,3 +91,5 @@ Wandering, Goblin
 10, 3, S
 9, 13, S
 17, 13, S
+6, 7, E
+15, 3, E

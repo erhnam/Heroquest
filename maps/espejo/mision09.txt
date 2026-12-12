@@ -88,3 +88,4 @@ Wandering, TerrorWarrior, TerrorWarrior
 1, 13, S
 7, 13, E
 1, 15, E
+1, 12, S

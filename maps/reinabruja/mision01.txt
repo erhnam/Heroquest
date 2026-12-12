@@ -133,3 +133,4 @@ Wandering, Goblin
 # Puerta secreta verde cerca de A y segunda marca secreta junto a B
 12, 13, S, secreta
 17, 13, S, secreta
+25, 13, S

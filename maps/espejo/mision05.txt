@@ -88,3 +88,6 @@ Wandering, Zombie, Zombie, Zombie
 10, 15, S
 9, 16, E
 21, 9, E
+11, 16, E
+12, 15, E
+14, 6, E

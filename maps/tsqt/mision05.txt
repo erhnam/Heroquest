@@ -86,3 +86,5 @@ Wandering, Orco
 3, 10, S
 17, 11, E
 19, 13, S, secreta
+10, 5, E
+22, 2, E

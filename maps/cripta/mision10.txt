@@ -79,3 +79,5 @@ Wandering, Guerrero del Terror
 22, 10, E
 2, 18, S
 11, 18, S
+3, 3, E
+10, 18, S

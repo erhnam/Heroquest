@@ -92,3 +92,5 @@ Wandering, Zombi
 8, 15, E
 8, 9, E
 15, 9, E
+5, 5, E
+9, 10, E

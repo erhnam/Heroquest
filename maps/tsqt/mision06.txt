@@ -53,3 +53,4 @@ Wandering, Goblin, Orco
 9, 11, S
 12, 13, S
 0, 18, E
+16, 7, S
