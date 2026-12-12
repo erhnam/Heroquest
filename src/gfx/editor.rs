@@ -21,6 +21,8 @@ pub enum Brush {
     DoorEdgeS,
     SecretEdgeE,
     SecretEdgeS,
+    Teleport,
+    MineGold,
 }
 
 impl Brush {
@@ -41,6 +43,8 @@ impl Brush {
         (Brush::DoorEdgeS, "] Puerta S", KeyCode::RightBracket),
         (Brush::SecretEdgeE, "; P.Secreta E", KeyCode::Semicolon),
         (Brush::SecretEdgeS, "' P.Secreta S", KeyCode::Apostrophe),
+        (Brush::Teleport, ", Teletransporte", KeyCode::Comma),
+        (Brush::MineGold, ". Oro de mina", KeyCode::Period),
     ];
 
     pub fn to_tile(self) -> Tile {
@@ -95,9 +99,12 @@ impl Brush {
                 identified: true,
             },
             // Las puertas de borde se gestionan aparte (no son tiles).
-            Brush::DoorEdgeE | Brush::DoorEdgeS | Brush::SecretEdgeE | Brush::SecretEdgeS => {
-                Tile::Floor
-            }
+            Brush::DoorEdgeE
+            | Brush::DoorEdgeS
+            | Brush::SecretEdgeE
+            | Brush::SecretEdgeS
+            | Brush::Teleport
+            | Brush::MineGold => Tile::Floor,
         }
     }
 
@@ -189,6 +196,8 @@ pub struct EditorState {
     pub height: usize,
     pub tiles: Vec<Tile>,
     pub doors: Vec<crate::map::map::DoorEdge>,
+    pub teleports: Vec<(u8, i32, i32)>,
+    pub mine_gold: Option<(u32, u32)>,
     undo: Vec<(Vec<Tile>, Vec<crate::map::map::DoorEdge>)>,
     redo: Vec<(Vec<Tile>, Vec<crate::map::map::DoorEdge>)>,
     pub heroes: Vec<EditorHero>,
@@ -210,6 +219,8 @@ impl EditorState {
             height,
             tiles: vec![Tile::Wall; width * height],
             doors: Vec::new(),
+            teleports: Vec::new(),
+            mine_gold: None,
             undo: Vec::new(),
             redo: Vec::new(),
             heroes: Vec::new(),
@@ -390,6 +401,16 @@ impl EditorState {
         out.push_str("Wandering, Goblin\n");
         if self.no_shop {
             out.push_str("\n[NO_SHOP]\n");
+        }
+        if !self.teleports.is_empty() {
+            out.push_str("\n[TELEPORT]\n");
+            for (n, x, y) in &self.teleports {
+                out.push_str(&format!("{n}, {x}, {y}\n"));
+            }
+        }
+        if let Some((room, amount)) = self.mine_gold {
+            out.push_str("\n[MINE_GOLD]\n");
+            out.push_str(&format!("{room}, {amount}\n"));
         }
         if !self.doors.is_empty() {
             out.push_str("\n[DOORS]\n");
@@ -625,7 +646,7 @@ fn draw_panel(ed: &EditorState) {
                 ui.label(
                     None,
                     &format!(
-                        "N: tienda {} · puertas de borde con [ ] ; '",
+                        "N: tienda {} · puertas [ ] ; ' · , teletransporte · . oro de mina",
                         if ed.no_shop {
                             "desactivada"
                         } else {
@@ -749,6 +770,19 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                                 secret: ed.brush.edge_secret(),
                             });
                         }
+                    } else if ed.brush == Brush::Teleport {
+                        ed.push_history();
+                        if let Some(pos) = ed.teleports.iter().position(|t| t.1 == x && t.2 == y) {
+                            ed.teleports.remove(pos);
+                        } else {
+                            let n = 2 + (ed.teleports.len() as u8 % 11);
+                            ed.teleports.push((n, x, y));
+                        }
+                    } else if ed.brush == Brush::MineGold {
+                        ed.push_history();
+                        let rooms = ed.compute_rooms();
+                        let room = rooms[y as usize][x as usize];
+                        ed.mine_gold = Some((room, 5000));
                     } else if let Some(i) = ed.idx(x, y) {
                         if ed.tiles[i] != ed.brush.to_tile() {
                             ed.push_history();
