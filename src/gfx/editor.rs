@@ -181,6 +181,8 @@ pub const FURNITURE_KINDS: &[(&str, char)] = &[
     ("Tumba", 'U'),
     ("Trono", 'R'),
     ("Librería", 'L'),
+    ("Escalera larga", 'E'),
+    ("Escalera corta", 'e'),
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -393,9 +395,10 @@ impl EditorState {
                 continue;
             }
             let room = rooms[furniture.y as usize][furniture.x as usize];
+            let (fw, fh) = crate::map::furniture_size(&furniture.name).unwrap_or((1, 1));
             out.push_str(&format!(
-                "Furniture, {}, {}, {}, {}, {}, 1, 1\n",
-                furniture.x, furniture.y, room, furniture.name, furniture.symbol
+                "Furniture, {}, {}, {}, {}, {}, {}, {}\n",
+                furniture.x, furniture.y, room, furniture.name, furniture.symbol, fw, fh
             ));
         }
         out.push_str("Wandering, Goblin\n");
