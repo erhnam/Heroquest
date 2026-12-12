@@ -573,3 +573,32 @@ Si la casilla de destino está ocupada, el ocupante se mueve a una adyacente.
 
 Marca la casilla de salida. La misión se gana cuando **todos los héroes vivos**
 están en ella. La salida se dibuja con un anillo dorado y el texto «SALIDA».
+Puede compartirse la casilla de salida aunque no sea escalera ni foso.
+
+### `[ROOM_NOTE]`
+
+```text
+[ROOM_NOTE]
+3, Los Guerreros del Terror son en realidad Armaduras Encantadas.
+```
+
+Muestra un **modal** la primera vez que se revela la sala indicada. El texto
+puede llevar comas: solo se separa la sala del resto de la línea. También se
+acepta `[NOTA_SALA]`. Se usa para las notas públicas del libro que el jugador
+debe leer en voz alta, no para las letras privadas de Zargon.
+
+### Ejemplo completo
+
+```text
+[TRAPDOOR]
+2, 1, 4, 1
+
+[TUNNEL]
+10, 14, 22, 14
+
+[EXIT]
+14, 19
+
+[ROOM_NOTE]
+3, Los Guerreros del Terror son en realidad Armaduras Encantadas.
+```

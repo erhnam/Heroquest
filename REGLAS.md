@@ -395,6 +395,17 @@ Wandering
 - `[D]` `[OBJECTIVE]` define el objetivo concreto que se muestra siempre en
   el tablero (`[OBJETIVO]` también vale). Si falta, se usa el objetivo
   automático de la misión.
+- `[D]` `[TRAPDOOR]` enlaza dos casillas de suelo: `x1, y1, x2, y2`. Al pisar
+  una se tira 1 Dado de Combate; con Escudo Negro se esquiva y, si no, se cae
+  a la otra, se pierde 1 PC y termina el movimiento. Para trepar y salir se
+  tira otro dado (Escudo Negro).
+- `[D]` `[TUNNEL]` enlaza dos casillas de hielo: `x1, y1, x2, y2`. Es un
+  traslado instantáneo, sin daño y sin terminar el movimiento. Si el destino
+  está ocupado, el ocupante se mueve a una casilla adyacente.
+- `[D]` `[EXIT]` marca la casilla de salida: `x, y`. La misión se gana cuando
+  todos los héroes vivos están en ella. Se dibuja como «SALIDA».
+- `[D]` `[ROOM_NOTE]` muestra un modal al revelar una sala: `sala, texto`.
+  El texto puede contener comas. También vale `[NOTA_SALA]`.
 - `[D]` **Perfiles de grupo**: cada campaña guarda automáticamente un perfil
   (`profiles/*.json`) con la partida completa, de modo que se puede continuar
   a mitad de misión o entre misiones. Las misiones sueltas no crean perfil.
