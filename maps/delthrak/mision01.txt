@@ -43,7 +43,7 @@ Hero, 5, 10, 0, Human, Mage, dagger
 #   C. 300 oro, Elixir de Pasos de Araña, cota de malla y espada larga.
 #   D. Tharn, Explorador Enano rescatado: entrega los Brazales de la Naturaleza y ofrece ir al Puesto de Durlan (M2) o investigar la plaga (M3).
 # Aproximaciones de razas/objetos/mecánicas:
-#   Tharn y el Explorador Enano no se modelan como aliados. El Engendro errante se aproxima con Abominación.
+#   Tharn y el Explorador Enano no se modelan como aliados. El Engendro errante se aproxima con Abominación. La elección de camino (M2 o M3) no se modela: la campaña sigue el orden de misión.
 # Enemigos
 Enemy, 7, 11, 1, Skeleton, Warrior, -
 Enemy, 9, 13, 1, Skeleton, Warrior, -
@@ -54,7 +54,7 @@ Enemy, 17, 11, 2, Abomination, Warrior, -
 Enemy, 12, 13, 2, Zombie, Warrior, -
 Enemy, 15, 3, 5, Goblin, Minion, -
 Enemy, 19, 4, 5, Goblin, Minion, -
-Enemy, 22, 6, 4, Zombie, Warrior, -
+Enemy, 21, 5, 4, Zombie, Warrior, -
 Enemy, 20, 15, 3, Skeleton, Warrior, -
 Enemy, 22, 17, 3, Orc, Warrior, -
 # Muebles

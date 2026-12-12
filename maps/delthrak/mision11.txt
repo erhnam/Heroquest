@@ -50,7 +50,7 @@ Enemy, 12, 7, 2, Gargoyle, Minion, -, -, nombre=Gárgola de la placa, inerte=1
 Enemy, 4, 13, 1, Abomination, Warrior, -
 Enemy, 6, 15, 1, Abomination, Warrior, -
 Enemy, 19, 12, 4, Abomination, Warrior, -
-Enemy, 18, 13, 4, Goblin, Minion, -
+Enemy, 19, 14, 4, Goblin, Minion, -
 Enemy, 24, 5, 5, Abomination, Warrior, -, -, ataque=5, defensa=4, cuerpo=3, mente=0, mov=6, nombre=Guardián del Estanque
 Enemy, 25, 6, 5, Abomination, Warrior, -, -, ataque=5, defensa=4, cuerpo=3, mente=0, mov=6, nombre=Guardián del Estanque
 Enemy, 24, 8, 5, Abomination, Warrior, -, -, ataque=5, defensa=4, cuerpo=3, mente=0, mov=6, nombre=Guardián del Estanque
@@ -79,3 +79,4 @@ Wandering, Zombi
 20, 12, E
 22, 4, E
 22, 1, S
+22, 2, S

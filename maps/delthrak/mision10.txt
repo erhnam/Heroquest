@@ -1,4 +1,4 @@
-# Misión 10 - El Bosque de la Bruja (Las Junglas de Delthrak)
+# Misión 10 - La Bruja Fatídica (Las Junglas de Delthrak)
 #
 # NOTAS oficiales y cómo se modelan:
 #   Las NOTAS se detallan en los comentarios de [ENTITIES].
@@ -46,8 +46,8 @@ Enemy, 16, 3, 2, Abomination, Warrior, -
 Enemy, 11, 9, 5, Goblin, Minion, -
 Enemy, 16, 9, 6, Goblin, Minion, -
 Enemy, 23, 6, 3, Abomination, Warrior, -
-Enemy, 13, 16, 1, Abomination, Warrior, -
-Enemy, 23, 16, 4, Goblin, Minion, -
+Enemy, 14, 18, 1, Abomination, Warrior, -
+Enemy, 24, 17, 4, Goblin, Minion, -
 # Muebles
 Furniture, 12, 16, 1, Mesa, T, 3, 2, giro=0
 Furniture, 23, 7, 3, Roca, R, 1, 1

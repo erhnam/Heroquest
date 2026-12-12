@@ -21,8 +21,8 @@ Habéis encontrado un área infestada por la Plaga del Terror. Algo no va bien. 
 #.....4444.....111.2222222.#
 #.....4444.....111.2222222.#
 #..............111.........#
-#############..111##########
-#############..#############
+#############..111######.###
+#############..#########.###
 ##########.........#......##
 ##########55555#####666666##
 ##########55555#####666666##
@@ -43,7 +43,7 @@ Hero, 16, 11, 1, Human, Mage, dagger
 #   C. Tres Crisálidas: Poción de Curación, gema de 200 oro y Engendro de Araña.
 #   D. Tejemuerte la Araña Reina 6/5/4/4/4; 300 oro, Elixir de Pasos de Araña y Poción de Curación.
 # Aproximaciones de razas/objetos/mecánicas:
-#   La Araña de la Maldición y el Engendro se aproximan con Abominación.
+#   La Araña de la Maldición y el Engendro se aproximan con Abominación. Las puertas azules ya abiertas y la activación de monstruos por línea de visión no se modelan: en el formato las puertas nacen cerradas y se abren al caminar.
 # Enemigos
 Enemy, 7, 8, 4, Goblin, Minion, -
 Enemy, 8, 9, 4, Goblin, Minion, -

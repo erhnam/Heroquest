@@ -45,7 +45,7 @@ Hero, 16, 3, 0, Human, Mage, dagger
 #   E. Dos Pociones de Curación, 375 oro y el Cinturón del Poder.
 #   F. La puerta de salida exige la llave de las cámaras.
 # Aproximaciones de razas/objetos/mecánicas:
-#   Gólem Corazón de Forja y Centinelas de Piedra usan Gargoyle con overrides. El Cinturón del Poder se aproxima con bracers. El errante Centinela usa Gargoyle.
+#   Gólem Corazón de Forja y Centinelas de Piedra usan Gargoyle con overrides. El Cinturón del Poder se aproxima con bracers. El errante Centinela usa Gargoyle. La puerta F con llave no se modela (se abre al caminar) y el Engendro de cada crisálida no se instancia: solo se guarda su tesoro.
 # Enemigos
 Enemy, 10, 6, 1, Skeleton, Warrior, -
 Enemy, 15, 12, 1, Skeleton, Warrior, -
@@ -84,3 +84,4 @@ Wandering, Gargoyle
 22, 9, S
 19, 14, S
 7, 13, S
+8, 13, E

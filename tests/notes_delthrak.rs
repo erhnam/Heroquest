@@ -132,6 +132,20 @@ fn estructura_de_las_16_misiones() {
             }
         }
 
+        let errors = rolegame::map::validate_map(&map);
+        assert!(
+            errors.is_empty(),
+            "m{n:02}: validación estructural:\n  - {}",
+            errors.join("\n  - ")
+        );
+
+        let reach = rolegame::map::validate_reachability(&map);
+        assert!(
+            reach.is_empty(),
+            "m{n:02}: accesibilidad:\n  - {}",
+            reach.join("\n  - ")
+        );
+
         // Cada tesoro especial pertenece a una sala existente.
         for t in &map.special_treasures {
             assert!(
@@ -541,3 +555,4 @@ fn m16_notas() {
     );
     assert!(map.stairs().len() >= 4);
 }
+

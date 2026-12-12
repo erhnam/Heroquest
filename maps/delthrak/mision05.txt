@@ -46,10 +46,10 @@ Hero, 17, 3, 5, Human, Mage, dagger
 # Enemigos
 Enemy, 15, 7, 2, Gargoyle, Minion, -, -, nombre=Gárgola de las armas, inerte=1
 Enemy, 8, 7, 1, Orc, Warrior, -
-Enemy, 10, 9, 1, Goblin, Minion, -
+Enemy, 7, 10, 1, Goblin, Minion, -
 Enemy, 9, 12, 1, Abomination, Warrior, -
 Enemy, 16, 16, 4, Abomination, Warrior, -
-Enemy, 23, 11, 3, Goblin, Minion, -
+Enemy, 24, 12, 3, Goblin, Minion, -
 # Muebles
 Furniture, 15, 8, 2, Cofre, C, 1, 1, false, Gárgola:0, giro=0
 Furniture, 8, 8, 1, Mesa, T, 3, 2, giro=0

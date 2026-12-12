@@ -44,7 +44,7 @@ Hero, 3, 3, 2, Human, Mage, dagger
 #   D. Estatua maldita: Dado Rojo al terminar el turno; 125 oro escondidos en la base.
 #   E. Núcleo de cristal: los Goblins derrotados se alzan como Calaveras mientras no se destruya. Tiara de la Gema; salida hacia la Misión 5.
 # Aproximaciones de razas/objetos/mecánicas:
-#   Voldrung usa las estadísticas oficiales del Guerrero del Terror. La reanimación de Goblins no se modela. Los dos Goblins errantes usan Goblin.
+#   Voldrung usa las estadísticas oficiales del Guerrero del Terror. La reanimación de Goblins no se modela. Los dos Goblins errantes usan Goblin. La puerta del área A y la puerta secreta fortificada se abren al caminar (no se exige Genio ni tirada de dados), y la salida narrativa a la Misión 5 no se modela.
 # Enemigos
 Enemy, 5, 4, 2, Goblin, Minion, -
 Enemy, 6, 5, 2, Goblin, Minion, -
@@ -88,3 +88,6 @@ Wandering, Goblin
 15, 11, E
 8, 11, S
 19, 14, S
+1, 4, E
+11, 8, S
+15, 10, E
