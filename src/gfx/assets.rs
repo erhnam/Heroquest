@@ -86,6 +86,8 @@ pub fn tile_icon(kind: TileIcon) -> &'static str {
         TileIcon::CliffEdge => "images/Items/cliff_edge.png",
         TileIcon::Loot => "images/Items/Treasure.png",
         TileIcon::Blocked => "images/Items/SingleBlockedSquare.png",
+        TileIcon::Trapdoor => "images/Doors/trapdoor.png",
+        TileIcon::IceTunnel => "images/Doors/Ice_tunnel_1.png",
         TileIcon::Trap(kind) => match kind {
             crate::map::TrapType::Spear => "images/Traps/SpearTrap.png",
             crate::map::TrapType::FallingBlock => "images/Traps/FallingRock.png",
@@ -116,6 +118,8 @@ pub enum TileIcon {
     CliffEdge,
     Loot,
     Blocked,
+    Trapdoor,
+    IceTunnel,
     Trap(crate::map::TrapType),
     Pit,
     /// Trampa marcada al buscar, aún sin identificar (no se sabe cuál es).
@@ -365,6 +369,8 @@ impl Assets {
             TileIcon::CliffEdge,
             TileIcon::Loot,
             TileIcon::Blocked,
+            TileIcon::Trapdoor,
+            TileIcon::IceTunnel,
             TileIcon::Pit,
             TileIcon::Undiscovered,
         ] {

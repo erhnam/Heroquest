@@ -188,6 +188,12 @@ pub struct Map {
     /// Oro maldito de la mina (sección [MINE_GOLD]).
     #[serde(default)]
     pub mine_gold: Option<MineGold>,
+    /// Trampillas enlazadas por un túnel (sección [TRAPDOOR]).
+    #[serde(default)]
+    pub trapdoors: Vec<TrapdoorLink>,
+    /// Túneles de hielo: enlaces instantáneos sin daño (sección [TUNNEL]).
+    #[serde(default)]
+    pub tunnels: Vec<TunnelLink>,
     /// La misión marca [NO_SHOP]: no se abre la tienda al terminarla.
     #[serde(default)]
     pub no_shop: bool,
@@ -206,6 +212,24 @@ pub struct TeleportCell {
     pub number: u8,
     pub x: i32,
     pub y: i32,
+}
+
+/// Dos casillas unidas por una trampilla/túnel.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct TrapdoorLink {
+    pub ax: i32,
+    pub ay: i32,
+    pub bx: i32,
+    pub by: i32,
+}
+
+/// Dos casillas unidas por un túnel de hielo (traslado instantáneo).
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct TunnelLink {
+    pub ax: i32,
+    pub ay: i32,
+    pub bx: i32,
+    pub by: i32,
 }
 
 /// Puerta en el borde de una casilla: `dir` 0 = borde Este, 1 = borde Sur.
@@ -243,6 +267,8 @@ impl Map {
         let mut stair_lines: Vec<String> = Vec::new();
         let mut teleport_lines: Vec<String> = Vec::new();
         let mut mine_gold_lines: Vec<String> = Vec::new();
+        let mut trapdoor_lines: Vec<String> = Vec::new();
+        let mut tunnel_lines: Vec<String> = Vec::new();
         let mut mission_lines: Vec<String> = Vec::new();
         let mut objective_lines: Vec<String> = Vec::new();
         let mut no_shop = false;
@@ -279,6 +305,14 @@ impl Map {
             }
             if line.eq_ignore_ascii_case("[MINE_GOLD]") || line.eq_ignore_ascii_case("[ORO_MINA]") {
                 section = "MINE_GOLD".into();
+                continue;
+            }
+            if line.eq_ignore_ascii_case("[TRAPDOOR]") || line.eq_ignore_ascii_case("[TRAMPILLA]") {
+                section = "TRAPDOOR".into();
+                continue;
+            }
+            if line.eq_ignore_ascii_case("[TUNNEL]") || line.eq_ignore_ascii_case("[TUNEL]") {
+                section = "TUNNEL".into();
                 continue;
             }
             if line.eq_ignore_ascii_case("[MISSION]") {
@@ -323,6 +357,16 @@ impl Map {
                 "MINE_GOLD" => {
                     if !line.starts_with('#') {
                         mine_gold_lines.push(line.to_string());
+                    }
+                }
+                "TRAPDOOR" => {
+                    if !line.starts_with('#') {
+                        trapdoor_lines.push(line.to_string());
+                    }
+                }
+                "TUNNEL" => {
+                    if !line.starts_with('#') {
+                        tunnel_lines.push(line.to_string());
                     }
                 }
                 _ => {
@@ -807,6 +851,49 @@ impl Map {
             }
         }
 
+        let mut trapdoors = Vec::new();
+        for line in &trapdoor_lines {
+            let parts: Vec<&str> = line.split(',').map(str::trim).collect();
+            if parts.len() < 4 {
+                return Err(format!("Trampilla inválida: '{line}' (x1,y1,x2,y2)"));
+            }
+            let ax = parts[0]
+                .parse()
+                .map_err(|_| format!("Trampilla x1 inválida: '{line}'"))?;
+            let ay = parts[1]
+                .parse()
+                .map_err(|_| format!("Trampilla y1 inválida: '{line}'"))?;
+            let bx = parts[2]
+                .parse()
+                .map_err(|_| format!("Trampilla x2 inválida: '{line}'"))?;
+            let by = parts[3]
+                .parse()
+                .map_err(|_| format!("Trampilla y2 inválida: '{line}'"))?;
+            trapdoors.push(TrapdoorLink { ax, ay, bx, by });
+        }
+
+        let mut tunnels = Vec::new();
+        for line in &tunnel_lines {
+            let parts: Vec<&str> = line.split(',').map(str::trim).collect();
+            if parts.len() < 4 {
+                return Err(format!("Túnel inválido: '{line}' (x1,y1,x2,y2)"));
+            }
+            tunnels.push(TunnelLink {
+                ax: parts[0]
+                    .parse()
+                    .map_err(|_| format!("Túnel x1 inválido: '{line}'"))?,
+                ay: parts[1]
+                    .parse()
+                    .map_err(|_| format!("Túnel y1 inválido: '{line}'"))?,
+                bx: parts[2]
+                    .parse()
+                    .map_err(|_| format!("Túnel x2 inválido: '{line}'"))?,
+                by: parts[3]
+                    .parse()
+                    .map_err(|_| format!("Túnel y2 inválido: '{line}'"))?,
+            });
+        }
+
         let mine_gold = if let Some(line) = mine_gold_lines.first() {
             let parts: Vec<&str> = line.split(',').map(str::trim).collect();
             if parts.len() < 2 {
@@ -847,6 +934,8 @@ impl Map {
             objective: (!objective_lines.is_empty()).then(|| objective_lines.join(" ")),
             teleport_cells,
             mine_gold,
+            trapdoors,
+            tunnels,
             no_shop,
         })
     }
@@ -1015,6 +1104,32 @@ impl Map {
                 }
             }
         }
+    }
+
+    /// Casilla enlazada por una trampilla, si la hay.
+    pub fn trapdoor_at(&self, x: i32, y: i32) -> Option<(i32, i32)> {
+        for t in &self.trapdoors {
+            if t.ax == x && t.ay == y {
+                return Some((t.bx, t.by));
+            }
+            if t.bx == x && t.by == y {
+                return Some((t.ax, t.ay));
+            }
+        }
+        None
+    }
+
+    /// Casilla enlazada por un túnel de hielo.
+    pub fn tunnel_at(&self, x: i32, y: i32) -> Option<(i32, i32)> {
+        for t in &self.tunnels {
+            if t.ax == x && t.ay == y {
+                return Some((t.bx, t.by));
+            }
+            if t.bx == x && t.by == y {
+                return Some((t.ax, t.ay));
+            }
+        }
+        None
     }
 
     pub fn stairs(&self) -> Vec<(i32, i32)> {

@@ -683,3 +683,97 @@ fn seeded_dice_are_deterministic() {
         assert_eq!(a.d6(), b.d6());
     }
 }
+
+#[test]
+fn linked_trapdoors_fall_dodge_and_climb() {
+    use rolegame::dice::DiceFace;
+    let map = || {
+        Map::parse(
+            "[TILES]\n\
+             #######\n\
+             #1..1.#\n\
+             #######\n\
+             [ENTITIES]\n\
+             Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+             [TRAPDOOR]\n\
+             2, 1, 4, 1",
+        )
+        .unwrap()
+    };
+    // Caída: escudo no negro -> al otro extremo, 1 PC y turno terminado.
+    let mut board = Board::new(map());
+    let hero = board.entities.iter().find(|e| e.is_hero()).unwrap().id;
+    let max_body = board.entity(hero).unwrap().vitality.max_body;
+    let mut turn = fresh_turn();
+    let mut dice = ScriptedDice::new(vec![DiceFace::Skull]);
+    board.move_step(hero, rolegame::game::Direction::East, &mut turn, &mut dice);
+    let entity = board.entity(hero).unwrap();
+    assert_eq!((entity.position.x, entity.position.y), (4, 1));
+    assert_eq!(entity.vitality.body, max_body - 1);
+    assert!(entity.in_trapdoor);
+    assert!(turn.turn_over);
+
+    // Esquiva con escudo negro.
+    let mut board = Board::new(map());
+    let hero = board.entities.iter().find(|e| e.is_hero()).unwrap().id;
+    let mut turn = fresh_turn();
+    let mut dice = ScriptedDice::new(vec![DiceFace::BlackShield]);
+    board.move_step(hero, rolegame::game::Direction::East, &mut turn, &mut dice);
+    let entity = board.entity(hero).unwrap();
+    assert_eq!((entity.position.x, entity.position.y), (2, 1));
+    assert!(!entity.in_trapdoor);
+    assert_eq!(entity.vitality.body, max_body);
+
+    // Trepar: falla y no se mueve.
+    let mut board = Board::new(map());
+    let hero = board.entities.iter().find(|e| e.is_hero()).unwrap().id;
+    if let Some(entity) = board.entity_mut(hero) {
+        entity.position = Position::new(4, 1);
+        entity.in_trapdoor = true;
+    }
+    let mut turn = fresh_turn();
+    let mut dice = ScriptedDice::new(vec![DiceFace::Skull]);
+    board.move_step(hero, rolegame::game::Direction::East, &mut turn, &mut dice);
+    assert_eq!(board.entity(hero).unwrap().position, Position::new(4, 1));
+    assert!(turn.turn_over);
+
+    // Trepar con escudo negro: sale y se mueve.
+    let mut board = Board::new(map());
+    let hero = board.entities.iter().find(|e| e.is_hero()).unwrap().id;
+    if let Some(entity) = board.entity_mut(hero) {
+        entity.position = Position::new(4, 1);
+        entity.in_trapdoor = true;
+    }
+    let mut turn = fresh_turn();
+    let mut dice = ScriptedDice::new(vec![DiceFace::BlackShield]);
+    board.move_step(hero, rolegame::game::Direction::East, &mut turn, &mut dice);
+    assert_eq!(board.entity(hero).unwrap().position, Position::new(5, 1));
+    assert!(!board.entity(hero).unwrap().in_trapdoor);
+}
+
+#[test]
+fn ice_tunnels_link_without_damage() {
+    let map = || {
+        Map::parse(
+            "[TILES]\n\
+             #######\n\
+             #1..1.#\n\
+             #######\n\
+             [ENTITIES]\n\
+             Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+             [TUNNEL]\n\
+             2, 1, 4, 1",
+        )
+        .unwrap()
+    };
+    let mut board = Board::new(map());
+    let hero = board.entities.iter().find(|e| e.is_hero()).unwrap().id;
+    let body = board.entity(hero).unwrap().vitality.body;
+    let mut turn = fresh_turn();
+    let mut dice = ScriptedDice::new(vec![]);
+    board.move_step(hero, rolegame::game::Direction::East, &mut turn, &mut dice);
+    let entity = board.entity(hero).unwrap();
+    assert_eq!((entity.position.x, entity.position.y), (4, 1));
+    assert_eq!(entity.vitality.body, body);
+    assert!(!turn.turn_over);
+}

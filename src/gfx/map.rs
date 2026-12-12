@@ -324,6 +324,12 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
                     icon_done =
                         draw_door(assets, path, px, py, tile, door_should_rotate(map, x, y));
                 }
+                if !icon_done && map.tunnel_at(x, y).is_some() {
+                    icon_done = draw_icon(assets, tile_icon(TileIcon::IceTunnel), px, py, tile);
+                }
+                if !icon_done && map.trapdoor_at(x, y).is_some() {
+                    icon_done = draw_icon(assets, tile_icon(TileIcon::Trapdoor), px, py, tile);
+                }
                 if !icon_done {
                     if let Some(path) = icon_for_tile(map, x, y) {
                         icon_done = draw_icon(assets, path, px, py, tile);

@@ -109,6 +109,9 @@ pub struct Entity {
     /// Inmune al aturdimiento (criaturas con nombre propio o grandes).
     #[serde(default)]
     pub stun_immune: bool,
+    /// Está dentro de una trampilla/túnel y debe trepar para salir.
+    #[serde(default)]
+    pub in_trapdoor: bool,
     /// Piel de Roca: +1 defensa hasta sufrir daño.
     pub rock_skin: bool,
     /// Forma Demoníaca (Bruja): +1 ataque e ignora fosos hasta sufrir daño.

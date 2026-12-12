@@ -245,7 +245,11 @@ fn m01_notas() {
 #[test]
 fn m02_notas() {
     let map = load(2);
-    assert!(count_pits(&map) >= 2, "nota A: dos túneles de hielo");
+    assert_eq!(
+        map.tunnels.len(),
+        1,
+        "nota A: dos túneles de hielo enlazados"
+    );
     assert_eq!(treasure(&map, 3, "Cofre B").gold, 0, "nota B");
     assert!(
         treasure_with(&map, 1, |t| t.potion.is_some())

@@ -1,6 +1,6 @@
 # Misión 2 - La Prueba de Hielo
-# NOTAS (p. 17): A dos Túneles de Hielo conectados (se modelan como dos fosos
-# P; el traslado instantáneo entre ellos no está soportado); B cofre vacío;
+# NOTAS (p. 17): A dos Túneles de Hielo conectados (sección [TUNNEL]);
+# B cofre vacío;
 # C Poción de Calidez en la mesa del Hechicero (se usa "Poción curativa", la
 # poción curativa disponible en el catálogo); D 120 monedas en el cofre;
 # E Krag 7/5/5/4/3.
@@ -22,7 +22,7 @@
 #..........................#
 #.555555#66666.####7777777.#
 #.555555#66666.####7777777.#
-#.555555#6P666.####777P777.#
+#.555555#6.666.####777.777.#
 #.555555#66666.####7777777.#
 #.555555#66666.####7777777.#
 #.555555#66666.####7777777.#
@@ -87,3 +87,6 @@ Wandering, Goblin
 3, 11, S
 10, 11, S
 22, 11, S
+
+[TUNNEL]
+10, 14, 22, 14

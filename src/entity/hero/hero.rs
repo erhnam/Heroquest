@@ -311,6 +311,7 @@ pub fn new_hero(
         sigmar_attack: false,
         sigmar_defense: false,
         stun_immune: false,
+        in_trapdoor: false,
         rock_skin: false,
         demon_form: false,
         bear_form: false,

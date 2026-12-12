@@ -1007,7 +1007,23 @@ impl Board {
         let can_pass_through = actor.abilities.can_pass_through_monsters;
         let phase_walls = actor.phase_walls;
         let fog = actor.fog;
+        let in_trapdoor = actor.in_trapdoor;
         let from = actor.position;
+        if in_trapdoor {
+            let face = dice.face();
+            if face.is_black() {
+                if let Some(entity) = self.entity_mut(hero) {
+                    entity.in_trapdoor = false;
+                }
+                events.push(Event::Info(format!("{name} trepa y sale de la trampilla.")));
+            } else {
+                events.push(Event::Info(format!(
+                    "{name} no logra trepar y sigue en la trampilla."
+                )));
+                turn.end_turn();
+                return events;
+            }
+        }
         let (dx, dy) = dir.delta();
         let to = from.offset(dx, dy);
 
@@ -1251,11 +1267,82 @@ impl Board {
                 turn.consume_step();
                 events.push(Event::Moved {
                     hero,
-                    name,
+                    name: name.clone(),
                     from,
                     to,
                     remaining: turn.movement_remaining,
                 });
+                // Trampilla: esquiva con escudo negro; si no, cae al otro extremo.
+                if let Some((tx, ty)) = self.map.trapdoor_at(to.x, to.y) {
+                    let face = dice.face();
+                    if face.is_black() {
+                        events.push(Event::Info(format!(
+                            "{name} esquiva la trampilla (escudo negro)."
+                        )));
+                    } else {
+                        let dest = if self.entity_at(tx, ty).is_none() {
+                            crate::entity::Position::new(tx, ty)
+                        } else {
+                            to
+                        };
+                        if let Some(entity) = self.entity_mut(hero) {
+                            entity.position = dest;
+                            entity.in_trapdoor = true;
+                            entity.take_damage(1);
+                        }
+                        turn.end_turn();
+                        events.push(Event::Info(format!(
+                            "{name} cae por la trampilla: 1 PC y movimiento terminado. Debe trepar para salir."
+                        )));
+                        let room = self.map.room_id_at(dest.x, dest.y);
+                        if room > 0 && self.activate_room(room) {
+                            events.push(Event::RoomRevealed { room });
+                        }
+                        events.extend(
+                            self.update_visibility()
+                                .into_iter()
+                                .map(|room| Event::RoomRevealed { room }),
+                        );
+                        return events;
+                    }
+                }
+                // Túnel de hielo: traslado instantáneo y sin daño.
+                if let Some((tx, ty)) = self.map.tunnel_at(to.x, to.y) {
+                    if let Some(occ_id) = self.entity_at(tx, ty).map(|e| e.id) {
+                        let mut free = None;
+                        for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                            let (nx, ny) = (tx + dx, ty + dy);
+                            if self.entity_at(nx, ny).is_none()
+                                && self.map.is_walkable(nx, ny)
+                                && self.furniture_at(nx, ny).is_none()
+                            {
+                                free = Some(crate::entity::Position::new(nx, ny));
+                                break;
+                            }
+                        }
+                        if let Some(pos) = free {
+                            if let Some(entity) = self.entity_mut(occ_id) {
+                                entity.position = pos;
+                            }
+                        }
+                    }
+                    if let Some(entity) = self.entity_mut(hero) {
+                        entity.position = crate::entity::Position::new(tx, ty);
+                    }
+                    events.push(Event::Info(format!(
+                        "El túnel de hielo desliza a {name} hasta ({tx},{ty})."
+                    )));
+                    let room = self.map.room_id_at(tx, ty);
+                    if room > 0 && self.activate_room(room) {
+                        events.push(Event::RoomRevealed { room });
+                    }
+                    events.extend(
+                        self.update_visibility()
+                            .into_iter()
+                            .map(|room| Event::RoomRevealed { room }),
+                    );
+                    return events;
+                }
                 let room = self.map.room_id_at(to.x, to.y);
                 if room > 0 {
                     if self.activate_room(room) {
