@@ -10,24 +10,24 @@
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-#############::###55555555##
-#############::###55555555##
-#############::###55555555##
-######2222###::###55555555##
-######2222###::###55555555##
-######2222...::.......######
-######2222:::::#::....######
-######2222:......:....######
-##........:......:.......###
-##::::::##:......:::::######
-##......##:......:....######
-##......##:......:....######
-##1111....:::3333#4444######
-##1111.......3333#4444..#.##
-##1111.......3333#4444....##
-##1111.......3333#4444....##
-##1111.......3333#4444....##
-#########....3333.........:#
+#############..###77777777##
+#############..###77777777##
+#############..###77777777##
+######5555###..###77777777##
+######5555###..###77777777##
+######5555............######
+######5555.....#......######
+######5555............######
+##.......................###
+##......##............######
+##......##............######
+##......##............######
+##LLLL.......KKKK#NNNN######
+##LLLL.......KKKK#NNNN..#.##
+##LLLL.......KKKK#NNNN....##
+##LLLL.......KKKK#NNNN....##
+##LLLL.......KKKK#NNNN....##
+#########....KKKK..........#
 ############################
 ############################
 [ENTITIES]
@@ -47,44 +47,44 @@
 # Nube de Terror, Invocar Muertos Vivientes y Tormenta de Fuego.
 # Héroes en la sala A (proyección de Mentor). Sin escalera: la salida es
 # derrotar a Magrian; los Portales Espejo se juegan en mesa.
-Hero, 2, 17, 1, Human, Barbarian, broad_sword
-Hero, 3, 17, 1, Dwarf, Dwarf, short_sword
-Hero, 2, 16, 1, Elf, Elf, short_sword
-Hero, 3, 16, 1, Human, Mage, dagger
+Hero, 2, 17, 21, Human, Barbarian, broad_sword
+Hero, 3, 17, 21, Dwarf, Dwarf, short_sword
+Hero, 2, 16, 21, Elf, Elf, short_sword
+Hero, 3, 16, 21, Human, Mage, dagger
 
 # NOTA A: proyección de Mentor (sin combate).
-Treasure, 1, Proyección de Mentor, 0
+Treasure, 21, Proyección de Mentor, 0
 # NOTA B: dos Pociones al azar en el Banco del Alquimista.
-Treasure, 2, Poción al azar (primera), 0, Poción curativa
-Treasure, 2, Poción al azar (segunda), 0, Poción curativa
+Treasure, 5, Poción al azar (primera), 0, Poción curativa
+Treasure, 5, Poción al azar (segunda), 0, Poción curativa
 # NOTA C: la Reina Terrellia en la Prisión Arcana.
-Treasure, 3, Reina Terrellia, 0
+Treasure, 20, Reina Terrellia, 0
 # NOTA D: 1989 monedas y tres Pociones al azar.
-Treasure, 4, Tesoro del Palacio, 1989
-Treasure, 4, Poción al azar (primera), 0, Poción curativa
-Treasure, 4, Poción al azar (segunda), 0, Poción curativa
-Treasure, 4, Poción al azar (tercera), 0, Poción curativa
+Treasure, 23, Tesoro del Palacio, 1989
+Treasure, 23, Poción al azar (primera), 0, Poción curativa
+Treasure, 23, Poción al azar (segunda), 0, Poción curativa
+Treasure, 23, Poción al azar (tercera), 0, Poción curativa
 
 # Magrian: Aparición del Terror 9/6/4/5/5. Sus cuatro habilidades únicas
 # (Luces del Terror, Canalizar el Terror, Reflejo y Alterar Realidad) no
 # tienen efecto equivalente; se aproximan con Hechizos de Terror del catálogo.
-Enemy, 20, 3, 5, TerrorApparition, Mage, -, -, ataque=6, defensa=4, cuerpo=5, mente=5, mov=9, nombre=Magrian, terror=Miedo;Nube de Terror;Invocar Muertos Vivientes;Tormenta de Fuego
+Enemy, 20, 3, 7, TerrorApparition, Mage, -, -, ataque=6, defensa=4, cuerpo=5, mente=5, mov=9, nombre=Magrian, terror=Miedo;Nube de Terror;Invocar Muertos Vivientes;Tormenta de Fuego
 # Guardia de Magrian
-Enemy, 19, 2, 5, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
-Enemy, 22, 2, 5, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
-Enemy, 18, 4, 5, Assassin, Warrior, -, -, ataque=5, defensa=3, cuerpo=2, mente=3, mov=10, nombre=Asesina
+Enemy, 19, 2, 7, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
+Enemy, 22, 2, 7, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
+Enemy, 18, 4, 7, Assassin, Warrior, -, -, ataque=5, defensa=3, cuerpo=2, mente=3, mov=10, nombre=Asesina
 # Pasillos del Palacio
 Enemy, 10, 9, 0, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
 Enemy, 14, 9, 0, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
 Enemy, 8, 14, 0, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
 Enemy, 18, 10, 0, Assassin, Warrior, -, -, ataque=5, defensa=3, cuerpo=2, mente=3, mov=10, nombre=Asesina
-Enemy, 21, 16, 4, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
+Enemy, 21, 16, 23, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
 
 # Muebles
-Furniture, 2, 14, 1, Portal, P, 2, 2, giro=0
-Furniture, 6, 4, 2, Banco del alquimista, B, 3, 2, giro=0
-Furniture, 13, 14, 3, Prisión arcana, P, 3, 2, giro=0
-Furniture, 19, 13, 4, Mesa, T, 3, 2, giro=0
+Furniture, 2, 14, 21, Portal, P, 2, 2, giro=0
+Furniture, 6, 4, 5, Banco del alquimista, B, 3, 2, giro=0
+Furniture, 13, 14, 20, Prisión arcana, P, 3, 2, giro=0
+Furniture, 19, 13, 23, Mesa, T, 3, 2, giro=0
 
 Wandering, Espectro
 

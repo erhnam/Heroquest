@@ -8,24 +8,24 @@
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-#############::::::::#######
-#############::.......######
-#############::.......######
-#############::.......######
-###########.#::.......6666##
-##########...::.......6666##
-##########4444##::....6666##
-####.##.##4444.##:....6666:#
-#:........4444##.:....6666:#
-#::::::##:33322222::::6666:#
-#:.....###33322222....5555:#
-#:...#..##33322222....5555:#
-#:.....#..33322222.@..5555:#
-#:####....##.:7777.#115555:#
-#:####....###:7777.#115555:#
-#:.###....###:7777.#115555:#
-#:####....###:7777.#115555:#
-#:...........::.....11111.:#
+#############........#######
+#############.........######
+#############.........######
+#############.........######
+###########.#.........AAAA##
+##########............AAAA##
+##########CCCC##......AAAA##
+####.##.##CCCC.##.....AAAA.#
+#.........CCCC##......AAAA.#
+#......##.CCCCCCCC....AAAA.#
+#......###CCCCCCCC....HHHH.#
+#....#..##CCCCCCCC....HHHH.#
+#......#..CCCCCCCC.@..HHHH.#
+#.####....##..KKKK.#NNHHHH.#
+#.####....###.KKKK.#NNHHHH.#
+#..###....###.KKKK.#NNHHHH.#
+#.####....###.KKKK.#NNHHHH.#
+#...................NNNNN..#
 ############################
 ############################
 [ENTITIES]
@@ -42,54 +42,54 @@
 # Disfraces, reputación y mercenarios se juegan en mesa.
 # NOTA A: héroes en la escalera (sala A); el bloque de piedra de la puerta X
 # se modela con una trampa de bloque movedizo junto a la entrada.
-Hero, 20, 18, 1, Human, Barbarian, broad_sword
-Hero, 21, 18, 1, Dwarf, Dwarf, short_sword
-Hero, 20, 17, 1, Elf, Elf, short_sword
-Hero, 21, 17, 1, Human, Mage, dagger
+Hero, 20, 18, 23, Human, Barbarian, broad_sword
+Hero, 21, 18, 23, Dwarf, Dwarf, short_sword
+Hero, 20, 17, 23, Elf, Elf, short_sword
+Hero, 21, 17, 23, Human, Mage, dagger
 
 # Sala B (prueba de lealtad de los Elfos)
-Enemy, 13, 10, 2, ElfWarrior, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2, mov=6, nombre=Guerrero Élfico
-Enemy, 15, 11, 2, ElfWarrior, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2, mov=6, nombre=Guerrero Élfico
+Enemy, 13, 10, 12, ElfWarrior, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2, mov=6, nombre=Guerrero Élfico
+Enemy, 15, 11, 12, ElfWarrior, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2, mov=6, nombre=Guerrero Élfico
 # Sala C (mercader atacado)
-Enemy, 10, 10, 3, Sectario, Mage, -, -, ataque=2, defensa=2, cuerpo=1, mente=2, mov=7, nombre=Sectario del Terror, terror=Nube de Terror
-Enemy, 10, 11, 3, Sectario, Mage, -, -, ataque=2, defensa=2, cuerpo=1, mente=2, mov=7, nombre=Sectario del Terror, terror=Nube de Terror
+Enemy, 10, 10, 12, Sectario, Mage, -, -, ataque=2, defensa=2, cuerpo=1, mente=2, mov=7, nombre=Sectario del Terror, terror=Nube de Terror
+Enemy, 10, 11, 12, Sectario, Mage, -, -, ataque=2, defensa=2, cuerpo=1, mente=2, mov=7, nombre=Sectario del Terror, terror=Nube de Terror
 # Sala D (cofre con la cerradura de estrella)
-Enemy, 11, 8, 4, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
+Enemy, 11, 8, 12, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
 # Sala E (puerta barricada)
-Enemy, 23, 12, 5, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
+Enemy, 23, 12, 17, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
 # Sala F (banco del alquimista)
-Enemy, 23, 7, 6, Sectario, Mage, -, -, ataque=2, defensa=2, cuerpo=1, mente=2, mov=7, nombre=Sectario del Terror, terror=Nube de Terror
+Enemy, 23, 7, 10, Sectario, Mage, -, -, ataque=2, defensa=2, cuerpo=1, mente=2, mov=7, nombre=Sectario del Terror, terror=Nube de Terror
 # Sala G (cofre con dardo)
-Enemy, 14, 14, 7, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
+Enemy, 14, 14, 20, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
 # Calles
-Enemy, 17, 13, 2, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
-Enemy, 16, 16, 7, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
+Enemy, 17, 13, 12, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
+Enemy, 16, 16, 20, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
 
 # Muebles
-Furniture, 10, 7, 4, Cofre, C, 1, 1, giro=0
-Furniture, 22, 5, 6, Banco del alquimista, B, 3, 2, giro=0
-Furniture, 14, 15, 7, Cofre, C, 1, 1, false, Dardo envenenado:3, giro=0
+Furniture, 10, 7, 12, Cofre, C, 1, 1, giro=0
+Furniture, 22, 5, 10, Banco del alquimista, B, 3, 2, giro=0
+Furniture, 14, 15, 20, Cofre, C, 1, 1, false, Dardo envenenado:3, giro=0
 
 # NOTA D: cofre con 700 monedas y dos Pociones de Curación.
-Treasure, 4, Cofre de la cerradura de estrella, 700
-Treasure, 4, Poción de Curación (primera), 0, Poción curativa
-Treasure, 4, Poción de Curación (segunda), 0, Poción curativa
+Treasure, 12, Cofre de la cerradura de estrella, 700
+Treasure, 12, Poción de Curación (primera), 0, Poción curativa
+Treasure, 12, Poción de Curación (segunda), 0, Poción curativa
 # NOTA F: dos Pociones al azar en el Banco del Alquimista.
-Treasure, 6, Poción al azar (primera), 0, Poción curativa
-Treasure, 6, Poción al azar (segunda), 0, Poción curativa
+Treasure, 10, Poción al azar (primera), 0, Poción curativa
+Treasure, 10, Poción al azar (segunda), 0, Poción curativa
 # NOTA G: 400 monedas y una Poción de Destino Imprevisible.
-Treasure, 7, Cofre del dardo, 400
-Treasure, 7, Poción de Destino Imprevisible, 0
+Treasure, 20, Cofre del dardo, 400
+Treasure, 20, Poción de Destino Imprevisible, 0
 # NOTA B/C: sin recompensa mecánica.
-Treasure, 2, Prueba de lealtad élfica, 0
-Treasure, 3, Mercader atacado, 0
+Treasure, 12, Prueba de lealtad élfica, 0
+Treasure, 12, Mercader atacado, 0
 Wandering, Guardia Mágico
 
 [STAIRS]
-21, 17, 1
-21, 18, 1
-22, 18, 1
-23, 18, 1
+21, 17, 23
+21, 18, 23
+22, 18, 23
+23, 18, 23
 
 [DOORS]
 11, 6, S
@@ -167,4 +167,4 @@ Wandering, Guardia Mágico
 # NOTA C: texto público que Zargon lee en voz alta al entrar en la sala C
 # desde la sala E.
 [ROOM_NOTE]
-3, El puesto de venta está en ruinas y parece que lleva así bastante tiempo.
+12, El puesto de venta está en ruinas y parece que lleva así bastante tiempo.

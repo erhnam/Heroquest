@@ -8,24 +8,24 @@
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-##1111#####2:###############
-##::::####22.###############
-##::::####22.###############
-##::66666..#.###############
-##1#6666#...:###############
-####6666#...:3##############
-####6@666.::333::###########
-##........:.#3#..###########
-##........:.#3#..###########
-##4444####:......###########
-##4444####:......:##########
-##4444####:......:##########
-##4444..#5555:::::.#########
-##4444..55555::.......######
-##4444..55555::.......######
-##44#4#.55555::.......######
-###444..55555::.......######
-#####........::.############
+##1111#####3.###############
+##1111####33.###############
+##1111####33.###############
+##1155555..#.###############
+##1#5555#...3###############
+####5555#...33##############
+####5@555...333..###########
+##..........#3#..###########
+##..........#3#..###########
+##DDDD####.......###########
+##DDDD####........##########
+##DDDD####........##########
+##DDDD..#JJJJ......#########
+##DDDD..JJJJJ.........######
+##DDDD..JJJJJ.........######
+##DD#D#.JJJJJ.........######
+###DDD..JJJJJ.........######
+#####...........############
 ############################
 ############################
 [ENTITIES]
@@ -41,41 +41,41 @@
 # H. La misión concluye cuando todos los héroes entran en el Escondite.
 # Disfraces, reputación, mercenarios y Mercado Negro se juegan en mesa.
 # Héroes en la sala A (inicio, flecha inferior)
-Hero, 9, 16, 5, Human, Barbarian, broad_sword
-Hero, 10, 16, 5, Dwarf, Dwarf, short_sword
-Hero, 9, 15, 5, Elf, Elf, short_sword
-Hero, 10, 15, 5, Human, Mage, dagger
+Hero, 9, 16, 19, Human, Barbarian, broad_sword
+Hero, 10, 16, 19, Dwarf, Dwarf, short_sword
+Hero, 9, 15, 19, Elf, Elf, short_sword
+Hero, 10, 15, 19, Human, Mage, dagger
 
 # NOTA B: el Guerrero Élfico de la sala B (ignora a los disfrazados).
-Enemy, 5, 5, 6, ElfWarrior, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2, mov=6, nombre=Guerrero Élfico
+Enemy, 5, 5, 5, ElfWarrior, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2, mov=6, nombre=Guerrero Élfico
 # NOTA C: el Goblin de la sala C.
-Enemy, 4, 6, 6, Goblin, Minion, -
+Enemy, 4, 6, 5, Goblin, Minion, -
 # NOTA D: el Guardia Mágico de la puerta.
-Enemy, 9, 14, 5, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
+Enemy, 9, 14, 19, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
 # Patrullas de la ciudad
 Enemy, 6, 8, 0, Sectario, Mage, -, -, ataque=2, defensa=2, cuerpo=1, mente=2, mov=7, nombre=Sectario del Terror, terror=Nube de Terror
 Enemy, 12, 12, 0, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
 
 # Muebles (sin tapar puertas)
 Furniture, 2, 2, 1, Cofre, C, 1, 1, giro=0
-Furniture, 2, 14, 4, Chimenea, H, 3, 1, giro=0
-Furniture, 10, 13, 5, Mesa, T, 3, 2, giro=0
+Furniture, 2, 14, 13, Chimenea, H, 3, 1, giro=0
+Furniture, 10, 13, 19, Mesa, T, 3, 2, giro=0
 
 # NOTA E: cofre con 200 monedas y la Llave del Escondite (etiqueta).
 Treasure, 1, Cofre del contrabandista, 200
 Treasure, 1, Llave del Escondite, 0
 # NOTA B: 100 monedas, dos Bombas de Humo, Poción de Curación y Yelmo.
-Treasure, 6, Alijo del Guerrero Élfico, 100
-Treasure, 6, Bombas de Humo del alijo, 0
-Treasure, 6, Poción de Curación del alijo, 0
-Armor, 6, Yelmo del alijo, helmet
+Treasure, 5, Alijo del Guerrero Élfico, 100
+Treasure, 5, Bombas de Humo del alijo, 0
+Treasure, 5, Poción de Curación del alijo, 0
+Armor, 5, Yelmo del alijo, helmet
 Wandering, Ladrón
 
 [STAIRS]
-10, 2, 2
-11, 2, 2
-10, 3, 2
-11, 3, 2
+10, 2, 3
+11, 2, 3
+10, 3, 3
+11, 3, 3
 
 [DOORS]
 11, 1, E

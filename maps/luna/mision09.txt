@@ -9,24 +9,24 @@
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-#####:::::::::::::##########
-#####.....22222...##########
-#####.....22244444##########
-#####..##.22244444##########
-#####..##.22244444.#......##
-#####.#...22244444555555#.##
-##########22222:::555555..##
-##########22222..:555555..##
-#######...22222..:555555####
-########::22222.666:33333###
-########.#:.....666.33333###
-########..:.....666.33333###
-##########::::::666.33333###
-##########..7777....33333.##
-##1111......7777.........###
-##1111####.#7777#.........##
-##1111####..7777..........##
-##1111######7777.###########
+#####.............##########
+#####.....33333...##########
+#####.....33388888##########
+#####..##.33388888##########
+#####..##.33388888.#......##
+#####.#...33388888666666#.##
+##########33333...666666..##
+##########33333...666666..##
+#######...33333...666666####
+########..33333.CCC.HHHHH###
+########.#......CCC.HHHHH###
+########........CCC.HHHHH###
+##########......CCC.HHHHH###
+##########..JJJJ....HHHHH.##
+##LLLL......JJJJ.........###
+##LLLL####.#JJJJ#.........##
+##LLLL####..JJJJ..........##
+##LLLL######JJJJ.###########
 ############################
 ############################
 [ENTITIES]
@@ -42,54 +42,54 @@
 # E. El primer registro de estas habitaciones halla un Amuleto Lunar.
 # No se visitan puestos de venta ni se restauran PC después de la misión.
 # Héroes en la escalera de entrada (sala 6)
-Hero, 16, 12, 6, Human, Barbarian, broad_sword
-Hero, 17, 12, 6, Dwarf, Dwarf, short_sword
-Hero, 16, 13, 6, Elf, Elf, short_sword
-Hero, 17, 13, 6, Human, Mage, dagger
+Hero, 16, 12, 12, Human, Barbarian, broad_sword
+Hero, 17, 12, 12, Dwarf, Dwarf, short_sword
+Hero, 16, 13, 12, Elf, Elf, short_sword
+Hero, 17, 13, 12, Human, Mage, dagger
 
 # NOTA A: Asesina escondida en el cofre de la sala A.
-Enemy, 3, 16, 1, Assassin, Warrior, -, -, ataque=5, defensa=3, cuerpo=2, mente=3, mov=10, nombre=Asesina del cofre
+Enemy, 3, 16, 21, Assassin, Warrior, -, -, ataque=5, defensa=3, cuerpo=2, mente=3, mov=10, nombre=Asesina del cofre
 # NOTA B: Sir Ragnar 5/5/5/4/4.
-Enemy, 12, 6, 2, SirRagnar, Warrior, -, -, ataque=5, defensa=5, cuerpo=4, mente=4, mov=5, nombre=Sir Ragnar
+Enemy, 12, 6, 3, SirRagnar, Warrior, -, -, ataque=5, defensa=5, cuerpo=4, mente=4, mov=5, nombre=Sir Ragnar
 # NOTA D: estatua que despierta como Gárgola al buscar.
-Enemy, 15, 4, 4, Gargoyle, Minion, -, -, nombre=Gárgola de la estatua
+Enemy, 15, 4, 8, Gargoyle, Minion, -, -, nombre=Gárgola de la estatua
 # Guardias del Palacio
-Enemy, 11, 3, 2, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
-Enemy, 13, 8, 2, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
-Enemy, 22, 12, 3, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
-Enemy, 19, 7, 5, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
-Enemy, 21, 6, 5, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
+Enemy, 11, 3, 3, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
+Enemy, 13, 8, 3, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
+Enemy, 22, 12, 17, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
+Enemy, 19, 7, 6, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
+Enemy, 21, 6, 6, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
 Enemy, 10, 14, 0, Assassin, Warrior, -, -, ataque=5, defensa=3, cuerpo=2, mente=3, mov=10, nombre=Asesina
-Enemy, 14, 16, 7, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
+Enemy, 14, 16, 19, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
 Enemy, 20, 15, 0, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
 
 # Muebles
-Furniture, 2, 16, 1, Cofre, C, 1, 1, giro=0
-Furniture, 13, 4, 4, Estatua, E, 2, 2, giro=0
-Furniture, 20, 10, 3, Banco del alquimista, B, 3, 2, giro=0
+Furniture, 2, 16, 21, Cofre, C, 1, 1, giro=0
+Furniture, 13, 4, 8, Estatua, E, 2, 2, giro=0
+Furniture, 20, 10, 17, Banco del alquimista, B, 3, 2, giro=0
 
 # NOTA A: 250 monedas, dos Dagas, Abrojos, Bomba de Humo y dos Pociones.
-Treasure, 1, Cofre de la Asesina, 250
-Weapon, 1, Daga de la Asesina (primera), Daga
-Weapon, 1, Daga de la Asesina (segunda), Daga
-Treasure, 1, Abrojos del cofre, 0
-Treasure, 1, Bomba de Humo del cofre, 0
-Treasure, 1, Poción al azar (primera), 0, Poción curativa
-Treasure, 1, Poción al azar (segunda), 0, Poción curativa
+Treasure, 21, Cofre de la Asesina, 250
+Weapon, 21, Daga de la Asesina (primera), Daga
+Weapon, 21, Daga de la Asesina (segunda), Daga
+Treasure, 21, Abrojos del cofre, 0
+Treasure, 21, Bomba de Humo del cofre, 0
+Treasure, 21, Poción al azar (primera), 0, Poción curativa
+Treasure, 21, Poción al azar (segunda), 0, Poción curativa
 # NOTA C: Moneda Lunar en el Banco del Alquimista.
-Treasure, 3, Moneda Lunar, 0
-Treasure, 3, Portal Espejo del Palacio, 0
+Treasure, 17, Moneda Lunar, 0
+Treasure, 17, Portal Espejo del Palacio, 0
 # NOTA E: Amuleto Lunar.
-Treasure, 5, Amuleto Lunar del Palacio, 0
+Treasure, 6, Amuleto Lunar del Palacio, 0
 # NOTA B: Sir Ragnar y los cautivos.
-Treasure, 2, Prisioneros del Palacio, 0
+Treasure, 3, Prisioneros del Palacio, 0
 Wandering, Asesina
 
 [STAIRS]
-16, 10, 6
-17, 10, 6
-16, 11, 6
-17, 11, 6
+16, 10, 12
+17, 10, 12
+16, 11, 12
+17, 11, 12
 
 [DOORS]
 10, 1, S

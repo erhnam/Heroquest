@@ -8,24 +8,24 @@
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-##########888889999999AAAAA#
-##########888889999999AAAAA#
-##########88P889999999AAAAA#
-######....1111:9999999AAAAA#
-#######...1111:444........:#
-######....1111:444.....#..:#
-#######...22^22444........:#
-######....22222444....5555:#
-######....22222..:....5555:#
-########::3333...:::::5555##
-########..3333...:....5555##
-########..3333...:....5555##
-##########:::#:#::....######
-##########...###......6666##
-##########...###......6666##
-##########.####77777..6666##
-##########...##77777..6666:#
-############.::77777......:#
+##########333337777777BBBBB#
+##########333337777777BBBBB#
+##########33P337777777BBBBB#
+######....3333.7777777BBBBB#
+#######...3333.888.........#
+######....3333.888.....#...#
+#######...CC^CC888.........#
+######....CCCCC888....AAAA.#
+######....CCCCC.......AAAA.#
+########..CCCC........AAAA##
+########..CCCC........AAAA##
+########..CCCC........AAAA##
+##########...#.#......######
+##########...###......OOOO##
+##########...###......OOOO##
+##########.####KKKKK..OOOO##
+##########...##KKKKK..OOOO.#
+############...KKKKK.......#
 ############################
 ############################
 [ENTITIES]
@@ -41,55 +41,55 @@
 # Dados de Combate para abrir la correcta. Esa pesquisa no se automatiza.
 # El monstruo errante es Espectro si hay disfraz y Guardia Mágico si no.
 # NOTA A: héroes en la Escalera (sala A); puertas de la habitación abiertas.
-Hero, 16, 18, 7, Human, Barbarian, broad_sword
-Hero, 17, 18, 7, Dwarf, Dwarf, short_sword
-Hero, 18, 18, 7, Elf, Elf, short_sword
-Hero, 16, 17, 7, Human, Mage, dagger
+Hero, 16, 18, 20, Human, Barbarian, broad_sword
+Hero, 17, 18, 20, Dwarf, Dwarf, short_sword
+Hero, 18, 18, 20, Elf, Elf, short_sword
+Hero, 16, 17, 20, Human, Mage, dagger
 
 # Sala E (1)
-Enemy, 11, 4, 1, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
+Enemy, 11, 4, 3, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
 # Sala C (2): enemigos agitados; primer registro con 200 oro, Bomba de Humo,
 # Espada Larga, Ballesta y dos Pociones al azar.
-Enemy, 10, 7, 2, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
-Enemy, 11, 8, 2, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
+Enemy, 10, 7, 12, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
+Enemy, 11, 8, 12, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
 # Sala D (3)
-Enemy, 10, 10, 3, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
-Enemy, 11, 11, 3, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
+Enemy, 10, 10, 12, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
+Enemy, 11, 11, 12, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
 # Sala G (4)
-Enemy, 15, 5, 4, Sectario, Mage, -, -, ataque=2, defensa=2, cuerpo=1, mente=2, mov=7, nombre=Sectario del Terror, terror=Nube de Terror
+Enemy, 15, 5, 8, Sectario, Mage, -, -, ataque=2, defensa=2, cuerpo=1, mente=2, mov=7, nombre=Sectario del Terror, terror=Nube de Terror
 # Sala F (5)
-Enemy, 22, 8, 5, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
-Enemy, 23, 9, 5, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
+Enemy, 22, 8, 10, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
+Enemy, 23, 9, 10, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
 # Sala B (6)
-Enemy, 22, 14, 6, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
-Enemy, 23, 15, 6, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
+Enemy, 22, 14, 24, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
+Enemy, 23, 15, 24, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
 # Calles
 Enemy, 17, 10, 0, Sectario, Mage, -, -, ataque=2, defensa=2, cuerpo=1, mente=2, mov=7, nombre=Sectario del Terror, terror=Nube de Terror
 Enemy, 18, 12, 0, Sectario, Mage, -, -, ataque=2, defensa=2, cuerpo=1, mente=2, mov=7, nombre=Sectario del Terror, terror=Nube de Terror
 
 # Muebles
-Furniture, 10, 1, 8, Potro, P, 2, 3, giro=0
-Furniture, 22, 1, 10, Mesa de Hechicero, M, 3, 2, giro=0
-Furniture, 22, 10, 5, Mesa de Hechicero, M, 3, 2, giro=0
-Furniture, 12, 8, 2, Mesa, T, 3, 2, giro=0
-Furniture, 18, 17, 7, Chimenea, H, 2, 1, giro=0
+Furniture, 10, 1, 3, Potro, P, 2, 3, giro=0
+Furniture, 22, 1, 11, Mesa de Hechicero, M, 3, 2, giro=0
+Furniture, 22, 10, 10, Mesa de Hechicero, M, 3, 2, giro=0
+Furniture, 12, 8, 12, Mesa, T, 3, 2, giro=0
+Furniture, 18, 17, 20, Chimenea, H, 2, 1, giro=0
 
 # NOTA C: primer registro de la sala C.
-Treasure, 2, Alijo del ciudadano, 200
-Treasure, 2, Bomba de Humo del alijo, 0
-Weapon, 2, Espada Larga pulida, Espada Larga
-Weapon, 2, Ballesta del alijo, Ballesta
-Treasure, 2, Poción al azar (primera), 0, Poción curativa
-Treasure, 2, Poción al azar (segunda), 0, Poción curativa
+Treasure, 12, Alijo del ciudadano, 200
+Treasure, 12, Bomba de Humo del alijo, 0
+Weapon, 12, Espada Larga pulida, Espada Larga
+Weapon, 12, Ballesta del alijo, Ballesta
+Treasure, 12, Poción al azar (primera), 0, Poción curativa
+Treasure, 12, Poción al azar (segunda), 0, Poción curativa
 # NOTA B: la casa del amigo de la Elfa; sin recompensa mecánica.
-Treasure, 6, Casa del amigo de la Elfa, 0
+Treasure, 24, Casa del amigo de la Elfa, 0
 Wandering, Espectro
 
 [STAIRS]
-15, 17, 7
-16, 17, 7
-15, 18, 7
-16, 18, 7
+15, 17, 20
+16, 17, 20
+15, 18, 20
+16, 18, 20
 
 [DOORS]
 14, 1, E

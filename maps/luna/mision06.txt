@@ -8,24 +8,24 @@
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-##11111::::::::2222#########
-##::::1....##::2222#########
-##::::1......::2222#########
-##444:1###...::#############
-##:::11###...::#############
-##:::11###...::...##########
-##:::.####::::::::##########
-##:::.####:....666:##...#.##
-##...3333.:....666:8888#..##
-##:::3333#:....66668888#::##
-##...3333#:....66668888#..:#
-##...3333#:....66668888...:#
-##...555###::::77778888...:#
-##...555##...::77778888..#:#
-##...555##...::7777##.....:#
-##...555##...::7777.......:#
-##...555##...::7777.......:#
-#########....::...........:#
+##11111........8888#########
+##11111....##..8888#########
+##11111........8888#########
+##44411###.....#############
+##44411###.....#############
+##44411###........##########
+##444.####........##########
+##444.####.....CCCC##...#.##
+##...EEEE......CCCCGGGG#..##
+##...EEEE#.....CCCCGGGG#..##
+##...EEEE#.....CCCCGGGG#...#
+##...EEEE#.....CCCCGGGG....#
+##...DDD###....KKKKGGGG....#
+##...DDD##.....KKKKGGGG..#.#
+##...DDD##.....KKKK##......#
+##...DDD##.....KKKK........#
+##...DDD##.....KKKK........#
+#########..................#
 ############################
 ############################
 [ENTITIES]
@@ -58,51 +58,51 @@ Enemy, 6, 3, 1, Sectario, Mage, -, -, ataque=2, defensa=2, cuerpo=1, mente=2, mo
 Enemy, 5, 2, 1, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
 Enemy, 6, 2, 1, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
 # NOTA B: guardián del cofre con trampa de flecha.
-Enemy, 16, 2, 2, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
+Enemy, 16, 2, 8, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
 # NOTA C: estatua que gira y revela la salida secreta.
-Enemy, 7, 9, 3, Gargoyle, Minion, -, -, nombre=Gárgola de la estatua
+Enemy, 7, 9, 14, Gargoyle, Minion, -, -, nombre=Gárgola de la estatua
 # NOTA D: Momia que se convierte en polvo ante el Amuleto Lunar.
 Enemy, 2, 5, 4, Mummy, Warrior, -, -, nombre=Momia de la cámara
 # NOTA E: guardián del cofre.
-Enemy, 5, 14, 5, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
+Enemy, 5, 14, 13, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
 # NOTA F
-Enemy, 16, 9, 6, Sectario, Mage, -, -, ataque=2, defensa=2, cuerpo=1, mente=2, mov=7, nombre=Sectario del Terror, terror=Nube de Terror
+Enemy, 16, 9, 12, Sectario, Mage, -, -, ataque=2, defensa=2, cuerpo=1, mente=2, mov=7, nombre=Sectario del Terror, terror=Nube de Terror
 # NOTA G: seis Esqueletos que pueden lanzar Fuego de la Ira una vez.
-Enemy, 15, 13, 7, Skeleton, Warrior, -
-Enemy, 16, 13, 7, Skeleton, Warrior, -
-Enemy, 17, 13, 7, Skeleton, Warrior, -
-Enemy, 15, 15, 7, Skeleton, Warrior, -
-Enemy, 16, 15, 7, Skeleton, Warrior, -
-Enemy, 17, 15, 7, Skeleton, Warrior, -
+Enemy, 15, 13, 20, Skeleton, Warrior, -
+Enemy, 16, 13, 20, Skeleton, Warrior, -
+Enemy, 17, 13, 20, Skeleton, Warrior, -
+Enemy, 15, 15, 20, Skeleton, Warrior, -
+Enemy, 16, 15, 20, Skeleton, Warrior, -
+Enemy, 17, 15, 20, Skeleton, Warrior, -
 # Túneles
 Enemy, 10, 12, 0, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
 Enemy, 12, 7, 0, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
 
 # Muebles
-Furniture, 15, 1, 2, Cofre, C, 1, 1, false, Flecha:3, giro=0
-Furniture, 5, 9, 3, Estatua, E, 2, 2, giro=0
-Furniture, 15, 16, 7, Mesa, T, 3, 2, giro=0
+Furniture, 15, 1, 8, Cofre, C, 1, 1, false, Flecha:3, giro=0
+Furniture, 5, 9, 14, Estatua, E, 2, 2, giro=0
+Furniture, 15, 16, 20, Mesa, T, 3, 2, giro=0
 
 # NOTA B: 500 monedas y Pergamino de Ráfaga (trampa de flecha en el cofre).
-Treasure, 2, Cofre de la flecha, 500
-Scroll, 2, Pergamino de Hechizo de Ráfaga, Ráfaga
+Treasure, 8, Cofre de la flecha, 500
+Scroll, 8, Pergamino de Hechizo de Ráfaga, Ráfaga
 # NOTA D: Manto de las Sombras.
 Treasure, 4, Manto de las Sombras, 0
 # NOTA E: 500 monedas y Pergamino A Través de la Roca.
-Treasure, 5, Cofre del túnel, 500
-Scroll, 5, Pergamino de Hechizo A Través de la Roca, A Través de la Roca
+Treasure, 13, Cofre del túnel, 500
+Scroll, 13, Pergamino de Hechizo A Través de la Roca, A Través de la Roca
 # NOTA F: dos Pociones al azar.
-Treasure, 6, Poción al azar (primera), 0, Poción curativa
-Treasure, 6, Poción al azar (segunda), 0, Poción curativa
+Treasure, 12, Poción al azar (primera), 0, Poción curativa
+Treasure, 12, Poción al azar (segunda), 0, Poción curativa
 # NOTA C: la salida secreta de la estatua conecta con B mediante una Trampilla.
-Treasure, 3, Estatua girada, 0
+Treasure, 14, Estatua girada, 0
 Wandering, Espectro
 
 [STAIRS]
-19, 9, 8
-20, 9, 8
-19, 10, 8
-20, 10, 8
+19, 9, 16
+20, 9, 16
+19, 10, 16
+20, 10, 16
 
 [DOORS]
 6, 1, E

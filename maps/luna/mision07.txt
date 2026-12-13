@@ -9,23 +9,23 @@
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-###########::##:::##########
-##########...::...##########
-##########2222:...##########
-##.3333...2222:...##########
-###3333...2222:.....########
-###3333...2222:.66::#.######
-##.3333...::::::66::#.######
-##.3333...:.....66::..######
-##.......:555...66:77777.###
-##::::##:5555..#.6677777####
-###...###5555...66677777####
-##....##.5555....:.77777####
-##.....44444#888###11111####
-######.44444#888###11111####
-######.44444#888###11111####
-######.44444#888############
-######.44444################
+###########..##...##########
+##########........##########
+##########3333....##########
+##.4444...3333....##########
+###4444...3333......########
+###4444...3333..6666#.######
+##.4444.........6666#.######
+##.4444.........6666..######
+##.......CCCC...666GGGGG.###
+##....##.CCCC..#.66GGGGG####
+###...###CCCC...666GGGGG####
+##....##.CCCC......GGGGG####
+##.....DDDDD#KKK###GGGGG####
+######.DDDDD#KKK###GGGGG####
+######.DDDDD#KKK###GGGGG####
+######.DDDDD#KKK############
+######.DDDDD################
 ############################
 ############################
 ############################
@@ -46,62 +46,62 @@
 #    Fénix.
 # El agua del templo se representa como suelo; los Portales se juegan en mesa.
 # Héroes en la escalera (sala E, nota D)
-Hero, 10, 11, 5, Human, Barbarian, broad_sword
-Hero, 11, 11, 5, Dwarf, Dwarf, short_sword
-Hero, 10, 12, 5, Elf, Elf, short_sword
-Hero, 11, 12, 5, Human, Mage, dagger
+Hero, 10, 11, 12, Human, Barbarian, broad_sword
+Hero, 11, 11, 12, Dwarf, Dwarf, short_sword
+Hero, 10, 12, 12, Elf, Elf, short_sword
+Hero, 11, 12, 12, Human, Mage, dagger
 
 # NOTA A: estatuas derruidas y Amuleto Lunar.
-Enemy, 20, 13, 1, Skeleton, Warrior, -
-Enemy, 21, 13, 1, Skeleton, Warrior, -
-Enemy, 20, 14, 1, Gargoyle, Minion, -, -, nombre=Gárgola de la estatua
+Enemy, 20, 13, 16, Skeleton, Warrior, -
+Enemy, 21, 13, 16, Skeleton, Warrior, -
+Enemy, 20, 14, 16, Gargoyle, Minion, -, -, nombre=Gárgola de la estatua
 # NOTA B
-Enemy, 11, 4, 2, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
+Enemy, 11, 4, 3, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
 # NOTA C
-Enemy, 4, 5, 3, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
+Enemy, 4, 5, 4, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
 # NOTA D: la estatua ataca con un Hechizo de Terror.
-Enemy, 8, 14, 4, Gargoyle, Minion, -, -, nombre=Estatua de la sala D, terror=Nube de Terror
+Enemy, 8, 14, 13, Gargoyle, Minion, -, -, nombre=Estatua de la sala D, terror=Nube de Terror
 # NOTA E
-Enemy, 9, 10, 5, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
+Enemy, 9, 10, 12, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
 # NOTA F
 Enemy, 17, 7, 6, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
 # NOTA G
-Enemy, 20, 10, 7, Assassin, Warrior, -, -, ataque=5, defensa=3, cuerpo=2, mente=3, mov=10, nombre=Asesina
+Enemy, 20, 10, 16, Assassin, Warrior, -, -, ataque=5, defensa=3, cuerpo=2, mente=3, mov=10, nombre=Asesina
 # NOTA H
-Enemy, 13, 14, 8, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
+Enemy, 13, 14, 20, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
 # Aguas del templo
 Enemy, 14, 9, 0, Skeleton, Warrior, -
-Enemy, 13, 16, 8, Skeleton, Warrior, -
+Enemy, 13, 16, 20, Skeleton, Warrior, -
 
 # Muebles
-Furniture, 11, 3, 2, Alacena, A, 2, 1, giro=0
-Furniture, 3, 4, 3, Cofre, C, 1, 1, false, Escamas de Eletthom:2, giro=0
-Furniture, 20, 15, 1, Mesa, T, 3, 2, giro=0
-Furniture, 14, 13, 8, Altar, A, 2, 3, giro=0
+Furniture, 11, 3, 3, Alacena, A, 2, 1, giro=0
+Furniture, 3, 4, 4, Cofre, C, 1, 1, false, Escamas de Eletthom:2, giro=0
+Furniture, 20, 15, 16, Mesa, T, 3, 2, giro=0
+Furniture, 14, 13, 20, Altar, A, 2, 3, giro=0
 
 # NOTA A / E: Amuleto Lunar.
-Treasure, 1, Amuleto Lunar de la estatua, 0
-Treasure, 5, Amuleto Lunar de la escalera, 0
+Treasure, 16, Amuleto Lunar de la estatua, 0
+Treasure, 12, Amuleto Lunar de la escalera, 0
 # NOTA B: Amuleto Lunar y Poción al azar.
-Treasure, 2, Amuleto Lunar del altar, 0
-Treasure, 2, Poción al azar del altar, 0, Poción curativa
+Treasure, 3, Amuleto Lunar del altar, 0
+Treasure, 3, Poción al azar del altar, 0, Poción curativa
 # NOTA C: Escamas de Eletthom (trampa de 2 PC si no hay Amuleto).
-Treasure, 3, Escamas de Eletthom, 0
+Treasure, 4, Escamas de Eletthom, 0
 # NOTA F: Amuleto Lunar y Poción al azar.
 Treasure, 6, Amuleto Lunar de la grieta, 0
 Treasure, 6, Poción al azar de la grieta, 0, Poción curativa
 # NOTA G: ilusión de la Biblioteca.
-Treasure, 7, Biblioteca ilusoria, 0
+Treasure, 16, Biblioteca ilusoria, 0
 # NOTA H: Poción al azar y Cenizas de Fénix.
-Treasure, 8, Poción al azar del Reflejo, 0, Poción curativa
-Treasure, 8, Cenizas de Fénix, 0
+Treasure, 20, Poción al azar del Reflejo, 0, Poción curativa
+Treasure, 20, Cenizas de Fénix, 0
 Wandering, Asesina
 
 [STAIRS]
-10, 10, 5
-11, 10, 5
-10, 11, 5
-11, 11, 5
+10, 10, 12
+11, 10, 12
+10, 11, 12
+11, 11, 12
 
 [DOORS]
 10, 2, S
