@@ -139,29 +139,7 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
             draw_character_sheet(game, ui, assets);
         }
         Modal::Potion => {
-            let Some(id) = game.current_hero_id() else {
-                ui.close_modal();
-                return;
-            };
-            let names: Vec<String> = game
-                .board
-                .entity(id)
-                .map(|h| {
-                    h.potions
-                        .iter()
-                        .enumerate()
-                        .map(|(i, p)| format!("{i}: {} ({})", p.name, p.effect_text()))
-                        .collect()
-                })
-                .unwrap_or_default();
-            if names.is_empty() {
-                ui.status = "No llevas pociones.".to_string();
-                ui.close_modal();
-            } else {
-                modal_list(ui, "Beber poción (gratis)", &names, |ui, i| {
-                    ui.push(crate::Action::DrinkPotion { potion: i });
-                });
-            }
+            draw_potions(game, ui);
         }
         Modal::HolyWater => {
             holy_water_modal(game, ui);
@@ -765,6 +743,158 @@ fn holy_water_modal(game: &GameState, ui: &mut UiState) {
     });
 }
 
+/// Modal de pociones en tarjetas con icono, cantidad y efecto.
+fn draw_potions(game: &mut GameState, ui: &mut UiState) {
+    use crate::gfx::item_icons::{draw_potion_bottle, potion_color};
+    let Some(hero) = game.current_hero() else {
+        ui.close_modal();
+        return;
+    };
+    let hero_name = hero.name().to_string();
+    let mut rows: Vec<(String, String, usize, usize, Color)> = Vec::new();
+    for (idx, potion) in hero.potions.iter().enumerate() {
+        if let Some(row) = rows.iter_mut().find(|r| r.0 == potion.name) {
+            row.3 += 1;
+        } else {
+            rows.push((
+                potion.name.clone(),
+                potion.effect_text(),
+                idx,
+                1,
+                potion_color(&potion.name),
+            ));
+        }
+    }
+    if rows.is_empty() {
+        ui.status = "No llevas pociones.".to_string();
+        ui.close_modal();
+        return;
+    }
+    let row_h = 58.0;
+    let area = super::menu::modal_frame(
+        &format!("Pociones — {hero_name}"),
+        (screen_width() - 60.0).min(700.0),
+        (rows.len() as f32 * row_h + 120.0).clamp(220.0, screen_height() - 70.0),
+    );
+    let mouse = mouse_position();
+    let mp = vec2(mouse.0, mouse.1);
+    let clicked = is_mouse_button_pressed(MouseButton::Left);
+    if ui.modal_index >= rows.len() {
+        ui.modal_index = rows.len() - 1;
+    }
+    let mut y = area.y + 14.0;
+    for (i, (name, effect, _idx, count, color)) in rows.iter().enumerate() {
+        let r = Rect::new(area.x, y, area.w, row_h - 6.0);
+        let hover = mp.x >= r.x && mp.x <= r.x + r.w && mp.y >= r.y && mp.y <= r.y + r.h;
+        let selected = i == ui.modal_index || hover;
+        draw_rectangle(
+            r.x,
+            r.y,
+            r.w,
+            r.h,
+            if selected {
+                super::menu::PANEL_HOVER
+            } else {
+                super::menu::PANEL
+            },
+        );
+        draw_rectangle_lines(
+            r.x,
+            r.y,
+            r.w,
+            r.h,
+            1.0,
+            if i == ui.modal_index {
+                super::menu::GOLD
+            } else {
+                super::menu::EDGE
+            },
+        );
+        draw_potion_bottle(Rect::new(r.x + 10.0, r.y + 6.0, 42.0, 42.0), *color);
+        super::menu::text(
+            &format!("{}. {}", i + 1, name),
+            r.x + 64.0,
+            r.y + 24.0,
+            18.0,
+            if selected {
+                super::menu::GOLD
+            } else {
+                macroquad::prelude::WHITE
+            },
+        );
+        super::menu::text(
+            &super::menu::ellipsis(effect, r.w - 260.0, 13),
+            r.x + 64.0,
+            r.y + 43.0,
+            13.0,
+            super::menu::MUTED,
+        );
+        if *count > 1 {
+            super::menu::text(
+                &format!("x{count}"),
+                r.x + r.w - 52.0,
+                r.y + 34.0,
+                18.0,
+                super::menu::GOLD,
+            );
+        }
+        if hover && clicked {
+            ui.modal_index = i;
+            if let Some((_, _, idx, _, _)) = rows.get(i) {
+                ui.push(crate::Action::DrinkPotion { potion: *idx });
+            }
+            ui.close_modal();
+            return;
+        }
+        y += row_h;
+    }
+    super::menu::text_centered(
+        "↑ ↓ elegir · 1-9 beber · Enter beber · Esc cerrar",
+        area.x + area.w / 2.0,
+        area.y + area.h - 12.0,
+        14.0,
+        super::menu::MUTED,
+    );
+    if is_key_pressed(KeyCode::Up) && ui.modal_index > 0 {
+        ui.modal_index -= 1;
+    }
+    if is_key_pressed(KeyCode::Down) && ui.modal_index + 1 < rows.len() {
+        ui.modal_index += 1;
+    }
+    let mut drink_index = None;
+    for (i, code) in [
+        KeyCode::Key1,
+        KeyCode::Key2,
+        KeyCode::Key3,
+        KeyCode::Key4,
+        KeyCode::Key5,
+        KeyCode::Key6,
+        KeyCode::Key7,
+        KeyCode::Key8,
+        KeyCode::Key9,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        if i < rows.len() && is_key_pressed(code) {
+            drink_index = Some(i);
+        }
+    }
+    if is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::Space) {
+        drink_index = Some(ui.modal_index);
+    }
+    if let Some(i) = drink_index {
+        if let Some((_, _, idx, _, _)) = rows.get(i) {
+            ui.push(crate::Action::DrinkPotion { potion: *idx });
+            ui.close_modal();
+        }
+        return;
+    }
+    if is_key_pressed(KeyCode::Escape) {
+        ui.close_modal();
+    }
+}
+
 /// Ficha completa del héroe: retrato, estadísticas, equipo, mochila y artefactos.
 fn draw_character_sheet(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
     let Some(hero) = game.current_hero() else {
@@ -927,8 +1057,21 @@ fn draw_character_sheet(game: &mut GameState, ui: &mut UiState, assets: &Assets)
                     Color::new(0.20, 0.18, 0.26, 1.0),
                 );
             }
+            let icon = super::item_icons::weapon_icon(&weapon.name);
+            super::item_icons::draw_item_icon(icon, Rect::new(text_x, y - 15.0, 18.0, 18.0));
+            let equipped_dice = hero
+                .weapon
+                .as_ref()
+                .map(|w| w.attack_dice as i32)
+                .unwrap_or(1);
+            let delta = weapon.attack_dice as i32 - equipped_dice;
+            let delta_text = if is_equipped || delta == 0 {
+                String::new()
+            } else {
+                format!("  ({delta:+} dados)")
+            };
             let details = format!(
-                "{}D{}{}",
+                "{}D{}{}{}",
                 weapon.attack_dice,
                 if weapon.allows_diagonal {
                     " · diagonal"
@@ -939,7 +1082,8 @@ fn draw_character_sheet(game: &mut GameState, ui: &mut UiState, assets: &Assets)
                     " · distancia"
                 } else {
                     ""
-                }
+                },
+                delta_text
             );
             super::menu::text(
                 &format!(
@@ -948,7 +1092,7 @@ fn draw_character_sheet(game: &mut GameState, ui: &mut UiState, assets: &Assets)
                     i + 1,
                     weapon.name
                 ),
-                text_x,
+                text_x + 24.0,
                 y,
                 15.0,
                 if is_equipped {
@@ -958,11 +1102,15 @@ fn draw_character_sheet(game: &mut GameState, ui: &mut UiState, assets: &Assets)
                 },
             );
             super::menu::text(
-                &super::menu::ellipsis(&details, text_w - 190.0, 12),
-                text_x + 190.0,
+                &super::menu::ellipsis(&details, text_w - 210.0, 12),
+                text_x + 210.0,
                 y,
                 12.0,
-                super::menu::MUTED,
+                if delta < 0 {
+                    Color::new(0.90, 0.45, 0.35, 1.0)
+                } else {
+                    super::menu::MUTED
+                },
             );
             y += 21.0;
         }
@@ -989,9 +1137,15 @@ fn draw_character_sheet(game: &mut GameState, ui: &mut UiState, assets: &Assets)
                 "borin" => "Armadura de Borin",
                 other => other,
             };
+            let icon = match piece.as_str() {
+                "helmet" => super::item_icons::ItemIcon::Helmet,
+                "shield" => super::item_icons::ItemIcon::Shield,
+                _ => super::item_icons::ItemIcon::Armor,
+            };
+            super::item_icons::draw_item_icon(icon, Rect::new(text_x, y - 15.0, 18.0, 18.0));
             super::menu::text(
-                &format!("  {name}"),
-                text_x,
+                &format!("{name}"),
+                text_x + 24.0,
                 y,
                 15.0,
                 macroquad::prelude::WHITE,
@@ -1009,9 +1163,13 @@ fn draw_character_sheet(game: &mut GameState, ui: &mut UiState, assets: &Assets)
         if y > bottom - 18.0 {
             break;
         }
+        super::item_icons::draw_potion_bottle(
+            Rect::new(text_x, y - 15.0, 18.0, 18.0),
+            super::item_icons::potion_color(&potion.name),
+        );
         super::menu::text(
-            &format!("  Poción: {}", potion.name),
-            text_x,
+            &format!("Poción: {}", potion.name),
+            text_x + 24.0,
             y,
             14.0,
             macroquad::prelude::WHITE,
@@ -1023,9 +1181,13 @@ fn draw_character_sheet(game: &mut GameState, ui: &mut UiState, assets: &Assets)
         if y > bottom - 18.0 {
             break;
         }
+        super::item_icons::draw_item_icon(
+            super::item_icons::ItemIcon::Scroll,
+            Rect::new(text_x, y - 15.0, 18.0, 18.0),
+        );
         super::menu::text(
-            &format!("  Pergamino: {scroll}"),
-            text_x,
+            &format!("Pergamino: {scroll}"),
+            text_x + 24.0,
             y,
             14.0,
             macroquad::prelude::WHITE,
@@ -1037,9 +1199,13 @@ fn draw_character_sheet(game: &mut GameState, ui: &mut UiState, assets: &Assets)
         if y > bottom - 18.0 {
             break;
         }
+        super::item_icons::draw_item_icon(
+            super::item_icons::ItemIcon::Artifact,
+            Rect::new(text_x, y - 15.0, 18.0, 18.0),
+        );
         super::menu::text(
-            &format!("  Artefacto: {artifact}"),
-            text_x,
+            &format!("Artefacto: {artifact}"),
+            text_x + 24.0,
             y,
             14.0,
             macroquad::prelude::WHITE,
@@ -2175,23 +2341,52 @@ fn draw_shop(game: &mut GameState, ui: &mut UiState) {
                 super::menu::EDGE
             },
         );
+        let icon = match &shop_item.effect {
+            crate::game::shop::ShopEffect::Weapon(w) => super::item_icons::weapon_icon(&w.name),
+            crate::game::shop::ShopEffect::Armor("helmet") => super::item_icons::ItemIcon::Helmet,
+            crate::game::shop::ShopEffect::Armor("shield") => super::item_icons::ItemIcon::Shield,
+            crate::game::shop::ShopEffect::Armor(_) => super::item_icons::ItemIcon::Armor,
+            crate::game::shop::ShopEffect::Tools | crate::game::shop::ShopEffect::Bandolier => {
+                super::item_icons::ItemIcon::Tools
+            }
+            crate::game::shop::ShopEffect::HolyWater => super::item_icons::ItemIcon::HolyWater,
+            crate::game::shop::ShopEffect::Potion(_) => super::item_icons::ItemIcon::Potion,
+        };
+        super::item_icons::draw_item_icon(icon, Rect::new(r.x + 28.0, r.y + 3.0, 26.0, 26.0));
         super::menu::text(
             &format!("{}", i + 1),
-            r.x + 10.0,
+            r.x + 8.0,
             r.y + 22.0,
             16.0,
             super::menu::MUTED,
         );
+        let delta = if let crate::game::shop::ShopEffect::Weapon(w) = &shop_item.effect {
+            heroes
+                .get(hero_pos)
+                .and_then(|id| game.board.entity(*id))
+                .and_then(|h| h.weapon.as_ref())
+                .map(|cur| w.attack_dice as i32 - cur.attack_dice as i32)
+                .unwrap_or(0)
+        } else {
+            0
+        };
+        let delta_text = if delta > 0 {
+            format!("  (+{delta})")
+        } else if delta < 0 {
+            format!("  ({delta})")
+        } else {
+            String::new()
+        };
         super::menu::text(
-            &format!("{} — {} oro", shop_item.name, shop_item.price),
-            r.x + 36.0,
+            &format!("{} — {} oro{}", shop_item.name, shop_item.price, delta_text),
+            r.x + 60.0,
             r.y + 22.0,
             17.0,
             WHITE,
         );
         super::menu::text(
-            &super::menu::ellipsis(shop_item.description, r.w - 300.0, 14),
-            r.x + 300.0,
+            &super::menu::ellipsis(shop_item.description, r.w - 330.0, 14),
+            r.x + 330.0,
             r.y + 21.0,
             14.0,
             super::menu::MUTED,
