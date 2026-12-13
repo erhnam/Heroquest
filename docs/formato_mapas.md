@@ -37,6 +37,8 @@ Texto de introducción que ve el jugador.
 ```
 
 - `[TILES]` es obligatoria.
+- En el editor, `C` carga el tablero común como punto de partida; `O` coloca
+  superposiciones (lava, agua, niebla...) que no bloquean el paso.
 - Debe haber al menos un `Hero` en `[ENTITIES]`.
 - Las líneas que empiezan por `#` dentro de `[TILES]` son muros; no son
   comentarios dentro de `[ENTITIES]` (allí `#` inicia un comentario de línea).
