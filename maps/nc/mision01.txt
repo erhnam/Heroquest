@@ -69,50 +69,50 @@ Prestad atención a mis palabras, pues yo soy Mentor. Poseo mucho conocimiento q
 [TILES]
 ############################
 ############################
-#1:::2222...##333###########
-#1P::22:2...##333###########
-#1:::2222...##333###########
-#4::::###...##333###########
-#4::::###...##:..#::::6777##
-#4::::###:555555::::::6777##
-#4::::###:555555.:::::6777##
-#4::::###:555555.:::::6#####
-#::::::::5555555#888888888##
-#########5555555#888888888##
-#########.:......888888888##
-#########.:::::::888888888##
-#########AAAA9999888888888##
-#########AAAA9999###BBBBBB##
-#########AAAA9999###BBBBBB##
-#########AAAA9999###BBBBBB##
-#########AAAACCCCCCCBBBBBB##
-#############CCCCCCC########
+#11119999...##888###########
+#1P119999...##888###########
+#11119999...##888###########
+#44444###...##888###########
+#44444###...##...#66666AAA##
+#44444###CCCCCCC..66666AAA##
+#44444###CCCCCCC..66666AAA##
+#44444###CCCCCCC..66666#####
+#........CCCCCCC#HHHHHHHHH##
+#########CCCCCCC#HHHHHHHHH##
+#########........HHHHHHHHH##
+#########........HHHHHHHHH##
+#########JJJJKKKKHHHHHHHHH##
+#########JJJJKKKK###OOOOOO##
+#########JJJJKKKK###OOOOOO##
+#########JJJJKKKK###OOOOOO##
+#########JJJJKKKKKKKOOOOOO##
+#############KKKKKKK########
 ############################
 [ENTITIES]
 # Héroes: empiezan en la escalera de la sala 5 (A).
-Hero, 9, 7, 5, Human, Barbarian, broad_sword
-Hero, 10, 7, 5, Dwarf, Dwarf, short_sword
-Hero, 9, 8, 5, Elf, Elf, short_sword
-Hero, 10, 8, 5, Human, Mage, dagger
+Hero, 9, 7, 12, Human, Barbarian, broad_sword
+Hero, 10, 7, 12, Dwarf, Dwarf, short_sword
+Hero, 9, 8, 12, Elf, Elf, short_sword
+Hero, 10, 8, 12, Human, Mage, dagger
 
 # Sala 1 (C): trono y foso oculto (nota C).
 Furniture, 3, 2, 1, Trono, T, 1, 1
 
 # Sala 2 (D): orcos y estante de armas con el escudo del fénix (nota D).
-Enemy, 7, 2, 2, Orc, Warrior, -
-Enemy, 6, 3, 2, Orc, Warrior, -
-Furniture, 5, 4, 2, Estante de armas, E, 3, 1, giro=0
-Armor, 2, Estante de armas, shield
+Enemy, 7, 2, 9, Orc, Warrior, -
+Enemy, 6, 3, 9, Orc, Warrior, -
+Furniture, 5, 4, 9, Estante de armas, E, 3, 1, giro=0
+Armor, 9, Estante de armas, shield
 
 # Sala 3 (E): abominación que protege el banco del alquimista (nota E).
-Enemy, 15, 4, 3, Abomination, Warrior, -
-Furniture, 14, 2, 3, Banco del alquimista, L, 3, 2, giro=0
+Enemy, 15, 4, 8, Abomination, Warrior, -
+Furniture, 14, 2, 8, Banco del alquimista, L, 3, 2, giro=0
 # Nota E: una poción de curación (4 PC) para cada héroe. El motor las
 # entrega de una en una, por orden de búsqueda.
-Treasure, 3, Poción de Curación 1, 0, Poción de curación mayor
-Treasure, 3, Poción de Curación 2, 0, Poción de curación mayor
-Treasure, 3, Poción de Curación 3, 0, Poción de curación mayor
-Treasure, 3, Poción de Curación 4, 0, Poción de curación mayor
+Treasure, 8, Poción de Curación 1, 0, Poción de curación mayor
+Treasure, 8, Poción de Curación 2, 0, Poción de curación mayor
+Treasure, 8, Poción de Curación 3, 0, Poción de curación mayor
+Treasure, 8, Poción de Curación 4, 0, Poción de curación mayor
 
 # Sala 4 (B): los goblins de la nota B y su mesa.
 Enemy, 1, 5, 4, Goblin, Minion, -
@@ -122,8 +122,8 @@ Enemy, 5, 8, 4, Goblin, Minion, -
 Furniture, 2, 6, 4, Mesa, T, 3, 2, giro=0
 
 # Sala 5 (A): sala de inicio con la escalera y la chimenea de la nota A.
-Furniture, 12, 7, 5, Chimenea, H, 3, 1, giro=0
-Furniture, 12, 10, 5, Mesa, T, 3, 2, giro=0
+Furniture, 12, 7, 12, Chimenea, H, 3, 1, giro=0
+Furniture, 12, 10, 12, Mesa, T, 3, 2, giro=0
 
 # Sala 6 (F): dormitorio y cofre con trampa de cuchilla (nota F).
 Enemy, 21, 7, 6, Orc, Warrior, -
@@ -134,40 +134,40 @@ Furniture, 21, 9, 6, Cofre, C, 1, 1, false, Cuchilla de resorte:2, giro=0
 Treasure, 6, Cofre F, 60
 
 # Sala 7 (G): habitación secreta con sarcófago y momia (nota G).
-Enemy, 24, 6, 7, Mummy, Warrior, -
-Furniture, 23, 7, 7, Sarcófago, S, 3, 2, giro=0
+Enemy, 24, 6, 10, Mummy, Warrior, -
+Furniture, 23, 7, 10, Sarcófago, S, 3, 2, giro=0
 
 # Sala 8 (K): el Guerrero del Terror que guarda la puerta (nota K).
-Enemy, 20, 12, 8, TerrorWarrior, Warrior, -, -, nombre=Guerrero del Terror
-Enemy, 18, 11, 8, Mummy, Warrior, -
-Treasure, 8, Cinturón del Guerrero del Terror, 0, Poción de curación
+Enemy, 20, 12, 17, TerrorWarrior, Warrior, -, -, nombre=Guerrero del Terror
+Enemy, 18, 11, 17, Mummy, Warrior, -
+Treasure, 17, Cinturón del Guerrero del Terror, 0, Poción de curación
 
 # Sala 9 (I): la prisión y el anillo de boda (nota I).
-Enemy, 14, 14, 9, Skeleton, Warrior, -
-Enemy, 16, 14, 9, Skeleton, Warrior, -
-Furniture, 13, 15, 9, Prisión arcana, P, 3, 2, giro=0
-Treasure, 9, Anillo de boda, 40
+Enemy, 14, 14, 20, Skeleton, Warrior, -
+Enemy, 16, 14, 20, Skeleton, Warrior, -
+Furniture, 13, 15, 20, Prisión arcana, P, 3, 2, giro=0
+Treasure, 20, Anillo de boda, 40
 
 # Sala 10 (H): la gárgola gravemente herida (nota H).
-Enemy, 10, 16, 10, Gargoyle, Warrior, -, -, defensa=2, cuerpo=1, nombre=Gárgola herida
-Furniture, 9, 17, 10, Mesa, T, 3, 2, giro=0
+Enemy, 10, 16, 19, Gargoyle, Warrior, -, -, defensa=2, cuerpo=1, nombre=Gárgola herida
+Furniture, 9, 17, 19, Mesa, T, 3, 2, giro=0
 
 # Sala 11 (L): Zoryana y su sarcófago (nota L).
-Enemy, 21, 16, 11, ChaosSorcerer, Mage, -, -, ataque=1, defensa=3, cuerpo=4, mente=6, mov=8, nombre=Zoryana, terror=Bola en Llamas
-Enemy, 24, 15, 11, Mummy, Warrior, -
-Furniture, 22, 17, 11, Sarcófago, S, 3, 2, giro=0
+Enemy, 21, 16, 24, ChaosSorcerer, Mage, -, -, ataque=1, defensa=3, cuerpo=4, mente=6, mov=8, nombre=Zoryana, terror=Bola en Llamas
+Enemy, 24, 15, 24, Mummy, Warrior, -
+Furniture, 22, 17, 24, Sarcófago, S, 3, 2, giro=0
 # Los brazales se reclaman al registrar la sala: el motor no tiene botín de
 # armadura al derrotar a un jefe.
-Armor, 11, Brazales de Zoryana, bracers
+Armor, 24, Brazales de Zoryana, bracers
 
 # Zona 12 (J): punto de aviso de la nota J.
 Wandering, Goblin
 
 [STAIRS]
-9, 7, 5
-10, 7, 5
-9, 8, 5
-10, 8, 5
+9, 7, 12
+10, 7, 12
+9, 8, 12
+10, 8, 12
 
 [DOORS]
 4, 2, E
@@ -193,11 +193,11 @@ Wandering, Goblin
 
 [ROOM_NOTE]
 1, Proceder con precaución. Noto algo extraño en esta habitación.
-2, Los orcos que se han unido a las filas de los viles ejércitos de Zargon se deleitan con la crueldad y la matanza. Nunca se debe subestimar a estos poderosos guerreros.
-3, ¿¡Manteneos en guardia! Poco se sabe acerca de las malvadas criaturas conocidas como Abominaciones... Esta enorme bestia parece estar protegiendo el banco de alquimista.
+9, Los orcos que se han unido a las filas de los viles ejércitos de Zargon se deleitan con la crueldad y la matanza. Nunca se debe subestimar a estos poderosos guerreros.
+8, ¿¡Manteneos en guardia! Poco se sabe acerca de las malvadas criaturas conocidas como Abominaciones... Esta enorme bestia parece estar protegiendo el banco de alquimista.
 4, ¡Goblins! Estas criaturas de piel verde son pequeñas y rápidas. A pesar de su pequeña estatura y falta de fuerza bruta, son peligrosos enemigos.
-7, Esta habitación secreta contiene un sarcófago olvidado hace mucho tiempo. Observas con horror cómo la tapa del ataúd de piedra se desliza hacia un lado para revelar a la criatura no muerta.
-8, Los Guerreros del Terror infunden miedo en todos los oponentes, excepto en los más valientes. Este en particular parece estar protegiendo esa puerta.
-9, Qué lástima. Este prisionero y sus captores han sido reanimados por la magia del Terror para estar unidos para siempre en la no muerte.
-10, ¡Cuidado, esto no es una estatua! Una gárgola es una criatura repugnante que cobra vida gracias a la magia del Terror. Esta gárgola ya ha sufrido heridas, pero sigue siendo un enemigo poderoso.
-11, ¡Zoryana, la Bruja Maldita de la Llama del Terror! Esta amenaza final no me era conocida. Zoryana conoce el hechizo Bola de Fuego.
+10, Esta habitación secreta contiene un sarcófago olvidado hace mucho tiempo. Observas con horror cómo la tapa del ataúd de piedra se desliza hacia un lado para revelar a la criatura no muerta.
+17, Los Guerreros del Terror infunden miedo en todos los oponentes, excepto en los más valientes. Este en particular parece estar protegiendo esa puerta.
+20, Qué lástima. Este prisionero y sus captores han sido reanimados por la magia del Terror para estar unidos para siempre en la no muerte.
+19, ¡Cuidado, esto no es una estatua! Una gárgola es una criatura repugnante que cobra vida gracias a la magia del Terror. Esta gárgola ya ha sufrido heridas, pero sigue siendo un enemigo poderoso.
+24, ¡Zoryana, la Bruja Maldita de la Llama del Terror! Esta amenaza final no me era conocida. Zoryana conoce el hechizo Bola de Fuego.
