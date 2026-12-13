@@ -289,3 +289,58 @@ fn editor_writes_overlays_as_objects() {
         .expect("lava");
     assert!(!lava.blocks_movement);
 }
+
+#[test]
+fn editor_writes_entry_cells() {
+    let mut ed = EditorState::new();
+    ed.tiles[1 * ed.width + 0] = Tile::Floor;
+    ed.entries.push((0, 1));
+    ed.heroes.push(EditorHero {
+        x: 0,
+        y: 1,
+        class: "Barbarian".to_string(),
+    });
+    let text = ed.render_map().expect("render");
+    assert!(text.contains("[ENTRY]"));
+    let map = Map::parse(&text).expect("parse");
+    assert_eq!(map.entries, vec![(0, 1)]);
+    assert_eq!(map.room_id_at(0, 1), 0);
+}
+
+#[test]
+fn editor_can_save_common_board_as_base_mask() {
+    let mut ed = EditorState::new();
+    ed.load_common_board().expect("tablero común");
+    ed.heroes.push(EditorHero {
+        x: 1,
+        y: 1,
+        class: "Barbarian".to_string(),
+    });
+    let text = ed.render_map().expect("render");
+    assert!(text.contains("[BASE]"));
+    assert!(text.contains("maps/templates/board.txt"));
+    let map = Map::parse_with_base(&text, "maps/test.txt").expect("parse");
+    assert_eq!(map.width, 28);
+    assert_eq!(map.height, 21);
+    assert_eq!(map.tile_at(1, 1), Some(&Tile::Floor));
+}
+
+#[test]
+fn editor_can_load_first_light_template() {
+    let mut ed = EditorState::new();
+    ed.load_template("maps/templates/first_light.txt")
+        .expect("plantilla First Light");
+    assert_eq!(ed.width, 28);
+    assert_eq!(ed.height, 19);
+    assert_eq!(ed.tile_at(2, 2), Tile::Floor);
+    ed.heroes.push(EditorHero {
+        x: 2,
+        y: 2,
+        class: "Barbarian".to_string(),
+    });
+    let text = ed.render_map().expect("render");
+    assert!(text.contains("first_light.txt"));
+    let map = Map::parse_with_base(&text, "maps/test.txt").expect("parse");
+    assert_eq!(map.width, 28);
+    assert_eq!(map.height, 19);
+}

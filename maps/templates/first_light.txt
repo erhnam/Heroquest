@@ -1,0 +1,26 @@
+# Plantilla provisional de HeroQuest: First Light.
+# El tablero es distinto al estándar (26x17 jugable + borde). Las salas están
+# trazadas a partir del plano del tablero; revisar contra la mesa antes de
+# digitalizar misiones oficiales.
+# Las misiones usan [BASE] ../templates/first_light.txt y una máscara:
+#   # = pared/zona no usada, : = copiar, otro símbolo = sobrescribir.
+[TILES]
+############################
+############################
+##1111#222#333#444##555555##
+##1111#222#333#444##555555##
+##1111#222#333#444##555555##
+###########333##############
+##6666#777#####999##AAAAAA##
+##6666#777#888#999##AAAAAA##
+#######777#888#999##AAAAAA##
+##BBBB#####888#999##AAAAAA##
+##BBBB#CCC#888######AAAAAA##
+##BBBB#CCC#DDD#EEE##AAAAAA##
+##FFFF#CCC#DDD#EEE##########
+##FFFF#GGG#DDD#EEE##IIIIII##
+##FFFF#GGG#DDD######IIIIII##
+#######GGG#DDD######IIIIII##
+##JJJJ#KKK#HHH#LLL##########
+##JJJJ#KKK#HHH#LLL##########
+############################

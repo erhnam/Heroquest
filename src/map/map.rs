@@ -286,7 +286,13 @@ impl Map {
 
     pub fn from_file(path: &str) -> Result<Self, String> {
         let content = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
-        let content = Self::apply_base(&content, path)?;
+        Self::parse_with_base(&content, path)
+    }
+
+    /// Como `parse`, pero resuelve `[BASE]` usando `mission_path` para
+    /// localizar la plantilla. Es lo que usa el editor al guardar.
+    pub fn parse_with_base(content: &str, mission_path: &str) -> Result<Self, String> {
+        let content = Self::apply_base(content, mission_path)?;
         Self::parse(&content)
     }
 
@@ -1912,6 +1918,24 @@ fn parse_entity_line(
 /// Línea de `[OBJECTS]`: `Furniture|Overlay, x, y, sala, nombre, ancho, alto[, opciones]`.
 /// Las opciones son `clave=valor` (`bloquea`, `vision`, `giro`, `trampa`).
 /// El símbolo no se escribe: se deriva del nombre para la TUI.
+/// Objetos altos que tapian la visión aunque no se indique `vision=si`.
+fn inferred_blocks_vision(name: &str) -> bool {
+    let n = name.trim().to_lowercase();
+    n.contains("librer")
+        || n.contains("estanter")
+        || n.contains("bibliotec")
+        || n.contains("armario")
+        || n.contains("aparador")
+        || n.contains("columna")
+        || n.contains("estatua")
+        || n.contains("chimenea")
+        || n.contains("forja")
+        || n.contains("trono grande")
+        || n.contains("prision")
+        || n.contains("prisión")
+        || n.contains("muro de")
+}
+
 fn parse_object_line(
     line: &str,
     tiles: &[Tile],
@@ -1955,7 +1979,7 @@ fn parse_object_line(
         .parse()
         .map_err(|_| format!("Alto inválido: '{}'", parts[6]))?;
     let mut blocks_movement = !overlay;
-    let mut blocks_vision = false;
+    let mut blocks_vision = inferred_blocks_vision(&name);
     let mut rotation: Option<u8> = None;
     let mut trap: Option<FurnitureTrap> = None;
     for option in &parts[7..] {

@@ -17,6 +17,7 @@ pub enum Brush {
     Acid,
     Stairs,
     MovingBlock,
+    Entry,
     DoorEdgeE,
     DoorEdgeS,
     SecretEdgeE,
@@ -39,6 +40,7 @@ impl Brush {
         (Brush::Acid, "0 Ácido", KeyCode::Key0),
         (Brush::Stairs, "- Escalera", KeyCode::Minus),
         (Brush::MovingBlock, "= Movedizo", KeyCode::Equal),
+        (Brush::Entry, "E Entrada exterior", KeyCode::E),
         (Brush::DoorEdgeE, "[ Puerta E", KeyCode::LeftBracket),
         (Brush::DoorEdgeS, "] Puerta S", KeyCode::RightBracket),
         (Brush::SecretEdgeE, "; P.Secreta E", KeyCode::Semicolon),
@@ -92,6 +94,7 @@ impl Brush {
                 identified: false,
             },
             Brush::Stairs => Tile::Stairs,
+            Brush::Entry => Tile::Floor,
             Brush::MovingBlock => Tile::Trap {
                 kind: TrapType::MovingBlock,
                 discovered: true,
@@ -212,11 +215,17 @@ pub struct EditorState {
     pub doors: Vec<crate::map::map::DoorEdge>,
     pub teleports: Vec<(u8, i32, i32)>,
     pub mine_gold: Option<(u32, u32)>,
-    undo: Vec<(Vec<Tile>, Vec<crate::map::map::DoorEdge>)>,
-    redo: Vec<(Vec<Tile>, Vec<crate::map::map::DoorEdge>)>,
+    undo: Vec<(Vec<Tile>, Vec<crate::map::map::DoorEdge>, Vec<(i32, i32)>)>,
+    redo: Vec<(Vec<Tile>, Vec<crate::map::map::DoorEdge>, Vec<(i32, i32)>)>,
     pub heroes: Vec<EditorHero>,
     pub monsters: Vec<EditorMonster>,
     pub furniture: Vec<EditorFurniture>,
+    pub entries: Vec<(i32, i32)>,
+    /// Se cargó el tablero común y se guardará como [BASE] + máscara.
+    pub use_base: bool,
+    base_path: Option<String>,
+    base_tiles: Option<Vec<Tile>>,
+    base_rooms: Option<Vec<Vec<u32>>>,
     pub brush: Brush,
     pub tool: EntTool,
     pub step: EditorStep,
@@ -240,6 +249,11 @@ impl EditorState {
             heroes: Vec::new(),
             monsters: Vec::new(),
             furniture: Vec::new(),
+            entries: Vec::new(),
+            use_base: false,
+            base_path: None,
+            base_tiles: None,
+            base_rooms: None,
             brush: Brush::Floor,
             tool: EntTool::Hero(0),
             step: EditorStep::Size,
@@ -252,9 +266,15 @@ impl EditorState {
     /// Carga el tablero común como punto de partida. El autor puede borrar
     /// las salas/pasillos que no use y guardar la misión.
     pub fn load_common_board(&mut self) -> Result<(), String> {
-        let path =
-            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("maps/templates/board.txt");
-        let text = std::fs::read_to_string(&path).map_err(|e| e.to_string())?;
+        self.load_template("maps/templates/board.txt")
+    }
+
+    /// Carga una plantilla de tablero (`maps/templates/*.txt`).
+    pub fn load_template(&mut self, path: &str) -> Result<(), String> {
+        let candidate = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(path);
+        let text = std::fs::read_to_string(&candidate)
+            .or_else(|_| std::fs::read_to_string(path))
+            .map_err(|e| e.to_string())?;
         let mut rows: Vec<String> = Vec::new();
         let mut inside = false;
         for line in text.lines() {
@@ -278,16 +298,22 @@ impl EditorState {
             return Err("La plantilla común no tiene un [TILES] rectangular.".into());
         }
         let mut tiles = Vec::with_capacity(width * height);
-        for row in &rows {
-            for c in row.chars() {
+        let mut rooms = vec![vec![0u32; width]; height];
+        for (y, row) in rows.iter().enumerate() {
+            for (x, c) in row.chars().enumerate() {
                 tiles.push(match c {
                     '#' => Tile::Wall,
                     'X' => Tile::Blocked,
                     '<' => Tile::Stairs,
                     _ => Tile::Floor,
                 });
+                rooms[y][x] = room_id_from_char(c);
             }
         }
+        self.base_tiles = Some(tiles.clone());
+        self.base_rooms = Some(rooms);
+        self.base_path = Some(path.to_string());
+        self.use_base = true;
         self.width = width;
         self.height = height;
         self.tiles = tiles;
@@ -297,6 +323,7 @@ impl EditorState {
         self.heroes.clear();
         self.monsters.clear();
         self.furniture.clear();
+        self.entries.clear();
         self.no_shop = false;
         self.undo.clear();
         self.redo.clear();
@@ -316,7 +343,8 @@ impl EditorState {
     }
 
     fn push_history(&mut self) {
-        self.undo.push((self.tiles.clone(), self.doors.clone()));
+        self.undo
+            .push((self.tiles.clone(), self.doors.clone(), self.entries.clone()));
         if self.undo.len() > 80 {
             self.undo.remove(0);
         }
@@ -324,19 +352,23 @@ impl EditorState {
     }
 
     fn undo(&mut self) {
-        if let Some((tiles, doors)) = self.undo.pop() {
-            self.redo.push((self.tiles.clone(), self.doors.clone()));
+        if let Some((tiles, doors, entries)) = self.undo.pop() {
+            self.redo
+                .push((self.tiles.clone(), self.doors.clone(), self.entries.clone()));
             self.tiles = tiles;
             self.doors = doors;
+            self.entries = entries;
             self.status = "Deshecho.".to_string();
         }
     }
 
     fn redo(&mut self) {
-        if let Some((tiles, doors)) = self.redo.pop() {
-            self.undo.push((self.tiles.clone(), self.doors.clone()));
+        if let Some((tiles, doors, entries)) = self.redo.pop() {
+            self.undo
+                .push((self.tiles.clone(), self.doors.clone(), self.entries.clone()));
             self.tiles = tiles;
             self.doors = doors;
+            self.entries = entries;
             self.status = "Rehecho.".to_string();
         }
     }
@@ -415,6 +447,13 @@ impl EditorState {
             return Err("Coloca al menos un héroe (paso Entidades).".to_string());
         }
         let rooms = self.compute_rooms();
+        let room_of = |x: i32, y: i32| {
+            if self.entries.contains(&(x, y)) {
+                0
+            } else {
+                rooms[y as usize][x as usize]
+            }
+        };
         for hero in &self.heroes {
             if !matches!(
                 self.tile_at(hero.x, hero.y),
@@ -426,17 +465,51 @@ impl EditorState {
                 ));
             }
         }
-        let mut out = String::from("# Misión creada en el editor\n\n[TILES]\n");
+        let mut out = String::from("# Misión creada en el editor\n");
+        if self.use_base && self.base_tiles.is_some() && self.base_rooms.is_some() {
+            let base = self
+                .base_path
+                .as_deref()
+                .unwrap_or("maps/templates/board.txt");
+            out.push_str(&format!("\n[BASE]\n{base}\n"));
+        }
+        out.push_str("\n[TILES]\n");
         for y in 0..self.height {
             for x in 0..self.width {
                 let tile = self.tiles[y * self.width + x];
-                out.push(Self::tile_char(tile, rooms[y][x]));
+                let room = room_of(x as i32, y as i32);
+                let ch = if self.use_base {
+                    if let (Some(bt), Some(br)) = (&self.base_tiles, &self.base_rooms) {
+                        let bi = y * self.width + x;
+                        let base_tile = bt.get(bi).copied().unwrap_or(Tile::Wall);
+                        let base_room = br.get(y).and_then(|r| r.get(x)).copied().unwrap_or(0);
+                        if matches!(tile, Tile::Floor)
+                            && matches!(base_tile, Tile::Floor)
+                            && base_room == room
+                        {
+                            ':'
+                        } else {
+                            Self::tile_char(tile, room)
+                        }
+                    } else {
+                        Self::tile_char(tile, room)
+                    }
+                } else {
+                    Self::tile_char(tile, room)
+                };
+                out.push(ch);
             }
             out.push('\n');
         }
+        if !self.entries.is_empty() {
+            out.push_str("\n[ENTRY]\n");
+            for (x, y) in &self.entries {
+                out.push_str(&format!("{x}, {y}\n"));
+            }
+        }
         out.push_str("\n[ENTITIES]\n");
         for hero in &self.heroes {
-            let room = rooms[hero.y as usize][hero.x as usize];
+            let room = room_of(hero.x, hero.y);
             let race = match hero.class.as_str() {
                 "Dwarf" => "Dwarf",
                 "Elfo" | "Elf" => "Elf",
@@ -451,7 +524,7 @@ impl EditorState {
             if self.idx(monster.x, monster.y).is_none() {
                 continue;
             }
-            let room = rooms[monster.y as usize][monster.x as usize];
+            let room = room_of(monster.x, monster.y);
             out.push_str(&format!(
                 "Enemy, {}, {}, {}, {}, Minion, -\n",
                 monster.x, monster.y, room, monster.race
@@ -464,7 +537,7 @@ impl EditorState {
                 if self.idx(furniture.x, furniture.y).is_none() {
                     continue;
                 }
-                let room = rooms[furniture.y as usize][furniture.x as usize];
+                let room = room_of(furniture.x, furniture.y);
                 let (fw, fh) = crate::map::furniture_size(&furniture.name).unwrap_or((1, 1));
                 if furniture.blocks_movement {
                     out.push_str(&format!(
@@ -526,10 +599,20 @@ impl EditorState {
         }
         let content = self.render_map()?;
         // Valida que el motor lo acepta.
-        crate::map::Map::parse(&content).map_err(|e| format!("Mapa inválido: {e}"))?;
         let path = format!("maps/{slug}.txt");
+        crate::map::Map::parse_with_base(&content, &path)
+            .map_err(|e| format!("Mapa inválido: {e}"))?;
         std::fs::write(&path, content).map_err(|e| format!("No se pudo guardar: {e}"))?;
         Ok(path)
+    }
+}
+
+fn room_id_from_char(c: char) -> u32 {
+    match c {
+        '1'..='9' => c.to_digit(10).unwrap_or(0),
+        'A'..='Z' => 10 + (c as u32 - 'A' as u32),
+        'a'..='z' => 36 + (c as u32 - 'a' as u32),
+        _ => 0,
     }
 }
 
@@ -715,10 +798,8 @@ fn draw_panel(ed: &EditorState) {
             EditorStep::Size => {
                 ui.label(None, &format!("Ancho: {}  Alto: {}", ed.width, ed.height));
                 ui.label(None, "Flechas/IzqDer: ancho, Arriba/Abajo: alto");
-                ui.label(
-                    None,
-                    "C: cargar tablero común | Enter: siguiente | Esc: menú",
-                );
+                ui.label(None, "C: tablero común | F: First Light | B: usar [BASE]");
+                ui.label(None, "Enter: siguiente | Esc: menú");
                 ui.label(None, &ed.status);
             }
             EditorStep::Paint => {
@@ -796,6 +877,10 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
             if is_key_pressed(KeyCode::Left) && ed.width > 8 {
                 ed.width -= 1;
                 ed.tiles = vec![crate::map::Tile::Wall; ed.width * ed.height];
+                ed.base_path = None;
+                ed.base_tiles = None;
+                ed.base_rooms = None;
+                ed.use_base = false;
                 ed.heroes.clear();
                 ed.monsters.clear();
                 ed.furniture.clear();
@@ -803,6 +888,10 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
             if is_key_pressed(KeyCode::Right) && ed.width < 28 {
                 ed.width += 1;
                 ed.tiles = vec![crate::map::Tile::Wall; ed.width * ed.height];
+                ed.base_path = None;
+                ed.base_tiles = None;
+                ed.base_rooms = None;
+                ed.use_base = false;
                 ed.heroes.clear();
                 ed.monsters.clear();
                 ed.furniture.clear();
@@ -810,6 +899,10 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
             if is_key_pressed(KeyCode::Up) && ed.height > 8 {
                 ed.height -= 1;
                 ed.tiles = vec![crate::map::Tile::Wall; ed.width * ed.height];
+                ed.base_path = None;
+                ed.base_tiles = None;
+                ed.base_rooms = None;
+                ed.use_base = false;
                 ed.heroes.clear();
                 ed.monsters.clear();
                 ed.furniture.clear();
@@ -817,6 +910,10 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
             if is_key_pressed(KeyCode::Down) && ed.height < 21 {
                 ed.height += 1;
                 ed.tiles = vec![crate::map::Tile::Wall; ed.width * ed.height];
+                ed.base_path = None;
+                ed.base_tiles = None;
+                ed.base_rooms = None;
+                ed.use_base = false;
                 ed.heroes.clear();
                 ed.monsters.clear();
                 ed.furniture.clear();
@@ -825,6 +922,19 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                 if let Err(err) = ed.load_common_board() {
                     ed.status = err;
                 }
+            }
+            if is_key_pressed(KeyCode::F) {
+                if let Err(err) = ed.load_template("maps/templates/first_light.txt") {
+                    ed.status = err;
+                }
+            }
+            if is_key_pressed(KeyCode::B) && ed.base_tiles.is_some() {
+                ed.use_base = !ed.use_base;
+                ed.status = if ed.use_base {
+                    "Guardar con [BASE] + máscara.".to_string()
+                } else {
+                    "Guardar con [TILES] completo.".to_string()
+                };
             }
             if is_key_pressed(KeyCode::Enter) {
                 ed.step = EditorStep::Paint;
@@ -880,6 +990,18 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                         let rooms = ed.compute_rooms();
                         let room = rooms[y as usize][x as usize];
                         ed.mine_gold = Some((room, 5000));
+                    } else if ed.brush == Brush::Entry {
+                        ed.push_history();
+                        if let Some(pos) =
+                            ed.entries.iter().position(|&(ex, ey)| ex == x && ey == y)
+                        {
+                            ed.entries.remove(pos);
+                        } else {
+                            ed.entries.push((x, y));
+                            if let Some(i) = ed.idx(x, y) {
+                                ed.tiles[i] = Tile::Floor;
+                            }
+                        }
                     } else if let Some(i) = ed.idx(x, y) {
                         if ed.tiles[i] != ed.brush.to_tile() {
                             ed.push_history();
@@ -1036,6 +1158,7 @@ fn place_at(ed: &mut EditorState, x: i32, y: i32) {
 }
 
 fn erase_at(ed: &mut EditorState, x: i32, y: i32) {
+    ed.entries.retain(|&(ex, ey)| !(ex == x && ey == y));
     ed.heroes.retain(|e| !(e.x == x && e.y == y));
     ed.monsters.retain(|e| !(e.x == x && e.y == y));
     ed.furniture.retain(|e| !(e.x == x && e.y == y));

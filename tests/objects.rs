@@ -131,3 +131,37 @@ fn entry_cell_is_floor_and_allows_stacking() {
     assert_eq!(heroes.len(), 2);
     assert!(!board.sharing_violation(heroes[0]));
 }
+
+#[test]
+fn tall_objects_block_line_of_sight_by_default() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #######\n\
+         [OBJECTS]\n\
+         Furniture, 3, 1, 1, Estatua, 1, 1\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, -\n\
+         Enemy, 5, 1, 1, Goblin, Minion, -",
+    )
+    .unwrap();
+    let statue = map
+        .furniture
+        .iter()
+        .find(|f| f.name == "Estatua")
+        .expect("estatua");
+    assert!(statue.blocks_vision);
+    let board = Board::new(map);
+    let hero = board
+        .entities
+        .iter()
+        .find(|e| e.entity_type == EntityType::Hero)
+        .unwrap();
+    let enemy = board
+        .entities
+        .iter()
+        .find(|e| e.entity_type == EntityType::Enemy)
+        .unwrap();
+    assert!(!board.line_of_sight(hero.position, enemy.position));
+}
