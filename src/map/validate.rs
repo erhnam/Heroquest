@@ -53,6 +53,42 @@ pub fn validate_map(map: &Map) -> Vec<String> {
         }
     }
 
+    // Entradas fuera del tablero: en el borde exterior, junto a una puerta y
+    // sin muebles que bloqueen el paso.
+    for &(x, y) in &map.entries {
+        if x < 0 || y < 0 || x >= w || y >= h {
+            errors.push(format!("Entrada fuera del tablero en ({x},{y})."));
+            continue;
+        }
+        let border = x == 0 || y == 0 || x == w - 1 || y == h - 1;
+        if !border {
+            errors.push(format!(
+                "La entrada ({x},{y}) debería estar en el borde exterior."
+            ));
+        }
+        let has_door = [(1, 0), (-1, 0), (0, 1), (0, -1)].iter().any(|(dx, dy)| {
+            let (nx, ny) = (x + dx, y + dy);
+            map.door_between(x, y, nx, ny).is_some()
+        });
+        if !has_door {
+            errors.push(format!(
+                "La entrada ({x},{y}) no está junto a ninguna puerta."
+            ));
+        }
+        if map.exit == Some((x, y)) {
+            errors.push(format!(
+                "La entrada ({x},{y}) no puede ser también la salida."
+            ));
+        }
+        if map
+            .furniture
+            .iter()
+            .any(|f| f.blocks_movement && f.covers(x, y))
+        {
+            errors.push(format!("La entrada ({x},{y}) está tapada por un mueble."));
+        }
+    }
+
     // Entidades: dentro del tablero, sobre una casilla jugable y sin mueble.
     for placement in &map.entity_placements {
         let entity = &placement.entity;

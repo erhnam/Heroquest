@@ -225,3 +225,67 @@ fn suggest_wall_breaks_report() {
         }
     }
 }
+
+#[test]
+fn validator_rejects_entry_without_border_or_door() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #####\n\
+         #111#\n\
+         #####\n\
+         [ENTRY]\n\
+         2, 1\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, -",
+    )
+    .unwrap();
+    let errors = validate_map(&map);
+    assert!(
+        errors.iter().any(|e| e.contains("borde exterior")),
+        "debe avisar de que la entrada no está en el borde: {errors:?}"
+    );
+    assert!(
+        errors.iter().any(|e| e.contains("puerta")),
+        "debe avisar de que la entrada no tiene puerta: {errors:?}"
+    );
+}
+
+#[test]
+fn editor_can_load_the_common_board() {
+    let mut ed = EditorState::new();
+    ed.load_common_board().expect("cargar tablero común");
+    assert_eq!(ed.width, 28);
+    assert_eq!(ed.height, 21);
+    assert_eq!(ed.tile_at(1, 1), Tile::Floor);
+    assert_eq!(ed.tile_at(0, 0), Tile::Wall);
+}
+
+#[test]
+fn editor_writes_overlays_as_objects() {
+    let mut ed = EditorState::new();
+    ed.tiles[2 * ed.width + 2] = Tile::Floor;
+    ed.tiles[2 * ed.width + 3] = Tile::Floor;
+    ed.heroes.push(EditorHero {
+        x: 2,
+        y: 2,
+        class: "Barbarian".to_string(),
+    });
+    ed.furniture.push(rolegame::gfx::editor::EditorFurniture {
+        x: 3,
+        y: 2,
+        name: "Lava".to_string(),
+        symbol: 'L',
+        blocks_movement: false,
+        blocks_vision: false,
+    });
+    let text = ed.render_map().expect("render");
+    assert!(text.contains("[OBJECTS]"));
+    assert!(text.contains("Overlay, 3, 2"));
+    let map = Map::parse(&text).expect("parse");
+    let lava = map
+        .furniture
+        .iter()
+        .find(|f| f.name == "Lava")
+        .expect("lava");
+    assert!(!lava.blocks_movement);
+}

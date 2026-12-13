@@ -470,18 +470,30 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
     // deben ser tapados por el fondo de las celdas vecinas). Los de sala
     // solo se dibujan si la sala está activa (colocada al abrir su puerta).
     for furniture in &game.board.map.furniture {
-        if !map.is_visible(furniture.x, furniture.y) {
-            continue;
+        // Un mueble de varias casillas puede cruzar sala y pasillo: se dibuja
+        // si se ve cualquiera de sus casillas, no solo el ancla.
+        let mut visible = false;
+        let mut active = furniture.room_id == 0;
+        for fy in furniture.y..furniture.y + furniture.height as i32 {
+            for fx in furniture.x..furniture.x + furniture.width as i32 {
+                if map.is_visible(fx, fy) {
+                    visible = true;
+                }
+                let room = map.room_id_at(fx, fy);
+                if room == 0
+                    || game
+                        .board
+                        .map
+                        .active_rooms
+                        .get(room as usize)
+                        .copied()
+                        .unwrap_or(false)
+                {
+                    active = true;
+                }
+            }
         }
-        if furniture.room_id > 0
-            && !game
-                .board
-                .map
-                .active_rooms
-                .get(furniture.room_id as usize)
-                .copied()
-                .unwrap_or(false)
-        {
+        if !visible || !active {
             continue;
         }
         let px = layout.ox + furniture.x as f32 * tile;

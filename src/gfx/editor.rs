@@ -126,6 +126,7 @@ pub enum EntTool {
     Hero(usize),
     Monster(usize),
     Furniture(usize),
+    Overlay(usize),
     Eraser,
 }
 
@@ -149,6 +150,8 @@ pub struct EditorFurniture {
     pub y: i32,
     pub name: String,
     pub symbol: char,
+    pub blocks_movement: bool,
+    pub blocks_vision: bool,
 }
 
 pub const MONSTER_RACES: &[(&str, &str)] = &[
@@ -183,6 +186,15 @@ pub const FURNITURE_KINDS: &[(&str, char)] = &[
     ("Librería", 'L'),
     ("Escalera larga", 'E'),
     ("Escalera corta", 'e'),
+];
+
+/// Superposiciones que se dibujan sobre el suelo sin bloquear el paso.
+pub const OVERLAY_KINDS: &[(&str, char, bool)] = &[
+    ("Lava", 'L', false),
+    ("Agua", 'W', false),
+    ("Niebla", 'N', true),
+    ("Telaraña", 'W', false),
+    ("Huesos", 'H', false),
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -235,6 +247,61 @@ impl EditorState {
             no_shop: false,
             status: "Flechas/IzqDer: tamaño. Enter: pintar.".to_string(),
         }
+    }
+
+    /// Carga el tablero común como punto de partida. El autor puede borrar
+    /// las salas/pasillos que no use y guardar la misión.
+    pub fn load_common_board(&mut self) -> Result<(), String> {
+        let path =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("maps/templates/board.txt");
+        let text = std::fs::read_to_string(&path).map_err(|e| e.to_string())?;
+        let mut rows: Vec<String> = Vec::new();
+        let mut inside = false;
+        for line in text.lines() {
+            let trimmed = line.trim();
+            if trimmed.eq_ignore_ascii_case("[TILES]") {
+                inside = true;
+                continue;
+            }
+            if inside {
+                if trimmed.starts_with('[') {
+                    break;
+                }
+                if !trimmed.is_empty() {
+                    rows.push(trimmed.to_string());
+                }
+            }
+        }
+        let height = rows.len();
+        let width = rows.first().map(String::len).unwrap_or(0);
+        if height == 0 || width == 0 || rows.iter().any(|r| r.len() != width) {
+            return Err("La plantilla común no tiene un [TILES] rectangular.".into());
+        }
+        let mut tiles = Vec::with_capacity(width * height);
+        for row in &rows {
+            for c in row.chars() {
+                tiles.push(match c {
+                    '#' => Tile::Wall,
+                    'X' => Tile::Blocked,
+                    '<' => Tile::Stairs,
+                    _ => Tile::Floor,
+                });
+            }
+        }
+        self.width = width;
+        self.height = height;
+        self.tiles = tiles;
+        self.doors.clear();
+        self.teleports.clear();
+        self.mine_gold = None;
+        self.heroes.clear();
+        self.monsters.clear();
+        self.furniture.clear();
+        self.no_shop = false;
+        self.undo.clear();
+        self.redo.clear();
+        self.status = "Tablero común cargado: borra las zonas que no uses.".to_string();
+        Ok(())
     }
 
     pub fn idx(&self, x: i32, y: i32) -> Option<usize> {
@@ -390,18 +457,33 @@ impl EditorState {
                 monster.x, monster.y, room, monster.race
             ));
         }
-        for furniture in &self.furniture {
-            if self.idx(furniture.x, furniture.y).is_none() {
-                continue;
-            }
-            let room = rooms[furniture.y as usize][furniture.x as usize];
-            let (fw, fh) = crate::map::furniture_size(&furniture.name).unwrap_or((1, 1));
-            out.push_str(&format!(
-                "Furniture, {}, {}, {}, {}, {}, {}, {}\n",
-                furniture.x, furniture.y, room, furniture.name, furniture.symbol, fw, fh
-            ));
-        }
         out.push_str("Wandering, Goblin\n");
+        if !self.furniture.is_empty() {
+            out.push_str("\n[OBJECTS]\n");
+            for furniture in &self.furniture {
+                if self.idx(furniture.x, furniture.y).is_none() {
+                    continue;
+                }
+                let room = rooms[furniture.y as usize][furniture.x as usize];
+                let (fw, fh) = crate::map::furniture_size(&furniture.name).unwrap_or((1, 1));
+                if furniture.blocks_movement {
+                    out.push_str(&format!(
+                        "Furniture, {}, {}, {}, {}, {}, {}\n",
+                        furniture.x, furniture.y, room, furniture.name, fw, fh
+                    ));
+                } else {
+                    let vision = if furniture.blocks_vision {
+                        ", vision=si"
+                    } else {
+                        ""
+                    };
+                    out.push_str(&format!(
+                        "Overlay, {}, {}, {}, {}, {}, {}, bloquea=no{}\n",
+                        furniture.x, furniture.y, room, furniture.name, fw, fh, vision
+                    ));
+                }
+            }
+        }
         if self.no_shop {
             out.push_str("\n[NO_SHOP]\n");
         }
@@ -633,7 +715,11 @@ fn draw_panel(ed: &EditorState) {
             EditorStep::Size => {
                 ui.label(None, &format!("Ancho: {}  Alto: {}", ed.width, ed.height));
                 ui.label(None, "Flechas/IzqDer: ancho, Arriba/Abajo: alto");
-                ui.label(None, "Enter: siguiente | Esc: menú");
+                ui.label(
+                    None,
+                    "C: cargar tablero común | Enter: siguiente | Esc: menú",
+                );
+                ui.label(None, &ed.status);
             }
             EditorStep::Paint => {
                 ui.label(None, "Brocha (teclas indicadas o click):");
@@ -659,12 +745,15 @@ fn draw_panel(ed: &EditorState) {
                 );
             }
             EditorStep::Entities => {
-                ui.label(None, "H: héroe | M: monstruo | F: mueble | X: borrar");
+                ui.label(
+                    None,
+                    "H: héroe | M: monstruo | F: mueble | O: overlay | X: borrar",
+                );
                 ui.label(None, "Tab: cambiar clase/raza. Click: colocar.");
                 ui.label(
                     None,
                     &format!(
-                        "Héroes: {}  Monstruos: {}  Muebles: {}",
+                        "Héroes: {}  Monstruos: {}  Muebles/overlays: {}",
                         ed.heroes.len(),
                         ed.monsters.len(),
                         ed.furniture.len()
@@ -711,7 +800,7 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                 ed.monsters.clear();
                 ed.furniture.clear();
             }
-            if is_key_pressed(KeyCode::Right) && ed.width < 24 {
+            if is_key_pressed(KeyCode::Right) && ed.width < 28 {
                 ed.width += 1;
                 ed.tiles = vec![crate::map::Tile::Wall; ed.width * ed.height];
                 ed.heroes.clear();
@@ -725,12 +814,17 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                 ed.monsters.clear();
                 ed.furniture.clear();
             }
-            if is_key_pressed(KeyCode::Down) && ed.height < 16 {
+            if is_key_pressed(KeyCode::Down) && ed.height < 21 {
                 ed.height += 1;
                 ed.tiles = vec![crate::map::Tile::Wall; ed.width * ed.height];
                 ed.heroes.clear();
                 ed.monsters.clear();
                 ed.furniture.clear();
+            }
+            if is_key_pressed(KeyCode::C) {
+                if let Err(err) = ed.load_common_board() {
+                    ed.status = err;
+                }
             }
             if is_key_pressed(KeyCode::Enter) {
                 ed.step = EditorStep::Paint;
@@ -819,6 +913,9 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
             if is_key_pressed(KeyCode::F) {
                 ed.tool = EntTool::Furniture(0);
             }
+            if is_key_pressed(KeyCode::O) {
+                ed.tool = EntTool::Overlay(0);
+            }
             if is_key_pressed(KeyCode::X) {
                 ed.tool = EntTool::Eraser;
             }
@@ -879,6 +976,9 @@ fn cycle_tool(ed: &mut EditorState) {
         EntTool::Furniture(i) => {
             ed.tool = EntTool::Furniture((i + 1) % FURNITURE_KINDS.len().max(1));
         }
+        EntTool::Overlay(i) => {
+            ed.tool = EntTool::Overlay((i + 1) % OVERLAY_KINDS.len().max(1));
+        }
         EntTool::Eraser => {
             ed.tool = EntTool::Hero(0);
         }
@@ -913,6 +1013,21 @@ fn place_at(ed: &mut EditorState, x: i32, y: i32) {
                     y,
                     name: name.to_string(),
                     symbol: *symbol,
+                    blocks_movement: true,
+                    blocks_vision: false,
+                });
+            }
+        }
+        EntTool::Overlay(i) => {
+            if let Some((name, symbol, vision)) = OVERLAY_KINDS.get(i % OVERLAY_KINDS.len().max(1))
+            {
+                ed.furniture.push(EditorFurniture {
+                    x,
+                    y,
+                    name: name.to_string(),
+                    symbol: *symbol,
+                    blocks_movement: false,
+                    blocks_vision: *vision,
                 });
             }
         }
