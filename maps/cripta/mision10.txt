@@ -81,3 +81,8 @@ Wandering, Guerrero del Terror
 11, 18, S
 3, 3, E
 10, 18, S
+
+[EXIT]
+# Nota E: al salir por la puerta de la guarida se lee el epílogo. La salida es
+# la casilla exterior de la puerta (11,18 S).
+11, 19

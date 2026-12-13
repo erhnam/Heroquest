@@ -168,3 +168,12 @@ Wandering, Esqueleto
 24, 14, S
 # Sala D (4): única puerta, desde C.
 21, 16, E
+
+[EXIT]
+# SALIDA: la escalera del borde sur del plano. Los héroes deben recorrer los
+# túneles y volver a ella para escapar.
+6, 19
+
+[ROOM_NOTE]
+1, De la oscuridad salen lo que alguna vez fueron orcos y goblins... ¡Ahora malditos por la magia del terror y hambrientos de carne de seres vivos!
+2, La luz de tu antorcha sirve de poco para iluminar la oscuridad de este lugar desolado. Apenas puedes ver una mesa donde alguien (o algo) está trabajando para deshacer la magia que cierra la puerta de los túneles. Un gemido en la distancia te advierte del peligro que te espera.

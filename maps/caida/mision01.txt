@@ -232,3 +232,11 @@ Wandering, Goblin
 18, 15, S, secreta
 1, 8, E
 1, 13, S
+
+[ROOM_NOTE]
+4, Estos Orcos y Goblins han escapado de sus celdas ¡y están armados! Cuidado, son enemigos peligrosos y miembros del ejército de Zargon.
+6, La armería de los Guardias. ¡La habéis encontrado antes que el enemigo!
+7, Esta es la oficina del alcaide. Ahí yace su cuerpo, muerta en la silla. ¿Quizás su llave sigue aquí?
+9, ¡Eh! Ese es un Guerrero del Terror, uno de los soldados altamente entrenados de Zargon. ¡Muchos héroes han caído bajo su espada!
+10, ¡Sir Ragnar y Skulmar! Han dañado las protecciones de la prisión arcana. No debéis permitir que las criaturas de la oscuridad contenidas escapen de esta habitación.
+11, Esos esqueletos son antiguos guardias. Temo que Skulmar y Sir Ragnar hayan escapado, ¡pero este Guerrero del Terror debe encontrar aquí su final!

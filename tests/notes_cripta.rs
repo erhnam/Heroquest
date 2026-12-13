@@ -149,6 +149,12 @@ fn m02_notas() {
         "nota X: ballesta de la cárcel"
     );
     assert_eq!(map.wandering, vec!["Orco".to_string()]);
+    assert_eq!(
+        map.exit,
+        Some((9, 17)),
+        "nota A: salida en la escalera del escondite"
+    );
+    assert!(map.is_stairs(9, 17), "la salida debe ser la escalera");
 }
 
 // 3. El Pantano de las Penas: A trampas de enredadera (aproximadas con
@@ -190,6 +196,8 @@ fn m03_notas() {
         "nota D: poción de defensa"
     );
     assert_eq!(map.wandering, vec!["Abominación".to_string()]);
+    assert_eq!(map.exit, Some((26, 19)), "salida del plano");
+    assert!(map.is_walkable(26, 19), "la salida debe ser transitable");
 }
 
 // 4. La Mina Perdida de Tyjit Shaleaxe: A foso A→B; B dos pergaminos; C tres
@@ -197,7 +205,8 @@ fn m03_notas() {
 #[test]
 fn m04_notas() {
     let map = load(4);
-    assert_eq!(count_pits(&map), 2, "nota A: dos fosos enlazados");
+    assert_eq!(map.trapdoors.len(), 1, "nota A: trampilla enlazada");
+    assert_eq!(count_pits(&map), 0, "nota A: ya no son fosos sueltos");
 
     let pergaminos = map
         .special_treasures
@@ -256,6 +265,8 @@ fn m05_notas() {
     assert_eq!(treasure(&map, 5, "Cofre de la Reina").gold, 400);
     assert_eq!(furniture(&map, "Cofre", 5).name, "Cofre");
     assert_eq!(map.wandering, vec!["Abominación".to_string()]);
+    assert_eq!(map.exit, Some((26, 1)), "salida de la ciudad hundida");
+    assert!(map.is_walkable(26, 1), "la salida debe ser transitable");
 }
 
 // 6. La Tumba del Odio: A pergaminos de Tempestad y Rayo Mortífero (el
@@ -285,6 +296,12 @@ fn m06_notas() {
     assert_eq!(cofre.gold, 300, "nota C: 300 monedas");
     assert_eq!(cofre.potion.as_deref(), Some("Poción curativa"));
     assert!(!map.stairs().is_empty(), "nota C: escaleras que descienden");
+    assert_eq!(
+        map.exit,
+        Some((1, 15)),
+        "nota C: la salida son las escaleras que descienden"
+    );
+    assert!(map.is_stairs(1, 15), "la salida debe ser una escalera");
     assert_eq!(map.wandering, vec!["Momia".to_string()]);
 }
 
@@ -319,6 +336,8 @@ fn m07_notas() {
     assert_eq!(ladrillo.gold, 75, "nota D: 75 monedas");
     assert_eq!(ladrillo.potion.as_deref(), Some("Poción de curación"));
     assert_eq!(map.wandering, vec!["Guerrero del Terror".to_string()]);
+    assert_eq!(map.exit, Some((26, 6)), "salida de los Salones");
+    assert!(map.is_walkable(26, 6), "la salida debe ser transitable");
 }
 
 // 8. La Forja del Rey de la Montaña: A puertas A; B cofres con dardo (1 PC)
@@ -356,6 +375,8 @@ fn m08_notas() {
         "nota F: pasaje secreto de la silla"
     );
     assert_eq!(map.wandering, vec!["Momia".to_string()]);
+    assert_eq!(map.exit, Some((26, 11)), "salida de la forja");
+    assert!(map.is_walkable(26, 11), "la salida debe ser transitable");
 }
 
 // 9. El Trono del Caballero de la Muerte: A Calaveras del Terror; B cofre con
@@ -441,4 +462,47 @@ fn m10_notas() {
         .sum();
     assert_eq!(oro, 1200, "nota D: tesoro del dragón");
     assert_eq!(map.wandering, vec!["Guerrero del Terror".to_string()]);
+}
+
+// Misión 4: la nota A describe dos trampillas de foso enlazadas (A -> B) y el
+// objetivo es salir por la puerta de madera.
+#[test]
+fn m04_trampilla_y_salida() {
+    let map = load(4);
+    assert_eq!(map.trapdoors.len(), 1, "nota A: una trampilla enlazada");
+    let link = &map.trapdoors[0];
+    assert_eq!(
+        (link.ax, link.ay, link.bx, link.by),
+        (6, 15, 6, 17),
+        "nota A: las dos casillas de foso enlazadas"
+    );
+    assert!(
+        map.is_walkable(6, 15) && map.room_id_at(6, 15) == 3,
+        "el origen de la trampilla debe ser suelo de la sala 3"
+    );
+    assert!(
+        map.is_walkable(6, 17) && map.room_id_at(6, 17) == 3,
+        "el destino de la trampilla debe ser suelo de la sala 3"
+    );
+    assert_eq!(
+        map.exit,
+        Some((26, 7)),
+        "la puerta de madera de salida"
+    );
+    assert!(map.is_walkable(26, 7), "la salida debe ser transitable");
+}
+
+// Misión 10: la nota E marca la puerta de salida de la guarida.
+#[test]
+fn m10_salida() {
+    let map = load(10);
+    assert_eq!(map.exit, Some((11, 19)), "nota E: casilla de salida");
+    assert!(
+        map.is_walkable(11, 19),
+        "la salida debe estar sobre una casilla transitable"
+    );
+    assert!(
+        map.door_between(11, 18, 11, 19).is_some(),
+        "la salida debe quedar tras la puerta (11,18)-(11,19)"
+    );
 }

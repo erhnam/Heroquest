@@ -5,7 +5,7 @@
 //! El proyecto exige cuatro héroes, así que se despliegan los cuatro clásicos
 //! y se documentan las limitaciones en las NOTAS del propio mapa:
 //! - No existen razas Gremlin de Hielo, Yeti ni Lobo; se usan las más cercanas.
-//! - Los túneles de hielo 1-2-3 no tienen teletransporte fijo en el motor.
+//! - Los túneles de hielo 1-2-3 se modelan con `[TUNNEL]` (traslado sin daño).
 //! - La jaula/palanca, el robo de los Gremlins y el trono que se derrite no
 //!   se pueden automatizar; se representan con muebles y puertas estáticas.
 
@@ -360,4 +360,44 @@ fn m01_notas_f_g_y_salida() {
 
     // La salida es la escalera de la cueva de entrada.
     assert_eq!(map.stairs().len(), 4);
+}
+
+// Los tres túneles de hielo del plano enlazan sus parejas sin daño.
+#[test]
+fn m01_tuneles_de_hielo() {
+    let map = mission();
+    assert_eq!(map.tunnels.len(), 3, "el plano trae tres túneles de hielo");
+    let mut pairs: Vec<((i32, i32), (i32, i32))> = map
+        .tunnels
+        .iter()
+        .map(|t| {
+            let a = (t.ax, t.ay);
+            let b = (t.bx, t.by);
+            if a <= b { (a, b) } else { (b, a) }
+        })
+        .collect();
+    pairs.sort();
+    assert_eq!(
+        pairs,
+        vec![
+            ((9, 12), (12, 7)),
+            ((17, 8), (21, 11)),
+            ((17, 14), (20, 13)),
+        ],
+        "las tres parejas de túneles del plano"
+    );
+    for ((ax, ay), (bx, by)) in &pairs {
+        assert!(map.is_walkable(*ax, *ay), "origen de túnel sobre roca");
+        assert!(map.is_walkable(*bx, *by), "destino de túnel sobre roca");
+    }
+    assert!(
+        !map.has_teleport(),
+        "los túneles de hielo no son puertas mágicas con [TELEPORT]"
+    );
+
+    let text = std::fs::read_to_string("maps/norte/mision01.txt").expect("leer el mapa");
+    assert!(
+        text.contains("[TUNNEL]") && text.contains("Túneles de hielo 1-2-3"),
+        "las NOTAS deben documentar las tres parejas"
+    );
 }

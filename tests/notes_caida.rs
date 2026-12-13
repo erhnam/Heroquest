@@ -273,3 +273,28 @@ fn m01_errante() {
     let map = load();
     assert_eq!(map.wandering, vec!["Goblin".to_string()]);
 }
+
+// Notas públicas que se leen al revelar las salas D, E, F, H, I y J.
+#[test]
+fn m01_notas_publicas_de_sala() {
+    let map = load();
+    let rooms: Vec<u32> = map.room_notes.iter().map(|(r, _)| *r).collect();
+    assert_eq!(
+        rooms,
+        vec![4, 6, 7, 9, 10, 11],
+        "faltan notas públicas de sala"
+    );
+    let text = |room: u32| {
+        map.room_notes
+            .iter()
+            .find(|(r, _)| *r == room)
+            .map(|(_, t)| t.as_str())
+            .unwrap_or_else(|| panic!("falta la nota de la sala {room}"))
+    };
+    assert!(text(4).contains("escapado de sus celdas"));
+    assert!(text(6).contains("armería de los Guardias"));
+    assert!(text(7).contains("oficina del alcaide"));
+    assert!(text(9).contains("Guerrero del Terror"));
+    assert!(text(10).contains("prisión arcana"));
+    assert!(text(11).contains("antiguos guardias"));
+}

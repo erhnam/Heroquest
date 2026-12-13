@@ -83,3 +83,7 @@ Wandering, Abominación
 1, 14, S
 5, 14, S, secreta
 2, 18, S
+
+[EXIT]
+# Salida al exterior por el corredor superior derecho (flecha de salida).
+26, 1

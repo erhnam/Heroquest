@@ -87,9 +87,9 @@ Héroe, presta atención a mis palabras, porque tu viaje al norte ya ha estado p
 #    Goblin con overrides 8/3/3/4/4 y Tempestad; el Yeti como Abominación con
 #    overrides 8/3/3/5/2. El hacha de hielo es descriptiva.
 #
-# Túneles de hielo 1-2-3: cada túnel conduce al túnel del mismo dibujo. El motor
-# no tiene teletransporte fijo entre casillas; los tres túneles quedan como
-# suelo normal y se documenta la limitación.
+# Túneles de hielo 1-2-3: cada túnel conduce al túnel del mismo dibujo. Se
+# modelan con [TUNNEL]: traslado instantáneo, sin daño y sin terminar el
+# movimiento.
 #
 # Al derrotar a Jracksfot, el trono se derrite y revela una salida a la cueva de
 # entrada. El motor no puede sustituir muebles en caliente: se usa la escalera
@@ -180,3 +180,13 @@ Wandering, Goblin
 14, 15, E
 18, 16, E
 20, 14, S
+
+[TUNNEL]
+# Túneles de hielo 1-2-3: cada dibujo del plano conduce a su pareja. Enlaces
+# instantáneos, sin daño y sin terminar el movimiento.
+# Túnel 1: pasillo entre C y G <-> sala A.
+12, 7, 9, 12
+# Túnel 2: sala B <-> pasillo del este, bajo la sala D.
+17, 14, 20, 13
+# Túnel 3: pasillo entre D y G <-> pasillo del este.
+17, 8, 21, 11

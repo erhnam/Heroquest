@@ -76,3 +76,8 @@ Wandering, Abominación
 12, 10, E
 9, 14, E
 11, 7, E
+
+[EXIT]
+# Salida al exterior por el extremo del corredor inferior derecho (flecha de
+# salida del plano).
+26, 19

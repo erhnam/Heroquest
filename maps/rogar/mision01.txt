@@ -168,3 +168,11 @@ Wandering, Goblin
 15, 14, S
 21, 15, S
 16, 17, E
+
+[EXIT]
+# Nota A: hay que volver a la escalera con los tres cofres. La salida es una
+# de las casillas de la escalera central.
+15, 9
+
+[ROOM_NOTE]
+7, Lo has hecho bien y estás al borde de un gran triunfo. Ve con cuidado en tus últimos pasos.

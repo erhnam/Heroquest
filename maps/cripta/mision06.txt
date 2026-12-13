@@ -61,6 +61,10 @@ Wandering, Momia
 1, 14, 3
 1, 15, 3
 
+[EXIT]
+# Nota C: estas escaleras descienden hasta el siguiente nivel.
+1, 15
+
 [DOORS]
 7, 1, E
 25, 1, E

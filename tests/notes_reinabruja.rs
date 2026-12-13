@@ -303,3 +303,32 @@ fn notas_documentadas_en_el_mapa() {
         assert!(text.contains(clave), "falta en las NOTAS: {clave}");
     }
 }
+
+// Notas públicas de las salas C, D y G.
+#[test]
+fn m01_notas_publicas_de_sala() {
+    let map = load();
+    let rooms: Vec<u32> = map.room_notes.iter().map(|(r, _)| *r).collect();
+    assert_eq!(rooms, vec![2, 3, 5, 9], "faltan notas públicas de sala");
+    let text = |room: u32| {
+        map.room_notes
+            .iter()
+            .find(|(r, _)| *r == room)
+            .map(|(_, t)| t.as_str())
+            .unwrap_or_else(|| panic!("falta la nota de la sala {room}"))
+    };
+    assert!(
+        text(2).contains("sarcófago") && text(2).contains("Kessandria"),
+        "nota G: falta la descripción del sarcófago"
+    );
+    assert!(
+        text(3).contains("portal") && text(3).contains("punto muerto"),
+        "nota D: falta la nota del espía"
+    );
+    for room in [5, 9] {
+        assert!(
+            text(room).contains("estatua") && text(room).contains("palanca secreta"),
+            "nota C: falta la estatua de la sala {room}"
+        );
+    }
+}

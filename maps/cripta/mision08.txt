@@ -75,3 +75,7 @@ Wandering, Momia
 25, 11, E
 21, 13, S, secreta
 1, 18, S
+
+[EXIT]
+# Salida de la forja por el corredor del borde derecho (flecha de salida).
+26, 11

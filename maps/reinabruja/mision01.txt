@@ -134,3 +134,9 @@ Wandering, Goblin
 12, 13, S, secreta
 17, 13, S, secreta
 25, 13, S
+
+[ROOM_NOTE]
+2, Ante vosotros se alza un sarcófago situado al fondo de la estancia, decorado con la cara de Kessandria, la Reina Bruja. Los bordes del sarcófago brillan: el ritual está en marcha y el amuleto está encima.
+3, Las notas del espía dicen: «El portal es un punto muerto. El punto muerto es un portal». La puerta está atascada y no puede abrirse.
+5, Una estatua de piedra de un guerrero está contra una pared. Las notas del espía dicen: «La estatua tiene una palanca secreta».
+9, Una estatua de piedra de un guerrero está contra una pared. Las notas del espía dicen: «La estatua tiene una palanca secreta».

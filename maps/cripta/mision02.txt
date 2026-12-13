@@ -78,3 +78,8 @@ Wandering, Orco
 10, 15, E
 8, 4, E
 18, 15, E
+
+[EXIT]
+# Nota A: los héroes deben volver con Vander a su escondite; la salida es la
+# escalera del escondite.
+9, 17

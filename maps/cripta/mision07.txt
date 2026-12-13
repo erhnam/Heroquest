@@ -73,3 +73,7 @@ Wandering, Guerrero del Terror
 1, 18, S
 6, 12, S
 18, 18, S
+
+[EXIT]
+# Salida de los Salones de la Perdición por el corredor superior derecho.
+26, 6

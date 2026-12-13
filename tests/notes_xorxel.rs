@@ -299,3 +299,31 @@ fn muebles_sin_tapar_pasos() {
         }
     }
 }
+
+// SALIDA: la escalera del borde sur, y las notas públicas de las salas A y B.
+#[test]
+fn salida_y_notas_de_sala() {
+    let map = load();
+    assert_eq!(map.exit, Some((6, 19)), "SALIDA: escalera sur");
+    assert!(
+        map.is_stairs(6, 19),
+        "la salida debe coincidir con la escalera de SALIDA"
+    );
+
+    assert_eq!(map.room_notes.len(), 2, "notas públicas A y B");
+    let note = |room: u32| {
+        map.room_notes
+            .iter()
+            .find(|(r, _)| *r == room)
+            .map(|(_, text)| text.as_str())
+            .unwrap_or_else(|| panic!("falta la nota de la sala {room}"))
+    };
+    assert!(
+        note(2).contains("antorcha") && note(2).contains("mesa"),
+        "nota A: falta la descripción de la cámara de trabajo"
+    );
+    assert!(
+        note(1).contains("orcos y goblins") && note(1).contains("carne de seres vivos"),
+        "nota B: falta el aviso de los no muertos"
+    );
+}

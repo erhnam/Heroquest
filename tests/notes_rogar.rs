@@ -349,3 +349,22 @@ fn m01_notas_e_g_y_ambiente() {
         "Estante de armas"
     );
 }
+
+// Nota A: la misión se gana al volver todos los héroes vivos a la escalera.
+// Nota F: al entrar en la sala de Gor-Garak se lee el mensaje de despedida.
+#[test]
+fn m01_salida_y_nota_de_sala_f() {
+    let map = load();
+    assert_eq!(map.exit, Some((15, 9)), "nota A: salida en la escalera");
+    assert!(
+        map.is_stairs(15, 9),
+        "nota A: la casilla de salida debe ser la escalera"
+    );
+    assert_eq!(map.room_notes.len(), 1, "solo la nota pública F");
+    let (room, text) = &map.room_notes[0];
+    assert_eq!(*room, 7, "nota F: sala de Gor-Garak");
+    assert!(
+        text.contains("Lo has hecho bien") && text.contains("últimos pasos"),
+        "nota F: falta el mensaje de Mentor"
+    );
+}

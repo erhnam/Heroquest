@@ -1,7 +1,7 @@
 # NOTAS oficiales y modelado:
 # Los héroes entran por la escalera de caracol.
-# A: trampa de foso que lleva a la trampa B de la habitación superior izquierda.
-#    El motor no enlaza fosos: se colocan dos fosos `P` y se documenta.
+# A: trampilla de foso que lleva a la trampilla B de la habitación superior
+#    izquierda. Se modela con [TRAPDOOR] (caída, 1 PC y trepar para salir).
 # B: dos pergaminos de hechizo al azar. Se fijan Tempestad y Bola de Fuego.
 # C: tres cofres: el superior con aguja venenosa (2 PC), el del medio con 500
 #    monedas y el inferior con el esqueleto de minotauro 6/3/3/2/0, que ataca
@@ -27,9 +27,9 @@ Estas minas enanas, que en su día recibieron el nombre de un héroe mítico que
 ####.........44#############
 ####.........44#############
 ####333333.....#############
-#33333P333.####...##########
 #333333333.####...##########
-#33333P333.####...##########
+#333333333.####...##########
+#333333333.####...##########
 #333333333.####...##########
 #..........................#
 ############################
@@ -78,3 +78,14 @@ Wandering, Zombie
 6, 15, S
 1, 18, S
 11, 7, S
+
+[TRAPDOOR]
+# Nota A: la trampilla del centro de la sala lleva a la otra trampilla marcada
+# con la "B" en la habitación superior izquierda. Las dos casillas se modelan
+# como trampilla enlazada (caída, 1 PC y trepar para salir).
+6, 15, 6, 17
+
+[EXIT]
+# La puerta de madera que marca la salida está en el corredor del borde
+# derecho del plano; se usa la casilla (26,7).
+26, 7

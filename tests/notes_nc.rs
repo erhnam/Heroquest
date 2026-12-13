@@ -455,3 +455,32 @@ fn trampas_coherentes_con_las_notas() {
         "las notas solo describen un foso y una cuchilla de cofre"
     );
 }
+
+// Notas públicas de Mentor que se leen al revelar las salas B, C, D, E, G, K,
+// I, H y L.
+#[test]
+fn notas_publicas_de_sala() {
+    let map = load();
+    let rooms: Vec<u32> = map.room_notes.iter().map(|(r, _)| *r).collect();
+    assert_eq!(
+        rooms,
+        vec![1, 2, 3, 4, 7, 8, 9, 10, 11],
+        "faltan notas públicas de sala"
+    );
+    let text = |room: u32| {
+        map.room_notes
+            .iter()
+            .find(|(r, _)| *r == room)
+            .map(|(_, t)| t.as_str())
+            .unwrap_or_else(|| panic!("falta la nota de la sala {room}"))
+    };
+    assert!(text(1).contains("Proceder con precaución"));
+    assert!(text(2).contains("orcos"));
+    assert!(text(3).contains("Abominaciones"));
+    assert!(text(4).contains("Goblins"));
+    assert!(text(7).contains("sarcófago"));
+    assert!(text(8).contains("Guerreros del Terror"));
+    assert!(text(9).contains("prisionero"));
+    assert!(text(10).contains("gárgola"));
+    assert!(text(11).contains("Zoryana"));
+}

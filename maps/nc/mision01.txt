@@ -190,3 +190,14 @@ Wandering, Goblin
 15, 17, S
 12, 18, E
 19, 18, E
+
+[ROOM_NOTE]
+1, Proceder con precaución. Noto algo extraño en esta habitación.
+2, Los orcos que se han unido a las filas de los viles ejércitos de Zargon se deleitan con la crueldad y la matanza. Nunca se debe subestimar a estos poderosos guerreros.
+3, ¿¡Manteneos en guardia! Poco se sabe acerca de las malvadas criaturas conocidas como Abominaciones... Esta enorme bestia parece estar protegiendo el banco de alquimista.
+4, ¡Goblins! Estas criaturas de piel verde son pequeñas y rápidas. A pesar de su pequeña estatura y falta de fuerza bruta, son peligrosos enemigos.
+7, Esta habitación secreta contiene un sarcófago olvidado hace mucho tiempo. Observas con horror cómo la tapa del ataúd de piedra se desliza hacia un lado para revelar a la criatura no muerta.
+8, Los Guerreros del Terror infunden miedo en todos los oponentes, excepto en los más valientes. Este en particular parece estar protegiendo esa puerta.
+9, Qué lástima. Este prisionero y sus captores han sido reanimados por la magia del Terror para estar unidos para siempre en la no muerte.
+10, ¡Cuidado, esto no es una estatua! Una gárgola es una criatura repugnante que cobra vida gracias a la magia del Terror. Esta gárgola ya ha sufrido heridas, pero sigue siendo un enemigo poderoso.
+11, ¡Zoryana, la Bruja Maldita de la Llama del Terror! Esta amenaza final no me era conocida. Zoryana conoce el hechizo Bola de Fuego.
