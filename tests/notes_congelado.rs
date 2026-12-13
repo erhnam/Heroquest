@@ -9,6 +9,7 @@
 use std::collections::HashSet;
 
 use rolegame::entity::Entity;
+use rolegame::game::Board;
 use rolegame::map::{Furniture, Map, Tile, TrapType};
 
 fn load(n: u32) -> Map {
@@ -191,6 +192,37 @@ fn mapas_coherentes() {
             );
         }
 
+        // La salida y los enlaces deben estar sobre casillas transitables y ser
+        // recíprocos.
+        if let Some((x, y)) = map.exit {
+            assert!(
+                map.is_walkable(x, y),
+                "misión {n}: la salida ({x},{y}) no es transitable"
+            );
+        }
+        for t in &map.tunnels {
+            assert!(
+                map.is_walkable(t.ax, t.ay) && map.is_walkable(t.bx, t.by),
+                "misión {n}: túnel sobre casilla no transitable"
+            );
+            assert_eq!(
+                map.tunnel_at(t.ax, t.ay),
+                Some((t.bx, t.by)),
+                "misión {n}: túnel no recíproco"
+            );
+        }
+        for t in &map.trapdoors {
+            assert!(
+                map.is_walkable(t.ax, t.ay) && map.is_walkable(t.bx, t.by),
+                "misión {n}: trampilla sobre casilla no transitable"
+            );
+            assert_eq!(
+                map.trapdoor_at(t.ax, t.ay),
+                Some((t.bx, t.by)),
+                "misión {n}: trampilla no recíproca"
+            );
+        }
+
         // Los héroes empiezan en una casilla transitable y ninguna entidad
         // queda dentro de la huella de un mueble.
         for p in &map.entity_placements {
@@ -237,6 +269,12 @@ fn m01_notas() {
         "nota D"
     );
     assert_eq!(count_traps(&map, TrapType::SwingingAxe), 4, "trampas");
+    assert_eq!(map.exit, Some((26, 19)), "salida por la puerta de madera");
+    assert!(
+        map.tunnels.is_empty(),
+        "la misión 1 no tiene túneles de hielo"
+    );
+    assert!(map.trapdoors.is_empty(), "la misión 1 no tiene trampillas");
     assert_eq!(map.wandering, vec!["Esqueleto".to_string()]);
 }
 
@@ -261,6 +299,7 @@ fn m02_notas() {
     let krag = enemy(&map, "Krag");
     assert_eq!(stats(krag), (7, 5, 5, 4, 3), "nota E");
     assert_eq!(krag.identity.name, "Krag");
+    assert_eq!(map.exit, None, "matar a Krag es el objetivo: no hay salida");
     assert_eq!(map.wandering, vec!["Goblin".to_string()]);
 }
 
@@ -295,6 +334,11 @@ fn m03_notas() {
         .filter(|p| p.entity.is_enemy() && p.entity.identity.race == "TerrorWarrior")
         .count();
     assert_eq!(terrors, 2, "nota E: dos Guerreros del Terror");
+    assert_eq!(
+        map.exit, None,
+        "sin [EXIT]: la salida junto al inicio permitiría ganar sin rescatar a Gothar"
+    );
+    assert!(map.trapdoors.is_empty(), "la misión 3 no tiene trampillas");
     assert_eq!(map.wandering, vec!["Orco".to_string()]);
 }
 
@@ -327,6 +371,13 @@ fn m04_notas() {
     assert_eq!(trap.damage, 2);
     assert_eq!(treasure(&map, 4, "Cofre D").gold, 600, "nota D");
     assert!(count_pits(&map) >= 4, "nota E: cornisa de hielo");
+    assert_eq!(map.exit, Some((26, 1)), "salida por la puerta de madera");
+    assert_eq!(
+        map.room_notes.len(),
+        1,
+        "nota B: la jaula se describe al revelar la sala"
+    );
+    assert_eq!(map.room_notes[0].0, 2, "nota B: sala de la jaula");
     assert_eq!(map.wandering, vec!["Abominación".to_string()]);
 }
 
@@ -336,7 +387,10 @@ fn m04_notas() {
 #[test]
 fn m05_notas() {
     let map = load(5);
-    assert!(count_pits(&map) >= 2, "nota A: dos túneles de hielo");
+    assert_eq!(map.tunnels.len(), 1, "nota A: dos túneles de hielo");
+    assert_eq!(map.tunnels[0].ax, 21, "nota A: túnel de la Habitación A");
+    assert_eq!(count_pits(&map), 0, "nota A: los túneles no son fosos");
+    assert_eq!(map.exit, Some((26, 19)), "salida por la puerta de madera");
     assert_eq!(treasure(&map, 1, "Cofre D").gold, 400, "nota D");
     assert!(
         treasure_with(&map, 1, |t| t.scroll.is_some())
@@ -414,6 +468,7 @@ fn m06_notas() {
     let trap = cofre.trap.as_ref().expect("nota F: gas tóxico");
     assert!(trap.name.to_lowercase().contains("gas"));
     assert!(count_pits(&map) >= 4, "nota G: cornisa de hielo");
+    assert_eq!(map.exit, Some((26, 19)), "salida por la puerta de madera");
     assert_eq!(map.wandering, vec!["Guerrero del Terror".to_string()]);
 }
 
@@ -433,6 +488,13 @@ fn m07_notas() {
     assert_eq!(stats(kelvinos), (5, 4, 4, 4, 0), "nota C");
     assert_eq!(kelvinos.identity.name, "Kelvinos");
     assert!(furniture(&map, "Tumba", 4).room_id == 4, "nota D");
+    assert_eq!(map.exit, Some((26, 19)), "salida por la puerta de madera");
+    assert_eq!(
+        map.room_notes.len(),
+        1,
+        "nota D: nota de la Niebla Viviente"
+    );
+    assert_eq!(map.room_notes[0].0, 4, "nota D: sala de la niebla");
     assert_eq!(map.wandering, vec!["Yeti".to_string()]);
 }
 
@@ -441,7 +503,9 @@ fn m07_notas() {
 #[test]
 fn m08_notas() {
     let map = load(8);
-    assert!(count_pits(&map) >= 8, "notas A/D/E/F: túneles y cornisa");
+    assert!(count_pits(&map) >= 4, "nota F: cornisa de hielo");
+    assert_eq!(map.tunnels.len(), 3, "notas A/D/E: tres túneles de hielo");
+    assert_eq!(map.exit, Some((26, 19)), "salida por la puerta de madera");
     assert!(
         treasure_with(&map, 3, |t| t.scroll.is_some())
             .scroll
@@ -482,7 +546,9 @@ fn m09_notas() {
         .filter(|t| matches!(t, Tile::Stairs))
         .count();
     assert_eq!(stairs, 4, "nota A: escalera de caracol");
-    assert!(count_pits(&map) >= 2, "nota C: túneles de hielo");
+    assert_eq!(map.tunnels.len(), 1, "nota C: túneles de hielo");
+    assert_eq!(count_pits(&map), 0, "nota C: los túneles no son fosos");
+    assert_eq!(map.exit, None, "el objetivo es el Horror: no hay salida");
     let cofre = furniture(&map, "Cofre", 3);
     let trap = cofre.trap.as_ref().expect("nota D: cerradura explosiva");
     assert_eq!(trap.damage, 1);
@@ -528,7 +594,12 @@ fn m10_notas() {
         .filter(|t| matches!(t, Tile::Stairs))
         .count();
     assert_eq!(stairs, 4, "nota G: escalera de vuelta a la misión 9");
-    assert!(count_pits(&map) >= 6, "notas H/I/L: túneles de hielo");
+    assert_eq!(map.tunnels.len(), 3, "notas H/I/L: túneles de hielo");
+    assert_eq!(count_pits(&map), 0, "notas H/I/L: los túneles no son fosos");
+    assert_eq!(
+        map.exit, None,
+        "matar al Horror es el objetivo: no hay salida"
+    );
     assert!(
         treasure_with(&map, 3, |t| t.scroll.is_some())
             .scroll
@@ -566,4 +637,24 @@ fn m10_notas() {
     let horror = enemy(&map, "Horror Congelado");
     assert_eq!(stats(horror), (8, 5, 4, 6, 4));
     assert_eq!(map.wandering, vec!["PolarWarbear".to_string()]);
+}
+
+#[test]
+fn m03_sin_salida_no_se_gana_al_inicio() {
+    // La salida de la escalera está a un paso del despliegue. Sin [EXIT], la
+    // victoria exige limpiar la misión y volver a la escalera.
+    let map = load(3);
+    assert!(
+        map.exit.is_none(),
+        "M3 no debe tener [EXIT] junto al inicio"
+    );
+    let board = Board::new(map);
+    assert!(
+        board.kill_all,
+        "M3 debe exigir derrotar a los monstruos antes de ganar"
+    );
+    assert!(
+        board.return_to_stairs,
+        "M3 debe exigir volver a la escalera"
+    );
 }

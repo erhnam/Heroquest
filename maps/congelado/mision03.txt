@@ -86,3 +86,7 @@ Wandering, Orco
 11, 13, S
 3, 13, S
 12, 8, E
+
+# Sin [EXIT]: la salida quedaría a un paso del inicio y permitiría ganar sin
+# rescatar a Gothar. El motor exige limpiar la misión y volver a la escalera
+# (kill_all + return_to_stairs).

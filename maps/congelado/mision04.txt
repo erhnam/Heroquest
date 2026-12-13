@@ -88,3 +88,11 @@ Wandering, Abominación
 20, 10, S
 5, 14, E
 18, 1, S
+
+# Salida: la puerta de salida de madera (flecha del borde superior derecho).
+[EXIT]
+26, 1
+
+# Nota B: la jaula del Gremlin de Hielo se ve al revelar la sala.
+[ROOM_NOTE]
+2, Los Héroes ven una jaula cerrada en el centro de esta habitación. Un Gremlin de Hielo está dentro y suplica que lo liberen: dice que el Horror Congelado lo encerró aquí para que muriera y que quiere vengarse.

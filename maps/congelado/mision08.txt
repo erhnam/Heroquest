@@ -1,11 +1,11 @@
 # Misión 8 - La Búsqueda del Cetro
-# NOTAS (p. 29): A/D/E Túneles de Hielo conectados (fosos P; sin
-# teletransporte); B Pergamino en la Estantería; C cofre con Aguja Envenenada
-# (2 PC), 200 monedas y 2 Pociones; F cornisa de hielo (fosos P); G Cetro de la
-# Majestad Glacial en la esquina superior derecha (artefacto estrella; destruirlo
-# con una calavera y la explosión de 2 PC no se automatizan). Los errantes
-# "Gremlin de Hielo" se escriben como Goblin (no hay raza propia) con las
-# estadísticas oficiales 10/2/3/3/3 sobrescritas.
+# NOTAS (p. 29): A/D/E Túneles de Hielo enlazados (sección [TUNNEL]);
+# B Pergamino en la Estantería; C cofre con Aguja Envenenada (2 PC), 200 monedas
+# y 2 Pociones; F cornisa de hielo (fosos P); G Cetro de la Majestad Glacial en
+# la esquina superior derecha (artefacto estrella; destruirlo con una calavera y
+# la explosión de 2 PC no se automatizan). Los errantes "Gremlin de Hielo" se
+# escriben como Goblin (no hay raza propia) con las estadísticas oficiales
+# 10/2/3/3/3 sobrescritas.
 [MISSION]
 "Habéis llegado lejos, Héroes, pero aún os queda mucho por recorrer. Cerca está el lugar de descanso del Cetro de la Majestad Glacial, la fuente de gran parte del poder del Horror Congelado. Debéis encontrarlo y destruirlo. Después de entrar por la puerta de hierro, buscad el Cetro. Mientras exista, el Horror Congelado no podrá ser derrotado. Una vez que hayáis destruido el Cetro, buscad la puerta de salida de madera y atravesadla para llegar a la batalla final contra el Horror Congelado".
 
@@ -17,17 +17,17 @@
 #.55555#66666##1PP1.222222.#
 #.55555#66666##1111.222222.#
 #.55555#66666##1111.222222.#
-#.55555.6P666..............#
-#.P5555#666P6######.######.#
+#.55555.66666..............#
+#..5555#66666######.######.#
 #.#################.######.#
 #..........................#
 #.#4444############.######.#
 #.#4444############.######.#
-#.P4444....................#
+#..4444....................#
 #.#4444777777###888.333333.#
-#.#4444777777###8P8.333333.#
 #.#4444777777###888.333333.#
-#.#####777777###8P8.333333.#
+#.#4444777777###888.333333.#
+#.#####777777###888.333333.#
 #.#####777777###888.333333.#
 #..........................#
 ############################
@@ -93,3 +93,13 @@ Wandering, Goblin
 17, 13, S
 6, 7, E
 15, 3, E
+
+# Salida: la puerta de salida de madera, en el extremo opuesto a la entrada.
+[EXIT]
+26, 19
+
+# Notas A/D/E: tres Túneles de Hielo enlazados.
+[TUNNEL]
+9, 7, 11, 8
+2, 8, 2, 13
+17, 15, 17, 17

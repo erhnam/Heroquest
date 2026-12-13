@@ -99,3 +99,7 @@ Wandering, Esqueleto
 10, 11, S
 23, 11, S
 25, 14, E
+
+# Salida: la puerta de salida de madera, en el extremo opuesto a la entrada.
+[EXIT]
+26, 19

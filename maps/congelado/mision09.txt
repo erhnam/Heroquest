@@ -1,14 +1,15 @@
 # Misión 9 - El Corazón de Hielo
 # NOTAS (p. 31): A Escalera de Caracol que lleva a la sala G de la misión 10;
-# B Habitación de la Niebla Viviente (ver misión 7-D); C Túneles de Hielo (fosos
-# P); D cofre con Cerradura Explosiva (1 PC), 400 monedas y 2 Pociones; E
-# Pergamino y Poción en la mesa del alquimista; F la puerta de la Sede del Poder
-# requiere la Llave de Cristal (el motor no tiene llaves: la puerta queda
-# practicable) y el Horror Congelado es 8/5/4/6/4. El texto de [MISSION] es una
-# reconstrucción: el libro escaneado no incluye la introducción literal de la
-# misión doble 9-10. Los Hechizos de Terror de hielo del Horror se aproximan
-# con Rayo Mortífero, Tormenta de Fuego, Nube de Terror, Dominación, Tempestad
-# y Miedo, los nombres disponibles en el catálogo del motor.
+# B Habitación de la Niebla Viviente (ver misión 7-D); C Túneles de Hielo
+# enlazados (sección [TUNNEL]); D cofre con Cerradura Explosiva (1 PC),
+# 400 monedas y 2 Pociones; E Pergamino y Poción en la mesa del alquimista;
+# F la puerta de la Sede del Poder requiere la Llave de Cristal (el motor no
+# tiene llaves: la puerta queda practicable) y el Horror Congelado es
+# 8/5/4/6/4. El texto de [MISSION] es una reconstrucción: el libro escaneado no
+# incluye la introducción literal de la misión doble 9-10. Los Hechizos de
+# Terror de hielo del Horror se aproximan con Rayo Mortífero, Tormenta de
+# Fuego, Nube de Terror, Dominación, Tempestad y Miedo, los nombres disponibles
+# en el catálogo del motor.
 [MISSION]
 "Habéis llegado al corazón de la Montaña de Hielo. El Horror Congelado os espera en su Sede del Poder, rodeado de sus últimas criaturas. La Escalera de Caracol que os ha traído hasta aquí es también vuestra única salida: encontrad la Llave de Cristal, abrid la puerta de la Sede del Poder y destruid al Horror Congelado. Solo entonces podréis volver a la escalera y escapar".
 
@@ -26,7 +27,7 @@
 #............5555555.......#
 #2222#######.5555555######.#
 #2222#######.######.######.#
-#2222....P....P............#
+#2222......................#
 #2222..............33333##.#
 #.#####88888.######33333##.#
 #.#####88888.######33333##.#
@@ -93,3 +94,7 @@ Enemy, 10, 17, 8, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, 
 8, 1, S
 8, 14, S
 19, 5, S
+
+# Nota C: los dos Túneles de Hielo de la Habitación C están enlazados.
+[TUNNEL]
+9, 13, 14, 13

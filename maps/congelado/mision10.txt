@@ -1,29 +1,30 @@
 # Misión 10 - El Horror Congelado
 # NOTAS (p. 33): G escalera de vuelta a la misión 9; H/I/L Túneles de Hielo
-# (fosos P); J Pergamino y 2 Pociones en la estantería; K Habitación del Tesoro
-# del Gremlin de Hielo (la Llave de Cristal se modela como artefacto estrella);
-# M cofre con Aguja Envenenada (2 PC), Llave de Cristal y Poción Curativa.
-# Al destruir al Horror Congelado termina la misión (la Conclusión no se
-# automatiza). El texto de [MISSION] es una reconstrucción del objetivo de la
-# misión doble 9-10. Los Hechizos de Terror de hielo del Horror se aproximan
-# con los nombres disponibles en el catálogo del motor.
+# enlazados (sección [TUNNEL]); J Pergamino y 2 Pociones en la estantería;
+# K Habitación del Tesoro del Gremlin de Hielo (la Llave de Cristal se modela
+# como artefacto estrella); M cofre con Aguja Envenenada (2 PC), Llave de
+# Cristal y Poción Curativa. Al destruir al Horror Congelado termina la misión
+# (la Conclusión no se automatiza): no hay [EXIT] porque el objetivo es matar
+# al jefe, no escapar. El texto de [MISSION] es una reconstrucción del objetivo
+# de la misión doble 9-10. Los Hechizos de Terror de hielo del Horror se
+# aproximan con los nombres disponibles en el catálogo del motor.
 [MISSION]
 "La batalla final ha comenzado. El Horror Congelado os espera en lo más profundo de la Montaña de Hielo. Destruidlo y la misión terminará. Recordad que la Escalera de Caracol de la Misión 9 es vuestra única salida: encontrad la Llave de Cristal, abrid la puerta de la Sede del Poder y acabad con el Horror Congelado para siempre".
 
 [TILES]
 ############################
-#.........P...P............#
+#..........................#
 #.##########.######.######.#
 #...................######.#
 #.#####11111.###666.######.#
-#.#####1113333##6P6.######.#
 #.#####1113333##666.######.#
-#.#####1113333##66P.######.#
+#.#####1113333##666.######.#
+#.#####1113333##666.######.#
 #..........................#
 #.##########.######.#55555.#
-#....................555P5.#
+#....................55555.#
 #.#222222###.#77777.#55555.#
-#.#222222###.#77777.#555P5.#
+#.#222222###.#77777.#55555.#
 #..222222.....77777........#
 #.#222222###.#77777........#
 #.#222222###.#77777.44444#.#
@@ -88,3 +89,9 @@ Wandering, PolarWarbear
 23, 8, S
 17, 3, S
 16, 10, S
+
+# Notas H/I/L: tres Túneles de Hielo enlazados.
+[TUNNEL]
+10, 1, 14, 1
+17, 5, 18, 7
+24, 10, 24, 12

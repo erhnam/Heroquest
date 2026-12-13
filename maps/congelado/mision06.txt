@@ -94,3 +94,7 @@ Wandering, Guerrero del Terror
 4, 1, S
 3, 14, S
 16, 12, E
+
+# Salida: la puerta de salida de madera, en el extremo opuesto a la entrada.
+[EXIT]
+26, 19

@@ -1,9 +1,10 @@
 # Misión 5 - Las Letales Profundidades
-# NOTAS (p. 23): A dos Túneles de Hielo (dos fosos P); B las dos puertas se
-# cierran al entrar todos los héroes (el motor no cierra puertas: quedan como
-# puertas normales); C puerta que aparece después de las B (se deja como puerta
-# normal); D 400 monedas y Pergamino; E Anillo de Calidez (sin id propio: se usa
-# el artefacto genérico retorno); F 2 Pociones Curativas; G Vilor 8/4/3/4/5.
+# NOTAS (p. 23): A dos Túneles de Hielo enlazados (sección [TUNNEL]); B las dos
+# puertas se cierran al entrar todos los héroes (el motor no cierra puertas:
+# quedan como puertas normales); C puerta que aparece después de las B (se deja
+# como puerta normal); D 400 monedas y Pergamino; E Anillo de Calidez (sin id
+# propio: se usa el artefacto genérico retorno); F 2 Pociones Curativas;
+# G Vilor 8/4/3/4/5.
 # Sus hechizos de Terror de hielo se aproximan con Rayo Mortífero, Tormenta de
 # Fuego, Dormir y Tempestad.
 [MISSION]
@@ -24,7 +25,7 @@
 #.#########.44444#.#######.#
 #..........................#
 #.5555#66666##.###.7777777.#
-#.5555#66666##.###.77P7P77.#
+#.5555#66666##.###.7777777.#
 #.5555#66666##.###.7777777.#
 #.5555#66666##.###.7777777.#
 #.5555#66666##.###.7777777.#
@@ -94,3 +95,11 @@ Wandering, Momia
 8, 12, S
 22, 12, S
 13, 11, S
+
+# Salida: la puerta de salida de madera, en el extremo opuesto a la entrada.
+[EXIT]
+26, 19
+
+# Nota A: los dos Túneles de Hielo de la Habitación A están enlazados.
+[TUNNEL]
+21, 14, 23, 14

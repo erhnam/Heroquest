@@ -79,3 +79,12 @@ Wandering, Yeti
 14, 1, S
 3, 2, S
 22, 9, S
+
+# Salida: la puerta de salida de madera, en el extremo opuesto a la entrada.
+[EXIT]
+26, 19
+
+# Nota D: la niebla de la Habitación de la Niebla Viviente se describe al
+# revelarla; la tirada para distinguir ilusión de monstruo se juega en mesa.
+[ROOM_NOTE]
+4, Una niebla espesa cubre esta habitación. Los Monstruos y las ilusiones de niebla están por todas partes: cada vez que un Héroe ataque a un Monstruo, tira primero un Dado de Combate para ver si ataca a una ilusión o a un Monstruo real.
