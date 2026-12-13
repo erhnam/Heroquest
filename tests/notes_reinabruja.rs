@@ -164,7 +164,9 @@ fn cada_sala_tiene_puerta() {
 fn m01_nota_b() {
     let map = load();
     assert_eq!(
-        treasure(&map, 20, "Estante de armas de B").weapon.as_deref(),
+        treasure(&map, 20, "Estante de armas de B")
+            .weapon
+            .as_deref(),
         Some("Bastón")
     );
     assert_eq!(treasure(&map, 20, "Diadema con zafiros").gold, 50);

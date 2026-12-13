@@ -173,7 +173,13 @@ fn cada_sala_tiene_puerta() {
         }
     }
 
-    let mut rooms: Vec<u32> = map.room_ids.iter().flatten().copied().filter(|r| *r > 0).collect();
+    let mut rooms: Vec<u32> = map
+        .room_ids
+        .iter()
+        .flatten()
+        .copied()
+        .filter(|r| *r > 0)
+        .collect();
     rooms.sort_unstable();
     rooms.dedup();
     assert_eq!(rooms.len(), 11, "las salas del plano están presentes");

@@ -245,7 +245,9 @@ fn m03_notas() {
 fn m04_notas() {
     let map = load(4);
     assert_eq!(
-        treasure(&map, 12, "Ballesta de la sala A").weapon.as_deref(),
+        treasure(&map, 12, "Ballesta de la sala A")
+            .weapon
+            .as_deref(),
         Some("Ballesta")
     );
     assert_eq!(treasure(&map, 12, "Pociones y oro de la sala A").gold, 200);
@@ -286,7 +288,9 @@ fn m05_notas() {
     assert_eq!(treasure(&map, 12, "Cofre C1").gold, 300);
     assert_eq!(treasure(&map, 12, "Cofre C2").gold, 300);
     assert_eq!(
-        treasure(&map, 12, "Poción de la cámara C").potion.as_deref(),
+        treasure(&map, 12, "Poción de la cámara C")
+            .potion
+            .as_deref(),
         Some("Poción curativa")
     );
     assert_eq!(

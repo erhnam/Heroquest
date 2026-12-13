@@ -393,7 +393,10 @@ fn m06_notas() {
         Some("staff")
     );
     assert_eq!(map.wandering, vec!["Abomination".to_string()]);
-    assert!(furniture(&map, "Cofre", 10).trap.is_some(), "nota B: trampa");
+    assert!(
+        furniture(&map, "Cofre", 10).trap.is_some(),
+        "nota B: trampa"
+    );
     assert_eq!(map.exit, Some((26, 5)), "salida por la puerta de madera");
 }
 

@@ -439,7 +439,10 @@ fn m09_notas() {
     );
     assert_eq!(treasure(&map, 12, "Cofre de la necrópolis").gold, 250);
     assert_eq!(treasure(&map, 13, "Biblioteca derruida").gold, 850);
-    assert_eq!(treasure(&map, 13, "Segunda poción de la biblioteca").gold, 0);
+    assert_eq!(
+        treasure(&map, 13, "Segunda poción de la biblioteca").gold,
+        0
+    );
     assert_eq!(map.wandering, vec!["Momia".to_string()]);
     assert_room_note(&map, 13, "Las paredes se estremecen");
     assert_room_note(&map, 13, "Momias envueltas en pergaminos arcanos");

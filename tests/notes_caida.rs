@@ -175,7 +175,10 @@ fn m01_nota_e() {
         .collect();
     assert_eq!(weapons, vec!["Bastón", "Ballesta"]);
     assert_eq!(
-        map.special_treasures.iter().filter(|t| t.room == 13).count(),
+        map.special_treasures
+            .iter()
+            .filter(|t| t.room == 13)
+            .count(),
         2,
         "no hay otros tesoros en la armería"
     );
