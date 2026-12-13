@@ -94,7 +94,7 @@ Scroll, 5, Pergamino de Hechizo A Través de la Roca, A Través de la Roca
 # NOTA F: dos Pociones al azar.
 Treasure, 6, Poción al azar (primera), 0, Poción curativa
 Treasure, 6, Poción al azar (segunda), 0, Poción curativa
-# NOTA C: la salida secreta y la Trampilla se aproximan con una puerta secreta.
+# NOTA C: la salida secreta de la estatua conecta con B mediante una Trampilla.
 Treasure, 3, Estatua girada, 0
 Wandering, Espectro
 
@@ -165,3 +165,11 @@ Wandering, Espectro
 18, 17, E
 18, 17, S
 
+# NOTA C: la Trampilla que revela la estatua de la sala C conecta con la
+# sala B.
+[TRAPDOOR]
+7, 10, 18, 2
+
+# La escalera de la sala H es la salida de la misión.
+[EXIT]
+19, 9

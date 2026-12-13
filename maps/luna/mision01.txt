@@ -158,4 +158,8 @@ Wandering, Abominación
 17, 18, E
 21, 18, E
 
+# NOTA E: la salida es la escalera inferior derecha.
+[EXIT]
+23, 16
+
 [NO_SHOP]

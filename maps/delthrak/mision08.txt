@@ -74,3 +74,7 @@ Wandering, Momia
 10, 11, E
 15, 11, E
 23, 2, E
+
+# La escalera conduce a la cavidad subterránea bajo el templo.
+[EXIT]
+25, 1

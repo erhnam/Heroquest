@@ -119,3 +119,8 @@ Wandering, Ladrón
 12, 17, E
 12, 17, S
 
+# NOTA H: la misión concluye cuando todos los héroes entran en el Escondite.
+# El código del plano no marca la letra H: se usa el extremo oriental del
+# pasillo apartado que sale de la sala A.
+[EXIT]
+15, 17

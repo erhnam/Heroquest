@@ -91,3 +91,7 @@ Wandering, Esqueleto
 16, 7, E
 11, 13, S
 22, 5, E
+
+# La escalera del Camposanto conduce al patio destrozado contiguo.
+[EXIT]
+11, 16

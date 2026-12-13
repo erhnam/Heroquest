@@ -175,4 +175,11 @@ Wandering, Asesina
 15, 17, E
 15, 18, E
 
+# NOTA C/E y objetivo: cruzar los Portales Espejo concluye la misión.
+[TUNNEL]
+10, 12, 17, 12
+
+[EXIT]
+17, 12
+
 [NO_SHOP]

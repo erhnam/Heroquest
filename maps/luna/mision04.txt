@@ -145,4 +145,8 @@ Wandering, Guardia Mágico
 8, 18, E
 11, 18, E
 
+# La fuga termina en el pasillo que sale por el borde oriental del plano.
+[EXIT]
+26, 9
+
 [NO_SHOP]

@@ -1,8 +1,8 @@
 # Misión 7 - El Templo Élfico de la Luna (La Luna del Terror)
 # Digitalizado del Libro de Misiones, pág. 27. Plano de 26x18 sobre tablero
 # 28x21. El agua del templo se representa como suelo transitable (el motor no
-# tiene casilla de agua); los Portales Espejo y los Amuletos Lunares se juegan
-# en mesa y se documentan en las notas.
+# tiene casilla de agua); los Portales Espejo se modelan como [TUNNEL] y los
+# Amuletos Lunares se documentan en las notas.
 [MISSION]
 "El Templo de la Luna está en ruinas. No se sabe quién o qué causó esta profanación. Todavía quedan innumerables santuarios saqueados y estatuas derruidas humeando por los incendios de los expoliadores. Las estructuras que una vez representaron la cultura y sabiduría de los Elfos ahora no son más que escombros, y la malévola magia del Terror todavía se percibe dentro del Templo. ¡Héroes, deberéis reunir todos los Amuletos Lunares posibles y huir antes de que lleguen las fuerzas de Zargon!".
 
@@ -17,7 +17,7 @@
 ##.3333.........6666#.######
 ##.3333.........6666..######
 ##.......5555...66677777.###
-##....##.5555..#P6677777####
+##....##.5555..#.6677777####
 ###...###5555...66677777####
 ##....##.5555......77777####
 ##.....44444#888###11111####
@@ -175,3 +175,13 @@ Wandering, Asesina
 6, 16, E
 6, 17, E
 
+# NOTA G/H: los Portales Espejo enlazan instantáneamente la sala G con el
+# Reino del Reflejo inferior (sala H), sin causar daño. En (16,10) el plano
+# marca el Portal Espejo; se sustituyó el foso de la digitalización por suelo
+# para que el enlace sea instantáneo y no dañe.
+[TUNNEL]
+16, 10, 14, 16
+
+# Los héroes deben llegar a la Escalera para concluir la misión.
+[EXIT]
+10, 10

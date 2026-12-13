@@ -147,3 +147,6 @@ Wandering, Guerrero del Terror
 18, 15, E
 19, 17, S
 
+# El pasaje hacia el Palacio Real sale por el borde oriental inferior.
+[EXIT]
+26, 18

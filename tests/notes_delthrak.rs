@@ -43,6 +43,31 @@ fn count_traps(map: &Map, kind: TrapType) -> usize {
         .count()
 }
 
+fn assert_exit(map: &Map, x: i32, y: i32) {
+    assert_eq!(map.exit, Some((x, y)), "salida esperada en ({x},{y})");
+    assert!(
+        map.is_walkable(x, y),
+        "la casilla de salida ({x},{y}) no es transitable"
+    );
+}
+
+fn assert_room_note(map: &Map, room: u32, needle: &str) {
+    assert!(
+        map.room_notes
+            .iter()
+            .any(|(r, text)| *r == room && text.contains(needle)),
+        "falta la nota pública de la sala {room} con «{needle}»"
+    );
+}
+
+fn assert_no_links(map: &Map, n: u32) {
+    assert!(
+        map.trapdoors.is_empty(),
+        "m{n:02}: no hay Trampillas enlazadas"
+    );
+    assert!(map.tunnels.is_empty(), "m{n:02}: no hay túneles de hielo");
+}
+
 fn stats(entity: &Entity) -> (u32, u8, u8, u8, u8) {
     (
         entity.fixed_movement,
@@ -293,6 +318,9 @@ fn m04_notas() {
     }
     assert_eq!(treasure(&map, 4, "Elixir de Voldrung").gold, 0);
     assert_eq!(map.wandering, vec!["Goblin".to_string()]);
+    assert_exit(&map, 21, 16);
+    assert_room_note(&map, 3, "El núcleo de cristal vibra");
+    assert_no_links(&map, 4);
 }
 
 // 5. A Alegraíz (aliado, no modelado); B armas oxidadas y gárgola; C Tharn.
@@ -332,6 +360,9 @@ fn m06_notas() {
         Some("bracers")
     );
     assert_eq!(map.wandering, vec!["Gargoyle".to_string()]);
+    assert_exit(&map, 20, 18);
+    assert_no_links(&map, 6);
+    assert!(map.room_notes.is_empty(), "las notas son privadas");
 }
 
 // 7. A 50 oro + poción; B 150 + elixir + brazalete; C Simio Gigante;
@@ -382,6 +413,9 @@ fn m08_notas() {
         "nota D: cuchillas giratorias"
     );
     assert_eq!(map.wandering, vec!["Momia".to_string()]);
+    assert_exit(&map, 25, 1);
+    assert_no_links(&map, 8);
+    assert!(map.room_notes.is_empty(), "las notas son privadas");
 }
 
 // 9. A mummies arcanas; B Filo del Fantasma; C 250 + poción; D pergamino;
@@ -407,6 +441,10 @@ fn m09_notas() {
     assert_eq!(treasure(&map, 5, "Biblioteca derruida").gold, 850);
     assert_eq!(treasure(&map, 5, "Segunda poción de la biblioteca").gold, 0);
     assert_eq!(map.wandering, vec!["Momia".to_string()]);
+    assert_room_note(&map, 5, "Las paredes se estremecen");
+    assert_room_note(&map, 5, "Momias envueltas en pergaminos arcanos");
+    assert_no_links(&map, 9);
+    assert!(map.exit.is_none(), "el objetivo no es escapar");
 }
 
 // 10. A la Bruja Fática (PNJ no modelada) y su choza rodeada de trampas.
@@ -488,6 +526,9 @@ fn m13_notas() {
         .expect("vapor venenoso");
     assert_eq!(trap.damage, 1);
     assert_eq!(map.wandering, vec!["Esqueleto".to_string()]);
+    assert_exit(&map, 11, 16);
+    assert_no_links(&map, 13);
+    assert!(map.room_notes.is_empty(), "las notas son privadas");
 }
 
 // 14. Vástago Putrefacto 0/5/5/12/0 inmune a dormir y Zarzillos 6/3/2/2/0.
@@ -534,6 +575,9 @@ fn m15_notas() {
     assert_eq!(stats(bakabri), (8, 3, 4, 4, 5));
     assert!(enemy(&map, "Gárgola del cofre").dormant);
     assert_eq!(map.wandering, vec!["Guerrero del Terror".to_string()]);
+    assert_exit(&map, 13, 2);
+    assert_no_links(&map, 15);
+    assert!(map.room_notes.is_empty(), "las notas son privadas");
 }
 
 // 16. La Fisura de la Realidad bloqueada y la Tiara + Cráneo la sellan.
@@ -554,4 +598,44 @@ fn m16_notas() {
         4
     );
     assert!(map.stairs().len() >= 4);
+    assert!(
+        map.exit.is_none(),
+        "el objetivo es sellar el desgarro, no escapar"
+    );
+    assert_no_links(&map, 16);
+    assert!(map.room_notes.is_empty(), "las notas son privadas");
+}
+
+/// Resumen transversal de las secciones de enlace de la campaña.
+#[test]
+fn salidas_enlaces_y_notas_publicas() {
+    let exits = [
+        (4, 21, 16),
+        (6, 20, 18),
+        (8, 25, 1),
+        (13, 11, 16),
+        (15, 13, 2),
+    ];
+    for (n, x, y) in exits {
+        assert_exit(&load(n), x, y);
+    }
+    for n in [1, 2, 3, 5, 7, 9, 10, 11, 12, 14, 16] {
+        assert!(load(n).exit.is_none(), "m{n:02}: no debe tener [EXIT]");
+    }
+
+    // Delthrak no usa Trampillas enlazadas ni túneles de hielo.
+    for n in 1..=16 {
+        assert_no_links(&load(n), n);
+    }
+
+    let m4 = load(4);
+    assert_eq!(m4.room_notes.len(), 1, "m04: una nota pública");
+    let m9 = load(9);
+    assert_eq!(m9.room_notes.len(), 1, "m09: una nota pública");
+    for n in [1, 2, 3, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15, 16] {
+        assert!(
+            load(n).room_notes.is_empty(),
+            "m{n:02}: las notas son privadas"
+        );
+    }
 }

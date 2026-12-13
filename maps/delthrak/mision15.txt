@@ -72,3 +72,7 @@ Wandering, Guerrero del Terror
 17, 16, E
 13, 4, S
 13, 1, S
+
+# La escalera al otro lado del Puente es la salida de la misión.
+[EXIT]
+13, 2

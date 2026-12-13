@@ -91,3 +91,12 @@ Wandering, Goblin
 1, 4, E
 11, 8, S
 15, 10, E
+
+# NOTA E: tras recuperar la Tiara, los héroes escapan por la Puerta de Salida;
+# la escalera del área de salida es la casilla [EXIT].
+[EXIT]
+21, 16
+
+# NOTA E: texto público que se lee al revelar el área del núcleo de cristal.
+[ROOM_NOTE]
+3, El núcleo de cristal vibra con energía del Terror.

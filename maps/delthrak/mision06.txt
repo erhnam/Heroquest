@@ -85,3 +85,8 @@ Wandering, Gargoyle
 19, 14, S
 7, 13, S
 8, 13, E
+
+# NOTA F: la Puerta de Salida del área F es el objetivo; se marca su umbral
+# como [EXIT] (la llave no se exige en el motor).
+[EXIT]
+20, 18

@@ -50,6 +50,25 @@ fn count_pits(map: &Map) -> usize {
         .count()
 }
 
+fn assert_exit(map: &Map, x: i32, y: i32) {
+    assert_eq!(map.exit, Some((x, y)), "salida esperada en ({x},{y})");
+    assert!(
+        map.is_walkable(x, y),
+        "la casilla de salida ({x},{y}) no es transitable"
+    );
+}
+
+fn assert_tunnel(map: &Map, ax: i32, ay: i32, bx: i32, by: i32) {
+    assert!(
+        map.tunnels
+            .iter()
+            .any(|t| t.ax == ax && t.ay == ay && t.bx == bx && t.by == by),
+        "falta el túnel ({ax},{ay}) <-> ({bx},{by})"
+    );
+    assert!(map.is_walkable(ax, ay), "origen del túnel no transitable");
+    assert!(map.is_walkable(bx, by), "destino del túnel no transitable");
+}
+
 fn stats(entity: &Entity) -> (u32, u8, u8, u8, u8) {
     (
         entity.fixed_movement,
@@ -114,6 +133,10 @@ fn m01_notas() {
     );
     assert!(count_traps(&map, TrapType::Spear) >= 1);
     assert_eq!(map.wandering, vec!["Abominación".to_string()]);
+    assert_exit(&map, 23, 16);
+    assert!(map.trapdoors.is_empty(), "no hay Trampillas enlazadas");
+    assert!(map.tunnels.is_empty(), "no hay túneles de hielo");
+    assert!(map.room_notes.is_empty(), "todas las letras son privadas");
 }
 
 // 2. La Guardia de los Contrabandistas: A inicio con disfraces; B Guerrero
@@ -133,6 +156,10 @@ fn m02_notas() {
     assert_eq!(count_traps(&map, TrapType::FallingBlock), 1, "nota C");
     assert_eq!(map.stairs().len(), 4, "nota H");
     assert_eq!(map.wandering, vec!["Ladrón".to_string()]);
+    assert_exit(&map, 15, 17);
+    assert!(map.trapdoors.is_empty(), "no hay Trampillas enlazadas");
+    assert!(map.tunnels.is_empty(), "no hay túneles de hielo");
+    assert!(map.room_notes.is_empty(), "todas las letras son privadas");
 }
 
 // 3. Terror bajo la Lluvia: A inicio en la escalera; B casa del amigo;
@@ -160,6 +187,13 @@ fn m03_notas() {
     assert!(map.doors.iter().any(|d| d.secret));
     assert_eq!(map.stairs().len(), 4, "nota A");
     assert_eq!(map.wandering, vec!["Espectro".to_string()]);
+    assert!(
+        map.exit.is_none(),
+        "la puerta correcta es aleatoria: no hay [EXIT] fijo"
+    );
+    assert!(map.trapdoors.is_empty());
+    assert!(map.tunnels.is_empty());
+    assert!(map.room_notes.is_empty());
 }
 
 // 4. Ten amigos hasta en la Cárcel: A CELDA; B palanca secreta; C manto con
@@ -182,6 +216,10 @@ fn m04_notas() {
         "nota B: palanca y puertas secretas"
     );
     assert_eq!(map.wandering, vec!["Guardia Mágico".to_string()]);
+    assert_exit(&map, 26, 9);
+    assert!(map.trapdoors.is_empty(), "no hay Trampillas enlazadas");
+    assert!(map.tunnels.is_empty(), "no hay túneles de hielo");
+    assert!(map.room_notes.is_empty());
 }
 
 // 5. Caos en las Calles: A bloque de piedra; B prueba élfica; C mercader;
@@ -206,6 +244,15 @@ fn m05_notas() {
         "Banco del alquimista"
     );
     assert_eq!(map.wandering, vec!["Guardia Mágico".to_string()]);
+    assert!(
+        map.room_notes
+            .iter()
+            .any(|(room, text)| *room == 3 && text.contains("puesto de venta")),
+        "nota C: texto público de la sala C"
+    );
+    assert!(map.exit.is_none(), "la misión no termina al salir");
+    assert!(map.trapdoors.is_empty());
+    assert!(map.tunnels.is_empty());
 }
 
 // 6. Los Túneles de la Cuadrilla Secreta: A sectarios; B cofre con flecha y
@@ -244,6 +291,15 @@ fn m06_notas() {
     assert_eq!(skeletons, 6, "nota G");
     assert!(map.doors.iter().any(|d| d.secret), "nota C");
     assert_eq!(map.wandering, vec!["Espectro".to_string()]);
+    assert_exit(&map, 19, 9);
+    assert_eq!(map.trapdoors.len(), 1, "nota C: una pareja de Trampillas");
+    let trapdoor = &map.trapdoors[0];
+    assert_eq!((trapdoor.ax, trapdoor.ay), (7, 10));
+    assert_eq!((trapdoor.bx, trapdoor.by), (18, 2));
+    assert!(map.is_walkable(trapdoor.ax, trapdoor.ay));
+    assert!(map.is_walkable(trapdoor.bx, trapdoor.by));
+    assert!(map.tunnels.is_empty(), "la Trampilla daña: no es [TUNNEL]");
+    assert!(map.room_notes.is_empty());
 }
 
 // 7. El Templo Élfico de la Luna: A/E Amuletos; B altar; C Escamas de
@@ -265,6 +321,11 @@ fn m07_notas() {
     assert!(amulets >= 4, "faltan Amuletos Lunares");
     assert_eq!(treasure(&map, 8, "Cenizas de Fénix").gold, 0);
     assert_eq!(map.wandering, vec!["Asesina".to_string()]);
+    assert_exit(&map, 10, 10);
+    assert_eq!(map.tunnels.len(), 1, "nota G/H: Portal Espejo");
+    assert_tunnel(&map, 16, 10, 14, 16);
+    assert!(map.trapdoors.is_empty(), "los Portales no dañan");
+    assert!(map.room_notes.is_empty());
 }
 
 // 8. Voces del Otro Lado: A Forastero; B soldado Leal; C Escudo del Alba;
@@ -288,6 +349,10 @@ fn m08_notas() {
     assert!(count_pits(&map) >= 1, "grieta del Reino del Reflejo");
     assert_eq!(map.stairs().len(), 4);
     assert_eq!(map.wandering, vec!["Guerrero del Terror".to_string()]);
+    assert_exit(&map, 26, 18);
+    assert!(map.trapdoors.is_empty());
+    assert!(map.tunnels.is_empty());
+    assert!(map.room_notes.is_empty());
 }
 
 // 9. El Palacio Real os espera: A Asesina en el cofre; B Sir Ragnar
@@ -313,6 +378,11 @@ fn m09_notas() {
     assert_eq!(treasure(&map, 3, "Moneda Lunar").gold, 0);
     assert_eq!(treasure(&map, 5, "Amuleto Lunar del Palacio").gold, 0);
     assert_eq!(map.wandering, vec!["Asesina".to_string()]);
+    assert_exit(&map, 17, 12);
+    assert_eq!(map.tunnels.len(), 1, "los Portales Espejo son enlaces");
+    assert_tunnel(&map, 10, 12, 17, 12);
+    assert!(map.trapdoors.is_empty());
+    assert!(map.room_notes.is_empty());
 }
 
 // 10. Bajo La Luna del Terror: A Mentor; B pociones; C Reina en la Prisión
@@ -336,4 +406,58 @@ fn m10_notas() {
     assert!(!magrian.terror_spells.is_empty());
     assert!(map.stairs().is_empty(), "sin escalera: se sale al vencer");
     assert_eq!(map.wandering, vec!["Espectro".to_string()]);
+    assert!(
+        map.exit.is_none(),
+        "el objetivo es derrotar a Magrian, no escapar"
+    );
+    assert!(map.trapdoors.is_empty());
+    assert!(map.tunnels.is_empty());
+    assert!(map.room_notes.is_empty());
+}
+
+/// Resumen transversal de las secciones de enlace de la expansión.
+#[test]
+fn salidas_trampillas_tuneles_y_notas() {
+    let exits = [
+        (1, 23, 16),
+        (2, 15, 17),
+        (4, 26, 9),
+        (6, 19, 9),
+        (7, 10, 10),
+        (8, 26, 18),
+        (9, 17, 12),
+    ];
+    for (n, x, y) in exits {
+        assert_exit(&load(n), x, y);
+    }
+    for n in [3, 5, 10] {
+        assert!(load(n).exit.is_none(), "m{n:02}: no debe tener [EXIT]");
+    }
+
+    let m6 = load(6);
+    assert_eq!(m6.trapdoors.len(), 1);
+    for n in [1, 2, 3, 4, 5, 7, 8, 9, 10] {
+        assert!(
+            load(n).trapdoors.is_empty(),
+            "m{n:02}: no hay Trampillas enlazadas"
+        );
+    }
+
+    let m7 = load(7);
+    let m9 = load(9);
+    assert_eq!(m7.tunnels.len(), 1);
+    assert_eq!(m9.tunnels.len(), 1);
+    for n in [1, 2, 3, 4, 5, 6, 8, 10] {
+        assert!(load(n).tunnels.is_empty(), "m{n:02}: no hay [TUNNEL]");
+    }
+
+    let m5 = load(5);
+    assert_eq!(m5.room_notes.len(), 1);
+    assert_eq!(m5.room_notes[0].0, 3);
+    for n in [1, 2, 3, 4, 6, 7, 8, 9, 10] {
+        assert!(
+            load(n).room_notes.is_empty(),
+            "m{n:02}: las notas son privadas"
+        );
+    }
 }
