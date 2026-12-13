@@ -568,6 +568,29 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
         }
     }
 
+    // Haces de hechizo: azul si lanza un héroe, morado si lanza Zargon.
+    let now = get_time();
+    for fx in &ui.spell_fx {
+        let age = (now - fx.t0) as f32;
+        if age > fx.dur {
+            continue;
+        }
+        let k = (age / fx.dur).clamp(0.0, 1.0);
+        let alpha = 1.0 - k;
+        let from = vec2(
+            layout.ox + (fx.from.0 as f32 + 0.5) * tile,
+            layout.oy + (fx.from.1 as f32 + 0.5) * tile,
+        );
+        let to = vec2(
+            layout.ox + (fx.to.0 as f32 + 0.5) * tile,
+            layout.oy + (fx.to.1 as f32 + 0.5) * tile,
+        );
+        let color = Color::new(fx.color.r, fx.color.g, fx.color.b, 0.85 * alpha);
+        draw_line(from.x, from.y, to.x, to.y, 3.0, color);
+        draw_circle(to.x, to.y, tile * (0.10 + 0.18 * k), color);
+        draw_circle(from.x, from.y, tile * 0.10, color);
+    }
+
     // Entidades. Un monstruo derrotado sigue en el tablero hasta que se ve
     // la tirada que lo mata (el registro/flash se difiere a la bandeja).
     let pending_kill = |id: crate::entity::EntityId| {

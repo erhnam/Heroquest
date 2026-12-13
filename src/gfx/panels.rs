@@ -463,6 +463,38 @@ pub fn draw(game: &GameState, ui: &mut UiState) {
 /// Convierte eventos del motor en flashes sobre el tablero.
 pub fn push_events(ui: &mut UiState, game: &GameState, events: &[Event]) {
     for event in events {
+        if let Event::SpellCast {
+            caster,
+            target_name,
+            ..
+        } = event
+        {
+            if let Some(caster_entity) = game.board.entity(*caster) {
+                let from = (caster_entity.position.x, caster_entity.position.y);
+                let to = target_name
+                    .as_ref()
+                    .and_then(|name| {
+                        game.board
+                            .entities
+                            .iter()
+                            .find(|e| e.name() == name)
+                            .map(|e| (e.position.x, e.position.y))
+                    })
+                    .unwrap_or(from);
+                let color = if caster_entity.is_hero() {
+                    Color::new(0.35, 0.65, 1.0, 1.0)
+                } else {
+                    Color::new(0.75, 0.25, 0.95, 1.0)
+                };
+                ui.spell_fx.push(super::state::SpellFx {
+                    from,
+                    to,
+                    color,
+                    t0: macroquad::time::get_time(),
+                    dur: 0.65,
+                });
+            }
+        }
         let (cell, color) = match event {
             Event::AttackResolved { defender, .. } => {
                 match game

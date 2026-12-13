@@ -1,6 +1,7 @@
 pub mod assets;
 pub mod editor;
 pub mod input;
+pub mod item_icons;
 pub mod map;
 pub mod menu;
 pub mod modals;
@@ -53,6 +54,8 @@ impl GameScreen {
         };
         let mut game = game;
         game.set_dungeon_events(events);
+        // La UI espera a que el jugador vea sus tiradas antes de mover a Zargon.
+        game.set_defer_enemy_phase(true);
         let mut ui = UiState::default();
         apply_settings(&mut ui);
         let mut settings = settings::load();
@@ -266,7 +269,8 @@ fn start_frame(m: &mut menu::StartMenu, assets: &assets::Assets) -> Option<Scree
             campaign: None,
         })),
         StartChoice::Load => match GameState::load_from("savegame.json") {
-            Ok(game) => {
+            Ok(mut game) => {
+                game.set_defer_enemy_phase(true);
                 let mut ui = UiState::default();
                 apply_settings(&mut ui);
                 ui.status = "Partida cargada.".to_string();
@@ -637,6 +641,104 @@ fn dice_rolls_for(events: &[Event]) -> VecDeque<state::DiceRoll> {
     rolls
 }
 
+/// Resuelve una acción (o la fase de Zargon aplazada) y reparte los eventos
+/// entre la bandeja de dados, el registro y las animaciones enemigas.
+fn resolve_batch(game: &mut GameState, ui: &mut UiState, action: Option<crate::Action>) {
+    // Foto de los enemigos vivos antes de resolver: los que mueran se
+    // mantienen dibujados hasta que el jugador vea su tirada.
+    let before: Vec<_> = game
+        .board
+        .entities
+        .iter()
+        .filter(|e| e.is_enemy() && e.is_alive())
+        .map(|e| {
+            (
+                e.id,
+                e.position.x,
+                e.position.y,
+                e.identity.race.clone(),
+                e.identity.class.clone(),
+            )
+        })
+        .collect();
+    // Las búsquedas siempre deben responder con un modal, también cuando
+    // se bloquean (monstruos en la habitación, acción ya usada, etc.).
+    let is_search = action.as_ref().is_some_and(|action| {
+        matches!(
+            action,
+            crate::game::Action::SearchTreasure
+                | crate::game::Action::SearchSecretDoors
+                | crate::game::Action::SearchTraps
+        )
+    });
+    let events = match action {
+        Some(action) => game.apply(action),
+        None => game.run_pending_enemy_phase(),
+    };
+    if is_search {
+        for event in &events {
+            if let Event::Blocked { reason, .. } = event {
+                if !ui.notices.contains(reason) {
+                    ui.notices.push_back(reason.clone());
+                }
+            }
+        }
+    }
+    if events
+        .iter()
+        .any(|e| matches!(e, Event::MonsterTurnStarted))
+    {
+        ui.enemy_steps_done = 0;
+    }
+    for event in &events {
+        if let Event::MonsterMoved {
+            enemy, from, to, ..
+        } = event
+        {
+            ui.enemy_queue.push_back(state::EnemyStep {
+                id: *enemy,
+                from: (from.x, from.y),
+                to: (to.x, to.y),
+            });
+        }
+    }
+    let mut rolls = dice_rolls_for(&events);
+    if !rolls.is_empty() {
+        for (id, x, y, race, class) in before {
+            let still = game.board.entity(id).is_some_and(|e| e.is_alive());
+            if !still {
+                ui.dead_ghosts.push((id, x, y, race, class));
+            }
+        }
+    }
+    if rolls.is_empty() {
+        if let Some(event) = events.last() {
+            ui.status = panels::clean(&event.text());
+        }
+        panels::push_log(ui, &events);
+        panels::push_notices(ui, game, &events);
+        panels::push_events(ui, game, &events);
+    } else {
+        ui.dice_queue.append(&mut rolls);
+        ui.pending_commit.extend(events);
+    }
+    if ui.dice_queue.is_empty() {
+        if matches!(game.phase, Phase::Shop) {
+            ui.modal = Modal::Shop {
+                item: 0,
+                hero_pos: 0,
+            };
+        } else if matches!(game.phase, Phase::Victory | Phase::Defeat) {
+            ui.modal = Modal::GameOver;
+        } else if !ui.notices.is_empty() {
+            ui.modal = Modal::Notice;
+        } else if matches!(game.phase, Phase::EventChoice) {
+            ui.modal = Modal::EventChoice;
+            ui.modal_index = 0;
+        }
+    }
+}
+
 /// Un frame de partida. Devuelve la pantalla siguiente si hay transición.
 fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen> {
     // F2: interruptor de depuración. Al revelar recarga la misión del disco
@@ -756,7 +858,8 @@ fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen
     }
     if is_key_pressed(KeyCode::F9) {
         match GameState::load_from("savegame.json") {
-            Ok(loaded) => {
+            Ok(mut loaded) => {
+                loaded.set_defer_enemy_phase(true);
                 screen.game = loaded;
                 screen.ui.close_modal();
                 screen.ui.enemy_queue.clear();
@@ -774,7 +877,11 @@ fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen
         std::process::exit(0);
     }
     let mut pending = Vec::new();
-    if ui.modal != Modal::Dice && ui.dice_queue.is_empty() && !ui.enemy_busy() {
+    if ui.modal != Modal::Dice
+        && ui.dice_queue.is_empty()
+        && !ui.enemy_busy()
+        && !game.has_pending_enemy_phase()
+    {
         if let Some(action) = input::poll(ui, game, &layout) {
             pending.push(action);
         }
@@ -787,95 +894,38 @@ fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen
     // registro/flash se difiere hasta verlos caer. Los pasos enemigos se
     // encolan para animarlos uno por vez.
     for action in pending {
-        // Foto de los enemigos vivos antes de resolver: los que mueran se
-        // mantienen dibujados hasta que el jugador vea su tirada.
-        let before: Vec<_> = game
-            .board
-            .entities
-            .iter()
-            .filter(|e| e.is_enemy() && e.is_alive())
-            .map(|e| {
-                (
-                    e.id,
-                    e.position.x,
-                    e.position.y,
-                    e.identity.race.clone(),
-                    e.identity.class.clone(),
-                )
-            })
-            .collect();
-        // Las búsquedas siempre deben responder con un modal, también cuando
-        // se bloquean (monstruos en la habitación, acción ya usada, etc.).
-        let is_search = matches!(
-            &action,
-            crate::game::Action::SearchTreasure
-                | crate::game::Action::SearchSecretDoors
-                | crate::game::Action::SearchTraps
-        );
-        let events = game.apply(action);
+        resolve_batch(game, ui, Some(action));
         dirty = true;
-        if is_search {
-            for event in &events {
-                if let Event::Blocked { reason, .. } = event {
-                    if !ui.notices.contains(reason) {
-                        ui.notices.push_back(reason.clone());
-                    }
-                }
-            }
-        }
-        if events
-            .iter()
-            .any(|e| matches!(e, Event::MonsterTurnStarted))
-        {
-            ui.enemy_steps_done = 0;
-        }
-        for event in &events {
-            if let Event::MonsterMoved {
-                enemy, from, to, ..
-            } = event
-            {
-                ui.enemy_queue.push_back(state::EnemyStep {
-                    id: *enemy,
-                    from: (from.x, from.y),
-                    to: (to.x, to.y),
-                });
-            }
-        }
-        let mut rolls = dice_rolls_for(&events);
-        if !rolls.is_empty() {
-            for (id, x, y, race, class) in before {
-                let still = game.board.entity(id).is_some_and(|e| e.is_alive());
-                if !still {
-                    ui.dead_ghosts.push((id, x, y, race, class));
-                }
-            }
-        }
-        if rolls.is_empty() {
-            if let Some(event) = events.last() {
-                ui.status = panels::clean(&event.text());
-            }
-            panels::push_log(ui, &events);
-            panels::push_notices(ui, game, &events);
-            panels::push_events(ui, game, &events);
-        } else {
-            ui.dice_queue.append(&mut rolls);
-            ui.pending_commit.extend(events);
-        }
-        if ui.dice_queue.is_empty() {
-            if matches!(game.phase, Phase::Shop) {
-                ui.modal = Modal::Shop {
-                    item: 0,
-                    hero_pos: 0,
-                };
-            } else if matches!(game.phase, Phase::Victory | Phase::Defeat) {
-                ui.modal = Modal::GameOver;
-            } else if !ui.notices.is_empty() {
-                ui.modal = Modal::Notice;
-            } else if matches!(game.phase, Phase::EventChoice) {
-                ui.modal = Modal::EventChoice;
-                ui.modal_index = 0;
-            }
-        }
+    }
+
+    // 3. Fase de Zargon aplazada: el motor no mueve ni ataca con monstruos
+    // hasta que el jugador ha cerrado todas las tiradas de su turno. Así no
+    // se recibe daño mientras aún se está viendo el resultado del ataque.
+    if game.has_pending_enemy_phase()
+        && ui.modal == Modal::None
+        && ui.dice_queue.is_empty()
+        && !ui.enemy_busy()
+    {
+        resolve_batch(game, ui, None);
+        dirty = true;
+    }
+
+    // 4. Al gastar el mínimo gratis, ofrecer la tirada para seguir moviendo.
+    // Sin esto el jugador podía quedarse parado sin saber que aún puede tirar.
+    let pending_free_roll = game.turn.pending_move.is_some()
+        && game.turn.movement_remaining == 0
+        && !game.turn.turn_over
+        && !(game.turn.pending_move == Some(2) && !game.board.has_visible_enemies());
+    if matches!(game.phase, Phase::HeroTurn)
+        && game.active_hero.is_some()
+        && pending_free_roll
+        && ui.modal == Modal::None
+        && ui.dice_queue.is_empty()
+        && ui.notices.is_empty()
+        && !ui.enemy_busy()
+        && !game.has_pending_enemy_phase()
+    {
+        toolbar::request_move_roll(game, ui);
     }
 
     // La bandeja se abre cuando los monstruos ya se han colocado (sus

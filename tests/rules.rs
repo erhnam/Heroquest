@@ -3034,3 +3034,66 @@ fn witch_lord_is_only_hurt_by_spirit_blade() {
             .any(|e| matches!(e, Event::AttackResolved { .. }))
     );
 }
+
+// §8: la UI puede aplazar la fase de Zargon para que el jugador termine de
+// ver su ataque antes de que los monstruos se muevan o contraataquen.
+#[test]
+fn deferred_enemy_phase_waits_for_player_acknowledgement() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Enemy, 5, 1, 1, Goblin, Minion, -",
+    )
+    .unwrap();
+    let dice = ScriptedDice::new(vec![DiceFace::Skull])
+        .with_fallback_face(DiceFace::Skull)
+        .with_d6(vec![3, 3, 3, 3]);
+    let mut state = GameState::with_dice(map, Box::new(dice));
+    let enemy = state
+        .board
+        .entities
+        .iter()
+        .find(|e| e.is_enemy())
+        .map(|e| (e.id, e.position.x, e.position.y))
+        .unwrap();
+    state.set_defer_enemy_phase(true);
+    state.apply(Action::EndTurn);
+    assert!(state.has_pending_enemy_phase());
+    // El monstruo aún no se ha movido ni atacado.
+    let now = state.board.entity(enemy.0).unwrap().position;
+    assert_eq!((now.x, now.y), (enemy.1, enemy.2));
+    let events = state.run_pending_enemy_phase();
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::MonsterTurnStarted))
+    );
+    assert!(!state.has_pending_enemy_phase());
+}
+
+// §2: el mínimo gratis se consume paso a paso; la vista previa no engaña
+// mostrando casillas extra después de gastar parte del mínimo.
+#[test]
+fn free_move_preview_shrinks_as_steps_are_used() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Enemy, 5, 1, 1, Goblin, Minion, -",
+    )
+    .unwrap();
+    let dice = ScriptedDice::new(vec![]).with_fallback_face(DiceFace::BlackShield);
+    let mut state = GameState::with_dice(map, Box::new(dice));
+    assert_eq!(state.turn.pending_move, Some(2));
+    assert_eq!(state.movement_preview_steps(), 2);
+    state.apply(Action::Step(Direction::East));
+    assert_eq!(state.turn.movement_remaining, 1);
+    assert_eq!(state.movement_preview_steps(), 1);
+}

@@ -194,6 +194,11 @@ pub struct GameState {
     pub pending_event: Option<PendingEvent>,
     /// Héroe seleccionado en la tienda.
     pub shop_hero: Option<EntityId>,
+    /// La UI difiere el turno de Zargon hasta que el jugador ha visto sus
+    /// tiradas. El motor puro y los tests lo dejan desactivado.
+    pub defer_enemy_phase: bool,
+    /// Hay una fase de Zargon esperando a que la UI la ejecute.
+    pending_enemy_phase: bool,
 }
 
 /// Partida guardada en disco (JSON). Los dados no se serializan: al cargar
@@ -404,6 +409,8 @@ impl GameState {
             dungeon: DungeonDeck::default(),
             pending_event: None,
             shop_hero: None,
+            defer_enemy_phase: false,
+            pending_enemy_phase: false,
         };
         let mut events = Vec::new();
         state.start_or_enemy(&mut events);
@@ -977,7 +984,39 @@ impl GameState {
             self.start_hero_turn(id, events);
             return;
         }
+        self.begin_enemy_phase(events);
+    }
+
+    /// Inicia la fase de Zargon. La UI puede aplazarla para que el jugador
+    /// termine de ver las tiradas de su ataque antes de que los monstruos
+    /// se muevan o contraataquen.
+    fn begin_enemy_phase(&mut self, events: &mut Vec<Event>) {
+        if self.defer_enemy_phase {
+            self.pending_enemy_phase = true;
+            return;
+        }
         self.run_enemy_phase(events);
+    }
+
+    /// La UI difiere la fase de Zargon hasta que no quedan dados ni modales.
+    pub fn set_defer_enemy_phase(&mut self, defer: bool) {
+        self.defer_enemy_phase = defer;
+    }
+
+    pub fn has_pending_enemy_phase(&self) -> bool {
+        self.pending_enemy_phase
+    }
+
+    /// Ejecuta la fase de Zargon aplazada y devuelve sus eventos.
+    pub fn run_pending_enemy_phase(&mut self) -> Vec<Event> {
+        if !self.pending_enemy_phase || self.is_finished() {
+            return Vec::new();
+        }
+        self.pending_enemy_phase = false;
+        let mut events = Vec::new();
+        self.run_enemy_phase(&mut events);
+        self.commit(events.clone());
+        events
     }
 
     fn next_living_hero(&mut self) -> Option<EntityId> {
@@ -1448,6 +1487,8 @@ impl GameState {
             dungeon: data.dungeon,
             pending_event: data.pending_event,
             shop_hero: None,
+            defer_enemy_phase: false,
+            pending_enemy_phase: false,
         };
         // Recalcula la fase según el estado cargado.
         if state.board.living_heroes().is_empty() {
@@ -1753,7 +1794,8 @@ impl GameState {
             if n == 2 && !self.board.has_visible_enemies() {
                 8
             } else {
-                self.turn.movement_remaining.max(n)
+                // Solo el mínimo gratis que queda; al agotarse hay que tirar.
+                self.turn.movement_remaining
             }
         } else {
             self.turn.movement_remaining

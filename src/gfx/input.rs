@@ -344,7 +344,16 @@ fn drag_poll(state: &mut UiState, game: &GameState, clicked: bool) {
                 _ => continue,
             }
         }
-        if !game.turn.must_leave && needs_roll(game) {
+        let available = game.movement_preview_steps() as usize;
+        let auto_eight =
+            matches!(game.turn.pending_move, Some(2)) && !game.board.has_visible_enemies();
+        // Al gastar (o superar) el mínimo gratis hay que tirar; si el
+        // jugador suelta justo en el límite también se le ofrece la tirada.
+        let needs_more = game.turn.pending_move.is_some()
+            && !auto_eight
+            && available > 0
+            && steps.len() >= available;
+        if !game.turn.must_leave && (needs_roll(game) || needs_more) {
             state.pending_drag = steps;
             super::toolbar::request_move_roll(game, state);
         } else {

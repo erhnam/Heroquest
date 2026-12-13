@@ -131,6 +131,15 @@ pub struct Anim {
     pub color: Color,
 }
 
+/// Haz de hechizo entre lanzador y objetivo.
+pub struct SpellFx {
+    pub from: (i32, i32),
+    pub to: (i32, i32),
+    pub color: Color,
+    pub t0: f64,
+    pub dur: f32,
+}
+
 pub struct UiState {
     pub cursor: (i32, i32),
     pub hover: Option<(i32, i32)>,
@@ -182,6 +191,7 @@ pub struct UiState {
     pub enemy_anim_dur: f32,
     pub high_contrast: bool,
     pub options_index: usize,
+    pub spell_fx: Vec<SpellFx>,
     /// Tirada de movimiento en curso (ventana de elección).
     pub move_tray: Option<MoveTray>,
     /// Tiradas pendientes de ver en la bandeja (el jugador las tira).
@@ -221,6 +231,7 @@ impl Default for UiState {
             enemy_anim_dur: 0.28,
             high_contrast: false,
             options_index: 0,
+            spell_fx: Vec::new(),
             pending_drag: Vec::new(),
             enemy_queue: VecDeque::new(),
             enemy_anim: None,
@@ -260,6 +271,10 @@ impl UiState {
     /// Avanza la cola de monstruos: uno se desliza cada 0,28 s y al llegar
     /// deja un destello rojo.
     pub fn tick_enemy(&mut self, now: f64) {
+        // No movemos monstruos mientras el jugador está viendo dados o un modal.
+        if self.modal != Modal::None {
+            return;
+        }
         let dur = self.enemy_anim_dur;
         if self.enemy_anim.is_none() {
             if let Some(step) = self.enemy_queue.pop_front() {
@@ -304,6 +319,8 @@ impl UiState {
     }
 
     pub fn tick_anims(&mut self, dt: f32) {
+        let now = macroquad::time::get_time();
+        self.spell_fx.retain(|fx| now - fx.t0 < fx.dur as f64);
         for anim in &mut self.anims {
             anim.ttl -= dt;
         }
