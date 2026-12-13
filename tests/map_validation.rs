@@ -344,3 +344,53 @@ fn editor_can_load_first_light_template() {
     assert_eq!(map.width, 28);
     assert_eq!(map.height, 19);
 }
+
+/// Diagnóstico de alineación de salas contra la plantilla común. No falla:
+/// sirve para preparar la migración manual de IDs canónicos.
+#[test]
+#[ignore]
+fn room_alignment_report() {
+    let template = std::fs::read_to_string("maps/templates/board.txt").expect("plantilla");
+    let template = format!("{template}\n[ENTITIES]\nHero, 2, 2, 1, Human, Barbarian, -\n");
+    let base = Map::parse(&template).expect("plantilla común");
+    for key in [
+        "base",
+        "ltdk",
+        "trowl",
+        "ttp",
+        "tsqt",
+        "toh",
+        "nc",
+        "rogar",
+        "xorxel",
+        "norte",
+        "caida",
+        "cripta",
+        "reinabruja",
+        "congelado",
+        "espejo",
+        "luna",
+        "delthrak",
+    ] {
+        for path in campaign_maps(key) {
+            let Ok(map) = Map::load(&path) else { continue };
+            if map.width != base.width || map.height != base.height {
+                println!("{path}: dimensiones distintas de la plantilla");
+                continue;
+            }
+            let mut mismatches = 0;
+            for y in 0..map.height as i32 {
+                for x in 0..map.width as i32 {
+                    let a = map.room_id_at(x, y);
+                    let b = base.room_id_at(x, y);
+                    if a > 0 && b > 0 && a != b {
+                        mismatches += 1;
+                    }
+                }
+            }
+            if mismatches > 0 {
+                println!("{path}: {mismatches} casillas con sala distinta a la plantilla");
+            }
+        }
+    }
+}
