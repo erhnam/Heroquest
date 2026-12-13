@@ -91,3 +91,7 @@ Wandering, Zombie, Zombie, Zombie
 11, 16, E
 12, 15, E
 14, 6, E
+
+# Salida: la Puerta de Salida de Madera, en el extremo opuesto a la entrada.
+[EXIT]
+12, 1

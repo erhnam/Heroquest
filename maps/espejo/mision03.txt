@@ -13,7 +13,7 @@ Como tu prueba final, La Reina Terrellia ha decretado que deberás atravesar un 
 #3########33311111111##7#76#
 #3########3#4#4441111177776#
 #3########3444444.111177776#
-#33333333334444##3.AAAAAPP6#
+#33333333334444##3.AAAAAAA6#
 #3########34444##3#222####6#
 #P########344444#32222####6#
 #P########333333332222####6#
@@ -57,7 +57,7 @@ Treasure, 3, Cofre F, 300
 4, 3, 5
 
 # NOTA A: la nota de la mesa dice "No todo es lo que parece".
-# NOTA B: las dos trampillas están unidas por un túnel; se representan como fosos (P) y se resuelven en mesa.
+# NOTA B: las dos trampillas están unidas por un túnel (sección [TRAPDOOR]).
 # NOTA C: el cofre C tiene una aguja envenenada y 200 Monedas de Oro.
 # NOTA D: la Biblioteca D esconde una Poción Curativa.
 # NOTA E: el libro de oro revela una puerta secreta; tras ella hay un Estante de Armas del que se puede elegir cualquier arma de la Armería (se modela con Espada larga).
@@ -91,3 +91,11 @@ Treasure, 3, Cofre F, 300
 1, 11, S
 10, 12, E
 4, 19, E
+
+# Sin [EXIT]: la Puerta de Hierro está junto al inicio; usarla permitiría
+# escapar sin encontrar el libro de oro. El motor exige limpiar la misión
+# antes de dar la victoria.
+
+# Nota B: las dos trampillas del laberinto están enlazadas.
+[TRAPDOOR]
+24, 10, 25, 10

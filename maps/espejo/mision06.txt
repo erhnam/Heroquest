@@ -89,3 +89,7 @@ Wandering, Abomination
 26, 5, E
 9, 9, S
 17, 18, S
+
+# Salida: la Puerta de Salida de Madera del borde este.
+[EXIT]
+26, 5

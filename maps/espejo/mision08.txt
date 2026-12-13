@@ -98,3 +98,7 @@ Wandering, TerrorWarrior
 17, 4, E
 19, 9, S
 25, 9, E
+
+# Salida: la segunda Escalera de Caracol, que conduce al siguiente nivel.
+[EXIT]
+3, 10

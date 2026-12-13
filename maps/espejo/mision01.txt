@@ -14,9 +14,9 @@ Como prueba de tus habilidades, La Reina Terrellia quiere que recuperes una reli
 #4####7777422222258888.#.###
 #4####777742#222258888.#.#1#
 #44444444442222225.11111111#
-#4####3..P42222225555599991#
+#4####3...42222225555599991#
 #4####33.#42222225555599991#
-#.####33P.44.DDD55555599991#
+#.####33..44.DDD55555599991#
 ######3333F##DDEEEE55599991#
 ######3333FFFDDEEEEGGGAAPA1#
 ######3333FFFDDEEEEGGGAAAA1#
@@ -65,7 +65,7 @@ Wandering, Mummy
 11, 6, 6
 6, 12, 3
 
-# NOTA A: las dos trampillas están unidas por un túnel. El motor no simula el túnel: se representan como fosos ocultos (P) y se resuelven en mesa.
+# NOTA A: las dos trampillas están unidas por un túnel (sección [TRAPDOOR]).
 # NOTA B: el Elixir de Vida se modela como Poción curativa en el cofre de la sala B (el formato no tiene id de Elixir).
 # NOTA C: los monstruos de la sala C empiezan inertes; se juega en mesa.
 # NOTA D: el cofre D tiene trampa; la Espada Soberana se modela como Espada larga en la Tumba D (no hay id de artefacto para la espada).
@@ -122,3 +122,11 @@ Wandering, Mummy
 1, 12, S
 12, 6, E
 17, 10, E
+
+# Sin [EXIT]: la Puerta de Hierro está junto al inicio; usarla permitiría
+# escapar sin recuperar la Espada Soberana. El motor exige limpiar la misión
+# antes de dar la victoria.
+
+# Nota A: las dos trampillas de la fortaleza están enlazadas.
+[TRAPDOOR]
+9, 11, 8, 13

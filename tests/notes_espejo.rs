@@ -7,6 +7,7 @@
 //! (`maps/espejo/misionNN.txt`) y no se comprueban aquí.
 
 use rolegame::entity::{Entity, EntityType};
+use rolegame::game::Board;
 use rolegame::map::{Map, Tile};
 
 fn load(n: u32) -> Map {
@@ -92,6 +93,36 @@ fn entidades_en_celdas_validas() {
                 "misión {n}: sala declarada incorrecta en ({}, {})",
                 pos.x,
                 pos.y
+            );
+        }
+    }
+}
+
+#[test]
+fn enlaces_y_salidas_transitables() {
+    for n in 1..=10 {
+        let map = load(n);
+        if let Some((x, y)) = map.exit {
+            assert!(
+                map.is_walkable(x, y),
+                "misión {n}: la salida ({x}, {y}) no es transitable"
+            );
+        }
+        for t in &map.trapdoors {
+            assert!(
+                map.is_walkable(t.ax, t.ay) && map.is_walkable(t.bx, t.by),
+                "misión {n}: trampilla sobre casilla no transitable"
+            );
+            assert_eq!(
+                map.trapdoor_at(t.ax, t.ay),
+                Some((t.bx, t.by)),
+                "misión {n}: trampilla no recíproca"
+            );
+        }
+        for t in &map.tunnels {
+            assert!(
+                map.is_walkable(t.ax, t.ay) && map.is_walkable(t.bx, t.by),
+                "misión {n}: túnel sobre casilla no transitable"
             );
         }
     }
@@ -222,6 +253,16 @@ fn m01_notas() {
     let map = load(1);
     assert_eq!(map.wandering, vec!["Mummy".to_string()]);
     assert!(count_pits(&map) >= 2, "nota A: dos trampillas/fosos");
+    assert_eq!(map.trapdoors.len(), 1, "nota A: trampillas enlazadas");
+    assert_eq!(
+        (map.trapdoors[0].ax, map.trapdoors[0].ay),
+        (9, 11),
+        "nota A: primera trampilla"
+    );
+    assert_eq!(
+        map.exit, None,
+        "sin [EXIT]: la Puerta de Hierro junto al inicio permitiría escapar sin la espada"
+    );
     assert_eq!(
         treasure(&map, 2, "Cofre B").potion.as_deref(),
         Some("Poción curativa"),
@@ -254,6 +295,10 @@ fn m02_notas() {
         Some("Poción curativa")
     );
     assert_eq!(treasure(&map, 9, "Cofre D").gold, 200);
+    assert_eq!(
+        map.exit, None,
+        "sin [EXIT]: la escalera junto al inicio permitiría volver sin los palaciegos"
+    );
     assert_eq!(map.wandering.len(), 2, "nota final: 2 Orcos errantes");
 }
 
@@ -276,6 +321,16 @@ fn m03_notas() {
     assert_eq!(treasure(&map, 3, "Cofre F").gold, 300);
     assert!(furniture(&map, "Cofre", 3).trap.is_some(), "nota C: trampa");
     assert!(count_pits(&map) >= 2, "nota B: dos trampillas");
+    assert_eq!(map.trapdoors.len(), 1, "nota B: trampillas enlazadas");
+    assert_eq!(
+        (map.trapdoors[0].ax, map.trapdoors[0].ay),
+        (24, 10),
+        "nota B: primera trampilla"
+    );
+    assert_eq!(
+        map.exit, None,
+        "sin [EXIT]: la Puerta de Hierro junto al inicio permitiría escapar sin el libro"
+    );
     assert_eq!(
         map.doors.iter().filter(|d| d.secret).count(),
         1,
@@ -299,6 +354,7 @@ fn m04_notas() {
     );
     assert_eq!(map.wandering.len(), 2, "2 Guerreros del Terror errantes");
     assert!(map.doors.iter().any(|d| d.x == 26 && d.y == 9));
+    assert_eq!(map.exit, Some((26, 9)), "salida por la puerta de madera");
 }
 
 // 5. Gran Alquimista 8/3/3/4/4 con Terror; B Llave de Cobre + Botas;
@@ -320,6 +376,7 @@ fn m05_notas() {
     );
     assert_eq!(map.wandering, vec!["Zombie"; 3]);
     assert!(furniture(&map, "Cofre", 2).trap.is_some(), "nota B: dardo");
+    assert_eq!(map.exit, Some((12, 1)), "salida por la puerta de madera");
 }
 
 // 6. A 2 pociones; B cofres con trampa, 1000 oro y Báculo Ancestral;
@@ -337,6 +394,7 @@ fn m06_notas() {
     );
     assert_eq!(map.wandering, vec!["Abomination".to_string()]);
     assert!(furniture(&map, "Cofre", 7).trap.is_some(), "nota B: trampa");
+    assert_eq!(map.exit, Some((26, 5)), "salida por la puerta de madera");
 }
 
 // 7. A empiezan en la Escalera; B 6550 oro con gas; C herramientas + llave;
@@ -352,6 +410,18 @@ fn m07_notas() {
     assert_eq!(treasure(&map, 3, "Cofre H").gold, 500);
     assert_eq!(map.wandering, vec!["Abomination".to_string()]);
     assert!(furniture(&map, "Cofre", 6).trap.is_some(), "nota B: gas");
+    assert_eq!(map.exit, Some((12, 18)), "salida por la segunda escalera");
+    assert_eq!(map.trapdoors.len(), 1, "nota F: trampilla enlazada");
+    assert_eq!(
+        (
+            map.trapdoors[0].ax,
+            map.trapdoors[0].ay,
+            map.trapdoors[0].bx,
+            map.trapdoors[0].by
+        ),
+        (17, 2, 13, 13),
+        "nota F: las dos trampillas del plano"
+    );
 }
 
 // 8. A empiezan en la Escalera; B 500 oro + Varita de Hueso; C Gárgola con
@@ -373,6 +443,7 @@ fn m08_notas() {
     );
     assert_eq!(map.wandering, vec!["TerrorWarrior".to_string()]);
     assert!(count_pits(&map) >= 1, "nota C: Arenas Movedizas como foso");
+    assert_eq!(map.exit, Some((3, 10)), "salida por la segunda escalera");
 }
 
 // 9. A Llave de Cobre; B espejo ESP; C Poción de Velocidad; D Poción de
@@ -393,6 +464,9 @@ fn m09_notas() {
     assert_eq!(map.wandering.len(), 2, "2 Guerreros del Terror errantes");
     assert!(treasure(&map, 4, "Llave de Cobre").gold == 0);
     assert!(count_pits(&map) >= 1, "nota E: trampilla como foso");
+    assert_eq!(map.exit, None, "la misión doble continúa: no hay salida");
+    assert_eq!(map.room_notes.len(), 1, "nota B: el espejo se describe");
+    assert_eq!(map.room_notes[0].0, 2, "nota B: sala del espejo");
 }
 
 // 10. G Princesa + Rastrillo; H Gran Rubí 800; I aguja + Poción de
@@ -417,4 +491,25 @@ fn m10_notas() {
     );
     assert_eq!(map.wandering.len(), 2, "2 Guerreros del Terror errantes");
     assert!(count_pits(&map) >= 1, "nota K: trampilla como foso");
+    assert_eq!(map.exit, None, "derrotar a Sinestra es el objetivo");
+    assert_eq!(map.room_notes.len(), 1, "nota G: la celda de la Princesa");
+    assert_eq!(map.room_notes[0].0, 4, "nota G: sala del Rastrillo");
+}
+
+#[test]
+fn m01_m03_sin_salida_no_se_ganan_al_inicio() {
+    // Las puertas de hierro y la escalera de estas misiones están junto al
+    // despliegue: sin [EXIT], el motor exige limpiar la misión.
+    for n in [1, 2, 3] {
+        let map = load(n);
+        assert!(
+            map.exit.is_none(),
+            "M{n}: no debe tener [EXIT] junto al inicio"
+        );
+        let board = Board::new(map);
+        assert!(
+            board.kill_all,
+            "M{n}: debe exigir derrotar a los monstruos antes de ganar"
+        );
+    }
 }

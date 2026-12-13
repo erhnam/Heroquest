@@ -5,7 +5,7 @@ Ha llegado la hora de atacar la Fortaleza de Sinestra. Ella reside entre las ci�
 [TILES]
 ############################
 #11111111111111.55555555555#
-#1777722222221155P33333333.#
+#1777722222221155.33333333.#
 #177772222222115#3333333338#
 #177772222222115#3333333338#
 #1####222222211.#3333333338#
@@ -62,7 +62,7 @@ Wandering, Abomination
 # NOTA C: el Estante de Armas C tiene un Juego de Herramientas y una Llave de Cobre (no hay id de herramientas en el motor; se documenta).
 # NOTA D: el Rastrillo H se abre con la Llave de Cobre; las Pociones Curativas de la Maldición del Hombre Lobo se modelan como Poción curativa.
 # NOTA E: el cofre E (junto al Rastrillo) contiene dos Pociones de Curación de la Maldición del Hombre Lobo (Poción curativa).
-# NOTA F: la Trampilla F está conectada con la Trampilla E; se representa con fosos P y se juega en mesa.
+# NOTA F: las dos Trampillas del mapa están conectadas por un túnel (sección [TRAPDOOR]); el daño y la tirada al atravesarla se juegan en mesa.
 # NOTA G: bajo la mesa está la Esfera Celestial (se modela como artefacto hechizos, único id disponible). La Escalera de Caracol conduce al segundo nivel.
 # NOTA H: el cofre H tiene 500 Monedas de Oro.
 # Los Lobos Gigantes de esta misión son Hombres Lobo; se usa Abominación con overrides oficiales 9/6/3/5/1.
@@ -88,3 +88,12 @@ Wandering, Abomination
 14, 5, E
 23, 10, E
 26, 10, S
+
+# Salida: la segunda Escalera de Caracol, que baja al siguiente nivel.
+[EXIT]
+12, 18
+
+# Nota F: las dos casillas de la Trampilla F están enlazadas: la del pasillo
+# superior junto a la puerta (17,2) y la del fondo de la sala central (13,13).
+[TRAPDOOR]
+17, 2, 13, 13

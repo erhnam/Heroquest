@@ -95,3 +95,7 @@ Wandering, TerrorWarrior, TerrorWarrior
 21, 9, E
 26, 10, S
 14, 12, S
+
+# Salida: la Puerta de Salida de Madera del borde este.
+[EXIT]
+26, 9

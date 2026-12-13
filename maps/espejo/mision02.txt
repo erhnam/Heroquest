@@ -89,3 +89,7 @@ Wandering, Orc, Orc
 14, 2, E
 17, 1, S
 23, 19, E
+
+# Sin [EXIT]: la escalera está junto al inicio; usarla permitiría volver sin
+# rescatar a los palaciegos. El motor exige limpiar la misión y volver a la
+# escalera (kill_all + return_to_stairs).

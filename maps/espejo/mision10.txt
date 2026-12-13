@@ -63,7 +63,7 @@ Wandering, TerrorWarrior, TerrorWarrior
 # NOTA H: el primer héroe que busque Tesoros encuentra un Gran Rubí de 800 Monedas de Oro en el cofre.
 # NOTA I: el cofre tiene una aguja envenenada (3 PC) y una Poción de Velocidad; se modela con Poción de velocidad.
 # NOTA J: el espejo de esta habitación contiene el Arco Élfico de la Venganza; un héroe con Lunarium adyacente puede cogerlo. Se modela como Weapon bow.
-# NOTA K: la Trampilla K conecta con la Trampilla E de la Misión 9; se representa con fosos P.
+# NOTA K: la Trampilla K conecta con la Trampilla E de la Misión 9; al estar en mapas distintos no puede expresarse con [TRAPDOOR] y se representa con un foso P.
 # Sinestra (8/4/4/4/9) conoce Contrahechizo, Tormenta de Fuego, Estallido Mental, Espejo Mágico, Reanimación, Restaurar Terror, Invocar Lobos y La Maldición del Hombre Lobo. Se usan Tormenta de Fuego, Dominación, Dormir, Miedo e Invocar Muertos Vivientes como equivalentes.
 
 [DOORS]
@@ -91,3 +91,7 @@ Wandering, TerrorWarrior, TerrorWarrior
 22, 18, S
 18, 13, E
 25, 19, E
+
+# Nota G: la Princesa Millandriell está tras el Rastrillo.
+[ROOM_NOTE]
+4, Tras el Rastrillo está la Princesa Millandriell. El primer Héroe que entre en la celda recibe su ficha.
