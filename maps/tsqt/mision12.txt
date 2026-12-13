@@ -70,3 +70,11 @@ Wandering, Momia
 18, 13, S
 8, 15, E
 4, 14, E
+
+# Salida: la puerta oeste del área D, visible al hallar la Capa de Mago.
+[EXIT]
+1, 10
+
+# Torbellinos del área B: traslado instantáneo entre las dos habitaciones B.
+[TUNNEL]
+2, 3, 25, 15

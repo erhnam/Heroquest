@@ -89,3 +89,7 @@ Wandering, Goblin
 17, 15, E, secreta
 20, 14, S, secreta
 2, 14, S
+
+# Salida: la escalera que baja al nivel inferior.
+[EXIT]
+8, 17

@@ -87,3 +87,7 @@ Wandering, Goblin
 6, 14, E
 15, 14, S
 16, 18, E
+
+# Salida: la escalera A que baja a las catacumbas tras usar la llave de latón.
+[EXIT]
+10, 12

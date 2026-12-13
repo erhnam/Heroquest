@@ -411,6 +411,87 @@ fn m13_notas_a_b_c() {
 }
 
 #[test]
+fn m01_m13_salidas_por_puerta_o_escalera() {
+    let exits = [
+        (1, (2, 13)),
+        (2, (10, 12)),
+        (3, (2, 17)),
+        (4, (8, 17)),
+        (5, (19, 14)),
+        (6, (1, 18)),
+        (7, (13, 12)),
+        (8, (26, 2)),
+        (9, (21, 7)),
+        (10, (1, 5)),
+        (11, (12, 11)),
+        (12, (1, 10)),
+        (13, (13, 1)),
+    ];
+    for (n, (x, y)) in exits {
+        let map = mission(n);
+        assert_eq!(map.exit, Some((x, y)), "misión {n}: salida incorrecta");
+        assert!(
+            matches!(map.tile_at(x, y), Some(Tile::Floor) | Some(Tile::Stairs)),
+            "misión {n}: salida sobre una casilla no transitable ({x}, {y})"
+        );
+    }
+
+    // Las misiones que terminan bajando o subiendo por una escalera marcan
+    // como salida una de sus casillas de escalera.
+    for n in [1, 2, 4, 7, 9, 11] {
+        let map = mission(n);
+        let (x, y) = map.exit.expect("salida de escalera");
+        assert!(
+            map.is_stairs(x, y),
+            "misión {n}: la salida debe ser una escalera ({x}, {y})"
+        );
+    }
+
+    // La Aguja de los Espíritus se gana derrotando o persuadiendo a la Reina.
+    assert!(
+        mission(14).exit.is_none(),
+        "la misión 14 no debe tener casilla de salida"
+    );
+}
+
+#[test]
+fn tsqt_tuneles_y_notas_publicas() {
+    for n in 1..=14 {
+        assert!(
+            mission(n).trapdoors.is_empty(),
+            "misión {n}: no hay trampillas enlazadas en esta expansión"
+        );
+    }
+
+    // Los torbellinos del área B de la Torre del Aire son un enlace
+    // instantáneo sin daño entre las dos habitaciones marcadas con B.
+    let torre_aire = mission(12);
+    assert_eq!(torre_aire.tunnel_at(2, 3), Some((25, 15)));
+    assert_eq!(torre_aire.tunnel_at(25, 15), Some((2, 3)));
+
+    let notes = [
+        (1, 3, "Solo un resistente cofre de hierro"),
+        (3, 3, "soy Sigill"),
+        (3, 6, "cadáver retirado"),
+        (7, 5, "ataúd ornamentado"),
+        (9, 3, "Azote de Orcos"),
+    ];
+    for (n, room, needle) in notes {
+        let map = mission(n);
+        assert!(
+            map.room_notes
+                .iter()
+                .any(|(r, text)| *r == room && text.contains(needle)),
+            "misión {n}: falta la nota pública de la sala {room} ({needle})"
+        );
+    }
+    assert!(
+        mission(14).room_notes.is_empty(),
+        "la Aguja no tiene notas públicas de sala"
+    );
+}
+
+#[test]
 fn m14_notas_a_b_c() {
     let map = mission(14);
 

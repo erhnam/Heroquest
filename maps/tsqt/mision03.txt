@@ -85,3 +85,16 @@ Wandering, Goblin
 4, 14, S
 19, 16, E
 16, 11, E
+
+# Salida: la puerta oeste de la habitación de Kavra (área E). Sigill indica
+# que es la salida de esta mazmorra.
+[EXIT]
+2, 17
+
+# Texto público que se lee al descubrir a Sigill (área C).
+[ROOM_NOTE]
+3, Héroes, soy Sigill. Estoy vivo gracias a la amabilidad de una guardia orca llamada Udren. Antes de que fuera reasignada a la Fortaleza del Pantano Desolado, me dijo que las fuerzas de Zargon se llevaron los restos de Nelath allí. Hay una salida de esta mazmorra en la habitación de la hechicera malvada. Además, se han hallado unas tumbas peligrosas al sureste.
+
+# Texto público al descubrir la tumba saqueada (área F).
+[ROOM_NOTE]
+6, ¡La tumba de Nelath ha sido abierta y su cadáver retirado!

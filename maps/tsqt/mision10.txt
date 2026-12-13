@@ -71,3 +71,7 @@ Wandering, Esqueleto
 18, 6, S
 22, 4, E, secreta
 22, 1, E
+
+# Salida: la puerta oeste del área D, visible al hallar la Armadura de Borin.
+[EXIT]
+1, 5

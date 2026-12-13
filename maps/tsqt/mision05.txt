@@ -88,3 +88,8 @@ Wandering, Orco
 19, 13, S, secreta
 10, 5, E
 22, 2, E
+
+# Salida: la casilla exterior de la puerta secreta del área E, que conduce a
+# la Misión 6.
+[EXIT]
+19, 14

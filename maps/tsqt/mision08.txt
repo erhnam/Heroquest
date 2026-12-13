@@ -71,3 +71,7 @@ Wandering, Abominación
 4, 12, E
 22, 11, E
 4, 15, E
+
+# Salida: la puerta este del área D que muestra el mapa del sabio.
+[EXIT]
+26, 2

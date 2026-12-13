@@ -94,3 +94,11 @@ Wandering, Zombi
 15, 9, E
 5, 5, E
 9, 10, E
+
+# Salida: la escalera que desciende a las catacumbas inundadas.
+[EXIT]
+13, 12
+
+# Texto público del ataúd ornamentado del área D.
+[ROOM_NOTE]
+5, Este ataúd ornamentado está grabado con nubes, con tres bandas de metal estiradas bajo un sol. Cada banda está numerada del 1 al 3, y cada una lleva una hendidura redonda del tamaño de un puño. Hay tres cofres en la habitación.

@@ -75,3 +75,11 @@ Wandering, Orco
 16, 7, E
 1, 8, S
 1, 12, S
+
+# Salida: la escalera del área D que devuelve a la superficie.
+[EXIT]
+21, 7
+
+# Texto público del espectro orco del área C.
+[ROOM_NOTE]
+3, Manejáis el Azote de Orcos. Sé lo que buscáis. La Reina de los Espíritus ha robado nuestro conocimiento. Con el tiempo, podría dominar los secretos para combinar la magia del Terror con la magia Elemental, creando hechizos devastadores. Si Zargon y las tropas de esa malvada hechicera dominan este poder, serán imparables. Podéis encontrar a la Reina de los Espíritus en lo alto de las montañas, en las Torres de los Elementos, realizando su investigación.

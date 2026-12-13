@@ -54,3 +54,7 @@ Wandering, Goblin, Orco
 12, 13, S
 0, 18, E
 16, 7, S
+
+# Salida: la puerta de ónix del borde oeste (área C).
+[EXIT]
+1, 18

@@ -90,3 +90,11 @@ Wandering, Esqueleto
 20, 14, S, secreta
 5, 14, E
 18, 14, E
+
+# Salida: las escaleras que bajan al siguiente nivel (nota E del libro).
+[EXIT]
+2, 13
+
+# Texto público de la sala del trono (área C).
+[ROOM_NOTE]
+3, Esta sala del trono, en otro tiempo majestuosa, está ennegrecida por el fuego, y los muebles, que alguna vez fueron elegantes, están destrozados. Solo un resistente cofre de hierro ha soportado el daño.

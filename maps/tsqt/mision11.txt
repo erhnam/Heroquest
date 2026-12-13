@@ -75,3 +75,7 @@ Wandering, Abominación
 9, 10, S
 16, 1, E
 18, 5, S
+
+# Salida: la escalera del área D, visible al hallar el Elixir de Vida.
+[EXIT]
+12, 11
