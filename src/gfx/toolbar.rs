@@ -283,7 +283,16 @@ pub fn draw_hero_bar(game: &GameState, ui: &UiState) {
     };
 
     let Some(hero) = game.current_hero() else {
-        text_at("Sin héroe activo", x, 17.0, GRAY);
+        let zargon = game.has_pending_enemy_phase() || game.phase == Phase::EnemyTurn;
+        let (label, color) = if zargon {
+            (
+                "Turno de Zargon: los monstruos se mueven y atacan…",
+                Color::new(0.82, 0.45, 0.95, 1.0),
+            )
+        } else {
+            ("Sin héroe activo", GRAY)
+        };
+        text_at(label, x, 17.0, color);
         return;
     };
     let alive = game.phase == Phase::HeroTurn;
