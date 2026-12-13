@@ -11,25 +11,25 @@ No ha sido un viaje fácil, pero lo habéis logrado. Ya podéis ver el escalofri
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-#############::#############
+#############..#############
 #############11#############
 #############11#############
-#############::#############
-#############::#############
-#############::#############
-#########2222222222#########
-#########2222222222#########
-#########2222XX2222#########
-#########2222XX2222#########
-#########2222222222#########
-#########2222222222#########
-#########2222222222#########
-#########2222222222#########
+#############..#############
+#############..#############
+#############..#############
+#########CCCCCCCCCC#########
+#########CCCCCCCCCC#########
+#########CCCCXXCCCC#########
+#########CCCCXXCCCC#########
+#########CCCCCCCCCC#########
+#########CCCCCCCCCC#########
+#########CCCCCCCCCC#########
+#########CCCCCCCCCC#########
 #############33#############
 #############33#############
 #############33#############
 #############33#############
-#############::#############
+#############..#############
 ############################
 [ENTITIES]
 # Héroes (4) en la entrada/ Escalera.
@@ -44,11 +44,11 @@ Hero, 14, 3, 1, Human, Mage, dagger
 # Aproximaciones de razas/objetos/mecánicas:
 #   Solo se modela la primera forma de Gretzl (Hechicero del Caos con overrides). Las transformaciones y habilidades Alas de Demonio/Contrahechizo no se modelan.
 # Enemigos
-Enemy, 13, 11, 2, ChaosSorcerer, Mage, -, -, ataque=4, defensa=3, cuerpo=5, mente=6, mov=6, nombre=Gretzl la Oradora, terror=Miedo;Tempestad
-Enemy, 11, 9, 2, Abomination, Warrior, -
-Enemy, 15, 9, 2, Abomination, Warrior, -
-Enemy, 12, 13, 2, Abomination, Warrior, -
-Enemy, 16, 12, 2, Gargoyle, Minion, -
+Enemy, 13, 11, 12, ChaosSorcerer, Mage, -, -, ataque=4, defensa=3, cuerpo=5, mente=6, mov=6, nombre=Gretzl la Oradora, terror=Miedo;Tempestad
+Enemy, 11, 9, 12, Abomination, Warrior, -
+Enemy, 15, 9, 12, Abomination, Warrior, -
+Enemy, 12, 13, 12, Abomination, Warrior, -
+Enemy, 16, 12, 12, Gargoyle, Minion, -
 # Muebles
 # Tesoros, objetos y monstruos errantes
 

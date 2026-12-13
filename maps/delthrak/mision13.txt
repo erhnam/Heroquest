@@ -11,24 +11,24 @@ Habiendo aceptado neutralizar la plaga, seguís el lento pulso del Terror hasta 
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-#::#########################
-#:.#########################
-#:.#########################
-#:...........::...##########
-#:#11111111###666.33333.####
-#:#11111111###666.33333.####
-#:#11111111###666:33333.####
-#:#11111111###666:33333.####
-#:#11111111###666:33333.####
-#:#11111111###.#.444444:####
-#:############.#.444444.####
-#:############.#.444444.####
-#:........:::::::444444.####
-#:#22222225555#########.####
-#:#22222225555#########.####
-#:#22222225555#########.####
-#:#22222225555#########.####
-#:#22222225555#########.####
+#..#########################
+#..#########################
+#..#########################
+#.................##########
+#.#55555555###CCC.66666.####
+#.#55555555###CCC.66666.####
+#.#55555555###CCC.66666.####
+#.#55555555###CCC.66666.####
+#.#55555555###CCC.66666.####
+#.#55555555###.#.GGGGGG.####
+#.############.#.GGGGGG.####
+#.############.#.GGGGGG.####
+#................GGGGGG.####
+#.#DDDDDDDJJJJ#########.####
+#.#DDDDDDDJJJJ#########.####
+#.#DDDDDDDJJJJ#########.####
+#.#DDDDDDDJJJJ#########.####
+#.#DDDDDDDJJJJ#########.####
 ############################
 ############################
 [ENTITIES]
@@ -46,41 +46,41 @@ Hero, 2, 2, 0, Human, Mage, dagger
 # Aproximaciones de razas/objetos/mecánicas:
 #   El Agua Bendita se aproxima con Poción de Curación y el Elixir de Vida con Poción de curación mayor. El errante Calavera usa Esqueleto.
 # Enemigos
-Enemy, 7, 6, 1, Skeleton, Warrior, -
-Enemy, 8, 9, 1, Skeleton, Warrior, -
-Enemy, 4, 14, 2, Zombie, Warrior, -
-Enemy, 7, 17, 2, Zombie, Warrior, -
-Enemy, 20, 7, 3, Mummy, Warrior, -
-Enemy, 19, 12, 4, Abomination, Warrior, -
-Enemy, 21, 13, 4, Abomination, Warrior, -
-Enemy, 11, 17, 5, Skeleton, Warrior, -
-Enemy, 15, 7, 6, Skeleton, Warrior, -
+Enemy, 7, 6, 5, Skeleton, Warrior, -
+Enemy, 8, 9, 5, Skeleton, Warrior, -
+Enemy, 4, 14, 13, Zombie, Warrior, -
+Enemy, 7, 17, 13, Zombie, Warrior, -
+Enemy, 20, 7, 6, Mummy, Warrior, -
+Enemy, 19, 12, 16, Abomination, Warrior, -
+Enemy, 21, 13, 16, Abomination, Warrior, -
+Enemy, 11, 17, 19, Skeleton, Warrior, -
+Enemy, 15, 7, 12, Skeleton, Warrior, -
 # Muebles
-Furniture, 5, 5, 1, Tumba real, T, 1, 3, giro=0
-Furniture, 5, 15, 2, Tumba, T, 3, 2, giro=0
-Furniture, 19, 6, 3, Roca, R, 1, 1
-Furniture, 21, 7, 3, Roca, R, 1, 1
-Furniture, 19, 8, 3, Roca, R, 1, 1
-Furniture, 19, 11, 4, Cofre, C, 1, 1, giro=0
-Furniture, 11, 15, 5, Cofre, C, 1, 1, false, Gas venenoso:1, giro=0
-Furniture, 14, 9, 6, Estante, E, 3, 1, giro=0
+Furniture, 5, 5, 5, Tumba real, T, 1, 3, giro=0
+Furniture, 5, 15, 13, Tumba, T, 3, 2, giro=0
+Furniture, 19, 6, 6, Roca, R, 1, 1
+Furniture, 21, 7, 6, Roca, R, 1, 1
+Furniture, 19, 8, 6, Roca, R, 1, 1
+Furniture, 19, 11, 16, Cofre, C, 1, 1, giro=0
+Furniture, 11, 15, 19, Cofre, C, 1, 1, false, Gas venenoso:1, giro=0
+Furniture, 14, 9, 12, Estante, E, 3, 1, giro=0
 # Tesoros, objetos y monstruos errantes
-Treasure, 1, Tumba del área A, 300, Poción de curación
-Treasure, 1, Agua Bendita 1, 0, Poción de curación
-Treasure, 1, Agua Bendita 2, 0, Poción de curación
-Treasure, 2, Libro de alquimia hueco, 300, Poción de curación
-Treasure, 3, Pozo 1, 250
-Treasure, 3, Pozo 2, 250
-Treasure, 3, Pozo 3, 250
-Treasure, 4, Crisálidas del Camposanto, 0, Poción de curación mayor
-Treasure, 5, Cofre con vapor venenoso, 125, Poción de sabiduría ancestral
+Treasure, 5, Tumba del área A, 300, Poción de curación
+Treasure, 5, Agua Bendita 1, 0, Poción de curación
+Treasure, 5, Agua Bendita 2, 0, Poción de curación
+Treasure, 13, Libro de alquimia hueco, 300, Poción de curación
+Treasure, 6, Pozo 1, 250
+Treasure, 6, Pozo 2, 250
+Treasure, 6, Pozo 3, 250
+Treasure, 16, Crisálidas del Camposanto, 0, Poción de curación mayor
+Treasure, 19, Cofre con vapor venenoso, 125, Poción de sabiduría ancestral
 Wandering, Esqueleto
 
 [STAIRS]
-11, 16, 5
-12, 16, 5
-11, 17, 5
-12, 17, 5
+11, 16, 19
+12, 16, 19
+11, 17, 19
+12, 17, 19
 
 [DOORS]
 6, 4, S

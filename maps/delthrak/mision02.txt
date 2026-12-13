@@ -11,25 +11,25 @@ Cuando Tharn os guíe hasta el Puesto de Vigilancia de Durlan, puede que querái
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-#############::#############
-#############::#############
-#############::#############
-#####77777777::#####222222##
-#####77777777::#####222222##
-#####77777777::#####222222##
-#####77777777::#####222222##
-#####77777777..#####222222##
-#####.....:......:.....#####
-#:::::1111111..###55555#####
-##66661111111..###55555#####
-##66661111111..###55555#####
-##6666....::::::::...#######
-##6666#######::.33333#######
-#######4444##::.33333#######
-#######4444##::.33333#######
-#######4444##::.33333#######
-######.......::.33333#######
-#############:::############
+#############..#############
+#############..#############
+#############..#############
+#####55555555..#####AAAAAA##
+#####55555555..#####AAAAAA##
+#####55555555..#####AAAAAA##
+#####55555555..#####AAAAAA##
+#####55555555..#####AAAAAA##
+#####..................#####
+#.....CCCCCCC..###GGGGG#####
+##DDDDCCCCCCC..###GGGGG#####
+##DDDDCCCCCCC..###GGGGG#####
+##DDDD...............#######
+##DDDD#######...KKKKK#######
+#######DDDD##...KKKKK#######
+#######DDDD##...KKKKK#######
+#######DDDD##...KKKKK#######
+######..........KKKKK#######
+#############...############
 ############################
 [ENTITIES]
 # Héroes (4) en la entrada/ Escalera.
@@ -45,28 +45,28 @@ Hero, 14, 19, 0, Human, Mage, dagger
 # Aproximaciones de razas/objetos/mecánicas:
 #   El Anillo de Fortaleza se aproxima con un escudo (shield). El Engendro errante se aproxima con Abominación.
 # Enemigos
-Enemy, 7, 5, 7, Orc, Warrior, -
-Enemy, 8, 11, 1, Goblin, Minion, -
-Enemy, 11, 12, 1, Zombie, Warrior, -
-Enemy, 22, 5, 2, GoblinArcher, Archer, -
-Enemy, 20, 11, 5, Orc, Warrior, -
-Enemy, 18, 16, 3, Abomination, Warrior, -
-Enemy, 17, 15, 3, Goblin, Minion, -
-Enemy, 8, 16, 4, Goblin, Minion, -
-Enemy, 3, 13, 6, Orc, Warrior, -
+Enemy, 7, 5, 5, Orc, Warrior, -
+Enemy, 8, 11, 12, Goblin, Minion, -
+Enemy, 11, 12, 12, Zombie, Warrior, -
+Enemy, 22, 5, 10, GoblinArcher, Archer, -
+Enemy, 20, 11, 16, Orc, Warrior, -
+Enemy, 18, 16, 20, Abomination, Warrior, -
+Enemy, 17, 15, 20, Goblin, Minion, -
+Enemy, 8, 16, 13, Goblin, Minion, -
+Enemy, 3, 13, 13, Orc, Warrior, -
 # Muebles
-Furniture, 7, 15, 4, Cofre, C, 1, 1, giro=0
-Furniture, 18, 10, 5, Forja, F, 3, 1, giro=0
-Furniture, 3, 12, 6, Cofre, C, 1, 1, giro=0
-Furniture, 8, 5, 7, Mesa, T, 3, 2, giro=0
-Furniture, 16, 14, 3, Roca, R, 1, 1
+Furniture, 7, 15, 13, Cofre, C, 1, 1, giro=0
+Furniture, 18, 10, 16, Forja, F, 3, 1, giro=0
+Furniture, 3, 12, 13, Cofre, C, 1, 1, giro=0
+Furniture, 8, 5, 5, Mesa, T, 3, 2, giro=0
+Furniture, 16, 14, 20, Roca, R, 1, 1
 # Tesoros, objetos y monstruos errantes
-Armor, 4, Escudo de la Enana, shield
-Armor, 4, Anillo de Fortaleza, shield
-Weapon, 5, Hacha de Batalla del herrero, Hacha de Batalla
-Weapon, 5, Ballesta del herrero, Ballesta
-Treasure, 6, Poción de Curación, 0, Poción de curación
-Treasure, 6, Poción de Sangre de Serpiente, 0, Poción de sangre de serpiente
+Armor, 13, Escudo de la Enana, shield
+Armor, 13, Anillo de Fortaleza, shield
+Weapon, 16, Hacha de Batalla del herrero, Hacha de Batalla
+Weapon, 16, Ballesta del herrero, Ballesta
+Treasure, 13, Poción de Curación, 0, Poción de curación
+Treasure, 13, Poción de Sangre de Serpiente, 0, Poción de sangre de serpiente
 Wandering, Abominación
 
 [STAIRS]

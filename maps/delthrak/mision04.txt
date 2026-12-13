@@ -12,31 +12,31 @@ Al salir de la maraña subterránea, aparecéis en un puesto de vigilancia gobli
 [TILES]
 ############################
 ############################
-#:222222111111##############
-#:22222:111111##############
-#:222222111111##############
-#:222222111111##############
-#:222222111111##############
-#:333333111111##############
-#:333333111111##############
-#:33333311444444############
-##333333::444444.###########
-##333333..444444.###########
-##33335555444444.###########
-##33335555444444:###########
-######5555...::...........##
-################.666666666##
-################.666666666##
-################.666666666##
-################.666666666##
+#.111111333333##############
+#.111111333333##############
+#.111111333333##############
+#.111111333333##############
+#.111111333333##############
+#.444444333333##############
+#.444444333333##############
+#.44444433CCCCCC############
+##444444..CCCCCC.###########
+##444444..CCCCCC.###########
+##4444EEEECCCCCC.###########
+##4444EEEECCCCCC.###########
+######EEEE................##
+################.OOOOOOOOO##
+################.OOOOOOOOO##
+################.OOOOOOOOO##
+################.OOOOOOOOO##
 ############################
 ############################
 [ENTITIES]
 # Héroes (4) en la entrada/ Escalera.
-Hero, 2, 2, 2, Human, Barbarian, broad_sword
-Hero, 3, 2, 2, Dwarf, Dwarf, short_sword
-Hero, 2, 3, 2, Elf, Elf, short_sword
-Hero, 3, 3, 2, Human, Mage, dagger
+Hero, 2, 2, 1, Human, Barbarian, broad_sword
+Hero, 3, 2, 1, Dwarf, Dwarf, short_sword
+Hero, 2, 3, 1, Elf, Elf, short_sword
+Hero, 3, 3, 1, Human, Mage, dagger
 # NOTAS oficiales (resumen fiel del libreto):
 #   A. Puerta resaltada: solo se abre desde el área A o con el Hechizo de Genio. Cofre con 500 oro.
 #   B. Puerta secreta fortificada (dos Dados Rojos). Cofre con 300 oro y dos Pociones de Curación.
@@ -46,38 +46,38 @@ Hero, 3, 3, 2, Human, Mage, dagger
 # Aproximaciones de razas/objetos/mecánicas:
 #   Voldrung usa las estadísticas oficiales del Guerrero del Terror. La reanimación de Goblins no se modela. Los dos Goblins errantes usan Goblin. La puerta del área A y la puerta secreta fortificada se abren al caminar (no se exige Genio ni tirada de dados), y la salida narrativa a la Misión 5 no se modela.
 # Enemigos
-Enemy, 5, 4, 2, Goblin, Minion, -
-Enemy, 6, 5, 2, Goblin, Minion, -
-Enemy, 9, 3, 1, Goblin, Minion, -
-Enemy, 11, 5, 1, Orc, Warrior, -
-Enemy, 12, 7, 1, Orc, Warrior, -
-Enemy, 3, 8, 3, Skeleton, Warrior, -
-Enemy, 4, 10, 3, Zombie, Warrior, -
-Enemy, 13, 11, 4, TerrorWarrior, Warrior, -, -, nombre=Voldrung, terror=Miedo;Rayo Mortífero;Invocar Muertos Vivientes
-Enemy, 11, 10, 4, Skeleton, Warrior, -
-Enemy, 8, 13, 5, Goblin, Minion, -
-Enemy, 19, 16, 6, Orc, Warrior, -
-Enemy, 22, 17, 6, Abomination, Warrior, -
+Enemy, 5, 4, 1, Goblin, Minion, -
+Enemy, 6, 5, 1, Goblin, Minion, -
+Enemy, 9, 3, 3, Goblin, Minion, -
+Enemy, 11, 5, 3, Orc, Warrior, -
+Enemy, 12, 7, 3, Orc, Warrior, -
+Enemy, 3, 8, 4, Skeleton, Warrior, -
+Enemy, 4, 10, 4, Zombie, Warrior, -
+Enemy, 13, 11, 12, TerrorWarrior, Warrior, -, -, nombre=Voldrung, terror=Miedo;Rayo Mortífero;Invocar Muertos Vivientes
+Enemy, 11, 10, 12, Skeleton, Warrior, -
+Enemy, 8, 13, 14, Goblin, Minion, -
+Enemy, 19, 16, 24, Orc, Warrior, -
+Enemy, 22, 17, 24, Abomination, Warrior, -
 # Muebles
-Furniture, 12, 3, 1, Cofre, C, 1, 1, giro=0
-Furniture, 7, 12, 5, Cofre, C, 1, 1, giro=0
-Furniture, 4, 3, 2, Roca, R, 1, 1
-Furniture, 14, 9, 4, Tumba real, T, 1, 3, giro=0
+Furniture, 12, 3, 3, Cofre, C, 1, 1, giro=0
+Furniture, 7, 12, 14, Cofre, C, 1, 1, giro=0
+Furniture, 4, 3, 1, Roca, R, 1, 1
+Furniture, 14, 9, 12, Tumba real, T, 1, 3, giro=0
 # Tesoros, objetos y monstruos errantes
-Treasure, 1, Cofre del área A, 500
-Treasure, 5, Cofre del área B, 300, Poción de curación
-Treasure, 5, Segunda poción del cofre B, 0, Poción de curación
-Treasure, 4, Elixir de Voldrung, 0, Elixir de pasos de araña
-Treasure, 4, Sangre de Voldrung, 0, Poción de sangre de serpiente
-Treasure, 2, Base de la estatua, 125
-Artifact, 3, Tiara de la Gema, estrella
+Treasure, 3, Cofre del área A, 500
+Treasure, 14, Cofre del área B, 300, Poción de curación
+Treasure, 14, Segunda poción del cofre B, 0, Poción de curación
+Treasure, 12, Elixir de Voldrung, 0, Elixir de pasos de araña
+Treasure, 12, Sangre de Voldrung, 0, Poción de sangre de serpiente
+Treasure, 1, Base de la estatua, 125
+Artifact, 4, Tiara de la Gema, estrella
 Wandering, Goblin
 
 [STAIRS]
-21, 16, 6
-22, 16, 6
-21, 17, 6
-22, 17, 6
+21, 16, 24
+22, 16, 24
+21, 17, 24
+22, 17, 24
 
 [DOORS]
 7, 4, E
@@ -99,4 +99,4 @@ Wandering, Goblin
 
 # NOTA E: texto público que se lee al revelar el área del núcleo de cristal.
 [ROOM_NOTE]
-3, El núcleo de cristal vibra con energía del Terror.
+4, El núcleo de cristal vibra con energía del Terror.

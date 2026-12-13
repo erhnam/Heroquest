@@ -15,21 +15,21 @@ Después de haber aceptado sacrificar los antiguos tesoros para curar a la jungl
 #############33#############
 #############33#############
 #############33#############
-#############::#############
-#############::#############
-#############::#############
 #############..#############
 #############..#############
 #############..#############
-#############....:111111####
-#############....:111111####
-#############:::::111111####
-#############::...111111####
-#############::...2222######
-#############::...2222######
-#############::...2222######
-#############::...2222######
-#########::::::::###########
+#############..#############
+#############..#############
+#############..#############
+#############.....GGGGGG####
+#############.....GGGGGG####
+#############.....GGGGGG####
+#############.....GGGGGG####
+#############.....NNNN######
+#############.....NNNN######
+#############.....NNNN######
+#############.....NNNN######
+#########........###########
 ############################
 [ENTITIES]
 # Héroes (4) en la entrada/ Escalera.
@@ -46,19 +46,19 @@ Hero, 14, 19, 0, Human, Mage, dagger
 #   Bakabri usa Goblin con overrides. El errante Guerrero del Terror usa su ficha oficial.
 # Enemigos
 Enemy, 13, 9, 0, Goblin, Mage, -, -, ataque=3, defensa=4, cuerpo=4, mente=5, mov=8, nombre=Bakabri el Cruel, terror=Miedo;Tempestad;Rayo Mortífero
-Enemy, 19, 12, 1, Orc, Warrior, -
-Enemy, 21, 13, 1, Orc, Warrior, -
-Enemy, 22, 11, 1, Goblin, Minion, -
-Enemy, 19, 16, 2, Gargoyle, Minion, -, -, nombre=Gárgola del cofre, inerte=1
-Enemy, 20, 17, 2, Gargoyle, Minion, -
+Enemy, 19, 12, 16, Orc, Warrior, -
+Enemy, 21, 13, 16, Orc, Warrior, -
+Enemy, 22, 11, 16, Goblin, Minion, -
+Enemy, 19, 16, 23, Gargoyle, Minion, -, -, nombre=Gárgola del cofre, inerte=1
+Enemy, 20, 17, 23, Gargoyle, Minion, -
 # Muebles
-Furniture, 21, 12, 1, Cofre, C, 1, 1, false, Ácido corrosivo:2, giro=0
-Furniture, 20, 16, 2, Cofre, C, 1, 1, false, Gárgola:0, giro=0
+Furniture, 21, 12, 16, Cofre, C, 1, 1, false, Ácido corrosivo:2, giro=0
+Furniture, 20, 16, 23, Cofre, C, 1, 1, false, Gárgola:0, giro=0
 # Tesoros, objetos y monstruos errantes
-Treasure, 1, Cofre A, 200, Poción de curación
-Treasure, 1, Segunda poción del Cofre A, 0, Poción de curación
-Treasure, 2, Cofre de la Gárgola, 200, Elixir de pasos de araña
-Treasure, 2, Segunda poción del Cofre de la Gárgola, 0, Poción de curación
+Treasure, 16, Cofre A, 200, Poción de curación
+Treasure, 16, Segunda poción del Cofre A, 0, Poción de curación
+Treasure, 23, Cofre de la Gárgola, 200, Elixir de pasos de araña
+Treasure, 23, Segunda poción del Cofre de la Gárgola, 0, Poción de curación
 Wandering, Guerrero del Terror
 
 [STAIRS]

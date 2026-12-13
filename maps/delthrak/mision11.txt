@@ -11,25 +11,25 @@ Habiendo aceptado cerrar el desgarro planar para siempre, continuáis vuestra av
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-#####################66#####
-###########222#######66#####
-###########222#######..5555#
-###########222#######..5555#
-###########222#######..5555#
-###########222#######..5555#
-###########222#######..5555#
-###########222#######..5555#
-###########222#######..5555#
-#::::::::::......:::::::::##
-##1111111.:######4444..#####
-##1111111.:######4444..#####
-##1111111.:######4444..#####
-##1111111....::.#4444..#####
-##1111111..#333######..#####
-##1111111..#333######..#####
-#########..#333######..#####
-#########..#333######..#####
-#::::::::::#################
+#####################77#####
+###########333#######77#####
+###########333#######..AAAA#
+###########333#######..AAAA#
+###########333#######..AAAA#
+###########333#######..AAAA#
+###########333#######..AAAA#
+###########333#######..AAAA#
+###########333#######..AAAA#
+#.........................##
+##DDDDDDD..######GGGG..#####
+##DDDDDDD..######GGGG..#####
+##DDDDDDD..######GGGG..#####
+##DDDDDDD.......#GGGG..#####
+##DDDDDDD..#JJJ######..#####
+##DDDDDDD..#JJJ######..#####
+#########..#JJJ######..#####
+#########..#JJJ######..#####
+#..........#################
 ############################
 [ENTITIES]
 # Héroes (4) en la entrada/ Escalera.
@@ -46,31 +46,31 @@ Hero, 5, 19, 0, Human, Mage, dagger
 # Aproximaciones de razas/objetos/mecánicas:
 #   Los Guardianes del Estanque usan Abominación con overrides. La bendición del estanque no se modela. Los dos Zombis errantes usan Zombi.
 # Enemigos
-Enemy, 12, 7, 2, Gargoyle, Minion, -, -, nombre=Gárgola de la placa, inerte=1
-Enemy, 4, 13, 1, Abomination, Warrior, -
-Enemy, 6, 15, 1, Abomination, Warrior, -
-Enemy, 19, 12, 4, Abomination, Warrior, -
-Enemy, 19, 14, 4, Goblin, Minion, -
-Enemy, 24, 5, 5, Abomination, Warrior, -, -, ataque=5, defensa=4, cuerpo=3, mente=0, mov=6, nombre=Guardián del Estanque
-Enemy, 25, 6, 5, Abomination, Warrior, -, -, ataque=5, defensa=4, cuerpo=3, mente=0, mov=6, nombre=Guardián del Estanque
-Enemy, 24, 8, 5, Abomination, Warrior, -, -, ataque=5, defensa=4, cuerpo=3, mente=0, mov=6, nombre=Guardián del Estanque
-Enemy, 13, 16, 3, Zombie, Warrior, -
+Enemy, 12, 7, 3, Gargoyle, Minion, -, -, nombre=Gárgola de la placa, inerte=1
+Enemy, 4, 13, 13, Abomination, Warrior, -
+Enemy, 6, 15, 13, Abomination, Warrior, -
+Enemy, 19, 12, 16, Abomination, Warrior, -
+Enemy, 19, 14, 16, Goblin, Minion, -
+Enemy, 24, 5, 10, Abomination, Warrior, -, -, ataque=5, defensa=4, cuerpo=3, mente=0, mov=6, nombre=Guardián del Estanque
+Enemy, 25, 6, 10, Abomination, Warrior, -, -, ataque=5, defensa=4, cuerpo=3, mente=0, mov=6, nombre=Guardián del Estanque
+Enemy, 24, 8, 10, Abomination, Warrior, -, -, ataque=5, defensa=4, cuerpo=3, mente=0, mov=6, nombre=Guardián del Estanque
+Enemy, 13, 16, 19, Zombie, Warrior, -
 # Muebles
-Furniture, 3, 12, 1, Estante, E, 3, 1, giro=0
-Furniture, 18, 13, 4, Cofre, C, 1, 1, giro=0
-Furniture, 13, 17, 3, Roca, R, 1, 1
-Furniture, 26, 4, 5, Roca, R, 1, 1
+Furniture, 3, 12, 13, Estante, E, 3, 1, giro=0
+Furniture, 18, 13, 16, Cofre, C, 1, 1, giro=0
+Furniture, 13, 17, 19, Roca, R, 1, 1
+Furniture, 26, 4, 10, Roca, R, 1, 1
 # Tesoros, objetos y monstruos errantes
-Treasure, 1, Estante de armas oxidadas, 0
-Treasure, 3, Historia tallada, 0
-Treasure, 4, Crisálida de la caverna, 0, Poción de sabiduría ancestral
+Treasure, 13, Estante de armas oxidadas, 0
+Treasure, 19, Historia tallada, 0
+Treasure, 16, Crisálida de la caverna, 0, Poción de sabiduría ancestral
 Wandering, Zombi
 
 [STAIRS]
-24, 3, 5
-25, 3, 5
-24, 4, 5
-25, 4, 5
+24, 3, 10
+25, 3, 10
+24, 4, 10
+25, 4, 10
 
 [DOORS]
 12, 9, S

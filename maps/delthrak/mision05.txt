@@ -11,32 +11,32 @@ Arribáis a las ruinas de un antiguo templo que, como casi todas las estructuras
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-##########::::::::##########
-##########55555555##########
-##########55555555##########
-##########55555555##########
-#############22222...#######
-#######11111122222##########
-#######11111122222##########
-#######11111122222##########
-#######11111122222##########
-#######111111....::::33333##
-#######111111..######33333##
-#######111111..######33333##
-#######111111:::::...33333##
-#############:4444444#######
-#############:4444444#######
-#############:4444444#######
-#############:4444444#######
-#############:4444444#######
-#############::#############
+##########........##########
+##########33333333##########
+##########33333333##########
+##########33333333##########
+#############CCCCC...#######
+#######555555CCCCC##########
+#######555555CCCCC##########
+#######555555CCCCC##########
+#######555555CCCCC##########
+#######555555........HHHHH##
+#######555555..######HHHHH##
+#######555555..######HHHHH##
+#######555555........HHHHH##
+#############.KKKKKKK#######
+#############.KKKKKKK#######
+#############.KKKKKKK#######
+#############.KKKKKKK#######
+#############.KKKKKKK#######
+#############..#############
 ############################
 [ENTITIES]
 # Héroes (4) en la entrada/ Escalera.
-Hero, 16, 2, 5, Human, Barbarian, broad_sword
-Hero, 17, 2, 5, Dwarf, Dwarf, short_sword
-Hero, 16, 3, 5, Elf, Elf, short_sword
-Hero, 17, 3, 5, Human, Mage, dagger
+Hero, 16, 2, 3, Human, Barbarian, broad_sword
+Hero, 17, 2, 3, Dwarf, Dwarf, short_sword
+Hero, 16, 3, 3, Elf, Elf, short_sword
+Hero, 17, 3, 3, Human, Mage, dagger
 # NOTAS oficiales (resumen fiel del libreto):
 #   A. Alegraíz (aliado NPC, no modelado). Columnas inestables: trampa de escombros (no modelada).
 #   B. Solo armas oxidadas; al buscar, la estatua se convierte en Gárgola.
@@ -44,26 +44,26 @@ Hero, 17, 3, 5, Human, Mage, dagger
 # Aproximaciones de razas/objetos/mecánicas:
 #   Alegraíz y Tharn son PNJ/aliados no modelados. La Gárgola usa su ficha oficial.
 # Enemigos
-Enemy, 15, 7, 2, Gargoyle, Minion, -, -, nombre=Gárgola de las armas, inerte=1
-Enemy, 8, 7, 1, Orc, Warrior, -
-Enemy, 7, 10, 1, Goblin, Minion, -
-Enemy, 9, 12, 1, Abomination, Warrior, -
-Enemy, 16, 16, 4, Abomination, Warrior, -
-Enemy, 24, 12, 3, Goblin, Minion, -
+Enemy, 15, 7, 12, Gargoyle, Minion, -, -, nombre=Gárgola de las armas, inerte=1
+Enemy, 8, 7, 5, Orc, Warrior, -
+Enemy, 7, 10, 5, Goblin, Minion, -
+Enemy, 9, 12, 5, Abomination, Warrior, -
+Enemy, 16, 16, 20, Abomination, Warrior, -
+Enemy, 24, 12, 17, Goblin, Minion, -
 # Muebles
-Furniture, 15, 8, 2, Cofre, C, 1, 1, false, Gárgola:0, giro=0
-Furniture, 8, 8, 1, Mesa, T, 3, 2, giro=0
-Furniture, 21, 11, 3, Estante, E, 3, 1, giro=0
-Furniture, 17, 15, 4, Cofre, C, 1, 1, giro=0
+Furniture, 15, 8, 12, Cofre, C, 1, 1, false, Gárgola:0, giro=0
+Furniture, 8, 8, 5, Mesa, T, 3, 2, giro=0
+Furniture, 21, 11, 17, Estante, E, 3, 1, giro=0
+Furniture, 17, 15, 20, Cofre, C, 1, 1, giro=0
 # Tesoros, objetos y monstruos errantes
-Treasure, 2, Armas oxidadas, 0
+Treasure, 12, Armas oxidadas, 0
 Wandering, Skeleton
 
 [STAIRS]
-16, 2, 5
-17, 2, 5
-16, 3, 5
-17, 3, 5
+16, 2, 3
+17, 2, 3
+16, 3, 3
+17, 3, 3
 
 [DOORS]
 14, 4, S

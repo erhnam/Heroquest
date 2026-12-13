@@ -12,23 +12,23 @@ Mientras os adentráis en el oscuro y denso follaje de las Junglas de Delthrak, 
 [TILES]
 ############################
 ############################
-############.:5555555#######
-############.:5555555#######
-############.:5555555#######
-############.:5555555444####
-############.:#######444####
-############::#######444.###
+############..8888888#######
+############..8888888#######
+############..8888888#######
+############..8888888AAA####
+############..#######AAA####
+############..#######AAA.###
 ############..#######.....##
-#:##########..##########.###
-#::::::::::......::::::::::#
-#:####111112222222222###.###
-######111112222222222###.###
-######111112222222222###.###
-############.:#####33333.###
-############.:#####33333.###
-############.:#####33333.###
-############.:#####33333.###
-############.:#####33333.###
+#.##########..##########.###
+#..........................#
+#.####EEEEECCCCCCCCCC###.###
+######EEEEECCCCCCCCCC###.###
+######EEEEECCCCCCCCCC###.###
+############..#####NNNNN.###
+############..#####NNNNN.###
+############..#####NNNNN.###
+############..#####NNNNN.###
+############..#####NNNNN.###
 ############################
 ############################
 [ENTITIES]
@@ -45,40 +45,40 @@ Hero, 5, 10, 0, Human, Mage, dagger
 # Aproximaciones de razas/objetos/mecánicas:
 #   Tharn y el Explorador Enano no se modelan como aliados. El Engendro errante se aproxima con Abominación. La elección de camino (M2 o M3) no se modela: la campaña sigue el orden de misión.
 # Enemigos
-Enemy, 7, 11, 1, Skeleton, Warrior, -
-Enemy, 9, 13, 1, Skeleton, Warrior, -
-Enemy, 13, 11, 2, Orc, Warrior, -
-Enemy, 18, 13, 2, Orc, Warrior, -
-Enemy, 15, 12, 2, Goblin, Minion, -
-Enemy, 17, 11, 2, Abomination, Warrior, -
-Enemy, 12, 13, 2, Zombie, Warrior, -
-Enemy, 15, 3, 5, Goblin, Minion, -
-Enemy, 19, 4, 5, Goblin, Minion, -
-Enemy, 21, 5, 4, Zombie, Warrior, -
-Enemy, 20, 15, 3, Skeleton, Warrior, -
-Enemy, 22, 17, 3, Orc, Warrior, -
+Enemy, 7, 11, 14, Skeleton, Warrior, -
+Enemy, 9, 13, 14, Skeleton, Warrior, -
+Enemy, 13, 11, 12, Orc, Warrior, -
+Enemy, 18, 13, 12, Orc, Warrior, -
+Enemy, 15, 12, 12, Goblin, Minion, -
+Enemy, 17, 11, 12, Abomination, Warrior, -
+Enemy, 12, 13, 12, Zombie, Warrior, -
+Enemy, 15, 3, 8, Goblin, Minion, -
+Enemy, 19, 4, 8, Goblin, Minion, -
+Enemy, 21, 5, 10, Zombie, Warrior, -
+Enemy, 20, 15, 23, Skeleton, Warrior, -
+Enemy, 22, 17, 23, Orc, Warrior, -
 # Muebles
-Furniture, 8, 12, 1, Roca, R, 1, 1
-Furniture, 9, 12, 1, Cofre, C, 1, 1, giro=0
-Furniture, 19, 12, 2, Cofre, C, 1, 1, giro=0
-Furniture, 22, 6, 4, Roca, R, 1, 1
-Furniture, 21, 15, 3, Cofre, C, 1, 1, giro=0
+Furniture, 8, 12, 14, Roca, R, 1, 1
+Furniture, 9, 12, 14, Cofre, C, 1, 1, giro=0
+Furniture, 19, 12, 12, Cofre, C, 1, 1, giro=0
+Furniture, 22, 6, 10, Roca, R, 1, 1
+Furniture, 21, 15, 23, Cofre, C, 1, 1, giro=0
 # Tesoros, objetos y monstruos errantes
-Treasure, 1, Estatua agrietada, 100, Poción de curación
-Treasure, 1, Compartimento de la estatua, 0, Poción de curación
-Treasure, 2, Cofre de la sala B, 50, Poción de sabiduría ancestral
-Weapon, 2, Báculo del cofre, Báculo Mágico
-Treasure, 3, Tesoro de la sala C, 300, Elixir de pasos de araña
-Armor, 3, Cota de malla, mail
-Weapon, 3, Espada larga, Espada larga
-Armor, 4, Brazales de la Naturaleza, bracers
+Treasure, 14, Estatua agrietada, 100, Poción de curación
+Treasure, 14, Compartimento de la estatua, 0, Poción de curación
+Treasure, 12, Cofre de la sala B, 50, Poción de sabiduría ancestral
+Weapon, 12, Báculo del cofre, Báculo Mágico
+Treasure, 23, Tesoro de la sala C, 300, Elixir de pasos de araña
+Armor, 23, Cota de malla, mail
+Weapon, 23, Espada larga, Espada larga
+Armor, 10, Brazales de la Naturaleza, bracers
 Wandering, Abominación
 
 [STAIRS]
-21, 16, 3
-22, 16, 3
-21, 17, 3
-22, 17, 3
+21, 16, 23
+22, 16, 23
+21, 17, 23
+22, 17, 23
 
 [DOORS]
 8, 10, S

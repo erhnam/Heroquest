@@ -11,25 +11,25 @@ Los cristales han ido desapareciendo a vuestro paso, pero la jungla sigue siendo
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-#############::#############
-#############::2222#########
-#############::2222#########
-#############::2222#########
-#############::2222##33333##
-#############::2222##33333##
-#########.::::::::...33333##
-##########555..666###33333##
-##########555..666###33333##
-##########555..666###33333##
-##########555..666##########
-##########555..666##########
-#########.::::::::......####
-##########^##::#^####44444##
-###########11111#####44444##
-###########11111#####44444##
-###########11111#####44444##
-###########11111#####44444##
-#############::#############
+#############..#############
+#############..8888#########
+#############..8888#########
+#############..8888#########
+#############..8888##AAAAA##
+#############..8888##AAAAA##
+#########............AAAAA##
+##########CCC..CCC###AAAAA##
+##########CCC..CCC###AAAAA##
+##########CCC..CCC###AAAAA##
+##########CCC..CCC##########
+##########CCC..CCC##########
+#########...............####
+##########^##..#^####OOOOO##
+###########JJJJJ#####OOOOO##
+###########JJJJJ#####OOOOO##
+###########JJJJJ#####OOOOO##
+###########JJJJJ#####OOOOO##
+#############..#############
 ############################
 [ENTITIES]
 # Héroes (4) en la entrada/ Escalera.
@@ -42,16 +42,16 @@ Hero, 14, 2, 0, Human, Mage, dagger
 # Aproximaciones de razas/objetos/mecánicas:
 #   La Bruja Fatídica es una PNJ sin ficha de combate: no se modela. Las tres cartas y el cambio de camino no se modelan.
 # Enemigos
-Enemy, 16, 3, 2, Abomination, Warrior, -
-Enemy, 11, 9, 5, Goblin, Minion, -
-Enemy, 16, 9, 6, Goblin, Minion, -
-Enemy, 23, 6, 3, Abomination, Warrior, -
-Enemy, 14, 18, 1, Abomination, Warrior, -
-Enemy, 24, 17, 4, Goblin, Minion, -
+Enemy, 16, 3, 8, Abomination, Warrior, -
+Enemy, 11, 9, 12, Goblin, Minion, -
+Enemy, 16, 9, 12, Goblin, Minion, -
+Enemy, 23, 6, 10, Abomination, Warrior, -
+Enemy, 14, 18, 19, Abomination, Warrior, -
+Enemy, 24, 17, 24, Goblin, Minion, -
 # Muebles
-Furniture, 12, 16, 1, Mesa, T, 3, 2, giro=0
-Furniture, 23, 7, 3, Roca, R, 1, 1
-Furniture, 23, 16, 4, Roca, R, 1, 1
+Furniture, 12, 16, 19, Mesa, T, 3, 2, giro=0
+Furniture, 23, 7, 10, Roca, R, 1, 1
+Furniture, 23, 16, 24, Roca, R, 1, 1
 # Tesoros, objetos y monstruos errantes
 Wandering, Abominación
 

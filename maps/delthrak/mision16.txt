@@ -14,48 +14,48 @@ El desgarro planar palpita frente a vosotros mientras sus parasitarios zarcillos
 #############33#############
 #############33#############
 #############33#############
-#############::#############
-#############::#############
-#############::#############
-#########2222222222#########
-#########2222222222#########
-#########2222XX2222#########
-#########2222XX2222#########
-#########2222222222#########
-#########2222222222#########
-#########2222222222#########
-#########2222222222#########
-############1111############
-############1111############
-############1111############
-############1111############
-#############::#############
+#############..#############
+#############..#############
+#############..#############
+#########CCCCCCCCCC#########
+#########CCCCCCCCCC#########
+#########CCCCXXCCCC#########
+#########CCCCXXCCCC#########
+#########CCCCCCCCCC#########
+#########CCCCCCCCCC#########
+#########CCCCCCCCCC#########
+#########CCCCCCCCCC#########
+############JJJJ############
+############JJJJ############
+############JJJJ############
+############JJJJ############
+#############..#############
 ############################
 [ENTITIES]
 # Héroes (4) en la entrada/ Escalera.
-Hero, 13, 16, 1, Human, Barbarian, broad_sword
-Hero, 14, 16, 1, Dwarf, Dwarf, short_sword
-Hero, 13, 17, 1, Elf, Elf, short_sword
-Hero, 14, 17, 1, Human, Mage, dagger
+Hero, 13, 16, 19, Human, Barbarian, broad_sword
+Hero, 14, 16, 19, Dwarf, Dwarf, short_sword
+Hero, 13, 17, 19, Elf, Elf, short_sword
+Hero, 14, 17, 19, Human, Mage, dagger
 # NOTAS oficiales (resumen fiel del libreto):
 #   La Fisura de la Realidad crea un monstruo al final de cada turno de Zargon (no modelado).
 #   Un Héroe con la Tiara de la Gema y el Cráneo de Zafiros puede arrojarlos juntos al desgarro para sellarlo (Conclusión C). Los aliados de Alegraíz no se modelan.
 # Aproximaciones de razas/objetos/mecánicas:
 #   Los refuerzos de la Fisura y los aliados de Alegraíz no se modelan; se dejan monstruos de las razas oficiales de la tabla.
 # Enemigos
-Enemy, 11, 8, 2, Skeleton, Warrior, -
-Enemy, 16, 11, 2, Zombie, Warrior, -
-Enemy, 12, 12, 2, Goblin, Minion, -
-Enemy, 17, 8, 2, Skeleton, Warrior, -
+Enemy, 11, 8, 12, Skeleton, Warrior, -
+Enemy, 16, 11, 12, Zombie, Warrior, -
+Enemy, 12, 12, 12, Goblin, Minion, -
+Enemy, 17, 8, 12, Skeleton, Warrior, -
 # Muebles
-Furniture, 10, 7, 2, Roca, R, 1, 1
+Furniture, 10, 7, 12, Roca, R, 1, 1
 # Tesoros, objetos y monstruos errantes
 
 [STAIRS]
-13, 16, 1
-14, 16, 1
-13, 17, 1
-14, 17, 1
+13, 16, 19
+14, 16, 19
+13, 17, 19
+14, 17, 19
 
 [DOORS]
 13, 3, S

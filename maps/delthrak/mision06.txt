@@ -11,24 +11,24 @@
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-##########::::::::##########
-##########...::...##########
-##########...::...##########
+##########........##########
+##########........##########
+##########........##########
 ##########..#####...########
-#########11111111...########
-#########11111111...333333##
-#########11111111:..333333##
-#########11111111:..333333##
-#########11111111:..333333##
-#########11111111::::22222##
-#########11111111:...22222##
-#########11111111:...22222##
-#######..11111111:...22222##
-######5555...::......#######
-######5555##.####44444######
-######5555##.####44444######
-######5555##.####44444######
-######5555##.####44444######
+#########CCCCCCCC...########
+#########CCCCCCCC...AAAAAA##
+#########CCCCCCCC...AAAAAA##
+#########CCCCCCCC...AAAAAA##
+#########CCCCCCCC...AAAAAA##
+#########CCCCCCCC....HHHHH##
+#########CCCCCCCC....HHHHH##
+#########CCCCCCCC....HHHHH##
+#######..CCCCCCCC....HHHHH##
+######DDDD...........#######
+######DDDD##.####NNNNN######
+######DDDD##.####NNNNN######
+######DDDD##.####NNNNN######
+######DDDD##.####NNNNN######
 ############################
 ############################
 [ENTITIES]
@@ -47,28 +47,28 @@ Hero, 16, 3, 0, Human, Mage, dagger
 # Aproximaciones de razas/objetos/mecánicas:
 #   Gólem Corazón de Forja y Centinelas de Piedra usan Gargoyle con overrides. El Cinturón del Poder se aproxima con bracers. El errante Centinela usa Gargoyle. La puerta F con llave no se modela (se abre al caminar) y el Engendro de cada crisálida no se instancia: solo se guarda su tesoro.
 # Enemigos
-Enemy, 10, 6, 1, Skeleton, Warrior, -
-Enemy, 15, 12, 1, Skeleton, Warrior, -
-Enemy, 14, 8, 1, Gargoyle, Warrior, -, -, ataque=3, defensa=2, cuerpo=2, mente=0, mov=6, nombre=Centinela de Piedra
-Enemy, 12, 10, 1, Gargoyle, Warrior, -, -, ataque=5, defensa=5, cuerpo=5, mente=0, mov=8, nombre=Gólem Corazón de Forja
-Enemy, 22, 11, 2, Skeleton, Warrior, -
-Enemy, 21, 7, 3, Skeleton, Warrior, -
-Enemy, 19, 16, 4, Zombie, Warrior, -
-Enemy, 7, 16, 5, Orc, Warrior, -
+Enemy, 10, 6, 12, Skeleton, Warrior, -
+Enemy, 15, 12, 12, Skeleton, Warrior, -
+Enemy, 14, 8, 12, Gargoyle, Warrior, -, -, ataque=3, defensa=2, cuerpo=2, mente=0, mov=6, nombre=Centinela de Piedra
+Enemy, 12, 10, 12, Gargoyle, Warrior, -, -, ataque=5, defensa=5, cuerpo=5, mente=0, mov=8, nombre=Gólem Corazón de Forja
+Enemy, 22, 11, 17, Skeleton, Warrior, -
+Enemy, 21, 7, 10, Skeleton, Warrior, -
+Enemy, 19, 16, 23, Zombie, Warrior, -
+Enemy, 7, 16, 13, Orc, Warrior, -
 # Muebles
-Furniture, 14, 5, 1, Forja, F, 3, 1, giro=0
-Furniture, 21, 12, 2, Armero, A, 3, 1, giro=0
-Furniture, 21, 6, 3, Cofre, C, 1, 1, giro=0
-Furniture, 18, 15, 4, Tumba real, T, 1, 3, giro=0
-Furniture, 7, 15, 5, Cofre, C, 1, 1, giro=0
+Furniture, 14, 5, 12, Forja, F, 3, 1, giro=0
+Furniture, 21, 12, 17, Armero, A, 3, 1, giro=0
+Furniture, 21, 6, 10, Cofre, C, 1, 1, giro=0
+Furniture, 18, 15, 23, Tumba real, T, 1, 3, giro=0
+Furniture, 7, 15, 13, Cofre, C, 1, 1, giro=0
 # Tesoros, objetos y monstruos errantes
-Armor, 2, Armadura de Borin, borin
-Treasure, 2, Alternativa de la armadura, 550
-Treasure, 3, Crisálida de las cámaras, 100
-Treasure, 4, Llave de las cámaras, 0
-Treasure, 5, Provisiones del área E, 375, Poción de curación
-Treasure, 5, Segunda poción del área E, 0, Poción de curación
-Armor, 5, Cinturón del Poder, bracers
+Armor, 17, Armadura de Borin, borin
+Treasure, 17, Alternativa de la armadura, 550
+Treasure, 10, Crisálida de las cámaras, 100
+Treasure, 23, Llave de las cámaras, 0
+Treasure, 13, Provisiones del área E, 375, Poción de curación
+Treasure, 13, Segunda poción del área E, 0, Poción de curación
+Armor, 13, Cinturón del Poder, bracers
 Wandering, Gargoyle
 
 [STAIRS]

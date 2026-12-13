@@ -11,32 +11,32 @@ Mientras os adentráis más y más en las entrañas del templo, no deja de crece
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-###############::###########
-#########66666#..###########
-#########66666#..###########
-#########66666#..###########
-#########66666#..###########
-#########....::..###########
-###############:::.....222##
-###############..#11111222##
-##########33333..#11111222##
-#:::::::::33333..:111111::##
-##########33333.##111111####
-##########33333.##.....888##
-##########33333:#######888##
-#####........::.....###888##
-#####5555#4444447777########
-#####5555#4444447777########
-#####5555#4444447777########
-##########4444447777########
+###############..###########
+#########33333#..###########
+#########33333#..###########
+#########33333#..###########
+#########33333#..###########
+#########........###########
+###############........AAA##
+###############..#66666AAA##
+##########CCCCC..#66666AAA##
+#.........CCCCC...666666..##
+##########CCCCC.##666666####
+##########CCCCC.##.....HHH##
+##########CCCCC.#######HHH##
+#####...............###HHH##
+#####DDDD#JJJJJJKKKK########
+#####DDDD#JJJJJJKKKK########
+#####DDDD#JJJJJJKKKK########
+##########JJJJJJKKKK########
 ############################
 ############################
 [ENTITIES]
 # Héroes (4) en la entrada/ Escalera.
-Hero, 17, 16, 7, Human, Barbarian, broad_sword
-Hero, 18, 16, 7, Dwarf, Dwarf, short_sword
-Hero, 17, 17, 7, Elf, Elf, short_sword
-Hero, 18, 17, 7, Human, Mage, dagger
+Hero, 17, 16, 20, Human, Barbarian, broad_sword
+Hero, 18, 16, 20, Dwarf, Dwarf, short_sword
+Hero, 17, 17, 20, Elf, Elf, short_sword
+Hero, 18, 17, 20, Human, Mage, dagger
 # NOTAS oficiales (resumen fiel del libreto):
 #   A. Dos áreas A con Momias Arcanas 6/4/4/4/0; terror: Canalizar el Terror, Agarre Trepador y Bola de Fuego.
 #   B. Filo del Fantasma, o 500 oro si ya lo tienen.
@@ -47,34 +47,34 @@ Hero, 18, 17, 7, Human, Mage, dagger
 # Aproximaciones de razas/objetos/mecánicas:
 #   Las Momias Arcanas usan Mummy con overrides (6/4/4/4/0) y sus hechizos de Terror del catálogo. El libro de lore y el paso narrativo a la Misión 10 no se modelan.
 # Enemigos
-Enemy, 19, 9, 1, Mummy, Warrior, -, -, ataque=4, defensa=4, cuerpo=4, mente=0, mov=6, nombre=Momia Arcana, terror=Tempestad;Miedo;Bola en Llamas
-Enemy, 22, 10, 1, Mummy, Warrior, -, -, ataque=4, defensa=4, cuerpo=4, mente=0, mov=6, nombre=Momia Arcana, terror=Tempestad;Miedo;Bola en Llamas
-Enemy, 24, 8, 2, Skeleton, Warrior, -
-Enemy, 12, 10, 3, Mummy, Warrior, -
-Enemy, 12, 16, 4, Abomination, Warrior, -
-Enemy, 6, 16, 5, Zombie, Warrior, -
-Enemy, 12, 4, 6, Skeleton, Warrior, -
+Enemy, 19, 9, 6, Mummy, Warrior, -, -, ataque=4, defensa=4, cuerpo=4, mente=0, mov=6, nombre=Momia Arcana, terror=Tempestad;Miedo;Bola en Llamas
+Enemy, 22, 10, 6, Mummy, Warrior, -, -, ataque=4, defensa=4, cuerpo=4, mente=0, mov=6, nombre=Momia Arcana, terror=Tempestad;Miedo;Bola en Llamas
+Enemy, 24, 8, 10, Skeleton, Warrior, -
+Enemy, 12, 10, 12, Mummy, Warrior, -
+Enemy, 12, 16, 19, Abomination, Warrior, -
+Enemy, 6, 16, 13, Zombie, Warrior, -
+Enemy, 12, 4, 3, Skeleton, Warrior, -
 # Muebles
-Furniture, 23, 9, 2, Estante, E, 3, 1, giro=0
-Furniture, 23, 14, 8, Estante, E, 3, 1, giro=0
-Furniture, 11, 11, 3, Cofre, C, 1, 1, giro=0
-Furniture, 5, 17, 5, Estantería, E, 3, 1, giro=0
-Furniture, 10, 3, 6, Librería, L, 3, 1, giro=0
-Furniture, 21, 8, 1, Tumba real, T, 1, 3, giro=0
+Furniture, 23, 9, 10, Estante, E, 3, 1, giro=0
+Furniture, 23, 14, 17, Estante, E, 3, 1, giro=0
+Furniture, 11, 11, 12, Cofre, C, 1, 1, giro=0
+Furniture, 5, 17, 13, Estantería, E, 3, 1, giro=0
+Furniture, 10, 3, 3, Librería, L, 3, 1, giro=0
+Furniture, 21, 8, 6, Tumba real, T, 1, 3, giro=0
 # Tesoros, objetos y monstruos errantes
-Weapon, 2, Filo del Fantasma, Filo del Espíritu
-Treasure, 2, Alternativa del estante, 500
-Treasure, 3, Cofre de la necrópolis, 250, Poción de curación
-Treasure, 4, Pergamino de la cripta, 0
-Treasure, 5, Biblioteca derruida, 850, Poción de curación
-Treasure, 5, Segunda poción de la biblioteca, 0, Poción de curación
+Weapon, 10, Filo del Fantasma, Filo del Espíritu
+Treasure, 10, Alternativa del estante, 500
+Treasure, 12, Cofre de la necrópolis, 250, Poción de curación
+Treasure, 19, Pergamino de la cripta, 0
+Treasure, 13, Biblioteca derruida, 850, Poción de curación
+Treasure, 13, Segunda poción de la biblioteca, 0, Poción de curación
 Wandering, Momia
 
 [STAIRS]
-17, 16, 7
-18, 16, 7
-17, 17, 7
-18, 17, 7
+17, 16, 20
+18, 16, 20
+17, 17, 20
+18, 17, 20
 
 [DOORS]
 20, 7, S
@@ -93,4 +93,4 @@ Wandering, Momia
 # NOTA A: texto público que Zargon lee en voz alta al entrar en el pasillo A
 # (sala 5 del plano).
 [ROOM_NOTE]
-5, Las paredes se estremecen y una fina capa de mampostería se desprende y deja al descubierto unas antiguas tumbas. ¡Unas Momias envueltas en pergaminos arcanos se abalanzan desde estas con los ojos ardientes de fuego del Terror!
+13, Las paredes se estremecen y una fina capa de mampostería se desprende y deja al descubierto unas antiguas tumbas. ¡Unas Momias envueltas en pergaminos arcanos se abalanzan desde estas con los ojos ardientes de fuego del Terror!

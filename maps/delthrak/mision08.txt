@@ -11,20 +11,20 @@ Héroes, os felicito por todo lo que habéis logrado. Habéis peleado con uñas 
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-################::::::::555#
-################........555#
-################........555#
-###########..::..###########
-###########..::..###########
-###########..::.=###########
-###########::::::=##########
+################........BBB#
+################........BBB#
+################........BBB#
 ###########......###########
-###########33333.###########
-#::::::::::33333.:::::::::##
-#:111111#.:33333.:.2222222##
-##111111#.:33333.:.2222222##
-##111111#.:33333::.2222222##
-##111111#..33333...2222222##
+###########......###########
+###########.....=###########
+###########......=##########
+###########......###########
+###########CCCCC.###########
+#..........CCCCC..........##
+#.DDDDDD#..CCCCC...HHHHHHH##
+##DDDDDD#..CCCCC...HHHHHHH##
+##DDDDDD#..CCCCC...HHHHHHH##
+##DDDDDD#..CCCCC...HHHHHHH##
 ############################
 ############################
 ############################
@@ -45,28 +45,28 @@ Hero, 3, 10, 0, Human, Mage, dagger
 # Aproximaciones de razas/objetos/mecánicas:
 #   Gruulob usa Goblin con overrides; el Cráneo de Zafiros se aproxima con el artefacto hechizos. La Forma de Demonio no se modela. El errante es Momia.
 # Enemigos
-Enemy, 3, 12, 1, Goblin, Minion, -
-Enemy, 23, 12, 2, Goblin, Minion, -
-Enemy, 23, 13, 2, GoblinArcher, Archer, -
-Enemy, 13, 11, 3, Goblin, Mage, -, -, ataque=3, defensa=4, cuerpo=4, mente=5, mov=6, nombre=Groolub, terror=Miedo;Tempestad;Invocar Orcos
-Enemy, 12, 10, 3, Goblin, Minion, -
-Enemy, 14, 12, 3, Goblin, Minion, -
+Enemy, 3, 12, 13, Goblin, Minion, -
+Enemy, 23, 12, 17, Goblin, Minion, -
+Enemy, 23, 13, 17, GoblinArcher, Archer, -
+Enemy, 13, 11, 12, Goblin, Mage, -, -, ataque=3, defensa=4, cuerpo=4, mente=5, mov=6, nombre=Groolub, terror=Miedo;Tempestad;Invocar Orcos
+Enemy, 12, 10, 12, Goblin, Minion, -
+Enemy, 14, 12, 12, Goblin, Minion, -
 # Muebles
-Furniture, 4, 12, 1, Cofre, C, 1, 1, false, Gas venenoso:2, giro=0
-Furniture, 20, 11, 2, Altar, A, 2, 3, giro=0
-Furniture, 11, 14, 3, Roca, R, 1, 1
+Furniture, 4, 12, 13, Cofre, C, 1, 1, false, Gas venenoso:2, giro=0
+Furniture, 20, 11, 17, Altar, A, 2, 3, giro=0
+Furniture, 11, 14, 12, Roca, R, 1, 1
 # Tesoros, objetos y monstruos errantes
-Treasure, 1, Cofre con gas, 99, Poción de curación
-Treasure, 2, Ídolo Dorado, 400
-Artifact, 3, Cráneo de Zafiros, hechizos
-Treasure, 3, Poción de Sabiduría, 0, Poción de sabiduría ancestral
+Treasure, 13, Cofre con gas, 99, Poción de curación
+Treasure, 17, Ídolo Dorado, 400
+Artifact, 12, Cráneo de Zafiros, hechizos
+Treasure, 12, Poción de Sabiduría, 0, Poción de sabiduría ancestral
 Wandering, Momia
 
 [STAIRS]
-25, 1, 5
-26, 1, 5
-25, 2, 5
-26, 2, 5
+25, 1, 11
+26, 1, 11
+25, 2, 11
+26, 2, 11
 
 [DOORS]
 4, 10, S

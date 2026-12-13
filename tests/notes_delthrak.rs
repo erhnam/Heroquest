@@ -188,33 +188,33 @@ fn estructura_de_las_16_misiones() {
 #[test]
 fn m01_notas() {
     let map = load(1);
-    assert_eq!(treasure(&map, 1, "Estatua agrietada").gold, 100);
+    assert_eq!(treasure(&map, 14, "Estatua agrietada").gold, 100);
     assert_eq!(
-        treasure(&map, 1, "Estatua agrietada").potion.as_deref(),
+        treasure(&map, 14, "Estatua agrietada").potion.as_deref(),
         Some("Poción de curación")
     );
     assert_eq!(
-        treasure(&map, 1, "Compartimento de la estatua")
+        treasure(&map, 14, "Compartimento de la estatua")
             .potion
             .as_deref(),
         Some("Poción de curación")
     );
-    assert_eq!(treasure(&map, 2, "Cofre de la sala B").gold, 50);
+    assert_eq!(treasure(&map, 12, "Cofre de la sala B").gold, 50);
     assert_eq!(
-        treasure(&map, 2, "Báculo del cofre").weapon.as_deref(),
+        treasure(&map, 12, "Báculo del cofre").weapon.as_deref(),
         Some("Báculo Mágico")
     );
-    assert_eq!(treasure(&map, 3, "Tesoro de la sala C").gold, 300);
+    assert_eq!(treasure(&map, 23, "Tesoro de la sala C").gold, 300);
     assert_eq!(
-        treasure(&map, 3, "Cota de malla").armor.as_deref(),
+        treasure(&map, 23, "Cota de malla").armor.as_deref(),
         Some("mail")
     );
     assert_eq!(
-        treasure(&map, 3, "Espada larga").weapon.as_deref(),
+        treasure(&map, 23, "Espada larga").weapon.as_deref(),
         Some("Espada larga")
     );
     assert_eq!(
-        treasure(&map, 4, "Brazales de la Naturaleza")
+        treasure(&map, 10, "Brazales de la Naturaleza")
             .armor
             .as_deref(),
         Some("bracers")
@@ -229,34 +229,34 @@ fn m01_notas() {
 fn m02_notas() {
     let map = load(2);
     assert_eq!(
-        treasure(&map, 4, "Escudo de la Enana").armor.as_deref(),
+        treasure(&map, 13, "Escudo de la Enana").armor.as_deref(),
         Some("shield")
     );
     assert_eq!(
-        treasure(&map, 4, "Anillo de Fortaleza").armor.as_deref(),
+        treasure(&map, 13, "Anillo de Fortaleza").armor.as_deref(),
         Some("shield")
     );
     assert_eq!(
-        treasure(&map, 5, "Hacha de Batalla del herrero")
+        treasure(&map, 16, "Hacha de Batalla del herrero")
             .weapon
             .as_deref(),
         Some("Hacha de Batalla")
     );
     assert_eq!(
-        treasure(&map, 5, "Ballesta del herrero").weapon.as_deref(),
+        treasure(&map, 16, "Ballesta del herrero").weapon.as_deref(),
         Some("Ballesta")
     );
     assert_eq!(
-        treasure(&map, 6, "Poción de Curación").potion.as_deref(),
+        treasure(&map, 13, "Poción de Curación").potion.as_deref(),
         Some("Poción de curación")
     );
     assert_eq!(
-        treasure(&map, 6, "Poción de Sangre de Serpiente")
+        treasure(&map, 13, "Poción de Sangre de Serpiente")
             .potion
             .as_deref(),
         Some("Poción de sangre de serpiente")
     );
-    assert_eq!(furniture(&map, "Forja", 5).name, "Forja");
+    assert_eq!(furniture(&map, "Forja", 16).name, "Forja");
     assert_eq!(map.wandering, vec!["Abominación".to_string()]);
 }
 
@@ -266,21 +266,21 @@ fn m02_notas() {
 fn m03_notas() {
     let map = load(3);
     assert_eq!(
-        treasure(&map, 2, "Espada Larga de la Fortuna")
+        treasure(&map, 10, "Espada Larga de la Fortuna")
             .weapon
             .as_deref(),
         Some("Espada Larga")
     );
-    assert_eq!(treasure(&map, 2, "Alternativa de la tumba").gold, 250);
+    assert_eq!(treasure(&map, 10, "Alternativa de la tumba").gold, 250);
     let crisalidas = map
         .special_treasures
         .iter()
-        .filter(|t| t.room == 4 && t.label.starts_with("Crisálida"))
+        .filter(|t| t.room == 5 && t.label.starts_with("Crisálida"))
         .count();
     assert_eq!(crisalidas, 3, "nota C: tres crisálidas");
     let reina = enemy(&map, "Tejemuerte la Araña Reina");
     assert_eq!(stats(reina), (6, 5, 4, 4, 4));
-    assert_eq!(treasure(&map, 6, "Guarida de Tejemuerte").gold, 300);
+    assert_eq!(treasure(&map, 24, "Guarida de Tejemuerte").gold, 300);
     assert_eq!(map.wandering, vec!["Abominación".to_string()]);
 }
 
@@ -289,21 +289,21 @@ fn m03_notas() {
 #[test]
 fn m04_notas() {
     let map = load(4);
-    assert_eq!(treasure(&map, 1, "Cofre del área A").gold, 500);
-    assert_eq!(treasure(&map, 5, "Cofre del área B").gold, 300);
+    assert_eq!(treasure(&map, 3, "Cofre del área A").gold, 500);
+    assert_eq!(treasure(&map, 14, "Cofre del área B").gold, 300);
     assert_eq!(
-        treasure(&map, 5, "Cofre del área B").potion.as_deref(),
+        treasure(&map, 14, "Cofre del área B").potion.as_deref(),
         Some("Poción de curación")
     );
     assert_eq!(
-        treasure(&map, 5, "Segunda poción del cofre B")
+        treasure(&map, 14, "Segunda poción del cofre B")
             .potion
             .as_deref(),
         Some("Poción de curación")
     );
-    assert_eq!(treasure(&map, 2, "Base de la estatua").gold, 125);
+    assert_eq!(treasure(&map, 1, "Base de la estatua").gold, 125);
     assert_eq!(
-        treasure(&map, 3, "Tiara de la Gema").artifact.as_deref(),
+        treasure(&map, 4, "Tiara de la Gema").artifact.as_deref(),
         Some("estrella")
     );
     let voldrung = enemy(&map, "Voldrung");
@@ -316,10 +316,10 @@ fn m04_notas() {
     for spell in ["Rayo Mortífero", "Invocar Muertos Vivientes", "Miedo"] {
         assert!(spells.contains(&spell), "falta {spell}");
     }
-    assert_eq!(treasure(&map, 4, "Elixir de Voldrung").gold, 0);
+    assert_eq!(treasure(&map, 12, "Elixir de Voldrung").gold, 0);
     assert_eq!(map.wandering, vec!["Goblin".to_string()]);
     assert_exit(&map, 21, 16);
-    assert_room_note(&map, 3, "El núcleo de cristal vibra");
+    assert_room_note(&map, 4, "El núcleo de cristal vibra");
     assert_no_links(&map, 4);
 }
 
@@ -330,8 +330,8 @@ fn m05_notas() {
     let gargola = enemy(&map, "Gárgola de las armas");
     assert_eq!(gargola.identity.race, "Gargoyle");
     assert!(gargola.dormant, "nota B: empieza como estatua");
-    assert_eq!(treasure(&map, 2, "Armas oxidadas").gold, 0);
-    let trap = furniture(&map, "Cofre", 2)
+    assert_eq!(treasure(&map, 12, "Armas oxidadas").gold, 0);
+    let trap = furniture(&map, "Cofre", 12)
         .trap
         .as_ref()
         .expect("trampa de la gárgola");
@@ -349,14 +349,14 @@ fn m06_notas() {
     let centinela = enemy(&map, "Centinela de Piedra");
     assert_eq!(stats(centinela), (6, 3, 2, 2, 0));
     assert_eq!(
-        treasure(&map, 2, "Armadura de Borin").armor.as_deref(),
+        treasure(&map, 17, "Armadura de Borin").armor.as_deref(),
         Some("borin")
     );
-    assert_eq!(treasure(&map, 3, "Crisálida de las cámaras").gold, 100);
-    assert_eq!(treasure(&map, 4, "Llave de las cámaras").gold, 0);
-    assert_eq!(treasure(&map, 5, "Provisiones del área E").gold, 375);
+    assert_eq!(treasure(&map, 10, "Crisálida de las cámaras").gold, 100);
+    assert_eq!(treasure(&map, 23, "Llave de las cámaras").gold, 0);
+    assert_eq!(treasure(&map, 13, "Provisiones del área E").gold, 375);
     assert_eq!(
-        treasure(&map, 5, "Cinturón del Poder").armor.as_deref(),
+        treasure(&map, 13, "Cinturón del Poder").armor.as_deref(),
         Some("bracers")
     );
     assert_eq!(map.wandering, vec!["Gargoyle".to_string()]);
@@ -370,14 +370,14 @@ fn m06_notas() {
 #[test]
 fn m07_notas() {
     let map = load(7);
-    assert_eq!(treasure(&map, 3, "Árbol hueco").gold, 50);
-    assert_eq!(treasure(&map, 2, "Raptor liberado").gold, 150);
+    assert_eq!(treasure(&map, 6, "Árbol hueco").gold, 50);
+    assert_eq!(treasure(&map, 5, "Raptor liberado").gold, 150);
     assert_eq!(
-        treasure(&map, 2, "Raptor liberado").potion.as_deref(),
+        treasure(&map, 5, "Raptor liberado").potion.as_deref(),
         Some("Elixir de pasos de araña")
     );
     assert_eq!(
-        treasure(&map, 2, "Brazalete Raptoguardián")
+        treasure(&map, 5, "Brazalete Raptoguardián")
             .armor
             .as_deref(),
         Some("bracers")
@@ -393,16 +393,16 @@ fn m07_notas() {
 #[test]
 fn m08_notas() {
     let map = load(8);
-    let trap = furniture(&map, "Cofre", 1)
+    let trap = furniture(&map, "Cofre", 13)
         .trap
         .as_ref()
         .expect("gas mortífero");
     assert_eq!(trap.name, "Gas venenoso");
     assert_eq!(trap.damage, 2);
-    assert_eq!(treasure(&map, 1, "Cofre con gas").gold, 99);
-    assert_eq!(treasure(&map, 2, "Ídolo Dorado").gold, 400);
+    assert_eq!(treasure(&map, 13, "Cofre con gas").gold, 99);
+    assert_eq!(treasure(&map, 17, "Ídolo Dorado").gold, 400);
     assert_eq!(
-        treasure(&map, 3, "Cráneo de Zafiros").artifact.as_deref(),
+        treasure(&map, 12, "Cráneo de Zafiros").artifact.as_deref(),
         Some("hechizos")
     );
     let groolub = enemy(&map, "Groolub");
@@ -434,15 +434,15 @@ fn m09_notas() {
         assert!(spells.contains(&spell), "falta {spell}");
     }
     assert_eq!(
-        treasure(&map, 2, "Filo del Fantasma").weapon.as_deref(),
+        treasure(&map, 10, "Filo del Fantasma").weapon.as_deref(),
         Some("Filo del Espíritu")
     );
-    assert_eq!(treasure(&map, 3, "Cofre de la necrópolis").gold, 250);
-    assert_eq!(treasure(&map, 5, "Biblioteca derruida").gold, 850);
-    assert_eq!(treasure(&map, 5, "Segunda poción de la biblioteca").gold, 0);
+    assert_eq!(treasure(&map, 12, "Cofre de la necrópolis").gold, 250);
+    assert_eq!(treasure(&map, 13, "Biblioteca derruida").gold, 850);
+    assert_eq!(treasure(&map, 13, "Segunda poción de la biblioteca").gold, 0);
     assert_eq!(map.wandering, vec!["Momia".to_string()]);
-    assert_room_note(&map, 5, "Las paredes se estremecen");
-    assert_room_note(&map, 5, "Momias envueltas en pergaminos arcanos");
+    assert_room_note(&map, 13, "Las paredes se estremecen");
+    assert_room_note(&map, 13, "Momias envueltas en pergaminos arcanos");
     assert_no_links(&map, 9);
     assert!(map.exit.is_none(), "el objetivo no es escapar");
 }
@@ -451,7 +451,7 @@ fn m09_notas() {
 #[test]
 fn m10_notas() {
     let map = load(10);
-    assert!(map.room_ids.iter().flatten().any(|r| *r == 1));
+    assert!(map.room_ids.iter().flatten().any(|r| *r == 19));
     assert!(
         count_traps(&map, TrapType::Spear) >= 2,
         "la choza está rodeada de trampas"
@@ -464,10 +464,10 @@ fn m10_notas() {
 #[test]
 fn m11_notas() {
     let map = load(11);
-    assert_eq!(treasure(&map, 1, "Estante de armas oxidadas").gold, 0);
+    assert_eq!(treasure(&map, 13, "Estante de armas oxidadas").gold, 0);
     assert!(enemy(&map, "Gárgola de la placa").dormant);
     assert_eq!(
-        treasure(&map, 4, "Crisálida de la caverna")
+        treasure(&map, 16, "Crisálida de la caverna")
             .potion
             .as_deref(),
         Some("Poción de sabiduría ancestral")
@@ -504,23 +504,23 @@ fn m12_notas() {
 #[test]
 fn m13_notas() {
     let map = load(13);
-    assert_eq!(treasure(&map, 1, "Tumba del área A").gold, 300);
+    assert_eq!(treasure(&map, 5, "Tumba del área A").gold, 300);
     assert_eq!(
-        treasure(&map, 1, "Agua Bendita 1").potion.as_deref(),
+        treasure(&map, 5, "Agua Bendita 1").potion.as_deref(),
         Some("Poción de curación")
     );
-    assert_eq!(treasure(&map, 2, "Libro de alquimia hueco").gold, 300);
+    assert_eq!(treasure(&map, 13, "Libro de alquimia hueco").gold, 300);
     for pozo in ["Pozo 1", "Pozo 2", "Pozo 3"] {
-        assert_eq!(treasure(&map, 3, pozo).gold, 250);
+        assert_eq!(treasure(&map, 6, pozo).gold, 250);
     }
     assert_eq!(
-        treasure(&map, 4, "Crisálidas del Camposanto")
+        treasure(&map, 16, "Crisálidas del Camposanto")
             .potion
             .as_deref(),
         Some("Poción de curación mayor")
     );
-    assert_eq!(treasure(&map, 5, "Cofre con vapor venenoso").gold, 125);
-    let trap = furniture(&map, "Cofre", 5)
+    assert_eq!(treasure(&map, 19, "Cofre con vapor venenoso").gold, 125);
+    let trap = furniture(&map, "Cofre", 19)
         .trap
         .as_ref()
         .expect("vapor venenoso");
@@ -556,19 +556,19 @@ fn m14_notas() {
 #[test]
 fn m15_notas() {
     let map = load(15);
-    assert_eq!(treasure(&map, 1, "Cofre A").gold, 200);
+    assert_eq!(treasure(&map, 16, "Cofre A").gold, 200);
     assert_eq!(
-        treasure(&map, 1, "Segunda poción del Cofre A")
+        treasure(&map, 16, "Segunda poción del Cofre A")
             .potion
             .as_deref(),
         Some("Poción de curación")
     );
-    let acid = furniture(&map, "Cofre", 1).trap.as_ref().expect("ácido");
+    let acid = furniture(&map, "Cofre", 16).trap.as_ref().expect("ácido");
     assert_eq!(acid.name, "Ácido corrosivo");
     assert_eq!(acid.damage, 2);
-    assert_eq!(treasure(&map, 2, "Cofre de la Gárgola").gold, 200);
+    assert_eq!(treasure(&map, 23, "Cofre de la Gárgola").gold, 200);
     assert_eq!(
-        treasure(&map, 2, "Cofre de la Gárgola").potion.as_deref(),
+        treasure(&map, 23, "Cofre de la Gárgola").potion.as_deref(),
         Some("Elixir de pasos de araña")
     );
     let bakabri = enemy(&map, "Bakabri el Cruel");
