@@ -13,29 +13,29 @@
 [MISSION]
 Toda gran aventura comienza... en una taberna. La ciudad está ocupada por fuerzas enemigas y, mientras disfrutáis de un tiempo de inactividad entre misiones, escucháis las divagaciones de un gnomo borracho que cuenta historias sobre una cripta enterrada en el Pantano de las Penas, que fue el último lugar de descanso de una antigua arma de fabricación enana. El gnomo saca un mapa de su bolsa y os ofrece una parte de la recompensa si le ayudáis a encontrarla. De repente el gnomo grita y cae sin vida sobre la mesa. Un goblin con un largo cuchillo ensangrentado muestra una sonrisa de afilados dientes y dice: "Yo me llevaré ese mapa".
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
-#..........................#
-#.###########..###11111111.#
-#.###########..###11111111.#
-#.###########..###11111111.#
-#.3333#######..###11111111.#
-#.3333#######..###11111111.#
-#.3333####222222...........#
-#.3333####222222...........#
-#.....####.................#
-#..........................#
-#.4444####.........5555555.#
-#.4444####.........5555555.#
-#.4444####.........5555555.#
-#.....#######..#####.......#
-#.####################6666.#
-#.####################6666.#
-#.####################6666.#
-#.####################6666.#
-#.########################.#
+#::::::::::::::::::::::::::#
+#:###########::###11111111:#
+#:###########::###11111111:#
+#:###########::###11111111:#
+#:3333#######::###11111111:#
+#:3333#######::###11111111:#
+#:3333####222222::........:#
+#:3333####222222.:........:#
+#:....####:......:........:#
+#::::::::::......::::::::::#
+#:4444####:......:.5555555:#
+#:4444####:......:.5555555:#
+#:4444####::::::::.5555555:#
+#:....#######::#####......:#
+#:####################6666:#
+#:####################6666:#
+#:####################6666:#
+#:####################6666:#
+#:########################:#
 ############################
-
 [ENTITIES]
 # Héroes en la mesa A / escondite de la escalera (sala 1)
 Hero, 22, 2, 1, Human, Barbarian, broad_sword

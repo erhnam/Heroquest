@@ -2,18 +2,19 @@
 [MISSION]
 ¡Sinestra ha vuelto a atacar! Uno de sus siervos, Tormuk el Necromante, lanzó un Hechizo sobre dos de los guardaespaldas de La Reina Terrellia, los mejores Arqueros Elfos del Reino. Los Arqueros ahora luchan junto a Tormuk. La Reina quiere que encontréis a los Arqueros. El Hechizo puede ser roto una vez que estéis solos con ellos. Los exploradores dicen que la guarida de Tormuk es un antiguo castillo al sur de las Tierras Élficas. Entrad en el castillo por la Puerta de Hierro y escapad por la Puerta de Salida de Madera.
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
 ############################
 ######4444444###############
 ######4444444###############
 ######4444444###############
-###111.111444#############.#
-##11111111444..###AAAA77773#
+###111.111444#############:#
+##11111111444::###AAAA77773#
 ##1111111122222222A#AA77773#
 ##1111111125555552AAAA77773#
 ##1111111125#5#552AAAA77773#
-#########.25#5#552.33333333#
+#########:25#5#552:33333333#
 ##########25555552####88883#
 ##########25555552####88883#
 ##########22222222####88883#
@@ -21,10 +22,9 @@
 #############22666#66#99993#
 #############2266666#699993#
 #############22666666699993#
-#############..66666#699993#
-#################.P33333333#
+#############::66666#699993#
+#################:P33333333#
 ############################
-
 [ENTITIES]
 Hero, 2, 6, 1, Human, Barbarian, broad_sword
 Hero, 3, 6, 1, Dwarf, Dwarf, short_sword

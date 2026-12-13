@@ -10,29 +10,29 @@
 [MISSION]
 "En toda la Montaña de Hielo, las alarmas están sonando y los malvados sirvientes del Horror Congelado están despertando. Vuestro camino hacia la fortaleza se ha vuelto más complicado. Os espera el Brujo del Terror conocido como Vilor en esta misión. Entrad por la puerta de hierro y buscad la puerta de salida de madera. Tenéis que ir muy lejos antes de enfrentaros al Horror Congelado. Considerad la posibilidad de contratar mercenarios en las misiones restantes, ya que los peligros pueden ser demasiado grandes para que sobreviváis sin ayuda".
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
-#..........................#
-#....###22222222##.3333333.#
-#.11111#22222222##.3333333.#
-#.11111#22222222##.3333333.#
-#.11111#22222222##.3333333.#
-#.11111#22222222##.3333333.#
-#.11111#222244444#.3333333.#
-#.11111#222244444#.#######.#
-#.#########.44444#.#######.#
-#...........44444..........#
-#.#########.44444#.#######.#
-#..........................#
-#.5555#66666##.###.7777777.#
-#.5555#66666##.###.7777777.#
-#.5555#66666##.###.7777777.#
-#.5555#66666##.###.7777777.#
-#.5555#66666##.###.7777777.#
-#.5555#66666##.###.#######.#
-#..........................#
+#::::::::::::::::::::::::::#
+#:...###22222222##.3333333:#
+#:::::1#22222222##.3333333:#
+#:::::1#22222222##.3333333:#
+#:11111#22222222##.3333333:#
+#:11111#22222222##.3333333:#
+#:11111#222244444#.3333333:#
+#:11111#222244444#.#######:#
+#:#########.44444#.#######:#
+#::::::::::.44444::::::::::#
+#:#########.44444#.#######:#
+#:........:......:........:#
+#:5555#66666##:###.7777777:#
+#:5555#66666##:###.7777777:#
+#:5555#66666##:###.7777777:#
+#:5555#66666##:###.7777777:#
+#:5555#66666##:###.7777777:#
+#:5555#66666##:###.#######:#
+#::::::::::::::::::::::::::#
 ############################
-
 [ENTITIES]
 Hero, 1, 1, 0, Human, Barbarian, broad_sword
 Hero, 2, 1, 0, Dwarf, Dwarf, short_sword

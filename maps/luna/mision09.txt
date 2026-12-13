@@ -6,21 +6,22 @@
 [MISSION]
 "Las impolutas estatuas de mármol y los sublimes jardines del Palacio Real contrastan con el Reino arasado por la discordia. La Luna del Terror brilla en el cielo nocturno. Con su ominosa luz ilumina un paisaje de violencia y disturbios civiles. La valerosa Reina Terrellia ha intentado sellar los Portales Espejo que conectan con la Torre Arcana para impedir que la magia del Terror siga entrando en Elethorn, pero, en el proceso, ha quedado atrapada en la Torre. Héroes, os queda muy poco tiempo. El traidor Sir Ragnar patrulla el Palacio con sus secuaces. ¡Deberéis derrotar a Sir Ragnar y encontrar una manera de entrar en la Torre para salvar a La Reina!".
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
-#####.............##########
+#####:::::::::::::##########
 #####.....22222...##########
 #####.....22244444##########
 #####..##.22244444##########
 #####..##.22244444.#......##
 #####.#...22244444555555#.##
-##########22222...555555..##
-##########22222...555555..##
-#######...22222...555555####
-########..22222.666.33333###
-########.#......666.33333###
-########........666.33333###
-##########......666.33333###
+##########22222:::555555..##
+##########22222..:555555..##
+#######...22222..:555555####
+########::22222.666:33333###
+########.#:.....666.33333###
+########..:.....666.33333###
+##########::::::666.33333###
 ##########..7777....33333.##
 ##1111......7777.........###
 ##1111####.#7777#.........##

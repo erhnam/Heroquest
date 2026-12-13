@@ -2,29 +2,29 @@
 [MISSION]
 Mentor os habla con el hechizo de voz lejana. "Ha pasado mucho tiempo desde la última vez que estuvisteis aquí. Puede que todo no sea como lo recordáis. Descubristeis el Talismán de la Sabiduría, pero hay algo más de lo que no nos hemos dado cuenta. Melar estaba investigando algo antes de desaparecer. He visto algunas de sus notas crípticas. Melar obviamente quería que los experimentos se mantuvieran en secreto. Debéis buscar en la biblioteca. Tal vez allí podáis encontrar más pistas sobre la investigación que se estaba realizando y sobre lo que le sucedió a Melar".
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
-#..........#################
-#.11112222##################
-#.11112222##################
-#.11112222##################
-#.33334444##################
-#.33334444##################
-#.33334444######..##########
-#.33334444#777777.##########
-#.33334444.777777.##########
-#..........777777..#########
-#.555555##.777777.####6666##
-#.555555##.777777.####6666##
-#.555555##........####6666##
-#.55555555555..6666###6666.#
-#.####5555555..66666666666.#
-#.####5555555..66666666666.#
-#.####5555555..66666666666.#
-#.####5555555..66666666666.#
-#...............############
+#::::::::::#################
+#:::::2222##################
+#:::::2:22##################
+#:::::2222##################
+#:33334444##################
+#:33334444##################
+#:33334444######::##########
+#:33334444#777777:##########
+#:33334444:777777:##########
+#::::::::::777777::#########
+#:555555##:777777:####6666##
+#:555555##:777777:####6666##
+#:555555##::::::::####6666##
+#:55555555555::6666###6666:#
+#:####5555555::66666666666:#
+#:####5555555::66666666666:#
+#:####5555555::66666666666:#
+#:####5555555::66666666666:#
+#:::::::::::::::############
 ############################
-
 [ENTITIES]
 # Héroes en la puerta de salida este (flecha del plano)
 Hero,26,15,0,Human,Barbarian,broad_sword

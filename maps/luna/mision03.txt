@@ -5,29 +5,29 @@
 [MISSION]
 "Una lluvia torrencial cae sobre vosotros al salir de las profundidades de la ciudad subterránea. Las oscuras calles de Elethorn están inquietantemente silenciosas. Deberéis encontrar ciudadanos leales para que os guíen hasta la Cuadrilla del Velo del Cuervo, como sugirió nuestro misterioso benefactor. ¡Pero tened mucho cuidado! Los enemigos de la Reina saben de vuestra presencia. Demasiadas preguntas podrán llevaros a la cárcel o a las fauces de los corruptos Guardias Mágicos de Elethorn".
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
 ##########888889999999AAAAA#
 ##########888889999999AAAAA#
 ##########88P889999999AAAAA#
-######....1111.9999999AAAAA#
-#######...1111.444.........#
-######....1111.444.....#...#
-#######...22^22444.........#
-######....22222444....5555.#
-######....22222.......5555.#
-########..3333........5555##
-########..3333........5555##
-########..3333........5555##
-##########...#.#......######
+######....1111:9999999AAAAA#
+#######...1111:444........:#
+######....1111:444.....#..:#
+#######...22^22444........:#
+######....22222444....5555:#
+######....22222..:....5555:#
+########::3333...:::::5555##
+########..3333...:....5555##
+########..3333...:....5555##
+##########:::#:#::....######
 ##########...###......6666##
 ##########...###......6666##
 ##########.####77777..6666##
-##########...##77777..6666.#
-############...77777.......#
+##########...##77777..6666:#
+############.::77777......:#
 ############################
 ############################
-
 [ENTITIES]
 # NOTAS DEL LIBRO
 # A. Los héroes empiezan en la Escalera y pueden usar Fichas de Disfraz; las

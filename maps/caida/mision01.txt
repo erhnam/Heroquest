@@ -105,21 +105,22 @@
 [MISSION]
 Pido vuestra ayuda, amigos, porque la fuga de la prisión está en progreso y ¡debe detenerse! Soy Mentor, un mago al servicio del Reino. No sé cómo, pero los agentes al servicio del malvado Zargon han encontrado un camino hacia la prisión. Seguro que buscan liberar a los cautivos retenidos allí, incluyendo a Skulmar el retorcido. El peligro es grande, pero confío en que os alzaréis y os convertiréis en héroes para el Reino en este momento de necesidad. Puedo proporcionar orientación mientras viajáis utilizando el hechizo de voz lejana, aunque no puedo intervenir en vuestro favor para que Zargon no descubra vuestro papel y envíe refuerzos. ¡Tomad las escaleras, más allá encontraréis vuestra misión!
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
 ############################
-##########888##888#999######
-##########88888888.999######
-##########88888888.999######
-##2222111188888888.999######
-##2222111188888888##########
-#.22221111........##########
-#.22221111#777777.##########
-#.2222....#777777.##########
-#.222233333777777.AAAA######
-#.666633333777777.AAAA######
-#.66664455#777777.AAAA######
-#.66664455########AAAA######
+##########888##:::#999######
+##########88888:::.999######
+##########88888:::.999######
+##2222111188888:::.999######
+##2222111188888:::##########
+#:22221111::::::::##########
+#:22221111#777777:##########
+#:2222....#777777:##########
+#:222233333777777:AAAA######
+#:666633333777777:AAAA######
+#:66664455#777777:AAAA######
+#:66664455########AAAA######
 #66666############AAAA######
 ###############....#########
 ###############BBBB#########
@@ -127,7 +128,6 @@ Pido vuestra ayuda, amigos, porque la fuga de la prisión está en progreso y ¡
 ###############BBBB#########
 ################BBB#########
 ############################
-
 [ENTITIES]
 # Héroes en la escalera de entrada (sala 1 = A)
 Hero, 6, 5, 1, Human, Barbarian, broad_sword

@@ -5,29 +5,29 @@
 [MISSION]
 "Al fin habéis encontrado un lugar frecuentado por la Cuadrilla del Velo del Cuervo. Tras recorrer un laberinto de estrechas callejuelas, os encontráis con una escena desgarradora: un Guardia Mágico acosa a un viejo ciudadano Elfo que reconocéis como uno de vuestros informantes. Dais un paso al frente, sacrificando vuestra integridad para proteger a este inocente. Los pesados grilletes de hierro os laceran las muñecas mientras os llevan a las mazmorras de Elethorn. Mientras esperáis vuestro destino, avistáis al forastero que os ayudó a entrar en la ciudad. Este arroja una llave hacia vuestra celda antes de desaparecer entre las sombras. Actuad con rapidez. Liberad a todos los prisioneros que podáis y escapad".
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
-##########.555........######
-##########.555.....666######
-##########.555.#...666######
-##8888####.........666######
-##8888####.........#..######
-##8888######..........######
-##8888#####...........######
-#.8888#####...........####.#
-#........###...............#
-#.#.......#.......########.#
-#.2211#...#.#.....##########
-#.2211....##.444..##########
-#.2211333....444...#########
-#...11333....444...#########
-#...11333....444...#########
-#...11...777.......#########
-#...11...777.......#########
-#........777....############
+##########:555::::::::######
+##########.555:....666######
+##########.555:#...666######
+##8888####...::....666######
+##8888####...::....#..######
+##8888######.::.......######
+##8888#####:::::::....######
+#:8888#####......:....####:#
+#:.......###.....:........:#
+#:#:::::::#......:########:#
+#:2211#...#.#....:##########
+#:2211....##.444.:##########
+#:2211333.:::444::.#########
+#:..11333....444...#########
+#:..11333....444...#########
+#:..11...777.::....#########
+#:..11...777.::....#########
+#:.......777.::.############
 ############################
 ############################
-
 [ENTITIES]
 # NOTAS DEL LIBRO
 # A. Los héroes empiezan en la CELDA; su equipo confiscado les es devuelto.

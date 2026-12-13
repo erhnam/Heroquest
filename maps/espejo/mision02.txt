@@ -2,29 +2,29 @@
 [MISSION]
 Tu segunda prueba consiste en rescatar a dos palaciegos de La Reina que fueron secuestrados recientemente. Unas viles criaturas del Terror han llevado a estos dos Elfos a una caverna subterránea ubicada en el sur del Reino Élfico. La única entrada de esta fortaleza es una Escalera de Caracol que desciende hacia las profundidades del subsuelo. Partiendo desde la escalera, deberás luchar hasta llegar a los palaciegos de La Reina, liberarlos y luego traerlos de vuelta subiendo por la escalera.
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
-#1111111111111111111111111.#
-#.####99#911111.#.#333####A#
-######999911111###3333####A#
-######9999.P.111113333####A#
+#1111111111111111111111111:#
+#:####::#:11111.#.#333####A#
+######:9::11111###3333####A#
+######::::.P.111113333####A#
 ##########PP.111113333####A#
 ###########..1111133337777A#
-##########222..22233337777A#
+##########222::22233337777A#
 ##########24PPP44233337777P#
 ##########2444444233337777P#
-#########.244444#2222222222#
+#########:244444#2222222222#
 ##########24444442########2#
 ##########24444442########2#
-##########22222222########.#
+##########22222222########:#
 #############226666#######B#
 #############226##68885#..B#
 #############2266668885##5B#
 #############226#668885555B#
 #############2266668885555B#
-#############..555555555..B#
+#############::555555555::B#
 ############################
-
 [ENTITIES]
 Hero, 1, 2, 0, Human, Barbarian, broad_sword
 Hero, 1, 1, 1, Dwarf, Dwarf, short_sword

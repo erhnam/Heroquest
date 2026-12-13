@@ -6,6 +6,7 @@
 [MISSION]
 "¡Finalmente, habéis llegado al corazón de la fortaleza, desde el cual Ekur, el señor de los ogros Dirgrusht, preside sus dominios. Ekur ha sido completamente corrompido por los engaños de Zargon, pero todavía hay esperanza para el pueblo ogro bajo su autoridad. Si podéis derrotar a Ekur, romperéis la unidad de la horda y salvaréis el reino de la amenaza de Zargon!".
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
 ############################
@@ -14,21 +15,20 @@
 ##########.#####..##.#######
 ##########.#####..##.#######
 #####11111.#####..##.22222##
-#####11111.#####..##.22222##
-#####11111.44444..##.22222##
-#####11111.44444..##.22222##
-##........444444..##.#....##
-##5555!555444444..3333....##
-##55555555444444..3333.#####
-##55555555444444..3333.#####
-##55555555........3@33.#####
+#####11111:#####::##.22222##
+#####11111:44444.:##.22222##
+#####11111:44444.:##.22222##
+##::::::::444444.:##:#::::##
+##5555!555444444.:3333....##
+##55555555444444.:3333.#####
+##55555555444444::3333.#####
+##55555555...::...3@33.#####
 ##55555555666666############
 ##55555555666666############
 ##55555555666666############
 ##55555555666666############
 ############################
 ############################
-
 [ENTITIES]
 Hero, 3, 17, 5, Human, Barbarian, broad_sword
 Hero, 4, 17, 5, Dwarf, Dwarf, short_sword

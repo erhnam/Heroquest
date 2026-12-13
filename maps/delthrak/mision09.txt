@@ -8,29 +8,29 @@
 [MISSION]
 Mientras os adentráis más y más en las entrañas del templo, no deja de crecer en vosotros un presentimiento: por estos pasillos no han pasado criaturas vivas en mucho tiempo. Pero estas tumbas contienen los vestigios de antiguos miembros de la realeza, y eso solo puede significar una cosa: aquí hay tesoros. Continuad descendiendo por los laberínticos túneles repletos de muertos vivientes sedientos de sangre y aciertos mágicos. Presento que aquí se esconde algo muy importante. Tal vez sea exactamente lo que necesitáis para descubrir el misterio de lo que pasa a la jungla.
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
-###############..###########
+###############::###########
 #########66666#..###########
 #########66666#..###########
 #########66666#..###########
 #########66666#..###########
-#########........###########
-###############........222##
+#########....::..###########
+###############:::.....222##
 ###############..#11111222##
 ##########33333..#11111222##
-#.........33333...111111..##
+#:::::::::33333..:111111::##
 ##########33333.##111111####
 ##########33333.##.....888##
-##########33333.#######888##
-#####...............###888##
+##########33333:#######888##
+#####........::.....###888##
 #####5555#4444447777########
 #####5555#4444447777########
 #####5555#4444447777########
 ##########4444447777########
 ############################
 ############################
-
 [ENTITIES]
 # Héroes (4) en la entrada/ Escalera.
 Hero, 17, 16, 7, Human, Barbarian, broad_sword

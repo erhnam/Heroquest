@@ -2,29 +2,29 @@
 [MISSION]
 Otra gigantesca puerta de hierro se alza ante vosotros. Más allá, una serie de escaleras conducen finalmente a la Gran Ciudadela. Parece que los que viajan a través de estos pasajes bajan y dan vueltas eternamente alrededor del corazón de la montaña. Vuestro objetivo es encontrar la escalera de caracol. Puede llevaros al corazón de la montaña y a la Gran Ciudadela. ¡Cuidad! Los orcos pueden haber colocado trampas para protegerse de los ataques.
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
-...........<<<.............#
-#.###########XX11122223333.#
-#X#############11122223333.#
+:::::::::::<<<:::::::::::::#
+#:###########XX11122223333:#
+#X#############11122223333:#
 ###############11122223333P#
 ###############11122223333^#
-#############XX11144445555.#
-##########..<<<<<.44445555.#
-##########.######.44445555<#
-#X########.######.44445555<#
-#..........######.X######X<#
+#############XX11144445555:#
+##########::<<<<<:44445555:#
+##########:######:44445555<#
+#X########:######:44445555<#
+#::::::::::######:X######X<#
 #P66667788X######^########^#
-#.66667788.######^########.#
-#<66667788.<<<<<.^########.#
-#<6666#######..###########.#
-#<#################999AAAA.#
-#.#################999AAAA.#
-#.#################999AAAA.#
-#.###########..####999AAAA.#
-#............<<<.^..^^P....#
+#:66667788:######^########:#
+#<66667788:<<<<<:^########:#
+#<6666#######::###########:#
+#<#################999AAAA:#
+#:#################999AAAA:#
+#:#################999AAAA:#
+#:###########::####999AAAA:#
+#::::::::::::<<<:^::^^P::::#
 ############################
-
 [ENTITIES]
 # Nota A: la Gran Bola de Piedra no está modelada; se activa al pasar
 # el último héroe por la casilla A.

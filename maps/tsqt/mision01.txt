@@ -2,22 +2,23 @@
 [MISSION]
 La tierra alrededor de la fortaleza en ruinas está ennegrecida por la magia y las máquinas de asedio, los muros exteriores apenas se mantienen en pie. Cuando llegáis a las puertas abiertas de lo que una vez fue la Fortaleza del Wyvern, Silvana usa el “hechizo de voz lejana” para contactar con vosotros. "Tened cuidado, el enemigo parece haberse esforzado para que este lugar parezca desierto. Los bandidos o las fuerzas de Zargon podrían estar al acecho o haber puesto trampas. Buscad los niveles inferiores, ya que ninguna de las torres sigue en pie".
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
-############...#############
-##########.....222##########
-##########..^..222##########
-##########.....222##########
-######1111........##########
-######1111........##########
-######1111........##########
-######1111.3333333##########
-######1111.3333333##########
-##.........3333333.#########
-##....444#.3333333.666######
-##....444#.3333333.666######
-##......##.3333333.666######
-##....444#####.###.666######
+############:::#############
+##########...::222##########
+##########..^::222##########
+##########...::222##########
+######1111...::...##########
+######1111...::...##########
+######1111::::::::##########
+######1111:3333333##########
+######1111:3333333##########
+##:::::::::3333333:#########
+##....444#:3333333.666######
+##....444#:3333333.666######
+##......##:3333333.666######
+##....444#####:###.666######
 ######444##########555######
 ######444##########555######
 ######444##########555######

@@ -1,0 +1,30 @@
+# Tablero común del HeroQuest estándar.
+# Plantilla de paredes, pasillos y salas, generada a partir de la campaña base
+# y completada con las casillas usadas por el resto de campañas.
+# Las misiones usan [BASE] ../templates/board.txt y una máscara:
+#   #  = pared / zona no usada
+#   :  = copiar la casilla de esta plantilla
+#   otro símbolo = sobrescribir (sala, trampa, foso, escalera...)
+# First Light tendrá su propia plantilla.
+[TILES]
+##############.###########.#
+...........................#
+#.11119999333..8887777BBBB.#
+#.11119299333..8887777BBBB.#
+#.11119999333..8887777BBBB.#
+#.44445555333..8887777BBBB.#
+#.44445555333..8886666AAAA.#
+#.44445555........6666AAAA.#
+#.44445555.CCCCCC.6666AAAA.#
+#.44445555.CCCCCC.6666AAAA.#
+#..........CCCCCC..........#
+#.DDDDEEFF.CCCCCC.GGGGHHHH.#
+#.DDDDEEFI.CCCCCC.GGGGHHHH.#
+#.DDDDEEFF........GGGGHHHH.#
+#.DDDDDDDDJJJ..KKKKGGGHHHH.#
+#.LLLLDDMDJJJ..KKKKNNNOOOO.#
+#.LLLLDDDDJJJ..KKKKNNNOOOO.#
+#.LLLLDDDDJJJ..KKKKNNNOOOO.#
+#.LLLLDDDDJJJ..KKKKNNNOOOO.#
+#..........................#
+############################

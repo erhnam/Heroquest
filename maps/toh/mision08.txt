@@ -7,21 +7,22 @@
 [MISSION]
 "Avanzad con cautela, héroes, porque percibo que os acercáis a una intensa fuente de poder del Terror. Loretome advierte sobre un destino peor que la muerte para aquellos que osen profanar el Foso del Terror. Deberéis destruir este manantial del Terror obteniendo el Anillo de Poder del Hechicero del Terror Festral y arrojándolo al Foso".
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
 ############################
 ##4444.#.######.555#########
 ##4!44.#.######.555#########
 ##4444.#.######.555#########
-##4444.#.######.555#########
-##4444.#.######.555.########
-##4444.#.######.555.22222###
-##4444.#.11111111.#.22222###
-##4444.#.11oooo11.#.22222###
-##.......11oooo11.........##
-##.......11oooo11.........##
-########.1@111111.#...######
-##.......11111111.#...######
+##::::.#.######.555#########
+##::::.#.######.555.########
+##::::.#.######:555.22222###
+##::::.#.11111111:#.22222###
+##::::.#.11oooo11:#.22222###
+##:::::::11oooo11:::::::::##
+##.......11oooo11:........##
+########.1@111111:#...######
+##.......11111111:#...######
 #####33o33#######.#...######
 #####33o33#######666666666##
 #####33333#######666666666##
@@ -29,7 +30,6 @@
 #################666666666##
 ############################
 ############################
-
 [ENTITIES]
 Hero, 5, 14, 3, Human, Barbarian, broad_sword
 Hero, 6, 14, 3, Dwarf, Dwarf, short_sword

@@ -8,29 +8,29 @@
 [MISSION]
 Al salir de la maraña subterránea, aparecéis en un puesto de vigilancia goblin construido entre los escombros de unas antiguas tumbas. Tened cuidado, los Goblins de esta jungla son aguerridos bandidos, y su líder ha hecho un trato con Zargon: ellos protegerán la fuente de la Plaga del Terror y el malvado hechicero se encargará de eliminar a los Enanos. Los propios Goblins se han visto afectados por la maldición. Podéis ver puntiagudos brotes cristalinos que les emanan de los huesos y los vuelven locos de dolor. Mientras os desplazáis por los alrededores de su fortín, os sentís invadidos por un armonioso y reconfortante poder: la Tiara de la Gema está aquí. Puede que sea la clave para descubrir los viles planes de Zargon.
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
 ############################
-#.222222111111##############
-#.222222111111##############
-#.222222111111##############
-#.222222111111##############
-#.222222111111##############
-#.333333111111##############
-#.333333111111##############
-#.33333311444444############
-##333333..444444.###########
+#:222222111111##############
+#:22222:111111##############
+#:222222111111##############
+#:222222111111##############
+#:222222111111##############
+#:333333111111##############
+#:333333111111##############
+#:33333311444444############
+##333333::444444.###########
 ##333333..444444.###########
 ##33335555444444.###########
-##33335555444444.###########
-######5555................##
+##33335555444444:###########
+######5555...::...........##
 ################.666666666##
 ################.666666666##
 ################.666666666##
 ################.666666666##
 ############################
 ############################
-
 [ENTITIES]
 # Héroes (4) en la entrada/ Escalera.
 Hero, 2, 2, 2, Human, Barbarian, broad_sword

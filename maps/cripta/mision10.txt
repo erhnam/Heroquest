@@ -15,29 +15,29 @@
 [MISSION]
 Detrás del trono del caballero de la muerte había un pasaje secreto que revelaba un sistema de túneles más allá de donde terminaba el mapa del gnomo. El vapor se eleva entre los resbaladizos suelos de piedra y las pasarelas, desprendiendo un olor agudo, acre y penetrante en el aire. La mucosidad se acumula en las fosas nasales y la garganta se reseca en unas pocas inhalaciones. Los ojos se humedecen y las palmas de las manos empiezan a sudar. Os adentráis en esta oscura guarida a la que algún nuevo habitante llama "hogar". De un modo u otro, vuestra búsqueda terminará pronto, ya que algo poderoso os espera en esta turbia cripta subterránea...
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
-#1111#1#11111222222#####22.#
-##1#~~~#1111122###########.#
-#111~#1~#111122#############
-#11#1~1#1111122###########.#
-#1#111~1~11#122###########.#
-#111~###1####22###2##2####.#
-#1#####~###11222222222####.#
-#1########11##2222222#####.#
-##########34##44444445####.#
+#1111#1#11111222222#####22:#
+##:#~~~#1111122###########:#
+#1::~#1~#111122#############
+#1:#:~1#1111122###########:#
+#1#111~1~11#122###########:#
+#111~###1####22###2##2####:#
+#1#####~###11222222222####:#
+#1########11##2222222#####:#
+##########34##44444445####:#
 #33333333#344#44#444455^55##
-#333333333344#4444########.#
-#33333333334#44#4#########.#
-#333333333344444##########.#
-#33333#####4444444########.#
-#33333#######44##4########.#
-#33333####344444444#######.#
-#33333####344444#44#######.#
-##3333####3444#444########.#
-#........#........#........#
+#333333333344#4444########:#
+#33333333334#44#4#########:#
+#333333333344444##########:#
+#33333#####4444444########:#
+#33333#######44##4########:#
+#33333####344444444#######:#
+#33333####344444#44#######:#
+##3333####3444#444########:#
+#::::::::#::::::::#::::::::#
 ############################
-
 [ENTITIES]
 # Héroes entran por el pasaje secreto tras el trono (sala 1)
 Hero, 1, 10, 3, Human, Barbarian, broad_sword

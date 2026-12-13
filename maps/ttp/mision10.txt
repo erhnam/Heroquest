@@ -2,29 +2,29 @@
 [MISSION]
 "¡Por supuesto! ¡La Arena de Misildia!" La cara de Mentor se ilumina al escuchar tu relato. "¿Por qué no pensé en eso? Misildia era una gran maga pero también una luchadora muy hábil. La arena fue construida para que Misildia pudiera entrenar a los otros magos en combate. Toda la arena está construida con piedra Kertz. No puede existir magia dentro de sus paredes. Si entráis en la arena, Melar será expulsado, porque la magia del talismán no puede mantenerse allí. Debéis entrar todos en la arena al mismo tiempo, tal como se hacía en el pasado para las pruebas".
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
-###############............#
-##########111##33333334444.#
-##########111##33333334444.#
-##########111..33333334444.#
-######2222111#.33333334444.#
-######2222111##33344444444.#
-######2222####....44444444.#
-######2222######..44444444.#
-######2222#######.44444444.#
-###........######..........#
-##4444##55.######.#######..#
+###############::::::::::::#
+##########111##33333334444:#
+##########111##33333334444:#
+##########111::33333334444:#
+######2222111#:33333334444:#
+######2222111##33344444444:#
+######2222####::::44444444:#
+######2222######.:44444444:#
+######2222#######:44444444:#
+###::::::::######::::::::::#
+##4444##55:######:#######.:#
 ##4444##55##################
-##4444##55##....############
-##44446666##...7777#########
-##66666666###..77777777777##
-##66666666###..77777777777##
-##66666666###..77777777777##
-##66666666###..77777777777##
-##.........................#
+##4444##55##::::############
+##44446666##.::7777#########
+##66666666###::77777777777##
+##66666666###::77777777777##
+##66666666###::77777777777##
+##66666666###::77777777777##
+##:::::::::::::::::::::::::#
 ############################
-
 [ENTITIES]
 # Héroes en el corredor de entrada
 Hero,4,19,0,Human,Barbarian,broad_sword

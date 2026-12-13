@@ -3,29 +3,29 @@
 [MISSION]
 La guerra con los Orcos del Este se está gestando y el Rey necesita unir las tierras para el conflicto que se avecina. Para ello, debes encontrar la antigua Estrella de Occidente que portaban los Soberanos de la Leyenda en épocas pasadas. Se ofrece una recompensa de 200 Monedas de Oro (a repartir equitativamente entre todos los héroes) cuando se devuelva la Estrella de Occidente a un lugar seguro. La Estrella de Occidente se encuentra en Barak Tor, el lugar de descanso del malvado Señor de los Brujos donde fue derrotado con el mágico Filo del Espíritu, hace mucho tiempo. Es la única arma que puede dañarlo.
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
-#@........X.....^.^..^.....#
-#.11116666222..####.###.##.#
-#.11116666222..###########.#
-#.11116666222XX###########.#
-#.########222..###########.#
-#.########222..###########.#
-#.########.X...X..########P#
-#.########.333333.########.#
-#.########.333333.########X#
-#.X........333333..........#
-#.44447799.333333X########.#
-#.44447799.333333.########.#
-#.44447799........########.#
-#.44445555AAAXX###########.#
-#.88885555AAA..###########.#
-#.88885555AAA..###########.#
-#.88885555AAA..###########.#
-#.88885555AAA..###########.#
-#X########X................#
+#@::::::::X:::::^:^::^:::::#
+#:::::6666222::####.###.##:#
+#:::::6666222::###########:#
+#:::::6666222XX###########:#
+#:########222::###########:#
+#:########222::###########:#
+#:########:X:::X::########P#
+#:########:333333:########:#
+#:########:333333:########X#
+#:X::::::::333333::::::::::#
+#:44447799:333333X########:#
+#:44447799:333333:########:#
+#:44447799::::::::########:#
+#:44445555AAAXX###########:#
+#:88885555AAA::###########:#
+#:88885555AAA::###########:#
+#:88885555AAA::###########:#
+#:88885555AAA::###########:#
+#X########X::::::::::::::::#
 ############################
-
 [ENTITIES]
 # Héroes en la Escalera (sala 8)
 Hero, 2, 15, 8, Human, Barbarian, broad_sword

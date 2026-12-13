@@ -8,9 +8,10 @@
 [MISSION]
 Arribáis a las ruinas de un antiguo templo que, como casi todas las estructuras de este abandonado lugar, ha vuelto a ser invadido por la jungla. Hay unos huecos de escalera de piedra que no conducen a ninguna parte y escombros de los pisos superiores por el suelo. Las columnas, talladas con irreconocibles siluetas de antiguos y olvidados Enanos, apenas se mantienen en pie. Y la jungla ha entretejido sus hostiles zarcillos por todas lados; gruesas enredaderas y fuertes raíces, cubiertas de esos omnipresentes cristales brillantes, se enredan en la estructura y amenazan con derrumbarla desde dentro. Escucháis un leve chirrido y os percatáis de que no estáis solos. Una diminuta criatura en forma de planta se esfuerza por librarse de la brillante presa del suelo de la jungla. Parece pertenecer a la pacífica tribu vegetal que habitaba en el lugar. Os mira suplicante mientras la plaga intenta devorarla. ¡Salvadla, Héroes, y proseguid vuestro camino!
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
-##########........##########
+##########::::::::##########
 ##########55555555##########
 ##########55555555##########
 ##########55555555##########
@@ -19,18 +20,17 @@ Arribáis a las ruinas de un antiguo templo que, como casi todas las estructuras
 #######11111122222##########
 #######11111122222##########
 #######11111122222##########
-#######111111........33333##
+#######111111....::::33333##
 #######111111..######33333##
 #######111111..######33333##
-#######111111........33333##
-#############.4444444#######
-#############.4444444#######
-#############.4444444#######
-#############.4444444#######
-#############.4444444#######
-#############..#############
+#######111111:::::...33333##
+#############:4444444#######
+#############:4444444#######
+#############:4444444#######
+#############:4444444#######
+#############:4444444#######
+#############::#############
 ############################
-
 [ENTITIES]
 # Héroes (4) en la entrada/ Escalera.
 Hero, 16, 2, 5, Human, Barbarian, broad_sword

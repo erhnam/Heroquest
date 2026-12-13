@@ -2,6 +2,7 @@
 [MISSION]
 Sinestra ahora está al tanto de vuestra Misión. Ha reunido a sus malvados siervos para que os hagan frente. Habréis de avanzar con prontitud a pesar de sus esfuerzos. Mientras más os acerquéis al nivel inferior del castillo, mayor será el peligro que correrá la Princesa. La rapidez es vuestra única aliada. Partiendo de la Escalera de Caracol que os trajo del primer nivel, revisad este segundo nivel y encontrad una Escalera de Caracol. Esta os llevará a un nivel aún más profundo.
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
 #############11#############
@@ -12,9 +13,9 @@ Sinestra ahora está al tanto de vuestra Misión. Ha reunido a sus malvados sier
 #############1177722225555##
 ##########1111111P#2#25555##
 ##########1......P.#225555##
-#.########1.....P5#.#25555.#
+#:########1.....P5#.#25555:#
 #1111111111......5555555555#
-#1########9......5####4444.#
+#1########9......5####4444:#
 #1########9......P####4444A#
 #1########9999999P####4444A#
 #1####3333333996666###4444A#
@@ -24,7 +25,6 @@ Sinestra ahora está al tanto de vuestra Misión. Ha reunido a sus malvados sier
 #1.8883333333116666#6#444#1#
 #11111111111111111111111111#
 ############################
-
 [ENTITIES]
 Hero, 23, 3, 2, Human, Barbarian, broad_sword
 Hero, 22, 3, 2, Dwarf, Dwarf, short_sword

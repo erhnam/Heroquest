@@ -2,22 +2,23 @@
 [MISSION]
 "¡Vuestra infiltración en la Fortaleza del Pantano Desolado ha ido bien, héroes! Habéis llegado a las mazmorras debajo de la fortaleza, y no creo que se haya dado la alarma todavía. Eso es bueno, porque hay muchas tropas en otras partes de la fortaleza. Udren, la guardia orca que puede ayudarnos, debe estar aquí. Encontradla y descubrid qué ha hecho Zargon con el cadáver de mi aprendiz. Es posible que tengas que proteger a Udren. Las fuerzas de Zargon desprecian a los traidores".
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
 ############################
-##########2^......11111...##
-##########22......11111...##
-##########22......11111...##
-##........3^3.....11111...##
-##...44444333.....11111...##
-##...44444........####....##
-##...44444........####....##
-##...44444.###########....##
-#..........######.........##
+##########2^.::...11111...##
+##########22.::...11111...##
+##########22.::...11111...##
+##........:^:::...11111...##
+##...:4444:::::...11111...##
+##...:4444::::::::####....##
+##...:4444:......:####....##
+##...:4444:###########....##
+#::::::::::######:::::::::##
 ##5555##..#######+6666....##
-##5555##...######.6666######
-##5555##...######.6666######
-##5555.....##.............##
+##5555##..:######:6666######
+##5555##..:######:6666######
+##5555.....##::...........##
 ############################
 ############################
 ############################

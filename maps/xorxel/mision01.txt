@@ -53,6 +53,7 @@ Hace mucho tiempo, nuestros magos más poderosos sellaron un horrible mal en eso
 
 Los túneles están infundidos en oscuridad: un héroe no puede ver más de 3 cuadros de distancia (se bloquea la línea de visión). Las trampas están tan bien escondidas que cada héroe que busca trampas encuentra solo la más cercana, y no puede encontrar las que no ve. Monstruo errante: 2 Esqueletos.
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
 ############################
@@ -61,21 +62,20 @@ Los túneles están infundidos en oscuridad: un héroe no puede ver más de 3 cu
 ##########...###############
 ######...^.P.###############
 ######.X.....XX#############
-######.....P...^.^##########
-######.^X#.######.##########
-######.....######.##########
-######X....######....X######
-##1111.....######.........##
-##1111...X.######^......X.##
-##1P11.....P.P.....PP.....##
+######....:P:::^:^##########
+######.^X#:######:##########
+######....:######:##########
+######X::::######::::X######
+##1111....:######:........##
+##1111...X:######^......X.##
+##1P11....:P:P::::.PP.....##
 ##1111....###XX...........##
-##2222....###..P.P....3333##
-##2222^..^###..44444P43333##
-##2222....###..44444443333##
-#X2222....###..^^^44443333##
-#...X.<...............X#####
+##2222....###::P.P....3333##
+##2222^..^###::44444P43333##
+##2222....###::44444443333##
+#X2222....###::^^^44443333##
+#:::X:<:::::::::::::::X#####
 ############################
-
 [ENTITIES]
 # Héroes en la ENTRADA (borde oeste, fila inferior). El cuarto héroe
 # empieza justo dentro de la antecámara A por la estrechez de la entrada.

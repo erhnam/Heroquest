@@ -8,29 +8,29 @@
 [MISSION]
 Mientras os adentráis en el oscuro y denso follaje de las Junglas de Delthrak, puede que os preguntéis cómo un lugar tan duro puede estar tan repleto de vida. Algo extraño brilla en la oscuridad: un manto cristalino, como de liquen, proyecta un espectro de tonalidades, desde el azul turquesa hasta el violeta intenso. Cubre los troncos de los árboles, las frondas de las palmas y el suelo por el que camináis con una luminiscencia escalofriante. ¡Aunque su belleza podría embelesaros, estad alerta! Los cristales no son más que el resultado de la Magia del Terror, una plaga que se propaga con rapidez y que amenaza con atacar a todo ser vivo que habita en la jungla. Debe haber una manera de detenerla.
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
 ############################
-############..5555555#######
-############..5555555#######
-############..5555555#######
-############..5555555444####
-############..#######444####
-############..#######444.###
+############.:5555555#######
+############.:5555555#######
+############.:5555555#######
+############.:5555555444####
+############.:#######444####
+############::#######444.###
 ############..#######.....##
-#.##########..##########.###
-#..........................#
-#.####111112222222222###.###
+#:##########..##########.###
+#::::::::::......::::::::::#
+#:####111112222222222###.###
 ######111112222222222###.###
 ######111112222222222###.###
-############..#####33333.###
-############..#####33333.###
-############..#####33333.###
-############..#####33333.###
-############..#####33333.###
+############.:#####33333.###
+############.:#####33333.###
+############.:#####33333.###
+############.:#####33333.###
+############.:#####33333.###
 ############################
 ############################
-
 [ENTITIES]
 # Héroes (4) en la entrada/ Escalera.
 Hero, 2, 10, 0, Human, Barbarian, broad_sword

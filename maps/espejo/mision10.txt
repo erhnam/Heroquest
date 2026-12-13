@@ -2,29 +2,29 @@
 [MISSION]
 Zargon, las Misiones 9 y 10 son en realidad una sola Misión doble. Las Notas de la A a la F hacen referencia al Mapa de la Misión 9; las Notas de la G a la K se refieren al Mapa de la Misión 10. Los Héroes se desplazarán de una Misión a otra. Los Puntos Mentales y Corporales no se restauran cuando los Héroes cambien entre las Misiones 9 y 10. Ya que las dos Misiones usan partes distintas del tablero, deja las Habitaciones de la Misión 9 preparadas cuando los Héroes entren en el espejo y crucen a la Misión 10.
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
-###########.111111111111111#
+###########:111111111111111#
 #############11#333#33777.1#
 #############11333333377771#
 #############11333333377771#
 #############11333333377771#
 #############11333222222221#
-#############.....222222221#
+#############:::::222222221#
 ###########......P222222221#
 ###########......P222222221#
 ###########.#....PP11111111#
 ###########......PBP..55551#
 ###########......PBB.A55551#
-#############.....B.AA55551#
+#############:::::B.AA55551#
 #############4466+#AAA55551#
 #############446666888#9991#
 #############4466##888PPP91#
 #############446666888P..91#
 #############44666688899991#
-############44444444444444.#
+############44444444444444:#
 ############################
-
 [ENTITIES]
 Hero, 17, 2, 3, Human, Barbarian, broad_sword
 Hero, 18, 2, 3, Dwarf, Dwarf, short_sword

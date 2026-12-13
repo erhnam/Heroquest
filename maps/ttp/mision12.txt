@@ -2,29 +2,29 @@
 [MISSION]
 "El Cielo Sombrío truena cada vez más cerca. La ciudad élfica Refugio de las Luces ha sido destruida por la Guardia Apocalíptica. Con ella, mis hechizos para ocultar la Corona del Hechicero se han roto. Fellmarak se ha levantado y Zargon cabalga a la cabeza de la Hueste del Terror para encontrarnos en las ruinas de Refugio de las Luces. Solo hay una última oportunidad. Enfrentaos allí con Fellmarak, antes de que llegue Zargon. Si el sol se pone en este día y fracasamos, ¡se pondrá para siempre en este Reino y viviremos el resto de nuestros días en la oscuridad!"
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
-#..............#...........#
-#.###########..111#######..#
-#.###########..111########.#
-#.###########..111########.#
-#.###########..111########.#
-#.###########..11122222222.#
-#.########........22222222.#
-#.########.444444.22222222.#
-#.########.444444.22222222.#
-#..........444444..........#
-#..#######.444444.....3333.#
-#.########.444444.....3333.#
-#.########............3333.#
-#.###########..3333...3333.#
-#.###########..33333333333.#
-#.###########..33333333333##
-#.###########..33333333333##
-#.###########..33333333333##
-#..............####...######
+#::::::::::::::#:::::::::::#
+#:###########::111#######.:#
+#:###########::111########:#
+#:###########::111########:#
+#:###########::111########:#
+#:###########::11122222222:#
+#:########::::::::22222222:#
+#:########:444444:22222222:#
+#:########:444444:22222222:#
+#::::::::::444444::::::::::#
+#:.#######:444444:....3333:#
+#:########:444444:....3333:#
+#:########::::::::....3333:#
+#:###########::3333...3333:#
+#:###########::33333333333:#
+#:###########::33333333333##
+#:###########::33333333333##
+#:###########::33333333333##
+#::::::::::::::####:::######
 ############################
-
 [ENTITIES]
 # Héroes en el camino de entrada (A)
 Hero,10,19,0,Human,Barbarian,broad_sword

@@ -2,29 +2,29 @@
 [MISSION]
 La Gran Ciudadela se encuentra en el centro de los Salones de Belorn. Aquí es donde habitan la mayoría de los orcos. Podéis encontrarlos aquí en gran número mientras se preparan para su ataque al Reino. Están liderados por Gragor, un siniestro hechicero. La tercera parte del Mapa de Piedra de Grin está escondida en la Gran Ciudadela. Debéis encontrar la pieza del mapa y luego escapar por la puerta de salida de madera para continuar con vuestras misiones.
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
-############....############
-#############..11122223333##
-#############..11122223333##
-#############..11122223333##
-#.4444#######..11122223333##
-#.4444#######..11155556666##
-#.4444####........55556666##
-#.4444####.777777.55556666##
-#.4444####.777777.55556666##
-#..........777777..#########
-#.8888####.777777.....######
-#.8888####.777777.....######
-#.8888####............######
-#.88889999AAA..BBBB...######
-#.####9999AAA..BBBBCCCDDDD##
-#.####9999AAA..BBBBCCCDDDD##
-#.####9999AAA..BBBBCCCDDDD##
-#.####9999AAA..BBBBCCCDDDD##
-#........................###
+############::::############
+#############::11122223333##
+#############::11122223333##
+#############::11122223333##
+#:::::#######::11122223333##
+#:::::#######::11155556666##
+#:::::####::::::::55556666##
+#:::::####:777777:55556666##
+#:::::####:777777:55556666##
+#::::::::::777777::#########
+#:8888####:777777:....######
+#:8888####:777777:....######
+#:8888####::::::::....######
+#:88889999AAA::BBBB...######
+#:####9999AAA::BBBBCCCDDDD##
+#:####9999AAA::BBBBCCCDDDD##
+#:####9999AAA::BBBBCCCDDDD##
+#:####9999AAA::BBBBCCCDDDD##
+#::::::::::::::::::::::::###
 ############################
-
 [ENTITIES]
 # Héroes en la puerta de entrada (borde superior izquierdo)
 Hero, 22, 2, 3, Human, Barbarian, broad_sword

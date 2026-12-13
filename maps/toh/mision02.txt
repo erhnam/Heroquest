@@ -4,6 +4,7 @@
 [MISSION]
 "Los actuales campeones de la Arena del Fin del Mundo son liderados por un feroz ogro luchador llamado Doral. Se hacen llamar los Lobos del Fin del Mundo. Derrotad a estos oponentes y tal vez obtendréis el respeto de la Maestra de la Batalla, que con toda certeza os mira".
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
 ############################
@@ -15,7 +16,7 @@
 ########11111111111111######
 ###333331X11111111.1X14444##
 ###333331111111111.1114444##
-###333331111111111.1114444##
+###333331111111111:1114444##
 ###333331111111111.1114444##
 ###333331X11111111.1X14444##
 ########11111111111111######
@@ -26,7 +27,6 @@
 ############################
 ############################
 ############################
-
 [ENTITIES]
 Hero, 13, 15, 5, Human, Barbarian, broad_sword
 Hero, 14, 15, 5, Dwarf, Dwarf, short_sword

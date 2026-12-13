@@ -8,14 +8,15 @@
 [MISSION]
 El desgarro planar palpita frente a vosotros mientras sus parasitarios zarcillos se alimentan de la jungla que lo rodea. Con un movimiento rápido, la gigantesca última línea de defensa de Zargon se gira hacia vosotros y un gélido escalofrío os invade. La barrera de Monstruos y de flora corrompida es impenetrable. Vuestros enemigos son tan superiores en número que no hay ninguna esperanza de que salgáis victoriosos. Pero ¿qué es ese sonido? Es el parloteo de un ejército de plantas que se aproxima y viene liderado por el mismísimo ¡Alegraíz! ¡Lanza un vehemente grito de guerra y se lanza a la carga seguido por toda la tribu! Si pueden contener un poco más a las fuerzas de Zargon, tendréis bastante tiempo como para colocar la Tiara de la Gema en el Cráneo de Zafiros y arrojarlos juntos al desgarro abierto, ¡poniendo fin a esta locura de una vez por todas!
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
 #############33#############
 #############33#############
 #############33#############
-#############..#############
-#############..#############
-#############..#############
+#############::#############
+#############::#############
+#############::#############
 #########2222222222#########
 #########2222222222#########
 #########2222XX2222#########
@@ -28,9 +29,8 @@ El desgarro planar palpita frente a vosotros mientras sus parasitarios zarcillos
 ############1111############
 ############1111############
 ############1111############
-#############..#############
+#############::#############
 ############################
-
 [ENTITIES]
 # Héroes (4) en la entrada/ Escalera.
 Hero, 13, 16, 1, Human, Barbarian, broad_sword

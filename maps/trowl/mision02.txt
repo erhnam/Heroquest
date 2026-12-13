@@ -3,29 +3,29 @@
 Estos pasadizos helados son el lugar de descanso de los temibles Jinetes Espectrales que una vez lideraron la caballería esquelética del Señor de los Brujos en la batalla. Ahora yacen soñando con glorias pasadas, esperando ser convocados bajo el Estandarte Negro una vez más. Debéis encontrar el camino hacia la Escalera de caracol para poneros a salvo y continuar con vuestra misión.
 
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
-#...............############
-#.111111111....#############
-#.111111111....#############
-#.111111111....#############
-#..............#############
-#.222222222....#############
-#.2222222226666666##########
-#.22222X2226666666##########
-#...X.....................X#
-#..........................#
-#.....####..........X33333.#
-#...X.####.........3333333.#
-#.....####.........3333333.#
-#.44444444555555555X333333.#
-#.44444444555555555........#
-#.44444444X55555X...X......#
-#.4444444X555555555........#
-#.44444444555X55555........#
-#.44444444555555555........#
+#:::::::::::::::############
+#:::::11111..::#############
+#:::::11111..::#############
+#:::::11111..::#############
+#:...........::#############
+#:222222222..::#############
+#:2222222226666666##########
+#:22222X2226666666##########
+#:..X.....:......:........X#
+#::::::::::......::::::::::#
+#:....####:......:..X33333:#
+#:..X.####:......:.3333333:#
+#:....####::::::::.3333333:#
+#:44444444555555555X333333:#
+#:44444444555555555.......:#
+#:44444444X55555X...X.....:#
+#:4444444X555555555.......:#
+#:44444444555X55555.......:#
+#:44444444555555555::::::::#
 ############################
-
 [ENTITIES]
 # Notas del libro: A) Sala Giratoria con puertas 1-4 y salida aleatoria (no
 #   modelada). B) Agua Bendita tras el libro grande del armario: el motor no
@@ -103,4 +103,3 @@ Wandering, Zombie
 # Salida: la Escalera de caracol central que pone a salvo a los Héroes.
 [EXIT]
 14, 12
-

@@ -65,21 +65,22 @@ MISIÓN ONLINE 0 — Nuevos Comienzos
 
 Prestad atención a mis palabras, pues yo soy Mentor. Poseo mucho conocimiento que impartíos, pero ahora no hay tiempo para ello. Mientras hablamos, un contingente de secuaces leales al malvado hechicero Zargon escapa de nuestro alcance. ¡Si este retorcido grupo de villanos logra retirarse hasta las huestes del Terror de Zargon, habrá terribles consecuencias! La gente de esta tierra cuenta historias de vuestras buenas obras. ¡Ayudar al Reino con esta crítica empresa y daréis el primer paso del camino a convertíos en verdaderos héroes! Hemos rastreado estas siniestras fuerzas hasta un lugar cercano. Puedo brindaros orientación usando el hechizo de voz lejana, pero no puedo intervenir en vuestro nombre para que Zargon no descubra esta vital misión y trate de bloquearos el camino. ¡La aventura os llama!
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
 ############################
-#11112222...##333###########
-#1P112222...##333###########
-#11112222...##333###########
-#44444###...##333###########
-#44444###...##...#66666777##
-#44444###5555555..66666777##
-#44444###5555555..66666777##
-#44444###5555555..66666#####
-#........5555555#888888888##
+#1:::2222...##333###########
+#1P::22:2...##333###########
+#1:::2222...##333###########
+#4::::###...##333###########
+#4::::###...##:..#::::6777##
+#4::::###:555555::::::6777##
+#4::::###:555555.:::::6777##
+#4::::###:555555.:::::6#####
+#::::::::5555555#888888888##
 #########5555555#888888888##
-#########........888888888##
-#########........888888888##
+#########.:......888888888##
+#########.:::::::888888888##
 #########AAAA9999888888888##
 #########AAAA9999###BBBBBB##
 #########AAAA9999###BBBBBB##
@@ -87,7 +88,6 @@ Prestad atención a mis palabras, pues yo soy Mentor. Poseo mucho conocimiento q
 #########AAAACCCCCCCBBBBBB##
 #############CCCCCCC########
 ############################
-
 [ENTITIES]
 # Héroes: empiezan en la escalera de la sala 5 (A).
 Hero, 9, 7, 5, Human, Barbarian, broad_sword

@@ -4,26 +4,27 @@
 [MISSION]
 "¡Cuando los centinelas de Elethorn os prohibieron la entrada a la ciudad, temí que nuestra Misión ya había fracasado! Pero la fortuna nos sonrió cuando un misterioso Forastero apareció para hablarnos de los túneles que se esconden bajo nuestros pies; una entrada secreta al Reino de los Elfos. Una vez en la ciudad, el Forastero os aconsejó buscar la ayuda de la Cuadrilla del Velo del Cuervo. Deberéis avanzar hasta encontrar la escalera de salida oculta en este oscuro laberinto de canales subterráneos".
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
-##########111112222333#.#.##
+##########111112222333#:#:##
 ##########1111122223334444##
 ##########1111122223334444##
 ##########1111122223334444##
 ##########11111..=.3334444##
-##########............5555##
-##########............5555##
-###########...........5555##
+##########...::.......5555##
+##########::::::::....5555##
+###########......:....5555##
 ###########...6666....5555##
-###########...6666........##
+###########...6666::::::::##
 ###########.^.6^66........##
 ###########...6666........##
-##########888..####......###
-##########888..###7777....##
-##########888..###7777....##
-##########888..###7777...###
-##########888..###7777..####
-##########888.....7777.#####
+##########888::####......###
+##########888::###7777....##
+##########888::###7777....##
+##########888::###7777...###
+##########888::###7777..####
+##########888::...7777.#####
 ############################
 ############################
 [ENTITIES]

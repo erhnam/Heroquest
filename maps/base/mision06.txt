@@ -3,29 +3,29 @@
 [MISSION]
 Grak, el inmundo vástago de Ulag, ha jurado vengarse por la muerte de su padre. Aunque le ha llevado varios meses, finalmente os ha localizado y capturado en una emboscada. Ahora estáis todos prisioneros en sus mazmorras mientras él decide cuándo y cómo encontraréis vuestro final. Mientras el guardia duerme fuera de vuestra Celda, conseguís forzar la cerradura con un viejo hueso de rata. Debéis encontrar vuestros equipos y escapar a la escalera.
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
-#..........................#
-#.1111#######XX###########.#
-#.1111####################.#
-#.1111####################.#
-#.########################.#
-#.################3333####.#
-#.################3333####.#
-#.########X222222#3333####.#
-#.########.222222X3333####.#
-#..........222222..........#
-#.####77##.222222X########.#
-#.####77##.222222.########.#
-#.####77##.......P########.#
-#.####8888444..###########.#
-#.55558888444..####666####.#
-#.55558888444..####666####.#
-#.55558888444..####666####.#
-#.55558888444..####666####.#
-#P.X.....P.................#
+#::::::::::::::::::::::::::#
+#:::::#######XX###########:#
+#:::::####################:#
+#:::::####################:#
+#:########################:#
+#:################3333####:#
+#:################3333####:#
+#:########X222222#3333####:#
+#:########:222222X3333####:#
+#::::::::::222222::::::::::#
+#:####77##:222222X########:#
+#:####77##:222222:########:#
+#:####77##:::::::P########:#
+#:####8888444::###########:#
+#:55558888444::####666####:#
+#:55558888444::####666####:#
+#:55558888444::####666####:#
+#:55558888444::####666####:#
+#P:X:::::P:::::::::::::::::#
 ############################
-
 [ENTITIES]
 # Regla especial: los Héroes empiezan en la Celda (sala 7) sin equipo ni
 # hechizos hasta recuperarlos en el Armario (sala 1). El formato no permite

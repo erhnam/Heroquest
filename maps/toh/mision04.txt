@@ -7,21 +7,22 @@
 [MISSION]
 "La información os condujo a través de tierras salvajes hasta la vasta red de túneles de arcilla que rodean la entrada de la fortaleza. Ahora quedará en vuestras manos, Héroes, encontrar la puerta de hierro de la fortaleza, escondida en las profundidades de las cavernas. ¡Pero avanzad con cautela! Los habitantes de la fortaleza, conscientes de la seguridad, han colocado guardias y trampas por todo el lugar para proteger su dominio".
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
 ############################
 ##########.22222############
 ##########.22222############
 ##########.22222############
-##111!1111.........4444444##
-##11111111.3333333.4444444##
-##11111111.3333333.4444444##
-##11111111.3333333.4444444##
-##11111111.3333333.4444444##
-##.........@333333........##
-##.........3333333........##
-##########.3333333........##
-##########.3333333........##
+##111!1111...::....4444444##
+##11111111.::33333.4444444##
+##11111111:3333333.4444444##
+##11111111:3333333.4444444##
+##11111111:3333333.4444444##
+##:::::::::@333333::::::::##
+##........:3333333........##
+##########:3333333........##
+##########:3333333........##
 ##########.3.33333........##
 ##55555555.#.666666.77!777##
 ##55555555.#.666666.7777!7##
@@ -29,7 +30,6 @@
 ##55555555.#.666666.777777##
 ############################
 ############################
-
 [ENTITIES]
 Hero, 22, 16, 7, Human, Barbarian, broad_sword
 Hero, 23, 16, 7, Dwarf, Dwarf, short_sword

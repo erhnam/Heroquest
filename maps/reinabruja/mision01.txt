@@ -42,6 +42,7 @@ Nuestros exploradores han informado que Grawshak huyó a través del Mar del Sur
 
 Objetivo de la misión: investigar la fortaleza y destruir el sarcófago de Kessandria para impedir el ritual.
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
 ############################
@@ -51,12 +52,12 @@ Objetivo de la misión: investigar la fortaleza y destruir el sarcófago de Kess
 ######1111##################
 ######1111##################
 ######1111##################
-######1111.222222.##########
-######1111.222222.##########
-##.........222222.##########
-##4444###..222222.####3333##
-##4444###..222222.####X333##
-##4444###.............3333##
+######1111:222222:##########
+######1111:222222:##########
+##:::::::::222222:##########
+##4444###.:222222:####3333##
+##4444###.:222222:####X333##
+##4444###.::::::::....3333##
 ##555555556667788889999999##
 ##555555556667788889999999##
 ##555555556667788889999999##
@@ -64,7 +65,6 @@ Objetivo de la misión: investigar la fortaleza y destruir el sarcófago de Kess
 ##555555556667788889999999##
 ############################
 ############################
-
 [ENTITIES]
 # Héroes en la escalera de INICIO (sala 7)
 Hero, 13, 16, 7, Human, Barbarian, broad_sword

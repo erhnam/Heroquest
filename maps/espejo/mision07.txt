@@ -2,29 +2,29 @@
 [MISSION]
 Ha llegado la hora de atacar la Fortaleza de Sinestra. Ella reside entre las ciénagas del Pantano de Gliness. Deberéis entrar en su castillo para empezar la búsqueda de la Princesa Millandriell. Nuestros espías nos han informado que la entrada al Reino del Reflejo se encuentra en la mazmorra más profunda del castillo. Una Escalera de Caracol desciende hasta el primer nivel del castillo. Buscad otra Escalera de Caracol para llegar al siguiente nivel inferior. La vida de La Princesa Millandriell está en vuestras manos, amigos.
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
-#11111111111111.55555555555#
-#1777722222221155.33333333.#
-#177772222222115#3333333338#
+#11111111111111:55555555555#
+#1777722222221155.33333333:#
+#177772:22222115#3333333338#
 #177772222222115#3333333338#
 #1####222222211.#3333333338#
 #1####22222##11##3########8#
 #1####222211111111########8#
 #1####2###11111111########8#
 #1####22##11111111########8#
-#.1111111111111111111111.88#
-##########111.1111########.#
+#:1111111111111111111111:88#
+##########111.1111########:#
 ##########111.1111##########
 ##########11111111##########
 ##########666114444#########
 ##########666114##4#########
-##########66#..4444#########
+##########66#::4444#########
 ##########666444##4#########
 ##########666444444#########
-#############..#############
+#############::#############
 ############################
-
 [ENTITIES]
 Hero, 3, 3, 7, Human, Barbarian, broad_sword
 Hero, 4, 3, 7, Dwarf, Dwarf, short_sword

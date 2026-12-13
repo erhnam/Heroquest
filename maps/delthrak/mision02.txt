@@ -8,29 +8,29 @@
 [MISSION]
 Cuando Tharn os guíe hasta el Puesto de Vigilancia de Durlan, puede que queráis saber más sobre este antiguo y misterioso lugar. Se sabe muy poco de las ajadas ruinas de piedra que tenéis delante. Parece que antaño fueron el centro de una antigua civilización hasta que, como podéis inferir por las densas raíces y enredaderas, la naturaleza reclamó lo que por derecho le pertenecía. Ahora, las ruinas albergan a los Enanos desplazados por los indescriptibles sucesos de la Torre de Kellar. Rezad y sed amables con quienes encontréis allí, pues en su mirada podréis notar un gran cansancio acumulado. Aunque han sobrevivido desterrados de su hogar, la Plaga del Terror amenaza con atacarlos de nuevo. Ayudadles a defenderse de las hostiles y corruptas criaturas de la jungla y de los Monstruos de Zargon antes de seguir buscando el origen de esta plaga, pues, aunque no lo parezca, la capacidad de resistir de este pueblo no durará para siempre.
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
-#############..#############
-#############..#############
-#############..#############
+#############::#############
+#############::#############
+#############::#############
+#####77777777::#####222222##
+#####77777777::#####222222##
+#####77777777::#####222222##
+#####77777777::#####222222##
 #####77777777..#####222222##
-#####77777777..#####222222##
-#####77777777..#####222222##
-#####77777777..#####222222##
-#####77777777..#####222222##
-#####..................#####
-#.....1111111..###55555#####
+#####.....:......:.....#####
+#:::::1111111..###55555#####
 ##66661111111..###55555#####
 ##66661111111..###55555#####
-##6666...............#######
-##6666#######...33333#######
-#######4444##...33333#######
-#######4444##...33333#######
-#######4444##...33333#######
-######..........33333#######
-#############...############
+##6666....::::::::...#######
+##6666#######::.33333#######
+#######4444##::.33333#######
+#######4444##::.33333#######
+#######4444##::.33333#######
+######.......::.33333#######
+#############:::############
 ############################
-
 [ENTITIES]
 # Héroes (4) en la entrada/ Escalera.
 Hero, 13, 18, 0, Human, Barbarian, broad_sword

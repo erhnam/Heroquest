@@ -3,29 +3,29 @@
 [MISSION]
 Las tierras del Este han sido asoladas por orcos y goblins merodeadores, aliados de Zargon. El Rey ha ordenado que se envíe una banda de héroes a destruirlos. Los orcos están bien protegidos en una sólida fortaleza subterránea conocida como el Bastión del Terror. Los lideran un pequeño grupo de Guerreros del Terror. Debéis abriros paso y matar a todos los monstruos que encontréis. Un Héroe gana una recompensa de 10 Monedas de Oro por cada goblin que elimine; 20 Monedas de Oro por cada orco; 30 Monedas de Oro por cada abominación; y 50 Monedas de Oro por cada Guerrero del Terror.
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
 ############################
 ##########444###############
 ##########444###############
 #X########444###############
-#.11117777444###############
-#.11117777444X##############
-#.11117777...X##############
-#.11117777X222222###########
-#.11117777.222222X########X#
-#.X........222222..........#
-#.66669988.222222.DDDD####.#
-#.66669988.222222.DDDD####.#
-#.66669988P.......DDDD####.#
-#.66663333BBBPP####DDD####.#
-#.AAAA3333BBB..####555CCCC.#
-#.AAAA3333BBB..####555CCCC.#
-#.AAAA3333BBBXX####555CCCC.#
-#.AAAA3333BBB..####555CCCC.#
-#.........................P#
+#:11117777444###############
+#:11117777444X##############
+#:11117777:::X##############
+#:11117777X222222###########
+#:11117777:222222X########X#
+#:X::::::::222222::::::::::#
+#:66669988:222222:DDDD####:#
+#:66669988:222222:DDDD####:#
+#:66669988P:::::::DDDD####:#
+#:66663333BBBPP####DDD####:#
+#:AAAA3333BBB::####555CCCC:#
+#:AAAA3333BBB::####555CCCC:#
+#:AAAA3333BBBXX####555CCCC:#
+#:AAAA3333BBB::####555CCCC:#
+#:::::::::::::::::::::::::P#
 ############################
-
 [ENTITIES]
 # Héroes en la Escalera (sala 8)
 Hero, 8, 11, 8, Human, Barbarian, broad_sword

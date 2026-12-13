@@ -8,29 +8,29 @@
 [MISSION]
 ¡Habéis elegido ayudar a Tharn! Después de todo, lo último que necesitáis es que los poderosos tesoros de los Enanos caigan en manos de alguno de los secuaces de Zargon. Llegáis a las Cámaras de Kadum-Thrak, una legendaria torre donde, según se dice, se forjaron varios de los mejores objetos de herrería del mundo, incluida la Tiara de la Gema. Quizás os preguntéis por qué la entrada no está enrejada ni protegida por guardias de mirada severa, pero ¡no dejéis que las apariencias os engañen! Avanzad con cuidado, pues las Trampas que aquí hay están diseñadas para capturar y eliminar hasta al más astuto de los aventureros. Seguid adelante y buscad Tesoros y pistas sobre cómo detener la plaga. Cuando hayáis reunido lo que necesitáis, buscad la Escalera que lleva de las cámaras a la superficie.
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
-##########........##########
-##########........##########
-##########........##########
+##########::::::::##########
+##########...::...##########
+##########...::...##########
 ##########..#####...########
 #########11111111...########
 #########11111111...333333##
-#########11111111...333333##
-#########11111111...333333##
-#########11111111...333333##
-#########11111111....22222##
-#########11111111....22222##
-#########11111111....22222##
-#######..11111111....22222##
-######5555...........#######
+#########11111111:..333333##
+#########11111111:..333333##
+#########11111111:..333333##
+#########11111111::::22222##
+#########11111111:...22222##
+#########11111111:...22222##
+#######..11111111:...22222##
+######5555...::......#######
 ######5555##.####44444######
 ######5555##.####44444######
 ######5555##.####44444######
 ######5555##.####44444######
 ############################
 ############################
-
 [ENTITIES]
 # Héroes (4) en la entrada/ Escalera.
 Hero, 15, 2, 0, Human, Barbarian, broad_sword

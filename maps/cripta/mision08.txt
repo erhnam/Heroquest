@@ -13,9 +13,10 @@
 [MISSION]
 Los Salones de la Perdición descienden hacia un laberinto de túneles cálidos. Consultais el mapa y leéis la traducción de las runas élficas que revelan que estáis atravesando una antigua y enorme forja de camino a la cripta del caballero de la muerte. Todos los enanos crecieron con las leyendas de la gran Forja del Rey de la Montaña. Se cree que está perdida en el tiempo desde la Guerra de los Dragones. ¿Podría ser esta forja realmente? ¿Y podría haber algún arma largo tiempo olvidada de aquella guerra pasada?
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
-#11111111222#2#22+222..#####
+#11111111222#2#22+222::#####
 #1########22222222##########
 #1########22222222##########
 #1########22222222##########
@@ -25,17 +26,16 @@ Los Salones de la Perdición descienden hacia un laberinto de túneles cálidos.
 #11111####22222222##########
 #11111####22222222##########
 #33333333334444444##########
-#33333###33444444444455555.#
-#33333##333444444444455555.#
-#33333##33########44455555.#
-#333333333#####44444455555.#
-#333333333#####4444445####.#
+#33333###33444444444455555:#
+#33333##333444444444455555:#
+#33333##33########44455555:#
+#333333333#####44444455555:#
+#333333333#####4444445####:#
 #333333333#####4444445######
 #333333333#####4444445######
 #333333333#####4444445######
-#...########################
+#:::########################
 ############################
-
 [ENTITIES]
 # Héroes en la puerta de hierro (sala 1)
 Hero, 2, 1, 1, Human, Barbarian, broad_sword

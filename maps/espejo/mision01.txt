@@ -2,6 +2,7 @@
 [MISSION]
 Como prueba de tus habilidades, La Reina Terrellia quiere que recuperes una reliquia familiar que fue robada recientemente. No es una reliquia cualquiera, ya que se trata de una legendaria espada conocida como la Espada Soberana. La espada fue robada por secuaces de Zargon y llevada a una pequeña fortaleza cerca de la frontera sur del Reino. La Puerta de Hierro es la única entrada y salida de la fortaleza. Tras haber encontrado la Espada Soberana, escapa por la Puerta de Hierro y trae la espada de vuelta a La Reina Terrellia.
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
 ############################
@@ -9,14 +10,14 @@ Como prueba de tus habilidades, La Reina Terrellia quiere que recuperes una reli
 ######66666#######BBBBCCCC##
 ######66666#6#####BBBBCCP###
 #######777666#####BBBBCCCC##
-#.####7777.66..###8888..P.##
-#.####777744444.558888PPP.##
+#:####7777.66::###8888..P.##
+#:####777744444:558888PPP.##
 #4####7777422222258888.#.###
 #4####777742#222258888.#.#1#
-#44444444442222225.11111111#
+#44444444442222225:11111111#
 #4####3...42222225555599991#
 #4####33.#42222225555599991#
-#.####33..44.DDD55555599991#
+#:####33..44:DDD55555599991#
 ######3333F##DDEEEE55599991#
 ######3333FFFDDEEEEGGGAAPA1#
 ######3333FFFDDEEEEGGGAAAA1#
@@ -24,7 +25,6 @@ Como prueba de tus habilidades, La Reina Terrellia quiere que recuperes una reli
 ######3333...DD..PPHHHAAAA1#
 #############11111111111111#
 ############################
-
 [ENTITIES]
 Hero, 1, 7, 0, Human, Barbarian, broad_sword
 Hero, 1, 8, 4, Dwarf, Dwarf, short_sword

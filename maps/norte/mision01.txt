@@ -2,29 +2,29 @@
 [MISSION]
 Héroe, presta atención a mis palabras, porque tu viaje al norte ya ha estado plagado de peligros y presiento una ardua prueba en tu futuro. Las páginas del Loretome hablan que más adelante se encuentra un laberinto de hielo. El laberinto protege un artefacto de poder que promete ser un buen tesoro si tienes el coraje de arrebatárselo a los malvados secuaces de Zargon. Una tarea peligrosa, ¡pero anímate porque no estás solo! Trotanieves la loba que ha estado compartiendo tu comida y calor en estos días gélidos, siente una conexión contigo. Siento un intelecto agudo en esa bestia y creo que luchará a tu lado, ya que su camino es similar al tuyo.
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
 ############################
-######1111222..3334444######
-######1111222..3334444######
-######1111222..3334444######
-##########222..3334444######
-##########222..3335555######
-##########........5555######
-#......###.666666.5555######
-#......###.666666.5555######
-#..........666666..#########
-#......#77.666666.....######
-#......#77.666666.....######
-########77............######
-##########888..9999...######
-##########888..9999AAA######
-##########888..9999AAA######
-##########888..9999AAA######
-##########888..9999AAA######
+######1111222::3334444######
+######1111222::3334444######
+######1111222::3334444######
+##########222::3334444######
+##########222::3335555######
+##########::::::::5555######
+#:.....###:666666:5555######
+#:.....###:666666:5555######
+#::::::::::666666::#########
+#:.....#77:666666:....######
+#:.....#77:666666:....######
+########77::::::::....######
+##########888::9999...######
+##########888::9999AAA######
+##########888::9999AAA######
+##########888::9999AAA######
+##########888::9999AAA######
 ############################
 ############################
-
 [ENTITIES]
 # NOTAS DEL LIBRO (pág. 13 y 15). Se transcriben para auditar el mapa; las
 # limitaciones del motor van indicadas al final de cada nota.

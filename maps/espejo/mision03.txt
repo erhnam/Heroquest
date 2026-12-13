@@ -2,18 +2,19 @@
 [MISSION]
 Como tu prueba final, La Reina Terrellia ha decretado que deberás atravesar un peligroso laberinto que ella misma ha diseñado. La Reina ha introducido Monstruos en este laberinto, y les ha prometido la libertad si lo logran matar. Para superar la prueba, deberás encontrar un libro de oro y escapar del laberinto para contarlo. Los Guardianes de La Reina te llevan hasta la Puerta de Hierro que conduce al laberinto. Regresa a la Puerta de Hierro para salir del laberinto y terminar la prueba.
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
 #11111111111111188888888888#
 #15555555.11111###########6#
 #15555555.11111###########6#
 #15555555#11111###########6#
-#.########11#11###########6#
+#:########11#11###########6#
 #3########11111###111P#7#76#
 #3########33311111111##7#76#
 #3########3#4#4441111177776#
-#3########3444444.111177776#
-#33333333334444##3.AAAAAAA6#
+#3########3444444:111177776#
+#33333333334444##3:AAAAAAA6#
 #3########34444##3#222####6#
 #P########344444#32222####6#
 #P########333333332222####6#
@@ -21,10 +22,9 @@ Como tu prueba final, La Reina Terrellia ha decretado que deberás atravesar un 
 #9###########332222222####6#
 #9###########332222222####6#
 #9###########332222#2#####6#
-#9###########..2222#2#####B#
+#9###########::2222#2#####B#
 #9999PPPP2222222222PPPPBBBB#
 ############################
-
 [ENTITIES]
 Hero, 1, 6, 3, Human, Barbarian, broad_sword
 Hero, 1, 7, 3, Dwarf, Dwarf, short_sword

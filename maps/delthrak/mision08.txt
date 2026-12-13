@@ -8,29 +8,29 @@
 [MISSION]
 Héroes, os felicito por todo lo que habéis logrado. Habéis peleado con uñas y dientes en este espeso y maldito lugar, habéis recuperado la legendaria Tiara de la Gema e incluso me atrevería a decir que habéis puesto muy nervioso a nuestro formidable enemigo. Ha llegado la hora de enfrentarse cara a cara con las fuerzas de Zargon; y comenzando aquí, en Aa Thalore. El poderoso templo en ruinas está frente a vosotros. La quietud en esta parte de la jungla es inquietante. El eco de sus chirridos os ha venido perturbando desde que llegasteis; mas, ahora, todo está en silencio. La entrada se asemeja a las fauces abiertas de un monstruo gigante, lo cual es un muy mal presagio. Derrotad a los atroces servidores de Zargon, superad sus trampas y llegad a la cavidad subterránea situada bajo las ruinas.
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
+################::::::::555#
 ################........555#
 ################........555#
-################........555#
-###########......###########
-###########......###########
-###########.....=###########
-###########......=##########
+###########..::..###########
+###########..::..###########
+###########..::.=###########
+###########::::::=##########
 ###########......###########
 ###########33333.###########
-#..........33333..........##
-#.111111#..33333...2222222##
+#::::::::::33333.:::::::::##
+#:111111#.:33333.:.2222222##
+##111111#.:33333.:.2222222##
+##111111#.:33333::.2222222##
 ##111111#..33333...2222222##
-##111111#..33333...2222222##
-##111111#..33333...2222222##
 ############################
 ############################
 ############################
 ############################
 ############################
 ############################
-
 [ENTITIES]
 # Héroes (4) en la entrada/ Escalera.
 Hero, 1, 10, 0, Human, Barbarian, broad_sword

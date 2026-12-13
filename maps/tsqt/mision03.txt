@@ -2,6 +2,7 @@
 [MISSION]
 "Mi aprendiz fue enterrada en una tumba en la parte sureste de las catacumbas. La tumba de Nelath puede estar escondida y probablemente protegida con trampas. Cualquier información o pertenencia que podáis recuperar será significativa para mí. Si los informes que hallasteis son ciertos, nuestro aliado el orco Sigill es prisionero de la vil hechicera Kavra. Rescatad a Sigill y tomad nota de cualquier talento mágico inusual que Kavra pueda poseer. Una vez que hayáis hecho esto, salid de la Fortaleza del Wyvern y regresad a mí".
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
 ############################
@@ -13,11 +14,11 @@
 ############################
 ##########11111111##########
 ##########11111111##########
-##.................#########
+##:::::::::......::#########
 ##4444##2277777777...#######
 ##4444##2277777777...#######
 ##4444##2277777777...#######
-##44443333###........#######
+##44443333###::......#######
 ##55553333#####.....666#####
 ##55553333#####.....666#####
 ##55553333#####.....666#####

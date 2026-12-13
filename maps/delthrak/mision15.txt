@@ -8,29 +8,29 @@
 [MISSION]
 Después de haber aceptado sacrificar los antiguos tesoros para curar a la jungla y desterrar el Terror para siempre, os encontráis al borde de un abismo muy profundo y oscuro. Se interpone entre vosotros y el corazón de la Plaga del Terror y os aterrará saber que la única forma de atravesarlo es cruzando un viejo y peligroso Puente colgante. El puente está protegido por hordas de secuaces de Zargon. Luchad para atravesarlo y encontrad la Escalera que os conducirá a vuestra última Misión.
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
 ############4444############
 #############33#############
 #############33#############
 #############33#############
+#############::#############
+#############::#############
+#############::#############
 #############..#############
 #############..#############
 #############..#############
-#############..#############
-#############..#############
-#############..#############
-#############.....111111####
-#############.....111111####
-#############.....111111####
-#############.....111111####
-#############.....2222######
-#############.....2222######
-#############.....2222######
-#############.....2222######
-#########........###########
+#############....:111111####
+#############....:111111####
+#############:::::111111####
+#############::...111111####
+#############::...2222######
+#############::...2222######
+#############::...2222######
+#############::...2222######
+#########::::::::###########
 ############################
-
 [ENTITIES]
 # Héroes (4) en la entrada/ Escalera.
 Hero, 11, 19, 0, Human, Barbarian, broad_sword

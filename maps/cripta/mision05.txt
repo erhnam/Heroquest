@@ -17,17 +17,18 @@
 [MISSION]
 Una ráfaga de aire viciado os golpea en la cara cuando la pesada puerta de hierro se abre, revelando una escalera toscamente tallada que conduce a un nivel por debajo de las minas. A medida que descendeis los escalones, un sonido de agua corriente se hace cada vez más fuerte. Descubrís los restos de una antigua ciudad humana que se creía perdida por un terremoto hace siglos. Debéis abriros paso a través de la ciudad hundida, ahora habitada por los secuaces de la reina goblin, y adentraros en las entrañas de este laberinto subterráneo de túneles.
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
-#111111#1222222222222...#..#
-#1########2222#222####.....#
+#111111#1222222222222:::#::#
+#1########2222#222####....:#
 #1########22222222####....##
 #1########22222222#####...##
-#.####...2222#2222####....##
-#.####...222222222222.....##
-#.####...222222222222.....##
-#.####...222222222222.....##
-#.####...44444444455555555##
+#:####...2222#2222####....##
+#:####...222222222222.....##
+#:####...222222222222.....##
+#:####...222222222222.....##
+#:####...44444444455555555##
 #333333334444444445#########
 #33333####4444444455555555##
 #33333####4444444455555555##
@@ -37,9 +38,8 @@ Una ráfaga de aire viciado os golpea en la cara cuando la pesada puerta de hier
 #66666################5555##
 #66666################5555##
 #66666################5555##
-##........##################
+##::::::::##################
 ############################
-
 [ENTITIES]
 # Héroes en la entrada de la ciudad hundida (sala 1)
 Hero, 2, 1, 1, Human, Barbarian, broad_sword

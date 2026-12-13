@@ -2,21 +2,22 @@
 [MISSION]
 "¡Habéis probado vuestra valía, héroes, con vuestra victoria contra la hechicera Kavra, que parecía poder combinar magia del Terror y magia Elemental! Se han llevado el cadáver de Nelath a La Fortaleza del Pantano Desolado, un lugar vil. Probablemente no serán pocas las fuerzas de Zargon que encontraréis allí. Tened cuidado con los goblins y sus trampas mientras buscáis a Udren, una guardia orca que puede ayudarnos a conocer los planes de Zargon. Encontrad el acceso al nivel inferior, ya que mis visiones sugieren que está bajo tierra".
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
 ############################
 ############################
 ##777711111#################
-##77^71111133###############
-##77771111133###############
-######1111133###############
-######11111.......##########
-######11111..^....##########
-######......######.#########
-#...........######..########
-#...........#####.555#######
-##22^22222..#####.555#######
-##22222222..#####.555#######
+##77^711111::###############
+##777711111::###############
+######11111::###############
+######11111:::::::##########
+######11111..^...:##########
+######....:.######.#########
+#::::::::::.######::########
+#:........:.#####:555#######
+##22^22222:.#####:555#######
+##22222222::#####:555#######
 ##22222222..######...#######
 ##....4444#####...6666######
 ##....4444#####...^^66######

@@ -7,17 +7,18 @@ Al cruzar una puerta mágica, detente y tira 2 dados rojos: aparecerás en la ca
 
 La entrada a la mina (sala 8, marcador B) guarda 5.000 monedas malditas: al entrar las coges, pero mientras las lleves no puedes atacar ni defenderte. Pulsa G para soltarlas: desaparecerán y al final de la misión resultan falsas. Para salir, todos los héroes deben estar en la escalera y sacar 2 o 12 al final de la ronda.
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
 ############################
-##########333##888####BBBB##
-##########333##888####BBBB##
-##########333##888####BBBB##
-##4444####333##888####BBBB##
-##4444####333##888##########
-##4444######################
-##4444#####777777###########
-##4444#####777777###########
+##########:::##:::####::::##
+##########:::##:::####::::##
+##########:::##:::####::::##
+##::::####:::##:::####::::##
+##::::####:::##:::##########
+##::::######################
+##::::#####777777###########
+##::::#####777777###########
 ###########777777###########
 ######55###777777#####AAAA##
 ######55###777777#####AAAA##
@@ -29,7 +30,6 @@ La entrada a la mina (sala 8, marcador B) guarda 5.000 monedas malditas: al entr
 ##2222####666##9999#########
 ############################
 ############################
-
 [ENTITIES]
 # Héroes en la Escalera (sala 2)
 Hero, 2, 17, 2, Human, Barbarian, broad_sword

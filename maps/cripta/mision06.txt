@@ -9,29 +9,29 @@
 [MISSION]
 El vello de vuestros brazos se eriza como si acabárais de recibir un ligero escalofrío, y entonces te llega... el fétido hedor de la muerte. Empezáis a respirar superficialmente mientras os adentráis en este nivel frío y encenagado. La humedad del aliento se vuelve gélida. Cuando desenvaináis las armas y avanzáis, unas manos espectrales cierran la pesada puerta de hierro detrás de vosotros y echan el cerrojo desde el otro lado. Algo terrible debe acechar delante de vosotros, y sabe que estáis aquí. Encontrad la forma de cruzar estos pasadizos con la mayor rapidez posible.
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
-##11111122222222########55.#
-#11111#######22###########.#
-#11111#######22###########.#
-#11111#######22###########.#
-##1111#######22###########.#
-#11111####################.#
-#11111######2222.5########.#
-##1111#####22222.5########.#
+##11111122222222########55:#
+#1::::#######22###########:#
+#1::::#######22###########:#
+#1::::#######22###########:#
+##1111#######22###########:#
+#11111####################:#
+#11111######2222:5########:#
+##1111#####22222.5########:#
 #33333####34444445##########
-#3##33333#3444444555555555.#
+#3##33333#3444444555555555:#
 #3########3444444555555555##
-#3#########444444555555555.#
-#3###########4444555555555.#
-#3###########4444555555555.#
-#3###########4444555555555.#
-#3###########4444555555555.#
-#3###########4444555555555.#
-#3###########4444#55555555.#
-##..########...............#
+#3#########444444555555555:#
+#3###########4444555555555:#
+#3###########4444555555555:#
+#3###########4444555555555:#
+#3###########4444555555555:#
+#3###########4444555555555:#
+#3###########4444#55555555:#
+##::########:::::::::::::::#
 ############################
-
 [ENTITIES]
 # Héroes en la puerta de hierro (sala 1)
 Hero, 2, 2, 1, Human, Barbarian, broad_sword

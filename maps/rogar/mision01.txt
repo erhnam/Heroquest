@@ -57,29 +57,29 @@
 [MISSION]
 "Bienvenido a la Cámara de Rógar, una arena mágica construida hace mucho tiempo para poner a prueba a los héroes más valerosos. Estás aquí para enfrentarte al más sucio Sirviente del Terror de Zargon. Sabrás lo que es estar al borde de la desesperación y lo que es enfrentarse a la derrota. Sin embargo, si eres derrotado hoy, emergerás más fuerte mañana. Si bien se trata de una prueba mágica, una ilusión conjurada, parece real. El frío de los pasillos oscuros se puede sentir, así como los golpes de tu enemigo te golpearán con fuerza. Me uniré a ti para observar. Prepárate, porque nadie ha triunfado aquí antes. ¿Listo? ¡Entonces empezamos!"
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
-#########X........X#########
-##########222..333##########
-##########222..333##########
-##########222..333##########
-##11111111222..333##########
-##11111111222..33344444444##
-##11111111222..33344444444##
+#########X::::::::X#########
+##########222::333##########
+##########222::333##########
+##########222::333##########
+##11111111222::333##########
+##11111111222::33344444444##
+##11111111222::33344444444##
 ##11111111X......X44444444##
 ##11111111X......X44444444##
-#X11111111........44444444##
-#..........................#
-#.########5555555o77777777##
-#.########5555555#77777777##
-#.########5555555#77777777##
+#X11111111:......:44444444##
+#:........:......:........:#
+#:########5555555o77777777##
+#:########5555555#77777777##
+#:########5555555#77777777##
 #o###########6666#77777777##
-#.###########6666888888888##
-#.###########6666888888888##
-#.###########6666888888888##
-#.###########6666888888888o#
+#:###########6666888888888##
+#:###########6666888888888##
+#:###########6666888888888##
+#:###########6666888888888o#
 ############################
-
 [ENTITIES]
 # Héroes en las X de la sala 5 (nota A). Mentor iría en A (12,10).
 Hero, 12, 13, 5, Human, Barbarian, broad_sword

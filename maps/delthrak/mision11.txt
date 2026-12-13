@@ -8,6 +8,7 @@
 [MISSION]
 Habiendo aceptado cerrar el desgarro planar para siempre, continuáis vuestra aventura con el mapa gastado de la Bruja, el cual os ha traído hasta aquí: la Caverna de los Cráneos Brillantes. Cuenta la leyenda que debe su nombre a los honorables muertos que cuidan un estanque sagrado, pero toca a vosotros descubrir si esto es mito o realidad. Según mis investigaciones, en el corazón de la Caverna, encontraréis un estanque de agua clara y poco profunda de la que emana una magia inusual. En un pasado remoto, el estanque era venerado por el pueblo que allí vivía, el cual creía que beber de sus aguas otorgaba poderes sobrenaturales. ¿Qué haréis si encontráis el estanque? ¿Beberéis de sus aguas antes de buscar la salida de la Caverna? ¿Qué podría pasar si así lo hicieseis?
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
 #####################66#####
@@ -19,18 +20,17 @@ Habiendo aceptado cerrar el desgarro planar para siempre, continuáis vuestra av
 ###########222#######..5555#
 ###########222#######..5555#
 ###########222#######..5555#
-#.........................##
-##1111111..######4444..#####
-##1111111..######4444..#####
-##1111111..######4444..#####
-##1111111.......#4444..#####
+#::::::::::......:::::::::##
+##1111111.:######4444..#####
+##1111111.:######4444..#####
+##1111111.:######4444..#####
+##1111111....::.#4444..#####
 ##1111111..#333######..#####
 ##1111111..#333######..#####
 #########..#333######..#####
 #########..#333######..#####
-#..........#################
+#::::::::::#################
 ############################
-
 [ENTITIES]
 # Héroes (4) en la entrada/ Escalera.
 Hero, 2, 19, 0, Human, Barbarian, broad_sword

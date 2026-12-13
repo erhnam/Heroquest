@@ -2,9 +2,10 @@
 [MISSION]
 Solo el Laboratorio del malvado Gran Alquimista ubicado en la frontera occidental de las Tierras Élficas contiene la única reserva de Lunarium conocida. Deberás llevar al Prospector al Laboratorio para encontrar el Frasco de Lunarium. Solo el Lunarium puede abrir la Entrada hacia el Reino del Reflejo en donde la princesa yace cautiva. Entra en el Laboratorio por la Puerta de Hierro y encuentra la Puerta de Salida de Madera para escapar tras haber conseguido el Frasco de Lunarium.
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
-############.55.############
+############:55:############
 #############553333333######
 #############553333333######
 #############553333333######
@@ -12,19 +13,18 @@ Solo el Laboratorio del malvado Gran Alquimista ubicado en la frontera occidenta
 ######7777###55.##9999######
 ######777PCCC5555599#9######
 ######7777C22222259999######
-######7777.22222259999######
-#.444444444222222PPP..######
-##4444BB...2222221##########
+######7777:22222259999######
+#:444444444222222PPP::######
+##4444BB..:2222221##########
 ##4444#BB#12222221##########
 ##4444BBB#11111111##########
 ##44446666AAA1111#1#########
-##88886#66AAA..1111#########
+##88886#66AAA::1111#########
 ##88886666PAP111111#########
 ##88886666AAA111111#########
 ##88886666AAA##1111#########
 ############################
 ############################
-
 [ENTITIES]
 Hero, 1, 10, 0, Human, Barbarian, broad_sword
 Hero, 2, 10, 4, Dwarf, Dwarf, short_sword

@@ -2,29 +2,29 @@
 [MISSION]
 Tus compañeros se unen a ti para emprender la primera parte de la Misión para rescatar a La Princesa Millandriell. La Reina quiere que liberéis al Prospector Real, quien ha sido aprisionado dentro de una antigua mina por los secuaces de Zargon. Solo este Prospector puede identificar el Lunarium, una sustancia mágica necesaria para rescatar a La Princesa. Deberéis entrar en la mina por medio de la Puerta de Hierro, encontrar al Prospector y luego salir por la Puerta de Salida de Madera con el Prospector.
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
-#55555555555.444444444.1111#
+#55555555555:444444444:1111#
 #5###########44#######11111#
 #5###########44#######11111#
 #5###########44#######11111#
 #57777#######44#######11111#
 #57777#######44###AAAABBB.1#
-#5#777####.4444.PPAAAABB##1#
+#5#777####:4444:PPAAAABB##1#
 #5#777####C333333EAAA#BBBB1#
 #57777####C333333EA##.BB##1#
-#5...PCCCCC333333E111111111#
-#2######DDC333333E########.#
-#2######DD.333333.##########
-#2######DD8888....##########
+#5:::PCCCCC333333E111111111#
+#2######DDC333333E########:#
+#2######DD:333333:##########
+#2######DD8888::::##########
 #2####666699988#############
 #2222266669#988#############
 #22222666699988#############
 #2222#6666.9988#############
 #22222666699988#############
-#222222222222..#############
+#222222222222::#############
 ############################
-
 [ENTITIES]
 Hero, 1, 10, 5, Human, Barbarian, broad_sword
 Hero, 2, 10, 0, Dwarf, Dwarf, short_sword

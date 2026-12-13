@@ -5,6 +5,7 @@
 [MISSION]
 "El Torneo del Fin del Mundo tiene lugar en las antiguas ruinas de Alvakryn, adonde nadie llega por accidente. El lugar está repleto de formidables guerreros que han venido desde lejos para ganar riquezas y alcanzar la gloria. Tendréis que derrotar a tres equipos de competidores para avanzar y enfrentar a los campeones. ¡Pero antes, deberéis nombrar a vuestro equipo!".
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
 ############################
@@ -16,7 +17,7 @@
 ########11111111111111######
 ###333331X11111111.1X14444##
 ###333331111111111.1114444##
-###333331111111111.1114444##
+###333331111111111:1114444##
 ###333331111111111.1114444##
 ###333331X11111111.1X14444##
 ########11111111111111######
@@ -27,7 +28,6 @@
 ############################
 ############################
 ############################
-
 [ENTITIES]
 Hero, 13, 15, 5, Human, Barbarian, broad_sword
 Hero, 14, 15, 5, Dwarf, Dwarf, short_sword

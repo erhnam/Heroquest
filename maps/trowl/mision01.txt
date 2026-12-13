@@ -3,29 +3,29 @@
 La entrada a la fortaleza del Señor de los Brujos no es difícil de encontrar; nadie ha intentado disimularla. La puerta exterior está abierta y veréis indicios de las muchas criaturas que han pasado por ella en los últimos días. Debéis abriros paso a través de túneles traicioneros para encontrar la Puerta Fatídica. Vuestro destino está más allá. Tened cuidado, amigos míos. El enemigo ha tenido muchos días para preparar vuestro recibimiento.
 
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
-############...............#
-#############..###22222222.#
-#############..###22222222.#
-#############..###22222222.#
-#############..###22222222.#
-#############..###33333333.#
-##########........33333333.#
-##########........33333333.#
-##########........33333333.#
-##.............44444455555.#
-##1111####.......444455555.#
-##1111####......4444455555.#
-##1111####.....44444455555.#
-###111#######..44444455555.#
-#############..66666666666.#
-#############..66666666666.#
-#############..66666666666.#
-#############..66666666666.#
-############...66666666666.#
+############:::::::::::::::#
+#############::###22222222:#
+#############::###22222222:#
+#############::###22222222:#
+#############::###22222222:#
+#############::###33333333:#
+##########::::::::33333333:#
+##########:......:33333333:#
+##########:......:33333333:#
+##:::::::::....44444455555:#
+##1111####:......444455555:#
+##1111####:.....4444455555:#
+##1111####:::::44444455555:#
+###111#######::44444455555:#
+#############::66666666666:#
+#############::66666666666:#
+#############::66666666666:#
+#############::66666666666:#
+############:::66666666666:#
 ############################
-
 [ENTITIES]
 # Notas del libro: A) dos Puertas Falsas que no se pueden abrir (no hay
 #   bandera "falsa" en el motor; no se colocan). C) al entrar en una de las
@@ -110,4 +110,3 @@ Wandering, TerrorWarrior
 # siguiente tras encontrar la Puerta Fatídica.
 [EXIT]
 3, 13
-

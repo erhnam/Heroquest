@@ -3,29 +3,29 @@
 [MISSION]
 Los orcos de las Montañas Oscuras han estado utilizando magia elemental de fuego en sus incursiones. Se cree que Balur, el mago del fuego, es el responsable de ayudarlos. Ninguna magia de fuego puede dañar a Balur y los magos del Rey son incapaces de contrarrestar sus hechizos. Por lo tanto, habéis sido elegidos para entrar en su guarida, en las profundidades de Darkfire Crag. Su Majestad ofrece a cada héroe una recompensa de 100 Monedas de Oro por la destrucción de Balur.
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
-#.P........................#
-#X1111#######XX###########.#
-#.1111####################.#
-#.1111####################.#
-#.2222####################.#
-#^2222################8888.#
-#.2222####P.X###XX####8888.#
-#.2222####.666666.####8888.#
-#.2222####.666666.####8888X#
-#.X......X.666666.........^#
-#.3333##55.666666.CCCC7777^#
-#.3333##55.666666.CCCC7777.#
-#^3333##55........CCCC7777.#
-#.33339999###..AAAACCC7777.#
-#.44449999###..AAAABBB####.#
-#.44449999###..AAAABBB####.#
-#.44449999###..AAAABBB####.#
-#.44449P99###..AAAABBB####.#
-#.^....XP.X................#
+#:P::::::::::::::::::::::::#
+#X::::#######XX###########:#
+#:::::####################:#
+#:::::####################:#
+#:2222####################:#
+#^2222################8888:#
+#:2222####P:X###XX####8888:#
+#:2222####:666666:####8888:#
+#:2222####:666666:####8888X#
+#:X::::::X:666666:::::::::^#
+#:3333##55:666666:CCCC7777^#
+#:3333##55:666666:CCCC7777:#
+#^3333##55::::::::CCCC7777:#
+#:33339999###::AAAACCC7777:#
+#:44449999###::AAAABBB####:#
+#:44449999###::AAAABBB####:#
+#:44449999###::AAAABBB####:#
+#:44449P99###::AAAABBB####:#
+#:^::::XP:X::::::::::::::::#
 ############################
-
 [ENTITIES]
 # Héroes en la Escalera (sala 8)
 Hero, 22, 8, 8, Human, Barbarian, broad_sword

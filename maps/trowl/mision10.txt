@@ -3,6 +3,7 @@
 El Señor de los Brujos ha observado vuestro progreso. Muchas veces ha intentado destruiros, pero le habéis derrotado en todo momento. Ahora ha huido a su Salón del Trono. Allí debéis combatirlo. Esta vez no debe escapar.
 
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
 ############################
@@ -12,20 +13,19 @@ El Señor de los Brujos ha observado vuestro progreso. Muchas veces ha intentado
 ########22222###############
 ########22222###############
 ########22222###############
-##........................##
+##........:......:........##
+#######X444444444X.3333333##
+#######:444444444::3333333##
+#######.444444444:.3333333##
+#######.444444444:.3333333##
 #######X444444444X.3333333##
 #######.444444444..3333333##
-#######.444444444..3333333##
-#######.444444444..3333333##
-#######X444444444X.3333333##
-#######.444444444..3333333##
-##........................##
+##...........::...........##
 ##11111#####################
 ##11111#####################
 ##11111#####################
 ##11111#####################
 ############################
-
 [ENTITIES]
 # Notas del libro/carta: A) cuatro Orcos-Estatua mágicos: bloquean el paso y
 #   rompen el arma de quien los ataca (salvo el Filo, que tampoco los daña);
@@ -76,4 +76,3 @@ Wandering, Mummy
 
 # Sin [EXIT]: la misión termina al derrotar al Señor de los Brujos, no al
 # alcanzar una casilla de salida.
-

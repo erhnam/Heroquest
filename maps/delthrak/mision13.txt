@@ -8,29 +8,29 @@
 [MISSION]
 Habiendo aceptado neutralizar la plaga, seguís el lento pulso del Terror hasta un lugar horripilante. La plaga lo ha consumido todo: las flores, el aire fresco, las fragancias naturales y las criaturas. No queda nada de lo que otrora fuera este lugar. Es el epicentro de la plaga que tanto daño ha causado. Escucháis ramas que se quiebran y cristales que se rompen bajos vuestros pies. De repente, vuestros adversarios se levantan alrededor de vosotros, desde Monstruos de Zargon hasta el propio entorno corrupto. ¡Debéis atravesar este lugar y encontrar la Escalera que conduzca al patio destrozado contiguo, donde acabaréis vuestra Misión, ya sea victoriosos o derrotados!
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
-#..#########################
-#..#########################
-#..#########################
-#.................##########
-#.#11111111###666.33333.####
-#.#11111111###666.33333.####
-#.#11111111###666.33333.####
-#.#11111111###666.33333.####
-#.#11111111###666.33333.####
-#.#11111111###.#.444444.####
-#.############.#.444444.####
-#.############.#.444444.####
-#................444444.####
-#.#22222225555#########.####
-#.#22222225555#########.####
-#.#22222225555#########.####
-#.#22222225555#########.####
-#.#22222225555#########.####
+#::#########################
+#:.#########################
+#:.#########################
+#:...........::...##########
+#:#11111111###666.33333.####
+#:#11111111###666.33333.####
+#:#11111111###666:33333.####
+#:#11111111###666:33333.####
+#:#11111111###666:33333.####
+#:#11111111###.#.444444:####
+#:############.#.444444.####
+#:############.#.444444.####
+#:........:::::::444444.####
+#:#22222225555#########.####
+#:#22222225555#########.####
+#:#22222225555#########.####
+#:#22222225555#########.####
+#:#22222225555#########.####
 ############################
 ############################
-
 [ENTITIES]
 # Héroes (4) en la entrada/ Escalera.
 Hero, 1, 1, 0, Human, Barbarian, broad_sword

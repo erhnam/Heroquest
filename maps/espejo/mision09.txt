@@ -2,6 +2,7 @@
 [MISSION]
 Habéis llegado a las profundidades de la Fortaleza de Sinestra, su recinto privado conocido como La Guarida de Sinestra. Buscad el gran espejo. Es la entrada al Reino del Reflejo, en donde se encuentra aprisionada la Princesa. Extended el Lunarium sobre la superficie del espejo para entrar. Luego entrad en este Reino para rescatar a la Princesa Millandriell. Sin embargo, también tendréis que lidiar con Sinestra. Encontrad el Arco Élfico de la Venganza, un arma mágica que os ayudará a destruirla. Empezad en la Escalera de Caracol y buscad a la niña y a la Archimaga.
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
 #1111111111111##############
@@ -10,13 +11,13 @@ Habéis llegado a las profundidades de la Fortaleza de Sinestra, su recinto priv
 #188P87777111###############
 #122223333111###############
 #122223333111###############
-#122223333444..#############
+#122223333444::#############
 #1#22233334#################
 #1+2223##34#################
-#1.44444444#################
+#1:44444444#################
 #1####AABB4#################
 #1####AABB4#################
-#.####AAP.444..#############
+#:####AAP.444::#############
 #9####5555##################
 #9666655#+##################
 #966665555##################
@@ -24,7 +25,6 @@ Habéis llegado a las profundidades de la Fortaleza de Sinestra, su recinto priv
 #9666#5555##################
 #999########################
 ############################
-
 [ENTITIES]
 Hero, 2, 16, 6, Human, Barbarian, broad_sword
 Hero, 1, 16, 9, Dwarf, Dwarf, short_sword

@@ -3,29 +3,29 @@
 [MISSION]
 Un guía os ha conducido a un laberinto subterráneo que se rumorea que guarda un gran secreto. Os ha conducido por muchos pasillos oscuros y finalmente os encontráis en una habitación con tres puertas. De repente, el guía apaga su antorcha y, en la oscuridad, se le oye reír. Adiós, mis queridos héroes, se burla mientras escapa. Con horror, os dais cuenta de que es una trampa. Tenéis que escapar (volver a la escalera) o perecer en este agujero oscuro y olvidado.
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
-#.....X#####################
-#.7777######################
-#.7777######################
-#.7777######################
-#.11118888##################
-#.11118888##################
-#.11118888##################
-#.11118888##################
-#.11118888##################
-#.....X#####################
-#.22229966########DDDD######
-#.22229966########DDDD######
-#.22229966########DDDD######
-#.22223333444XX5555DDD######
-#.AAAA3333444..5555BBBCCCC##
-#.AAAA3333444..5555BBBCCCC##
-#.AAAA3333444..5555BBBCCCC##
-#.AAAA3333444..5555BBBCCCC##
-#.....................X#####
+#:::::X#####################
+#:7777######################
+#:7777######################
+#:7777######################
+#:11118888##################
+#:11118888##################
+#:11118888##################
+#:11118888##################
+#:11118888##################
+#:::::X#####################
+#:22229966########DDDD######
+#:22229966########DDDD######
+#:22229966########DDDD######
+#:22223333444XX5555DDD######
+#:AAAA3333444::5555BBBCCCC##
+#:AAAA3333444::5555BBBCCCC##
+#:AAAA3333444::5555BBBCCCC##
+#:AAAA3333444::5555BBBCCCC##
+#:::::::::::::::::::::X#####
 ############################
-
 [ENTITIES]
 # A: los Héroes comienzan en la sala de las tres puertas (sala 11); la
 #    escalera de la sala 8 es la salida.

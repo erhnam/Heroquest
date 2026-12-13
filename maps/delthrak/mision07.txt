@@ -8,29 +8,29 @@
 [MISSION]
 Tal vez os preguntéis cuál es el nombre de vuestro nuevo aliado. Bueno, pues adelante, ¡preguntádselo! Se coloca un zarcillo de madera en la barbilla, absorto. Luego, apunta con este hacia arriba. Se pone a bailar alegremente como si estuviera... de fiesta. ¿Está celebrando algo? ¿Está contento? De pronto, deja de bailar, os mira y asiente con la cabeza. A continuación, apunta hacia el suelo. Miráis el suelo para ver qué señala. Es una raíz. Raíz. Alegre... ¿Alegraíz? Asiente con entusiasmo. Un momento más tarde, notáis que muchos otros iguales a Alegraíz se han congregado a vuestro alrededor con gran curiosidad. Se niegan a aceptar la realidad actual de ver su tierra afectada por la plaga. Lo que parece haber sido un saludable ecosistema de brillantes y coloridos tubérculos y otra flora tropical ha quedado sofocado por los amenazantes cristales. Usando imágenes para comunicarse, Alegraíz os pide que viajéis al Manantial Sagrado, una fértil fuente de poder que ha sido usurpada por una Serpiente de la Maldición. ¡Derrotadla y estas criaturas contarán historias sobre vuestro heroísmo durante muchas generaciones!
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
-#................###########
-#.##########.....###########
-#.##########.....###########
-#.##########.....###########
-#.1111222222.....3333333####
-#.1111222222.....3333333####
-#.1111222222.....3333333####
-#.1111222222.....3333333####
-#.1111222222.....3333333####
-#.#######........###########
-#.4444444###.....###########
-#.4444444###.....###########
-#.4444444###.....###########
-#.4444444###...........#####
-#.4444444###.....555555#####
-#.4444444###.....555555#####
-#................555555#####
-#.###############555555#####
+#::::::::::::::::###########
+#:##########.::..###########
+#:##########.::..###########
+#:##########.::..###########
+#:1111222222.::..3333333####
+#:1111222222.::..3333333####
+#:1111222222:::::3333333####
+#:1111222222.....3333333####
+#:1111222222.....3333333####
+#:#######::......###########
+#:4444444###.....###########
+#:4444444###.....###########
+#:4444444###:::::###########
+#:4444444###.::........#####
+#:4444444###.::..555555#####
+#:4444444###.::..555555#####
+#:...........::..555555#####
+#:###############555555#####
 ############################
 ############################
-
 [ENTITIES]
 # Héroes (4) en la entrada/ Escalera.
 Hero, 2, 1, 0, Human, Barbarian, broad_sword

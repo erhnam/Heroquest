@@ -2,29 +2,29 @@
 [MISSION]
 "Entonces, Melar estaba formando un ejército. ¿Ese tonto creía que podía comandar una legión del Terror? ¿Pensaba que se podía enfrentar al poder de Zargon? Las Monedas pudieron haber atraído a algunos pícaros de voluntad débil a la causa. Sin embargo, siento que Melar tenía un propósito más oscuro. ... Veo hechicería en este asunto, magia sucia para transformar a los súbditos menores en abominaciones. Las respuestas que buscamos seguramente se encontrarán en las cámaras de Melar. Id con cuidado, amigos míos. Hablaré de nuevo con vosotros pronto".
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
 ############################
-##11112222###############.##
-##11112222##################
-##11112222##################
+##::::2222###############.##
+##::::2:22##################
+##::::2222##################
 ##33334444##################
-##33334444###..#############
-#.33334444......############
-#.33334444.666666###########
-#.33334444.666666###########
-#.....#####666666###########
-#.5555#####666666########.##
+##33334444###::#############
+#:33334444::::::############
+#:33334444:666666###########
+#:33334444:666666###########
+#:::::#####666666###########
+#:5555#####666666########.##
 ##5555#####666666###########
-##5555#####.....############
-##55555555555..###.#########
-##55555555555..#############
-##55555555555..#############
-##55555555555..#############
-##55555555555..#############
-##..............############
+##5555#####:::::############
+##55555555555::###.#########
+##55555555555::#############
+##55555555555::#############
+##55555555555::#############
+##55555555555::#############
+##::::::::::::::############
 ############################
-
 [ENTITIES]
 # Héroes en la escalera de las cámaras
 Hero,4,14,5,Human,Barbarian,broad_sword

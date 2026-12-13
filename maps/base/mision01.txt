@@ -2,29 +2,29 @@
 [MISSION]
 Habéis aprendido bien, amigos míos. Ahora ha llegado el momento de vuestra primera prueba. Primero debéis entrar en las catacumbas que contienen la tumba de Fellmarg. Debéis buscar y destruir a Verag, una asquerosa Gárgola que se esconde en las catacumbas. Esta Misión no es fácil, y debéis trabajar juntos para sobrevivir. Este es vuestro primer paso en el camino para convertiros en verdaderos Héroes. Tened cuidado, amigos Zargon, puedes decirles a todos que no hay Trampas ni Puertas Secretas en esta primera Misión. Sin embargo, también debes advertirles que se trata de una aventura difícil. Sugiéreles que sus posibilidades de supervivencia dependen de lo bien que trabajen en equipo.
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
 ############################
-#X11112222333###############
-#.11112222333###############
-#.11112222333###############
-#.44445555333###############
-#.44445555333XX#############
-#.44445555........##########
-#.44445555.666666.##########
-#.44445555.666666.##########
-#..........666666.X#########
-#.7777####.666666.##########
-#.7777####.666666.##########
-#.7777####........##########
-#.77779999AAA..BBBB#########
-#.88889999AAA..BBBB#########
-#.88889999AAA..BBBB#########
-#.88889999AAA..BBBB#########
-#.88889999AAA..BBBB#########
-#..............X############
+#X::::2222:::###############
+#:::::2:22:::###############
+#:::::2222:::###############
+#::::::::::::###############
+#::::::::::::XX#############
+#:::::::::::::::::##########
+#::::::::::666666:##########
+#::::::::::666666:##########
+#::::::::::666666:X#########
+#:7777####:666666:##########
+#:7777####:666666:##########
+#:7777####::::::::##########
+#:77779999AAA::BBBB#########
+#:88889999AAA::BBBB#########
+#:88889999AAA::BBBB#########
+#:88889999AAA::BBBB#########
+#:88889999AAA::BBBB#########
+#::::::::::::::X############
 ############################
-
 [ENTITIES]
 # Héroes en la Escalera (sala 8)
 Hero, 2, 15, 8, Human, Barbarian, broad_sword

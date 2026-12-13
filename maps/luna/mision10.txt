@@ -7,29 +7,29 @@
 [MISSION]
 "Salís de los Portales Espejo y os encontráis en la cima de la Torre Arcana, rodeados por un vórtice vertiginoso de energías esotéricas. Hay terribles fórmulas mágicas grabadas en el piso de piedra, diseñadas para canalizar magia del Terror hacia Elethorn desde el Reino del Reflejo. Los cimientos de la Torre se estremecen al resquebrajarse la barrera entre los mundos, tras los envites de la magia del Terror. La Reina se encuentra en algún sitio de este oscuro lugar, y las runas del Loretome me informan de que está en grave peligro. ¡Apenas queda tiempo para detener el ritual que amenaza con destruir no solo Elethorn y a su población, sino también toda la realidad!".
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
-#############..###55555555##
-#############..###55555555##
-#############..###55555555##
-######2222###..###55555555##
-######2222###..###55555555##
-######2222............######
-######2222.....#......######
-######2222............######
-##.......................###
-##......##............######
-##......##............######
-##......##............######
-##1111.......3333#4444######
+#############::###55555555##
+#############::###55555555##
+#############::###55555555##
+######2222###::###55555555##
+######2222###::###55555555##
+######2222...::.......######
+######2222:::::#::....######
+######2222:......:....######
+##........:......:.......###
+##::::::##:......:::::######
+##......##:......:....######
+##......##:......:....######
+##1111....:::3333#4444######
 ##1111.......3333#4444..#.##
 ##1111.......3333#4444....##
 ##1111.......3333#4444....##
 ##1111.......3333#4444....##
-#########....3333..........#
+#########....3333.........:#
 ############################
 ############################
-
 [ENTITIES]
 # NOTAS DEL LIBRO
 # El Poder de la Luna del Terror: los monstruos tiran 1 dado de ataque
@@ -126,4 +126,3 @@ Wandering, Espectro
 21, 17, S
 12, 18, E
 16, 18, E
-

@@ -5,26 +5,27 @@
 [MISSION]
 "Con vuestros Amuletos Lunares en mano, regresáis a la ciudad subterránea. El fragor de la guerra civil de Elethorn sigue en pleno auge tanto aquí como en las calles de la superficie. La magia del Terror que emana de los Portales Espejo acrecienta la batalla y reanima los cuerpos de los enemigos del Terror caídos. Ithraeon os informa de que la magia del Terror que se origina en el Reino del Reflejo ha afectado a los Portales Espejo del Palacio Real y ha creado Portales inestables entre ambos mundos. Hay que detener este insidioso ritual. Derrotad a las fuerzas de Zargon, salvad a los refugiados de la ciudad subterránea, ¡y buscad un pasaje hacia el Palacio Real antes de que sea demasiado tarde!".
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
-######2222........##########
-######2222......#.##########
-######2222........##########
-#.11112222........##########
-#.11112222...#.....###3333.#
-#.1111.............###3333.#
-#.1111................3333.#
-#.1111................3333.#
-#.1111....444.555555..3333.#
-#.....##..P44.555555###....#
-#.....##..444.555555##.....#
-#.....##..444.555555##.....#
-#.........444#55555666666..#
-#.........###......666666#.#
-#.........###......666666#.#
-#.......#.###....##666666#.#
-#.........###....##666666#.#
-###############.#...#####..#
+######2222::::::::##########
+######2222...::.#.##########
+######2:22...::...##########
+#:::::2222...::...##########
+#:11112222...#:....###3333:#
+#:1111.......::....###3333:#
+#:1111....::::::::....3333:#
+#:1111....:......:....3333:#
+#:1111....444.555555..3333:#
+#:::::##::P44.555555###::::#
+#:....##..444.555555##....:#
+#:....##..444.555555##....:#
+#:........444#55555666666.:#
+#:........###::....666666#:#
+#:........###::....666666#:#
+#:......#.###::..##666666#:#
+#:........###::..##666666#:#
+###############.#...#####.:#
 ############################
 ############################
 [ENTITIES]

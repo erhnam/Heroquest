@@ -2,29 +2,29 @@
 [MISSION]
 "Melar fue expulsado del talismán, pero ha vuelto a encontrar cuerpo en una abominación. Estas criaturas sólo pueden albergar un espíritu del Terror por un corto espacio de tiempo. Debemos destruir a Melar de una vez por todas, antes de que el poder del hechicero se vuelva demasiado fuerte, y que Melar pueda encontrar un anfitrión más digno. El hechicero ha regresado a las mazmorras bajo Turekk Tor. Allí invoca abominaciones para completar las tropas de un ejército. ¡Prepáraos para la guerra que se cierne sobre el Cielo Sombrío, y regresad a Turekk Tor!"
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
-######################.....#
-##################11111111.#
-##################11111111.#
-##################11111111.#
-##################11111111.#
-#############..###2222####.#
-##########........2222####.#
-##########.666666.2222####.#
-##########.666666.2222####.#
-##.........666666..........#
-##33334444.666666.....5555.#
-##33334444#666666.....5555.#
-##33334444###.........5555.#
-##33334444444..5555...5555.#
-##33334444444..55555555555.#
-##33334444444..55555555555.#
-##33334444444..55555555555.#
-##33334444444..55555555555.#
-#####......................#
+######################:::::#
+##################11111111:#
+##################11111111:#
+##################11111111:#
+##################11111111:#
+#############::###2222####:#
+##########::::::::2222####:#
+##########:666666:2222####:#
+##########:666666:2222####:#
+##:::::::::666666::::::::::#
+##33334444:666666:....5555:#
+##33334444#666666:....5555:#
+##33334444###:::::....5555:#
+##33334444444::5555...5555:#
+##33334444444::55555555555:#
+##33334444444::55555555555:#
+##33334444444::55555555555:#
+##33334444444::55555555555:#
+#####::::::::::::::::::::::#
 ############################
-
 [ENTITIES]
 # Héroes en el corredor inferior
 Hero,10,19,0,Human,Barbarian,broad_sword

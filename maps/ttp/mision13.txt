@@ -2,29 +2,29 @@
 [MISSION]
 "¡Buen trabajo, y realizado con valentía!" Exclama Mentor. "¡La Corona del Hechicero ha sido destruida y el poder de Fellmarak se ha roto! Aunque Zargon no ha abandonado al hechicero. El Loretome revela que a Fellmarak se le ha otorgado el poder de invocar monstruos con la Llama de Zargon. Esas criaturas son difíciles de derrotar, pero pueden ser destruidas con agua curativa. Daos prisa. Fellmarak prepara su plan bajo Gurrok Cairn. Tened cuidado. ¡No hay límites para lo que Fellmarak arriesgará para vengarse de vosotros!"
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
 ############################
-##11111111222###############
-##11111111222###############
-##11111111222###############
-##1111####222#############.#
-##1111####222#.#######3333.#
-##1111####........####3333.#
-##1111####.666666.####3333.#
-##1111####.666666.####3333.#
-#..........666666..........#
-##4444#####666666.########.#
-##4444####.666666.##########
-##4444####........##########
-##44444444555.##############
+##::::1111222###############
+##::::1111222###############
+##::::1111222###############
+##1111####222#############:#
+##1111####222#:#######3333:#
+##1111####::::::::####3333:#
+##1111####:666666:####3333:#
+##1111####:666666:####3333:#
+#::::::::::666666::::::::::#
+##4444#####666666:########:#
+##4444####:666666:##########
+##4444####::::::::##########
+##44444444555:##############
 ##44444444555###############
 ##44444444555###############
 ##44444444555###############
 ##44444444555###############
 ############################
 ############################
-
 [ENTITIES]
 # Héroes en la cripta inferior
 Hero,6,17,4,Human,Barbarian,broad_sword

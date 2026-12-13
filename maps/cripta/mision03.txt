@@ -15,29 +15,29 @@
 [MISSION]
 Vander traduce las antiguas runas élficas del mapa y os lee lo siguiente: "Cuando la luz negra de la luna nueva brille sobre la gran pared rocosa del Pantano de las Penas, aparecerá la entrada a las minas goblins perdidas de Buubhealxea." Este es el primer paso en el camino que te llevará al lugar de descanso eterno del caballero de la muerte Kedrick Gilbane. Habéis seguido el mapa con diligencia a través del espeso y nublado pantano infestado de reptiles, hasta llegar a un afloramiento rocoso como el que aparece en el mapa...
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
-#..........................#
-#11111#####22###############
-#11111#####22###############
-#11111#####22###############
-#.....#####22###############
-#..........#22255###########
-#...^....^.2^^255555.......#
+#::::::::::::::::::::::::::#
+#1::::#####22###############
+#1::::#####22###############
+#1::::#####22###############
+#:....#####22###############
+#:.........#22255###########
+#:..^....^:2^^255555......:#
 ###########..###############
 ###########..###############
-####.........444############
-####.........44#############
-####.........44#############
-####.........44#############
-####333333.....#############
+####:::::::..444############
+####......:..44#############
+####......:..44#############
+####......:::44#############
+####333333...::#############
 #333333333.####...##########
 #333333333.####...##########
 #333333333.####...##########
 #333333333.####...##########
-#..........................#
+#::::::::::::::::::::::::::#
 ############################
-
 [ENTITIES]
 # Héroes en la entrada del afloramiento (sala 3)
 Hero, 4, 16, 3, Human, Barbarian, broad_sword

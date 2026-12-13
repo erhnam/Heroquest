@@ -3,6 +3,7 @@
 [MISSION]
 Wardoz, el Mago personal del Rey, ha desaparecido. Su Majestad teme que el mago haya sido asesinado o haya sucumbido a los encantos de la magia del Terror. Debéis averiguar qué le ha pasado a Wardoz. Se os pagarán 100 Monedas de Oro a cada uno, al volver a la escalera.
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
 ############################
@@ -11,21 +12,20 @@ Wardoz, el Mago personal del Rey, ha desaparecido. Su Majestad teme que el mago 
 ############################
 ##66668888##################
 ##66668888###XX#############
-##66668888........##########
-##66668888.######.##########
-##66668888.######.##########
-##X........######....X######
-##111122##.######.AAAA######
-##111122##.######.AAAA######
-##111122##........AAAA######
+##66668888::::::::##########
+##66668888:######:##########
+##66668888:######:##########
+##X::::::::######::::X######
+##111122##:######:AAAA######
+##111122##:######:AAAA######
+##111122##::::::::AAAA######
 ##11113333###XX5555AAA######
 ##777733P3#####55559994444##
 ##77773333#####55559994444##
 ##77773333#####55559994444##
 ##777733P3#####55559994444##
-##X.......X#################
+##X:::::::X#################
 ############################
-
 [ENTITIES]
 # Héroes en la Escalera (sala 8)
 Hero, 8, 5, 8, Human, Barbarian, broad_sword

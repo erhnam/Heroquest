@@ -2,6 +2,7 @@
 [MISSION]
 "Mis visiones me han permitido rastrear vuestros movimientos. ¡Bien hecho, héroes! Ahora que habéis averiguado dónde se esconden los bandidos, debéis poner fin a su amenaza. Comenzad la búsqueda de mi explorador, el orco Sigill, que puede haber sido capturado. Tanto Sigill como los bandidos pueden conocer los planes de Zargon. Finalmente, buscad el camino a las catacumbas, para que podáis investigar la tumba de Nelath."
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
 ############################
@@ -9,15 +10,15 @@
 ######1111...###############
 ######1111...###############
 ######1111...###############
-##########....##############
+##########...:##############
 ##########22222222##########
 ##########22222222##########
 ##########22222222##########
-#########.22222222.#########
+#########:22222222:#########
 ########..22222222....######
 ########..22222222....######
 #######33.22222222....######
-######.3P.............######
+######.3P....::.......######
 ######.33....##444.#########
 ######.33....##444.#########
 ######.33....##444.#########

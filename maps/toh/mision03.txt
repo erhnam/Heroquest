@@ -5,6 +5,7 @@
 [MISSION]
 "Habéis aceptado poneros a prueba en el combate contra Gruzbella Mano de Martillo, la Maestra de la Batalla del Fin del Mundo. No cabe duda de que es una oponente formidable, pero sois los Héroes del reino, y ya os habéis probado en la batalla".
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
 ############################
@@ -16,7 +17,7 @@
 ########11111111111111######
 ###333331X11111111.1X14444##
 ###333331111111111.1114444##
-###333331111111111.1114444##
+###333331111111111:1114444##
 ###333331111111111.1114444##
 ###333331X11111111.1X14444##
 ########11111111111111######
@@ -27,7 +28,6 @@
 ############################
 ############################
 ############################
-
 [ENTITIES]
 Hero, 13, 15, 5, Human, Barbarian, broad_sword
 Hero, 14, 15, 5, Dwarf, Dwarf, short_sword

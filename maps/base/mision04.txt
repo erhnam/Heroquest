@@ -3,18 +3,19 @@
 [MISSION]
 Tres cofres del tesoro han sido robados mientras eran conducidos al Rey. Se ha ofrecido una recompensa de 240 Monedas de Oro a cualquier grupo de Héroes que devuelva los cofres y todo el oro. Los ladrones son una conocida banda de orcos cuya guarida está en las Montañas Oscuras. Están liderados por Gulthor, un Guerrero del Terror.
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
-############X..............#
-######9999AAA..###########^#
-######9999AAA..###########.#
-######9999AAAXX###########.#
-######8888AAA#############.#
-######8888AAA#########7777.#
-######8888^.X##X^.####7777.#
-######8888P666666P####7777.#
-######8888.666666.####7777.#
-##X....P..X666666.........X#
+############X::::::::::::::#
+######::::AAA::###########^#
+######:9::AAA::###########:#
+######::::AAAXX###########:#
+######8888AAA#############:#
+######8888AAA#########7777:#
+######8888^:X##X^:####7777:#
+######8888P666666P####7777:#
+######8888:666666:####7777:#
+##X::::P::X666666:::::::::X#
 ##4444##55#666666X##########
 ##4444##55#666666###########
 ##4444##55##################
@@ -23,7 +24,7 @@ Tres cofres del tesoro han sido robados mientras eran conducidos al Rey. Se ha o
 ##3333#############1112222##
 ##3333#############1112222##
 ##333^#######XX####1112222##
-#X.......................X##
+#X:::::::::::::::::::::::X##
 ############################
 [ENTITIES]
 # Sala 1

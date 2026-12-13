@@ -7,6 +7,7 @@
 # este mapa reúne en la sala central una oleada representativa de los doce
 # niveles y termina con Gor-Lethim Kar ante la puerta secreta de Turekk Tor.
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
 ############################
@@ -18,7 +19,7 @@
 ############################
 ###########111111###########
 ###########111111###########
-#..........111111..........#
+#::::::::::111111::::::::::#
 ###########111111###########
 ###########111111###########
 ############################
@@ -29,7 +30,6 @@
 ############################
 ############################
 ############################
-
 [ENTITIES]
 # Héroes en la escalera del nivel
 Hero,11,8,1,Human,Barbarian,broad_sword

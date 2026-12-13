@@ -8,14 +8,15 @@
 [MISSION]
 No ha sido un viaje fácil, pero lo habéis logrado. Ya podéis ver el escalofriante destino que resplandece tras la cortina de agua embravecida de la cascada: el refulgente desgarro planar. Distorsiona todo lo que toca, obligando al agua a cambiar su curso y bordearlo. El desgarro es una grieta en el tejido de la realidad. Lo protege una aterradora servidora de Zargon y sus lugartenientes. Debéis derrotarla y arrojar la Tiara de la Gema al desgarro para sellarlo de manera permanente y poner fin a esta maldición que ha caído sobre la jungla. ¡Daos prisa! No hay tiempo que perder.
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
-#############..#############
+#############::#############
 #############11#############
 #############11#############
-#############..#############
-#############..#############
-#############..#############
+#############::#############
+#############::#############
+#############::#############
 #########2222222222#########
 #########2222222222#########
 #########2222XX2222#########
@@ -28,9 +29,8 @@ No ha sido un viaje fácil, pero lo habéis logrado. Ya podéis ver el escalofri
 #############33#############
 #############33#############
 #############33#############
-#############..#############
+#############::#############
 ############################
-
 [ENTITIES]
 # Héroes (4) en la entrada/ Escalera.
 Hero, 13, 2, 1, Human, Barbarian, broad_sword

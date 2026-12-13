@@ -8,14 +8,15 @@
 [MISSION]
 Habéis llegado a la última hazaña de fuerza. Algo aterrador se extiende frente a vosotros, y ni siquiera el Loretome puede adivinar lo que os aguarda. Un sombrío mausoleo se eleva en este lugar. Han arrancado las puertas de sus bisagras y el malévolo brillo de la plaga emana desde su interior. Una bestia mítica habita aquí: el Vástago Putrefacto. Parece descansar con su descomunal cuerpo enroscado. Hasta que, sin daros cuenta, uno de vosotros aplasta un cristal de la plaga con la bota... despertando lentamente a la bestia. La bestia, llena de cristales incrustados, se yergue en toda su imponente altura y dirige sus poderosos y afilados colmillos hacia vosotros. Debéis tocarle el corazón con el Lirio Abisal. Solo así podréis neutralizar la plaga y sanar estas tierras. Pero, antes, debéis derribar a la poderosa criatura. La jungla cuenta con vosotros, Héroes.
 
+[BASE] ../templates/board.txt
 [TILES]
 ############################
 #############33#############
 #############33#############
 #############33#############
-#############..#############
-#############..#############
-#############..#############
+#############::#############
+#############::#############
+#############::#############
 ###########2222222##########
 ###########2222222##########
 ###########2222222##########
@@ -30,7 +31,6 @@ Habéis llegado a la última hazaña de fuerza. Algo aterrador se extiende frent
 ############################
 ############################
 ############################
-
 [ENTITIES]
 # Héroes (4) en la entrada/ Escalera.
 Hero, 8, 13, 1, Human, Barbarian, broad_sword
