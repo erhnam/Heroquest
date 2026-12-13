@@ -8,23 +8,23 @@ El Señor de los Brujos ha observado vuestro progreso. Muchas veces ha intentado
 ############################
 ############################
 ############################
-########22222###############
-########22222###############
-########22222###############
-########22222###############
-########22222###############
-##........:......:........##
-#######X444444444X.3333333##
-#######:444444444::3333333##
-#######.444444444:.3333333##
-#######.444444444:.3333333##
-#######X444444444X.3333333##
-#######.444444444..3333333##
-##...........::...........##
-##11111#####################
-##11111#####################
-##11111#####################
-##11111#####################
+########33333###############
+########33333###############
+########33333###############
+########33333###############
+########33333###############
+##........................##
+#######XCCCCCCCCCX.HHHHHHH##
+#######.CCCCCCCCC..HHHHHHH##
+#######.CCCCCCCCC..HHHHHHH##
+#######.CCCCCCCCC..HHHHHHH##
+#######XCCCCCCCCCX.HHHHHHH##
+#######.CCCCCCCCC..HHHHHHH##
+##........................##
+##LLLLL#####################
+##LLLLL#####################
+##LLLLL#####################
+##LLLLL#####################
 ############################
 [ENTITIES]
 # Notas del libro/carta: A) cuatro Orcos-Estatua mágicos: bloquean el paso y
@@ -39,21 +39,21 @@ El Señor de los Brujos ha observado vuestro progreso. Muchas veces ha intentado
 # El plano de esta misión no está en la página de la misión; se mantiene la
 # reconstrucción a partir de las NOTAS y la carta de Jefe Final.
 # Héroes en la Escalera de caracol
-Hero, 3, 17, 1, Human, Barbarian, broad_sword
-Hero, 4, 17, 1, Dwarf, Dwarf, short_sword
-Hero, 3, 18, 1, Elf, Elf, short_sword
-Hero, 4, 18, 1, Human, Mage, dagger
+Hero, 3, 17, 21, Human, Barbarian, broad_sword
+Hero, 4, 17, 21, Dwarf, Dwarf, short_sword
+Hero, 3, 18, 21, Elf, Elf, short_sword
+Hero, 4, 18, 21, Human, Mage, dagger
 # Salón del Trono: el Señor de los Brujos y su Guardia del Mal
-Enemy, 22, 12, 3, ChaosSorcerer, Mage, -, -, nombre=El Señor de los Brujos, ataque=5, defensa=6, cuerpo=4, mente=5, mov=10, terror=Invocar Muertos Vivientes;Tormenta de Fuego;Tempestad;Rayo Mortífero;Miedo;Dominación, solo_filo=1
-Enemy, 21, 13, 3, TerrorWarrior, Minion, -, -, nombre=Guardia del Mal, ataque=4, defensa=6, cuerpo=3, mente=3, mov=8
-Enemy, 23, 13, 3, TerrorWarrior, Minion, -, -, nombre=Guardia del Mal, ataque=4, defensa=6, cuerpo=3, mente=3, mov=8
+Enemy, 22, 12, 17, ChaosSorcerer, Mage, -, -, nombre=El Señor de los Brujos, ataque=5, defensa=6, cuerpo=4, mente=5, mov=10, terror=Invocar Muertos Vivientes;Tormenta de Fuego;Tempestad;Rayo Mortífero;Miedo;Dominación, solo_filo=1
+Enemy, 21, 13, 17, TerrorWarrior, Minion, -, -, nombre=Guardia del Mal, ataque=4, defensa=6, cuerpo=3, mente=3, mov=8
+Enemy, 23, 13, 17, TerrorWarrior, Minion, -, -, nombre=Guardia del Mal, ataque=4, defensa=6, cuerpo=3, mente=3, mov=8
 # Muebles
-Furniture, 10, 4, 2, Cofre, C, 1, 1, giro=0
-Furniture, 22, 10, 3, Trono grande, T, 2, 1, giro=0
+Furniture, 10, 4, 3, Cofre, C, 1, 1, giro=0
+Furniture, 22, 10, 17, Trono grande, T, 2, 1, giro=0
 # Tesoros
-Treasure, 2, Cofre B, 0, Poción de curación mayor
-Treasure, 2, Cofre B, 0, Poción de curación mayor
-Treasure, 3, Trono, 500
+Treasure, 3, Cofre B, 0, Poción de curación mayor
+Treasure, 3, Cofre B, 0, Poción de curación mayor
+Treasure, 17, Trono, 500
 Wandering, Mummy
 
 

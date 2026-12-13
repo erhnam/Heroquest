@@ -88,7 +88,7 @@ fn m01_notas_b_d() {
     let map = mission(1);
 
     // B: el primer Héroe que busca en la Habitación encuentra 200 oro.
-    let b = treasures(&map, 3);
+    let b = treasures(&map, 6);
     assert!(
         b.iter()
             .any(|t| t.gold == 200 && t.label.contains("Cofre B")),
@@ -96,7 +96,7 @@ fn m01_notas_b_d() {
     );
 
     // D: dos bolsas de Polvo de Desaparición en la repisa de la chimenea.
-    let d = treasures(&map, 2);
+    let d = treasures(&map, 7);
     assert!(
         d.iter()
             .any(|t| t.gold == 0 && t.label.contains("Polvos de Desaparición")),
@@ -122,18 +122,18 @@ fn m02_notas_c_d_e() {
     let map = mission(2);
 
     // C: cofre con 300 oro y trampa de aguja envenenada (3 PC).
-    let c = treasures(&map, 3);
+    let c = treasures(&map, 17);
     assert!(
         c.iter().any(|t| t.gold == 300 && t.label == "Cofre C"),
         "M2-C: faltan los 300 monedas del Cofre C"
     );
-    let trap = furniture_trap(&map, 3, "Cofre");
+    let trap = furniture_trap(&map, 17, "Cofre");
     assert_eq!(trap.damage, 3, "M2-C: la aguja debe causar 3 PC");
     assert!(trap.name.contains("Aguja"), "M2-C: trampa de aguja");
 
     // D: Tumba del Gran Guerrero, sin tesoro.
     assert!(
-        treasures(&map, 5)
+        treasures(&map, 20)
             .iter()
             .any(|t| t.gold == 0 && t.label.contains("Tumba del Gran Guerrero")),
         "M2-D: la tumba no debe dar tesoro"
@@ -141,7 +141,7 @@ fn m02_notas_c_d_e() {
     assert!(
         map.furniture
             .iter()
-            .any(|f| f.room_id == 5 && f.name == "Sarcofago"),
+            .any(|f| f.room_id == 20 && f.name == "Sarcofago"),
         "M2-D: falta el mueble de la tumba"
     );
 
@@ -165,16 +165,16 @@ fn m03_notas_b_c_d() {
     let map = mission(3);
 
     // B: cofre con trampa de dardo (1 PC) y dos Dagas (mágicas en el libro).
-    let trap = furniture_trap(&map, 1, "Cofre");
+    let trap = furniture_trap(&map, 12, "Cofre");
     assert_eq!(trap.damage, 1, "M3-B: el dardo causa 1 PC");
-    let b_weapons = treasures(&map, 1)
+    let b_weapons = treasures(&map, 12)
         .iter()
         .filter(|t| t.weapon.as_deref() == Some("Daga"))
         .count();
     assert_eq!(b_weapons, 2, "M3-B: faltan las dos Dagas del cofre");
 
     // C: 100 oro y Poción Curativa (restaura 4) en la misma búsqueda.
-    let c = treasures(&map, 1);
+    let c = treasures(&map, 12);
     assert!(
         c.iter()
             .any(|t| t.label == "Cofre C" && t.gold == 100 && t.potion.is_some()),
@@ -185,11 +185,11 @@ fn m03_notas_b_c_d() {
     assert!(
         map.furniture
             .iter()
-            .any(|f| f.room_id == 2 && f.name == "Tumba real"),
+            .any(|f| f.room_id == 7 && f.name == "Tumba real"),
         "M3-D: falta la tumba del Filo"
     );
     assert!(
-        treasures(&map, 2)
+        treasures(&map, 7)
             .iter()
             .any(|t| t.weapon.as_deref() == Some("Filo del Espíritu")),
         "M3-D: falta el Filo del Espíritu en la tumba"
@@ -213,7 +213,7 @@ fn m04_notas_a_b() {
     );
 
     // B: Laboratorio Secreto: dos pergaminos y cuatro Llaves (800 oro).
-    let b = treasures(&map, 1);
+    let b = treasures(&map, 12);
     assert!(
         b.iter()
             .any(|t| t.scroll.as_deref() == Some("Fuego de la Ira")),
@@ -236,7 +236,7 @@ fn m05_notas_a_b() {
     let map = mission(5);
 
     // A: 500 oro en cada uno de los dos cofres de la sala.
-    let a = treasures(&map, 1);
+    let a = treasures(&map, 5);
     assert_eq!(
         a.iter().filter(|t| t.gold == 500).count(),
         2,
@@ -263,15 +263,15 @@ fn m06_notas_a_b_c() {
             .filter(|p| p.entity.is_hero() && p.entity.room_id == room)
             .count()
     };
-    assert_eq!(heroes_in(1), 2, "M6-A: faltan Mago y Enano en la celda");
-    assert_eq!(heroes_in(4), 2, "M6-B: faltan Bárbaro y Elfa en el Salón");
+    assert_eq!(heroes_in(13), 2, "M6-A: faltan Mago y Enano en la celda");
+    assert_eq!(heroes_in(10), 2, "M6-B: faltan Bárbaro y Elfa en el Salón");
 
     // C: el Cofre del equipo entrega las armas de Bárbaro y Elfa, sin oro.
     assert!(
-        treasures(&map, 4).iter().any(|t| t.gold == 0),
+        treasures(&map, 10).iter().any(|t| t.gold == 0),
         "M6-C: el cofre del equipo no debe contener oro"
     );
-    let weapons: Vec<&str> = treasures(&map, 4)
+    let weapons: Vec<&str> = treasures(&map, 10)
         .iter()
         .filter_map(|t| t.weapon.as_deref())
         .collect();
@@ -299,13 +299,13 @@ fn m07_notas_c() {
 
     // Botín de Skulmar: Botas de Conejo + pergamino A Través de la Roca.
     assert!(
-        treasures(&map, 2)
+        treasures(&map, 11)
             .iter()
             .any(|t| t.label.contains("Botas de Conejo")),
         "M7-C: faltan las Botas de Conejo"
     );
     assert!(
-        treasures(&map, 2)
+        treasures(&map, 11)
             .iter()
             .any(|t| t.scroll.as_deref() == Some("A Través de la Roca")),
         "M7-C: falta el pergamino A Través de la Roca"
@@ -318,7 +318,7 @@ fn m08_notas_a_b_c_d() {
 
     // A: 360 oro y dos Agujas contra el Veneno.
     assert!(
-        treasures(&map, 2)
+        treasures(&map, 13)
             .iter()
             .any(|t| t.gold == 360 && t.label.contains("Agujas contra el Veneno")),
         "M8-A: faltan los 360 oro + Agujas del Cofre A"
@@ -326,12 +326,12 @@ fn m08_notas_a_b_c_d() {
 
     // B: cofre vacío.
     assert!(
-        treasures(&map, 3).iter().any(|t| t.gold == 0),
+        treasures(&map, 13).iter().any(|t| t.gold == 0),
         "M8-B: el Cofre B debe estar vacío"
     );
 
     // C: Cura Corporal y Valentía en la mesa del Hechicero.
-    let c = treasures(&map, 9);
+    let c = treasures(&map, 12);
     assert!(
         c.iter()
             .any(|t| t.scroll.as_deref() == Some("Cura Corporal")),
@@ -343,9 +343,9 @@ fn m08_notas_a_b_c_d() {
     );
 
     // D: cofre con aguja envenenada (3 PC), 2 Espadas Cortas + 2 Largas.
-    let trap = furniture_trap(&map, 4, "Cofre");
+    let trap = furniture_trap(&map, 5, "Cofre");
     assert_eq!(trap.damage, 3, "M8-D: la aguja causa 3 PC");
-    let weapons: Vec<&str> = treasures(&map, 4)
+    let weapons: Vec<&str> = treasures(&map, 5)
         .iter()
         .filter_map(|t| t.weapon.as_deref())
         .collect();
@@ -369,12 +369,12 @@ fn m09_notas_a_b_c() {
     let guards = enemies(&map, "Guardia del Mal");
     assert_eq!(guards.len(), 4, "M9: deben ser 3 en A + 1 en B");
     assert_eq!(
-        guards.iter().filter(|g| g.room_id == 1).count(),
+        guards.iter().filter(|g| g.room_id == 4).count(),
         3,
         "M9-A: faltan los tres Guerreros de la sala A"
     );
     assert_eq!(
-        guards.iter().filter(|g| g.room_id == 2).count(),
+        guards.iter().filter(|g| g.room_id == 16).count(),
         1,
         "M9-B: falta el Guerrero de la sala B"
     );
@@ -388,12 +388,12 @@ fn m09_notas_a_b_c() {
 
     // A: 240 oro en el Cofre A.
     assert!(
-        treasures(&map, 1).iter().any(|t| t.gold == 240),
+        treasures(&map, 4).iter().any(|t| t.gold == 240),
         "M9-A: faltan los 240 oro del Cofre A"
     );
 
     // B: dos Dagas (mágicas arrojadizas en el libro) en el Estante de Armas.
-    let daggers = treasures(&map, 2)
+    let daggers = treasures(&map, 16)
         .iter()
         .filter(|t| t.weapon.as_deref() == Some("Daga"))
         .count();
@@ -440,7 +440,7 @@ fn m10_notas_a_b_c() {
     assert_eq!(blocked, 4, "M10-A: faltan las cuatro estatuas-orco");
 
     // B: dos Pociones Curativas en el Cofre.
-    let potions = treasures(&map, 2)
+    let potions = treasures(&map, 3)
         .iter()
         .filter(|t| t.potion.as_deref() == Some("Poción de curación mayor"))
         .count();
@@ -463,7 +463,7 @@ fn m10_notas_a_b_c() {
         "M10-C: faltan Hechizos de Terror"
     );
     assert!(
-        treasures(&map, 3).iter().any(|t| t.gold == 500),
+        treasures(&map, 17).iter().any(|t| t.gold == 500),
         "M10-C: faltan los 500 oro del Trono"
     );
 }

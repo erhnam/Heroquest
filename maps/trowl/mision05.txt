@@ -6,25 +6,25 @@ Aquí comienza el verdadero dominio del Señor de los Brujos. En estas profundas
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-#::::::::::::::::::::::::::#
-#:####.......::###########:#
-#:####1111...::###########:#
-#:####1111...::###########:#
-#:####1111...::###########:#
-#:####1111...::###....####:#
-#:####1111::::::::....####:#
-#:####1111:......:....####:#
-#:####1111:......:....####:#
-#::::::::::...22222::::::::#
-#:....####:...22222...####:#
-#:....####:...22222...####:#
-#:....####::::::::....####:#
-#:...........::.......####:#
-#:####3333333333333#######:#
-#:####3333333333333#######:#
-#:####3333333333333#######:#
-#:####3333333333333#######:#
-#:::::3333333333333::::::::#
+#..........................#
+#.####.........###########.#
+#.####5555.....###########.#
+#.####5555.....###########.#
+#.####5555.....###########.#
+#.####5555.....###....####.#
+#.####5555............####.#
+#.####5555............####.#
+#.####5555............####.#
+#.............CCCCC........#
+#.....####....CCCCC...####.#
+#.....####....CCCCC...####.#
+#.....####............####.#
+#.....................####.#
+#.####KKKKKKKKKKKKK#######.#
+#.####KKKKKKKKKKKKK#######.#
+#.####KKKKKKKKKKKKK#######.#
+#.####KKKKKKKKKKKKK#######.#
+#.....KKKKKKKKKKKKK........#
 ############################
 [ENTITIES]
 # Notas del libro: A) 500 oro en cada Cofre de la sala (dos cofres). B) Bellthor
@@ -37,12 +37,12 @@ Hero, 1, 11, 0, Dwarf, Dwarf, short_sword
 Hero, 1, 12, 0, Elf, Elf, short_sword
 Hero, 1, 13, 0, Human, Mage, dagger
 # Sala A (zombis)
-Enemy, 6, 5, 1, Zombie, Warrior, -
-Enemy, 6, 6, 1, Zombie, Warrior, -
-Enemy, 6, 7, 1, Zombie, Warrior, -
-Enemy, 6, 8, 1, Zombie, Warrior, -
-Enemy, 6, 9, 1, Zombie, Warrior, -
-Enemy, 7, 9, 1, Zombie, Warrior, -
+Enemy, 6, 5, 5, Zombie, Warrior, -
+Enemy, 6, 6, 5, Zombie, Warrior, -
+Enemy, 6, 7, 5, Zombie, Warrior, -
+Enemy, 6, 8, 5, Zombie, Warrior, -
+Enemy, 6, 9, 5, Zombie, Warrior, -
+Enemy, 7, 9, 5, Zombie, Warrior, -
 # Corredores y otras salas
 Enemy, 6, 1, 0, Skeleton, Warrior, -
 Enemy, 7, 1, 0, Skeleton, Warrior, -
@@ -53,28 +53,28 @@ Enemy, 10, 6, 0, Mummy, Warrior, -
 Enemy, 10, 9, 0, Skeleton, Warrior, -
 Enemy, 17, 9, 0, Skeleton, Warrior, -
 Enemy, 10, 11, 0, Skeleton, Warrior, -
-Enemy, 17, 11, 2, Skeleton, Warrior, -
+Enemy, 17, 11, 12, Skeleton, Warrior, -
 Enemy, 11, 14, 0, Mummy, Warrior, -
 # Sala B (Bellthor)
-Enemy, 16, 10, 2, Gargoyle, Minion, -, -, nombre=Bellthor, ataque=4, defensa=6, cuerpo=3, mente=3, mov=6
+Enemy, 16, 10, 12, Gargoyle, Minion, -, -, nombre=Bellthor, ataque=4, defensa=6, cuerpo=3, mente=3, mov=6
 # Sala inferior (Guerreros del Terror y muertos)
-Enemy, 6, 15, 3, TerrorWarrior, Minion, -
-Enemy, 6, 16, 3, TerrorWarrior, Minion, -
-Enemy, 10, 15, 3, Skeleton, Warrior, -
-Enemy, 15, 15, 3, Mummy, Warrior, -
-Enemy, 11, 16, 3, Skeleton, Warrior, -
-Enemy, 15, 17, 3, Mummy, Warrior, -
-Enemy, 7, 18, 3, TerrorWarrior, Minion, -
-Enemy, 6, 19, 3, Skeleton, Warrior, -
-Enemy, 7, 19, 3, Skeleton, Warrior, -
+Enemy, 6, 15, 20, TerrorWarrior, Minion, -
+Enemy, 6, 16, 20, TerrorWarrior, Minion, -
+Enemy, 10, 15, 20, Skeleton, Warrior, -
+Enemy, 15, 15, 20, Mummy, Warrior, -
+Enemy, 11, 16, 20, Skeleton, Warrior, -
+Enemy, 15, 17, 20, Mummy, Warrior, -
+Enemy, 7, 18, 20, TerrorWarrior, Minion, -
+Enemy, 6, 19, 20, Skeleton, Warrior, -
+Enemy, 7, 19, 20, Skeleton, Warrior, -
 # Muebles
-Furniture, 6, 3, 1, Estante, E, 3, 1, giro=0
-Furniture, 7, 4, 1, Cofre, C, 1, 1, giro=0
-Furniture, 8, 4, 1, Cofre, C, 1, 1, giro=0
-Furniture, 7, 15, 3, Potro, P, 2, 3, giro=90
+Furniture, 6, 3, 5, Estante, E, 3, 1, giro=0
+Furniture, 7, 4, 5, Cofre, C, 1, 1, giro=0
+Furniture, 8, 4, 5, Cofre, C, 1, 1, giro=0
+Furniture, 7, 15, 20, Potro, P, 2, 3, giro=90
 # Tesoros
-Treasure, 1, Cofre A1, 500
-Treasure, 1, Cofre A2, 500
+Treasure, 5, Cofre A1, 500
+Treasure, 5, Cofre A2, 500
 Wandering, Skeleton
 
 

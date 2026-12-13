@@ -6,25 +6,25 @@ El Rey Agrain fue uno de los más grandes gobernantes en una época anterior al 
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-#::::::::::::::::::::::::::#
-#:########...::....3333333:#
-#:########...::....3333333:#
-#:########...::....3333333:#
-#:####2222...::....3333333:#
-#:####2222...:#...########:#
-#:####2222::::::::########:#
-#:####2222:......:########:#
-#:####....:111111:########:#
-#::::::::::11111155555:::::#
-#:44444444:11111155555####:#
-#:44444444:11111155555####:#
-#:44444444:::::::55555####:#
-#:....####...::####...####:#
-#:....####.#.::###########:#
-#:....####...::###########:#
-#:....####...::###########:#
-#:#...####...::###########:#
-#:::::::::::::::::::::#::::#
+#..........................#
+#.########.........BBBBBBB.#
+#.########.........BBBBBBB.#
+#.########.........BBBBBBB.#
+#.####5555.........BBBBBBB.#
+#.####5555....#...########.#
+#.####5555........########.#
+#.####5555........########.#
+#.####.....CCCCCC.########.#
+#..........CCCCCCGGGGG.....#
+#.DDDDDDDD.CCCCCCGGGGG####.#
+#.DDDDDDDD.CCCCCCGGGGG####.#
+#.DDDDDDDD.......GGGGG####.#
+#.....####.....####...####.#
+#.....####.#...###########.#
+#.....####.....###########.#
+#.....####.....###########.#
+#.#...####.....###########.#
+#.....................#....#
 ############################
 [ENTITIES]
 # Notas del libro: A) cuatro Habitaciones mágicas (salas 2-5), cada una con
@@ -44,35 +44,35 @@ Enemy, 13, 1, 0, Skeleton, Warrior, -
 Enemy, 14, 1, 0, Skeleton, Warrior, -
 Enemy, 26, 1, 0, Skeleton, Warrior, -
 Enemy, 13, 2, 0, Skeleton, Warrior, -
-Enemy, 24, 2, 3, Mummy, Warrior, -
-Enemy, 19, 3, 3, Skeleton, Warrior, -
-Enemy, 20, 4, 3, Mummy, Warrior, -
-Enemy, 6, 5, 2, Mummy, Warrior, -
+Enemy, 24, 2, 11, Mummy, Warrior, -
+Enemy, 19, 3, 11, Skeleton, Warrior, -
+Enemy, 20, 4, 11, Mummy, Warrior, -
+Enemy, 6, 5, 5, Mummy, Warrior, -
 Enemy, 15, 5, 0, Mummy, Warrior, -
 Enemy, 16, 7, 0, TerrorWarrior, Minion, -
-Enemy, 9, 8, 2, Zombie, Warrior, -
+Enemy, 9, 8, 5, Zombie, Warrior, -
 Enemy, 14, 8, 0, Skeleton, Warrior, -
 Enemy, 15, 8, 0, Skeleton, Warrior, -
 Enemy, 16, 8, 0, Skeleton, Warrior, -
-Enemy, 14, 9, 1, TerrorWarrior, Minion, -
-Enemy, 15, 9, 1, Skeleton, Warrior, -
-Enemy, 16, 9, 1, Skeleton, Warrior, -
+Enemy, 14, 9, 12, TerrorWarrior, Minion, -
+Enemy, 15, 9, 12, Skeleton, Warrior, -
+Enemy, 16, 9, 12, Skeleton, Warrior, -
 Enemy, 1, 10, 0, Skeleton, Warrior, -
-Enemy, 15, 10, 1, Skeleton, Warrior, -
-Enemy, 16, 10, 1, Skeleton, Warrior, -
-Enemy, 14, 11, 1, TerrorWarrior, Minion, -
-Enemy, 15, 11, 1, Skeleton, Warrior, -
-Enemy, 16, 11, 1, Skeleton, Warrior, -
-Enemy, 2, 12, 4, Zombie, Warrior, -
-Enemy, 6, 12, 4, Zombie, Warrior, -
-Enemy, 14, 12, 1, Skeleton, Warrior, -
-Enemy, 15, 12, 1, Skeleton, Warrior, -
-Enemy, 16, 12, 1, Skeleton, Warrior, -
-Enemy, 6, 13, 4, Mummy, Warrior, -
+Enemy, 15, 10, 12, Skeleton, Warrior, -
+Enemy, 16, 10, 12, Skeleton, Warrior, -
+Enemy, 14, 11, 12, TerrorWarrior, Minion, -
+Enemy, 15, 11, 12, Skeleton, Warrior, -
+Enemy, 16, 11, 12, Skeleton, Warrior, -
+Enemy, 2, 12, 13, Zombie, Warrior, -
+Enemy, 6, 12, 13, Zombie, Warrior, -
+Enemy, 14, 12, 12, Skeleton, Warrior, -
+Enemy, 15, 12, 12, Skeleton, Warrior, -
+Enemy, 16, 12, 12, Skeleton, Warrior, -
+Enemy, 6, 13, 13, Mummy, Warrior, -
 Enemy, 13, 13, 0, Zombie, Warrior, -
 Enemy, 14, 13, 0, Zombie, Warrior, -
-Enemy, 20, 13, 5, Skeleton, Warrior, -
-Enemy, 21, 13, 5, Skeleton, Warrior, -
+Enemy, 20, 13, 16, Skeleton, Warrior, -
+Enemy, 21, 13, 16, Skeleton, Warrior, -
 Enemy, 1, 19, 0, Skeleton, Warrior, -
 Enemy, 5, 19, 0, TerrorWarrior, Minion, -
 Enemy, 6, 19, 0, Skeleton, Warrior, -
@@ -80,12 +80,12 @@ Enemy, 7, 19, 0, Skeleton, Warrior, -
 Enemy, 8, 19, 0, Skeleton, Warrior, -
 Enemy, 26, 19, 0, Skeleton, Warrior, -
 # Muebles
-Furniture, 11, 9, 1, Banco del alquimista, B, 3, 2, giro=0
-Furniture, 11, 12, 1, Cofre, C, 1, 1, giro=0
+Furniture, 11, 9, 12, Banco del alquimista, B, 3, 2, giro=0
+Furniture, 11, 12, 12, Cofre, C, 1, 1, giro=0
 # Tesoros y pergaminos del Laboratorio Secreto
-Scroll, 1, Banco, Fuego de la Ira
-Scroll, 1, Banco, Bola de Fuego
-Treasure, 1, Llaves de Agrain, 800
+Scroll, 12, Banco, Fuego de la Ira
+Scroll, 12, Banco, Bola de Fuego
+Treasure, 12, Llaves de Agrain, 800
 Wandering, Mummy
 
 

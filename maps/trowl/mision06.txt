@@ -6,25 +6,25 @@ El Mago y el Enano se despiertan en una Celda. Sacudiéndose los efectos del gas
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-#::::::::::::###############
-#:#############3333333######
-#:#############3333333######
-#:#############3333333######
-#:####....#####3333333######
-#:####2222###::.....444444##
-#:####2222::::::::..444444##
-#:####2222:######:..444444##
-#:####2222:######:..444444##
-#::::::::::######555########
-#:........:######5##########
-#:........:######5##########
-#:........66666666##########
-#111111111###66#############
-#111111111###66#############
-#111111111###::#############
-#111111111##################
-#111111111##################
-#::#########################
+#............###############
+#.#############7777777######
+#.#############7777777######
+#.#############7777777######
+#.####....#####7777777######
+#.####5555###.......AAAAAA##
+#.####5555..........AAAAAA##
+#.####5555.######...AAAAAA##
+#.####5555.######...AAAAAA##
+#..........######555########
+#..........######5##########
+#..........######5##########
+#.........66666666##########
+#DDDDDDDDD###66#############
+#DDDDDDDDD###66#############
+#DDDDDDDDD###..#############
+#DDDDDDDDD##################
+#DDDDDDDDD##################
+#..#########################
 ############################
 [ENTITIES]
 # Notas del libro: A) Mago y Enano en la celda; la puerta se abre y sus
@@ -34,15 +34,15 @@ El Mago y el Enano se despiertan en una Celda. Sacudiéndose los efectos del gas
 #   gemas) se recoge en la primera búsqueda. D) la escalera se coloca al
 #   acercarse (no modelado; ya está en el tablero).
 # Héroes: Mago y Enano en la celda A; Bárbaro y Elfa prisioneros en el Salón del Trono (B)
-Hero, 3, 15, 1, Human, Mage, dagger
-Hero, 4, 15, 1, Dwarf, Dwarf, short_sword
-Hero, 21, 8, 4, Human, Barbarian, broad_sword
-Hero, 22, 8, 4, Elf, Elf, short_sword
+Hero, 3, 15, 13, Human, Mage, dagger
+Hero, 4, 15, 13, Dwarf, Dwarf, short_sword
+Hero, 21, 8, 10, Human, Barbarian, broad_sword
+Hero, 22, 8, 10, Elf, Elf, short_sword
 # Panteones y corredores
-Enemy, 20, 2, 3, Mummy, Warrior, -
-Enemy, 15, 4, 3, Mummy, Warrior, -
+Enemy, 20, 2, 7, Mummy, Warrior, -
+Enemy, 15, 4, 7, Mummy, Warrior, -
 Enemy, 19, 7, 0, Mummy, Warrior, -
-Enemy, 8, 8, 2, Mummy, Warrior, -
+Enemy, 8, 8, 5, Mummy, Warrior, -
 Enemy, 18, 10, 5, Skeleton, Warrior, -
 Enemy, 8, 11, 0, Skeleton, Warrior, -
 Enemy, 17, 12, 5, Skeleton, Warrior, -
@@ -54,17 +54,17 @@ Enemy, 13, 14, 6, Skeleton, Warrior, -
 Enemy, 14, 14, 6, Skeleton, Warrior, -
 Enemy, 13, 15, 6, Zombie, Warrior, -
 Enemy, 14, 15, 6, Zombie, Warrior, -
-Enemy, 7, 15, 1, Mummy, Warrior, -
-Enemy, 9, 15, 1, Mummy, Warrior, -
-Enemy, 3, 18, 1, Mummy, Warrior, -
+Enemy, 7, 15, 13, Mummy, Warrior, -
+Enemy, 9, 15, 13, Mummy, Warrior, -
+Enemy, 3, 18, 13, Mummy, Warrior, -
 # Muebles
-Furniture, 24, 7, 4, Trono, T, 1, 1, giro=0
-Furniture, 23, 8, 4, Mesa, M, 3, 2, giro=0
-Furniture, 21, 6, 4, Cofre, C, 1, 1, giro=0
+Furniture, 24, 7, 10, Trono, T, 1, 1, giro=0
+Furniture, 23, 8, 10, Mesa, M, 3, 2, giro=0
+Furniture, 21, 6, 10, Cofre, C, 1, 1, giro=0
 # Equipo del Bárbaro y la Elfa
-Weapon, 4, Cofre del equipo, Espada ancha
-Weapon, 4, Cofre del equipo, Espada corta
-Treasure, 4, Cofre del equipo, 0
+Weapon, 10, Cofre del equipo, Espada ancha
+Weapon, 10, Cofre del equipo, Espada corta
+Treasure, 10, Cofre del equipo, 0
 Wandering, Skeleton
 
 
