@@ -44,7 +44,9 @@ documento discrepan, manda este documento (y el PDF original).
   se puede andar sin tirar 2 casillas con dos dados, o 1 con Coraza o con
   cualquier efecto que limite a un dado. Al intentar pasar de ese mínimo se
   tira; la tirada marca el **total** del turno y se descuentan los pasos ya
-  andados (si anduviste 2 y sacas 8, te quedan 6).
+  andados (si anduviste 2 y sacas 8, te quedan 6). La interfaz gráfica abre
+  la tirada en cuanto se agota el mínimo, también si el jugador suelta el
+  arrastre justo en ese límite.
 - `[R]` Se mueve **casilla a casilla**, solo en ortogonal. **Nunca en diagonal**.
 - `[R]` No se puede atravesar paredes, casillas bloqueadas ni puertas cerradas.
 - `[R]` Se puede atravesar la casilla de otro héroe, pero **no compartir casilla**
@@ -259,6 +261,10 @@ Horde (cuchilla). Se ajustarán con los textos oficiales en `docs/fuentes/`.
 
 - `[R]` Actúan **todos** los monstruos del tablero.
 - `[R]` Cada monstruo: moverse y atacar, o atacar y moverse. Un ataque por turno.
+- `[D]` La interfaz muestra y resuelve **todas las tiradas del héroe** (ataque,
+  defensa y movimiento) antes de ejecutar la fase de Zargon. Los monstruos no
+  se mueven ni atacan mientras haya dados o modales pendientes, así que no se
+  recibe daño a mitad de la fase de ataque del héroe.
 - `[R]` Movimiento máximo fijo según tabla; no es obligatorio usarlo entero.
 - `[R]` Los monstruos **no pueden**:
   - buscar tesoros, puertas secretas ni trampas;
