@@ -617,3 +617,349 @@ debe leer en voz alta, no para las letras privadas de Zargon.
 [ROOM_NOTE]
 3, Los Guerreros del Terror son en realidad Armaduras Encantadas.
 ```
+
+---
+
+# Anexo A — Referencia rápida de `[TILES]`
+
+Cada carácter de `[TILES]` es una casilla. Todas las filas deben tener el mismo
+ancho y el tablero se numera desde `(0,0)` arriba-izquierda.
+
+## Símbolos
+
+| ASCII | Tile | Significado |
+|---|---|---|
+| `#` | `Wall` | Muro/roca. Bloquea paso y visión. |
+| `X` | `Blocked` | Roca/escombros/bloqueo. Bloquea paso y visión. |
+| `.` | `Floor` | Suelo de pasillo (sala 0). |
+| `1`…`9` | `Floor` | Suelo de la sala 1…9. |
+| `A`…`Z` | `Floor` | Suelo de salas 10…35. `A`=10, `B`=11, `C`=12, **`D`=13**, `E`=14… |
+| `a`…`z` | `Floor` | Suelo de salas 36…61. **No usar minúsculas para puertas.** |
+| `+` | `Door` cerrada | Puerta de casilla antigua, cerrada. |
+| `-` | `Door` abierta | Puerta de casilla antigua, abierta. |
+| `S` | `SecretDoor` | Puerta secreta de casilla, oculta hasta buscarla. |
+| `<` | `Stairs` | Escalera pisable. Un bloque 2×2, 5×1 o 3×1 cambia de arte automáticamente. |
+| `^` | `Trap(Spear)` | Trampa de lanza. |
+| `@` | `Trap(FallingBlock)` | Bloque que cae. |
+| `!` | `Trap(SwingingAxe)` | Hacha oscilante. |
+| `=` | `Trap(SwingingBlade)` | Cuchilla oscilante. |
+| `~` | `Trap(Acid)` | Pozo de ácido. |
+| `%` | `Trap(MovingBlock)` | Bloque movedizo especial (misión 13): no bloquea. |
+| `P` | `Pit` oculto | Foso oculto; se descubre al buscar trampas. |
+| `0` | `Pit` descubierto | Foso ya descubierto, aún sin identificar. |
+| `o` | `Pit` abierto | Foso visible e identificado. |
+
+> `D` ya **no** es una puerta: es la sala 13. Las puertas de casilla se
+> escriben con `+`/`-`. Para puertas nuevas usa `[DOORS]`.
+
+## Salas
+
+- Una sala empieza en el primer carácter de sala que aparezca y se numera
+  según el símbolo (`1`…`9`, `A`…, `a`…).
+- El pasillo es la sala `0`.
+- Las salas solo se comunican por puertas de borde, escaleras o enlaces.
+- Los héroes no pueden terminar en la misma casilla salvo escalera, foso,
+  salida `[EXIT]` o sitios indicados por una regla.
+
+---
+
+# Anexo B — Secciones del archivo
+
+| Sección | Formato | Uso |
+|---|---|---|
+| `[MISSION]` | texto libre | Introducción que se muestra al empezar. |
+| `[OBJECTIVE]` / `[OBJETIVO]` | texto libre | Objetivo siempre visible. |
+| `[TILES]` | filas ASCII | Geometría. Obligatoria. |
+| `[ENTITIES]` | líneas `Hero`, `Enemy`, `Furniture`, tesoros, `Wandering` | Todo lo que se coloca encima del tablero. |
+| `[DOORS]` | `x, y, E\|S[, secreta]` | Puertas en bordes entre casillas. |
+| `[STAIRS]` | `x, y, sala` | Casillas de escalera para inicio/salida. |
+| `[TELEPORT]` / `[TELETRANSPORTE]` | `número, x, y` | Puertas mágicas numeradas (2–12; `2/12` compartida). |
+| `[MINE_GOLD]` / `[ORO_MINA]` | `sala, cantidad` | Oro maldito de la mina. |
+| `[TRAPDOOR]` / `[TRAMPILLA]` | `x1, y1, x2, y2` | Dos trampillas enlazadas. |
+| `[TUNNEL]` / `[TUNEL]` | `x1, y1, x2, y2` | Túnel de hielo: enlace instantáneo. |
+| `[EXIT]` / `[SALIDA]` | `x, y` | Casilla de salida de misión. |
+| `[ROOM_NOTE]` / `[NOTA_SALA]` | `sala, texto` | Modal al revelar esa sala. |
+| `[LABEL]` / `[LETRA]` | `x, y, texto` | Letra de plano solo visible con F2 (mentor). |
+| `[NO_SHOP]` | sin líneas | No abrir tienda al terminar la misión. |
+
+---
+
+# Anexo C — `[ENTITIES]`: héroes y monstruos
+
+## Héroes
+
+```text
+Hero, x, y, sala, raza, clase, arma[, hechizos]
+```
+
+- `arma`: nombre de arma o `-` para usar la inicial de la clase.
+- `hechizos`: nombres separados por `;` (opcional; para mapas especiales).
+- Razas habituales: `Human`, `Elf`, `Dwarf`.
+- Clases válidas en el motor: `Barbarian`, `Dwarf`, `Elfo`, `Mage`, `Knight`,
+  `Rogue`, `Monk`, `Bard`, `Druid`, `Warlock`, `WarriorPriest`, `Berserker`,
+  `Explorer`. `Elf` se normaliza a `Elfo`.
+
+Ejemplo:
+
+```text
+Hero, 2, 15, 8, Human, Barbarian, broad_sword
+Hero, 3, 15, 8, Human, WarriorPriest, war_hammer
+```
+
+## Monstruos
+
+```text
+Enemy, x, y, sala, raza, clase, arma[, hechizos[, ataque]][, overrides]
+```
+
+- `clase` es una etiqueta de rol (`Warrior`, `Minion`, `Mage`, `Archer`…).
+- `arma`: `-` o un arma del catálogo.
+- `hechizos`: lista separada por `;` (Terror).
+- `ataque` posicional: número de dados.
+- `overrides` se explican en el Anexo F.
+
+Razas reconocidas (claves normalizadas):
+
+`Goblin`, `GoblinArcher`, `Orc`, `OrcArcher`, `Skeleton`, `SkeletonArcher`,
+`SkeletonWarrior`, `Zombie`, `Mummy`, `Abomination`, `ChaosWarrior`,
+`ChaosSorcerer`, `TerrorWarrior`, `Gargoyle`, `Fimir`, `OgreWarrior`,
+`OgreChampion`, `OgreCommander`, `OgreLord`, `OgreMercenary`, `PolarWarBear`,
+`GiantWolf`, `GiantSpider`, `Spider`, `Serpent`, `Yeti`, `StoneTroll`,
+`Minotaur`, `Golem`, `Specter`, `DreadCultist`, `Liche`, `Ghoul`, `Cyclops`,
+`Medusa`, `Dragon`, `Beholder`, `Kraken`, `Balrog`, `Tiamat`, `Nazgul`,
+`Wendigo`, `Skaven`, `Banshee`, `Assassin`, `Archimage`, `HighMage`,
+`Nigromante`, `LizardmanWarrior`, `LizardmanSpear`, `ElvishArcher`,
+`ElvishWarrior`, `OrcShaman`, `GiantApe`.
+
+> Si una raza no existe, usa la más cercana y documenta la aproximación en un
+> comentario. No inventes estadísticas.
+
+## Errante
+
+```text
+Wandering, Orco
+Wandering, Esqueleto, Momia
+```
+
+El motor usa la primera raza como errante principal.
+
+---
+
+# Anexo D — `[ENTITIES]`: muebles
+
+```text
+Furniture, x, y, sala, nombre, símbolo, ancho, alto[, bloquea_visión][, trampa][, giro=0|90|180|270]
+```
+
+- `nombre` decide el arte y, si existe, el tamaño canónico.
+- `símbolo` es el glifo de reserva (1 carácter). Para la escalera larga usa
+  `E` o `<`; el arte se elige por el nombre.
+- `bloquea_visión`: `true`/`false` (opcional).
+- `trampa`: `Nombre:daño` (opcional), por ejemplo `Aguja envenenada:1`.
+- `giro`: rotación visual en grados (opcional).
+
+Tamaños canónicos:
+
+| Nombre | Tamaño |
+|---|---|
+| `Mesa` | 3×2 |
+| `Mesa de hechicero` / `Mesa del brujo` | 3×2 |
+| `Mesa arcana` / `Altar arcano` | 3×2 |
+| `Altar` | 2×3 |
+| `Cofre` | 1×1 |
+| `Sarcófago` / `Tumba` / `Ataúd` | 3×2 |
+| `Tumba real` / `Sarcófago real` | 1×3 |
+| `Trono` | 1×1 |
+| `Trono grande` | 2×1 |
+| `Chimenea` / `Hoguera` / `Fogata` | 3×1 |
+| `Armario` / `Aparador` | 3×1 |
+| `Estante` / `Librería` / `Biblioteca` | 3×1 |
+| `Potro` / `Potro de tortura` | 3×2 |
+| `Armero` / `Armería` / `Estante de armas` | 3×1 |
+| `Prisión arcana` | 3×2 |
+| `Banco del alquimista` / `Mesa del alquimista` | 3×2 |
+| `Forja` / `Forja enana` | 3×1 |
+| `Roca` / `Piedra` / `Escombros` | 1×1 |
+| `Borde` / `Acantilado` | 8×1 |
+| `Escalera corta` | 3×1 |
+| `Escalera larga` | 5×1 |
+
+Otros nombres con arte (Barrica, Estatua, Pozo, Red, Crisálida, Portal,
+Palanca, Yunque, Lava, Estanque, Cuenca, Niebla del caos, Bruma mortal,
+Huesos de la jungla, Muro de fuego/hielo/piedra, Núcleo de cristal/fuego,
+Pico, Abrojos…) usan el ancho/alto escritos en el mapa.
+
+> Una escalera **jugable** son tiles `<` seguidos. Una `Escalera larga` como
+> `Furniture` es decorativa y bloquea el paso.
+
+---
+
+# Anexo E — Tesoros y objetos
+
+## Tesoro
+
+```text
+Treasure, sala, etiqueta, oro[, poción]
+```
+
+- `oro` debe ser numérico. `0` = cofre vacío/nada de valor.
+- La `poción` opcional debe existir en el catálogo.
+
+## Pergamino
+
+```text
+Scroll, sala, etiqueta, hechizo
+```
+
+El nombre del hechizo debe existir en el catálogo (`Bola de Fuego`, `Valentía`,
+`Piel de Roca`, `Cura Corporal`, `Tempestad`…).
+
+## Arma
+
+```text
+Weapon, sala, etiqueta, arma
+```
+
+`arma` debe coincidir con un nombre del catálogo (Anexo G).
+
+## Armadura
+
+```text
+Armor, sala, etiqueta, id
+```
+
+Ids: `helmet`, `shield`, `mail`, `bracers`, `plate`, `borin`.
+
+## Artefacto
+
+```text
+Artifact, sala, etiqueta, id
+```
+
+Ids: `retorno` (Anillo del Retorno), `estrella` (Estrella de Occidente),
+`hechizos` (Anillo de Hechizos).
+
+---
+
+# Anexo F — Overrides de monstruos
+
+Se escriben como `clave=valor` después dos campos posicionales:
+
+| Clave | Efecto |
+|---|---|
+| `ataque=` / `atk=` | Dados de ataque |
+| `defensa=` / `def=` | Dados de defensa |
+| `cuerpo=` / `pc=` | Puntos de Cuerpo |
+| `mente=` / `pm=` | Puntos de Mente |
+| `mov=` / `movimiento=` | Movimiento fijo |
+| `nombre=` / `name=` | Nombre propio (inmune al aturdimiento) |
+| `terror=` / `hechizos_terror=` | Hechizos de Terror separados por `;` |
+| `inmune_fuego=1` | Inmune al fuego |
+| `huida=x:y` | Destino de Huida Fugaz |
+| `inerte=1` | Gárgola-estatua inerte |
+| `botin=arma` | Suelta esa arma al morir |
+| `solo_filo=1` | Solo el Filo del Espíritu le daña |
+
+Ejemplo:
+
+```text
+Enemy, 24, 4, 5, ChaosSorcerer, Mage, -, -, nombre=El Señor de los Brujos, ataque=5, defensa=6, cuerpo=4, mente=6, mov=10, terror=Bola en Llamas;Miedo;Dominación, solo_filo=1
+```
+
+---
+
+# Anexo G — Catálogo de armas
+
+| Arma | Dados | Notas |
+|---|---:|---|
+| `Daga` | 1 | Arrojadiza; se pierde al lanzar. |
+| `Hacha Enana` | 2 | Arrojadiza. |
+| `Espada Corta` | 2 | — |
+| `Espada Ancha` | 3 | — |
+| `Espada Larga` | 3 | Diagonal. |
+| `Hacha Pequeña` | 2 | — |
+| `Hacha de Batalla` | 4 | No combina con Escudo. |
+| `Estoque` | 2 | Diagonal. |
+| `Varita` | 3 | A distancia; solo Bruja. |
+| `Bastón` | 1 | Diagonal. |
+| `Arco` | 2 | A distancia. |
+| `Ballesta` | 3 | A distancia; no adyacente. |
+| `Azote de Orcos` | 2 | 4 dados contra orcos. |
+| `Báculo Mágico` | 1 | — |
+| `Filo del Espíritu` | 3 | 4 dados contra muertos vivientes. |
+| `Martillo de Guerra` | 3 | Contundente (escudos/aturdimiento). |
+
+---
+
+# Anexo H — Armaduras, pociones y artefactos
+
+## Armaduras (`Armor`)
+
+| Id | Nombre | Efecto |
+|---|---|---|
+| `helmet` | Yelmo | +1 defensa; no Mago |
+| `shield` | Escudo | +1 defensa; no Mago; no con Bastón/Hacha de Batalla |
+| `mail` | Cota de Malla | +1 defensa; no Mago |
+| `bracers` | Brazaletes | +1 defensa |
+| `plate` | Coraza | +2 defensa; 1 dado de movimiento |
+| `borin` | Armadura de Borin | +2 defensa sin ralentizar; no Mago |
+
+## Pociones (`Treasure` con campo poción)
+
+`Poción curativa`, `Poción de curación`, `Poción de curación mayor`,
+`Poción heroica`, `Poción de defensa`, `Poción de fuerza`,
+`Poción de velocidad`, `Poción de magia`, `Poción de sabiduría ancestral`,
+`Elixir de pasos de araña`, `Poción de sangre de serpiente`.
+
+## Artefactos (`Artifact`)
+
+`retorno`, `estrella`, `hechizos`.
+
+---
+
+# Anexo I — Enlaces especiales
+
+- `[TRAPDOOR] x1,y1,x2,y2`: trampilla con caída, 1 PC y trepar.
+- `[TUNNEL] x1,y1,x2,y2`: túnel de hielo, traslado sin daño.
+- `[EXIT] x,y`: salida; todos los héroes vivos deben llegar.
+- `[ROOM_NOTE] sala,texto`: modal al revelar la sala.
+- `[LABEL] x,y,texto`: letra de mentor; solo visible con F2.
+- `[NO_SHOP]`: sin tienda al terminar.
+
+---
+
+# Anexo J — Plantilla mínima
+
+```text
+# Título de la misión
+
+[MISSION]
+Texto de introducción.
+
+[OBJECTIVE]
+Objetivo concreto.
+
+[TILES]
+##########
+#1......2#
+#........#
+##########
+
+[ENTITIES]
+Hero, 1, 1, 1, Human, Barbarian, broad_sword
+Enemy, 8, 2, 2, Goblin, Minion, -
+
+[DOORS]
+4, 0, S
+5, 0, S
+
+[EXIT]
+8, 2
+
+[ROOM_NOTE]
+2, El primer héroe que entre aquí lee esta nota.
+
+[LABEL]
+1, 1, A
+8, 2, B
+```
