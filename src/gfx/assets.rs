@@ -351,10 +351,10 @@ impl Assets {
             "orcshaman",
             "giantape",
         ] {
-            if let Some(p) = monster_icon(race) {
-                if !paths.contains(&p) {
-                    paths.push(p);
-                }
+            if let Some(p) = monster_icon(race)
+                && !paths.contains(&p)
+            {
+                paths.push(p);
             }
         }
         for kind in [
@@ -445,15 +445,16 @@ impl Assets {
         // Marcadores A-Z y muebles: se cargan bajo demanda con la misma
         // lista; aquí se precargan los tokens y la tabla de muebles.
         for letter in 'A'..='Z' {
-            if let Some(p) = token_icon(letter) {
-                if !assets.tex.contains_key(p) && !assets.failed.contains(p) {
-                    match load_texture(p).await {
-                        Ok(t) => {
-                            assets.tex.insert(p, t);
-                        }
-                        Err(_) => {
-                            assets.failed.insert(p);
-                        }
+            if let Some(p) = token_icon(letter)
+                && !assets.tex.contains_key(p)
+                && !assets.failed.contains(p)
+            {
+                match load_texture(p).await {
+                    Ok(t) => {
+                        assets.tex.insert(p, t);
+                    }
+                    Err(_) => {
+                        assets.failed.insert(p);
                     }
                 }
             }
@@ -552,15 +553,16 @@ impl Assets {
             } else {
                 furniture_icon(name)
             };
-            if let Some(p) = found {
-                if !assets.tex.contains_key(p) && !assets.failed.contains(p) {
-                    match load_texture(p).await {
-                        Ok(t) => {
-                            assets.tex.insert(p, t);
-                        }
-                        Err(_) => {
-                            assets.failed.insert(p);
-                        }
+            if let Some(p) = found
+                && !assets.tex.contains_key(p)
+                && !assets.failed.contains(p)
+            {
+                match load_texture(p).await {
+                    Ok(t) => {
+                        assets.tex.insert(p, t);
+                    }
+                    Err(_) => {
+                        assets.failed.insert(p);
                     }
                 }
             }

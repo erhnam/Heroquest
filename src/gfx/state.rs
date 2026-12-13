@@ -280,40 +280,40 @@ impl UiState {
             return;
         }
         let dur = self.enemy_anim_dur;
-        if self.enemy_anim.is_none() {
-            if let Some(step) = self.enemy_queue.pop_front() {
-                if step.from == step.to {
-                    self.enemy_steps_done += 1;
-                }
-                if step.from != step.to {
-                    self.enemy_anim = Some(EnemyAnim {
-                        id: step.id,
-                        from: step.from,
-                        to: step.to,
-                        t0: now,
-                        dur,
-                    });
-                }
-            }
-        }
-        if let Some(anim) = self.enemy_anim {
-            if (now - anim.t0) as f32 >= anim.dur {
-                self.anims.push(Anim {
-                    cell: anim.to,
-                    ttl: 0.8,
-                    color: Color::new(1.0, 0.25, 0.20, 1.0),
-                });
-                self.enemy_anim = None;
+        if self.enemy_anim.is_none()
+            && let Some(step) = self.enemy_queue.pop_front()
+        {
+            if step.from == step.to {
                 self.enemy_steps_done += 1;
             }
+            if step.from != step.to {
+                self.enemy_anim = Some(EnemyAnim {
+                    id: step.id,
+                    from: step.from,
+                    to: step.to,
+                    t0: now,
+                    dur,
+                });
+            }
+        }
+        if let Some(anim) = self.enemy_anim
+            && (now - anim.t0) as f32 >= anim.dur
+        {
+            self.anims.push(Anim {
+                cell: anim.to,
+                ttl: 0.8,
+                color: Color::new(1.0, 0.25, 0.20, 1.0),
+            });
+            self.enemy_anim = None;
+            self.enemy_steps_done += 1;
         }
     }
 
     pub fn push_log(&mut self, line: String) {
-        if let Some(last) = self.log_view.last() {
-            if last == &line {
-                return;
-            }
+        if let Some(last) = self.log_view.last()
+            && last == &line
+        {
+            return;
         }
         self.log_view.push(line);
         if self.log_view.len() > 60 {

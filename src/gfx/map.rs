@@ -23,8 +23,7 @@ pub fn layout_for(board_w: usize, board_h: usize, side_panel_w: f32) -> BoardLay
     let avail_h = (screen_height() - top - 34.0).max(200.0);
     let tile = (avail_w / board_w as f32)
         .min(avail_h / board_h as f32)
-        .min(64.0)
-        .max(8.0);
+        .clamp(8.0, 64.0);
     BoardLayout {
         ox: (screen_width() - side_panel_w - tile * board_w as f32) / 2.0,
         oy: top + (avail_h - tile * board_h as f32) / 2.0,
@@ -205,12 +204,14 @@ fn icon_for_tile(map: &crate::map::Map, x: i32, y: i32) -> Option<&'static str> 
 /// (no el paso) para que dos puertas contiguas roten igual que una sola.
 /// Paredes, bloqueos, fuera del mapa y secretas cerradas = muro.
 fn door_should_rotate(map: &crate::map::Map, x: i32, y: i32) -> bool {
-    let wall = |x: i32, y: i32| match map.tile_at(x, y) {
-        Some(Tile::Wall)
-        | Some(Tile::Blocked)
-        | Some(Tile::SecretDoor { open: false, .. })
-        | None => true,
-        _ => false,
+    let wall = |x: i32, y: i32| {
+        matches!(
+            map.tile_at(x, y),
+            Some(Tile::Wall)
+                | Some(Tile::Blocked)
+                | Some(Tile::SecretDoor { open: false, .. })
+                | None
+        )
     };
     (wall(x, y - 1) || wall(x, y + 1)) && !(wall(x - 1, y) || wall(x + 1, y))
 }
@@ -330,15 +331,11 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
                 if !icon_done && map.trapdoor_at(x, y).is_some() {
                     icon_done = draw_icon(assets, tile_icon(TileIcon::Trapdoor), px, py, tile);
                 }
-                if !icon_done {
-                    if let Some(path) = icon_for_tile(map, x, y) {
-                        icon_done = draw_icon(assets, path, px, py, tile);
-                    }
+                if !icon_done && let Some(path) = icon_for_tile(map, x, y) {
+                    icon_done = draw_icon(assets, path, px, py, tile);
                 }
-                if !icon_done {
-                    if let Some((glyph, color)) = glyph_for_tile(map, x, y) {
-                        draw_text(glyph, px + tile * 0.30, py + tile * 0.70, tile * 0.5, color);
-                    }
+                if !icon_done && let Some((glyph, color)) = glyph_for_tile(map, x, y) {
+                    draw_text(glyph, px + tile * 0.30, py + tile * 0.70, tile * 0.5, color);
                 }
                 // Letras de plano (A, B, C…): solo para el mentor con F2.
                 if let Some(label) = map.label_at(x, y).filter(|_| ui.debug_revealed) {
@@ -559,38 +556,38 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
     }
 
     // Resaltado de movimiento y enemigos atacables.
-    if game.phase == Phase::HeroTurn {
-        if let Some(hero) = game.current_hero() {
-            let steps = game.movement_preview_steps();
-            if steps > 0 {
-                for (x, y) in game.board.reachable_cells(hero.id, steps) {
-                    if !map.is_visible(x, y) {
-                        continue;
-                    }
-                    let px = layout.ox + x as f32 * tile;
-                    let py = layout.oy + y as f32 * tile;
-                    let reach_color = if ui.high_contrast {
-                        Color::new(1.0, 0.75, 0.10, 0.24)
-                    } else {
-                        Color::new(0.35, 0.65, 1.0, 0.16)
-                    };
-                    draw_rectangle(px + 2.0, py + 2.0, tile - 4.0, tile - 4.0, reach_color);
+    if game.phase == Phase::HeroTurn
+        && let Some(hero) = game.current_hero()
+    {
+        let steps = game.movement_preview_steps();
+        if steps > 0 {
+            for (x, y) in game.board.reachable_cells(hero.id, steps) {
+                if !map.is_visible(x, y) {
+                    continue;
                 }
+                let px = layout.ox + x as f32 * tile;
+                let py = layout.oy + y as f32 * tile;
+                let reach_color = if ui.high_contrast {
+                    Color::new(1.0, 0.75, 0.10, 0.24)
+                } else {
+                    Color::new(0.35, 0.65, 1.0, 0.16)
+                };
+                draw_rectangle(px + 2.0, py + 2.0, tile - 4.0, tile - 4.0, reach_color);
             }
-            for id in game.valid_attack_targets() {
-                if let Some(enemy) = game.board.entity(id) {
-                    if !map.is_visible(enemy.position.x, enemy.position.y) {
-                        continue;
-                    }
-                    let cx = layout.ox + (enemy.position.x as f32 + 0.5) * tile;
-                    let cy = layout.oy + (enemy.position.y as f32 + 0.5) * tile;
-                    let ring = if ui.high_contrast {
-                        Color::new(0.10, 1.0, 1.0, 1.0)
-                    } else {
-                        RED
-                    };
-                    draw_circle_lines(cx, cy, tile * 0.44, 2.0, ring);
+        }
+        for id in game.valid_attack_targets() {
+            if let Some(enemy) = game.board.entity(id) {
+                if !map.is_visible(enemy.position.x, enemy.position.y) {
+                    continue;
                 }
+                let cx = layout.ox + (enemy.position.x as f32 + 0.5) * tile;
+                let cy = layout.oy + (enemy.position.y as f32 + 0.5) * tile;
+                let ring = if ui.high_contrast {
+                    Color::new(0.10, 1.0, 1.0, 1.0)
+                } else {
+                    RED
+                };
+                draw_circle_lines(cx, cy, tile * 0.44, 2.0, ring);
             }
         }
     }
@@ -666,19 +663,19 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
     }
 
     // Marca de salida de misión.
-    if let Some((ex, ey)) = map.exit {
-        if map.is_visible(ex, ey) {
-            let cx = layout.ox + (ex as f32 + 0.5) * tile;
-            let cy = layout.oy + (ey as f32 + 0.5) * tile;
-            draw_circle_lines(cx, cy, tile * 0.40, 2.0, Color::new(0.95, 0.80, 0.35, 1.0));
-            draw_text(
-                "SALIDA",
-                cx - tile * 0.32,
-                cy + tile * 0.08,
-                tile * 0.22,
-                Color::new(0.95, 0.80, 0.35, 1.0),
-            );
-        }
+    if let Some((ex, ey)) = map.exit
+        && map.is_visible(ex, ey)
+    {
+        let cx = layout.ox + (ex as f32 + 0.5) * tile;
+        let cy = layout.oy + (ey as f32 + 0.5) * tile;
+        draw_circle_lines(cx, cy, tile * 0.40, 2.0, Color::new(0.95, 0.80, 0.35, 1.0));
+        draw_text(
+            "SALIDA",
+            cx - tile * 0.32,
+            cy + tile * 0.08,
+            tile * 0.22,
+            Color::new(0.95, 0.80, 0.35, 1.0),
+        );
     }
 
     // Ficha de combate al pasar el ratón por un monstruo.
@@ -737,21 +734,21 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
         let px = layout.ox + *gx as f32 * tile;
         let py = layout.oy + *gy as f32 * tile;
         let key = crate::entity::enemy::normalize_race(race);
-        if let Some(path) = monster_icon(&key) {
-            if let Some(tex) = assets.get(path) {
-                let s = ((tile / tex.width()).min(tile / tex.height())).max(1.0);
-                draw_texture_ex(
-                    tex,
-                    px + (tile - tex.width() * s) / 2.0,
-                    py + (tile - tex.height() * s) / 2.0,
-                    Color::new(1.0, 1.0, 1.0, 0.55),
-                    DrawTextureParams {
-                        dest_size: Some(vec2(tex.width() * s, tex.height() * s)),
-                        ..Default::default()
-                    },
-                );
-                draw_rectangle_lines(px + 2.0, py + 2.0, tile - 4.0, tile - 4.0, 2.0, RED);
-            }
+        if let Some(path) = monster_icon(&key)
+            && let Some(tex) = assets.get(path)
+        {
+            let s = ((tile / tex.width()).min(tile / tex.height())).max(1.0);
+            draw_texture_ex(
+                tex,
+                px + (tile - tex.width() * s) / 2.0,
+                py + (tile - tex.height() * s) / 2.0,
+                Color::new(1.0, 1.0, 1.0, 0.55),
+                DrawTextureParams {
+                    dest_size: Some(vec2(tex.width() * s, tex.height() * s)),
+                    ..Default::default()
+                },
+            );
+            draw_rectangle_lines(px + 2.0, py + 2.0, tile - 4.0, tile - 4.0, 2.0, RED);
         }
     }
 
@@ -786,17 +783,20 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
     }
 
     // Cursor y hover.
-    if let Some((hx, hy)) = ui.hover {
-        if hx >= 0 && hy >= 0 && (hx as usize) < map.width && (hy as usize) < map.height {
-            draw_rectangle_lines(
-                layout.ox + hx as f32 * tile,
-                layout.oy + hy as f32 * tile,
-                tile,
-                tile,
-                2.0,
-                Color::new(1.0, 1.0, 1.0, 0.6),
-            );
-        }
+    if let Some((hx, hy)) = ui.hover
+        && hx >= 0
+        && hy >= 0
+        && (hx as usize) < map.width
+        && (hy as usize) < map.height
+    {
+        draw_rectangle_lines(
+            layout.ox + hx as f32 * tile,
+            layout.oy + hy as f32 * tile,
+            tile,
+            tile,
+            2.0,
+            Color::new(1.0, 1.0, 1.0, 0.6),
+        );
     }
     let (cx, cy) = ui.cursor;
     if cx >= 0 && cy >= 0 && (cx as usize) < map.width && (cy as usize) < map.height {
@@ -887,16 +887,16 @@ fn draw_entity(
     let mut px = layout.ox + entity.position.x as f32 * tile;
     let mut py = layout.oy + entity.position.y as f32 * tile;
     // Deslizamiento enemigo: se dibuja entre casillas mientras dura.
-    if let Some(anim) = ui.enemy_anim {
-        if anim.id == entity.id {
-            let k = ((get_time() - anim.t0) as f32 / anim.dur).clamp(0.0, 1.0);
-            let fx = layout.ox + anim.from.0 as f32 * tile;
-            let fy = layout.oy + anim.from.1 as f32 * tile;
-            let tx = layout.ox + anim.to.0 as f32 * tile;
-            let ty = layout.oy + anim.to.1 as f32 * tile;
-            px = fx + (tx - fx) * k;
-            py = fy + (ty - fy) * k;
-        }
+    if let Some(anim) = ui.enemy_anim
+        && anim.id == entity.id
+    {
+        let k = ((get_time() - anim.t0) as f32 / anim.dur).clamp(0.0, 1.0);
+        let fx = layout.ox + anim.from.0 as f32 * tile;
+        let fy = layout.oy + anim.from.1 as f32 * tile;
+        let tx = layout.ox + anim.to.0 as f32 * tile;
+        let ty = layout.oy + anim.to.1 as f32 * tile;
+        px = fx + (tx - fx) * k;
+        py = fy + (ty - fy) * k;
     }
     let cx = px + tile / 2.0;
     let cy = py + tile / 2.0;
@@ -904,18 +904,18 @@ fn draw_entity(
     // letra; si tampoco, círculo + letra como antes.
     if entity.entity_type == EntityType::Enemy {
         let key = crate::entity::enemy::normalize_race(&entity.identity.race);
-        if let Some(path) = monster_icon(&key) {
-            if draw_icon(assets, path, px, py, tile) {
-                draw_enemy_overlays(entity, px, py, tile);
-                return;
-            }
+        if let Some(path) = monster_icon(&key)
+            && draw_icon(assets, path, px, py, tile)
+        {
+            draw_enemy_overlays(entity, px, py, tile);
+            return;
         }
         let initial = enemy_letter(entity);
-        if let Some(token) = initial.chars().next().and_then(token_icon) {
-            if draw_icon(assets, token, px, py, tile) {
-                draw_enemy_overlays(entity, px, py, tile);
-                return;
-            }
+        if let Some(token) = initial.chars().next().and_then(token_icon)
+            && draw_icon(assets, token, px, py, tile)
+        {
+            draw_enemy_overlays(entity, px, py, tile);
+            return;
         }
         draw_circle(cx, cy, tile * 0.35, RED);
         if entity.in_pit {
@@ -939,18 +939,18 @@ fn draw_entity(
     }
     // Héroes: PNG de images/Heroes por clase; si no hay (Berserker),
     // Token de la inicial; si tampoco, círculo + letra como antes.
-    if let Some(path) = hero_icon(&entity.identity.class) {
-        if draw_fit(assets, path, px, py, tile, tile) {
-            draw_hero_overlays(entity, layout, game, px, py, cx, cy, tile);
-            return;
-        }
+    if let Some(path) = hero_icon(&entity.identity.class)
+        && draw_fit(assets, path, px, py, tile, tile)
+    {
+        draw_hero_overlays(entity, layout, game, px, py, cx, cy, tile);
+        return;
     }
     let initial: String = entity.name().chars().next().unwrap_or('?').to_string();
-    if let Some(token) = initial.chars().next().and_then(token_icon) {
-        if draw_icon(assets, token, px, py, tile) {
-            draw_hero_overlays(entity, layout, game, px, py, cx, cy, tile);
-            return;
-        }
+    if let Some(token) = initial.chars().next().and_then(token_icon)
+        && draw_icon(assets, token, px, py, tile)
+    {
+        draw_hero_overlays(entity, layout, game, px, py, cx, cy, tile);
+        return;
     }
     let active = game.current_hero_id() == Some(entity.id);
     let fill = if active { GREEN } else { BLUE };
@@ -963,10 +963,10 @@ fn draw_entity(
         WHITE,
     );
     draw_hero_overlays(entity, layout, game, px, py, cx, cy, tile);
-    return;
 }
 
 /// Anillo de turno, foso, sueño y barra de vida del héroe (sobre PNG o no).
+#[allow(clippy::too_many_arguments)]
 fn draw_hero_overlays(
     entity: &Entity,
     _layout: &BoardLayout,

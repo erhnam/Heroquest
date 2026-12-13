@@ -219,10 +219,8 @@ impl Board {
             let countering = self
                 .entity(target)
                 .is_some_and(|e| e.counter_air && e.is_hero());
-            if countering {
-                if let Some(e) = self.entity_mut(target) {
-                    e.counter_air = false;
-                }
+            if countering && let Some(e) = self.entity_mut(target) {
+                e.counter_air = false;
             }
 
             let blunt = self
@@ -425,18 +423,16 @@ impl Board {
                     })
                 })
                 .unwrap_or(false);
-            if thrown {
-                if let Some(entity) = self.entity_mut(attacker) {
-                    let name = entity.weapon.as_ref().map(|w| w.name.clone());
-                    entity.weapon = None;
-                    entity.combat.attack = 1;
-                    if let Some(name) = name {
-                        events.push(Event::Info(format!(
-                            "{} pierde su {} al lanzarla.",
-                            entity.name().to_string(),
-                            name
-                        )));
-                    }
+            if thrown && let Some(entity) = self.entity_mut(attacker) {
+                let name = entity.weapon.as_ref().map(|w| w.name.clone());
+                entity.weapon = None;
+                entity.combat.attack = 1;
+                if let Some(name) = name {
+                    events.push(Event::Info(format!(
+                        "{} pierde su {} al lanzarla.",
+                        entity.name(),
+                        name
+                    )));
                 }
             }
         }
@@ -510,7 +506,7 @@ impl Board {
         }
         if let Some(entity) = self.entity_mut(target) {
             entity.loot_gold = 0;
-            if !entity.loot_weapon.is_some() {
+            if entity.loot_weapon.is_none() {
                 entity.direct_loot = false;
             }
         }

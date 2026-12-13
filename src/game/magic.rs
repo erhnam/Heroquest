@@ -112,10 +112,8 @@ impl Board {
         let target_only_spirit = target_entity.only_spirit_blade;
         if target_only_spirit {
             // Ningún hechizo afecta al Señor de los Brujos.
-            if caster_is_hero {
-                if let Some(turn) = turn {
-                    turn.take_action();
-                }
+            if caster_is_hero && let Some(turn) = turn {
+                turn.take_action();
             }
             events.push(Event::SpellCast {
                 caster,
@@ -140,10 +138,8 @@ impl Board {
                     // El monstruo tira 1 rojo: con 5-6 niega el daño.
                     let roll = dice.d6();
                     let save = roll >= 5;
-                    if !save {
-                        if let Some(entity) = self.entity_mut(target_id) {
-                            entity.take_damage(1);
-                        }
+                    if !save && let Some(entity) = self.entity_mut(target_id) {
+                        entity.take_damage(1);
                     }
                     let killed = self.entity(target_id).is_some_and(|e| !e.is_alive());
                     events.push(Event::SpellRoll {
@@ -176,10 +172,10 @@ impl Board {
                     let faces = vec![dice.d6(), dice.d6()];
                     let reductions = faces.iter().filter(|value| **value >= 5).count() as u8;
                     let damage = 2u8.saturating_sub(reductions);
-                    if damage > 0 {
-                        if let Some(entity) = self.entity_mut(target_id) {
-                            entity.take_damage(damage);
-                        }
+                    if damage > 0
+                        && let Some(entity) = self.entity_mut(target_id)
+                    {
+                        entity.take_damage(damage);
                     }
                     let killed = self.entity(target_id).is_some_and(|e| !e.is_alive());
                     events.push(Event::SpellRoll {
@@ -421,13 +417,13 @@ impl Board {
                         }
                     }
                     for i in reveal_furniture {
-                        if let Some(furniture) = self.map.furniture.get_mut(i) {
-                            if let Some(trap) = furniture.trap.as_mut() {
-                                if trap.active && !trap.discovered {
-                                    trap.discovered = true;
-                                    found += 1;
-                                }
-                            }
+                        if let Some(furniture) = self.map.furniture.get_mut(i)
+                            && let Some(trap) = furniture.trap.as_mut()
+                            && trap.active
+                            && !trap.discovered
+                        {
+                            trap.discovered = true;
+                            found += 1;
                         }
                     }
                     text = format!("el Hada revela {found} trampas y puertas");
@@ -895,17 +891,15 @@ impl Board {
             if let Some(entity) = self.entity_mut(caster) {
                 entity.vitality.mind = entity.vitality.mind.saturating_sub(spell.mind_cost);
             }
-        } else if let Some(entity) = self.entity_mut(caster) {
-            if let Some(used) = entity.spell_used.get_mut(spell_index) {
-                *used = true;
-            }
+        } else if let Some(entity) = self.entity_mut(caster)
+            && let Some(used) = entity.spell_used.get_mut(spell_index)
+        {
+            *used = true;
         }
-        if caster_is_hero {
-            if let Some(turn) = turn {
-                // Furia de Sigmar permite atacar en el mismo turno.
-                if !matches!(spell.effect, SpellEffect::PrayerFury) {
-                    turn.take_action();
-                }
+        if caster_is_hero && let Some(turn) = turn {
+            // Furia de Sigmar permite atacar en el mismo turno.
+            if !matches!(spell.effect, SpellEffect::PrayerFury) {
+                turn.take_action();
             }
         }
         if target_id != caster {
@@ -1088,13 +1082,12 @@ impl Board {
                         | Some(crate::map::Tile::SecretDoor { .. }) => break,
                         _ => {}
                     }
-                    if let Some(victim) = self.entity_at(pos.x, pos.y).map(|e| e.id) {
-                        if victim != caster {
-                            if let Some(entity) = self.entity_mut(victim) {
-                                entity.take_damage(2);
-                                hit += 1;
-                            }
-                        }
+                    if let Some(victim) = self.entity_at(pos.x, pos.y).map(|e| e.id)
+                        && victim != caster
+                        && let Some(entity) = self.entity_mut(victim)
+                    {
+                        entity.take_damage(2);
+                        hit += 1;
                     }
                     pos = pos.offset(dx, dy);
                 }
@@ -1199,12 +1192,11 @@ impl Board {
             }
         }
 
-        if self.entity(caster).is_some() {
-            if let Some(entity) = self.entity_mut(caster) {
-                if let Some(used) = entity.terror_used.get_mut(spell_index) {
-                    *used = true;
-                }
-            }
+        if self.entity(caster).is_some()
+            && let Some(entity) = self.entity_mut(caster)
+            && let Some(used) = entity.terror_used.get_mut(spell_index)
+        {
+            *used = true;
         }
         events.push(Event::SpellCast {
             caster,
@@ -1294,7 +1286,7 @@ impl Board {
                 spots.push(pos);
             }
         }
-        for (kind, pos) in kinds.iter().zip(spots.into_iter()) {
+        for (kind, pos) in kinds.iter().zip(spots) {
             let mut monster = crate::entity::enemy::new_enemy(kind, "Minion", None, pos, room);
             monster.active = true;
             self.add_entity(monster);

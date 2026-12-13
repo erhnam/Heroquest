@@ -192,10 +192,11 @@ pub fn draw_profiles(p: &mut ProfilePicker, assets: &Assets) -> Option<ProfileCh
             24.0,
             WHITE,
         );
-        if let Some(ch) = get_char_pressed() {
-            if !ch.is_control() && name.chars().count() < 28 {
-                name.push(ch);
-            }
+        if let Some(ch) = get_char_pressed()
+            && !ch.is_control()
+            && name.chars().count() < 28
+        {
+            name.push(ch);
         }
         if is_key_pressed(KeyCode::Backspace) {
             name.pop();
@@ -329,10 +330,10 @@ pub fn draw_profiles(p: &mut ProfilePicker, assets: &Assets) -> Option<ProfileCh
                 p.confirm = Some(path);
             }
         }
-        if is_key_pressed(KeyCode::R) {
-            if let Some(prof) = profiles.get(p.index) {
-                p.rename = Some((prof.path.clone(), prof.name.clone()));
-            }
+        if is_key_pressed(KeyCode::R)
+            && let Some(prof) = profiles.get(p.index)
+        {
+            p.rename = Some((prof.path.clone(), prof.name.clone()));
         }
     }
     if is_key_pressed(KeyCode::N) {
@@ -1043,10 +1044,10 @@ pub fn draw_missions(b: &mut MissionBrowser, assets: &Assets) -> Option<MissionC
     if is_key_pressed(KeyCode::Down) && b.index + 1 < b.entries.len() {
         b.index += 1;
     }
-    if is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::Space) {
-        if let Some(e) = b.entries.get(b.index) {
-            chosen = Some(MissionChoice::Pick(e.path.clone()));
-        }
+    if (is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::Space))
+        && let Some(e) = b.entries.get(b.index)
+    {
+        chosen = Some(MissionChoice::Pick(e.path.clone()));
     }
     if is_key_pressed(KeyCode::Escape) {
         chosen = Some(MissionChoice::Back);
@@ -1098,7 +1099,7 @@ pub fn draw_heroes(p: &mut HeroPicker, campaign: &str, assets: &Assets) -> Optio
     let mp = vec2(mouse.0, mouse.1);
     let clicked = is_mouse_button_pressed(MouseButton::Left);
     let mut toggled = None;
-    for i in 0..n {
+    for (i, a) in HERO_ARCHETYPES.iter().take(n).enumerate() {
         let (cx, cy) = (i % cols, i / cols);
         let r = Rect::new(
             x0 + cx as f32 * (cw + gap),
@@ -1109,8 +1110,7 @@ pub fn draw_heroes(p: &mut HeroPicker, campaign: &str, assets: &Assets) -> Optio
         let hovered = point_in(r, mp);
         let on = p.selected.contains(&i);
         panel(r, hovered, on);
-        let a = &HERO_ARCHETYPES[i];
-        let portrait = (ch - 20.0).min(96.0).max(52.0);
+        let portrait = (ch - 20.0).clamp(52.0, 96.0);
         if let Some(path) = hero_icon(a.class) {
             draw_fit(
                 assets,
@@ -1147,7 +1147,7 @@ pub fn draw_heroes(p: &mut HeroPicker, campaign: &str, assets: &Assets) -> Optio
             MUTED,
         );
         let mut sy = stats_y + 34.0;
-        let lines = wrap(&a.special, tw, 13);
+        let lines = wrap(a.special, tw, 13);
         let last = lines.len().saturating_sub(1);
         for (li, l) in lines.iter().enumerate() {
             let shown = if li == last {

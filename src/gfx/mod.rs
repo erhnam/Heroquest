@@ -108,10 +108,10 @@ impl GameScreen {
         let mut fresh = Self::start_with_heroes(self.starter.clone(), &self.classes, self.events)?;
         // Al reiniciar (F2 o derrota) se conserva el mismo perfil: si la
         // construcción creó uno nuevo, se descarta ese archivo.
-        if let Some(new_path) = fresh.profile_path.clone() {
-            if Some(&new_path) != self.profile_path.as_ref() {
-                let _ = profile::delete_profile(&new_path);
-            }
+        if let Some(new_path) = fresh.profile_path.clone()
+            && Some(&new_path) != self.profile_path.as_ref()
+        {
+            let _ = profile::delete_profile(&new_path);
         }
         fresh.profile_path = self.profile_path.clone();
         fresh.profile_name = self.profile_name.clone();
@@ -120,10 +120,10 @@ impl GameScreen {
     }
 
     fn autosave(&self) {
-        if let (Some(path), Some(name)) = (&self.profile_path, &self.profile_name) {
-            if let Err(err) = profile::write_profile_at(path, name, &self.game) {
-                eprintln!("No se pudo guardar el perfil: {err}");
-            }
+        if let (Some(path), Some(name)) = (&self.profile_path, &self.profile_name)
+            && let Err(err) = profile::write_profile_at(path, name, &self.game)
+        {
+            eprintln!("No se pudo guardar el perfil: {err}");
         }
     }
 
@@ -158,6 +158,7 @@ impl GameScreen {
     }
 }
 
+#[allow(clippy::large_enum_variant)]
 enum Screen {
     Menu(menu::StartMenu),
     Profiles(menu::ProfilePicker),
@@ -681,10 +682,10 @@ fn resolve_batch(game: &mut GameState, ui: &mut UiState, action: Option<crate::A
     panels::push_spell_fx(ui, game, &events);
     if is_search {
         for event in &events {
-            if let Event::Blocked { reason, .. } = event {
-                if !ui.notices.contains(reason) {
-                    ui.notices.push_back(reason.clone());
-                }
+            if let Event::Blocked { reason, .. } = event
+                && !ui.notices.contains(reason)
+            {
+                ui.notices.push_back(reason.clone());
             }
         }
     }
@@ -928,7 +929,7 @@ fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen
     let pending_free_roll = game.turn.pending_move.is_some()
         && game.turn.movement_remaining == 0
         && !game.turn.turn_over
-        && !(game.turn.pending_move == Some(2) && !game.board.has_visible_enemies());
+        && (game.turn.pending_move != Some(2) || game.board.has_visible_enemies());
     if matches!(game.phase, Phase::HeroTurn)
         && game.active_hero.is_some()
         && pending_free_roll

@@ -28,8 +28,7 @@ pub fn run() -> Result<(), String> {
                     GameState::new()
                 } else {
                     GameState::campaign_with_heroes(&classes)
-                }
-                .map_err(|e| e)?;
+                }?;
                 run_game(game)?;
             }
             MenuAction::BaseCampaign(classes) => {
@@ -37,8 +36,7 @@ pub fn run() -> Result<(), String> {
                     GameState::new_base()
                 } else {
                     GameState::base_campaign_with_heroes(&classes)
-                }
-                .map_err(|e| e)?;
+                }?;
                 run_game(game)?;
             }
             MenuAction::Mission(path, classes) => {
@@ -46,8 +44,7 @@ pub fn run() -> Result<(), String> {
                     GameState::single_mission(&path)
                 } else {
                     GameState::single_mission_with_heroes(&path, &classes)
-                }
-                .map_err(|e| e)?;
+                }?;
                 run_game(game)?;
             }
             MenuAction::Load => match GameState::load_from("savegame.json") {
@@ -100,27 +97,28 @@ fn collect_maps() -> Vec<String> {
         if let Ok(entries) = std::fs::read_dir(&dir) {
             for entry in entries.flatten() {
                 let path = entry.path();
-                if path.is_dir() && path.file_name().and_then(|n| n.to_str()) == Some("base") {
-                    if let Ok(sub) = std::fs::read_dir(&path) {
-                        for entry in sub.flatten() {
-                            let spath = entry.path();
-                            if spath.extension().and_then(|e| e.to_str()) == Some("txt") {
-                                if let Some(name) = spath.file_name().and_then(|n| n.to_str()) {
-                                    let rel = format!("maps/base/{name}");
-                                    if !maps.contains(&rel) {
-                                        maps.push(rel);
-                                    }
-                                }
+                if path.is_dir()
+                    && path.file_name().and_then(|n| n.to_str()) == Some("base")
+                    && let Ok(sub) = std::fs::read_dir(&path)
+                {
+                    for entry in sub.flatten() {
+                        let spath = entry.path();
+                        if spath.extension().and_then(|e| e.to_str()) == Some("txt")
+                            && let Some(name) = spath.file_name().and_then(|n| n.to_str())
+                        {
+                            let rel = format!("maps/base/{name}");
+                            if !maps.contains(&rel) {
+                                maps.push(rel);
                             }
                         }
                     }
                 }
-                if path.extension().and_then(|e| e.to_str()) == Some("txt") {
-                    if let Some(name) = path.file_name().and_then(|n| n.to_str()) {
-                        let rel = format!("maps/{name}");
-                        if !maps.contains(&rel) {
-                            maps.push(rel);
-                        }
+                if path.extension().and_then(|e| e.to_str()) == Some("txt")
+                    && let Some(name) = path.file_name().and_then(|n| n.to_str())
+                {
+                    let rel = format!("maps/{name}");
+                    if !maps.contains(&rel) {
+                        maps.push(rel);
                     }
                 }
             }
@@ -368,12 +366,11 @@ impl App {
             if self.quit {
                 return Ok(());
             }
-            if event::poll(Duration::from_millis(80)).map_err(|e| e.to_string())? {
-                if let CrosstermEvent::Key(key) = event::read().map_err(|e| e.to_string())? {
-                    if key.kind == KeyEventKind::Press {
-                        self.handle_key(key);
-                    }
-                }
+            if event::poll(Duration::from_millis(80)).map_err(|e| e.to_string())?
+                && let CrosstermEvent::Key(key) = event::read().map_err(|e| e.to_string())?
+                && key.kind == KeyEventKind::Press
+            {
+                self.handle_key(key);
             }
         }
     }
@@ -658,12 +655,12 @@ impl App {
             }
             KeyCode::Enter => {
                 let heroes = self.shop_heroes();
-                if let Some(hero) = heroes.get(hero_pos).copied() {
-                    if let Some(shop_item) = crate::game::shop::catalog().get(item) {
-                        let events = self.game.buy_for(hero, shop_item.id);
-                        if let Some(event) = events.last() {
-                            self.status = event.text();
-                        }
+                if let Some(hero) = heroes.get(hero_pos).copied()
+                    && let Some(shop_item) = crate::game::shop::catalog().get(item)
+                {
+                    let events = self.game.buy_for(hero, shop_item.id);
+                    if let Some(event) = events.last() {
+                        self.status = event.text();
                     }
                 }
                 self.mode = Mode::Shop { item, hero_pos };
@@ -1537,26 +1534,26 @@ impl App {
             .game
             .current_hero_id()
             .map(|hero| self.game.board.visible_enemies(hero));
-        if let Some(enemies) = visible {
-            if !enemies.is_empty() {
-                lines.push(Line::from(""));
-                lines.push(Line::styled(
-                    "Monstruos visibles",
-                    Style::default().fg(Color::Red).add_modifier(Modifier::BOLD),
-                ));
-                for id in enemies {
-                    if let Some(enemy) = self.game.board.entity(id) {
-                        lines.push(Line::styled(
-                            format!(
-                                "  {} ({}/{}){}",
-                                enemy.name(),
-                                enemy.vitality.body,
-                                enemy.vitality.max_body,
-                                if enemy.in_pit { " [foso]" } else { "" }
-                            ),
-                            Style::default().fg(Color::LightRed),
-                        ));
-                    }
+        if let Some(enemies) = visible
+            && !enemies.is_empty()
+        {
+            lines.push(Line::from(""));
+            lines.push(Line::styled(
+                "Monstruos visibles",
+                Style::default().fg(Color::Red).add_modifier(Modifier::BOLD),
+            ));
+            for id in enemies {
+                if let Some(enemy) = self.game.board.entity(id) {
+                    lines.push(Line::styled(
+                        format!(
+                            "  {} ({}/{}){}",
+                            enemy.name(),
+                            enemy.vitality.body,
+                            enemy.vitality.max_body,
+                            if enemy.in_pit { " [foso]" } else { "" }
+                        ),
+                        Style::default().fg(Color::LightRed),
+                    ));
                 }
             }
         }

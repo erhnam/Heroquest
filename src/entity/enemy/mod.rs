@@ -1,3 +1,5 @@
+#![allow(clippy::module_inception)]
+
 pub mod classes;
 pub mod enemy;
 

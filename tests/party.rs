@@ -92,12 +92,11 @@ fn equipped_weapon_transfer_reequips_donor() {
     let heroes = game.board.living_heroes();
     let a = heroes[0];
     let b = heroes[1];
-    if let Some(e) = game.board.entity_mut(a) {
-        if e.weapons.is_empty() {
-            if let Some(w) = e.weapon.clone() {
-                e.weapons.push(w);
-            }
-        }
+    if let Some(e) = game.board.entity_mut(a)
+        && e.weapons.is_empty()
+        && let Some(w) = e.weapon.clone()
+    {
+        e.weapons.push(w);
     }
     let weapon_name = game
         .board

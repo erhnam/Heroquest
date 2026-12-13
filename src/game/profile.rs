@@ -61,14 +61,14 @@ pub fn slug(name: &str) -> String {
 pub fn campaign_key_from_path(first: &str) -> String {
     let normalized = first.replace('\\', "/");
     let parts: Vec<&str> = normalized.split('/').collect();
-    if let Some(pos) = parts.iter().position(|p| *p == "maps") {
-        if let Some(folder) = parts.get(pos + 1) {
-            if !folder.is_empty() && !folder.ends_with(".txt") {
-                return (*folder).to_string();
-            }
-            // Campaña corta antigua: maps/level1.txt, maps/level2.txt...
-            return "short".to_string();
+    if let Some(pos) = parts.iter().position(|p| *p == "maps")
+        && let Some(folder) = parts.get(pos + 1)
+    {
+        if !folder.is_empty() && !folder.ends_with(".txt") {
+            return (*folder).to_string();
         }
+        // Campaña corta antigua: maps/level1.txt, maps/level2.txt...
+        return "short".to_string();
     }
     if first == "short" {
         "short".to_string()

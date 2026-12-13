@@ -293,7 +293,7 @@ fn editor_writes_overlays_as_objects() {
 #[test]
 fn editor_writes_entry_cells() {
     let mut ed = EditorState::new();
-    ed.tiles[1 * ed.width + 0] = Tile::Floor;
+    ed.tiles[ed.width] = Tile::Floor;
     ed.entries.push((0, 1));
     ed.heroes.push(EditorHero {
         x: 0,

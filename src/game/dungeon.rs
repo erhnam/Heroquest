@@ -425,12 +425,11 @@ impl DungeonDeck {
             self.draw = std::mem::take(&mut self.discard);
             self.shuffle(dice);
         }
-        self.draw.pop().map(|card| {
+        self.draw.pop().inspect(|&card| {
             // Las cartas persistentes se quedan a la vista, no al descarte.
             if !matches!(card, DungeonCard::Turbulence | DungeonCard::TooCalm) {
                 self.discard.push(card);
             }
-            card
         })
     }
 }
@@ -508,6 +507,7 @@ impl GameState {
     }
 
     /// Resuelve cartas en orden hasta que no quede ninguna o una pida decisión.
+    #[allow(clippy::never_loop)]
     fn advance_pending_event(&mut self, events: &mut Vec<Event>) -> bool {
         loop {
             let card = {
@@ -613,12 +613,10 @@ impl GameState {
     fn recover_spell(&mut self, id: EntityId) -> Option<String> {
         let hero = self.board.entity_mut(id)?;
         for (i, used) in hero.spell_used.iter_mut().enumerate() {
-            if *used {
-                if let Some(spell) = hero.spells.get(i) {
-                    let name = spell.name.clone();
-                    *used = false;
-                    return Some(name);
-                }
+            if *used && let Some(spell) = hero.spells.get(i) {
+                let name = spell.name.clone();
+                *used = false;
+                return Some(name);
             }
         }
         None
@@ -686,10 +684,10 @@ impl GameState {
         }
         let candidates = self.sacrifice_candidates(element);
         let (id, index, hero, spell) = candidates.get(choice - 1)?.clone();
-        if let Some(entity) = self.board.entity_mut(id) {
-            if let Some(used) = entity.spell_used.get_mut(index) {
-                *used = true;
-            }
+        if let Some(entity) = self.board.entity_mut(id)
+            && let Some(used) = entity.spell_used.get_mut(index)
+        {
+            *used = true;
         }
         Some((hero, spell))
     }
@@ -1041,10 +1039,10 @@ impl GameState {
                 let n = self.alive_hero_ids().len();
                 let mut spawned = 0;
                 for _ in 0..n {
-                    if let Some(pos) = self.pick_cell_away_from_heroes() {
-                        if self.spawn_card_enemy(&race, pos, 0, None, events).is_some() {
-                            spawned += 1;
-                        }
+                    if let Some(pos) = self.pick_cell_away_from_heroes()
+                        && self.spawn_card_enemy(&race, pos, 0, None, events).is_some()
+                    {
+                        spawned += 1;
                     }
                 }
                 out.push(format!("{spawned} monstruo(s) errante(s) aparecen."));
@@ -1469,10 +1467,10 @@ impl GameState {
                 let race = self.wandering_race();
                 let mut spawned = 0;
                 for _ in 0..2 {
-                    if let Some(pos) = self.pick_cell_away_from_heroes() {
-                        if self.spawn_card_enemy(&race, pos, 0, None, events).is_some() {
-                            spawned += 1;
-                        }
+                    if let Some(pos) = self.pick_cell_away_from_heroes()
+                        && self.spawn_card_enemy(&race, pos, 0, None, events).is_some()
+                    {
+                        spawned += 1;
                     }
                 }
                 out.push(format!("{spawned} monstruo(s) de patrulla aparecen."));
@@ -1645,14 +1643,14 @@ impl GameState {
                     if !self.board.map.is_walkable(pos.x, pos.y) {
                         continue;
                     }
-                    if let Some(tile) = self.board.map.tile_at_mut(pos.x, pos.y) {
-                        if matches!(tile, Tile::Floor) {
-                            *tile = Tile::Pit {
-                                discovered: true,
-                                active: true,
-                                identified: true,
-                            };
-                        }
+                    if let Some(tile) = self.board.map.tile_at_mut(pos.x, pos.y)
+                        && matches!(tile, Tile::Floor)
+                    {
+                        *tile = Tile::Pit {
+                            discovered: true,
+                            active: true,
+                            identified: true,
+                        };
                     }
                     if self
                         .spawn_card_enemy("Skeleton", pos, 0, None, events)
@@ -1773,12 +1771,10 @@ impl GameState {
                 if total_gold == 0 {
                     out.push("El goblin escapa sin soltar nada.".into());
                 }
-                if magic {
-                    if let Some(id) = self.random_hero() {
-                        let weapon = self.random_weapon();
-                        let weapon_name = self.give_weapon(id, weapon);
-                        out.push(format!("¡Un objeto mágico cae del saco: {weapon_name}!"));
-                    }
+                if magic && let Some(id) = self.random_hero() {
+                    let weapon = self.random_weapon();
+                    let weapon_name = self.give_weapon(id, weapon);
+                    out.push(format!("¡Un objeto mágico cae del saco: {weapon_name}!"));
                 }
             }
             DungeonCard::HiredThugs => {
@@ -1881,10 +1877,10 @@ impl GameState {
                     }
                 }
                 if let Some(pos) = found {
-                    if let Some(tile) = self.board.map.tile_at_mut(pos.x, pos.y) {
-                        if let Tile::Trap { discovered, .. } = tile {
-                            *discovered = true;
-                        }
+                    if let Some(tile) = self.board.map.tile_at_mut(pos.x, pos.y)
+                        && let Tile::Trap { discovered, .. } = tile
+                    {
+                        *discovered = true;
                     }
                     self.reveal_position(pos);
                     out.push(format!(
@@ -2011,10 +2007,10 @@ impl GameState {
                 if let Some(tile) = self.board.map.tile_at_mut(x, y) {
                     *tile = Tile::Floor;
                 }
-                if let Some(row) = self.board.map.room_ids.get_mut(y as usize) {
-                    if let Some(cell) = row.get_mut(x as usize) {
-                        *cell = room;
-                    }
+                if let Some(row) = self.board.map.room_ids.get_mut(y as usize)
+                    && let Some(cell) = row.get_mut(x as usize)
+                {
+                    *cell = room;
                 }
                 for (dx, dy, d) in if horizontal {
                     vec![(x - 1, y, 0u8), (x, y, 0u8)]

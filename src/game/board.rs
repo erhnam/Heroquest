@@ -261,9 +261,7 @@ impl Board {
 
     /// Primera casilla ortogonal libre junto al héroe (para Senda Aérea, etc.).
     pub fn free_adjacent_to(&self, hero: EntityId) -> Option<Position> {
-        let Some(entity) = self.entity(hero) else {
-            return None;
-        };
+        let entity = self.entity(hero)?;
         let from = entity.position;
         [(1, 0), (-1, 0), (0, 1), (0, -1)]
             .iter()
@@ -461,6 +459,7 @@ impl Board {
     /// Una casilla intermedia tapa si es sólida (muro, bloqueo, puerta
     /// cerrada) u ocupada por una miniatura viva, y la recta cruza de verdad
     /// su interior (celda encogida: rozar esquina o borde no cuenta).
+    #[allow(clippy::too_many_arguments)]
     fn los_cell_blocked(
         &self,
         x: i32,
@@ -764,10 +763,10 @@ impl Board {
                 // Puerta de borde abierta que da a esta sala (los cuatro lados).
                 for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
                     let (nx, ny) = (x + dx, y + dy);
-                    if let Some(i) = self.map.door_between(x, y, nx, ny) {
-                        if self.map.doors[i].open {
-                            return true;
-                        }
+                    if let Some(i) = self.map.door_between(x, y, nx, ny)
+                        && self.map.doors[i].open
+                    {
+                        return true;
                     }
                 }
             }
@@ -1340,10 +1339,10 @@ impl Board {
                                 break;
                             }
                         }
-                        if let Some(pos) = free {
-                            if let Some(entity) = self.entity_mut(occ_id) {
-                                entity.position = pos;
-                            }
+                        if let Some(pos) = free
+                            && let Some(entity) = self.entity_mut(occ_id)
+                        {
+                            entity.position = pos;
                         }
                     }
                     if let Some(entity) = self.entity_mut(hero) {
@@ -1364,10 +1363,8 @@ impl Board {
                     return events;
                 }
                 let room = self.map.room_id_at(to.x, to.y);
-                if room > 0 {
-                    if self.activate_room(room) {
-                        events.push(Event::RoomRevealed { room });
-                    }
+                if room > 0 && self.activate_room(room) {
+                    events.push(Event::RoomRevealed { room });
                 }
                 for room in self.reveal_area(to, false) {
                     events.push(Event::RoomRevealed { room });
@@ -1461,10 +1458,10 @@ impl Board {
                         }
                         let cut_face = dice.face();
                         let cut = u8::from(cut_face.is_skull());
-                        if cut > 0 {
-                            if let Some(entity) = self.entity_mut(victim) {
-                                entity.take_damage(cut);
-                            }
+                        if cut > 0
+                            && let Some(entity) = self.entity_mut(victim)
+                        {
+                            entity.take_damage(cut);
                         }
                         if let Some(entity) = self.entity(victim) {
                             events.push(Event::TrapTriggered {
@@ -1961,10 +1958,10 @@ impl Board {
                 !face.is_skull()
             };
             if success {
-                if let Some(furniture) = self.map.furniture.get_mut(furniture_index) {
-                    if let Some(trap) = furniture.trap.as_mut() {
-                        trap.active = false;
-                    }
+                if let Some(furniture) = self.map.furniture.get_mut(furniture_index)
+                    && let Some(trap) = furniture.trap.as_mut()
+                {
+                    trap.active = false;
                 }
                 turn.take_action();
                 events.push(Event::SearchResult(format!(
@@ -1972,10 +1969,10 @@ impl Board {
                 )));
             } else {
                 let damage = trap.damage;
-                if let Some(furniture) = self.map.furniture.get_mut(furniture_index) {
-                    if let Some(trap) = furniture.trap.as_mut() {
-                        trap.active = false; // al fallar se dispara y se gasta
-                    }
+                if let Some(furniture) = self.map.furniture.get_mut(furniture_index)
+                    && let Some(trap) = furniture.trap.as_mut()
+                {
+                    trap.active = false; // al fallar se dispara y se gasta
                 }
                 if let Some(entity) = self.entity_mut(hero) {
                     entity.take_damage(damage);
@@ -2219,24 +2216,24 @@ impl Board {
                 (furniture.x..furniture.x + furniture.width as i32)
                     .any(|x| self.map.is_visible(x, y))
             });
-            if visible {
-                if let Some(trap) = furniture.trap.as_ref() {
-                    if trap.active && !trap.discovered {
-                        furniture_indices.push(i);
-                    }
-                }
+            if visible
+                && let Some(trap) = furniture.trap.as_ref()
+                && trap.active
+                && !trap.discovered
+            {
+                furniture_indices.push(i);
             }
         }
         for i in furniture_indices {
-            if let Some(furniture) = self.map.furniture.get_mut(i) {
-                if let Some(trap) = furniture.trap.as_mut() {
-                    trap.discovered = true;
-                    found += 1;
-                    events.push(Event::FurnitureTrapDiscovered {
-                        pos: Position::new(furniture.x, furniture.y),
-                        name: format!("{} ({})", furniture.name, trap.name),
-                    });
-                }
+            if let Some(furniture) = self.map.furniture.get_mut(i)
+                && let Some(trap) = furniture.trap.as_mut()
+            {
+                trap.discovered = true;
+                found += 1;
+                events.push(Event::FurnitureTrapDiscovered {
+                    pos: Position::new(furniture.x, furniture.y),
+                    name: format!("{} ({})", furniture.name, trap.name),
+                });
             }
         }
         turn.take_action();
@@ -2286,14 +2283,14 @@ impl Board {
         let mut found = 0;
         let area = self.search_area(origin, room);
         for (x, y) in area.iter().copied() {
-            if let Some(Tile::SecretDoor { discovered, .. }) = self.map.tile_at_mut(x, y) {
-                if !*discovered {
-                    *discovered = true;
-                    found += 1;
-                    events.push(Event::SecretDoorDiscovered {
-                        pos: Position::new(x, y),
-                    });
-                }
+            if let Some(Tile::SecretDoor { discovered, .. }) = self.map.tile_at_mut(x, y)
+                && !*discovered
+            {
+                *discovered = true;
+                found += 1;
+                events.push(Event::SecretDoorDiscovered {
+                    pos: Position::new(x, y),
+                });
             }
         }
         // Puertas secretas de borde: al descubrirlas dejan de ser secretas
@@ -2335,10 +2332,10 @@ impl Board {
         let Some(entity) = self.entity_mut(hero) else {
             return events;
         };
-        if entity.weapons.is_empty() {
-            if let Some(w) = entity.weapon.clone() {
-                entity.weapons.push(w);
-            }
+        if entity.weapons.is_empty()
+            && let Some(w) = entity.weapon.clone()
+        {
+            entity.weapons.push(w);
         }
         let Some(weapon) = entity.weapons.get(index).cloned() else {
             events.push(Event::Info("Esa arma no está en tu equipo.".into()));
@@ -2471,10 +2468,10 @@ impl Board {
                 if let Some(entity) = self.entity_mut(from) {
                     // El arma empuñada puede no estar todavía en la mochila;
                     // se añade para que el índice de la ventana de grupo valga.
-                    if let Some(w) = entity.weapon.clone() {
-                        if !entity.weapons.iter().any(|x| x.name == w.name) {
-                            entity.weapons.push(w);
-                        }
+                    if let Some(w) = entity.weapon.clone()
+                        && !entity.weapons.iter().any(|x| x.name == w.name)
+                    {
+                        entity.weapons.push(w);
                     }
                 }
                 let Some(weapon) = self.entity_mut(from).and_then(|e| {
@@ -2561,10 +2558,10 @@ impl Board {
                     events.push(Event::Info("El Mago no puede llevar esa armadura.".into()));
                     return events;
                 }
-                if let Some(entity) = self.entity_mut(to) {
-                    if !entity.armor_items.iter().any(|p| p == &piece) {
-                        entity.armor_items.push(piece);
-                    }
+                if let Some(entity) = self.entity_mut(to)
+                    && !entity.armor_items.iter().any(|p| p == &piece)
+                {
+                    entity.armor_items.push(piece);
                 }
             }
             InventorySlot::Artifact(i) => {
@@ -2597,7 +2594,7 @@ impl Board {
                 }
             }
             InventorySlot::HolyWater => {
-                if !self.entity(from).is_some_and(|e| e.holy_water > 0) {
+                if self.entity(from).is_none_or(|e| e.holy_water == 0) {
                     events.push(Event::Info("No hay Agua Bendita que entregar.".into()));
                     return events;
                 }
@@ -2673,10 +2670,10 @@ impl Board {
                 }
             }
             InventorySlot::Weapon(i) => {
-                if entity.weapons.is_empty() {
-                    if let Some(w) = entity.weapon.clone() {
-                        entity.weapons.push(w);
-                    }
+                if entity.weapons.is_empty()
+                    && let Some(w) = entity.weapon.clone()
+                {
+                    entity.weapons.push(w);
                 }
                 let removed = if i < entity.weapons.len() {
                     Some(entity.weapons.remove(i).name)
@@ -2791,10 +2788,10 @@ impl Board {
                     .map(|t| (i, f.name.clone(), t.name.clone(), t.damage))
             });
         if let Some((index, furniture_name, trap_name, damage)) = trapped {
-            if let Some(furniture) = self.map.furniture.get_mut(index) {
-                if let Some(trap) = furniture.trap.as_mut() {
-                    trap.active = false; // al dispararse se gasta
-                }
+            if let Some(furniture) = self.map.furniture.get_mut(index)
+                && let Some(trap) = furniture.trap.as_mut()
+            {
+                trap.active = false; // al dispararse se gasta
             }
             let lower = trap_name.to_lowercase();
             if lower.contains("gárgola") || lower.contains("gargola") {
@@ -2898,16 +2895,16 @@ impl Board {
                 }
                 self.claimed_special.insert(room);
                 self.claimed_special_idx.insert(special_idx);
-                if special.gold > 0 {
-                    if let Some(entity) = self.entity_mut(hero) {
-                        entity.gold += special.gold;
-                    }
+                if special.gold > 0
+                    && let Some(entity) = self.entity_mut(hero)
+                {
+                    entity.gold += special.gold;
                 }
                 if let Some(artifact) = special.artifact.clone() {
-                    if let Some(entity) = self.entity_mut(hero) {
-                        if !entity.artifacts.contains(&artifact) {
-                            entity.artifacts.push(artifact.clone());
-                        }
+                    if let Some(entity) = self.entity_mut(hero)
+                        && !entity.artifacts.contains(&artifact)
+                    {
+                        entity.artifacts.push(artifact.clone());
                     }
                     if special.gold > 0 {
                         events.push(Event::GoldFound {
@@ -2934,10 +2931,10 @@ impl Board {
                     let armor_name = crate::game::shop::armor_item(&armor_id)
                         .map(|item| item.name.to_string())
                         .unwrap_or_else(|| armor_id.clone());
-                    if let Some(entity) = self.entity_mut(hero) {
-                        if !entity.armor_items.iter().any(|item| item == &armor_id) {
-                            entity.armor_items.push(armor_id);
-                        }
+                    if let Some(entity) = self.entity_mut(hero)
+                        && !entity.armor_items.iter().any(|item| item == &armor_id)
+                    {
+                        entity.armor_items.push(armor_id);
                     }
                     if special.gold > 0 {
                         events.push(Event::GoldFound {
@@ -2986,18 +2983,18 @@ impl Board {
                     return events;
                 }
                 let mut extra = String::new();
-                if let Some(potion_name) = special.potion.clone() {
-                    if let Some(potion) = crate::entity::shared::potion::by_name(&potion_name) {
-                        if let Some(entity) = self.entity_mut(hero) {
-                            entity.potions.push(potion.clone());
-                        }
-                        events.push(Event::PotionFound {
-                            hero,
-                            name: actor_name.clone(),
-                            potion: potion.name.clone(),
-                        });
-                        extra = format!(" + {}", potion.name);
+                if let Some(potion_name) = special.potion.clone()
+                    && let Some(potion) = crate::entity::shared::potion::by_name(&potion_name)
+                {
+                    if let Some(entity) = self.entity_mut(hero) {
+                        entity.potions.push(potion.clone());
                     }
+                    events.push(Event::PotionFound {
+                        hero,
+                        name: actor_name.clone(),
+                        potion: potion.name.clone(),
+                    });
+                    extra = format!(" + {}", potion.name);
                 }
                 turn.take_action();
                 events.push(Event::SearchResult(
@@ -3238,43 +3235,37 @@ impl Board {
             .map(|e| e.id)
             .collect();
         for id in dying {
-            let best = self
-                .entity(id)
-                .map(|e| {
-                    e.potions
-                        .iter()
-                        .enumerate()
-                        .filter(|(_, p)| p.saves_from_death())
-                        .max_by_key(|(_, p)| match &p.effect {
-                            crate::entity::shared::PotionEffect::FullRestore => 100,
-                            crate::entity::shared::PotionEffect::RestoreRedDie => 50,
-                            crate::entity::shared::PotionEffect::Restore(n) => *n,
-                            _ => 0,
-                        })
-                        .map(|(i, _)| i)
-                })
-                .flatten();
-            if let Some(index) = best {
-                if let Some((potion, text)) = self
+            let best = self.entity(id).and_then(|e| {
+                e.potions
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, p)| p.saves_from_death())
+                    .max_by_key(|(_, p)| match &p.effect {
+                        crate::entity::shared::PotionEffect::FullRestore => 100,
+                        crate::entity::shared::PotionEffect::RestoreRedDie => 50,
+                        crate::entity::shared::PotionEffect::Restore(n) => *n,
+                        _ => 0,
+                    })
+                    .map(|(i, _)| i)
+            });
+            if let Some(index) = best
+                && let Some((potion, text)) = self
                     .entity_mut(id)
                     .and_then(|e| e.drink_potion(index, dice))
-                {
-                    if self.entity(id).map(|e| e.is_alive()).unwrap_or(false) {
-                        if let Some(entity) = self.entity(id) {
-                            events.push(Event::PotionDrunk {
-                                hero: id,
-                                name: entity.name().to_string(),
-                                potion: potion.clone(),
-                                text: text.clone(),
-                            });
-                            events.push(Event::Info(format!(
-                                "¡{} se salva de la muerte con {}!",
-                                entity.name(),
-                                potion
-                            )));
-                        }
-                    }
-                }
+                && self.entity(id).map(|e| e.is_alive()).unwrap_or(false)
+                && let Some(entity) = self.entity(id)
+            {
+                events.push(Event::PotionDrunk {
+                    hero: id,
+                    name: entity.name().to_string(),
+                    potion: potion.clone(),
+                    text: text.clone(),
+                });
+                events.push(Event::Info(format!(
+                    "¡{} se salva de la muerte con {}!",
+                    entity.name(),
+                    potion
+                )));
             }
         }
         // Salvación con magia a 0 Puntos: si no hay poción (o no bastó),
@@ -3369,21 +3360,21 @@ impl Board {
                     entity.heal(4);
                     entity.scrolls.retain(|s| s != &scroll_name);
                 }
-                if self.entity(id).map(|e| e.is_alive()).unwrap_or(false) {
-                    if let Some(entity) = self.entity(id) {
-                        let name = entity.name().to_string();
-                        events.push(Event::SpellCast {
-                            caster: id,
-                            caster_name: name.clone(),
-                            spell: scroll_name.clone(),
-                            target_name: Some(name.clone()),
-                            target_pos: Some(entity.position),
-                            text: "cura sus heridas al borde de la muerte".into(),
-                        });
-                        events.push(Event::Info(format!(
+                if self.entity(id).map(|e| e.is_alive()).unwrap_or(false)
+                    && let Some(entity) = self.entity(id)
+                {
+                    let name = entity.name().to_string();
+                    events.push(Event::SpellCast {
+                        caster: id,
+                        caster_name: name.clone(),
+                        spell: scroll_name.clone(),
+                        target_name: Some(name.clone()),
+                        target_pos: Some(entity.position),
+                        text: "cura sus heridas al borde de la muerte".into(),
+                    });
+                    events.push(Event::Info(format!(
                             "¡{name} se salva de la muerte con un pergamino de {scroll_name}! (se convierte en polvo)"
                         )));
-                    }
                 }
             }
         }
@@ -3670,7 +3661,7 @@ impl Board {
             entity.potions.extend(pile.potions);
             if let Some(weapon) = pile.weapon {
                 if crate::game::shop::is_upgrade(&entity.weapon, &weapon) {
-                    let old = std::mem::replace(&mut entity.weapon, Some(weapon.clone()));
+                    let old = entity.weapon.replace(weapon.clone());
                     entity.combat.attack = weapon.attack_dice;
                     taken_weapon = Some(weapon.name.clone());
                     if let Some(old_weapon) = old {
@@ -3852,14 +3843,13 @@ impl Board {
                 {
                     continue;
                 }
-                if let Some(occupant) = self.entity_at(nx, ny) {
-                    if occupant.id != hero
-                        && occupant.is_enemy()
-                        && occupant.is_alive()
-                        && !occupant.dormant
-                    {
-                        continue;
-                    }
+                if let Some(occupant) = self.entity_at(nx, ny)
+                    && occupant.id != hero
+                    && occupant.is_enemy()
+                    && occupant.is_alive()
+                    && !occupant.dormant
+                {
+                    continue;
                 }
                 let next = steps + 1;
                 if best.get(&(nx, ny)).is_some_and(|d| *d <= next) {

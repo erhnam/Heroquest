@@ -134,7 +134,7 @@ fn apply_hero_selection(map: &mut Map, classes: &[String]) -> Result<(), String>
         ));
     }
     map.entity_placements.retain(|p| !p.entity.is_hero());
-    for (class, (pos, room)) in classes.iter().zip(spawns.into_iter()) {
+    for (class, (pos, room)) in classes.iter().zip(spawns) {
         let class = crate::entity::hero::normalize_class(class);
         let race = match class.as_str() {
             "Dwarf" => "Dwarf",
@@ -280,67 +280,67 @@ impl GameState {
 
     /// Campaña oficial del juego base con los héroes del mapa.
     pub fn new_base() -> Result<Self, String> {
-        Self::campaign_from(&BASE_CAMPAIGN, &[])
+        Self::campaign_from(BASE_CAMPAIGN, &[])
     }
 
     /// Campaña oficial del juego base con héroes elegidos (1-4, sin duplicados).
     pub fn base_campaign_with_heroes(classes: &[String]) -> Result<Self, String> {
-        Self::campaign_from(&BASE_CAMPAIGN, classes)
+        Self::campaign_from(BASE_CAMPAIGN, classes)
     }
 
     /// Campaña con héroes elegidos (1-4 clases, sin duplicados).
     pub fn campaign_with_heroes(classes: &[String]) -> Result<Self, String> {
-        Self::campaign_from(&CAMPAIGN, classes)
+        Self::campaign_from(CAMPAIGN, classes)
     }
 
     /// Campaña base empezando por la misión `start` (0 = la primera).
     pub fn base_campaign_from(start: usize, classes: &[String]) -> Result<Self, String> {
-        Self::campaign_from_start(&BASE_CAMPAIGN, start, classes)
+        Self::campaign_from_start(BASE_CAMPAIGN, start, classes)
     }
 
     /// Campaña de La Torre de Kellar con héroes elegidos.
     pub fn ltdk_campaign_with_heroes(classes: &[String]) -> Result<Self, String> {
-        Self::campaign_from(&LTDK_CAMPAIGN, classes)
+        Self::campaign_from(LTDK_CAMPAIGN, classes)
     }
 
     /// Campaña de La Torre de Kellar empezando por la misión `start`.
     pub fn ltdk_campaign_from(start: usize, classes: &[String]) -> Result<Self, String> {
-        Self::campaign_from_start(&LTDK_CAMPAIGN, start, classes)
+        Self::campaign_from_start(LTDK_CAMPAIGN, start, classes)
     }
 
     /// Campaña de El Retorno del Señor de los Brujos con héroes elegidos.
     pub fn trowl_campaign_with_heroes(classes: &[String]) -> Result<Self, String> {
-        Self::campaign_from(&TROWL_CAMPAIGN, classes)
+        Self::campaign_from(TROWL_CAMPAIGN, classes)
     }
 
     /// Campaña de El Retorno del Señor de los Brujos desde `start`.
     pub fn trowl_campaign_from(start: usize, classes: &[String]) -> Result<Self, String> {
-        Self::campaign_from_start(&TROWL_CAMPAIGN, start, classes)
+        Self::campaign_from_start(TROWL_CAMPAIGN, start, classes)
     }
 
     /// Campaña de La Profecía de Telor con héroes elegidos.
     pub fn ttp_campaign_with_heroes(classes: &[String]) -> Result<Self, String> {
-        Self::campaign_from(&TTP_CAMPAIGN, classes)
+        Self::campaign_from(TTP_CAMPAIGN, classes)
     }
 
     /// Campaña de La Profecía de Telor desde `start`.
     pub fn ttp_campaign_from(start: usize, classes: &[String]) -> Result<Self, String> {
-        Self::campaign_from_start(&TTP_CAMPAIGN, start, classes)
+        Self::campaign_from_start(TTP_CAMPAIGN, start, classes)
     }
 
     /// Campaña de El Tormento de la Reina de los Espíritus con héroes elegidos.
     pub fn tsqt_campaign_with_heroes(classes: &[String]) -> Result<Self, String> {
-        Self::campaign_from(&TSQT_CAMPAIGN, classes)
+        Self::campaign_from(TSQT_CAMPAIGN, classes)
     }
 
     /// Campaña de El Tormento de la Reina de los Espíritus desde `start`.
     pub fn tsqt_campaign_from(start: usize, classes: &[String]) -> Result<Self, String> {
-        Self::campaign_from_start(&TSQT_CAMPAIGN, start, classes)
+        Self::campaign_from_start(TSQT_CAMPAIGN, start, classes)
     }
 
     /// Campaña corta empezando por la misión `start` (0 = la primera).
     pub fn campaign_from_index(start: usize, classes: &[String]) -> Result<Self, String> {
-        Self::campaign_from_start(&CAMPAIGN, start, classes)
+        Self::campaign_from_start(CAMPAIGN, start, classes)
     }
 
     fn campaign_from(missions: &[&str], classes: &[String]) -> Result<Self, String> {
@@ -602,20 +602,18 @@ impl GameState {
         // paso de recuperación (héroe compartiendo casilla que aún puede
         // apartarse) tiene prioridad: se ejecuta antes de avanzar.
         if self.turn.turn_over {
-            if let crate::game::Action::Step(dir) = action {
-                if self.board.can_recover_from_sharing(hero_id) {
-                    events.extend(self.board.move_step(
-                        hero_id,
-                        dir,
-                        &mut self.turn,
-                        &mut *self.dice,
-                    ));
-                    if !self.board.sharing_violation(hero_id) {
-                        self.finish_hero_turn(&mut events);
-                    }
-                    self.commit(events);
-                    return self.events.clone();
+            if let crate::game::Action::Step(dir) = action
+                && self.board.can_recover_from_sharing(hero_id)
+            {
+                events.extend(
+                    self.board
+                        .move_step(hero_id, dir, &mut self.turn, &mut *self.dice),
+                );
+                if !self.board.sharing_violation(hero_id) {
+                    self.finish_hero_turn(&mut events);
                 }
+                self.commit(events);
+                return self.events.clone();
             }
             self.finish_hero_turn(&mut events);
             self.commit(events);
@@ -1066,9 +1064,7 @@ impl GameState {
         entity.phase_walls = false;
         let name = entity.name().to_string();
         // Movimiento: Coraza = 1 dado; Velocidad/Ráfaga = doble.
-        let dice_count = if entity.unconscious() {
-            1
-        } else if entity.has_plate() {
+        let dice_count = if entity.unconscious() || entity.has_plate() {
             1
         } else if entity.double_move {
             entity.double_move = false;
@@ -1331,17 +1327,16 @@ impl GameState {
         let path = self.missions[next_index].clone();
         let map = Map::load(&path)?;
         // Conserva las pertenencias de los héroes supervivientes, por clase.
-        let mut carried: std::collections::HashMap<
-            String,
-            (
-                u32,
-                Vec<crate::entity::shared::Potion>,
-                Option<crate::entity::shared::Weapon>,
-                Vec<String>,
-                bool,
-                u32,
-            ),
-        > = std::collections::HashMap::new();
+        type Carried = (
+            u32,
+            Vec<crate::entity::shared::Potion>,
+            Option<crate::entity::shared::Weapon>,
+            Vec<String>,
+            bool,
+            u32,
+        );
+        let mut carried: std::collections::HashMap<String, Carried> =
+            std::collections::HashMap::new();
         for entity in self
             .board
             .entities

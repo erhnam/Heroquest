@@ -16,10 +16,10 @@ pub(crate) fn crossed_door(
     map: &crate::map::Map,
 ) -> Option<(Position, Position)> {
     events.iter().find_map(|event| {
-        if let Event::Moved { from, to, .. } = event {
-            if map.door_between(from.x, from.y, to.x, to.y).is_some() {
-                return Some((*from, *to));
-            }
+        if let Event::Moved { from, to, .. } = event
+            && map.door_between(from.x, from.y, to.x, to.y).is_some()
+        {
+            return Some((*from, *to));
         }
         None
     })

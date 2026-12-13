@@ -139,11 +139,10 @@ impl Board {
             && self
                 .entity(enemy_id)
                 .is_some_and(|e| e.has_available_terror())
+            && let Some((spell_index, spell_target)) = self.choose_terror(enemy_id, target)
         {
-            if let Some((spell_index, spell_target)) = self.choose_terror(enemy_id, target) {
-                events.extend(self.cast_terror(enemy_id, spell_index, spell_target, dice));
-                attacked = true;
-            }
+            events.extend(self.cast_terror(enemy_id, spell_index, spell_target, dice));
+            attacked = true;
         }
 
         // Primero atacar si ya está en alcance (salvo bloqueo por sobrevivir).
@@ -192,24 +191,22 @@ impl Board {
 
         // Si acaba junto a un héroe pero no ataca (diagonal, alcance...),
         // dilo para que no parezca que se ha saltado el ataque.
-        if !attacked {
-            if let (Some(enemy_pos), Some(target_pos)) =
+        if !attacked
+            && let (Some(enemy_pos), Some(target_pos)) =
                 (self.position_of(enemy_id), self.position_of(target))
-            {
-                if enemy_pos.is_adjacent(&target_pos) {
-                    let target_name = self
-                        .entity(target)
-                        .map(|e| e.name().to_string())
-                        .unwrap_or_else(|| "el héroe".to_string());
-                    let name = self
-                        .entity(enemy_id)
-                        .map(|e| e.name().to_string())
-                        .unwrap_or_else(|| name.clone());
-                    events.push(Event::Info(format!(
-                            "{name} se detiene junto a {target_name}, pero no puede atacar desde esa casilla."
-                        )));
-                }
-            }
+            && enemy_pos.is_adjacent(&target_pos)
+        {
+            let target_name = self
+                .entity(target)
+                .map(|e| e.name().to_string())
+                .unwrap_or_else(|| "el héroe".to_string());
+            let name = self
+                .entity(enemy_id)
+                .map(|e| e.name().to_string())
+                .unwrap_or_else(|| name.clone());
+            events.push(Event::Info(format!(
+                "{name} se detiene junto a {target_name}, pero no puede atacar desde esa casilla."
+            )));
         }
         events
     }
@@ -330,10 +327,10 @@ impl Board {
             .iter()
             .filter(|e| e.is_enemy() && e.is_alive() && e.active)
             .count();
-        if active_enemies < 3 {
-            if let Some(index) = summon {
-                return Some((index, None));
-            }
+        if active_enemies < 3
+            && let Some(index) = summon
+        {
+            return Some((index, None));
         }
         if in_range {
             control
@@ -441,10 +438,11 @@ impl Board {
                     continue;
                 }
                 // Solo se pisa una casilla ocupada si permite compartir.
-                if let Some(entity) = self.entity_at(next.x, next.y) {
-                    if entity.id != enemy && !self.tile_allows_sharing(next.x, next.y) {
-                        continue;
-                    }
+                if let Some(entity) = self.entity_at(next.x, next.y)
+                    && entity.id != enemy
+                    && !self.tile_allows_sharing(next.x, next.y)
+                {
+                    continue;
                 }
                 visited[uy][ux] = true;
                 parent[uy][ux] = Some(current);

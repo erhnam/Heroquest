@@ -300,7 +300,7 @@ pub fn draw(game: &GameState, ui: &mut UiState) {
     .label(&format!("{} — {}", "HeroQuest", game.mission_name()))
     .titlebar(true)
     .movable(false)
-    .ui(&mut *root_ui(), |ui| {
+    .ui(&mut root_ui(), |ui| {
         ui.label(
             None,
             &format!("Ronda {} — {}", game.round, game.phase_text()),

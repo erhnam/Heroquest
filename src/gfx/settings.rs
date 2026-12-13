@@ -3,22 +3,12 @@
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
-#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, Default)]
 pub struct Settings {
     pub fast_zargon: bool,
     pub high_contrast: bool,
     #[serde(default)]
     pub tutorial_seen: bool,
-}
-
-impl Default for Settings {
-    fn default() -> Self {
-        Self {
-            fast_zargon: false,
-            high_contrast: false,
-            tutorial_seen: false,
-        }
-    }
 }
 
 const PATH: &str = "settings.json";

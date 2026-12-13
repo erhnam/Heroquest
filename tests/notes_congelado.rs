@@ -32,11 +32,11 @@ fn treasure<'a>(map: &'a Map, room: u32, label: &str) -> &'a rolegame::map::Spec
         .unwrap_or_else(|| panic!("falta el tesoro {label} de la sala {room}"))
 }
 
-fn treasure_with<'a>(
-    map: &'a Map,
+fn treasure_with(
+    map: &Map,
     room: u32,
     f: impl Fn(&rolegame::map::SpecialTreasure) -> bool,
-) -> &'a rolegame::map::SpecialTreasure {
+) -> &rolegame::map::SpecialTreasure {
     map.special_treasures
         .iter()
         .find(|t| t.room == room && f(t))

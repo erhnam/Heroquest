@@ -62,30 +62,26 @@ pub fn poll(state: &mut UiState, game: &GameState, layout: &BoardLayout) -> Opti
                     KeyCode::S,
                     KeyCode::D,
                 ] {
-                    if is_key_pressed(code) {
-                        if let Some(dir) = dir_from_key(code) {
-                            let action = match state.modal {
-                                Modal::Jump => Action::Jump(dir),
-                                Modal::Disarm => Action::Disarm(dir),
-                                _ => Action::OpenDoor(dir),
-                            };
-                            state.close_modal();
-                            return Some(action);
-                        }
-                    }
-                }
-                // Click en casilla adyacente también vale como dirección.
-                if clicked {
-                    if let Some(action) = click_as_direction(state, game) {
+                    if is_key_pressed(code)
+                        && let Some(dir) = dir_from_key(code)
+                    {
+                        let action = match state.modal {
+                            Modal::Jump => Action::Jump(dir),
+                            Modal::Disarm => Action::Disarm(dir),
+                            _ => Action::OpenDoor(dir),
+                        };
                         state.close_modal();
                         return Some(action);
                     }
                 }
-            }
-            Modal::Shop { .. } => {
-                if is_key_pressed(KeyCode::N) {
-                    return None; // lo gestiona draw_shop
+                // Click en casilla adyacente también vale como dirección.
+                if clicked && let Some(action) = click_as_direction(state, game) {
+                    state.close_modal();
+                    return Some(action);
                 }
+            }
+            Modal::Shop { .. } if is_key_pressed(KeyCode::N) => {
+                return None; // lo gestiona draw_shop
             }
             _ => {}
         }
@@ -441,10 +437,10 @@ fn click_action(state: &mut UiState, game: &GameState) -> Option<Action> {
     match state.mode {
         InputMode::Move => {
             // Clic directo en un monstruo válido = atacar (sin botón).
-            if let Some(entity) = game.board.entity_at(cx, cy) {
-                if game.valid_attack_targets().contains(&entity.id) {
-                    return Some(Action::Attack(entity.id));
-                }
+            if let Some(entity) = game.board.entity_at(cx, cy)
+                && game.valid_attack_targets().contains(&entity.id)
+            {
+                return Some(Action::Attack(entity.id));
             }
             // Click en adyacente = paso; en otra parte = mover cursor.
             if let Some(dir) = dir {
@@ -460,30 +456,30 @@ fn click_action(state: &mut UiState, game: &GameState) -> Option<Action> {
             }
         }
         InputMode::Attack => {
-            if let Some(entity) = game.board.entity_at(cx, cy) {
-                if game.valid_attack_targets().contains(&entity.id) {
-                    state.close_modal();
-                    return Some(Action::Attack(entity.id));
-                }
+            if let Some(entity) = game.board.entity_at(cx, cy)
+                && game.valid_attack_targets().contains(&entity.id)
+            {
+                state.close_modal();
+                return Some(Action::Attack(entity.id));
             }
             state.status = "Objetivo no válido.".to_string();
             None
         }
         InputMode::Spell(kind, spell) => {
-            if let Some(entity) = game.board.entity_at(cx, cy) {
-                if game.valid_cast_targets(kind, spell).contains(&entity.id) {
-                    state.close_modal();
-                    return match kind {
-                        crate::game::CastKind::Spell => Some(Action::Cast {
-                            spell,
-                            target: Some(entity.id),
-                        }),
-                        crate::game::CastKind::Scroll => Some(Action::CastScroll {
-                            scroll: spell,
-                            target: Some(entity.id),
-                        }),
-                    };
-                }
+            if let Some(entity) = game.board.entity_at(cx, cy)
+                && game.valid_cast_targets(kind, spell).contains(&entity.id)
+            {
+                state.close_modal();
+                return match kind {
+                    crate::game::CastKind::Spell => Some(Action::Cast {
+                        spell,
+                        target: Some(entity.id),
+                    }),
+                    crate::game::CastKind::Scroll => Some(Action::CastScroll {
+                        scroll: spell,
+                        target: Some(entity.id),
+                    }),
+                };
             }
             // Click en uno mismo (casilla del héroe) para autocuración.
             if (cx, cy) == (here.x, here.y) {

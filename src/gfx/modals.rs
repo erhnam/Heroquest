@@ -21,7 +21,6 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
         Modal::None => {}
         Modal::Dice => {
             draw_dice_tray(game, ui, assets);
-            return;
         }
         Modal::SpellList => {
             let spells = game.available_casts();
@@ -39,16 +38,15 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
                 },
             );
             // modal_list cierra al elegir; reabrimos como objetivo si hubo pick.
-            if ui.modal == Modal::None {
-                if let Some(i) = picked {
-                    if let Some((kind, spell, _, _)) = spells.get(i) {
-                        ui.modal = Modal::SpellTarget {
-                            kind: *kind,
-                            spell: *spell,
-                        };
-                        ui.mode = InputMode::Spell(*kind, *spell);
-                    }
-                }
+            if ui.modal == Modal::None
+                && let Some(i) = picked
+                && let Some((kind, spell, _, _)) = spells.get(i)
+            {
+                ui.modal = Modal::SpellTarget {
+                    kind: *kind,
+                    spell: *spell,
+                };
+                ui.mode = InputMode::Spell(*kind, *spell);
             }
         }
         Modal::SpellTarget { kind, spell } => {
@@ -110,13 +108,12 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
             modal_list(ui, "Habilidad (luego elige objetivo)", &names, |_ui, i| {
                 picked = Some(i);
             });
-            if ui.modal == Modal::None {
-                if let Some(i) = picked {
-                    if let Some((spell, _, _)) = abilities.get(i) {
-                        ui.modal = Modal::AbilityTarget { spell: *spell };
-                        ui.mode = InputMode::Spell(crate::game::CastKind::Spell, *spell);
-                    }
-                }
+            if ui.modal == Modal::None
+                && let Some(i) = picked
+                && let Some((spell, _, _)) = abilities.get(i)
+            {
+                ui.modal = Modal::AbilityTarget { spell: *spell };
+                ui.mode = InputMode::Spell(crate::game::CastKind::Spell, *spell);
             }
         }
         Modal::AbilityTarget { spell } => {
@@ -584,19 +581,19 @@ fn draw_dice_tray(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
             let row = i / per_row;
             let dx = sx + col as f32 * (die + 10.0);
             let dy = y + row as f32 * (die + 10.0);
-            if let Some(path) = shown {
-                if let Some(tex) = assets.get(path) {
-                    draw_texture_ex(
-                        tex,
-                        dx,
-                        dy,
-                        WHITE,
-                        DrawTextureParams {
-                            dest_size: Some(vec2(die, die)),
-                            ..Default::default()
-                        },
-                    );
-                }
+            if let Some(path) = shown
+                && let Some(tex) = assets.get(path)
+            {
+                draw_texture_ex(
+                    tex,
+                    dx,
+                    dy,
+                    WHITE,
+                    DrawTextureParams {
+                        dest_size: Some(vec2(die, die)),
+                        ..Default::default()
+                    },
+                );
             }
         }
         y += rows_here as f32 * (die + 10.0) + 10.0;
@@ -1143,13 +1140,7 @@ fn draw_character_sheet(game: &mut GameState, ui: &mut UiState, assets: &Assets)
                 _ => super::item_icons::ItemIcon::Armor,
             };
             super::item_icons::draw_item_icon(icon, Rect::new(text_x, y - 15.0, 18.0, 18.0));
-            super::menu::text(
-                &format!("{name}"),
-                text_x + 24.0,
-                y,
-                15.0,
-                macroquad::prelude::WHITE,
-            );
+            super::menu::text(name, text_x + 24.0, y, 15.0, macroquad::prelude::WHITE);
             y += 20.0;
         }
     }
@@ -1600,8 +1591,7 @@ fn draw_prayer_choice(game: &mut GameState, ui: &mut UiState) {
     } else {
         ui.modal_index + 1 - visible
     };
-    for i in first..catalog.len().min(first + visible) {
-        let spell = &catalog[i];
+    for (i, spell) in catalog.iter().enumerate().skip(first).take(visible) {
         let r = Rect::new(area.x, y + (i - first) as f32 * row_h, area.w, row_h - 4.0);
         let hover = mp.x >= r.x && mp.x <= r.x + r.w && mp.y >= r.y && mp.y <= r.y + r.h;
         let checked = ui.prayer_selection.contains(&i);
@@ -1966,8 +1956,7 @@ fn draw_group(game: &mut GameState, ui: &mut UiState) {
     } else {
         item + 1 - visible
     };
-    for i in first..rows.len().min(first + visible) {
-        let (label, _) = &rows[i];
+    for (i, (label, _)) in rows.iter().enumerate().skip(first).take(visible) {
         let r = Rect::new(area.x, y + (i - first) as f32 * row_h, area.w, row_h);
         let hover = mp.x >= r.x && mp.x <= r.x + r.w && mp.y >= r.y && mp.y <= r.y + r.h;
         draw_rectangle(
@@ -2016,22 +2005,20 @@ fn draw_group(game: &mut GameState, ui: &mut UiState) {
     if is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::Space) {
         transfer = true;
     }
-    if transfer {
-        if let Some((_, slot)) = rows.get(item) {
-            let from = heroes[hero];
-            let to = heroes[dest];
-            match slot {
-                None => ui.push(crate::Action::TransferGold {
-                    from,
-                    to,
-                    amount: gold_step,
-                }),
-                Some(slot) => ui.push(crate::Action::TransferItem {
-                    from,
-                    to,
-                    slot: *slot,
-                }),
-            }
+    if transfer && let Some((_, slot)) = rows.get(item) {
+        let from = heroes[hero];
+        let to = heroes[dest];
+        match slot {
+            None => ui.push(crate::Action::TransferGold {
+                from,
+                to,
+                amount: gold_step,
+            }),
+            Some(slot) => ui.push(crate::Action::TransferItem {
+                from,
+                to,
+                slot: *slot,
+            }),
         }
     }
     if return_shop && is_key_pressed(KeyCode::T) {
@@ -2455,15 +2442,16 @@ fn draw_shop(game: &mut GameState, ui: &mut UiState) {
                 ui.status = "No hay más misiones.".to_string();
             }
         }
-    } else if is_key_pressed(KeyCode::Enter) && !no_shop {
-        if let (Some(hero), Some(shop_item)) = (
+    } else if is_key_pressed(KeyCode::Enter)
+        && !no_shop
+        && let (Some(hero), Some(shop_item)) = (
             heroes.get(hero_pos).copied(),
             crate::game::shop::catalog().get(item),
-        ) {
-            let events = game.buy_for(hero, shop_item.id);
-            if let Some(event) = events.last() {
-                ui.status = super::panels::clean(&event.text());
-            }
+        )
+    {
+        let events = game.buy_for(hero, shop_item.id);
+        if let Some(event) = events.last() {
+            ui.status = super::panels::clean(&event.text());
         }
     }
     ui.modal = Modal::Shop { item, hero_pos };

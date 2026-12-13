@@ -1,3 +1,5 @@
+#![allow(clippy::module_inception)]
+
 pub mod enemy;
 pub mod entity;
 pub mod hero;

@@ -669,10 +669,10 @@ impl Map {
                     .parse()
                     .map_err(|_| format!("Oro inválido: '{}'", parts[3]))?;
                 let potion = parts.get(4).map(|s| s.to_string());
-                if let Some(name) = &potion {
-                    if crate::entity::shared::potion::by_name(name).is_none() {
-                        return Err(format!("Poción desconocida: '{name}'"));
-                    }
+                if let Some(name) = &potion
+                    && crate::entity::shared::potion::by_name(name).is_none()
+                {
+                    return Err(format!("Poción desconocida: '{name}'"));
                 }
                 special_treasures.push(SpecialTreasure {
                     room,
@@ -1023,10 +1023,11 @@ impl Map {
                             *counts.entry(r).or_insert(0) += 1;
                         }
                     }
-                    if let Some((&r, &same)) = counts.iter().max_by_key(|(_, n)| **n) {
-                        if walkable_neighbors > 0 && same == walkable_neighbors {
-                            inherit.push((x, y, r));
-                        }
+                    if let Some((&r, &same)) = counts.iter().max_by_key(|(_, n)| **n)
+                        && walkable_neighbors > 0
+                        && same == walkable_neighbors
+                    {
+                        inherit.push((x, y, r));
                     }
                 }
             }
@@ -1465,7 +1466,9 @@ impl Map {
     }
 }
 
-fn parse_tiles(lines: &[String]) -> Result<(Vec<Tile>, Vec<Vec<u32>>, usize, usize), String> {
+type ParsedTiles = (Vec<Tile>, Vec<Vec<u32>>, usize, usize);
+
+fn parse_tiles(lines: &[String]) -> Result<ParsedTiles, String> {
     let width = lines[0].chars().count();
     let height = lines.len();
     let mut tiles = Vec::with_capacity(width * height);
@@ -2131,6 +2134,7 @@ fn parse_position(value: &str) -> Result<crate::entity::Position, String> {
     ))
 }
 
+#[allow(clippy::too_many_arguments)]
 fn validate_entity_placement(
     x: i32,
     y: i32,
@@ -2149,10 +2153,10 @@ fn validate_entity_placement(
     }
     let idx = y as usize * width + x as usize;
     let on_stairs = matches!(tiles.get(idx), Some(Tile::Stairs));
-    if let Some(tile) = tiles.get(idx) {
-        if matches!(tile, Tile::Wall | Tile::Blocked) {
-            return Err(format!("{} en ({},{}) está sobre un muro", kind, x, y));
-        }
+    if let Some(tile) = tiles.get(idx)
+        && matches!(tile, Tile::Wall | Tile::Blocked)
+    {
+        return Err(format!("{} en ({},{}) está sobre un muro", kind, x, y));
     }
     // Los héroes pueden empezar sobre la Escalera (sala de inicio).
     if on_stairs && kind == "Hero" {

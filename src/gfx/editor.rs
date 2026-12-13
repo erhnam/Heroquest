@@ -208,6 +208,8 @@ pub enum EditorStep {
     Save,
 }
 
+type EditorHistory = (Vec<Tile>, Vec<crate::map::map::DoorEdge>, Vec<(i32, i32)>);
+
 pub struct EditorState {
     pub width: usize,
     pub height: usize,
@@ -215,8 +217,8 @@ pub struct EditorState {
     pub doors: Vec<crate::map::map::DoorEdge>,
     pub teleports: Vec<(u8, i32, i32)>,
     pub mine_gold: Option<(u32, u32)>,
-    undo: Vec<(Vec<Tile>, Vec<crate::map::map::DoorEdge>, Vec<(i32, i32)>)>,
-    redo: Vec<(Vec<Tile>, Vec<crate::map::map::DoorEdge>, Vec<(i32, i32)>)>,
+    undo: Vec<EditorHistory>,
+    redo: Vec<EditorHistory>,
     pub heroes: Vec<EditorHero>,
     pub monsters: Vec<EditorMonster>,
     pub furniture: Vec<EditorFurniture>,
@@ -232,6 +234,12 @@ pub struct EditorState {
     pub name: String,
     pub no_shop: bool,
     pub status: String,
+}
+
+impl Default for EditorState {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl EditorState {
@@ -641,14 +649,12 @@ pub fn draw_editor(ed: &EditorState) {
             - ed.width as f32
                 * ((macroquad::prelude::screen_width() - panel_w - 20.0) / ed.width as f32)
                     .min(macroquad::prelude::screen_height() / ed.height as f32)
-                    .min(48.0)
-                    .max(8.0))
+                    .clamp(8.0, 48.0))
             / 2.0,
         oy: 10.0,
         tile: ((macroquad::prelude::screen_width() - panel_w - 20.0) / ed.width as f32)
             .min(macroquad::prelude::screen_height() / ed.height as f32)
-            .min(48.0)
-            .max(8.0),
+            .clamp(8.0, 48.0),
     };
     let _ = layout;
     draw_grid(ed);
@@ -660,8 +666,7 @@ fn tile_px(ed: &EditorState, panel_w: f32) -> (f32, f32, f32) {
     use macroquad::prelude::screen_width;
     let tile = ((screen_width() - panel_w - 20.0) / ed.width as f32)
         .min((screen_height() - 20.0) / ed.height as f32)
-        .min(48.0)
-        .max(8.0);
+        .clamp(8.0, 48.0);
     let ox = (screen_width() - panel_w - tile * ed.width as f32) / 2.0;
     let oy = (screen_height() - tile * ed.height as f32) / 2.0;
     (ox, oy, tile)
@@ -780,7 +785,7 @@ fn draw_panel(ed: &EditorState) {
     .label("Crear misión")
     .titlebar(true)
     .movable(false)
-    .ui(&mut *root_ui(), |ui| {
+    .ui(&mut root_ui(), |ui| {
         ui.label(
             None,
             &format!(
@@ -918,15 +923,15 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                 ed.monsters.clear();
                 ed.furniture.clear();
             }
-            if is_key_pressed(KeyCode::C) {
-                if let Err(err) = ed.load_common_board() {
-                    ed.status = err;
-                }
+            if is_key_pressed(KeyCode::C)
+                && let Err(err) = ed.load_common_board()
+            {
+                ed.status = err;
             }
-            if is_key_pressed(KeyCode::F) {
-                if let Err(err) = ed.load_template("maps/templates/first_light.txt") {
-                    ed.status = err;
-                }
+            if is_key_pressed(KeyCode::F)
+                && let Err(err) = ed.load_template("maps/templates/first_light.txt")
+            {
+                ed.status = err;
             }
             if is_key_pressed(KeyCode::B) && ed.base_tiles.is_some() {
                 ed.use_base = !ed.use_base;
@@ -958,56 +963,54 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                     ed.brush = *brush;
                 }
             }
-            if is_mouse_button_down(MouseButton::Left) {
-                if let Some((x, y)) = cell {
-                    if let Some(dir) = ed.brush.edge_dir() {
-                        ed.push_history();
-                        if let Some(pos) = ed
-                            .doors
-                            .iter()
-                            .position(|d| d.x == x && d.y == y && d.dir == dir)
-                        {
-                            ed.doors.remove(pos);
-                        } else {
-                            ed.doors.push(crate::map::map::DoorEdge {
-                                x,
-                                y,
-                                dir,
-                                open: false,
-                                secret: ed.brush.edge_secret(),
-                            });
-                        }
-                    } else if ed.brush == Brush::Teleport {
-                        ed.push_history();
-                        if let Some(pos) = ed.teleports.iter().position(|t| t.1 == x && t.2 == y) {
-                            ed.teleports.remove(pos);
-                        } else {
-                            let n = 2 + (ed.teleports.len() as u8 % 11);
-                            ed.teleports.push((n, x, y));
-                        }
-                    } else if ed.brush == Brush::MineGold {
-                        ed.push_history();
-                        let rooms = ed.compute_rooms();
-                        let room = rooms[y as usize][x as usize];
-                        ed.mine_gold = Some((room, 5000));
-                    } else if ed.brush == Brush::Entry {
-                        ed.push_history();
-                        if let Some(pos) =
-                            ed.entries.iter().position(|&(ex, ey)| ex == x && ey == y)
-                        {
-                            ed.entries.remove(pos);
-                        } else {
-                            ed.entries.push((x, y));
-                            if let Some(i) = ed.idx(x, y) {
-                                ed.tiles[i] = Tile::Floor;
-                            }
-                        }
-                    } else if let Some(i) = ed.idx(x, y) {
-                        if ed.tiles[i] != ed.brush.to_tile() {
-                            ed.push_history();
-                            ed.tiles[i] = ed.brush.to_tile();
+            if is_mouse_button_down(MouseButton::Left)
+                && let Some((x, y)) = cell
+            {
+                if let Some(dir) = ed.brush.edge_dir() {
+                    ed.push_history();
+                    if let Some(pos) = ed
+                        .doors
+                        .iter()
+                        .position(|d| d.x == x && d.y == y && d.dir == dir)
+                    {
+                        ed.doors.remove(pos);
+                    } else {
+                        ed.doors.push(crate::map::map::DoorEdge {
+                            x,
+                            y,
+                            dir,
+                            open: false,
+                            secret: ed.brush.edge_secret(),
+                        });
+                    }
+                } else if ed.brush == Brush::Teleport {
+                    ed.push_history();
+                    if let Some(pos) = ed.teleports.iter().position(|t| t.1 == x && t.2 == y) {
+                        ed.teleports.remove(pos);
+                    } else {
+                        let n = 2 + (ed.teleports.len() as u8 % 11);
+                        ed.teleports.push((n, x, y));
+                    }
+                } else if ed.brush == Brush::MineGold {
+                    ed.push_history();
+                    let rooms = ed.compute_rooms();
+                    let room = rooms[y as usize][x as usize];
+                    ed.mine_gold = Some((room, 5000));
+                } else if ed.brush == Brush::Entry {
+                    ed.push_history();
+                    if let Some(pos) = ed.entries.iter().position(|&(ex, ey)| ex == x && ey == y) {
+                        ed.entries.remove(pos);
+                    } else {
+                        ed.entries.push((x, y));
+                        if let Some(i) = ed.idx(x, y) {
+                            ed.tiles[i] = Tile::Floor;
                         }
                     }
+                } else if let Some(i) = ed.idx(x, y)
+                    && ed.tiles[i] != ed.brush.to_tile()
+                {
+                    ed.push_history();
+                    ed.tiles[i] = ed.brush.to_tile();
                 }
             }
             if is_key_pressed(KeyCode::N) {
@@ -1044,15 +1047,15 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
             if is_key_pressed(KeyCode::Tab) {
                 cycle_tool(ed);
             }
-            if is_mouse_button_pressed(MouseButton::Left) {
-                if let Some((x, y)) = cell {
-                    place_at(ed, x, y);
-                }
+            if is_mouse_button_pressed(MouseButton::Left)
+                && let Some((x, y)) = cell
+            {
+                place_at(ed, x, y);
             }
-            if is_mouse_button_pressed(MouseButton::Right) {
-                if let Some((x, y)) = cell {
-                    erase_at(ed, x, y);
-                }
+            if is_mouse_button_pressed(MouseButton::Right)
+                && let Some((x, y)) = cell
+            {
+                erase_at(ed, x, y);
             }
             if is_key_pressed(KeyCode::Enter) {
                 ed.step = EditorStep::Save;
@@ -1063,12 +1066,11 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
             }
         }
         EditorStep::Save => {
-            if let Some(ch) = get_char_pressed() {
-                if ch.is_ascii_alphanumeric() || ch == '_' || ch == '-' {
-                    if ed.name.len() < 24 {
-                        ed.name.push(ch.to_ascii_lowercase());
-                    }
-                }
+            if let Some(ch) = get_char_pressed()
+                && (ch.is_ascii_alphanumeric() || ch == '_' || ch == '-')
+                && ed.name.len() < 24
+            {
+                ed.name.push(ch.to_ascii_lowercase());
             }
             if is_key_pressed(KeyCode::Backspace) {
                 ed.name.pop();

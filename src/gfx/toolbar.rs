@@ -193,7 +193,7 @@ pub fn poll(game: &GameState, ui: &mut UiState) -> Option<Action> {
     let (mx, my) = mouse_position();
     let rects = layout(ui.debug_revealed);
     let hit = rects.iter().find(|(_, r)| r.contains(vec2(mx, my)));
-    let Some((id, _)) = hit else { return None };
+    let (id, _) = hit?;
     match *id {
         "mover" => {
             // Sin enemigos mostrados y tirada estándar: Mover son los 8
@@ -299,11 +299,11 @@ pub fn draw_hero_bar(game: &GameState, ui: &UiState) {
     let name_color = if alive { WHITE } else { GRAY };
 
     // Nombre.
-    x += text_at(&hero.name().to_string(), x, 18.0, name_color) + 16.0;
+    x += text_at(hero.name(), x, 18.0, name_color) + 16.0;
 
     // Puntos de Cuerpo (rojos) y de Mente (amarillos), con pips como MOV.
     let draw_pips = |x: f32, value: u8, max: u8, color: Color| {
-        let total = max.max(1).min(12) as usize;
+        let total = max.clamp(1, 12) as usize;
         let filled = value.min(max).min(12) as usize;
         for i in 0..total {
             draw_rectangle(
