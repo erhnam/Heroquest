@@ -436,6 +436,21 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
         }
     }
 
+    // Entrada fuera del tablero: umbral dorado con etiqueta.
+    for &(ex, ey) in &map.entries {
+        if !map.is_visible(ex, ey) {
+            continue;
+        }
+        let px = layout.ox + ex as f32 * tile;
+        let py = layout.oy + ey as f32 * tile;
+        let gold = Color::new(0.95, 0.80, 0.35, 1.0);
+        draw_rectangle_lines(px + 2.0, py + 2.0, tile - 4.0, tile - 4.0, 2.0, gold);
+        let size = (tile * 0.16).clamp(8.0, 13.0);
+        let label = "ENTRADA";
+        let w = measure_text(label, None, size as u16, 1.0).width;
+        draw_text(label, px + (tile - w) / 2.0, py + tile - 3.0, size, gold);
+    }
+
     // Escaleras multipieza (un PNG por bloque, tras el fondo).
     for (bx, by, w, h, art) in &spanning {
         let px = layout.ox + *bx as f32 * tile;
