@@ -82,3 +82,9 @@ Wandering, TerrorWarrior
 6, 14, E
 17, 12, E
 18, 9, E, secreta
+
+# Salida: puerta de madera del borde inferior. El libro exige dejar la cámara
+# central sin monstruos durante un turno completo antes de escapar; el motor
+# no modela esa condición, así que [EXIT] permite salir al llegar.
+[EXIT]
+13, 18

@@ -79,3 +79,7 @@ Wandering, Abomination, Abomination
 17, 9, E
 18, 16, E
 14, 2, S
+
+# Salida: extremo este del pasillo central, camino del líder de la horda.
+[EXIT]
+18, 10

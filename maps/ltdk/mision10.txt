@@ -98,3 +98,8 @@ Wandering, Abominación
 7, 18, S
 20, 18, S
 23, 18, S
+
+# Sin [EXIT]: la puerta de salida (letra D del plano) está cerrada hasta que
+# muera el Guardián del Risco de Grin. El motor no puede condicionar [EXIT] a
+# la muerte de un jefe, así que se deja la victoria por eliminar a todos los
+# enemigos (kill_all) para no permitir escapar antes de tiempo.

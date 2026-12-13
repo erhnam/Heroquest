@@ -50,6 +50,14 @@ fn count_pits(map: &Map) -> usize {
         .count()
 }
 
+fn assert_exit(map: &Map, x: i32, y: i32) {
+    assert_eq!(map.exit, Some((x, y)), "salida incorrecta");
+    assert!(
+        map.is_walkable(x, y),
+        "la casilla de salida ({x}, {y}) no es transitable"
+    );
+}
+
 fn stats(entity: &Entity) -> (u32, u8, u8, u8, u8) {
     (
         entity.fixed_movement,
@@ -82,10 +90,12 @@ fn m01_notas() {
     assert_eq!(trap.damage, 0, "la gárgola ataca, no hace daño de trampa");
     assert_eq!(treasure(&map, 6, "Cofre C").gold, 200);
     assert_eq!(map.wandering, vec!["Orco".to_string()]);
+    assert_exit(&map, 14, 1);
 }
 
 // 2. Los Salones de los Guerreros: A cuatro Armaduras Encantadas (Guerreros
-// del Terror); B Armería secreta con dos Dagas Mágicas Arrojadizas.
+// del Terror; nota privada como [LABEL]); B Armería secreta con dos Dagas
+// Mágicas Arrojadizas.
 #[test]
 fn m02_notas() {
     let map = load(2);
@@ -105,11 +115,17 @@ fn m02_notas() {
         .count();
     assert_eq!(daggers, 2, "nota B: dos Dagas Mágicas Arrojadizas");
     assert!(
-        map.room_notes
+        map.room_notes.is_empty(),
+        "la nota A es privada y no debe mostrarse como nota de sala"
+    );
+    assert!(
+        map.labels
             .iter()
-            .any(|(room, text)| *room == 3 && text.contains("Armaduras Encantadas"))
+            .any(|l| l.text == "A" && l.x == 11 && l.y == 8),
+        "la nota A privada debe quedar como letra de mentor"
     );
     assert_eq!(map.wandering, vec!["Abominación".to_string()]);
+    assert_exit(&map, 4, 19);
 }
 
 // 3. El Pasaje en Espiral: A Gran Bola de Piedra (`@` en el formato);
@@ -135,6 +151,7 @@ fn m03_notas() {
         "nota D: falta la escalera de caracol"
     );
     assert_eq!(map.wandering, vec!["Orco".to_string()]);
+    assert_exit(&map, 8, 11);
 }
 
 // 4. La Forja de los Enanos: A orco que abre la puerta al morir; B abominación
@@ -174,6 +191,7 @@ fn m04_notas() {
     assert_eq!(treasure(&map, 4, "Cofre de las 300 monedas").gold, 300);
     assert_eq!(furniture(&map, "Forja", 4).name, "Forja");
     assert_eq!(map.wandering, vec!["Abominación".to_string()]);
+    assert_exit(&map, 15, 18);
 }
 
 // 5. El Panteón de los Reyes Enanos: A refuerzos por la Puerta de Hierro (no
@@ -198,6 +216,7 @@ fn m05_notas() {
     assert!(kings.iter().all(|e| stats(e) == (6, 3, 4, 2, 0)));
     assert_eq!(treasure(&map, 1, "Cofre C").gold, 0);
     assert_eq!(map.wandering, vec!["Abominación".to_string()]);
+    assert_exit(&map, 25, 19);
 }
 
 // 6. La Gran Ciudadela: A puerta sellada (no modelada); B dos Pociones
@@ -251,6 +270,7 @@ fn m06_notas() {
         assert!(spells.contains(&spell), "falta el hechizo {spell}");
     }
     assert_eq!(map.wandering, vec!["Abominación".to_string()]);
+    assert_exit(&map, 14, 19);
 }
 
 // 7. El Pasaje del Este: A Ograk 7/4/4/3/3 y puertas secretas (movilidad no
@@ -271,11 +291,12 @@ fn m07_notas() {
     assert_eq!(statue.identity.race, "Gargoyle");
     assert!(statue.dormant, "nota D: estatua inerte");
     assert_eq!(map.wandering, vec!["Guerrero del Terror".to_string()]);
+    assert_exit(&map, 25, 19);
 }
 
 // 8. La Mina de Belorn: A gárgola viva y tres cofres con gas venenoso de 200;
-// B monstruos buscando oro; C Trampillas unidas (aproximadas con fosos);
-// D puerta hacia la Puerta Oriental.
+// B monstruos buscando oro; C Trampillas unidas con [TRAPDOOR]; D puerta
+// hacia la Puerta Oriental.
 #[test]
 fn m08_notas() {
     let map = load(8);
@@ -304,8 +325,20 @@ fn m08_notas() {
         .collect();
     assert_eq!(gold, vec![200, 200, 200]);
 
-    assert_eq!(count_pits(&map), 2, "nota C: dos Trampillas/fosos");
+    assert_eq!(
+        count_pits(&map),
+        0,
+        "las Trampillas ya no se modelan como fosos"
+    );
+    assert_eq!(map.trapdoors.len(), 1, "nota C: una pareja de Trampillas");
+    let trapdoor = &map.trapdoors[0];
+    assert_eq!((trapdoor.ax, trapdoor.ay), (2, 2));
+    assert_eq!((trapdoor.bx, trapdoor.by), (2, 4));
+    assert!(map.is_walkable(trapdoor.ax, trapdoor.ay));
+    assert!(map.is_walkable(trapdoor.bx, trapdoor.by));
+    assert!(map.tunnels.is_empty(), "la conexión daña: no es [TUNNEL]");
     assert_eq!(map.wandering, vec!["Abominación".to_string()]);
+    assert_exit(&map, 14, 19);
 }
 
 // 9. La Puerta Oriental: A Cambiaformas (Abominación, sin respawn); B Borokk
@@ -321,6 +354,7 @@ fn m09_notas() {
     assert_eq!(treasure(&map, 7, "Cofre del Tesoro vacío").gold, 0);
     assert_eq!(furniture(&map, "Cofre", 7).name, "Cofre");
     assert_eq!(map.wandering, vec!["Abominación".to_string()]);
+    assert_exit(&map, 26, 10);
 }
 
 // 10. El Risco de Grin: A Nube del Terror (no modelada); B cofre de 250 con
@@ -342,4 +376,19 @@ fn m10_notas() {
     assert_eq!(stats(guardian), (6, 4, 5, 4, 4));
     assert!(guardian.abilities.fire_immune);
     assert_eq!(map.wandering, vec!["Abominación".to_string()]);
+    assert!(
+        map.exit.is_none(),
+        "la puerta está cerrada hasta matar al Guardián: sin [EXIT]"
+    );
+}
+
+// Comprobación transversal de las secciones de enlace de la expansión.
+#[test]
+fn salidas_y_enlaces() {
+    for n in 1..=10 {
+        assert!(load(n).tunnels.is_empty(), "no hay túneles de hielo");
+    }
+    let m8 = load(8);
+    assert_eq!(count_pits(&m8), 0);
+    assert_eq!(m8.trapdoors.len(), 1);
 }

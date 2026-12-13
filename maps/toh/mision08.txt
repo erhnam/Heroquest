@@ -74,3 +74,8 @@ Wandering, TerrorWarrior, TerrorWarrior
 8, 8, E
 6, 17, E
 10, 9, E
+
+# Sin [EXIT]: los Héroes no pueden salir hasta destruir el Foso del Terror
+# (arrojar el Anillo de Poder). El formato no modela arrojar el anillo, así
+# que se mantiene la victoria por eliminar a todos los enemigos (kill_all).
+# Un [EXIT] permitiría escapar sin completar el objetivo.

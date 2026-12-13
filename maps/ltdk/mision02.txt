@@ -91,8 +91,11 @@ Wandering, Abominación
 23, 18, S
 6, 10, S
 
+# Salida: puerta de madera del extremo inferior izquierdo (letra D del plano).
 [EXIT]
-14, 19, S
+4, 19
 
-[ROOM_NOTE]
-3, Los Guerreros del Terror son en realidad Armaduras Encantadas. Fueron utilizadas hace siglos para probar las habilidades de combate de los Guerreros Enanos. Tienen las mismas características que los verdaderos Guerreros del Terror.
+# La nota A es privada de Zargon (los Guerreros del Terror son Armaduras
+# Encantadas); por eso va como letra de mentor y no como [ROOM_NOTE].
+[LABEL]
+11, 8, A

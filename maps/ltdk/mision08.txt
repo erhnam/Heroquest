@@ -6,9 +6,9 @@ Zargon ha bloqueado el pasaje principal a la puerta oriental. Está escrito en L
 [TILES]
 ##########################.#
 #..........@...............#
-#.P111#######..222####3333.#
+#.1111#######..222####3333.#
 #.1.11#######..222####3333.#
-#.P111#######..222####3333.#
+#.1111#######..222####3333.#
 #.###########..222####3333.#
 #.###########..222########.#
 #.########.....XX#########.#
@@ -95,3 +95,17 @@ Wandering, Abominación
 9, 13, E
 20, 18, S
 1, 19, S
+
+# Salida: puerta de madera del borde inferior hacia la Puerta Oriental.
+[EXIT]
+14, 19
+
+# Trampillas oficiales de la nota C: dos casillas enlazadas. El libro hace
+# caer automáticamente a la otra casilla y tira 1 Dado de Combate (calavera =
+# 1 PC y fin del movimiento); el motor usa la variante genérica de [TRAPDOOR]
+# (escudo negro esquiva, caída con 1 PC y fin de turno, y trepar con otro
+# dado). El motor solo la aplica a los Héroes; los monstruos no caen. Las
+# casillas (2,2) y (2,4) estaban modeladas como fosos `P`; ahora son suelo
+# transitable de la sala 1.
+[TRAPDOOR]
+2, 2, 2, 4

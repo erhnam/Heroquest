@@ -104,6 +104,7 @@ Wandering, Orco
 13, 13, S
 12, 1, S
 
+# Salida: puerta de madera del centro del borde superior (letra D del plano).
 [EXIT]
-26, 19, E
+14, 1
 

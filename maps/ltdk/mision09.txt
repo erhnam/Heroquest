@@ -88,3 +88,7 @@ Wandering, Abominación
 7, 18, S
 17, 18, S
 12, 7, S
+
+# Salida: Puerta Oriental mágica del borde este (letra D del plano).
+[EXIT]
+26, 10

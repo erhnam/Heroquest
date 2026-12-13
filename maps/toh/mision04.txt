@@ -95,3 +95,8 @@ Wandering, Goblin, Goblin, Goblin, Goblin
 12, 17, E
 19, 17, E
 22, 14, S
+
+# Salida: Puerta de Hierro custodiada por la Efigie Guardián (letra D del
+# plano, extremo inferior izquierdo).
+[EXIT]
+2, 18

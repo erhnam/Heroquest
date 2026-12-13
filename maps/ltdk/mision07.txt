@@ -110,3 +110,7 @@ Wandering, Guerrero del Terror
 18, 14, E
 7, 18, S
 16, 18, S
+
+# Salida: puerta de madera hacia la Mina de Belorn (letra F del plano).
+[EXIT]
+25, 19

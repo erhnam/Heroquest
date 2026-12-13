@@ -72,3 +72,12 @@ Wandering, Abominación
 10, 12, E
 14, 12, S
 16, 12, E
+
+# Salida: puerta de madera del extremo inferior derecho (letra A del plano).
+# La nota A es pública y se lee al pisar esa casilla; el formato no tiene un
+# disparador por casilla, así que se conserva como letra de mentor.
+[EXIT]
+25, 19
+
+[LABEL]
+25, 19, A

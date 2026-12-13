@@ -108,6 +108,10 @@ Wandering, Orco
 19, 18, S
 24, 18, S
 
+# Salida: escalera de caracol (letra D del plano).
+[EXIT]
+8, 11
+
 [LABEL]
 1, 1, A
 26, 5, B

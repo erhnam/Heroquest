@@ -85,3 +85,8 @@ Wandering, Orc
 11, 14, S
 2, 10, S
 3, 11, E
+
+# Salida: puerta hacia la Ficha de la Superficie (letra C del plano), modelada
+# con las escaleras de la superficie en (21,15)-(22,15).
+[EXIT]
+21, 15

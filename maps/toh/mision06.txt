@@ -84,3 +84,7 @@ Wandering, Orc, Orc, Orc
 9, 14, E
 22, 13, E
 13, 13, S
+
+# Salida: puerta del borde superior, al otro lado de la guardia.
+[EXIT]
+10, 2

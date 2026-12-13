@@ -104,3 +104,7 @@ Wandering, Abominación
 14, 16, E
 12, 17, E
 20, 14, S
+
+# Salida: puerta de madera del borde inferior (aproximada a la sala 9).
+[EXIT]
+15, 18

@@ -84,3 +84,8 @@ Wandering, OgreWarrior
 9, 11, E
 5, 9, S
 24, 9, S
+
+# Sin [EXIT]: la misión no termina hasta derrotar a Ekur; después se sale por
+# la Escalera de Caracol. El motor ya tiene la escalera (12-13, 16-17) y la
+# victoria por eliminar a todos los enemigos, que exige derrotarlo. Añadir
+# [EXIT] en la escalera permitiría terminar sin vencer a Ekur.

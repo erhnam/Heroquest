@@ -123,3 +123,7 @@ Wandering, Abominación
 12, 16, E
 14, 16, E
 23, 18, S
+
+# Salida: puerta de madera del borde inferior.
+[EXIT]
+14, 19

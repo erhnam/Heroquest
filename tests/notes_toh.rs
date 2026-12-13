@@ -50,6 +50,14 @@ fn count_pits(map: &Map) -> usize {
         .count()
 }
 
+fn assert_exit(map: &Map, x: i32, y: i32) {
+    assert_eq!(map.exit, Some((x, y)), "salida incorrecta");
+    assert!(
+        map.is_walkable(x, y),
+        "la casilla de salida ({x}, {y}) no es transitable"
+    );
+}
+
 fn stats(entity: &Entity) -> (u32, u8, u8, u8, u8) {
     (
         entity.fixed_movement,
@@ -265,6 +273,7 @@ fn m04_notas() {
     assert_eq!(stats(ef), (0, 3, 5, 2, 0));
     assert!(ef.abilities.fire_immune);
     assert_eq!(map.wandering.len(), 4);
+    assert_exit(&map, 2, 18);
 }
 
 // 5. Más Allá: A esmeraldas 300; B 300; C dos cofres de 300 y poción;
@@ -286,6 +295,7 @@ fn m05_notas() {
         "nota D: puerta secreta"
     );
     assert_eq!(map.wandering, vec!["TerrorWarrior".to_string()]);
+    assert_exit(&map, 13, 18);
 }
 
 // 6. Guardia: A 200; B pasillos de alarma (no modelada); C Tograk;
@@ -324,6 +334,7 @@ fn m06_notas() {
         .find(|t| t.name.to_lowercase().contains("lanza"))
         .expect("nota E: trampa de lanza");
     assert_eq!(trampa.damage, 1);
+    assert_exit(&map, 10, 2);
 }
 
 // 7. Pasillos: A péndulo no desactivable; B 200; C cota de malla + 2 pociones;
@@ -349,6 +360,7 @@ fn m07_notas() {
         .count();
     assert_eq!(pociones, 2);
     assert_eq!(treasure(&map, 4, "Diamantes de la chimenea").gold, 500);
+    assert_exit(&map, 18, 10);
 }
 
 // 8. Foso del Terror: A foso central y Festral; B Anillo + 10 diamantes (750);
@@ -376,6 +388,10 @@ fn m08_notas() {
         .filter(|t| matches!(t, Tile::Pit { .. }))
         .count();
     assert!(abismo >= 3, "nota C: abismo de la sala C");
+    assert!(
+        map.exit.is_none(),
+        "no se puede salir hasta destruir el Foso: sin [EXIT]"
+    );
 }
 
 // 9. Fortaleza: A gato 200; B Xenloth 2/4/6/1/4; C tesoro 2100 y gas tóxico;
@@ -407,6 +423,10 @@ fn m09_notas() {
 
     assert_eq!(enemy(&map, "Ekur").identity.race, "OgreLord");
     assert_eq!(treasure(&map, 4, "Corona enjoyada de Ekur").gold, 450);
+    assert!(
+        map.exit.is_none(),
+        "la misión exige derrotar a Ekur antes de usar la escalera: sin [EXIT]"
+    );
 }
 
 // 10. Huida: A orcos en la escalera de caracol; B bloque movedizo en X y cofre
@@ -430,4 +450,22 @@ fn m10_notas() {
         map.stairs().len() >= 4,
         "nota C: escalera de caracol y salida a la superficie"
     );
+    assert_exit(&map, 21, 15);
+}
+
+// Comprobación transversal de las secciones de enlace de la expansión.
+#[test]
+fn salidas_y_enlaces() {
+    // Las tres primeras misiones son de torneo y terminan derrotando al rival.
+    for n in 1..=3 {
+        assert!(load(n).exit.is_none(), "misión de torneo sin [EXIT]");
+    }
+    for n in 1..=10 {
+        let map = load(n);
+        assert!(map.tunnels.is_empty(), "no hay túneles de hielo");
+        assert!(map.trapdoors.is_empty(), "no hay Trampillas oficiales");
+        assert!(map.room_notes.is_empty(), "no hay notas públicas de sala");
+    }
+    assert!(load(8).exit.is_none());
+    assert!(load(9).exit.is_none());
 }
