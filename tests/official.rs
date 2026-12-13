@@ -689,8 +689,7 @@ fn fear_caps_attack_and_breaks() {
 fn official_base_maps_parse() {
     for n in 1..=14u32 {
         let path = format!("maps/base/mision{n:02}.txt");
-        let content = std::fs::read_to_string(&path).unwrap_or_else(|_| panic!("falta {path}"));
-        Map::parse(&content).unwrap_or_else(|e| panic!("no parsea {path}: {e}"));
+        Map::load(&path).unwrap_or_else(|e| panic!("no parsea {path}: {e}"));
     }
 }
 
@@ -747,8 +746,7 @@ fn official_furniture_footprints() {
     }
     let mut bad = Vec::new();
     for path in &paths {
-        let content = std::fs::read_to_string(path).unwrap();
-        let map = Map::parse(&content).unwrap();
+        let map = Map::load(path).unwrap();
         let blocked =
             |t: Option<&Tile>| !matches!(t, Some(Tile::Floor) | Some(Tile::Door { open: true }));
         for f in &map.furniture {

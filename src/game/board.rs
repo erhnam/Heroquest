@@ -168,6 +168,15 @@ impl Board {
         self.map.furniture.iter().find(|f| f.covers(x, y))
     }
 
+    /// Solo los objetos que bloquean el paso. Las superposiciones (lava,
+    /// agua, niebla...) se dibujan pero no impiden moverse.
+    pub fn blocking_furniture_at(&self, x: i32, y: i32) -> Option<&crate::map::Furniture> {
+        self.map
+            .furniture
+            .iter()
+            .find(|f| f.blocks_movement && f.covers(x, y))
+    }
+
     pub fn entity_at(&self, x: i32, y: i32) -> Option<&Entity> {
         self.entities
             .iter()
@@ -175,7 +184,7 @@ impl Board {
     }
 
     pub fn is_tile_occupied(&self, x: i32, y: i32, ignore: Option<EntityId>) -> bool {
-        if self.furniture_at(x, y).is_some() {
+        if self.blocking_furniture_at(x, y).is_some() {
             return true;
         }
         self.entities
@@ -514,6 +523,14 @@ impl Board {
     }
 
     fn blocks_los(&self, x: i32, y: i32) -> bool {
+        if self
+            .map
+            .furniture
+            .iter()
+            .any(|f| f.blocks_vision && f.covers(x, y))
+        {
+            return true;
+        }
         match self.map.tile_at(x, y) {
             Some(Tile::Wall) | Some(Tile::Blocked) => true,
             Some(Tile::Door { open }) => !*open,
@@ -1154,7 +1171,7 @@ impl Board {
         // Los muebles bloquean siempre. Se puede pasar por encima de otros
         // héroes, pero no terminar en su casilla (salvo foso o escalera). Los
         // monstruos bloquean el paso, salvo Niebla o habilidad de expansión.
-        if self.furniture_at(to.x, to.y).is_some() {
+        if self.blocking_furniture_at(to.x, to.y).is_some() {
             events.push(Event::Blocked {
                 hero,
                 name,
@@ -1316,7 +1333,7 @@ impl Board {
                             let (nx, ny) = (tx + dx, ty + dy);
                             if self.entity_at(nx, ny).is_none()
                                 && self.map.is_walkable(nx, ny)
-                                && self.furniture_at(nx, ny).is_none()
+                                && self.blocking_furniture_at(nx, ny).is_none()
                             {
                                 free = Some(crate::entity::Position::new(nx, ny));
                                 break;
@@ -3825,7 +3842,7 @@ impl Board {
                 if !self.map.in_bounds(nx, ny) || !self.map.is_walkable_or_door(nx, ny) {
                     continue;
                 }
-                if self.furniture_at(nx, ny).is_some() {
+                if self.blocking_furniture_at(nx, ny).is_some() {
                     continue;
                 }
                 // Puerta de borde: se puede abrir gratis. Muro: no.

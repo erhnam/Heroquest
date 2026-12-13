@@ -1,0 +1,104 @@
+//! Objetos de mapa: muebles que bloquean y superposiciones que no.
+
+use rolegame::dice::ScriptedDice;
+use rolegame::entity::EntityType;
+use rolegame::game::{Board, Direction, Event};
+use rolegame::map::Map;
+use rolegame::turn::HeroTurnState;
+
+fn map_with_objects() -> Map {
+    Map::parse(
+        "[TILES]\n\
+         ########\n\
+         #111111#\n\
+         #111111#\n\
+         ########\n\
+         [OBJECTS]\n\
+         Furniture, 2, 1, 1, Mesa, 3, 2\n\
+         Overlay, 6, 1, 1, Lava, 1, 1, bloquea=no\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, -",
+    )
+    .unwrap()
+}
+
+fn turn() -> HeroTurnState {
+    HeroTurnState {
+        movement_total: 6,
+        movement_remaining: 6,
+        moved: false,
+        action_taken: false,
+        turn_over: false,
+        must_leave: false,
+        door_crossed: false,
+        pending_move: None,
+    }
+}
+
+#[test]
+fn objects_parse_blocking_and_overlay() {
+    let map = map_with_objects();
+    assert_eq!(map.furniture.len(), 2);
+    let mesa = &map.furniture[0];
+    assert_eq!(mesa.name, "Mesa");
+    assert_eq!(mesa.symbol, 'M', "el símbolo se deriva del nombre");
+    assert!(mesa.blocks_movement);
+    let lava = &map.furniture[1];
+    assert_eq!(lava.name, "Lava");
+    assert_eq!(lava.symbol, 'L');
+    assert!(!lava.blocks_movement);
+}
+
+#[test]
+fn blocking_furniture_stops_movement_but_overlay_does_not() {
+    let map = map_with_objects();
+    let mut board = Board::new(map);
+    let hero = board
+        .entities
+        .iter()
+        .find(|e| e.entity_type == EntityType::Hero)
+        .unwrap()
+        .id;
+    let mut dice = ScriptedDice::new(vec![]);
+
+    // Mesa en (2,1): el paso desde (1,1) se bloquea.
+    let events = board.move_step(hero, Direction::East, &mut turn(), &mut dice);
+    assert!(events.iter().any(|e| matches!(e, Event::Blocked { .. })));
+
+    // Superposición en (6,1): se puede pisar.
+    if let Some(entity) = board.entity_mut(hero) {
+        entity.position = rolegame::entity::Position::new(5, 1);
+    }
+    let events = board.move_step(hero, Direction::East, &mut turn(), &mut dice);
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::Moved { to, .. } if to.x == 6 && to.y == 1)),
+        "la lava no debe bloquear el paso"
+    );
+}
+
+#[test]
+fn base_template_merges_mask() {
+    use std::fs;
+    let dir = std::env::temp_dir().join(format!("hq_base_test_{}", std::process::id()));
+    fs::create_dir_all(&dir).unwrap();
+    let base = dir.join("base.txt");
+    let mission = dir.join("mission.txt");
+    fs::write(&base, "[TILES]\n####\n#11#\n#11#\n####\n").unwrap();
+    fs::write(
+        &mission,
+        "[BASE]\nbase.txt\n[TILES]\n####\n#:##\n#:P#\n####\n[ENTITIES]\nHero, 1, 1, 1, Human, Barbarian, -\n",
+    )
+    .unwrap();
+    let map = Map::from_file(mission.to_str().unwrap()).unwrap();
+    assert_eq!(map.tile_at(1, 1), Some(&rolegame::map::Tile::Floor));
+    assert_eq!(map.room_id_at(1, 1), 1);
+    assert!(matches!(
+        map.tile_at(2, 2),
+        Some(rolegame::map::Tile::Pit { .. })
+    ));
+    // La máscara `#` tapa una casilla que en la plantilla era suelo.
+    assert_eq!(map.tile_at(2, 1), Some(&rolegame::map::Tile::Wall));
+    let _ = fs::remove_dir_all(&dir);
+}

@@ -715,7 +715,7 @@ impl GameState {
             for x in 0..self.board.map.width as i32 {
                 if !self.board.map.is_walkable(x, y)
                     || self.board.is_tile_occupied(x, y, None)
-                    || self.board.furniture_at(x, y).is_some()
+                    || self.board.blocking_furniture_at(x, y).is_some()
                 {
                     continue;
                 }
@@ -802,7 +802,7 @@ impl GameState {
                         if !self.board.map.in_bounds(pos.x, pos.y)
                             || !self.board.map.is_walkable(pos.x, pos.y)
                             || self.board.is_tile_occupied(pos.x, pos.y, None)
-                            || self.board.furniture_at(pos.x, pos.y).is_some()
+                            || self.board.blocking_furniture_at(pos.x, pos.y).is_some()
                         {
                             continue;
                         }

@@ -364,7 +364,7 @@ impl Board {
         if !self.monster_tile_walkable(pos) {
             return false;
         }
-        if self.furniture_at(pos.x, pos.y).is_some() {
+        if self.blocking_furniture_at(pos.x, pos.y).is_some() {
             return false;
         }
         if let Some(entity) = self.entity_at(pos.x, pos.y) {
@@ -434,7 +434,7 @@ impl Board {
                 if visited[uy][ux] || !self.monster_tile_walkable(next) {
                     continue;
                 }
-                if self.furniture_at(next.x, next.y).is_some() {
+                if self.blocking_furniture_at(next.x, next.y).is_some() {
                     continue;
                 }
                 if self.map.edge_blocked(current.x, current.y, next.x, next.y) {

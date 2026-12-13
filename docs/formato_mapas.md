@@ -42,6 +42,31 @@ Texto de introducción que ve el jugador.
   `x` (columna) e `y` (fila), empezando en `(0,0)` arriba a la izquierda.
 - Todas las filas de `[TILES]` deben tener el mismo ancho.
 
+### 1.1 `[BASE]`: tablero común y máscara
+
+Las misiones actuales comparten el tablero estándar. En vez de repetir todas
+las paredes, pueden declarar la plantilla común y escribir solo la máscara:
+
+```text
+[BASE]
+../templates/board.txt
+
+[TILES]
+############################
+#..........#################
+#..::::....#################
+############################
+```
+
+- `#` desactiva la casilla: pared o zona no usada.
+- `:` copia la casilla de la plantilla (suelo, sala o pasillo).
+- Cualquier otro símbolo sobrescribe la plantilla: `^`, `P`, `<`, un número
+  de sala, etc.
+
+La plantilla común está en `maps/templates/board.txt`. First Light tendrá su
+propia plantilla. Si una misión no lleva `[BASE]`, su `[TILES]` se interpreta
+como tablero completo, igual que antes.
+
 ## 2. `[TILES]`: símbolos del tablero
 
 Cada carácter es una casilla. Estos son los símbolos que entiende el motor:
@@ -235,15 +260,38 @@ Enemy, 11, 17, 4, Orc, Warrior, -, -, nombre=Grak
 Enemy, 2, 3, 1, ChaosSorcerer, Mage, -, -, ataque=2, defensa=5, cuerpo=3, mente=7, mov=8, nombre=Balur, inmune_fuego=1, terror=Bola en Llamas;Tormenta de Fuego;Tempestad;Invocar Orcos;Miedo;Huída Fugaz, huida=12:9
 ```
 
-### 3.3 Muebles
+### 3.3 Muebles y objetos de mapa
+
+Hay dos formatos. El antiguo sigue funcionando:
 
 ```text
 Furniture, x, y, sala, nombre, símbolo, ancho, alto[, bloquea_vision][, Trampa:daño][, giro=0|90|180|270]
 ```
 
+El formato nuevo no necesita símbolo y separa muebles de superposiciones:
+
+```text
+[OBJECTS]
+Furniture, x, y, sala, nombre, ancho, alto[, opciones]
+Overlay,   x, y, sala, nombre, ancho, alto[, opciones]
+```
+
+Opciones: `bloquea=si|no`, `vision=si|no`, `giro=0|90|180|270` y
+`trampa=Nombre:daño`. Un `Furniture` bloquea el paso por defecto; un `Overlay`
+(lava, agua, niebla, telaraña...) no lo bloquea. `vision=si` hace que el objeto
+corte la línea de visión.
+
+```text
+[OBJECTS]
+Furniture, 4, 2, 1, Mesa, 3, 2, giro=0
+Overlay, 10, 5, 2, Lava, 2, 1, bloquea=no
+Overlay, 14, 7, 0, Niebla, 4, 3, bloquea=no, vision=si
+```
+
 - `nombre`: nombre visible y clave para el tamaño/arte (`Mesa`, `Cofre`,
   `Forja`, `Roca`, `Escalera corta`…).
 - `símbolo`: una letra/carácter identificativo; no se dibuja en el tablero.
+  En `[OBJECTS]` se deriva del nombre y no hace falta escribirlo.
 - `bloquea_vision`: `true`/`false` (opcional). Si se omite y el siguiente campo
   es una trampa, se interpreta como `false`.
 - `Trampa:daño`: trampa de mobiliario, por ejemplo `Aguja envenenada:1`,

@@ -59,11 +59,17 @@ pub enum Tile {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Furniture {
     pub name: String,
+    /// Glifo de reserva para TUI. En el formato nuevo `[OBJECTS]` se deriva
+    /// del nombre y no se escribe en el mapa.
     pub symbol: char,
     pub x: i32,
     pub y: i32,
     pub width: u32,
     pub height: u32,
+    /// Bloquea el paso. Las superposiciones (lava, agua, niebla...) lo ponen
+    /// a `false`; los muebles normales a `true`.
+    #[serde(default = "default_true")]
+    pub blocks_movement: bool,
     pub blocks_vision: bool,
     pub room_id: u32,
     /// Trampa de cofre/mobiliario (aguja, gas, dardo...). Ver REGLAS.md §5.4.
@@ -71,6 +77,10 @@ pub struct Furniture {
     /// Giro manual en cuartos de vuelta (0-3). Si falta, se deduce del arte.
     #[serde(default)]
     pub rotation: Option<u8>,
+}
+
+fn default_true() -> bool {
+    true
 }
 
 /// Trampa oculta en un cofre o mueble. Se revela con Buscar Trampas, se
@@ -273,13 +283,157 @@ impl Map {
 
     pub fn from_file(path: &str) -> Result<Self, String> {
         let content = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
+        let content = Self::apply_base(&content, path)?;
         Self::parse(&content)
+    }
+
+    /// Si el mapa declara `[BASE] ruta`, carga la plantilla común y fusiona
+    /// su `[TILES]` con la máscara de la misión:
+    /// - `#` desactiva la casilla (pared),
+    /// - `:` copia la casilla de la plantilla,
+    /// - cualquier otro símbolo la sobrescribe.
+    fn apply_base(content: &str, mission_path: &str) -> Result<String, String> {
+        let mut lines: Vec<String> = content.lines().map(str::to_string).collect();
+        let Some(base_idx) = lines
+            .iter()
+            .position(|l| l.trim().to_ascii_uppercase().starts_with("[BASE]"))
+        else {
+            return Ok(content.to_string());
+        };
+        let marker = lines[base_idx].trim().to_string();
+        let inline = marker
+            .split_once(']')
+            .map(|(_, rest)| rest.trim().to_string())
+            .unwrap_or_default();
+        let base_path = if !inline.is_empty() {
+            inline
+        } else {
+            let mut idx = base_idx + 1;
+            while idx < lines.len() {
+                let candidate = lines[idx].trim();
+                if candidate.is_empty() || candidate.starts_with('#') {
+                    idx += 1;
+                    continue;
+                }
+                break;
+            }
+            if idx >= lines.len() {
+                return Err("[BASE] sin ruta de plantilla".into());
+            }
+            let path = lines[idx].trim().to_string();
+            lines.remove(idx);
+            path
+        };
+        lines.remove(base_idx);
+
+        let base_content = Self::read_base_template(&base_path, mission_path)?;
+        let base_tiles = Self::extract_tiles(&base_content)
+            .ok_or_else(|| format!("La plantilla '{base_path}' no tiene [TILES]"))?;
+        let mask_tiles = Self::extract_tiles(&lines.join("\n"));
+        let merged = match mask_tiles {
+            Some(mask) => Self::merge_tiles(&base_tiles, &mask)?,
+            None => base_tiles,
+        };
+        Ok(Self::replace_tiles_section(&lines.join("\n"), &merged))
+    }
+
+    fn read_base_template(base_path: &str, mission_path: &str) -> Result<String, String> {
+        let mut candidates = Vec::new();
+        let mission = std::path::Path::new(mission_path);
+        if let Some(parent) = mission.parent() {
+            candidates.push(parent.join(base_path));
+        }
+        candidates.push(std::path::PathBuf::from(base_path));
+        candidates.push(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(base_path));
+        for candidate in candidates {
+            if let Ok(text) = std::fs::read_to_string(&candidate) {
+                return Ok(text);
+            }
+        }
+        Err(format!("No se encuentra la plantilla [BASE] '{base_path}'"))
+    }
+
+    fn extract_tiles(content: &str) -> Option<Vec<String>> {
+        let mut out = Vec::new();
+        let mut inside = false;
+        for line in content.lines() {
+            let trimmed = line.trim();
+            if trimmed.eq_ignore_ascii_case("[TILES]") {
+                inside = true;
+                continue;
+            }
+            if inside {
+                if trimmed.starts_with('[') {
+                    break;
+                }
+                if !trimmed.is_empty() {
+                    out.push(trimmed.to_string());
+                }
+            }
+        }
+        (!out.is_empty()).then_some(out)
+    }
+
+    fn merge_tiles(base: &[String], mask: &[String]) -> Result<Vec<String>, String> {
+        if base.len() != mask.len()
+            || base.first().map(String::len) != mask.first().map(String::len)
+        {
+            return Err(format!(
+                "La máscara [TILES] ({}x{}) no coincide con la plantilla ({}x{})",
+                mask.first().map(String::len).unwrap_or(0),
+                mask.len(),
+                base.first().map(String::len).unwrap_or(0),
+                base.len()
+            ));
+        }
+        let mut out = Vec::with_capacity(base.len());
+        for (brow, mrow) in base.iter().zip(mask) {
+            let mut row = String::with_capacity(brow.len());
+            for (b, m) in brow.chars().zip(mrow.chars()) {
+                row.push(match m {
+                    '#' => '#',
+                    ':' => b,
+                    other => other,
+                });
+            }
+            out.push(row);
+        }
+        Ok(out)
+    }
+
+    fn replace_tiles_section(content: &str, tiles: &[String]) -> String {
+        let mut lines: Vec<String> = content.lines().map(str::to_string).collect();
+        let Some(start) = lines
+            .iter()
+            .position(|l| l.trim().eq_ignore_ascii_case("[TILES]"))
+        else {
+            let mut out = content.to_string();
+            if !out.ends_with('\n') {
+                out.push('\n');
+            }
+            out.push_str("[TILES]\n");
+            out.push_str(&tiles.join("\n"));
+            out.push('\n');
+            return out;
+        };
+        let mut end = start + 1;
+        while end < lines.len() {
+            if lines[end].trim().starts_with('[') {
+                break;
+            }
+            end += 1;
+        }
+        let mut replacement: Vec<String> = vec!["[TILES]".into()];
+        replacement.extend(tiles.iter().cloned());
+        lines.splice(start..end, replacement);
+        lines.join("\n")
     }
 
     pub fn parse(content: &str) -> Result<Self, String> {
         let mut section = String::new();
         let mut tile_lines: Vec<String> = Vec::new();
         let mut entity_lines: Vec<String> = Vec::new();
+        let mut object_lines: Vec<String> = Vec::new();
         let mut door_lines: Vec<String> = Vec::new();
         let mut stair_lines: Vec<String> = Vec::new();
         let mut teleport_lines: Vec<String> = Vec::new();
@@ -307,6 +461,10 @@ impl Map {
             }
             if line.eq_ignore_ascii_case("[ENTITIES]") {
                 section = "ENTITIES".into();
+                continue;
+            }
+            if line.eq_ignore_ascii_case("[OBJECTS]") || line.eq_ignore_ascii_case("[OBJETOS]") {
+                section = "OBJECTS".into();
                 continue;
             }
             if line.eq_ignore_ascii_case("[DOORS]") {
@@ -366,6 +524,11 @@ impl Map {
                 "ENTITIES" => {
                     if !line.starts_with('#') {
                         entity_lines.push(line.to_string());
+                    }
+                }
+                "OBJECTS" => {
+                    if !line.starts_with('#') {
+                        object_lines.push(line.to_string());
                     }
                 }
                 "MISSION" => {
@@ -716,6 +879,7 @@ impl Map {
                     symbol,
                     width: fw,
                     height: fh,
+                    blocks_movement,
                     blocks_vision,
                     trap,
                     rotation,
@@ -727,6 +891,7 @@ impl Map {
                         y,
                         width: fw,
                         height: fh,
+                        blocks_movement,
                         blocks_vision,
                         room_id: room,
                         trap,
@@ -734,6 +899,10 @@ impl Map {
                     });
                 }
             }
+        }
+
+        for line in &object_lines {
+            furniture.push(parse_object_line(line, &tiles, &room_ids, width, height)?);
         }
 
         if hero_spawns.is_empty() {
@@ -1440,6 +1609,7 @@ enum EntityKind {
         symbol: char,
         width: u32,
         height: u32,
+        blocks_movement: bool,
         blocks_vision: bool,
         trap: Option<FurnitureTrap>,
         rotation: Option<u8>,
@@ -1697,6 +1867,7 @@ fn parse_entity_line(
                 symbol,
                 width: w,
                 height: h,
+                blocks_movement: true,
                 blocks_vision,
                 trap,
                 rotation,
@@ -1704,6 +1875,114 @@ fn parse_entity_line(
         }
         other => Err(format!("Tipo de entidad desconocido: '{}'", other)),
     }
+}
+
+/// Línea de `[OBJECTS]`: `Furniture|Overlay, x, y, sala, nombre, ancho, alto[, opciones]`.
+/// Las opciones son `clave=valor` (`bloquea`, `vision`, `giro`, `trampa`).
+/// El símbolo no se escribe: se deriva del nombre para la TUI.
+fn parse_object_line(
+    line: &str,
+    tiles: &[Tile],
+    room_ids: &[Vec<u32>],
+    width: usize,
+    height: usize,
+) -> Result<Furniture, String> {
+    let parts: Vec<&str> = line.split(',').map(str::trim).collect();
+    if parts.len() < 7 {
+        return Err(format!(
+            "Línea '{}' inválida: OBJECTS requiere tipo,x,y,sala,nombre,ancho,alto",
+            line
+        ));
+    }
+    let kind = parts[0].to_lowercase();
+    let overlay = matches!(
+        kind.as_str(),
+        "overlay" | "superposicion" | "superposición" | "objeto"
+    );
+    let is_furniture = kind == "furniture" || kind == "mueble";
+    if !overlay && !is_furniture {
+        return Err(format!(
+            "Tipo de objeto desconocido '{}': usa Furniture u Overlay",
+            parts[0]
+        ));
+    }
+    let x: i32 = parts[1]
+        .parse()
+        .map_err(|_| format!("Coordenada x inválida: '{}'", parts[1]))?;
+    let y: i32 = parts[2]
+        .parse()
+        .map_err(|_| format!("Coordenada y inválida: '{}'", parts[2]))?;
+    let room: u32 = parts[3]
+        .parse()
+        .map_err(|_| format!("Sala inválida: '{}'", parts[3]))?;
+    let name = parts[4].to_string();
+    let w: u32 = parts[5]
+        .parse()
+        .map_err(|_| format!("Ancho inválido: '{}'", parts[5]))?;
+    let h: u32 = parts[6]
+        .parse()
+        .map_err(|_| format!("Alto inválido: '{}'", parts[6]))?;
+    let mut blocks_movement = !overlay;
+    let mut blocks_vision = false;
+    let mut rotation: Option<u8> = None;
+    let mut trap: Option<FurnitureTrap> = None;
+    for option in &parts[7..] {
+        if option.is_empty() {
+            continue;
+        }
+        let (key, value) = option
+            .split_once('=')
+            .map(|(k, v)| (k.trim().to_lowercase(), v.trim()))
+            .or_else(|| {
+                // Compatibilidad: un `true`/`false` suelto se interpreta como
+                // bloquea visión, igual que en el formato antiguo.
+                let lower = option.to_lowercase();
+                (lower == "true" || lower == "false").then(|| ("vision".to_string(), *option))
+            })
+            .ok_or_else(|| format!("Opción de objeto inválida: '{}'", option))?;
+        match key.as_str() {
+            "bloquea" | "bloquea_movimiento" | "blocks" => {
+                blocks_movement = matches!(
+                    value.to_lowercase().as_str(),
+                    "si" | "sí" | "true" | "1" | "yes"
+                );
+            }
+            "vision" | "bloquea_vision" => {
+                blocks_vision = matches!(
+                    value.to_lowercase().as_str(),
+                    "si" | "sí" | "true" | "1" | "yes"
+                );
+            }
+            "giro" | "rotacion" | "rotación" => {
+                if let Ok(deg) = value.parse::<u32>() {
+                    rotation = Some(((deg / 90) % 4) as u8);
+                }
+            }
+            "trampa" => {
+                trap = parse_furniture_trap(value)?;
+            }
+            _ => return Err(format!("Opción de objeto desconocida: '{}'", option)),
+        }
+    }
+    validate_entity_placement(x, y, room, tiles, room_ids, width, height, "Furniture")?;
+    let (w, h) = match furniture_size(&name) {
+        Some((cw, ch)) if (w, h) == (ch, cw) => (w, h),
+        Some((cw, ch)) => (cw, ch),
+        None => (w, h),
+    };
+    Ok(Furniture {
+        symbol: name.chars().next().unwrap_or('?'),
+        name,
+        x,
+        y,
+        width: w,
+        height: h,
+        blocks_movement,
+        blocks_vision,
+        room_id: room,
+        trap,
+        rotation,
+    })
 }
 
 fn is_default_marker(value: &str) -> bool {

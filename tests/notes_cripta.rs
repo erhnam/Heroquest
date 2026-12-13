@@ -484,11 +484,7 @@ fn m04_trampilla_y_salida() {
         map.is_walkable(6, 17) && map.room_id_at(6, 17) == 3,
         "el destino de la trampilla debe ser suelo de la sala 3"
     );
-    assert_eq!(
-        map.exit,
-        Some((26, 7)),
-        "la puerta de madera de salida"
-    );
+    assert_eq!(map.exit, Some((26, 7)), "la puerta de madera de salida");
     assert!(map.is_walkable(26, 7), "la salida debe ser transitable");
 }
 
