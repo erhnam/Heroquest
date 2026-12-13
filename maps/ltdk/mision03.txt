@@ -119,3 +119,8 @@ Wandering, Orco
 17, 12, B
 24, 7, C
 3, 14, D
+
+# Entrada fuera del tablero: los héroes empiezan en la losa del borde y
+# cruzan la puerta en su primer movimiento.
+[ENTRY]
+0, 1

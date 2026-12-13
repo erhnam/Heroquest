@@ -345,14 +345,22 @@ fn editor_can_load_first_light_template() {
     assert_eq!(map.height, 19);
 }
 
-/// Diagnóstico de alineación de salas contra la plantilla común. No falla:
-/// sirve para preparar la migración manual de IDs canónicos.
+/// Diagnóstico de IDs de sala contra la plantilla común. No falla: comprueba
+/// que todas las misiones usan IDs de sala canónicos. La geometría exacta
+/// puede diferir en casillas de borde que cada plano necesita conservar.
 #[test]
 #[ignore]
 fn room_alignment_report() {
     let template = std::fs::read_to_string("maps/templates/board.txt").expect("plantilla");
     let template = format!("{template}\n[ENTITIES]\nHero, 2, 2, 1, Human, Barbarian, -\n");
     let base = Map::parse(&template).expect("plantilla común");
+    let canonical: std::collections::HashSet<u32> = base
+        .room_ids
+        .iter()
+        .flatten()
+        .copied()
+        .filter(|r| *r > 0)
+        .collect();
     for key in [
         "base",
         "ltdk",
@@ -378,18 +386,17 @@ fn room_alignment_report() {
                 println!("{path}: dimensiones distintas de la plantilla");
                 continue;
             }
-            let mut mismatches = 0;
+            let mut unknown = std::collections::BTreeSet::new();
             for y in 0..map.height as i32 {
                 for x in 0..map.width as i32 {
-                    let a = map.room_id_at(x, y);
-                    let b = base.room_id_at(x, y);
-                    if a > 0 && b > 0 && a != b {
-                        mismatches += 1;
+                    let room = map.room_id_at(x, y);
+                    if room > 0 && !canonical.contains(&room) {
+                        unknown.insert(room);
                     }
                 }
             }
-            if mismatches > 0 {
-                println!("{path}: {mismatches} casillas con sala distinta a la plantilla");
+            if !unknown.is_empty() {
+                println!("{path}: salas fuera del catálogo canónico: {unknown:?}");
             }
         }
     }

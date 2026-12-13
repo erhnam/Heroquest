@@ -99,3 +99,8 @@ Wandering, Abominación
 # Encantadas); por eso va como letra de mentor y no como [ROOM_NOTE].
 [LABEL]
 11, 8, A
+
+# Entrada fuera del tablero: los héroes empiezan en la losa del borde y
+# cruzan la puerta en su primer movimiento.
+[ENTRY]
+14, 0

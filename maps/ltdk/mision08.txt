@@ -110,3 +110,8 @@ Wandering, Abominación
 # transitable de la sala 1.
 [TRAPDOOR]
 2, 2, 2, 4
+
+# Entrada fuera del tablero: los héroes empiezan en la losa del borde y
+# cruzan la puerta en su primer movimiento.
+[ENTRY]
+26, 0

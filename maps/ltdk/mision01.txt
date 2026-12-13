@@ -107,3 +107,8 @@ Wandering, Orco
 # Salida: puerta de madera del centro del borde superior (letra D del plano).
 [EXIT]
 14, 1
+
+# Entrada fuera del tablero: los héroes empiezan en la losa del borde y
+# cruzan la puerta en su primer movimiento.
+[ENTRY]
+0, 1
