@@ -16,32 +16,32 @@ Toda gran aventura comienza... en una taberna. La ciudad está ocupada por fuerz
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-#::::::::::::::::::::::::::#
-#:###########::###11111111:#
-#:###########::###11111111:#
-#:###########::###11111111:#
-#:3333#######::###11111111:#
-#:3333#######::###11111111:#
-#:3333####222222::........:#
-#:3333####222222.:........:#
-#:....####:......:........:#
-#::::::::::......::::::::::#
-#:4444####:......:.5555555:#
-#:4444####:......:.5555555:#
-#:4444####::::::::.5555555:#
-#:....#######::#####......:#
-#:####################6666:#
-#:####################6666:#
-#:####################6666:#
-#:####################6666:#
-#:########################:#
+#..........................#
+#.###########..###77777777.#
+#.###########..###77777777.#
+#.###########..###77777777.#
+#.4444#######..###77777777.#
+#.4444#######..###77777777.#
+#.4444####CCCCCC...........#
+#.4444####CCCCCC...........#
+#.....####.................#
+#..........................#
+#.DDDD####.........HHHHHHH.#
+#.DDDD####.........HHHHHHH.#
+#.DDDD####.........HHHHHHH.#
+#.....#######..#####.......#
+#.####################OOOO.#
+#.####################OOOO.#
+#.####################OOOO.#
+#.####################OOOO.#
+#.########################.#
 ############################
 [ENTITIES]
 # Héroes en la mesa A / escondite de la escalera (sala 1)
-Hero, 22, 2, 1, Human, Barbarian, broad_sword
-Hero, 23, 2, 1, Dwarf, Dwarf, short_sword
-Hero, 22, 3, 1, Elf, Elf, short_sword
-Hero, 23, 3, 1, Human, Mage, dagger
+Hero, 22, 2, 7, Human, Barbarian, broad_sword
+Hero, 23, 2, 7, Dwarf, Dwarf, short_sword
+Hero, 22, 3, 7, Elf, Elf, short_sword
+Hero, 23, 3, 7, Human, Mage, dagger
 # Ciudad ocupada: orcos y goblins por calles y salas
 Enemy, 3, 1, 0, Orc, Warrior, -
 Enemy, 4, 1, 0, Goblin, Minion, -
@@ -49,29 +49,29 @@ Enemy, 6, 10, 0, Goblin, Minion, -
 Enemy, 10, 10, 0, Orc, Warrior, -
 Enemy, 11, 10, 0, Goblin, Minion, -
 Enemy, 14, 10, 0, Orc, Warrior, -
-Enemy, 13, 7, 2, Goblin, Minion, -
+Enemy, 13, 7, 12, Goblin, Minion, -
 Enemy, 20, 9, 0, Orc, Warrior, -
 Enemy, 24, 10, 0, Goblin, Minion, -
-Enemy, 23, 12, 5, Orc, Warrior, -
-Enemy, 24, 13, 5, Goblin, Minion, -
-Enemy, 23, 16, 6, Orc, Warrior, -
-Enemy, 24, 17, 6, Gargoyle, Minion, -
+Enemy, 23, 12, 17, Orc, Warrior, -
+Enemy, 24, 13, 17, Goblin, Minion, -
+Enemy, 23, 16, 24, Orc, Warrior, -
+Enemy, 24, 17, 24, Gargoyle, Minion, -
 # Muebles y tesoros
-Furniture, 22, 4, 1, Mesa, T, 3, 2, false, giro=0
-Furniture, 24, 16, 6, Cofre, C, 1, 1, false, Dardo envenenado:2, giro=180
-Furniture, 2, 13, 4, Armario, E, 3, 1, giro=0
-Treasure, 6, Cofre D, 0, Poción de velocidad
-Treasure, 6, Cofre D, 0, Poción de velocidad
-Treasure, 1, Tabernero asustado, 0
-Artifact, 1, Anillo del Retorno, retorno
-Weapon, 5, Herrería en ruinas, Daga
+Furniture, 22, 4, 7, Mesa, T, 3, 2, false, giro=0
+Furniture, 24, 16, 24, Cofre, C, 1, 1, false, Dardo envenenado:2, giro=180
+Furniture, 2, 13, 13, Armario, E, 3, 1, giro=0
+Treasure, 24, Cofre D, 0, Poción de velocidad
+Treasure, 24, Cofre D, 0, Poción de velocidad
+Treasure, 7, Tabernero asustado, 0
+Artifact, 7, Anillo del Retorno, retorno
+Weapon, 17, Herrería en ruinas, Daga
 Wandering, Orco
 
 [STAIRS]
-24, 2, 1
-25, 2, 1
-24, 3, 1
-25, 3, 1
+24, 2, 7
+25, 2, 7
+24, 3, 7
+25, 3, 7
 
 [DOORS]
 25, 2, E

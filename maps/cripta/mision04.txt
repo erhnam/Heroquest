@@ -14,59 +14,59 @@ Estas minas enanas, que en su día recibieron el nombre de un héroe mítico que
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-#::::::::::::::::::::::::::#
-#1::::#####22###############
-#1::::#####22###############
-#1::::#####22###############
-#:....#####22###############
-#:.........#22255###########
-#:........:222255555......:#
+#..........................#
+#11111#####33###############
+#11111#####33###############
+#11111#####33###############
+#.....#####33###############
+#..........#33388###########
+#..........333388888.......#
 ###########..###############
 ###########..###############
-####:::::::..444############
-####......:..44#############
-####......:..44#############
-####......:::44#############
-####333333...::#############
-#333333333.####...##########
-#333333333.####...##########
-#333333333.####...##########
-#333333333.####...##########
-#::::::::::::::::::::::::::#
+####.........CCC############
+####.........CC#############
+####.........CC#############
+####.........CC#############
+####DDDDDD.....#############
+#DDDDDDDDD.####...##########
+#DDDDDDDDD.####...##########
+#DDDDDDDDD.####...##########
+#DDDDDDDDD.####...##########
+#..........................#
 ############################
 [ENTITIES]
 # Héroes en la escalera de caracol (sala 3)
-Hero, 4, 16, 3, Human, Barbarian, broad_sword
-Hero, 5, 16, 3, Dwarf, Dwarf, short_sword
-Hero, 4, 17, 3, Elf, Elf, short_sword
-Hero, 5, 17, 3, Human, Mage, dagger
+Hero, 4, 16, 13, Human, Barbarian, broad_sword
+Hero, 5, 16, 13, Dwarf, Dwarf, short_sword
+Hero, 4, 17, 13, Elf, Elf, short_sword
+Hero, 5, 17, 13, Human, Mage, dagger
 # Esbirros de la Reina goblin
-Enemy, 2, 15, 3, Goblin, Minion, -
-Enemy, 7, 17, 3, Goblin, Minion, -
+Enemy, 2, 15, 13, Goblin, Minion, -
+Enemy, 7, 17, 13, Goblin, Minion, -
 Enemy, 12, 8, 0, Goblin, Minion, -
 Enemy, 12, 10, 0, Orc, Warrior, -
 Enemy, 12, 11, 0, Orc, Warrior, -
-Enemy, 14, 13, 4, Goblin, Minion, -
-Enemy, 12, 3, 2, Orc, Warrior, -
-Enemy, 12, 5, 2, Goblin, Minion, -
-Enemy, 18, 7, 5, Orc, Warrior, -
+Enemy, 14, 13, 12, Goblin, Minion, -
+Enemy, 12, 3, 3, Orc, Warrior, -
+Enemy, 12, 5, 3, Goblin, Minion, -
+Enemy, 18, 7, 8, Orc, Warrior, -
 # Esqueleto de minotauro (nota C)
-Enemy, 13, 12, 4, Skeleton, Warrior, -, -, ataque=3, defensa=3, cuerpo=2, mente=0, mov=6, nombre=Esqueleto de minotauro
+Enemy, 13, 12, 12, Skeleton, Warrior, -, -, ataque=3, defensa=3, cuerpo=2, mente=0, mov=6, nombre=Esqueleto de minotauro
 # Muebles y tesoros
-Furniture, 14, 10, 4, Cofre, C, 1, 1, false, Aguja envenenada:2, giro=0
-Furniture, 14, 11, 4, Cofre, C, 1, 1, giro=0
-Furniture, 15, 10, 4, Cofre, C, 1, 1, giro=0
+Furniture, 14, 10, 12, Cofre, C, 1, 1, false, Aguja envenenada:2, giro=0
+Furniture, 14, 11, 12, Cofre, C, 1, 1, giro=0
+Furniture, 15, 10, 12, Cofre, C, 1, 1, giro=0
 Scroll, 1, Cámara de los pergaminos B, Tempestad
 Scroll, 1, Cámara de los pergaminos B, Bola de Fuego
-Treasure, 4, Cofre del medio, 500
-Weapon, 4, Hacha del minotauro, Hacha de batalla
+Treasure, 12, Cofre del medio, 500
+Weapon, 12, Hacha del minotauro, Hacha de batalla
 Wandering, Zombie
 
 [STAIRS]
-4, 16, 3
-5, 16, 3
-4, 17, 3
-5, 17, 3
+4, 16, 13
+5, 16, 13
+4, 17, 13
+5, 17, 13
 
 [DOORS]
 1, 1, S

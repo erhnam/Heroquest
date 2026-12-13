@@ -20,25 +20,25 @@ Una ráfaga de aire viciado os golpea en la cara cuando la pesada puerta de hier
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-#111111#1222222222222:::#::#
-#1########2222#222####....:#
-#1########22222222####....##
-#1########22222222#####...##
-#:####...2222#2222####....##
-#:####...222222222222.....##
-#:####...222222222222.....##
-#:####...222222222222.....##
-#:####...44444444455555555##
-#333333334444444445#########
-#33333####4444444455555555##
-#33333####4444444455555555##
-#33333####4444444455555555##
-#33333#######44####5555555##
-#66666################5555##
-#66666################5555##
-#66666################5555##
-#66666################5555##
-##::::::::##################
+#111111#1333333333333...#..#
+#1########3333#333####.....#
+#1########33333333####....##
+#1########33333333#####...##
+#.####...3333#3333####....##
+#.####...333333333333.....##
+#.####...333333333333.....##
+#.####...333333333333.....##
+#.####...CCCCCCCCCHHHHHHHH##
+#DDDDDDDDCCCCCCCCCH#########
+#DDDDD####CCCCCCCCHHHHHHHH##
+#DDDDD####CCCCCCCCHHHHHHHH##
+#DDDDD####CCCCCCCCHHHHHHHH##
+#DDDDD#######CC####HHHHHHH##
+#LLLLL################HHHH##
+#LLLLL################HHHH##
+#LLLLL################HHHH##
+#LLLLL################HHHH##
+##........##################
 ############################
 [ENTITIES]
 # Héroes en la entrada de la ciudad hundida (sala 1)
@@ -47,25 +47,25 @@ Hero, 3, 1, 1, Dwarf, Dwarf, short_sword
 Hero, 4, 1, 1, Elf, Elf, short_sword
 Hero, 5, 1, 1, Human, Mage, dagger
 # Secuaces de la Reina goblin
-Enemy, 18, 10, 5, Goblin, Minion, -
-Enemy, 20, 11, 5, Goblin, Minion, -
-Enemy, 22, 13, 5, Orc, Warrior, -
-Enemy, 10, 10, 4, Goblin, Minion, -
-Enemy, 12, 12, 4, Orc, Warrior, -
-Enemy, 15, 11, 4, Goblin, Minion, -
-Enemy, 5, 11, 3, Orc, Warrior, -
+Enemy, 18, 10, 17, Goblin, Minion, -
+Enemy, 20, 11, 17, Goblin, Minion, -
+Enemy, 22, 13, 17, Orc, Warrior, -
+Enemy, 10, 10, 12, Goblin, Minion, -
+Enemy, 12, 12, 12, Orc, Warrior, -
+Enemy, 15, 11, 12, Goblin, Minion, -
+Enemy, 5, 11, 13, Orc, Warrior, -
 Enemy, 23, 2, 0, Orc, Warrior, -
-Enemy, 10, 2, 2, Goblin, Minion, -
+Enemy, 10, 2, 3, Goblin, Minion, -
 # Reina goblin Buubhealxea (nota E)
-Enemy, 22, 12, 5, Goblin, Minion, -, -, ataque=3, defensa=3, cuerpo=3, mente=2, mov=8, nombre=Buubhealxea, terror=Dominación;Miedo;Huída Fugaz, huida=24:16
+Enemy, 22, 12, 17, Goblin, Minion, -, -, ataque=3, defensa=3, cuerpo=3, mente=2, mov=8, nombre=Buubhealxea, terror=Dominación;Miedo;Huída Fugaz, huida=24:16
 # Muebles y tesoros
-Furniture, 10, 4, 2, Banco del alquimista, D, 2, 3, giro=0
-Furniture, 10, 11, 4, Armario, C, 3, 1, giro=0
-Furniture, 3, 12, 3, Chimenea, B, 3, 1, giro=0
-Furniture, 23, 14, 5, Cofre, E, 1, 1, giro=0
-Treasure, 4, Armario del ratón, 0
-Treasure, 5, Cofre de la Reina, 400
-Treasure, 5, Cofre de la Reina, 0
+Furniture, 10, 4, 3, Banco del alquimista, D, 2, 3, giro=0
+Furniture, 10, 11, 12, Armario, C, 3, 1, giro=0
+Furniture, 3, 12, 13, Chimenea, B, 3, 1, giro=0
+Furniture, 23, 14, 17, Cofre, E, 1, 1, giro=0
+Treasure, 12, Armario del ratón, 0
+Treasure, 17, Cofre de la Reina, 400
+Treasure, 17, Cofre de la Reina, 0
 Wandering, Abominación
 
 [DOORS]
