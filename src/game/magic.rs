@@ -104,6 +104,7 @@ impl Board {
         }
 
         let target_name = target_entity.name().to_string();
+        let target_pos = target_entity.position;
         let target_is_enemy = target_entity.is_enemy();
         let target_is_hero = target_entity.is_hero();
         let target_resistant = target_entity.abilities.magic_resistant;
@@ -121,6 +122,7 @@ impl Board {
                 caster_name,
                 spell: spell.name,
                 target_name: Some(target_name),
+                target_pos: Some(target_pos),
                 text: "el Señor de los Brujos es inmune a la hechicería".into(),
             });
             return events;
@@ -571,6 +573,7 @@ impl Board {
                                 caster_name: caster_name.clone(),
                                 spell: spell.name.clone(),
                                 target_name: Some(target_name.clone()),
+                                target_pos: Some(target_pos),
                                 text: text.clone(),
                             });
                             return events;
@@ -913,6 +916,7 @@ impl Board {
             caster_name,
             spell: spell.name,
             target_name: Some(target_name),
+            target_pos: Some(target_pos),
             text,
         });
         events
@@ -997,6 +1001,7 @@ impl Board {
             .entity(target_id)
             .map(|e| e.name().to_string())
             .unwrap_or_default();
+        let target_pos = self.entity(target_id).map(|e| e.position);
         let mut text = String::new();
 
         match spell.effect {
@@ -1206,6 +1211,7 @@ impl Board {
             caster_name,
             spell: spell.name,
             target_name: Some(target_name),
+            target_pos,
             text,
         });
         events

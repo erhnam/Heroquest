@@ -234,6 +234,10 @@ pub enum Event {
         caster_name: String,
         spell: String,
         target_name: Option<String>,
+        /// Posición del objetivo en el momento del lanzamiento: permite
+        /// dibujar el haz aunque el objetivo muera y salga del tablero.
+        #[serde(default)]
+        target_pos: Option<Position>,
         text: String,
     },
     MonsterTurnStarted,

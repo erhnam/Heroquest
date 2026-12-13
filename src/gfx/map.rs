@@ -569,6 +569,7 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
     }
 
     // Haces de hechizo: azul si lanza un héroe, morado si lanza Zargon.
+    // El haz recorre la línea desde el lanzador hasta el objetivo.
     let now = get_time();
     for fx in &ui.spell_fx {
         let age = (now - fx.t0) as f32;
@@ -576,7 +577,7 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
             continue;
         }
         let k = (age / fx.dur).clamp(0.0, 1.0);
-        let alpha = 1.0 - k;
+        let fade = (1.0 - k).clamp(0.0, 1.0);
         let from = vec2(
             layout.ox + (fx.from.0 as f32 + 0.5) * tile,
             layout.oy + (fx.from.1 as f32 + 0.5) * tile,
@@ -585,10 +586,25 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
             layout.ox + (fx.to.0 as f32 + 0.5) * tile,
             layout.oy + (fx.to.1 as f32 + 0.5) * tile,
         );
-        let color = Color::new(fx.color.r, fx.color.g, fx.color.b, 0.85 * alpha);
-        draw_line(from.x, from.y, to.x, to.y, 3.0, color);
-        draw_circle(to.x, to.y, tile * (0.10 + 0.18 * k), color);
-        draw_circle(from.x, from.y, tile * 0.10, color);
+        let color = Color::new(fx.color.r, fx.color.g, fx.color.b, 0.95 * fade);
+        let glow = Color::new(fx.color.r, fx.color.g, fx.color.b, 0.28 * fade);
+        if fx.from == fx.to {
+            // Hechizo sobre uno mismo o sobre la casilla: aura que se expande.
+            let radius = tile * (0.18 + 0.55 * k);
+            draw_circle_lines(from.x, from.y, radius, 3.0, color);
+            draw_circle(from.x, from.y, tile * 0.16, color);
+        } else {
+            // Rayo del lanzador al objetivo, con cabeza luminosa.
+            let head = from + (to - from) * k;
+            draw_line(from.x, from.y, head.x, head.y, 7.0, glow);
+            draw_line(from.x, from.y, head.x, head.y, 3.0, color);
+            draw_circle(head.x, head.y, tile * 0.16, color);
+            draw_circle(head.x, head.y, tile * 0.30, glow);
+            if k > 0.55 {
+                let impact = (k - 0.55) / 0.45;
+                draw_circle_lines(to.x, to.y, tile * (0.18 + 0.42 * impact), 3.0, color);
+            }
+        }
     }
 
     // Entidades. Un monstruo derrotado sigue en el tablero hasta que se ve

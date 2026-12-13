@@ -3323,6 +3323,7 @@ impl Board {
                             caster_name: name.clone(),
                             spell: spell_name.clone(),
                             target_name: Some(name.clone()),
+                            target_pos: Some(entity.position),
                             text: "cura sus heridas al borde de la muerte".into(),
                         });
                         events.push(Event::Info(format!(
@@ -3358,6 +3359,7 @@ impl Board {
                             caster_name: name.clone(),
                             spell: scroll_name.clone(),
                             target_name: Some(name.clone()),
+                            target_pos: Some(entity.position),
                             text: "cura sus heridas al borde de la muerte".into(),
                         });
                         events.push(Event::Info(format!(
