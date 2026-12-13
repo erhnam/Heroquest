@@ -102,7 +102,10 @@ fn m02_notas() {
     assert_eq!(map.wandering, vec!["Orco".to_string()]);
     assert_no_links(&map);
     assert_exit(&map, 13, 8);
-    assert!(!map.is_stairs(13, 8), "la salida no debe estar en la escalera");
+    assert!(
+        !map.is_stairs(13, 8),
+        "la salida no debe estar en la escalera"
+    );
     assert!(map.room_notes.is_empty());
 }
 
@@ -150,7 +153,10 @@ fn m04_notas() {
     assert_eq!(map.wandering, vec!["Abominación".to_string()]);
     assert_no_links(&map);
     assert_exit(&map, 19, 15);
-    assert!(!map.is_stairs(19, 15), "la salida no debe estar en la escalera");
+    assert!(
+        !map.is_stairs(19, 15),
+        "la salida no debe estar en la escalera"
+    );
     assert!(map.room_notes.is_empty());
 }
 
@@ -257,7 +263,10 @@ fn m07_notas() {
     assert_eq!(map.wandering, vec!["Momia".to_string()]);
     assert_no_links(&map);
     assert_exit(&map, 8, 7);
-    assert!(!map.is_stairs(8, 7), "la salida no debe estar en la escalera");
+    assert!(
+        !map.is_stairs(8, 7),
+        "la salida no debe estar en la escalera"
+    );
     assert!(map.room_notes.is_empty());
 }
 
@@ -415,7 +424,10 @@ fn m12_notas() {
     assert_eq!(map.wandering, vec!["Esqueleto".to_string()]);
     assert_no_links(&map);
     assert_exit(&map, 4, 15);
-    assert!(!map.is_stairs(4, 15), "la salida no debe estar en la escalera");
+    assert!(
+        !map.is_stairs(4, 15),
+        "la salida no debe estar en la escalera"
+    );
     assert_eq!(map.room_notes.len(), 1);
     let (room, text) = &map.room_notes[0];
     assert_eq!(*room, 4, "la nota pública es de la tumba (sala 4)");
@@ -440,7 +452,10 @@ fn m13_notas() {
     );
     assert_eq!(map.wandering, vec!["Guerrero del Terror".to_string()]);
     assert_no_links(&map);
-    assert_eq!(map.exit, None, "el objetivo es encontrar el Filo del Espíritu");
+    assert_eq!(
+        map.exit, None,
+        "el objetivo es encontrar el Filo del Espíritu"
+    );
     assert!(map.room_notes.is_empty());
 }
 
@@ -478,6 +493,9 @@ fn m14_notas() {
     );
     assert_eq!(map.wandering, vec!["Momia".to_string()]);
     assert_no_links(&map);
-    assert_eq!(map.exit, None, "el objetivo es derrotar al Señor de los Brujos");
+    assert_eq!(
+        map.exit, None,
+        "el objetivo es derrotar al Señor de los Brujos"
+    );
     assert!(map.room_notes.is_empty());
 }
