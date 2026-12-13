@@ -5,25 +5,25 @@
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-############::::############
-#############::#############
-#############::#############
-#############::#############
-######1111###::#############
-######1111###::###2222######
-######1111##::::##2222######
-######1111#333333#2222######
-#:####1111:333333:2222####:#
-#::::::::::333333::::::::::#
-#:444455##:333333:....6666:#
-#:444455###333333#....6666:#
-#:444455##########....6666:#
-#:44447777#####8888...6666:#
-#:####7777#####8888#######:#
-#:####7777#####8888#######:#
-#:####7777#####8888#######:#
-#:####7777###::8888#######:#
-#::::::::::::::::::::::::::#
+############....############
+#############..#############
+#############..#############
+#############..#############
+######5555###..#############
+######5555###..###6666######
+######5555##....##6666######
+######5555#CCCCCC#6666######
+#.####5555.CCCCCC.6666####.#
+#..........CCCCCC..........#
+#.DDDDEE##.CCCCCC.....HHHH.#
+#.DDDDEE###CCCCCC#....HHHH.#
+#.DDDDEE##########....HHHH.#
+#.DDDDDDDD#####KKKK...HHHH.#
+#.####DDDD#####KKKK#######.#
+#.####DDDD#####KKKK#######.#
+#.####DDDD#####KKKK#######.#
+#.####DDDD###..KKKK#######.#
+#..........................#
 ############################
 [ENTITIES]
 # Héroes en la puerta de entrada (borde superior)
@@ -34,41 +34,41 @@ Hero, 15, 1, 0, Human, Mage, dagger
 # Borokk (nota B): ataque mental no modelado
 Enemy, 19, 12, 0, ChaosSorcerer, Minion, -, -, 4, defensa=4, cuerpo=3, mente=3, mov=7, nombre=Borokk
 # Cambiaformas (nota A): forma actual de Abominación
-Enemy, 16, 15, 8, Abomination, Warrior, -, -, nombre=Cambiaformas
+Enemy, 16, 15, 20, Abomination, Warrior, -, -, nombre=Cambiaformas
 # Sala 1
-Enemy, 6, 6, 1, Orc, Warrior, -
-Enemy, 9, 6, 1, Goblin, Minion, -
-Enemy, 6, 7, 1, Goblin, Minion, -
+Enemy, 6, 6, 5, Orc, Warrior, -
+Enemy, 9, 6, 5, Goblin, Minion, -
+Enemy, 6, 7, 5, Goblin, Minion, -
 # Sala 2
-Enemy, 20, 7, 2, Goblin, Minion, -
-Enemy, 21, 7, 2, Orc, Warrior, -
-Enemy, 23, 11, 6, Orc, Warrior, -
-Enemy, 23, 14, 6, Goblin, Minion, -
+Enemy, 20, 7, 6, Goblin, Minion, -
+Enemy, 21, 7, 6, Orc, Warrior, -
+Enemy, 23, 11, 17, Orc, Warrior, -
+Enemy, 23, 14, 17, Goblin, Minion, -
 # Sala 3 (central)
-Enemy, 12, 11, 3, Orc, Warrior, -
-Enemy, 13, 11, 3, Orc, Warrior, -
-Enemy, 14, 11, 3, Goblin, Minion, -
-Enemy, 13, 12, 3, Abomination, Warrior, -
+Enemy, 12, 11, 12, Orc, Warrior, -
+Enemy, 13, 11, 12, Orc, Warrior, -
+Enemy, 14, 11, 12, Goblin, Minion, -
+Enemy, 13, 12, 12, Abomination, Warrior, -
 # Sala 4
-Enemy, 3, 12, 4, Goblin, Minion, -
-Enemy, 4, 13, 4, Goblin, Minion, -
+Enemy, 3, 12, 13, Goblin, Minion, -
+Enemy, 4, 13, 13, Goblin, Minion, -
 # Sala 7
-Enemy, 7, 16, 7, Orc, Warrior, -
-Enemy, 8, 17, 7, Orc, Warrior, -
+Enemy, 7, 16, 13, Orc, Warrior, -
+Enemy, 8, 17, 13, Orc, Warrior, -
 # Pasillos
 Enemy, 13, 2, 0, Abomination, Warrior, -
 Enemy, 14, 2, 0, Abomination, Warrior, -
 Enemy, 7, 10, 0, Goblin, Minion, -
 Enemy, 20, 10, 0, Goblin, Minion, -
 Enemy, 26, 10, 0, Goblin, Minion, -
-Enemy, 11, 12, 3, Goblin, Minion, -
+Enemy, 11, 12, 12, Goblin, Minion, -
 Enemy, 1, 19, 0, Goblin, Minion, -
 # Notas no modelables: A cambiaformas sin respawn; D puerta oriental mágica.
 # Muebles
-Furniture, 13, 8, 3, Potro, P, 2, 3, giro=180
-Furniture, 6, 14, 7, Cofre, C, 1, 1, giro=0
+Furniture, 13, 8, 12, Potro, P, 2, 3, giro=180
+Furniture, 6, 14, 13, Cofre, C, 1, 1, giro=0
 # Tesoro vacío (nota C)
-Treasure, 7, Cofre del Tesoro vacío, 0
+Treasure, 13, Cofre del Tesoro vacío, 0
 Wandering, Abominación
 
 [DOORS]

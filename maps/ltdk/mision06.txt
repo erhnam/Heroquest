@@ -5,55 +5,55 @@ La Gran Ciudadela se encuentra en el centro de los Salones de Belorn. Aquí es d
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-############::::############
-#############::11122223333##
-#############::11122223333##
-#############::11122223333##
-#:::::#######::11122223333##
-#:::::#######::11155556666##
-#:::::####::::::::55556666##
-#:::::####:777777:55556666##
-#:::::####:777777:55556666##
-#::::::::::777777::#########
-#:8888####:777777:....######
-#:8888####:777777:....######
-#:8888####::::::::....######
-#:88889999AAA::BBBB...######
-#:####9999AAA::BBBBCCCDDDD##
-#:####9999AAA::BBBBCCCDDDD##
-#:####9999AAA::BBBBCCCDDDD##
-#:####9999AAA::BBBBCCCDDDD##
-#::::::::::::::::::::::::###
+############....############
+#############..8887777BBBB##
+#############..8887777BBBB##
+#############..8887777BBBB##
+#.4444#######..8887777BBBB##
+#.4444#######..8886666AAAA##
+#.4444####........6666AAAA##
+#.4444####.CCCCCC.6666AAAA##
+#.4444####.CCCCCC.6666AAAA##
+#..........CCCCCC..#########
+#.DDDD####.CCCCCC.....######
+#.DDDD####.CCCCCC.....######
+#.DDDD####............######
+#.DDDDDDDDJJJ..KKKK...######
+#.####DDDDJJJ..KKKKNNNOOOO##
+#.####DDDDJJJ..KKKKNNNOOOO##
+#.####DDDDJJJ..KKKKNNNOOOO##
+#.####DDDDJJJ..KKKKNNNOOOO##
+#........................###
 ############################
 [ENTITIES]
 # Héroes en la puerta de entrada (borde superior izquierdo)
-Hero, 22, 2, 3, Human, Barbarian, broad_sword
-Hero, 25, 2, 3, Dwarf, Dwarf, short_sword
-Hero, 22, 3, 3, Elf, Elf, short_sword
-Hero, 25, 3, 3, Human, Mage, dagger
+Hero, 22, 2, 11, Human, Barbarian, broad_sword
+Hero, 25, 2, 11, Dwarf, Dwarf, short_sword
+Hero, 22, 3, 11, Elf, Elf, short_sword
+Hero, 25, 3, 11, Human, Mage, dagger
 # Gragor (nota E)
 Enemy, 3, 7, 4, ChaosSorcerer, Minion, -, -, 4, defensa=4, cuerpo=3, mente=3, mov=7, nombre=Gragor, terror=Invocar Orcos;Miedo;Oxidación;Bola en Llamas;Rayo Mortífero
 # Sala 2
-Enemy, 20, 3, 2, Skeleton, Warrior, -
-Enemy, 18, 4, 2, Skeleton, Warrior, -
+Enemy, 20, 3, 7, Skeleton, Warrior, -
+Enemy, 18, 4, 7, Skeleton, Warrior, -
 # Sala 3
-Enemy, 25, 4, 3, Mummy, Warrior, -
-Enemy, 23, 5, 3, Goblin, Minion, -
+Enemy, 25, 4, 11, Mummy, Warrior, -
+Enemy, 23, 5, 11, Goblin, Minion, -
 # Sala 4
 # (portal, sin monstruos propios)
 # Sala 6
-Enemy, 23, 7, 6, Skeleton, Warrior, -
-Enemy, 24, 7, 6, Mummy, Warrior, -
-Enemy, 23, 8, 6, Skeleton, Warrior, -
-Enemy, 24, 9, 6, Mummy, Warrior, -
+Enemy, 23, 7, 10, Skeleton, Warrior, -
+Enemy, 24, 7, 10, Mummy, Warrior, -
+Enemy, 23, 8, 10, Skeleton, Warrior, -
+Enemy, 24, 9, 10, Mummy, Warrior, -
 # Sala 7 (central)
-Enemy, 15, 9, 7, Goblin, Minion, -
-Enemy, 15, 10, 7, Goblin, Minion, -
+Enemy, 15, 9, 12, Goblin, Minion, -
+Enemy, 15, 10, 12, Goblin, Minion, -
 # Salas 8 y 9
-Enemy, 3, 12, 8, Orc, Warrior, -
-Enemy, 4, 13, 8, Orc, Warrior, -
-Enemy, 9, 15, 9, Orc, Warrior, -
-Enemy, 8, 17, 9, Orc, Warrior, -
+Enemy, 3, 12, 13, Orc, Warrior, -
+Enemy, 4, 13, 13, Orc, Warrior, -
+Enemy, 9, 15, 13, Orc, Warrior, -
+Enemy, 8, 17, 13, Orc, Warrior, -
 # Pasillos
 Enemy, 13, 1, 0, Orc, Warrior, -
 Enemy, 14, 1, 0, Abomination, Warrior, -
@@ -69,39 +69,39 @@ Enemy, 13, 6, 0, Gargoyle, Minion, -
 Enemy, 14, 6, 0, Gargoyle, Minion, -
 Enemy, 3, 6, 4, Goblin, Minion, -
 Enemy, 3, 8, 4, Goblin, Minion, -
-Enemy, 12, 11, 7, Gargoyle, Minion, -
+Enemy, 12, 11, 12, Gargoyle, Minion, -
 Enemy, 1, 12, 0, Goblin, Minion, -
 Enemy, 21, 12, 0, Goblin, Minion, -
 Enemy, 1, 13, 0, Orc, Warrior, -
 Enemy, 14, 13, 0, Goblin, Minion, -
 Enemy, 20, 13, 0, Orc, Warrior, -
 Enemy, 1, 14, 0, Goblin, Minion, -
-Enemy, 16, 14, 11, Skeleton, Warrior, -
+Enemy, 16, 14, 20, Skeleton, Warrior, -
 Enemy, 1, 15, 0, Orc, Warrior, -
-Enemy, 15, 15, 11, Orc, Warrior, -
+Enemy, 15, 15, 20, Orc, Warrior, -
 Enemy, 1, 16, 0, Skeleton, Warrior, -
-Enemy, 18, 16, 11, Goblin, Minion, -
-Enemy, 22, 16, 13, Goblin, Minion, -
+Enemy, 18, 16, 20, Goblin, Minion, -
+Enemy, 22, 16, 24, Goblin, Minion, -
 Enemy, 1, 17, 0, Gargoyle, Minion, -
-Enemy, 23, 17, 13, Mummy, Warrior, -
-Enemy, 17, 18, 11, Orc, Warrior, -
+Enemy, 23, 17, 24, Mummy, Warrior, -
+Enemy, 17, 18, 20, Orc, Warrior, -
 # Nota A: la puerta sellada (2 dados rojos contra PC iniciales) no se modela.
 # Muebles
 Furniture, 2, 7, 4, Tumba real, T, 1, 3, giro=0
 Furniture, 4, 6, 4, Portal, O, 2, 3, giro=0
-Furniture, 23, 2, 3, Tumba real, T, 1, 3, giro=0
-Furniture, 20, 5, 2, Cofre, C, 1, 1, giro=0
+Furniture, 23, 2, 11, Tumba real, T, 1, 3, giro=0
+Furniture, 20, 5, 7, Cofre, C, 1, 1, giro=0
 # Tesoros: B dos Pociones Curativas en el cofre de la sala 2; C tercera
 # parte del Mapa de Piedra, un Pergamino de Hechizo (el libro lo da al azar)
 # y una Daga Mágica Arrojadiza; D Ballesta en la tumba de la sala 3.
 # El formato entrega estos tesoros en búsquedas consecutivas, no todos en la
 # primera búsqueda como dice el libro.
-Treasure, 2, Cofre de pociones (primera), 0, Poción curativa
-Treasure, 2, Cofre de pociones (segunda), 0, Poción curativa
-Treasure, 7, Cámara del Mapa, 0
-Scroll, 7, Pergamino de Hechizo (al azar), Bola de Fuego
-Weapon, 7, Daga Mágica Arrojadiza, Daga
-Weapon, 3, Tumba del gran Héroe, Ballesta
+Treasure, 7, Cofre de pociones (primera), 0, Poción curativa
+Treasure, 7, Cofre de pociones (segunda), 0, Poción curativa
+Treasure, 12, Cámara del Mapa, 0
+Scroll, 12, Pergamino de Hechizo (al azar), Bola de Fuego
+Weapon, 12, Daga Mágica Arrojadiza, Daga
+Weapon, 11, Tumba del gran Héroe, Ballesta
 Wandering, Abominación
 
 [DOORS]

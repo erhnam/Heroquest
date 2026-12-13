@@ -4,26 +4,26 @@ Otra gran puerta de hierro se encuentra ante vosotros. Más allá están los Sal
 
 [BASE] ../templates/board.txt
 [TILES]
-############################
-##########X::::::X##########
-##########111XX222##########
-##########111##222##########
-##########@1@##PPP##########
-##########1@1##222##########
-##########111XX222##########
-##########::::::::##########
-##########:333333:##########
-##########:P^3^33:##########
-##X::::::::3333^3:::::^::X##
-##444455##:3^333P:####66@6##
-##444455##X333333X####6666##
-##444455##::::::::####6666##
-##4444#######::#######6666##
-##7777#######::#######8888##
-##7777#######::#######8888##
-##7777#######::#######8888##
-##7777#######::#######8888##
-###X:^::::::::::::::::^:X###
+##############.#############
+##########X......X##########
+##########333XX888##########
+##########333##888##########
+##########@3@##PPP##########
+##########3@3##888##########
+##########333XX888##########
+##########........##########
+##########.CCCCCC.##########
+##########.P^C^CC.##########
+##X........CCCC^C.....^..X##
+##DDDDEE##.C^CCCP.####HH@H##
+##DDDDEE##XCCCCCCX####HHHH##
+##DDDDEE##........####HHHH##
+##DDDD#######..#######HHHH##
+##LLLL#######..#######OOOO##
+##LLLL#######..#######OOOO##
+##LLLL#######..#######OOOO##
+##LLLL#######..#######OOOO##
+###X.^................^.X###
 ############################
 [ENTITIES]
 # Héroes en la puerta de entrada (D, borde inferior izquierdo)
@@ -32,31 +32,31 @@ Hero, 14, 0, 0, Dwarf, Dwarf, short_sword
 Hero, 14, 0, 0, Elf, Elf, short_sword
 Hero, 14, 0, 0, Human, Mage, dagger
 # Sala 1
-Enemy, 11, 6, 1, Goblin, Minion, -
+Enemy, 11, 6, 3, Goblin, Minion, -
 # Sala 2
-Enemy, 16, 6, 2, Goblin, Minion, - 
+Enemy, 16, 6, 8, Goblin, Minion, -
 # Sala 3 (gárgola viva, nota A)
-Enemy, 11, 8, 3, TerrorWarrior, Warrior, -
-Enemy, 16, 8, 3, TerrorWarrior, Warrior, -
-Enemy, 11, 12, 3, TerrorWarrior, Warrior, -
-Enemy, 16, 12, 3, TerrorWarrior, Warrior, -
+Enemy, 11, 8, 12, TerrorWarrior, Warrior, -
+Enemy, 16, 8, 12, TerrorWarrior, Warrior, -
+Enemy, 11, 12, 12, TerrorWarrior, Warrior, -
+Enemy, 16, 12, 12, TerrorWarrior, Warrior, -
 # Sala 4 (nota B: monstruos buscando oro)
-Enemy, 3, 12, 4, Goblin, Minion, -
+Enemy, 3, 12, 13, Goblin, Minion, -
 # Sala 5
 # Sala 6
 Enemy, 23, 10, 0, Skeleton, Warrior, -
 Enemy, 24, 10, 0, Skeleton, Warrior, -
-Enemy, 23, 14, 6, Goblin, Minion, -
+Enemy, 23, 14, 17, Goblin, Minion, -
 # Sala 8
-Enemy, 22, 15, 8, Mummy, Warrior, -
-Enemy, 25, 15, 8, Mummy, Warrior, -
-Enemy, 23, 16, 8, Skeleton, Warrior, -
-Enemy, 24, 16, 8, Skeleton, Warrior, -
+Enemy, 22, 15, 24, Mummy, Warrior, -
+Enemy, 25, 15, 24, Mummy, Warrior, -
+Enemy, 23, 16, 24, Skeleton, Warrior, -
+Enemy, 24, 16, 24, Skeleton, Warrior, -
 # Sala 7
-Enemy, 2, 15, 7, Zombie, Warrior, -
-Enemy, 5, 15, 7, Zombie, Warrior, -
-Enemy, 3, 16, 7, Skeleton, Warrior, -
-Enemy, 4, 16, 7, Skeleton, Warrior, -
+Enemy, 2, 15, 21, Zombie, Warrior, -
+Enemy, 5, 15, 21, Zombie, Warrior, -
+Enemy, 3, 16, 21, Skeleton, Warrior, -
+Enemy, 4, 16, 21, Skeleton, Warrior, -
 # Pasillos
 Enemy, 10, 13, 0, Abomination, Warrior, -
 Enemy, 11, 13, 0, Abomination, Warrior, -
@@ -65,11 +65,11 @@ Enemy, 17, 13, 0, Abomination, Warrior, -
 Enemy, 3, 10, 0, Skeleton, Warrior, -
 Enemy, 4, 10, 0, Skeleton, Warrior, -
 # Muebles
-Furniture, 7, 11, 5, Armeria, A, 1, 3, giro=0
+Furniture, 7, 11, 14, Armeria, A, 1, 3, giro=0
 
 # Tesoros de los tres cofres con gas (nota A)
-Weapon, 6, Daga mágica A, Daga
-Weapon, 6, Daga mágica B, Daga
+Weapon, 17, Daga mágica A, Daga
+Weapon, 17, Daga mágica B, Daga
 
 Wandering, Abominación
 
@@ -99,8 +99,3 @@ Wandering, Abominación
 # Encantadas); por eso va como letra de mentor y no como [ROOM_NOTE].
 [LABEL]
 11, 8, A
-
-# Entrada fuera del tablero: los héroes empiezan en la losa
-# del borde y cruzan la puerta en su primer movimiento.
-[ENTRY]
-14, 0

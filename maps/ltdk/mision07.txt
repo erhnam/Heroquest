@@ -5,25 +5,25 @@ La puerta oriental marca el final de los Salones de Belorn. Para llegar a la pue
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-#::::::::::::::::::::::::::#
-#:########111::222####3333##
-##########111::222####3333##
-##########111::222####3333##
-##########111::222####3333##
-##########111##22244445555##
-#################:44445555##
-#################:44445555##
-#:###############:44445555##
-#::::::##:#######::::::#####
-#:6666##77#######:....######
-#:6666##77#######:....######
-#:6666##77##::::::....######
-#:66668888###::9999...######
-#:####8888###::9999#########
-#:####8888###::9999#########
-#:####8888###::9999#########
-#:####8888###::9999#######:#
-#::::::::::::::::::::::::::#
+#..........................#
+#.########333..888####BBBB##
+##########333..888####BBBB##
+##########333..888####BBBB##
+##########333..888####BBBB##
+##########333##8886666AAAA##
+#################.6666AAAA##
+#################.6666AAAA##
+#.###############.6666AAAA##
+#......##.#######......#####
+#.DDDD##FF#######.....######
+#.DDDD##FF#######.....######
+#.DDDD##FF##..........######
+#.DDDDDDDD###..KKKK...######
+#.####DDDD###..KKKK#########
+#.####DDDD###..KKKK#########
+#.####DDDD###..KKKK#########
+#.####DDDD###..KKKK#######.#
+#..........................#
 ############################
 [ENTITIES]
 # Héroes en la puerta de entrada (F, borde oeste)
@@ -32,59 +32,59 @@ Hero, 1, 2, 0, Dwarf, Dwarf, short_sword
 Hero, 2, 1, 0, Elf, Elf, short_sword
 Hero, 3, 1, 0, Human, Mage, dagger
 # Ograk, capitán orco (nota A)
-Enemy, 22, 7, 5, Orc, Warrior, -, -, 4, defensa=4, cuerpo=3, mente=3, mov=7, nombre=Ograk
+Enemy, 22, 7, 10, Orc, Warrior, -, -, 4, defensa=4, cuerpo=3, mente=3, mov=7, nombre=Ograk
 # Sala 1
-Enemy, 10, 3, 1, Abomination, Warrior, -
-Enemy, 11, 3, 1, Goblin, Minion, -
-Enemy, 11, 4, 1, Goblin, Minion, -
+Enemy, 10, 3, 3, Abomination, Warrior, -
+Enemy, 11, 3, 3, Goblin, Minion, -
+Enemy, 11, 4, 3, Goblin, Minion, -
 # Sala 2
-Enemy, 17, 3, 2, Orc, Warrior, -
-Enemy, 17, 4, 2, Goblin, Minion, -
+Enemy, 17, 3, 8, Orc, Warrior, -
+Enemy, 17, 4, 8, Goblin, Minion, -
 Enemy, 13, 4, 0, Goblin, Minion, -
-Enemy, 16, 5, 2, Orc, Warrior, -
-Enemy, 16, 6, 2, Goblin, Minion, -
+Enemy, 16, 5, 8, Orc, Warrior, -
+Enemy, 16, 6, 8, Goblin, Minion, -
 # Sala 3
-Enemy, 23, 3, 3, Orc, Warrior, -
-Enemy, 24, 3, 3, Goblin, Minion, -
+Enemy, 23, 3, 11, Orc, Warrior, -
+Enemy, 24, 3, 11, Goblin, Minion, -
 # Sala 4
-Enemy, 18, 7, 4, Orc, Warrior, -
-Enemy, 19, 7, 4, Goblin, Minion, -
-Enemy, 19, 8, 4, Orc, Warrior, -
-Enemy, 20, 8, 4, Goblin, Minion, -
-Enemy, 19, 9, 4, Orc, Warrior, -
+Enemy, 18, 7, 6, Orc, Warrior, -
+Enemy, 19, 7, 6, Goblin, Minion, -
+Enemy, 19, 8, 6, Orc, Warrior, -
+Enemy, 20, 8, 6, Goblin, Minion, -
+Enemy, 19, 9, 6, Orc, Warrior, -
 Enemy, 19, 10, 0, Goblin, Minion, -
 # Sala 5
-Enemy, 2, 12, 6, Goblin, Minion, -
-Enemy, 4, 12, 6, Goblin, Minion, -
-Enemy, 3, 13, 6, Goblin, Minion, -
-Enemy, 5, 13, 6, Goblin, Minion, -
+Enemy, 2, 12, 13, Goblin, Minion, -
+Enemy, 4, 12, 13, Goblin, Minion, -
+Enemy, 3, 13, 13, Goblin, Minion, -
+Enemy, 5, 13, 13, Goblin, Minion, -
 # Sala 7
-Enemy, 8, 12, 7, Goblin, Minion, -
-Enemy, 9, 13, 7, Goblin, Minion, -
+Enemy, 8, 12, 15, Goblin, Minion, -
+Enemy, 9, 13, 15, Goblin, Minion, -
 # Sala 8
-Enemy, 8, 15, 8, Orc, Warrior, -
-Enemy, 7, 16, 8, Goblin, Minion, -
-Enemy, 9, 16, 8, Orc, Warrior, -
-Enemy, 8, 17, 8, Goblin, Minion, -
+Enemy, 8, 15, 13, Orc, Warrior, -
+Enemy, 7, 16, 13, Goblin, Minion, -
+Enemy, 9, 16, 13, Orc, Warrior, -
+Enemy, 8, 17, 13, Goblin, Minion, -
 # Sala 9
 Enemy, 13, 14, 0, Goblin, Minion, -
 Enemy, 17, 13, 0, Goblin, Minion, -
-Enemy, 15, 18, 9, Goblin, Minion, -
-Enemy, 17, 18, 9, Goblin, Minion, -
+Enemy, 15, 18, 20, Goblin, Minion, -
+Enemy, 17, 18, 20, Goblin, Minion, -
 # Pasillos
 Enemy, 2, 1, 0, Abomination, Warrior, -
 Enemy, 3, 19, 0, Goblin, Minion, -
 # Gárgola-estatua de la nota D
-Enemy, 16, 4, 2, Gargoyle, Minion, -, inerte=1, nombre=Gárgola de piedra
+Enemy, 16, 4, 8, Gargoyle, Minion, -, inerte=1, nombre=Gárgola de piedra
 # Notas no modelables: A Ograk puede cruzar puertas secretas; B la puerta
 # falsa que no cede; F la puerta de salida de madera hacia la Mina.
 # Muebles
-Furniture, 23, 7, 5, Mesa, T, 2, 3, giro=90
+Furniture, 23, 7, 10, Mesa, T, 2, 3, giro=90
 Furniture, 18, 1, 0, Escalera corta, E, 3, 1, giro=0
-Furniture, 21, 7, 4, Cofre, C, 1, 1, giro=0
+Furniture, 21, 7, 6, Cofre, C, 1, 1, giro=0
 # Tesoros: Elixir de Vida (C) y última parte del mapa en el Cofre (E)
-Treasure, 5, Elixir de Vida, 0
-Treasure, 4, Última parte del Mapa, 0
+Treasure, 10, Elixir de Vida, 0
+Treasure, 6, Última parte del Mapa, 0
 Wandering, Guerrero del Terror
 
 [DOORS]

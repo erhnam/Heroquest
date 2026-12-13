@@ -5,24 +5,24 @@ Aunque los malvados orcos habitan ahora estos salones, aún no han encontrado la
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-#::::::::::::########::::::#
-#:########111##222####3333:#
-#:########111::222####3333:#
-#:########111::222####3333##
-#:::::####111::222####3333##
-#:::::####111##222####5555##
-##::::####::##########5555##
-##::::####:###########5555##
-##::::####:###########5555##
-####::::#::#########:::::###
-######6677:#######....######
-######6677:#######....######
-######6677::######....######
-##########888##9999...######
-##########888::9999#########
-##########888::9999#########
-##########888::9999#########
-##########888##9999#########
+#............########......#
+#.########333##888####BBBB.#
+#.########333..888####BBBB.#
+#.########333..888####BBBB##
+#.4444####333..888####BBBB##
+#.4444####333##888####AAAA##
+##4444####..##########AAAA##
+##4444####.###########AAAA##
+##4444####.###########AAAA##
+####....#..#########.....###
+######EEFF.#######....######
+######EEF:.#######....######
+######EEFF..######....######
+##########JJJ##KKKK...######
+##########JJJ..KKKK#########
+##########JJJ..KKKK#########
+##########JJJ..KKKK#########
+##########JJJ##KKKK#########
 ############################
 ############################
 [ENTITIES]
@@ -34,44 +34,44 @@ Hero, 1, 3, 0, Human, Mage, dagger
 # Nota A: el orco que abre la puerta al morir
 Enemy, 11, 1, 0, Orc, Warrior, -, -, nombre=Orco de la puerta
 # Sala 2
-Enemy, 12, 2, 1, Orc, Warrior, -
-Enemy, 10, 3, 1, Goblin, Minion, -
-Enemy, 11, 3, 1, Orc, Warrior, -
-Enemy, 12, 3, 1, Goblin, Minion, -
-Enemy, 11, 5, 1, Goblin, Minion, -
+Enemy, 12, 2, 3, Orc, Warrior, -
+Enemy, 10, 3, 3, Goblin, Minion, -
+Enemy, 11, 3, 3, Orc, Warrior, -
+Enemy, 12, 3, 3, Goblin, Minion, -
+Enemy, 11, 5, 3, Goblin, Minion, -
 # Sala 3
 Enemy, 26, 2, 0, Abomination, Warrior, -
-Enemy, 24, 6, 5, Goblin, Minion, -
-Enemy, 22, 8, 5, Goblin, Minion, -
-Enemy, 24, 8, 5, Orc, Warrior, -
+Enemy, 24, 6, 10, Goblin, Minion, -
+Enemy, 22, 8, 10, Goblin, Minion, -
+Enemy, 24, 8, 10, Orc, Warrior, -
 # Salas 4 y 5
-Enemy, 22, 6, 5, Orc, Warrior, -
-Enemy, 23, 7, 5, Goblin, Minion, -
-Enemy, 23, 8, 5, Goblin, Minion, -
+Enemy, 22, 6, 10, Orc, Warrior, -
+Enemy, 23, 7, 10, Goblin, Minion, -
+Enemy, 23, 8, 10, Goblin, Minion, -
 # Sala 7 (abominación de la nota B; la forja está en la sala 4)
-Enemy, 8, 12, 7, Abomination, Warrior, -, -, 4, terror=Oxidación
-Enemy, 10, 15, 8, Abomination, Warrior, -
-Enemy, 11, 15, 8, Goblin, Minion, -
+Enemy, 8, 12, 15, Abomination, Warrior, -, -, 4, terror=Oxidación
+Enemy, 10, 15, 19, Abomination, Warrior, -
+Enemy, 11, 15, 19, Goblin, Minion, -
 # Pasillos y sala inferior
-Enemy, 11, 14, 8, Goblin, Minion, -
-Enemy, 15, 18, 9, Goblin, Minion, -
-Enemy, 16, 18, 9, Goblin, Minion, -
-Enemy, 17, 18, 9, Goblin, Minion, -
-Enemy, 18, 18, 9, Goblin, Minion, -
+Enemy, 11, 14, 19, Goblin, Minion, -
+Enemy, 15, 18, 20, Goblin, Minion, -
+Enemy, 16, 18, 20, Goblin, Minion, -
+Enemy, 17, 18, 20, Goblin, Minion, -
+Enemy, 18, 18, 20, Goblin, Minion, -
 # Notas no modelables: A el orco abre la puerta al morir; C Anillo de Fuego
 # sin id de artefacto; D la forja daña a los no enanos al terminar el movimiento.
 # Muebles
 Furniture, 2, 7, 4, Forja, F, 1, 3, giro=90
-Furniture, 15, 4, 2, Mesa, T, 3, 2, giro=0
-Furniture, 15, 6, 2, Escalera corta, E, 3, 1, giro=0
-Furniture, 25, 6, 5, Chimenea, H, 1, 3, giro=90
-Furniture, 12, 14, 8, Cofre, C, 1, 1, giro=0
+Furniture, 15, 4, 8, Mesa, T, 3, 2, giro=0
+Furniture, 15, 6, 8, Escalera corta, E, 3, 1, giro=0
+Furniture, 25, 6, 10, Chimenea, H, 1, 3, giro=90
+Furniture, 12, 14, 19, Cofre, C, 1, 1, giro=0
 Furniture, 2, 6, 4, Cofre, E, 1, 1, false, Dardo envenenado:2, giro=0
 Furniture, 3, 6, 4, Cofre, F, 1, 1, giro=0
 # Tesoros: anillo de fuego (C, no soportado como artefacto propio),
 # ópalo de fuego (B, 100), parte del Mapa de Piedra (E) y 300 monedas (F).
-Treasure, 8, Cofre del Anillo, 0
-Treasure, 7, Ópalo de fuego bajo la mesa, 100
+Treasure, 19, Cofre del Anillo, 0
+Treasure, 15, Ópalo de fuego bajo la mesa, 100
 Treasure, 4, Parte del Mapa de Piedra (cofre E), 0
 Treasure, 4, Cofre de las 300 monedas, 300
 Wandering, Abominación

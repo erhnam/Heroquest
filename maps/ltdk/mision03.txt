@@ -5,25 +5,25 @@ Otra gigantesca puerta de hierro se alza ante vosotros. Más allá, una serie de
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-#::::::::::<<<:::::::::::::#
-#:###########XX11122223333:#
-#X#############11122223333:#
-###############11122223333P#
-###############11122223333^#
-#############XX11144445555:#
-##########::<<<<<:44445555:#
-##########:######:44445555<#
-#X########:######:44445555<#
-#::::::::::######:X######X<#
-#P66667788X######^########^#
-#:66667788:######^########:#
-#<66667788:<<<<<:^########:#
-#<6666#######::###########:#
-#<#################999AAAA:#
-#:#################999AAAA:#
-#:#################999AAAA:#
-#:###########::####999AAAA:#
-#::::::::::::<<<:^::^^P::::#
+...........<<<.............#
+#.###########XX8887777BBBB.#
+#X#############8887777BBBB.#
+###############8887777BBBBP#
+###############8887777BBBB^#
+#############XX8886666AAAA.#
+##########..<<<<<.6666AAAA.#
+##########.######.6666AAAA<#
+#X########.######.6666AAAA<#
+#..........######.X######X<#
+#PDDDDEEFFX######^########^#
+#.DDDDEEFF.######^########.#
+#<DDDDEEFF.<<<<<.^########.#
+#<DDDD#######..###########.#
+#<#################NNNOOOO.#
+#.#################NNNOOOO.#
+#.#################NNNOOOO.#
+#.###########..####NNNOOOO.#
+#............<<<.^..^^P....#
 ############################
 [ENTITIES]
 # Nota A: la Gran Bola de Piedra no está modelada; se activa al pasar
@@ -35,41 +35,41 @@ Hero, 0, 1, 0, Dwarf, Dwarf, short_sword
 Hero, 0, 1, 0, Elf, Elf, short_sword
 Hero, 0, 1, 0, Human, Mage, dagger
 # Sala 1
-Enemy, 15, 3, 1, Abomination, Warrior, -
-Enemy, 16, 4, 1, Orc, Warrior, -
+Enemy, 15, 3, 8, Abomination, Warrior, -
+Enemy, 16, 4, 8, Orc, Warrior, -
 Enemy, 17, 7, 0, Orc, Warrior, -
 # Sala 2
-Enemy, 19, 3, 2, Goblin, Minion, -
-Enemy, 20, 3, 2, Goblin, Minion, -
-Enemy, 21, 3, 2, Goblin, Minion, -
-Enemy, 18, 4, 2, Orc, Warrior, -
-Enemy, 21, 4, 2, Orc, Warrior, -
+Enemy, 19, 3, 7, Goblin, Minion, -
+Enemy, 20, 3, 7, Goblin, Minion, -
+Enemy, 21, 3, 7, Goblin, Minion, -
+Enemy, 18, 4, 7, Orc, Warrior, -
+Enemy, 21, 4, 7, Orc, Warrior, -
 # Sala 3
-Enemy, 22, 2, 3, Abomination, Warrior, -
-Enemy, 24, 3, 3, Goblin, Minion, -
-Enemy, 23, 4, 3, Goblin, Warrior, -
-Enemy, 24, 4, 3, Orc, Minion, -
+Enemy, 22, 2, 11, Abomination, Warrior, -
+Enemy, 24, 3, 11, Goblin, Minion, -
+Enemy, 23, 4, 11, Goblin, Warrior, -
+Enemy, 24, 4, 11, Orc, Minion, -
 # Sala 4
-Enemy, 20, 6, 4, Orc, Warrior, -
-Enemy, 21, 6, 4, Orc, Warrior, -
-Enemy, 19, 7, 4, TerrorWarrior, Warrior, -
-Enemy, 20, 7, 4, Orc, Warrior, -
-Enemy, 21, 7, 4, Orc, Warrior, -
-Enemy, 20, 8, 4, Orc, Warrior, -
-Enemy, 21, 8, 4, Orc, Warrior, -
-Enemy, 20, 9, 4, Orc, Warrior, -
-Enemy, 21, 9, 4, Orc, Warrior, -
+Enemy, 20, 6, 6, Orc, Warrior, -
+Enemy, 21, 6, 6, Orc, Warrior, -
+Enemy, 19, 7, 6, TerrorWarrior, Warrior, -
+Enemy, 20, 7, 6, Orc, Warrior, -
+Enemy, 21, 7, 6, Orc, Warrior, -
+Enemy, 20, 8, 6, Orc, Warrior, -
+Enemy, 21, 8, 6, Orc, Warrior, -
+Enemy, 20, 9, 6, Orc, Warrior, -
+Enemy, 21, 9, 6, Orc, Warrior, -
 # Sala 5
-Enemy, 23, 16, 10, Abomination, Warrior, -
-Enemy, 24, 16, 10, Orc, Warrior, -
-Enemy, 23, 17, 10, Orc, Warrior, -
-Enemy, 22, 18, 10, Orc, Warrior, -
+Enemy, 23, 16, 24, Abomination, Warrior, -
+Enemy, 24, 16, 24, Orc, Warrior, -
+Enemy, 23, 17, 24, Orc, Warrior, -
+Enemy, 22, 18, 24, Orc, Warrior, -
 # Sala 6
-Enemy, 2, 11, 6, Goblin, Minion, -
-Enemy, 5, 12, 6, Goblin, Minion, -
-Enemy, 2, 13, 6, Goblin, Minion, -
+Enemy, 2, 11, 13, Goblin, Minion, -
+Enemy, 5, 12, 13, Goblin, Minion, -
+Enemy, 2, 13, 13, Goblin, Minion, -
 # Sala 9
-Enemy, 20, 17, 9, Abomination, Warrior, -
+Enemy, 20, 17, 23, Abomination, Warrior, -
 # Pasillos
 Enemy, 10, 7, 0, Orc, Warrior, -
 Enemy, 10, 10, 0, Orc, Warrior, -
@@ -77,17 +77,17 @@ Enemy, 1, 12, 0, Goblin, Minion, -
 Enemy, 4, 19, 0, Goblin, Minion, -
 
 # Muebles
-Furniture, 15, 5, 1, Mesa, T, 3, 2, giro=0
-Furniture, 3, 11, 6, Mesa, T, 2, 3, giro=90
-Furniture, 19, 15, 9, Chimenea, H, 3, 1, giro=0
+Furniture, 15, 5, 8, Mesa, T, 3, 2, giro=0
+Furniture, 3, 11, 13, Mesa, T, 2, 3, giro=90
+Furniture, 19, 15, 23, Chimenea, H, 3, 1, giro=0
 
 Wandering, Orco
 
 [STAIRS]
-8, 11, 8
-9, 11, 8
-8, 12, 8
-9, 12, 8
+8, 11, 15
+9, 11, 15
+8, 12, 15
+9, 12, 15
 
 [DOORS]
 0, 1, E
@@ -119,8 +119,3 @@ Wandering, Orco
 17, 12, B
 24, 7, C
 3, 14, D
-
-# Entrada fuera del tablero: los héroes empiezan en la losa
-# del borde y cruzan la puerta en su primer movimiento.
-[ENTRY]
-0, 1

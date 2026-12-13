@@ -5,25 +5,25 @@ Ahora debéis encontrar el camino al Risco de Grin. Recuerda tu tarea. No os des
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-############:::::::::::::::#
-######1111###::###########:#
-######1111###::###########:#
-######1111###::#############
-##22223333###::#############
-##22223333###::#############
-##22223333::::::############
-##22223333:#################
-#:22223333:#################
-#::::::::::#################
-#:########:#######....######
-#:################....######
-#:################....######
-#:####4444555::6666...######
-#:77774444555::66668889999##
-#:77774444555::66668889999##
-#:77774444555::66668889999##
-#:77774444555::66668889999##
-#::::::::::::::::::::::#####
+############...............#
+######9999###..###########.#
+######9999###..###########.#
+######9999###..#############
+##44445555###..#############
+##44445555###..#############
+##44445555......############
+##44445555.#################
+#.44445555.#################
+#..........#################
+#.########.#######....######
+#.################....######
+#.################....######
+#.####DDDDJJJ..KKKK...######
+#.LLLLDDDDJJJ..KKKKNNNOOOO##
+#.LLLLDDDDJJJ..KKKKNNNOOOO##
+#.LLLLDDDDJJJ..KKKKNNNOOOO##
+#.LLLLDDDDJJJ..KKKKNNNOOOO##
+#......................#####
 ############################
 [ENTITIES]
 # Héroes en la puerta de entrada (D, borde inferior izquierdo)
@@ -32,39 +32,39 @@ Hero, 1, 19, 0, Dwarf, Dwarf, short_sword
 Hero, 2, 19, 0, Elf, Elf, short_sword
 Hero, 3, 19, 0, Human, Mage, dagger
 # Sala 1 (cofre B con cerradura explosiva)
-Enemy, 8, 3, 1, Goblin, Minion, -
-Enemy, 9, 4, 1, Goblin, Minion, -
+Enemy, 8, 3, 9, Goblin, Minion, -
+Enemy, 9, 4, 9, Goblin, Minion, -
 # Sala 2
-Enemy, 2, 5, 2, Goblin, Minion, -
-Enemy, 3, 5, 2, Goblin, Minion, -
-Enemy, 4, 5, 2, Orc, Warrior, -
-Enemy, 5, 5, 2, Orc, Warrior, -
-Enemy, 2, 6, 2, Goblin, Minion, -
-Enemy, 3, 6, 2, Goblin, Minion, -
-Enemy, 4, 6, 2, Orc, Warrior, -
-Enemy, 5, 6, 2, Orc, Warrior, -
-Enemy, 2, 7, 2, Abomination, Warrior, -
-Enemy, 3, 7, 2, Orc, Warrior, -
+Enemy, 2, 5, 4, Goblin, Minion, -
+Enemy, 3, 5, 4, Goblin, Minion, -
+Enemy, 4, 5, 4, Orc, Warrior, -
+Enemy, 5, 5, 4, Orc, Warrior, -
+Enemy, 2, 6, 4, Goblin, Minion, -
+Enemy, 3, 6, 4, Goblin, Minion, -
+Enemy, 4, 6, 4, Orc, Warrior, -
+Enemy, 5, 6, 4, Orc, Warrior, -
+Enemy, 2, 7, 4, Abomination, Warrior, -
+Enemy, 3, 7, 4, Orc, Warrior, -
 # Sala 5
-Enemy, 10, 14, 5, Orc, Warrior, -
-Enemy, 10, 15, 5, Goblin, Minion, -
-Enemy, 11, 15, 5, Orc, Warrior, -
-Enemy, 10, 16, 5, Goblin, Minion, -
-Enemy, 11, 16, 5, Goblin, Minion, -
-Enemy, 10, 17, 5, Orc, Warrior, -
-Enemy, 11, 17, 5, Goblin, Minion, -
-Enemy, 10, 18, 5, Goblin, Minion, -
+Enemy, 10, 14, 19, Orc, Warrior, -
+Enemy, 10, 15, 19, Goblin, Minion, -
+Enemy, 11, 15, 19, Orc, Warrior, -
+Enemy, 10, 16, 19, Goblin, Minion, -
+Enemy, 11, 16, 19, Goblin, Minion, -
+Enemy, 10, 17, 19, Orc, Warrior, -
+Enemy, 11, 17, 19, Goblin, Minion, -
+Enemy, 10, 18, 19, Goblin, Minion, -
 # Sala 6
-Enemy, 16, 15, 6, Goblin, Minion, -
-Enemy, 16, 17, 6, Goblin, Minion, -
+Enemy, 16, 15, 20, Goblin, Minion, -
+Enemy, 16, 17, 20, Goblin, Minion, -
 # Sala 7
-Enemy, 5, 16, 7, Orc, Warrior, -
-Enemy, 2, 17, 7, Orc, Warrior, -
-Enemy, 3, 18, 7, Goblin, Minion, -
-Enemy, 4, 18, 7, Orc, Warrior, -
+Enemy, 5, 16, 21, Orc, Warrior, -
+Enemy, 2, 17, 21, Orc, Warrior, -
+Enemy, 3, 18, 21, Goblin, Minion, -
+Enemy, 4, 18, 21, Orc, Warrior, -
 # Sala 9: Guardián del Risco de Grin (nota C)
-Enemy, 24, 15, 9, Gargoyle, Minion, -, -, 4, defensa=5, cuerpo=4, mente=4, mov=6, nombre=Guardián del Risco de Grin, inmune_fuego=1
-Enemy, 24, 17, 9, Gargoyle, Minion, -
+Enemy, 24, 15, 24, Gargoyle, Minion, -, -, 4, defensa=5, cuerpo=4, mente=4, mov=6, nombre=Guardián del Risco de Grin, inmune_fuego=1
+Enemy, 24, 17, 24, Gargoyle, Minion, -
 # Pasillos
 Enemy, 10, 7, 0, Orc, Warrior, -
 Enemy, 14, 7, 0, Abomination, Warrior, -
@@ -77,10 +77,10 @@ Enemy, 21, 12, 0, Mummy, Warrior, -
 # inmune a todos los hechizos (el motor solo distingue `inmune_fuego`);
 # D la puerta de salida está cerrada hasta matar al Guardián.
 # Muebles
-Furniture, 9, 2, 1, Cofre, B, 1, 1, false, Cerradura explosiva:3, giro=0
-Furniture, 8, 5, 3, Portal, N, 2, 3, giro=0
+Furniture, 9, 2, 9, Cofre, B, 1, 1, false, Cerradura explosiva:3, giro=0
+Furniture, 8, 5, 5, Portal, N, 2, 3, giro=0
 # Tesoro: 250 monedas en el cofre B
-Treasure, 1, Cofre B, 250
+Treasure, 9, Cofre B, 250
 Wandering, Abominación
 
 [DOORS]

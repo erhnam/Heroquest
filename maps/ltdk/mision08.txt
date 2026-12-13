@@ -5,26 +5,26 @@ Zargon ha bloqueado el pasaje principal a la puerta oriental. Está escrito en L
 
 [BASE] ../templates/board.txt
 [TILES]
-############################
-#::::::::::@:::::::::::::::#
-#:::::#######::222####3333:#
-#::.::#######::222####3333:#
-#:::::#######::222####3333:#
-#:###########::222####3333:#
-#:###########::222########:#
-#:########:::::XX#########:#
-#:########:######X########:#
-#:########:######X########:#
-#::::::::@:######:@::::::::#
-#:####4455:######:########:#
-#:####4455:######:########:#
-#:####4455::@:::::########@#
-#:###########@:###########:#
-#:###########::####666####:#
-#:###########:@####666####:#
-#:###########::####666####:#
-#:###########::####666####:#
-#::::::::::::@:::::::::::::#
+##########################.#
+#..........@...............#
+#.1111#######..888####BBBB.#
+#.1.11#######..888####BBBB.#
+#.1111#######..888####BBBB.#
+#.###########..888####BBBB.#
+#.###########..888########.#
+#.########.....XX#########.#
+#.########.######X########.#
+#.########.######X########.#
+#........@.######.@........#
+#.####EEFF.######.########.#
+#.####EEFF.######.########.#
+#.####EEFF..@.....########@#
+#.###########@.###########.#
+#.###########..####NNN####.#
+#.###########.@####NNN####.#
+#.###########..####NNN####.#
+#.###########..####NNN####.#
+#............@.............#
 ############################
 [ENTITIES]
 # Héroes en la puerta de entrada (D, borde inferior izquierdo)
@@ -38,23 +38,23 @@ Enemy, 3, 2, 1, TerrorWarrior, Minion, -
 Enemy, 4, 3, 1, TerrorWarrior, Minion, -
 Enemy, 3, 4, 1, TerrorWarrior, Minion, -
 # Sala 2
-Enemy, 16, 3, 2, Orc, Warrior, -
-Enemy, 16, 5, 2, Orc, Warrior, -
-Enemy, 15, 6, 2, Orc, Warrior, -
+Enemy, 16, 3, 8, Orc, Warrior, -
+Enemy, 16, 5, 8, Orc, Warrior, -
+Enemy, 15, 6, 8, Orc, Warrior, -
 # Sala 3
-Enemy, 23, 5, 3, Gargoyle, Warrior, -, -, nombre=Gárgola de la mina
-Enemy, 24, 3, 3, Skeleton, Warrior, -
-Enemy, 25, 4, 3, Mummy, Warrior, -
+Enemy, 23, 5, 11, Gargoyle, Warrior, -, -, nombre=Gárgola de la mina
+Enemy, 24, 3, 11, Skeleton, Warrior, -
+Enemy, 25, 4, 11, Mummy, Warrior, -
 # Salas 4
-Enemy, 6, 12, 4, Skeleton, Warrior, -
-Enemy, 7, 13, 4, Zombie, Warrior, -
-Enemy, 7, 11, 4, Zombie, Warrior, -
+Enemy, 6, 12, 14, Skeleton, Warrior, -
+Enemy, 7, 13, 14, Zombie, Warrior, -
+Enemy, 7, 11, 14, Zombie, Warrior, -
 # Salas 5
-Enemy, 8, 11, 5, Skeleton, Warrior, -
-Enemy, 9, 11, 5, Zombie, Warrior, -
-Enemy, 8, 13, 5, Mummy, Warrior, -
+Enemy, 8, 11, 15, Skeleton, Warrior, -
+Enemy, 9, 11, 15, Zombie, Warrior, -
+Enemy, 8, 13, 15, Mummy, Warrior, -
 # Sala 6 (cofre C)
-Enemy, 20, 17, 6, Orc, Warrior, -
+Enemy, 20, 17, 23, Orc, Warrior, -
 # Pasillos
 Enemy, 14, 2, 0, Orc, Warrior, -
 Enemy, 13, 3, 0, Orc, Warrior, -
@@ -69,19 +69,19 @@ Enemy, 21, 19, 0, Abomination, Warrior, -
 Enemy, 22, 19, 0, Goblin, Minion, -
 Enemy, 23, 19, 0, Goblin, Minion, -
 # Muebles
-Furniture, 22, 2, 3, Mesa, T, 2, 3, giro=0
-Furniture, 24, 2, 3, Cofre, C, 1, 1, false, Gas venenoso:2, giro=0
-Furniture, 25, 2, 3, Cofre, C, 1, 1, false, Gas venenoso:2, giro=0
-Furniture, 24, 4, 3, Cofre, C, 1, 1, false, Gas venenoso:2, giro=0
-Furniture, 20, 15, 6, Cofre, C, 1, 1, giro=0
-Treasure, 3, Cofre de gas A, 200
-Treasure, 3, Cofre de gas B, 200
-Treasure, 3, Cofre de gas C, 200
+Furniture, 22, 2, 11, Mesa, T, 2, 3, giro=0
+Furniture, 24, 2, 11, Cofre, C, 1, 1, false, Gas venenoso:2, giro=0
+Furniture, 25, 2, 11, Cofre, C, 1, 1, false, Gas venenoso:2, giro=0
+Furniture, 24, 4, 11, Cofre, C, 1, 1, false, Gas venenoso:2, giro=0
+Furniture, 20, 15, 23, Cofre, C, 1, 1, giro=0
+Treasure, 11, Cofre de gas A, 200
+Treasure, 11, Cofre de gas B, 200
+Treasure, 11, Cofre de gas C, 200
 # Nota B: la Armería secreta entrega dos Dagas Mágicas Arrojadizas; el formato
 # las reclama en dos búsquedas consecutivas de la sala 6 (no reparte ambas en
 # la primera búsqueda).
-Weapon, 6, Armería secreta, Daga
-Weapon, 6, Armería secreta, Daga
+Weapon, 23, Armería secreta, Daga
+Weapon, 23, Armería secreta, Daga
 Wandering, Abominación
 
 [DOORS]
@@ -110,8 +110,3 @@ Wandering, Abominación
 # transitable de la sala 1.
 [TRAPDOOR]
 2, 2, 2, 4
-
-# Entrada fuera del tablero: los héroes empiezan en la losa
-# del borde y cruzan la puerta en su primer movimiento.
-[ENTRY]
-26, 0
