@@ -163,6 +163,16 @@ pub fn by_name(name: &str) -> Option<Weapon> {
         "azote" | "azote de orcos" | "orc's bane" | "orcs bane" => Some(azote_de_orcos()),
         "báculo mágico" | "baculo magico" | "báculo" | "baculo" => Some(baculo_magico()),
         "filo del espíritu" | "filo del espiritu" | "spirit blade" => Some(filo_del_espiritu()),
+        // Armas de expansión aproximadas al catálogo base.
+        "espada larga de la fortuna" => Some(long_sword()),
+        "daga mágica arrojadiza" | "daga magica arrojadiza" => Some(dagger()),
+        "varita de celeridad" => Some(wand()),
+        "hacha de batalla de hielo" => Some(battle_axe()),
+        "lanza de dragón" | "lanza de dragon" => Some(long_sword()),
+        "filo del fantasma" => Some(filo_del_espiritu()),
+        "báculo ancestral" | "baculo ancestral" => Some(staff()),
+        "arco élfico de la venganza" | "arco elfico de la venganza" => Some(bow()),
+        "espada larga de hueso" => Some(long_sword()),
         _ => None,
     }
 }

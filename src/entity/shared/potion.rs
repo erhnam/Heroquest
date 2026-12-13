@@ -235,6 +235,80 @@ pub fn by_name(name: &str) -> Option<Potion> {
         | "poción de sangre de serpiente"
         | "sangre de serpiente" => Some(snake_potion()),
         "pocion elfica curativa" | "poción élfica curativa" => Some(greater_healing_potion()),
+        "pocion de restablecimiento" | "poción de restablecimiento" => Some(Potion::new(
+            "Poción de Restablecimiento",
+            "Restaura Cuerpo y Mente (aproximada a restauración completa).",
+            0,
+            PotionEffect::FullRestore,
+        )),
+        "pocion de restauracion" | "poción de restauración" => Some(Potion::new(
+            "Poción de Restauración",
+            "Restaura Cuerpo y Mente (aproximada a restauración completa).",
+            0,
+            PotionEffect::FullRestore,
+        )),
+        "elixir de vida" => Some(Potion::new(
+            "Elixir de Vida",
+            "Restaura por completo (aproximado).",
+            0,
+            PotionEffect::FullRestore,
+        )),
+        "pocion de calidez" | "poción de calidez" => Some(Potion::new(
+            "Poción de Calidez",
+            "Restaura 2 PC (1 PC fuera de daño de frío).",
+            0,
+            PotionEffect::Restore(2),
+        )),
+        "pocion de resistencia magica" | "poción de resistencia mágica" => Some(Potion::new(
+            "Poción de Resistencia Mágica",
+            "Aproximada a +2 defensa contra el siguiente ataque.",
+            0,
+            PotionEffect::Defense,
+        )),
+        "pocion de furia de batalla" | "poción de furia de batalla" => Some(Potion::new(
+            "Poción de Furia de Batalla",
+            "Aproximada a dos ataques (solo Bárbaro).",
+            0,
+            PotionEffect::Heroic,
+        )),
+        "pocion de fuerza gelida" | "poción de fuerza gélida" => Some(Potion::new(
+            "Poción de Fuerza Gélida",
+            "Aproximada a +2 dados al siguiente ataque (solo Bárbaro).",
+            0,
+            PotionEffect::Strength,
+        )),
+        "pocion de rejuvenecimiento" | "poción de rejuvenecimiento" => Some(Potion::new(
+            "Poción de Rejuvenecimiento",
+            "Restaura 1 dado rojo de PC (hasta 6).",
+            0,
+            PotionEffect::RestoreRedDie,
+        )),
+        "pocion de piel congelada" | "poción de piel congelada" => Some(Potion::new(
+            "Poción de Piel Congelada",
+            "Aproximada a +2 defensa (solo Bárbaro).",
+            0,
+            PotionEffect::Defense,
+        )),
+        "pocion de curacion de la maldicion del hombre lobo"
+        | "poción de curación de la maldición del hombre lobo" => Some(Potion::new(
+            "Poción de Curación de la Maldición",
+            "Cura la licantropía (aproximada a restauración completa).",
+            0,
+            PotionEffect::FullRestore,
+        )),
+        "pocion de destreza" | "poción de destreza" => Some(Potion::new(
+            "Poción de Destreza",
+            "Aproximada a doble movimiento.",
+            0,
+            PotionEffect::Speed,
+        )),
+        "pocion de vision" | "poción de visión" => Some(Potion::new(
+            "Poción de Visión",
+            "Aproximada a recuperar 3 hechizos.",
+            0,
+            PotionEffect::Magic,
+        )),
+        "pocion de sabiduria" | "poción de sabiduría" => Some(wisdom_potion()),
         _ => None,
     }
 }
