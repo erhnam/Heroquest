@@ -192,6 +192,9 @@ pub struct UiState {
     pub high_contrast: bool,
     pub options_index: usize,
     pub spell_fx: Vec<SpellFx>,
+    /// No abrir la bandeja de dados antes de esta hora: deja ver el haz de
+    /// hechizo antes de que el resultado tape el tablero.
+    pub dice_gate_until: f64,
     /// Tirada de movimiento en curso (ventana de elección).
     pub move_tray: Option<MoveTray>,
     /// Tiradas pendientes de ver en la bandeja (el jugador las tira).
@@ -232,6 +235,7 @@ impl Default for UiState {
             high_contrast: false,
             options_index: 0,
             spell_fx: Vec::new(),
+            dice_gate_until: 0.0,
             pending_drag: Vec::new(),
             enemy_queue: VecDeque::new(),
             enemy_anim: None,

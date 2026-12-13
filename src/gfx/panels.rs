@@ -460,46 +460,59 @@ pub fn draw(game: &GameState, ui: &mut UiState) {
     let _ = ui;
 }
 
-/// Convierte eventos del motor en flashes sobre el tablero.
-pub fn push_events(ui: &mut UiState, game: &GameState, events: &[Event]) {
+/// Crea el haz de un hechizo en cuanto se lanza, sin esperar a la bandeja
+/// de dados. Así el efecto se ve antes de que el objetivo desaparezca o de
+/// que los monstruos empiecen a actuar.
+pub fn push_spell_fx(ui: &mut UiState, game: &GameState, events: &[Event]) {
     for event in events {
-        if let Event::SpellCast {
+        let Event::SpellCast {
             caster,
             target_name,
             target_pos,
             ..
         } = event
-        {
-            if let Some(caster_entity) = game.board.entity(*caster) {
-                let from = (caster_entity.position.x, caster_entity.position.y);
-                // Preferimos la posición capturada al lanzar: el objetivo
-                // puede haber muerto y desaparecido del tablero.
-                let to = target_pos
-                    .map(|p| (p.x, p.y))
-                    .or_else(|| {
-                        target_name.as_ref().and_then(|name| {
-                            game.board
-                                .entities
-                                .iter()
-                                .find(|e| e.name() == name)
-                                .map(|e| (e.position.x, e.position.y))
-                        })
-                    })
-                    .unwrap_or(from);
-                let color = if caster_entity.is_hero() {
-                    Color::new(0.30, 0.65, 1.0, 1.0)
-                } else {
-                    Color::new(0.80, 0.30, 1.0, 1.0)
-                };
-                ui.spell_fx.push(super::state::SpellFx {
-                    from,
-                    to,
-                    color,
-                    t0: macroquad::time::get_time(),
-                    dur: 0.85,
-                });
-            }
-        }
+        else {
+            continue;
+        };
+        let Some(caster_entity) = game.board.entity(*caster) else {
+            continue;
+        };
+        let from = (caster_entity.position.x, caster_entity.position.y);
+        // Preferimos la posición capturada al lanzar: el objetivo puede
+        // haber muerto y desaparecido del tablero.
+        let to = target_pos
+            .map(|p| (p.x, p.y))
+            .or_else(|| {
+                target_name.as_ref().and_then(|name| {
+                    game.board
+                        .entities
+                        .iter()
+                        .find(|e| e.name() == name)
+                        .map(|e| (e.position.x, e.position.y))
+                })
+            })
+            .unwrap_or(from);
+        let color = if caster_entity.is_hero() {
+            Color::new(0.30, 0.65, 1.0, 1.0)
+        } else {
+            Color::new(0.80, 0.30, 1.0, 1.0)
+        };
+        let now = macroquad::time::get_time();
+        ui.spell_fx.push(super::state::SpellFx {
+            from,
+            to,
+            color,
+            t0: now,
+            dur: 0.85,
+        });
+        // El haz recorre la línea antes de que aparezca la tirada.
+        ui.dice_gate_until = ui.dice_gate_until.max(now + 0.55);
+    }
+}
+
+/// Convierte eventos del motor en flashes sobre el tablero.
+pub fn push_events(ui: &mut UiState, game: &GameState, events: &[Event]) {
+    for event in events {
         let (cell, color) = match event {
             Event::AttackResolved { defender, .. } => {
                 match game

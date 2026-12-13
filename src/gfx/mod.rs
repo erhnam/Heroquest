@@ -658,6 +658,7 @@ fn resolve_batch(game: &mut GameState, ui: &mut UiState, action: Option<crate::A
                 e.position.y,
                 e.identity.race.clone(),
                 e.identity.class.clone(),
+                e.name().to_string(),
             )
         })
         .collect();
@@ -675,6 +676,9 @@ fn resolve_batch(game: &mut GameState, ui: &mut UiState, action: Option<crate::A
         Some(action) => game.apply(action),
         None => game.run_pending_enemy_phase(),
     };
+    // El haz de hechizo se crea ya, antes de la bandeja de dados y de la fase
+    // de Zargon, para que se vea llegar antes de que el objetivo desaparezca.
+    panels::push_spell_fx(ui, game, &events);
     if is_search {
         for event in &events {
             if let Event::Blocked { reason, .. } = event {
@@ -703,12 +707,20 @@ fn resolve_batch(game: &mut GameState, ui: &mut UiState, action: Option<crate::A
         }
     }
     let mut rolls = dice_rolls_for(&events);
-    if !rolls.is_empty() {
-        for (id, x, y, race, class) in before {
-            let still = game.board.entity(id).is_some_and(|e| e.is_alive());
-            if !still {
-                ui.dead_ghosts.push((id, x, y, race, class));
-            }
+    // Un enemigo muerto por un hechizo también debe seguir dibujado mientras
+    // el haz llega, aunque la tirada no se muestre.
+    let spell_targets: Vec<&str> = events
+        .iter()
+        .filter_map(|e| match e {
+            Event::SpellCast { target_name, .. } => target_name.as_deref(),
+            _ => None,
+        })
+        .collect();
+    for (id, x, y, race, class, name) in before {
+        let still = game.board.entity(id).is_some_and(|e| e.is_alive());
+        let killed_by_spell = spell_targets.iter().any(|target| *target == name);
+        if !still && (!rolls.is_empty() || killed_by_spell) {
+            ui.dead_ghosts.push((id, x, y, race, class));
         }
     }
     if rolls.is_empty() {
@@ -904,6 +916,7 @@ fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen
     if game.has_pending_enemy_phase()
         && ui.modal == Modal::None
         && ui.dice_queue.is_empty()
+        && ui.spell_fx.is_empty()
         && !ui.enemy_busy()
     {
         resolve_batch(game, ui, None);
@@ -931,6 +944,7 @@ fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen
     // La bandeja se abre cuando los monstruos ya se han colocado (sus
     // ataques se resuelven tras el desplazamiento).
     if ui.modal != Modal::Dice
+        && get_time() >= ui.dice_gate_until
         && ui
             .dice_queue
             .front()
@@ -940,6 +954,15 @@ fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen
     }
     ui.tick_anims(get_frame_time());
     ui.tick_enemy(get_time());
+    // Los enemigos caídos por un hechizo siguen visibles hasta que el haz
+    // termina; luego desaparecen.
+    if ui.dice_queue.is_empty()
+        && ui.spell_fx.is_empty()
+        && ui.modal == Modal::None
+        && !ui.enemy_busy()
+    {
+        ui.dead_ghosts.clear();
+    }
     ui.snap_to_hero(game);
     map::draw(game, ui, &layout, assets);
     toolbar::draw(game, ui);
