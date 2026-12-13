@@ -135,6 +135,11 @@ fn buttons(game: &GameState, ui: &UiState) -> Vec<Btn> {
             label: "Menú".into(),
             enabled: true,
         },
+        Btn {
+            id: "misiones",
+            label: "Misiones".into(),
+            enabled: true,
+        },
     ]
 }
 
@@ -155,6 +160,7 @@ fn layout(show_panel: bool) -> Vec<(&'static str, Rect)> {
         ("buscar", 92.0),
         ("fin", 74.0),
         ("menu", 88.0),
+        ("misiones", 104.0),
     ];
     let mut out = Vec::new();
     let mut x = x0 + 4.0;
@@ -236,6 +242,10 @@ pub fn poll(game: &GameState, ui: &mut UiState) -> Option<Action> {
         "fin" => Some(Action::EndTurn),
         "menu" => {
             ui.want_menu = true;
+            None
+        }
+        "misiones" => {
+            ui.want_missions = true;
             None
         }
         _ => None,

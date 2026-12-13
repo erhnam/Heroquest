@@ -167,6 +167,8 @@ pub struct UiState {
     pub debug_coords: bool,
     /// El jugador pidió volver al menú principal (botón Menú / F10).
     pub want_menu: bool,
+    /// El jugador pidió abandonar la misión y volver al listado de misiones.
+    pub want_missions: bool,
     /// Fila seleccionada en el modal de lista actual.
     pub modal_index: usize,
     /// Primera fila visible del modal de lista.
@@ -206,6 +208,7 @@ impl Default for UiState {
             notices: VecDeque::new(),
             dead_ghosts: Vec::new(),
             want_menu: false,
+            want_missions: false,
             last_mission: None,
             enemy_steps_done: 0,
             debug_revealed: false,

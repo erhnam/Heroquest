@@ -683,6 +683,20 @@ fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen
         return None;
     }
 
+    if screen.ui.want_missions {
+        screen.ui.want_missions = false;
+        let campaign = match &screen.starter {
+            Starter::Missions { missions, .. } => Some(profile::campaign_key_from_path(
+                missions.first().map(String::as_str).unwrap_or(""),
+            )),
+            Starter::Mission(_) => None,
+        };
+        return Some(Screen::Missions(menu::MissionBrowser {
+            index: 0,
+            entries: Vec::new(),
+            campaign,
+        }));
+    }
     let mut dirty = false;
     let game = &mut screen.game;
     let ui = &mut screen.ui;

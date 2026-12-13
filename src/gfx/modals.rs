@@ -315,7 +315,7 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
                 "+/-: ajustar dados · S: buscar · T: tesoro".to_string(),
                 "U: puertas secretas · R: trampas · G: recoger".to_string(),
                 "V: poción · B: agua bendita · P: grupo · D/J/O + flecha".to_string(),
-                "E: personaje · P: grupo · F3: opciones · F4: briefing · F5: guardar · F9: cargar"
+                "E: personaje · P: grupo · F3: opciones · F4: briefing · F6: misiones · F10: menú"
                     .to_string(),
                 "El turno empieza sin tirar movimiento: anda el mínimo gratis o pulsa M."
                     .to_string(),

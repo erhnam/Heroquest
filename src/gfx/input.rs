@@ -112,6 +112,10 @@ pub fn poll(state: &mut UiState, game: &GameState, layout: &BoardLayout) -> Opti
         state.want_menu = true;
         return None;
     }
+    if is_key_pressed(KeyCode::F6) {
+        state.want_missions = true;
+        return None;
+    }
     if is_key_pressed(KeyCode::F1) {
         state.modal = Modal::Help;
         return None;
