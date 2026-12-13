@@ -82,7 +82,7 @@ fn m01_estructura() {
         .collect();
     assert_eq!(heroes.len(), 4, "la misión es para 4 héroes");
     assert!(
-        heroes.iter().all(|h| h.room_id == 1),
+        heroes.iter().all(|h| h.room_id == 5),
         "los héroes empiezan en la escalera (sala 1)"
     );
 
@@ -152,12 +152,12 @@ fn m01_estructura() {
 #[test]
 fn m01_nota_b() {
     let map = load();
-    let chest = furniture(&map, "Cofre", 2);
+    let chest = furniture(&map, "Cofre", 4);
     let trap = chest.trap.as_ref().expect("trampa del cofre B");
     assert_eq!(trap.name, "Aguja envenenada");
     assert_eq!(trap.damage, 1);
 
-    let loot = treasure(&map, 2, "Cofre B");
+    let loot = treasure(&map, 4, "Cofre B");
     assert_eq!(loot.gold, 60);
     assert_eq!(loot.potion.as_deref(), Some("Poción de curación mayor"));
 }
@@ -170,12 +170,12 @@ fn m01_nota_e() {
     let weapons: Vec<&str> = map
         .special_treasures
         .iter()
-        .filter(|t| t.room == 6)
+        .filter(|t| t.room == 13)
         .filter_map(|t| t.weapon.as_deref())
         .collect();
     assert_eq!(weapons, vec!["Bastón", "Ballesta"]);
     assert_eq!(
-        map.special_treasures.iter().filter(|t| t.room == 6).count(),
+        map.special_treasures.iter().filter(|t| t.room == 13).count(),
         2,
         "no hay otros tesoros en la armería"
     );
@@ -186,21 +186,21 @@ fn m01_nota_e() {
 #[test]
 fn m01_nota_f() {
     let map = load();
-    let key = treasure(&map, 7, "Llave plateada");
+    let key = treasure(&map, 12, "Llave plateada");
     assert_eq!(key.gold, 0);
 
     let potions = map
         .special_treasures
         .iter()
-        .filter(|t| t.room == 7 && t.potion.as_deref() == Some("Poción de curación"))
+        .filter(|t| t.room == 12 && t.potion.as_deref() == Some("Poción de curación"))
         .count();
     assert_eq!(potions, 2, "dos frascos de Poción de curación");
 
-    let gargoyle = enemy(&map, "Gárgola", 7);
+    let gargoyle = enemy(&map, "Gárgola", 12);
     assert_eq!(gargoyle.identity.race, "Gargoyle");
     assert!(gargoyle.dormant, "la estatua empieza inerte");
 
-    let statue = furniture(&map, "Estatua", 7);
+    let statue = furniture(&map, "Estatua", 12);
     let trap = statue.trap.as_ref().expect("trampa de la estatua");
     assert!(trap.name.to_lowercase().contains("gárgola"));
 }
@@ -209,7 +209,7 @@ fn m01_nota_f() {
 #[test]
 fn m01_nota_g() {
     let map = load();
-    let wounded = enemy(&map, "Abominación herida", 8);
+    let wounded = enemy(&map, "Abominación herida", 3);
     assert_eq!(wounded.identity.race, "Abomination");
     assert_eq!(wounded.vitality.body, 1);
     assert_eq!(wounded.combat.attack, 3);
@@ -220,15 +220,15 @@ fn m01_nota_g() {
 #[test]
 fn m01_nota_h() {
     let map = load();
-    let warrior = enemy(&map, "Guerrero del Terror", 9);
+    let warrior = enemy(&map, "Guerrero del Terror", 7);
     assert_eq!(warrior.identity.race, "TerrorWarrior");
     assert_eq!(stats(warrior), (7, 4, 4, 3, 3));
 
-    assert_eq!(treasure(&map, 9, "Cofre H").gold, 100);
+    assert_eq!(treasure(&map, 7, "Cofre H").gold, 100);
     let scroll = map
         .special_treasures
         .iter()
-        .find(|t| t.room == 9 && t.scroll.as_deref() == Some("Valentía"))
+        .find(|t| t.room == 7 && t.scroll.as_deref() == Some("Valentía"))
         .expect("pergamino de Valentía");
     assert_eq!(scroll.label, "Pergamino de Valentía");
 }
@@ -241,7 +241,7 @@ fn m01_nota_i() {
         .entity_placements
         .iter()
         .map(|p| &p.entity)
-        .filter(|e| e.is_enemy() && e.room_id == 10 && e.identity.race == "Specter")
+        .filter(|e| e.is_enemy() && e.room_id == 16 && e.identity.race == "Specter")
         .collect();
     assert_eq!(specters.len(), 3);
     assert!(
@@ -259,11 +259,11 @@ fn m01_nota_j() {
         .entity_placements
         .iter()
         .filter(|p| {
-            p.entity.is_enemy() && p.entity.room_id == 11 && p.entity.identity.race == "Skeleton"
+            p.entity.is_enemy() && p.entity.room_id == 20 && p.entity.identity.race == "Skeleton"
         })
         .count();
     assert_eq!(skeletons, 3);
-    let warrior = enemy(&map, "Guerrero del Terror", 11);
+    let warrior = enemy(&map, "Guerrero del Terror", 20);
     assert_eq!(stats(warrior), (7, 4, 4, 3, 3));
 }
 
@@ -281,7 +281,7 @@ fn m01_notas_publicas_de_sala() {
     let rooms: Vec<u32> = map.room_notes.iter().map(|(r, _)| *r).collect();
     assert_eq!(
         rooms,
-        vec![4, 6, 7, 9, 10, 11],
+        vec![14, 13, 12, 7, 16, 20],
         "faltan notas públicas de sala"
     );
     let text = |room: u32| {
@@ -291,10 +291,10 @@ fn m01_notas_publicas_de_sala() {
             .map(|(_, t)| t.as_str())
             .unwrap_or_else(|| panic!("falta la nota de la sala {room}"))
     };
-    assert!(text(4).contains("escapado de sus celdas"));
-    assert!(text(6).contains("armería de los Guardias"));
-    assert!(text(7).contains("oficina del alcaide"));
-    assert!(text(9).contains("Guerrero del Terror"));
-    assert!(text(10).contains("prisión arcana"));
-    assert!(text(11).contains("antiguos guardias"));
+    assert!(text(14).contains("escapado de sus celdas"));
+    assert!(text(13).contains("armería de los Guardias"));
+    assert!(text(12).contains("oficina del alcaide"));
+    assert!(text(7).contains("Guerrero del Terror"));
+    assert!(text(16).contains("prisión arcana"));
+    assert!(text(20).contains("antiguos guardias"));
 }
