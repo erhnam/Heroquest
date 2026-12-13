@@ -93,3 +93,7 @@ Wandering, Momia
 10, 8, E
 18, 13, S
 20, 14, S
+
+# Texto público que se lee al revelar la sala de Fellmarak (nota F del libro).
+[ROOM_NOTE]
+3, Fellmarak, el Rey Hechicero, está ante vosotros. Con una sonrisa os dice: «¡Os he estado esperando!»

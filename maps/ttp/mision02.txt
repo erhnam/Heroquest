@@ -88,3 +88,8 @@ Wandering, Orco
 12, 17, E
 25, 12, E
 25, 17, E
+
+# Salida: la gran escalera (nota D). Se marca la casilla interior contigua
+# para no dejar la salida bajo los héroes al empezar la misión.
+[EXIT]
+13, 8

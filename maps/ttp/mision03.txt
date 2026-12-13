@@ -83,3 +83,8 @@ Wandering, Orco
 # Entrada desde el hueco de la escalera; salida secreta a Turekk Tor.
 10, 10, E
 16, 10, E, secreta
+
+# Salida: la puerta secreta que se revela al derrotar a Gor-Lethim Kar
+# (nota E). La casilla (17,10) es el umbral que lleva a Turekk Tor.
+[EXIT]
+17, 10

@@ -34,6 +34,39 @@ fn has_door(map: &Map, x: i32, y: i32, dir: u8, secret: bool) -> bool {
         .any(|d| d.x == x && d.y == y && d.dir == dir && d.secret == secret)
 }
 
+/// La Profecía de Telor no usa trampillas enlazadas ni túneles de hielo.
+fn assert_no_links(map: &Map) {
+    assert!(
+        map.trapdoors.is_empty(),
+        "la Profecía de Telor no debe tener [TRAPDOOR]"
+    );
+    assert!(
+        map.tunnels.is_empty(),
+        "la Profecía de Telor no debe tener [TUNNEL]"
+    );
+}
+
+fn assert_exit(map: &Map, x: i32, y: i32) {
+    assert_eq!(map.exit, Some((x, y)), "salida esperada en ({x},{y})");
+    assert!(
+        map.is_walkable(x, y),
+        "la casilla de salida ({x},{y}) debe ser transitable"
+    );
+    assert!(
+        !map.is_stairs(x, y),
+        "la salida ({x},{y}) no debe estar en la escalera"
+    );
+}
+
+fn assert_room_note(map: &Map, room: u32, needle: &str) {
+    assert!(
+        map.room_notes
+            .iter()
+            .any(|(r, text)| *r == room && text.contains(needle)),
+        "falta la nota pública de la sala {room} con «{needle}»"
+    );
+}
+
 fn named_enemy<'a>(map: &'a Map, name: &str) -> &'a rolegame::entity::Entity {
     map.entity_placements
         .iter()
@@ -423,4 +456,61 @@ fn m13_notas_a_b_c_d_e() {
     assert_eq!((boss.position.x, boss.position.y), (15, 10));
     assert_eq!(boss.room_id, 6);
     assert_eq!(boss.vitality.body, 0);
+}
+
+#[test]
+fn ttp_salidas_de_mision() {
+    // Misiones que se completan saliendo por una puerta o escalera concreta.
+    let exits = [
+        (2, 13, 8),  // gran escalera de la nota D
+        (3, 17, 10), // umbral de la puerta secreta a Turekk Tor
+        (5, 6, 14),  // escaleras de salida de la nota D
+        (6, 1, 10),  // puerta principal oeste de la nota A
+        (7, 26, 10), // puerta este de los archivos
+        (8, 24, 10), // escalera secreta hacia los Salones
+        (9, 14, 12), // escalera de la Sala del Altar
+    ];
+    for (n, x, y) in exits {
+        assert_exit(&load(n), x, y);
+    }
+
+    // Misiones de búsqueda o de enfrentamiento final: no son una huida.
+    for n in [1, 4, 10, 11, 12, 13] {
+        assert_eq!(
+            load(n).exit,
+            None,
+            "misión {n}: no debe tener [EXIT] si el objetivo no es salir"
+        );
+    }
+}
+
+#[test]
+fn ttp_sin_trampillas_ni_tuneles() {
+    for n in 1..=13 {
+        assert_no_links(&load(n));
+    }
+}
+
+#[test]
+fn ttp_notas_publicas_de_sala() {
+    let m8 = load(8);
+    assert_eq!(m8.room_notes.len(), 1, "misión 8: una nota pública");
+    assert_room_note(&m8, 4, "Te doy la bienvenida");
+    assert_room_note(&m8, 4, "Salones de los Grandes Magos");
+
+    let m11 = load(11);
+    assert_eq!(m11.room_notes.len(), 1, "misión 11: una nota pública");
+    assert_room_note(&m11, 6, "Melar invoca abominaciones");
+
+    let m12 = load(12);
+    assert_eq!(m12.room_notes.len(), 1, "misión 12: una nota pública");
+    assert_room_note(&m12, 3, "Os he estado esperando");
+
+    // Las letras privadas de Zargon no se convierten en notas de sala.
+    for n in [1, 2, 3, 4, 5, 6, 7, 9, 10, 13] {
+        assert!(
+            load(n).room_notes.is_empty(),
+            "misión {n}: no debe tener [ROOM_NOTE]"
+        );
+    }
 }

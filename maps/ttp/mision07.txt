@@ -100,3 +100,8 @@ Wandering, Guerrero del Terror
 10, 8, E
 16, 8, E
 26, 10, E
+
+# Salida: la puerta este de los archivos, por la que se abandona la misión
+# una vez encontrado el mapa de la Tumba de Telor (nota F).
+[EXIT]
+26, 10

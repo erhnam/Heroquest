@@ -89,3 +89,8 @@ Wandering, Orco
 14, 16, E
 10, 8, E
 16, 12, S
+
+# Salida: la escalera de la Sala del Altar conduce al siguiente nivel.
+# Se marca la casilla interior contigua a la escalera.
+[EXIT]
+14, 12

@@ -84,3 +84,7 @@ Wandering, Esqueleto
 8, 4, S
 9, 7, E
 13, 12, S
+
+# Salida: las escaleras de la nota D, junto a la casilla de inicio.
+[EXIT]
+6, 14

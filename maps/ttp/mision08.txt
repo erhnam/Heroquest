@@ -89,3 +89,12 @@ Wandering, Esqueleto
 20, 14, S
 16, 10, E
 10, 8, E
+
+# Salida: la escalera secreta que lleva a los Salones de los Grandes Magos.
+# Se marca la casilla interior contigua a la escalera.
+[EXIT]
+24, 10
+
+# Texto público que se lee al revelar la tumba de Telor (nota G del libro).
+[ROOM_NOTE]
+4, El aire se enfría cuando el espíritu de Telor se eleva desde la efigie de piedra. El mago mira al portador: «Te doy la bienvenida, pariente mío». El rostro del espíritu se tensa en una mirada terrible: «¡No hay bienvenida para ti, Melar, espíritu del Terror! Hace mucho tiempo que renunciaste a la bondad que quedaba en ti. Ten cuidado: no dañes a este héroe». El espíritu se vuelve hacia todos los presentes: «Debéis viajar a los Salones de los Grandes Magos. Allí encontraréis la magia que necesitáis para arrancar a Melar de su santuario y salvar a vuestro compañero». El espíritu se desvanece en la piedra. El portador pierde 1 Punto de Mente.

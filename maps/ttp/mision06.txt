@@ -84,3 +84,8 @@ Wandering, Orco
 3, 10, S
 11, 7, S
 16, 11, E
+
+# Salida: la puerta principal del oeste (nota A). La Puerta Bruja se cierra
+# tras entrar el último héroe y solo queda este camino de salida.
+[EXIT]
+1, 10
