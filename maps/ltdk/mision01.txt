@@ -5,7 +5,7 @@ Os guiaré hasta la Gran Puerta. Más allá, os esperan temibles enemigos. Vigil
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-::X######X:::::::::::::::::#
+#:X######X:::::::::::::::::#
 #:########1P1XX2223333####:#
 #:########11P::2223333####:#
 #:########111::2223333####:#
@@ -107,3 +107,8 @@ Wandering, Orco
 # Salida: puerta de madera del centro del borde superior (letra D del plano).
 [EXIT]
 14, 1
+
+# Entrada fuera del tablero: los héroes empiezan en la losa
+# del borde y cruzan la puerta en su primer movimiento.
+[ENTRY]
+0, 1

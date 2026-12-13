@@ -31,6 +31,9 @@ Texto de introducción que ve el jugador.
 
 [MINE_GOLD]
 ...oro maldito de la mina...
+
+[ENTRY]
+...casillas de entrada fuera del tablero...
 ```
 
 - `[TILES]` es obligatoria.
@@ -611,6 +614,21 @@ el movimiento. Para trepar y salir se tira otro dado: Escudo Negro = sale.
 
 Túnel de hielo: traslado instantáneo, sin daño y sin terminar el movimiento.
 Si la casilla de destino está ocupada, el ocupante se mueve a una adyacente.
+
+### `[ENTRY]` / `[ENTRADA]`
+
+Marca una casilla de entrada **fuera del tablero**, normalmente en el borde y
+pegada a la puerta de entrada. El parser la convierte en suelo de pasillo
+(sala 0) y permite que varios héroes empiecen apilados en ella.
+
+```text
+[ENTRY]
+0, 1
+```
+
+- No cuenta como sala, tesoro ni salida.
+- El primer movimiento del héroe cruza la puerta hacia la mazmorra.
+- La plantilla común deja ese borde como `#`; cada misión declara su entrada.
 
 ### `[EXIT]`
 

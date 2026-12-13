@@ -196,6 +196,7 @@ impl Board {
     /// casilla con otra entidad viva.
     pub fn tile_allows_sharing(&self, x: i32, y: i32) -> bool {
         self.map.exit == Some((x, y))
+            || self.map.entries.contains(&(x, y))
             || matches!(
                 self.map.tile_at(x, y),
                 Some(Tile::Stairs) | Some(Tile::Pit { .. })

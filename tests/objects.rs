@@ -102,3 +102,32 @@ fn base_template_merges_mask() {
     assert_eq!(map.tile_at(2, 1), Some(&rolegame::map::Tile::Wall));
     let _ = fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn entry_cell_is_floor_and_allows_stacking() {
+    let map = Map::parse(
+        "[TILES]\n\
+         ####\n\
+         #11#\n\
+         ####\n\
+         [ENTRY]\n\
+         0, 1\n\
+         [ENTITIES]\n\
+         Hero, 0, 1, 0, Human, Barbarian, -\n\
+         Hero, 0, 1, 0, Human, Mage, -",
+    )
+    .unwrap();
+    assert_eq!(map.entries, vec![(0, 1)]);
+    assert_eq!(map.tile_at(0, 1), Some(&rolegame::map::Tile::Floor));
+    assert_eq!(map.room_id_at(0, 1), 0);
+    let board = Board::new(map);
+    assert!(board.tile_allows_sharing(0, 1));
+    let heroes: Vec<_> = board
+        .entities
+        .iter()
+        .filter(|e| e.entity_type == EntityType::Hero)
+        .map(|e| e.id)
+        .collect();
+    assert_eq!(heroes.len(), 2);
+    assert!(!board.sharing_violation(heroes[0]));
+}

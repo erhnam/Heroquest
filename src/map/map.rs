@@ -207,6 +207,9 @@ pub struct Map {
     /// Casilla de salida de la misión (sección [EXIT]).
     #[serde(default)]
     pub exit: Option<(i32, i32)>,
+    /// Casillas de entrada fuera del tablero (sección [ENTRY]).
+    #[serde(default)]
+    pub entries: Vec<(i32, i32)>,
     /// Mensajes que se muestran al descubrir una sala (sección [ROOM_NOTE]).
     #[serde(default)]
     pub room_notes: Vec<(u32, String)>,
@@ -443,6 +446,7 @@ impl Map {
         let mut exit_line: Option<String> = None;
         let mut room_note_lines: Vec<String> = Vec::new();
         let mut label_lines: Vec<String> = Vec::new();
+        let mut entry_lines: Vec<String> = Vec::new();
         let mut mission_lines: Vec<String> = Vec::new();
         let mut objective_lines: Vec<String> = Vec::new();
         let mut no_shop = false;
@@ -500,6 +504,10 @@ impl Map {
             if line.eq_ignore_ascii_case("[ROOM_NOTE]") || line.eq_ignore_ascii_case("[NOTA_SALA]")
             {
                 section = "ROOM_NOTE".into();
+                continue;
+            }
+            if line.eq_ignore_ascii_case("[ENTRY]") || line.eq_ignore_ascii_case("[ENTRADA]") {
+                section = "ENTRY".into();
                 continue;
             }
             if line.eq_ignore_ascii_case("[LABEL]") || line.eq_ignore_ascii_case("[LETRA]") {
@@ -580,6 +588,11 @@ impl Map {
                         label_lines.push(line.to_string());
                     }
                 }
+                "ENTRY" => {
+                    if !line.starts_with('#') {
+                        entry_lines.push(line.to_string());
+                    }
+                }
                 _ => {
                     if !line.starts_with('#') {
                         return Err(format!("Línea fuera de sección: '{}'", line));
@@ -592,7 +605,27 @@ impl Map {
             return Err("La sección [TILES] está vacía".into());
         }
 
-        let (tiles, room_ids, width, height) = parse_tiles(&tile_lines)?;
+        let (mut tiles, mut room_ids, width, height) = parse_tiles(&tile_lines)?;
+        let mut entries: Vec<(i32, i32)> = Vec::new();
+        for line in &entry_lines {
+            let parts: Vec<&str> = line.split(',').map(str::trim).collect();
+            if parts.len() < 2 {
+                return Err(format!("Entrada inválida: '{}' (x, y)", line));
+            }
+            let x: i32 = parts[0]
+                .parse()
+                .map_err(|_| format!("Coordenada x inválida: '{}'", parts[0]))?;
+            let y: i32 = parts[1]
+                .parse()
+                .map_err(|_| format!("Coordenada y inválida: '{}'", parts[1]))?;
+            if x < 0 || y < 0 || x >= width as i32 || y >= height as i32 {
+                return Err(format!("Entrada ({x},{y}) fuera del tablero"));
+            }
+            let idx = y as usize * width + x as usize;
+            tiles[idx] = Tile::Floor;
+            room_ids[y as usize][x as usize] = 0;
+            entries.push((x, y));
+        }
         let mut hero_spawns: Vec<(i32, i32)> = Vec::new();
         let mut entity_placements = Vec::new();
         let mut furniture = Vec::new();
@@ -910,8 +943,6 @@ impl Map {
         }
 
         // Escaleras declaradas explícitamente con su sala (esquinas de sala).
-        let mut tiles = tiles;
-        let mut room_ids = room_ids;
         for line in &stair_lines {
             let parts: Vec<&str> = line.split(',').map(str::trim).collect();
             if parts.len() < 3 {
@@ -1200,6 +1231,7 @@ impl Map {
             trapdoors,
             tunnels,
             exit,
+            entries,
             room_notes,
             labels,
             no_shop,
