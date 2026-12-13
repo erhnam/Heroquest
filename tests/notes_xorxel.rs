@@ -162,8 +162,8 @@ fn puertas_de_cada_sala() {
     let map = load();
 
     // Sala B (1): puerta este al pasillo y puerta sur hacia A.
-    assert_eq!(map.room_id_at(2, 11), 1, "sala B");
-    assert_eq!(map.room_id_at(5, 14), 1, "sala B");
+    assert_eq!(map.room_id_at(2, 11), 13, "sala B");
+    assert_eq!(map.room_id_at(5, 14), 13, "sala B");
     assert!(
         door_between(&map, 5, 12, 6, 12),
         "sala B: puerta este (5,12)-(6,12)"
@@ -174,8 +174,8 @@ fn puertas_de_cada_sala() {
     );
 
     // Sala A (2): puerta norte desde B y puerta sur al pasillo de entrada.
-    assert_eq!(map.room_id_at(2, 15), 2, "sala A");
-    assert_eq!(map.room_id_at(5, 18), 2, "sala A");
+    assert_eq!(map.room_id_at(2, 15), 21, "sala A");
+    assert_eq!(map.room_id_at(5, 18), 21, "sala A");
     assert!(door_between(&map, 3, 14, 3, 15), "sala A: puerta norte");
     assert!(
         door_between(&map, 3, 18, 3, 19),
@@ -183,8 +183,8 @@ fn puertas_de_cada_sala() {
     );
 
     // Sala C (3): puerta norte desde el pasillo y puerta oeste desde D.
-    assert_eq!(map.room_id_at(22, 15), 3, "sala C");
-    assert_eq!(map.room_id_at(25, 18), 3, "sala C");
+    assert_eq!(map.room_id_at(22, 15), 24, "sala C");
+    assert_eq!(map.room_id_at(25, 18), 24, "sala C");
     assert!(door_between(&map, 24, 14, 24, 15), "sala C: puerta norte");
     assert!(
         door_between(&map, 21, 16, 22, 16),
@@ -192,8 +192,8 @@ fn puertas_de_cada_sala() {
     );
 
     // Sala D (4): única puerta, desde C.
-    assert_eq!(map.room_id_at(16, 16), 4, "sala D");
-    assert_eq!(map.room_id_at(21, 17), 4, "sala D");
+    assert_eq!(map.room_id_at(16, 16), 20, "sala D");
+    assert_eq!(map.room_id_at(21, 17), 20, "sala D");
     assert!(door_between(&map, 21, 16, 22, 16), "sala D: puerta este");
 
     // Todas las puertas declaradas deben caer en el tablero y sobre suelo.
@@ -215,8 +215,8 @@ fn notas_tesoros_trampas_y_errante() {
     let map = load();
 
     // Notas C y D: 50 y 250 monedas en sus cofres.
-    assert_eq!(treasure(&map, 3, "Cofre de Xor-Xel").gold, 50);
-    assert_eq!(treasure(&map, 4, "Cofre de la antecámara").gold, 250);
+    assert_eq!(treasure(&map, 24, "Cofre de Xor-Xel").gold, 50);
+    assert_eq!(treasure(&map, 20, "Cofre de la antecámara").gold, 250);
     assert_eq!(map.special_treasures.len(), 2, "solo los dos cofres");
 
     // Trampas del plano: 10 lanzas y 10 fosos ocultos.
@@ -269,11 +269,11 @@ fn muebles_sin_tapar_pasos() {
             .iter()
             .any(|f| f.name == name && f.room_id == room)
     };
-    assert!(has("Banco del alquimista", 2), "nota A: mesa de trabajo");
+    assert!(has("Banco del alquimista", 21), "nota A: mesa de trabajo");
     assert!(has("Sarcófago", 0), "sarcófago de la antesala central");
-    assert!(has("Trono grande", 3), "nota C: trono/lectern");
-    assert!(has("Cofre", 3), "nota C: cofre de 50");
-    assert!(has("Cofre", 4), "nota D: cofre de 250");
+    assert!(has("Trono grande", 24), "nota C: trono/lectern");
+    assert!(has("Cofre", 24), "nota C: cofre de 50");
+    assert!(has("Cofre", 20), "nota D: cofre de 250");
 
     // Ningún mueble puede ocupar la escalera ni las dos casillas de una puerta.
     let stairs = map.stairs();
@@ -319,11 +319,11 @@ fn salida_y_notas_de_sala() {
             .unwrap_or_else(|| panic!("falta la nota de la sala {room}"))
     };
     assert!(
-        note(2).contains("antorcha") && note(2).contains("mesa"),
+        note(21).contains("antorcha") && note(21).contains("mesa"),
         "nota A: falta la descripción de la cámara de trabajo"
     );
     assert!(
-        note(1).contains("orcos y goblins") && note(1).contains("carne de seres vivos"),
+        note(13).contains("orcos y goblins") && note(13).contains("carne de seres vivos"),
         "nota B: falta el aviso de los no muertos"
     );
 }
