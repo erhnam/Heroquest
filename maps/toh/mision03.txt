@@ -10,42 +10,42 @@
 ############################
 ############################
 ############################
-############222222##########
-############222222##########
-############222222##########
-############222222##########
-########11111111111111######
-###333331X11111111.1X14444##
-###333331111111111.1114444##
-###333331111111111:1114444##
-###333331111111111.1114444##
-###333331X11111111.1X14444##
-########11111111111111######
-############555555##########
-############555555##########
-############555555##########
-############555555##########
+############888888##########
+############888888##########
+############888888##########
+############888888##########
+########CCCCCCCCCCCCCC######
+###44444CXCCCCCCCC.CXCAAAA##
+###44444CCCCCCCCCC.CCCAAAA##
+###44444CCCCCCCCCC.CCCAAAA##
+###44444CCCCCCCCCC.CCCAAAA##
+###44444CXCCCCCCCC.CXCAAAA##
+########CCCCCCCCCCCCCC######
+############KKKKKK##########
+############KKKKKK##########
+############KKKKKK##########
+############KKKKKK##########
 ############################
 ############################
 ############################
 [ENTITIES]
-Hero, 13, 15, 5, Human, Barbarian, broad_sword
-Hero, 14, 15, 5, Dwarf, Dwarf, short_sword
-Hero, 13, 16, 5, Elf, Elf, short_sword
-Hero, 14, 16, 5, Human, Mage, dagger
-Enemy, 15, 10, 1, OgreChampion, -, -, ataque=4, defensa=6, mov=5, cuerpo=5, mente=4, nombre=Gruzbella la Valerosa
-Enemy, 12, 9, 1, OgreWarrior, Warrior, -
-Enemy, 17, 9, 1, OgreWarrior, Warrior, -
-Enemy, 12, 12, 1, OgreWarrior, Warrior, -
-Enemy, 17, 12, 1, OgreWarrior, Warrior, -
-Enemy, 14, 4, 2, Goblin, Minion, -
-Furniture, 12, 4, 2, Trono grande, T, 2, 1, giro=0
-Treasure, 1, Recompensa del Torneo, 1000
+Hero, 13, 15, 20, Human, Barbarian, broad_sword
+Hero, 14, 15, 20, Dwarf, Dwarf, short_sword
+Hero, 13, 16, 20, Elf, Elf, short_sword
+Hero, 14, 16, 20, Human, Mage, dagger
+Enemy, 15, 10, 12, OgreChampion, -, -, ataque=4, defensa=6, mov=5, cuerpo=5, mente=4, nombre=Gruzbella la Valerosa
+Enemy, 12, 9, 12, OgreWarrior, Warrior, -
+Enemy, 17, 9, 12, OgreWarrior, Warrior, -
+Enemy, 12, 12, 12, OgreWarrior, Warrior, -
+Enemy, 17, 12, 12, OgreWarrior, Warrior, -
+Enemy, 14, 4, 8, Goblin, Minion, -
+Furniture, 12, 4, 8, Trono grande, T, 2, 1, giro=0
+Treasure, 12, Recompensa del Torneo, 1000
 Wandering, OgreWarrior
 
 [STAIRS]
-13, 16, 5
-14, 16, 5
+13, 16, 20
+14, 16, 20
 
 [DOORS]
 13, 6, S

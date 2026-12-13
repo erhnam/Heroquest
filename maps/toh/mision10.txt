@@ -11,64 +11,64 @@
 [TILES]
 ############################
 ############################
-##4444444555555.6666666666##
-##4444444555555.6666666666##
-##4444444555555.6666666666##
-##::::444:55555.6666666666##
-##::::444:55555.66::::6666##
-##::::444:55555:66::::6666##
-##::::444:55555.66::::6666##
-##........:......:........##
-##:::::::::......!::::::::##
-##7.77777888888.9999999999##
-##7.77777888888.9999999999##
-##7.77777888888:9999999999##
-##...........::...........##
-###.1111.....::....3333333##
-###.1111#######....3333333##
-##221111#######....3333333##
-##221111#######....3333333##
+##4444444333333.7777777777##
+##4444444333333.7777777777##
+##4444444333333.7777777777##
+##4444444333333.7777777777##
+##4444444333333.7777777777##
+##4444444333333.7777777777##
+##4444444333333.7777777777##
+##........................##
+##...............!........##
+##D.DDDDDCCCCCC.GGGGGGGGGG##
+##D.DDDDDCCCCCC.GGGGGGGGGG##
+##D.DDDDDCCCCCC.GGGGGGGGGG##
+##........................##
+###.LLLL...........OOOOOOO##
+###.LLLL#######....OOOOOOO##
+##LLLLLL#######....OOOOOOO##
+##LLLLLL#######....OOOOOOO##
 ##@#########################
 ############################
 [ENTITIES]
-Hero, 4, 16, 1, Human, Barbarian, broad_sword
-Hero, 5, 16, 1, Dwarf, Dwarf, short_sword
-Hero, 4, 17, 1, Elf, Elf, short_sword
-Hero, 5, 17, 1, Human, Mage, dagger
-Enemy, 6, 17, 1, Orc, Warrior, -
-Enemy, 6, 18, 1, Orc, Warrior, -
-Enemy, 7, 16, 1, Orc, Warrior, -
-Enemy, 2, 18, 2, Goblin, Minion, -
-Enemy, 21, 16, 3, Orc, Warrior, -
-Enemy, 23, 17, 3, Goblin, Minion, -
+Hero, 4, 16, 21, Human, Barbarian, broad_sword
+Hero, 5, 16, 21, Dwarf, Dwarf, short_sword
+Hero, 4, 17, 21, Elf, Elf, short_sword
+Hero, 5, 17, 21, Human, Mage, dagger
+Enemy, 6, 17, 21, Orc, Warrior, -
+Enemy, 6, 18, 21, Orc, Warrior, -
+Enemy, 7, 16, 21, Orc, Warrior, -
+Enemy, 2, 18, 21, Goblin, Minion, -
+Enemy, 21, 16, 24, Orc, Warrior, -
+Enemy, 23, 17, 24, Goblin, Minion, -
 Enemy, 3, 3, 4, Orc, Warrior, -
 Enemy, 7, 7, 4, Goblin, Minion, -
-Enemy, 11, 5, 5, OgreWarrior, Warrior, -
-Enemy, 13, 7, 5, Orc, Warrior, -
-Enemy, 18, 5, 6, Orc, Warrior, -
-Enemy, 21, 7, 6, Goblin, Minion, -
-Enemy, 24, 7, 6, Orc, Warrior, -
-Enemy, 4, 12, 7, Orc, Warrior, -
-Enemy, 6, 13, 7, Goblin, Minion, -
-Enemy, 10, 12, 8, OgreWarrior, Warrior, -
-Enemy, 13, 12, 8, Orc, Warrior, -
-Enemy, 18, 12, 9, Orc, Warrior, -
-Enemy, 22, 12, 9, OgreWarrior, Warrior, -
+Enemy, 11, 5, 3, OgreWarrior, Warrior, -
+Enemy, 13, 7, 3, Orc, Warrior, -
+Enemy, 18, 5, 7, Orc, Warrior, -
+Enemy, 21, 7, 7, Goblin, Minion, -
+Enemy, 24, 7, 7, Orc, Warrior, -
+Enemy, 4, 12, 13, Orc, Warrior, -
+Enemy, 6, 13, 13, Goblin, Minion, -
+Enemy, 10, 12, 12, OgreWarrior, Warrior, -
+Enemy, 13, 12, 12, Orc, Warrior, -
+Enemy, 18, 12, 16, Orc, Warrior, -
+Enemy, 22, 12, 16, OgreWarrior, Warrior, -
 Furniture, 3, 5, 4, Mesa, T, 3, 2, giro=0
-Furniture, 11, 4, 5, Trono grande, T, 2, 1, giro=0
-Furniture, 19, 11, 9, Mesa, T, 3, 2, giro=0
-Furniture, 20, 16, 3, Roca, R, 1, 1
-Furniture, 22, 18, 3, Roca, R, 1, 1
-Treasure, 2, Cofre vacío de la sala B, 0
+Furniture, 11, 4, 3, Trono grande, T, 2, 1, giro=0
+Furniture, 19, 11, 16, Mesa, T, 3, 2, giro=0
+Furniture, 20, 16, 24, Roca, R, 1, 1
+Furniture, 22, 18, 24, Roca, R, 1, 1
+Treasure, 21, Cofre vacío de la sala B, 0
 Wandering, Orc
 
 [STAIRS]
-5, 16, 1
-6, 16, 1
-5, 17, 1
-6, 17, 1
-21, 15, 3
-22, 15, 3
+5, 16, 21
+6, 16, 21
+5, 17, 21
+6, 17, 21
+21, 15, 24
+22, 15, 24
 
 [DOORS]
 8, 6, E

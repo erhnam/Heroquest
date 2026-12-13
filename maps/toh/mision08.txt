@@ -11,56 +11,56 @@
 [TILES]
 ############################
 ############################
-##4444.#.######.555#########
-##4!44.#.######.555#########
-##4444.#.######.555#########
-##::::.#.######.555#########
-##::::.#.######.555.########
-##::::.#.######:555.22222###
-##::::.#.11111111:#.22222###
-##::::.#.11oooo11:#.22222###
-##:::::::11oooo11:::::::::##
-##.......11oooo11:........##
-########.1@111111:#...######
-##.......11111111:#...######
-#####33o33#######.#...######
-#####33o33#######666666666##
-#####33333#######666666666##
-#####33o33#######666666666##
-#################666666666##
+##4444.#.######.888#########
+##4!44.#.######.888#########
+##4444.#.######.888#########
+##4444.#.######.888#########
+##4444.#.######.888.########
+##4444.#.######.888.AAAAA###
+##4444.#.CCCCCCCC.#.AAAAA###
+##4444.#.CCooooCC.#.AAAAA###
+##.......CCooooCC.........##
+##.......CCooooCC.........##
+########.C@CCCCCC.#...######
+##.......CCCCCCCC.#...######
+#####DDoDD#######.#...######
+#####DDoDD#######OOOOOOOOO##
+#####DDDDD#######OOOOOOOOO##
+#####DDoDD#######OOOOOOOOO##
+#################OOOOOOOOO##
 ############################
 ############################
 [ENTITIES]
-Hero, 5, 14, 3, Human, Barbarian, broad_sword
-Hero, 6, 14, 3, Dwarf, Dwarf, short_sword
-Hero, 5, 15, 3, Elf, Elf, short_sword
-Hero, 6, 15, 3, Human, Mage, dagger
-Enemy, 10, 10, 1, TerrorWarrior, Mage, -, ataque=4, defensa=5, mov=6, cuerpo=3, mente=8, nombre=Festral, terror=Rayo Mortífero;Nube de Terror;Dominación
-Enemy, 15, 10, 1, TerrorWarrior, Warrior, -, ataque=5, defensa=5
-Enemy, 10, 13, 1, TerrorWarrior, Warrior, -, ataque=5, defensa=5
-Enemy, 16, 13, 1, TerrorWarrior, Warrior, -, ataque=5, defensa=5
-Enemy, 23, 9, 2, TerrorWarrior, Warrior, -, ataque=5, defensa=5
-Enemy, 23, 8, 2, Skeleton, Warrior, -
-Enemy, 6, 15, 3, Orc, Warrior, -
-Enemy, 8, 16, 3, OgreWarrior, Warrior, -
-Enemy, 6, 17, 3, Orc, Warrior, -
+Hero, 5, 14, 13, Human, Barbarian, broad_sword
+Hero, 6, 14, 13, Dwarf, Dwarf, short_sword
+Hero, 5, 15, 13, Elf, Elf, short_sword
+Hero, 6, 15, 13, Human, Mage, dagger
+Enemy, 10, 10, 12, TerrorWarrior, Mage, -, ataque=4, defensa=5, mov=6, cuerpo=3, mente=8, nombre=Festral, terror=Rayo Mortífero;Nube de Terror;Dominación
+Enemy, 15, 10, 12, TerrorWarrior, Warrior, -, ataque=5, defensa=5
+Enemy, 10, 13, 12, TerrorWarrior, Warrior, -, ataque=5, defensa=5
+Enemy, 16, 13, 12, TerrorWarrior, Warrior, -, ataque=5, defensa=5
+Enemy, 23, 9, 10, TerrorWarrior, Warrior, -, ataque=5, defensa=5
+Enemy, 23, 8, 10, Skeleton, Warrior, -
+Enemy, 6, 15, 13, Orc, Warrior, -
+Enemy, 8, 16, 13, OgreWarrior, Warrior, -
+Enemy, 6, 17, 13, Orc, Warrior, -
 Enemy, 3, 5, 4, Orc, Warrior, -
 Enemy, 4, 7, 4, Orc, Warrior, -
 Enemy, 3, 9, 4, Goblin, Minion, -
-Enemy, 17, 4, 5, Skeleton, Warrior, -
-Enemy, 18, 6, 5, Mummy, Warrior, -
-Enemy, 19, 16, 6, TerrorWarrior, Warrior, -
-Enemy, 19, 17, 6, Skeleton, Warrior, -
-Furniture, 18, 3, 5, Sarcofago, S, 3, 2, giro=0
-Furniture, 21, 8, 2, Altar, A, 2, 3, giro=0
-Furniture, 22, 17, 6, Altar, A, 2, 3, giro=0
-Artifact, 2, Anillo de Poder de Festral, estrella
-Treasure, 2, Diez diamantes de Festral, 750
+Enemy, 17, 4, 8, Skeleton, Warrior, -
+Enemy, 18, 6, 8, Mummy, Warrior, -
+Enemy, 19, 16, 24, TerrorWarrior, Warrior, -
+Enemy, 19, 17, 24, Skeleton, Warrior, -
+Furniture, 18, 3, 8, Sarcofago, S, 3, 2, giro=0
+Furniture, 21, 8, 10, Altar, A, 2, 3, giro=0
+Furniture, 22, 17, 24, Altar, A, 2, 3, giro=0
+Artifact, 10, Anillo de Poder de Festral, estrella
+Treasure, 10, Diez diamantes de Festral, 750
 Wandering, TerrorWarrior, TerrorWarrior
 
 [STAIRS]
-5, 16, 3
-6, 16, 3
+5, 16, 13
+6, 16, 13
 
 [DOORS]
 7, 10, E

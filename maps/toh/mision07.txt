@@ -10,64 +10,64 @@
 [TILES]
 ############################
 ############################
-##############ooo1.#########
-##############11!1.#########
-##############1111.#########
-##5555::::.###1111.#########
-##5555::::.###1111.#########
-##5555:::::###1111.#########
-##5555:::::###1111.#########
-##5555:::::###1111.#########
-##:::::::::......::#########
-##3333333.########.2222222##
-##33!3333.########.2222222##
-##3333333.########.2222222##
-##3333333.666666##.4444444##
-##3333333.666666##.4444444##
-##3333333.666666##.4444444##
-##3333333.666666##.4444444##
-##3333333.666666##.4444444##
+##############ooo8.#########
+##############88!8.#########
+##############8888.#########
+##44444444.###8888.#########
+##44444444.###8888.#########
+##44444444.###8888.#########
+##44444444.###8888.#########
+##44444444.###8888.#########
+##.................#########
+##DDDDDDD.########.HHHHHHH##
+##DD!DDDD.########.HHHHHHH##
+##DDDDDDD.########.HHHHHHH##
+##DDDDDDD.JJJJJJ##.OOOOOOO##
+##DDDDDDD.JJJJJJ##.OOOOOOO##
+##DDDDDDD.JJJJJJ##.OOOOOOO##
+##DDDDDDD.JJJJJJ##.OOOOOOO##
+##DDDDDDD.JJJJJJ##.OOOOOOO##
 ############################
 ############################
 [ENTITIES]
-Hero, 3, 16, 3, Human, Barbarian, broad_sword
-Hero, 4, 16, 3, Dwarf, Dwarf, short_sword
-Hero, 3, 17, 3, Elf, Elf, short_sword
-Hero, 4, 17, 3, Human, Mage, dagger
-Enemy, 15, 5, 1, Skeleton, Warrior, -
-Enemy, 15, 7, 1, Skeleton, Warrior, -
-Enemy, 17, 7, 1, Skeleton, Warrior, -
-Enemy, 15, 9, 1, Skeleton, Warrior, -
-Enemy, 21, 12, 2, Skeleton, Warrior, -
-Enemy, 23, 12, 2, Mummy, Warrior, -
-Enemy, 4, 13, 3, OgreWarrior, Warrior, -
-Enemy, 6, 13, 3, OgreWarrior, Warrior, -
-Enemy, 3, 15, 3, Orc, Warrior, -
-Enemy, 5, 16, 3, OgreWarrior, Warrior, -
-Enemy, 3, 18, 3, Orc, Warrior, -
-Enemy, 20, 16, 4, Mummy, Warrior, -
-Enemy, 20, 16, 4, Mummy, Warrior, -
-Enemy, 21, 17, 4, Skeleton, Warrior, -
-Enemy, 24, 17, 4, Skeleton, Warrior, -
-Enemy, 6, 8, 5, Skeleton, Warrior, -
-Enemy, 6, 8, 5, Skeleton, Warrior, -
-Enemy, 3, 9, 5, Skeleton, Warrior, -
-Enemy, 14, 16, 6, OgreWarrior, Warrior, -
-Enemy, 13, 16, 6, OgreWarrior, Warrior, -
-Furniture, 5, 6, 5, Potro, P, 3, 2, giro=0
-Furniture, 11, 15, 6, Altar, A, 2, 3, giro=0
-Furniture, 20, 12, 2, Cofre, C, 1, 1, giro=0
-Furniture, 19, 15, 4, Chimenea, H, 3, 1, giro=0
-Treasure, 2, Cofre B, 200
-Armor, 3, Cota de malla roja sangre, mail
-Treasure, 3, Poción de la sala C 1, 0, Poción curativa
-Treasure, 3, Poción de la sala C 2, 0, Poción curativa
-Treasure, 4, Diamantes de la chimenea, 500
+Hero, 3, 16, 13, Human, Barbarian, broad_sword
+Hero, 4, 16, 13, Dwarf, Dwarf, short_sword
+Hero, 3, 17, 13, Elf, Elf, short_sword
+Hero, 4, 17, 13, Human, Mage, dagger
+Enemy, 15, 5, 8, Skeleton, Warrior, -
+Enemy, 15, 7, 8, Skeleton, Warrior, -
+Enemy, 17, 7, 8, Skeleton, Warrior, -
+Enemy, 15, 9, 8, Skeleton, Warrior, -
+Enemy, 21, 12, 17, Skeleton, Warrior, -
+Enemy, 23, 12, 17, Mummy, Warrior, -
+Enemy, 4, 13, 13, OgreWarrior, Warrior, -
+Enemy, 6, 13, 13, OgreWarrior, Warrior, -
+Enemy, 3, 15, 13, Orc, Warrior, -
+Enemy, 5, 16, 13, OgreWarrior, Warrior, -
+Enemy, 3, 18, 13, Orc, Warrior, -
+Enemy, 20, 16, 24, Mummy, Warrior, -
+Enemy, 20, 16, 24, Mummy, Warrior, -
+Enemy, 21, 17, 24, Skeleton, Warrior, -
+Enemy, 24, 17, 24, Skeleton, Warrior, -
+Enemy, 6, 8, 4, Skeleton, Warrior, -
+Enemy, 6, 8, 4, Skeleton, Warrior, -
+Enemy, 3, 9, 4, Skeleton, Warrior, -
+Enemy, 14, 16, 19, OgreWarrior, Warrior, -
+Enemy, 13, 16, 19, OgreWarrior, Warrior, -
+Furniture, 5, 6, 4, Potro, P, 3, 2, giro=0
+Furniture, 11, 15, 19, Altar, A, 2, 3, giro=0
+Furniture, 20, 12, 17, Cofre, C, 1, 1, giro=0
+Furniture, 19, 15, 24, Chimenea, H, 3, 1, giro=0
+Treasure, 17, Cofre B, 200
+Armor, 13, Cota de malla roja sangre, mail
+Treasure, 13, Poción de la sala C 1, 0, Poción curativa
+Treasure, 13, Poción de la sala C 2, 0, Poción curativa
+Treasure, 24, Diamantes de la chimenea, 500
 Wandering, Abomination, Abomination
 
 [STAIRS]
-5, 16, 3
-6, 16, 3
+5, 16, 13
+6, 16, 13
 
 [DOORS]
 14, 9, S

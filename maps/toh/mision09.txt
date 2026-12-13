@@ -14,63 +14,63 @@
 ##########.#####..##.#######
 ##########.#####..##.#######
 ##########.#####..##.#######
-#####11111.#####..##.22222##
-#####11111:#####::##.22222##
-#####11111:44444.:##.22222##
-#####11111:44444.:##.22222##
-##::::::::444444.:##:#::::##
-##5555!555444444.:3333....##
-##55555555444444.:3333.#####
-##55555555444444::3333.#####
-##55555555...::...3@33.#####
-##55555555666666############
-##55555555666666############
-##55555555666666############
-##55555555666666############
+#####55555.#####..##.AAAAA##
+#####55555.#####..##.AAAAA##
+#####55555.CCCCC..##.AAAAA##
+#####55555.CCCCC..##.AAAAA##
+##........CCCCCC..##.#....##
+##DDDD!DDDCCCCCC..GGGG....##
+##DDDDDDDDCCCCCC..GGGG.#####
+##DDDDDDDDCCCCCC..GGGG.#####
+##DDDDDDDD........G@GG.#####
+##DDDDDDDDJJJJJJ############
+##DDDDDDDDJJJJJJ############
+##DDDDDDDDJJJJJJ############
+##DDDDDDDDJJJJJJ############
 ############################
 ############################
 [ENTITIES]
-Hero, 3, 17, 5, Human, Barbarian, broad_sword
-Hero, 4, 17, 5, Dwarf, Dwarf, short_sword
-Hero, 3, 18, 5, Elf, Elf, short_sword
-Hero, 4, 18, 5, Human, Mage, dagger
-Enemy, 7, 8, 1, Orc, Warrior, -
-Enemy, 6, 8, 1, Orc, Warrior, -
-Enemy, 7, 8, 1, Goblin, Minion, -
-Enemy, 24, 7, 2, ChaosSorcerer, Mage, -, ataque=2, defensa=4, mov=6, cuerpo=1, mente=4, nombre=Xenloth, terror=Rayo Mortífero;Nube de Terror
-Enemy, 25, 9, 2, Skeleton, Warrior, -
-Enemy, 19, 12, 3, Orc, Warrior, -
-Enemy, 20, 13, 3, Orc, Warrior, -
-Enemy, 13, 11, 4, OgreLord, Warrior, -, nombre=Ekur
-Enemy, 13, 8, 4, OgreWarrior, Warrior, -
-Enemy, 14, 9, 4, OgreWarrior, Warrior, -
-Enemy, 11, 13, 4, OgreWarrior, Warrior, -
-Enemy, 14, 13, 4, OgreWarrior, Warrior, -
-Enemy, 3, 12, 5, Orc, Warrior, -
-Enemy, 4, 13, 5, Orc, Warrior, -
-Enemy, 6, 12, 5, Orc, Warrior, -
-Enemy, 7, 13, 5, Orc, Warrior, -
-Enemy, 3, 14, 5, Orc, Warrior, -
-Enemy, 5, 15, 5, Orc, Warrior, -
-Enemy, 7, 16, 5, Orc, Warrior, -
-Enemy, 4, 17, 5, Orc, Warrior, -
-Enemy, 8, 17, 5, OgreWarrior, Warrior, -
-Furniture, 6, 6, 1, Mesa, T, 3, 2, giro=0
-Furniture, 22, 7, 2, Altar, A, 2, 3, giro=0
-Furniture, 11, 9, 4, Trono grande, T, 2, 1, giro=0
-Furniture, 19, 13, 3, Cofre, C, 1, 1, false, Gas tóxico:2, giro=0
-Furniture, 20, 14, 3, Cofre, C, 1, 1, giro=0
-Treasure, 1, Figura de gato enjoyada, 200
-Treasure, 3, Cofre C1, 1050
-Treasure, 3, Cofre C2, 1050
-Treasure, 4, Corona enjoyada de Ekur, 450
+Hero, 3, 17, 13, Human, Barbarian, broad_sword
+Hero, 4, 17, 13, Dwarf, Dwarf, short_sword
+Hero, 3, 18, 13, Elf, Elf, short_sword
+Hero, 4, 18, 13, Human, Mage, dagger
+Enemy, 7, 8, 5, Orc, Warrior, -
+Enemy, 6, 8, 5, Orc, Warrior, -
+Enemy, 7, 8, 5, Goblin, Minion, -
+Enemy, 24, 7, 10, ChaosSorcerer, Mage, -, ataque=2, defensa=4, mov=6, cuerpo=1, mente=4, nombre=Xenloth, terror=Rayo Mortífero;Nube de Terror
+Enemy, 25, 9, 10, Skeleton, Warrior, -
+Enemy, 19, 12, 16, Orc, Warrior, -
+Enemy, 20, 13, 16, Orc, Warrior, -
+Enemy, 13, 11, 12, OgreLord, Warrior, -, nombre=Ekur
+Enemy, 13, 8, 12, OgreWarrior, Warrior, -
+Enemy, 14, 9, 12, OgreWarrior, Warrior, -
+Enemy, 11, 13, 12, OgreWarrior, Warrior, -
+Enemy, 14, 13, 12, OgreWarrior, Warrior, -
+Enemy, 3, 12, 13, Orc, Warrior, -
+Enemy, 4, 13, 13, Orc, Warrior, -
+Enemy, 6, 12, 13, Orc, Warrior, -
+Enemy, 7, 13, 13, Orc, Warrior, -
+Enemy, 3, 14, 13, Orc, Warrior, -
+Enemy, 5, 15, 13, Orc, Warrior, -
+Enemy, 7, 16, 13, Orc, Warrior, -
+Enemy, 4, 17, 13, Orc, Warrior, -
+Enemy, 8, 17, 13, OgreWarrior, Warrior, -
+Furniture, 6, 6, 5, Mesa, T, 3, 2, giro=0
+Furniture, 22, 7, 10, Altar, A, 2, 3, giro=0
+Furniture, 11, 9, 12, Trono grande, T, 2, 1, giro=0
+Furniture, 19, 13, 16, Cofre, C, 1, 1, false, Gas tóxico:2, giro=0
+Furniture, 20, 14, 16, Cofre, C, 1, 1, giro=0
+Treasure, 5, Figura de gato enjoyada, 200
+Treasure, 16, Cofre C1, 1050
+Treasure, 16, Cofre C2, 1050
+Treasure, 12, Corona enjoyada de Ekur, 450
 Wandering, OgreWarrior
 
 [STAIRS]
-12, 16, 6
-13, 16, 6
-12, 17, 6
-13, 17, 6
+12, 16, 19
+13, 16, 19
+12, 17, 19
+13, 17, 19
 
 [DOORS]
 9, 7, E

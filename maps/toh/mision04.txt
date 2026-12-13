@@ -11,77 +11,77 @@
 [TILES]
 ############################
 ############################
-##########.22222############
-##########.22222############
-##########.22222############
-##111!1111...::....4444444##
-##11111111.::33333.4444444##
-##11111111:3333333.4444444##
-##11111111:3333333.4444444##
-##11111111:3333333.4444444##
-##:::::::::@333333::::::::##
-##........:3333333........##
-##########:3333333........##
-##########:3333333........##
-##########.3.33333........##
-##55555555.#.666666.77!777##
-##55555555.#.666666.7777!7##
-##55555555.#.666666.777777##
-##55555555.#.666666.777777##
+##########.33333############
+##########.33333############
+##########.33333############
+##555!5555.........AAAAAAA##
+##55555555.CCCCCCC.AAAAAAA##
+##55555555.CCCCCCC.AAAAAAA##
+##55555555.CCCCCCC.AAAAAAA##
+##55555555.CCCCCCC.AAAAAAA##
+##.........@CCCCCC........##
+##.........CCCCCCC........##
+##########.CCCCCCC........##
+##########.CCCCCCC........##
+##########.C.CCCCC........##
+##LLLLLLLL.#.KKKKKK.OO!OOO##
+##LLLLLLLL.#.KKKKKK.OOOO!O##
+##LLLLLLLL.#.KKKKKK.OOOOOO##
+##LLLLLLLL.#.KKKKKK.OOOOOO##
 ############################
 ############################
 [ENTITIES]
-Hero, 22, 16, 7, Human, Barbarian, broad_sword
-Hero, 23, 16, 7, Dwarf, Dwarf, short_sword
-Hero, 22, 17, 7, Elf, Elf, short_sword
-Hero, 23, 17, 7, Human, Mage, dagger
-Enemy, 4, 5, 1, Skeleton, Warrior, -
-Enemy, 7, 5, 1, Goblin, Minion, -
-Enemy, 8, 5, 1, Goblin, Minion, -
-Enemy, 2, 8, 1, Skeleton, Warrior, -
-Enemy, 5, 7, 1, Abomination, Warrior, -
-Enemy, 9, 8, 1, Goblin, Minion, -
-Enemy, 4, 8, 1, Skeleton, Warrior, -
-Enemy, 7, 9, 1, Goblin, Minion, -
-Enemy, 13, 3, 2, Orc, Warrior, -
-Enemy, 14, 3, 2, Orc, Warrior, -
-Enemy, 13, 8, 3, Goblin, Minion, -
-Enemy, 16, 13, 3, Orc, Warrior, -
-Enemy, 15, 13, 3, Orc, Warrior, -
-Enemy, 12, 13, 3, Goblin, Minion, -
-Enemy, 21, 8, 4, Orc, Warrior, -
-Enemy, 22, 8, 4, Orc, Warrior, -
-Enemy, 23, 8, 4, Orc, Warrior, -
-Enemy, 25, 9, 4, Orc, Warrior, -
-Enemy, 4, 15, 5, Skeleton, Warrior, -
-Enemy, 4, 16, 5, Goblin, Minion, -
-Enemy, 4, 17, 5, Skeleton, Warrior, -
-Enemy, 7, 16, 5, Goblin, Minion, -
-Enemy, 14, 15, 6, Skeleton, Warrior, -
-Enemy, 18, 16, 6, Skeleton, Warrior, -
-Enemy, 18, 17, 6, Mummy, Warrior, -
-Enemy, 21, 16, 7, Goblin, Minion, -
-Enemy, 24, 17, 7, Orc, Warrior, -
-Enemy, 4, 18, 5, Orc, Warrior, -, ataque=3, defensa=5, mov=0, cuerpo=2, mente=0, nombre=Efigie Guardián, inmune_fuego=1
-Furniture, 6, 6, 1, Mesa, T, 3, 2, giro=0
-Furniture, 14, 11, 3, Mesa, T, 3, 2, giro=0
-Furniture, 21, 6, 4, Mesa, T, 3, 2, giro=0
-Furniture, 5, 16, 5, Cofre, C, 1, 1, false, Péndulo cortante:2, giro=0
-Furniture, 15, 16, 6, Sarcofago, S, 3, 2, giro=0
-Furniture, 21, 17, 7, Roca, R, 1, 1
-Furniture, 23, 18, 7, Roca, R, 1, 1
-Weapon, 3, Ballesta de la sala A, Ballesta
-Treasure, 3, Pociones y oro de la sala A, 200
-Treasure, 3, Poción curativa A1, 0, Poción curativa
-Treasure, 3, Poción curativa A2, 0, Poción curativa
-Weapon, 1, Espada Larga de Hueso, Espada larga
-Treasure, 1, Tesoro de la sala C, 60
-Treasure, 5, Cofre de la sala B, 50
+Hero, 22, 16, 24, Human, Barbarian, broad_sword
+Hero, 23, 16, 24, Dwarf, Dwarf, short_sword
+Hero, 22, 17, 24, Elf, Elf, short_sword
+Hero, 23, 17, 24, Human, Mage, dagger
+Enemy, 4, 5, 5, Skeleton, Warrior, -
+Enemy, 7, 5, 5, Goblin, Minion, -
+Enemy, 8, 5, 5, Goblin, Minion, -
+Enemy, 2, 8, 5, Skeleton, Warrior, -
+Enemy, 5, 7, 5, Abomination, Warrior, -
+Enemy, 9, 8, 5, Goblin, Minion, -
+Enemy, 4, 8, 5, Skeleton, Warrior, -
+Enemy, 7, 9, 5, Goblin, Minion, -
+Enemy, 13, 3, 3, Orc, Warrior, -
+Enemy, 14, 3, 3, Orc, Warrior, -
+Enemy, 13, 8, 12, Goblin, Minion, -
+Enemy, 16, 13, 12, Orc, Warrior, -
+Enemy, 15, 13, 12, Orc, Warrior, -
+Enemy, 12, 13, 12, Goblin, Minion, -
+Enemy, 21, 8, 10, Orc, Warrior, -
+Enemy, 22, 8, 10, Orc, Warrior, -
+Enemy, 23, 8, 10, Orc, Warrior, -
+Enemy, 25, 9, 10, Orc, Warrior, -
+Enemy, 4, 15, 21, Skeleton, Warrior, -
+Enemy, 4, 16, 21, Goblin, Minion, -
+Enemy, 4, 17, 21, Skeleton, Warrior, -
+Enemy, 7, 16, 21, Goblin, Minion, -
+Enemy, 14, 15, 20, Skeleton, Warrior, -
+Enemy, 18, 16, 20, Skeleton, Warrior, -
+Enemy, 18, 17, 20, Mummy, Warrior, -
+Enemy, 21, 16, 24, Goblin, Minion, -
+Enemy, 24, 17, 24, Orc, Warrior, -
+Enemy, 4, 18, 21, Orc, Warrior, -, ataque=3, defensa=5, mov=0, cuerpo=2, mente=0, nombre=Efigie Guardián, inmune_fuego=1
+Furniture, 6, 6, 5, Mesa, T, 3, 2, giro=0
+Furniture, 14, 11, 12, Mesa, T, 3, 2, giro=0
+Furniture, 21, 6, 10, Mesa, T, 3, 2, giro=0
+Furniture, 5, 16, 21, Cofre, C, 1, 1, false, Péndulo cortante:2, giro=0
+Furniture, 15, 16, 20, Sarcofago, S, 3, 2, giro=0
+Furniture, 21, 17, 24, Roca, R, 1, 1
+Furniture, 23, 18, 24, Roca, R, 1, 1
+Weapon, 12, Ballesta de la sala A, Ballesta
+Treasure, 12, Pociones y oro de la sala A, 200
+Treasure, 12, Poción curativa A1, 0, Poción curativa
+Treasure, 12, Poción curativa A2, 0, Poción curativa
+Weapon, 5, Espada Larga de Hueso, Espada larga
+Treasure, 5, Tesoro de la sala C, 60
+Treasure, 21, Cofre de la sala B, 50
 Wandering, Goblin, Goblin, Goblin, Goblin
 
 [STAIRS]
-2, 17, 5
-2, 18, 5
+2, 17, 21
+2, 18, 21
 
 [DOORS]
 9, 7, E

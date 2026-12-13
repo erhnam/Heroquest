@@ -10,68 +10,68 @@
 [TILES]
 ############################
 ############################
-##::::############.2222222##
-##::::############.2222222##
-##::::############.2222222##
-##1111############.2222222##
-##1111############.2222222##
-##1111############.2222222##
-##1111############.2222222##
-##1111############.2222222##
-##:::::::::3333333::::::::##
-##66666.##:3333333........##
-##66666.55:5553333........##
-##66666.55:5553333........##
-##66666.555555#....4444444##
-##66666.555555####.4444444##
-##66666.555555####.4444444##
-##66666.555555####.4444444##
-##66666.555!55####.4444444##
+##4444############.BBBBBBB##
+##4444############.BBBBBBB##
+##4444############.BBBBBBB##
+##4444############.BBBBBBB##
+##4444############.BBBBBBB##
+##4444############.BBBBBBB##
+##4444############.BBBBBBB##
+##4444############.BBBBBBB##
+##.........CCCCCCC........##
+##DDDDD.##.CCCCCCC........##
+##DDDDD.JJ.JJJCCCC........##
+##DDDDD.JJ.JJJCCCC........##
+##DDDDD.JJJJJJ#....OOOOOOO##
+##DDDDD.JJJJJJ####.OOOOOOO##
+##DDDDD.JJJJJJ####.OOOOOOO##
+##DDDDD.JJJJJJ####.OOOOOOO##
+##DDDDD.JJJ!JJ####.OOOOOOO##
 ############################
 ############################
 [ENTITIES]
-Hero, 3, 17, 6, Human, Barbarian, broad_sword
-Hero, 4, 17, 6, Dwarf, Dwarf, short_sword
-Hero, 3, 18, 6, Elf, Elf, short_sword
-Hero, 4, 18, 6, Human, Mage, dagger
-Enemy, 3, 3, 1, Skeleton, Warrior, -
-Enemy, 3, 4, 1, Skeleton, Warrior, -
-Enemy, 4, 6, 1, Skeleton, Warrior, -
-Enemy, 2, 9, 1, Skeleton, Warrior, -
-Enemy, 19, 4, 2, Orc, Warrior, -
-Enemy, 21, 5, 2, Orc, Warrior, -
-Enemy, 22, 5, 2, Orc, Warrior, -
-Enemy, 20, 7, 2, Goblin, Minion, -
-Enemy, 23, 8, 2, Goblin, Minion, -
-Enemy, 12, 10, 3, Orc, Warrior, -
-Enemy, 13, 10, 3, Orc, Warrior, -
-Enemy, 15, 10, 3, Orc, Warrior, -
-Enemy, 13, 11, 3, OgreWarrior, Warrior, -
-Enemy, 9, 13, 5, OgreWarrior, Warrior, -
-Enemy, 11, 13, 5, OgreWarrior, Warrior, -
-Enemy, 10, 14, 5, OgreWarrior, Warrior, -
-Enemy, 12, 15, 5, OgreWarrior, Warrior, -
-Enemy, 9, 16, 5, OgreWarrior, Warrior, -
-Enemy, 13, 17, 5, OgreWarrior, Warrior, -
-Enemy, 10, 18, 5, Orc, Warrior, -
-Enemy, 20, 14, 4, Goblin, Minion, -
-Enemy, 20, 17, 4, Goblin, Minion, -
-Enemy, 21, 17, 4, Orc, Warrior, -
-Enemy, 20, 17, 4, OgreWarrior, Warrior, -
-Furniture, 3, 7, 1, Sarcofago, S, 3, 2, giro=0
-Furniture, 14, 11, 3, Mesa, T, 3, 2, giro=0
-Furniture, 20, 15, 4, Cofre, C, 1, 1, giro=0
-Furniture, 22, 16, 4, Mesa, T, 3, 2, giro=0
-Treasure, 4, Esmeraldas del cofre A, 300
-Treasure, 1, Cofre B, 300
-Treasure, 3, Cofre C1, 300
-Treasure, 3, Cofre C2, 300
-Treasure, 3, Poción de la cámara C, 0, Poción curativa
+Hero, 3, 17, 13, Human, Barbarian, broad_sword
+Hero, 4, 17, 13, Dwarf, Dwarf, short_sword
+Hero, 3, 18, 13, Elf, Elf, short_sword
+Hero, 4, 18, 13, Human, Mage, dagger
+Enemy, 3, 3, 4, Skeleton, Warrior, -
+Enemy, 3, 4, 4, Skeleton, Warrior, -
+Enemy, 4, 6, 4, Skeleton, Warrior, -
+Enemy, 2, 9, 4, Skeleton, Warrior, -
+Enemy, 19, 4, 11, Orc, Warrior, -
+Enemy, 21, 5, 11, Orc, Warrior, -
+Enemy, 22, 5, 11, Orc, Warrior, -
+Enemy, 20, 7, 11, Goblin, Minion, -
+Enemy, 23, 8, 11, Goblin, Minion, -
+Enemy, 12, 10, 12, Orc, Warrior, -
+Enemy, 13, 10, 12, Orc, Warrior, -
+Enemy, 15, 10, 12, Orc, Warrior, -
+Enemy, 13, 11, 12, OgreWarrior, Warrior, -
+Enemy, 9, 13, 19, OgreWarrior, Warrior, -
+Enemy, 11, 13, 19, OgreWarrior, Warrior, -
+Enemy, 10, 14, 19, OgreWarrior, Warrior, -
+Enemy, 12, 15, 19, OgreWarrior, Warrior, -
+Enemy, 9, 16, 19, OgreWarrior, Warrior, -
+Enemy, 13, 17, 19, OgreWarrior, Warrior, -
+Enemy, 10, 18, 19, Orc, Warrior, -
+Enemy, 20, 14, 24, Goblin, Minion, -
+Enemy, 20, 17, 24, Goblin, Minion, -
+Enemy, 21, 17, 24, Orc, Warrior, -
+Enemy, 20, 17, 24, OgreWarrior, Warrior, -
+Furniture, 3, 7, 4, Sarcofago, S, 3, 2, giro=0
+Furniture, 14, 11, 12, Mesa, T, 3, 2, giro=0
+Furniture, 20, 15, 24, Cofre, C, 1, 1, giro=0
+Furniture, 22, 16, 24, Mesa, T, 3, 2, giro=0
+Treasure, 24, Esmeraldas del cofre A, 300
+Treasure, 4, Cofre B, 300
+Treasure, 12, Cofre C1, 300
+Treasure, 12, Cofre C2, 300
+Treasure, 12, Poción de la cámara C, 0, Poción curativa
 Wandering, TerrorWarrior
 
 [STAIRS]
-3, 17, 6
-4, 17, 6
+3, 17, 13
+4, 17, 13
 
 [DOORS]
 3, 9, S
