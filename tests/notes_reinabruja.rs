@@ -164,10 +164,10 @@ fn cada_sala_tiene_puerta() {
 fn m01_nota_b() {
     let map = load();
     assert_eq!(
-        treasure(&map, 8, "Estante de armas de B").weapon.as_deref(),
+        treasure(&map, 20, "Estante de armas de B").weapon.as_deref(),
         Some("Bastón")
     );
-    assert_eq!(treasure(&map, 8, "Diadema con zafiros").gold, 50);
+    assert_eq!(treasure(&map, 20, "Diadema con zafiros").gold, 50);
     assert_eq!(map.room_id_at(13, 13), 0, "A es corredor, no una sala");
     assert_eq!(map.room_id_at(14, 13), 0);
 }
@@ -182,7 +182,7 @@ fn m01_nota_c() {
         .filter(|f| f.name == "Estatua")
         .collect();
     assert_eq!(estatuas.len(), 2, "nota C: una estatua en cada sala C");
-    for room in [5, 9] {
+    for room in [13, 24] {
         assert!(
             estatuas.iter().any(|f| f.room_id == room),
             "falta la estatua de la sala C {room}"
@@ -198,7 +198,7 @@ fn m01_nota_d() {
         assert!(
             map.furniture
                 .iter()
-                .any(|f| f.room_id == 3 && f.name == name),
+                .any(|f| f.room_id == 17 && f.name == name),
             "nota D: falta el mueble {name} en la sala D"
         );
     }
@@ -215,7 +215,7 @@ fn m01_notas_e_f() {
     assert!(has_door(&map, 7, 9, 1, false), "puerta azul de F");
     assert!(has_door(&map, 4, 13, 1, false), "puerta azul de E");
     assert_eq!(
-        treasure(&map, 1, "Componentes rituales y notas del ritual").gold,
+        treasure(&map, 5, "Componentes rituales y notas del ritual").gold,
         40,
         "nota F: componentes rituales por 40 oro"
     );
@@ -236,7 +236,7 @@ fn m01_nota_g() {
         );
     }
     assert_eq!(
-        treasure(&map, 2, "Restos del amuleto de Kessandria").gold,
+        treasure(&map, 12, "Restos del amuleto de Kessandria").gold,
         100
     );
 }
@@ -309,7 +309,7 @@ fn notas_documentadas_en_el_mapa() {
 fn m01_notas_publicas_de_sala() {
     let map = load();
     let rooms: Vec<u32> = map.room_notes.iter().map(|(r, _)| *r).collect();
-    assert_eq!(rooms, vec![2, 3, 5, 9], "faltan notas públicas de sala");
+    assert_eq!(rooms, vec![12, 17, 13, 24], "faltan notas públicas de sala");
     let text = |room: u32| {
         map.room_notes
             .iter()
@@ -318,14 +318,14 @@ fn m01_notas_publicas_de_sala() {
             .unwrap_or_else(|| panic!("falta la nota de la sala {room}"))
     };
     assert!(
-        text(2).contains("sarcófago") && text(2).contains("Kessandria"),
+        text(12).contains("sarcófago") && text(12).contains("Kessandria"),
         "nota G: falta la descripción del sarcófago"
     );
     assert!(
-        text(3).contains("portal") && text(3).contains("punto muerto"),
+        text(17).contains("portal") && text(17).contains("punto muerto"),
         "nota D: falta la nota del espía"
     );
-    for room in [5, 9] {
+    for room in [13, 24] {
         assert!(
             text(room).contains("estatua") && text(room).contains("palanca secreta"),
             "nota C: falta la estatua de la sala {room}"
