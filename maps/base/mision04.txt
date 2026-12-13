@@ -110,5 +110,10 @@ Wandering, Abominación
 6, 4, S
 12, 3, E,  secreta
 
+# Salida: la escalera de la sala 1. Se marca la casilla interior contigua
+# para no dejar la salida bajo los héroes al empezar la misión.
+[EXIT]
+19, 15
+
 [OBJECTIVE]
 Recupera el oro del Príncipe Magnus y escapa.

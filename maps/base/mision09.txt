@@ -96,5 +96,9 @@ Wandering, Abominación
 7, 12, E, secreta
 20, 18, S, secreta
 
+# Salida: la escalera de la sala 8, lejos de la sala inicial de las tres puertas.
+[EXIT]
+8, 5
+
 [OBJECTIVE]
 Escapa de la mazmorra antes de que se agote el tiempo.

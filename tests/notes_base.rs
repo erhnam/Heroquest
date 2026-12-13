@@ -42,6 +42,26 @@ fn count_traps(map: &Map, kind: TrapType) -> usize {
         .count()
 }
 
+/// La campaña base no tiene trampillas enlazadas ni túneles de hielo.
+fn assert_no_links(map: &Map) {
+    assert!(
+        map.trapdoors.is_empty(),
+        "la campaña base no debe tener [TRAPDOOR]"
+    );
+    assert!(
+        map.tunnels.is_empty(),
+        "la campaña base no debe tener [TUNNEL]"
+    );
+}
+
+fn assert_exit(map: &Map, x: i32, y: i32) {
+    assert_eq!(map.exit, Some((x, y)), "salida esperada en ({x},{y})");
+    assert!(
+        map.is_walkable(x, y),
+        "la casilla de salida ({x},{y}) debe ser transitable"
+    );
+}
+
 // 1. La Prueba: A estante vacío, B cofre vacío, C momia con 4 de ataque,
 // D 84 oro, E 120 oro. Sin trampas ni puertas secretas.
 #[test]
@@ -61,6 +81,9 @@ fn m01_notas() {
     assert_eq!(map.wandering, vec!["Orco".to_string()]);
     assert_eq!(count_traps(&map, TrapType::Spear), 0);
     assert!(map.doors.iter().all(|d| !d.secret));
+    assert_no_links(&map);
+    assert_eq!(map.exit, None, "el objetivo es destruir a Verag");
+    assert!(map.room_notes.is_empty());
 }
 
 // 2. El Rescate de Sir Ragnar: A cofre con aguja envenenada (1 PC) y vacío;
@@ -77,6 +100,10 @@ fn m02_notas() {
     assert_eq!(b.gold, 60);
     assert_eq!(b.potion.as_deref(), Some("Poción Curativa"));
     assert_eq!(map.wandering, vec!["Orco".to_string()]);
+    assert_no_links(&map);
+    assert_exit(&map, 13, 8);
+    assert!(!map.is_stairs(13, 8), "la salida no debe estar en la escalera");
+    assert!(map.room_notes.is_empty());
 }
 
 // 3. La Guarida del Caudillo Orco: A Bastón en la armería; B 24 oro + poción;
@@ -103,6 +130,9 @@ fn m03_notas() {
         (10, 4, 5, 2, 3)
     );
     assert_eq!(map.wandering, vec!["Orco".to_string()]);
+    assert_no_links(&map);
+    assert_eq!(map.exit, None, "el objetivo es eliminar a Ulag");
+    assert!(map.room_notes.is_empty());
 }
 
 // 4. El Oro del Príncipe Magnus: los tres Cofres están en la sala 6 y no
@@ -118,6 +148,10 @@ fn m04_notas() {
     assert_eq!(chests, 3);
     assert!(map.special_treasures.is_empty());
     assert_eq!(map.wandering, vec!["Abominación".to_string()]);
+    assert_no_links(&map);
+    assert_exit(&map, 19, 15);
+    assert!(!map.is_stairs(19, 15), "la salida no debe estar en la escalera");
+    assert!(map.room_notes.is_empty());
 }
 
 // 5. El Laberinto de Melar: A poción en el banco; C gas tóxico (2) + 144;
@@ -152,6 +186,9 @@ fn m05_notas() {
             .any(|d| d.secret && d.x == 5 && d.y == 8 && d.dir == 0)
     );
     assert_eq!(map.wandering, vec!["Zombi".to_string()]);
+    assert_no_links(&map);
+    assert_eq!(map.exit, None, "el objetivo es encontrar el Talismán");
+    assert!(map.room_notes.is_empty());
 }
 
 // 6. El Legado del Caudillo Orco: héroes en la Celda, Grak con sus stats,
@@ -185,6 +222,10 @@ fn m06_notas() {
         Some("Bastón")
     );
     assert_eq!(map.wandering, vec!["Abominación".to_string()]);
+    assert_no_links(&map);
+    assert_exit(&map, 6, 14);
+    assert!(map.is_stairs(6, 14), "la salida es la escalera B");
+    assert!(map.room_notes.is_empty());
 }
 
 // 7. El Mago Perdido: A guerreros de piedra con defensa 5; B Armadura de
@@ -214,6 +255,10 @@ fn m07_notas() {
     assert_eq!(wardoz.identity.race, "Zombie");
     assert_eq!(treasure(&map, 5, "Cofre D").gold, 144);
     assert_eq!(map.wandering, vec!["Momia".to_string()]);
+    assert_no_links(&map);
+    assert_exit(&map, 8, 7);
+    assert!(!map.is_stairs(8, 7), "la salida no debe estar en la escalera");
+    assert!(map.room_notes.is_empty());
 }
 
 // 8. La Magia de Fuego: Balur inmune al fuego, 8/2/5/3/7, seis hechizos y
@@ -238,6 +283,9 @@ fn m08_notas() {
     let a = treasure(&map, 7, "Cofre A");
     assert_eq!(a.gold, 150);
     assert_eq!(map.wandering, vec!["Abominación".to_string()]);
+    assert_no_links(&map);
+    assert_eq!(map.exit, None, "el objetivo es destruir a Balur");
+    assert!(map.room_notes.is_empty());
 }
 
 // 9. La Carrera Contra el Tiempo: A empieza en la sala de las tres puertas;
@@ -260,6 +308,10 @@ fn m09_notas() {
     assert_eq!(trap.name, "Gas tóxico");
     assert_eq!(trap.damage, 3);
     assert_eq!(map.wandering, vec!["Abominación".to_string()]);
+    assert_no_links(&map);
+    assert_exit(&map, 8, 5);
+    assert!(map.is_stairs(8, 5), "la salida es la escalera de la sala 8");
+    assert!(map.room_notes.is_empty());
 }
 
 // 10. El Castillo Misterioso: puertas mágicas, mina de 5000 y Anillo del
@@ -280,6 +332,10 @@ fn m10_notas() {
         Some("retorno")
     );
     assert_eq!(map.wandering, vec!["Fantasma".to_string()]);
+    assert_no_links(&map);
+    // La misión 10 conserva su salida especial (todos en la escalera y 2/12).
+    assert_eq!(map.exit, None);
+    assert!(map.room_notes.is_empty());
 }
 
 // 11. El Bastión del Terror: A Escudo en la Armería; B gárgola inerte y
@@ -311,6 +367,9 @@ fn m11_notas() {
                 .is_some_and(|w| w.name == "Azote de Orcos")
     }));
     assert_eq!(map.wandering, vec!["Abominación".to_string()]);
+    assert_no_links(&map);
+    assert_eq!(map.exit, None, "el objetivo es matar a todos los monstruos");
+    assert!(map.room_notes.is_empty());
 }
 
 // 12. Barak Tor: A puertas falsas no modeladas; B Estrella en el Zombi;
@@ -354,6 +413,14 @@ fn m12_notas() {
     assert!(spells.contains(&"Bola en Llamas"));
     assert_eq!(count_traps(&map, TrapType::FallingBlock), 1);
     assert_eq!(map.wandering, vec!["Esqueleto".to_string()]);
+    assert_no_links(&map);
+    assert_exit(&map, 4, 15);
+    assert!(!map.is_stairs(4, 15), "la salida no debe estar en la escalera");
+    assert_eq!(map.room_notes.len(), 1);
+    let (room, text) = &map.room_notes[0];
+    assert_eq!(*room, 4, "la nota pública es de la tumba (sala 4)");
+    assert!(text.contains("Habéis quebrado el sello mágico"));
+    assert!(text.contains("Solo el Filo del Espíritu puede dañarlo"));
 }
 
 // 13. En Busca del Filo del Espíritu: A Filo del Espíritu; B cofre de 200;
@@ -372,6 +439,9 @@ fn m13_notas() {
         "casillas de bloque movedizo del plano"
     );
     assert_eq!(map.wandering, vec!["Guerrero del Terror".to_string()]);
+    assert_no_links(&map);
+    assert_eq!(map.exit, None, "el objetivo es encontrar el Filo del Espíritu");
+    assert!(map.room_notes.is_empty());
 }
 
 // 14. Retorno a Barak Tor: A tumba vacía; Señor fortalecido 10/5/6/4/6 con
@@ -407,4 +477,7 @@ fn m14_notas() {
         Some("hechizos")
     );
     assert_eq!(map.wandering, vec!["Momia".to_string()]);
+    assert_no_links(&map);
+    assert_eq!(map.exit, None, "el objetivo es derrotar al Señor de los Brujos");
+    assert!(map.room_notes.is_empty());
 }

@@ -94,5 +94,9 @@ Wandering, Abominación
 19, 9, S
 20, 18, S
 
+# Salida: la escalera B conduce fuera de la mazmorra (nota B del libro).
+[EXIT]
+6, 14
+
 [OBJECTIVE]
 Derrota a Grak y recupera el equipo confiscado.

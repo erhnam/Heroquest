@@ -91,5 +91,10 @@ Wandering, Momia
 6, 18, S
 7, 15, E
 
+# Salida: la escalera de la sala 8. Se marca la casilla interior contigua
+# para no dejar la salida bajo los héroes al empezar la misión.
+[EXIT]
+8, 7
+
 [OBJECTIVE]
 Derrota a Wardoz y encuentra la Armadura de Borin.

@@ -93,5 +93,15 @@ Wandering, Esqueleto
 12, 5, E, secreta
 16, 7, S, secreta
 
+# Salida: la escalera de la sala 8. Se marca la casilla interior contigua
+# para no dejar la salida bajo los héroes al empezar la misión.
+[EXIT]
+4, 15
+
+# Texto público que el mentor lee cuando el primer héroe entra en la tumba
+# del Señor de los Brujos (nota D del libro).
+[ROOM_NOTE]
+4, Habéis quebrado el sello mágico que mantenía prisionero al Señor de los Brujos. Ahora ha despertado y debéis huir. Solo el Filo del Espíritu puede dañarlo.
+
 [OBJECTIVE]
 Recupera la Estrella de Occidente.

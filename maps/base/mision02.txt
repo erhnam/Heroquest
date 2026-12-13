@@ -94,5 +94,10 @@ Wandering, Orco
 12, 18, S
 9, 13, S, secreta
 
+# Salida: la escalera de la sala 8. Se marca la casilla interior contigua
+# para no dejar la salida bajo los héroes al empezar la misión.
+[EXIT]
+13, 8
+
 [OBJECTIVE]
 Rescata a Sir Ragnar y llévalo de vuelta a la escalera.
