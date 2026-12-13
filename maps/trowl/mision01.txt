@@ -106,3 +106,8 @@ Wandering, TerrorWarrior
 3, 14, 1
 4, 14, 1
 
+# Salida: la Escalera de caracol del suroeste, el único acceso al nivel
+# siguiente tras encontrar la Puerta Fatídica.
+[EXIT]
+3, 13
+

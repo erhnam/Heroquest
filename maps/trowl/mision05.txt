@@ -90,3 +90,6 @@ Wandering, Skeleton
 11, 14, S
 15, 14, S
 
+# Sin [EXIT]: la misión termina con la captura de todos los Héroes; el libro
+# indica expresamente que no hay forma de salir con éxito.
+

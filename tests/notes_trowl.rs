@@ -15,6 +15,7 @@
 //! - M10-A estatuas-orco rompearmas; el motor solo expresa `solo_filo`, no los hechizos de fuego.
 
 use rolegame::entity::Entity;
+use rolegame::game::Board;
 use rolegame::map::{Map, SpecialTreasure, Tile};
 
 fn mission(n: u32) -> Map {
@@ -51,6 +52,35 @@ fn furniture_trap<'a>(map: &'a Map, room: u32, name: &str) -> &'a rolegame::map:
         .find(|f| f.room_id == room && f.name == name && f.trap.is_some())
         .and_then(|f| f.trap.as_ref())
         .unwrap_or_else(|| panic!("falta la trampa de {name} en la sala {room}"))
+}
+
+/// Comprueba que se puede ir de `from` a `to` abriendo puertas normales o
+/// secretas; los cambios de sala sin puerta siguen siendo muro.
+fn reachable(map: &Map, from: (i32, i32), to: (i32, i32)) -> bool {
+    use std::collections::HashSet;
+
+    let mut seen = HashSet::new();
+    let mut stack = vec![from];
+    seen.insert(from);
+    while let Some((x, y)) = stack.pop() {
+        if (x, y) == to {
+            return true;
+        }
+        for (nx, ny) in [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)] {
+            if !map.in_bounds(nx, ny) || !map.is_walkable_or_door(nx, ny) {
+                continue;
+            }
+            let same_room = map.room_id_at(x, y) == map.room_id_at(nx, ny);
+            let door = map.door_between(x, y, nx, ny).is_some();
+            if !same_room && !door {
+                continue;
+            }
+            if seen.insert((nx, ny)) {
+                stack.push((nx, ny));
+            }
+        }
+    }
+    false
 }
 
 #[test]
@@ -436,4 +466,97 @@ fn m10_notas_a_b_c() {
         treasures(&map, 3).iter().any(|t| t.gold == 500),
         "M10-C: faltan los 500 oro del Trono"
     );
+}
+
+#[test]
+fn m01_m10_salidas_de_mision() {
+    // Salidas impresas en los planos del libro: puertas de madera del borde o
+    // Escaleras de caracol. Todas las casillas son transitables.
+    let exits = [
+        (1, (3, 13)),
+        (2, (14, 12)),
+        (3, (7, 5)),
+        (4, (26, 2)),
+        (8, (26, 14)),
+        (9, (3, 19)),
+    ];
+    for (n, (x, y)) in exits {
+        let map = mission(n);
+        assert_eq!(map.exit, Some((x, y)), "misión {n}: salida incorrecta");
+        assert!(
+            matches!(map.tile_at(x, y), Some(Tile::Floor) | Some(Tile::Stairs)),
+            "misión {n}: la salida ({x}, {y}) no es transitable"
+        );
+        let start = map
+            .entity_placements
+            .iter()
+            .find(|p| p.entity.is_hero())
+            .map(|p| (p.entity.position.x, p.entity.position.y))
+            .unwrap_or_else(|| panic!("misión {n}: sin héroes"));
+        assert!(
+            reachable(&map, start, (x, y)),
+            "misión {n}: la salida ({x}, {y}) no es accesible desde {start:?}"
+        );
+    }
+
+    // Las misiones que terminan en una Escalera de caracol marcan como salida
+    // una de sus casillas de escalera.
+    for n in [1, 2, 3, 9] {
+        let map = mission(n);
+        let (x, y) = map.exit.expect("salida de escalera");
+        assert!(
+            map.is_stairs(x, y),
+            "misión {n}: la salida debe ser una escalera ({x}, {y})"
+        );
+    }
+
+    // M5 termina con la captura; M6/M7 tienen la salida a pocos pasos de uno
+    // de los grupos (ganarían sin rescatar ni combatir); M10 al derrotar al
+    // Señor de los Brujos. En todas se usa el objetivo kill_all del motor.
+    for n in [5, 6, 7, 10] {
+        assert!(
+            mission(n).exit.is_none(),
+            "la misión {n} no debe tener casilla de salida"
+        );
+    }
+}
+
+#[test]
+fn trowl_sin_trampillas_tuneles_ni_notas_publicas() {
+    // El libro no presenta trampillas enlazadas, túneles de hielo ni notas
+    // públicas que se lean al revelar una sala: todas las NOTAS A-D son para
+    // Zargon y siguen documentadas en los comentarios de cada mapa.
+    for n in 1..=10 {
+        let map = mission(n);
+        assert!(
+            map.trapdoors.is_empty(),
+            "misión {n}: no hay trampillas enlazadas en esta expansión"
+        );
+        assert!(
+            map.tunnels.is_empty(),
+            "misión {n}: no hay túneles de hielo en esta expansión"
+        );
+        assert!(
+            map.room_notes.is_empty(),
+            "misión {n}: las notas del libro son privadas, no notas de sala"
+        );
+    }
+}
+
+#[test]
+fn m06_m07_sin_salida_no_se_ganan_al_inicio() {
+    // La escalera/puerta de salida está a pocos pasos de uno de los grupos:
+    // sin [EXIT], la victoria exige derrotar a los monstruos.
+    for n in [6, 7] {
+        let map = mission(n);
+        assert!(
+            map.exit.is_none(),
+            "M{n}: no debe tener [EXIT] junto al inicio"
+        );
+        let board = Board::new(map);
+        assert!(
+            board.kill_all,
+            "M{n}: debe exigir derrotar a los monstruos antes de ganar"
+        );
+    }
 }

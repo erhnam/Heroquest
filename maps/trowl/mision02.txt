@@ -100,3 +100,7 @@ Wandering, Zombie
 14, 13, 0
 15, 13, 0
 
+# Salida: la Escalera de caracol central que pone a salvo a los Héroes.
+[EXIT]
+14, 12
+

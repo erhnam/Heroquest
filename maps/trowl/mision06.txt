@@ -83,3 +83,6 @@ Wandering, Skeleton
 9, 13, E
 17, 12, S
 
+# Sin [EXIT]: la escalera del Salón del Trono está a pocos pasos de uno de
+# los grupos; marcarla permitiría escapar sin rescatar a los compañeros.
+# El motor exige derrotar a todos los monstruos (kill_all).

@@ -92,3 +92,8 @@ Wandering, Skeleton
 7, 6, 0
 8, 6, 0
 
+# Salida: la Escalera de caracol del noroeste, tras encontrar la Puerta de
+# Salida de madera.
+[EXIT]
+7, 5
+

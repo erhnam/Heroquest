@@ -112,3 +112,8 @@ Wandering, TerrorWarrior
 4, 19, 0
 5, 19, 0
 
+# Salida: la Escalera de caracol del suroeste que lleva directamente a la
+# Corte del Señor de los Brujos.
+[EXIT]
+3, 19
+

@@ -34,7 +34,7 @@ Habéis escapado del Señor de los Brujos, pero no tardará en perseguiros. Los 
 #   de mapa; queda como etiqueta) y pergamino A Través de la Roca.
 # Sus dos esqueletos del panteón izquierdo se desplazan una casilla para no
 # pisar las tumbas.
-# Héroes en el corredor de entrada (flecha noreste)
+# Héroes en el corredor de entrada (flecha noreste).
 Hero, 26, 1, 0, Human, Barbarian, broad_sword
 Hero, 25, 1, 0, Dwarf, Dwarf, short_sword
 Hero, 24, 1, 0, Elf, Elf, short_sword
@@ -100,3 +100,6 @@ Wandering, TerrorWarrior
 20, 18, S
 9, 19, E
 
+# Sin [EXIT]: la Puerta de Salida está a cinco pasos del inicio y permitiría
+# ganar en el primer turno sin combatir a la Legión Olvidada. El motor exige
+# derrotar a todos los monstruos (kill_all).

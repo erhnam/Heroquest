@@ -111,3 +111,8 @@ Wandering, Mummy
 3, 18, 0
 4, 18, 0
 
+# Salida: la Puerta de Salida de madera del borde este, junto a la sala 3
+# (puerta 25, 2, E).
+[EXIT]
+26, 2
+

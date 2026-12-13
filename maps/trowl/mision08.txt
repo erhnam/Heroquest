@@ -121,3 +121,7 @@ Wandering, TerrorWarrior
 11, 9, 0
 12, 9, 0
 
+# Salida: la Puerta de Salida de madera del borde este (flecha del plano).
+[EXIT]
+26, 14
+
