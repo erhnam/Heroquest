@@ -82,7 +82,7 @@ fn m01_parseo_y_tablero() {
     }
 
     // Todas las salas 1–8 existen en el tablero.
-    for room in 1..=8 {
+    for room in [4, 3, 8, 6, 12, 20, 17, 24] {
         assert!(
             map.room_ids.iter().flatten().any(|r| *r == room),
             "no hay casillas de la sala {room}"
@@ -109,7 +109,7 @@ fn m01_cuatro_heroes_en_las_x() {
     assert_eq!(positions, vec![(12, 13), (13, 13), (14, 13), (15, 13)]);
 
     for hero in &heroes {
-        assert_eq!(map.room_id_at(hero.position.x, hero.position.y), 5);
+        assert_eq!(map.room_id_at(hero.position.x, hero.position.y), 12);
         assert!(!matches!(
             map.tile_at(hero.position.x, hero.position.y),
             Some(Tile::Wall | Tile::Blocked)
@@ -181,7 +181,7 @@ fn m01_puertas_de_cada_sala() {
     let map = load();
     assert_eq!(map.doors.len(), 16, "16 puertas de borde");
 
-    for room in 1..=8 {
+    for room in [4, 3, 8, 6, 12, 20, 17, 24] {
         let n = map
             .doors
             .iter()
@@ -192,26 +192,26 @@ fn m01_puertas_de_cada_sala() {
 
     // Puertas concretas del plano (todas las salas quedan conectadas).
     for (x, y, dir, room) in [
-        (9, 5, 0, 1),
-        (3, 10, 1, 1),
-        (6, 10, 1, 1),
-        (10, 1, 1, 2),
-        (9, 5, 0, 2),
-        (16, 1, 1, 3),
-        (17, 6, 0, 3),
-        (17, 6, 0, 4),
-        (22, 10, 1, 4),
-        (10, 11, 1, 5),
-        (15, 11, 1, 5),
-        (15, 14, 1, 5),
-        (16, 12, 0, 5),
-        (15, 14, 1, 6),
-        (16, 17, 0, 6),
-        (17, 12, 0, 7),
-        (21, 11, 1, 7),
-        (21, 15, 1, 7),
-        (16, 17, 0, 8),
-        (21, 15, 1, 8),
+        (9, 5, 0, 4),
+        (3, 10, 1, 4),
+        (6, 10, 1, 4),
+        (10, 1, 1, 3),
+        (9, 5, 0, 3),
+        (16, 1, 1, 8),
+        (17, 6, 0, 8),
+        (17, 6, 0, 6),
+        (22, 10, 1, 6),
+        (10, 11, 1, 12),
+        (15, 11, 1, 12),
+        (15, 14, 1, 12),
+        (16, 12, 0, 12),
+        (15, 14, 1, 20),
+        (16, 17, 0, 20),
+        (17, 12, 0, 17),
+        (21, 11, 1, 17),
+        (21, 15, 1, 17),
+        (16, 17, 0, 24),
+        (21, 15, 1, 24),
     ] {
         assert!(has_door(&map, x, y, dir), "falta la puerta {x},{y},{dir}");
         assert!(
@@ -256,7 +256,7 @@ fn m01_notas_a_d() {
         .filter(|p| p.entity.is_enemy() && p.entity.identity.name == "Goblin de Natchga")
         .count();
     assert_eq!(natchga, 11, "nota C: Goblins de Natchga");
-    for room in [2, 3, 8] {
+    for room in [3, 8, 24] {
         assert!(
             map.entity_placements.iter().any(|p| p.entity.is_enemy()
                 && p.entity.identity.name == "Goblin de Natchga"
@@ -266,19 +266,19 @@ fn m01_notas_a_d() {
     }
 
     // D: tres cofres, cada uno con un artefacto de un solo uso.
-    assert_eq!(furniture(&map, "Cofre", 1).name, "Cofre");
     assert_eq!(furniture(&map, "Cofre", 4).name, "Cofre");
-    assert_eq!(furniture(&map, "Cofre", 7).name, "Cofre");
+    assert_eq!(furniture(&map, "Cofre", 6).name, "Cofre");
+    assert_eq!(furniture(&map, "Cofre", 17).name, "Cofre");
     assert_eq!(
-        treasure(&map, 1, "Cofre D").artifact.as_deref(),
+        treasure(&map, 4, "Cofre D").artifact.as_deref(),
         Some("retorno")
     );
     assert_eq!(
-        treasure(&map, 4, "Cofre D").artifact.as_deref(),
+        treasure(&map, 6, "Cofre D").artifact.as_deref(),
         Some("hechizos")
     );
     assert_eq!(
-        treasure(&map, 7, "Cofre D").artifact.as_deref(),
+        treasure(&map, 17, "Cofre D").artifact.as_deref(),
         Some("estrella")
     );
     assert_eq!(map.special_treasures.len(), 3);
@@ -304,13 +304,13 @@ fn m01_notas_e_g_y_ambiente() {
             "nota E: falta el terror {spell}"
         );
     }
-    assert_eq!(map.room_id_at(gor.position.x, gor.position.y), 7);
+    assert_eq!(map.room_id_at(gor.position.x, gor.position.y), 17);
 
     // F: la sala de Gor-Garak es la que activa la despedida de Mentor.
     assert!(
         map.entity_placements
             .iter()
-            .any(|p| p.declared_room == 7 && p.entity.identity.name == "Gor-Garak")
+            .any(|p| p.declared_room == 17 && p.entity.identity.name == "Gor-Garak")
     );
 
     // Fosos naranjas del plano (trampas detectables) y escombros.
@@ -331,7 +331,7 @@ fn m01_notas_e_g_y_ambiente() {
         .entity_placements
         .iter()
         .filter(|p| {
-            p.entity.is_enemy() && p.entity.identity.race == "Skeleton" && p.declared_room == 6
+            p.entity.is_enemy() && p.entity.identity.race == "Skeleton" && p.declared_room == 20
         })
         .count();
     assert_eq!(skeletons, 4, "cripta de la sala 6");
@@ -339,13 +339,13 @@ fn m01_notas_e_g_y_ambiente() {
 
     // El mobiliario singular del plano está presente.
     assert_eq!(
-        furniture(&map, "Banco del alquimista", 7).name,
+        furniture(&map, "Banco del alquimista", 17).name,
         "Banco del alquimista"
     );
-    assert_eq!(furniture(&map, "Sarcófago", 8).name, "Sarcófago");
-    assert_eq!(furniture(&map, "Trono grande", 7).name, "Trono grande");
+    assert_eq!(furniture(&map, "Sarcófago", 24).name, "Sarcófago");
+    assert_eq!(furniture(&map, "Trono grande", 17).name, "Trono grande");
     assert_eq!(
-        furniture(&map, "Estante de armas", 2).name,
+        furniture(&map, "Estante de armas", 3).name,
         "Estante de armas"
     );
 }
@@ -362,7 +362,7 @@ fn m01_salida_y_nota_de_sala_f() {
     );
     assert_eq!(map.room_notes.len(), 1, "solo la nota pública F");
     let (room, text) = &map.room_notes[0];
-    assert_eq!(*room, 7, "nota F: sala de Gor-Garak");
+    assert_eq!(*room, 17, "nota F: sala de Gor-Garak");
     assert!(
         text.contains("Lo has hecho bien") && text.contains("últimos pasos"),
         "nota F: falta el mensaje de Mentor"
