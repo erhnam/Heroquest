@@ -10,71 +10,71 @@ Wardoz, el Mago personal del Rey, ha desaparecido. Su Majestad teme que el mago 
 ############################
 ############################
 ############################
-##66668888##################
-##66668888###XX#############
-##66668888::::::::##########
-##66668888:######:##########
-##66668888:######:##########
-##X::::::::######::::X######
-##111122##:######:AAAA######
-##111122##:######:AAAA######
-##111122##::::::::AAAA######
-##11113333###XX5555AAA######
-##777733P3#####55559994444##
-##77773333#####55559994444##
-##77773333#####55559994444##
-##777733P3#####55559994444##
-##X:::::::X#################
+##44445555##################
+##44445555###XX#############
+##44445555........##########
+##44445555.######.##########
+##44445555.######.##########
+##X........######....X######
+##DDDDEE##.######.GGGG######
+##DDDDEE##.######.GGGG######
+##DDDDEE##........GGGG######
+##DDDDDDDD###XXKKKKGGG######
+##LLLLDDPD#####KKKKNNNOOOO##
+##LLLLDDDD#####KKKKNNNOOOO##
+##LLLLDDDD#####KKKKNNNOOOO##
+##LLLLDDPD#####KKKKNNNOOOO##
+##X.......X#################
 ############################
 [ENTITIES]
 # Héroes en la Escalera (sala 8)
-Hero, 8, 5, 8, Human, Barbarian, broad_sword
-Hero, 9, 5, 8, Dwarf, Dwarf, short_sword
-Hero, 8, 6, 8, Elf, Elf, short_sword
-Hero, 9, 6, 8, Human, Mage, dagger
+Hero, 8, 5, 5, Human, Barbarian, broad_sword
+Hero, 9, 5, 5, Dwarf, Dwarf, short_sword
+Hero, 8, 6, 5, Elf, Elf, short_sword
+Hero, 9, 6, 5, Human, Mage, dagger
 # Enemigos
 Enemy, 10, 7, 0, TerrorWarrior, Minion, -, defensa=5
 Enemy, 10, 13, 0, TerrorWarrior, Minion, -, defensa=5
 Enemy, 17, 7, 0, TerrorWarrior, Minion, -, defensa=5
 Enemy, 17, 13, 0, TerrorWarrior, Minion, -, defensa=5
-Enemy, 17, 15, 5, Zombie, Warrior, -, -, nombre=Wardoz
-Enemy, 5, 8, 6, Skeleton, Warrior, -
-Enemy, 4, 7, 6, Skeleton, Warrior, -
-Enemy, 4, 14, 1, Skeleton, Warrior, -
-Enemy, 2, 12, 1, Skeleton, Warrior, -
-Enemy, 3, 13, 1, Skeleton, Warrior, -
-Enemy, 2, 17, 7, Skeleton, Warrior, -
-Enemy, 3, 18, 7, Skeleton, Warrior, -
-Enemy, 23, 15, 4, Skeleton, Warrior, -
-Enemy, 23, 16, 4, Mummy, Warrior, -
-Enemy, 19, 14, 10, Skeleton, Warrior, -
-Enemy, 23, 17, 4, Skeleton, Warrior, -
-Enemy, 20, 18, 9, Gargoyle, Minion, -
+Enemy, 17, 15, 20, Zombie, Warrior, -, -, nombre=Wardoz
+Enemy, 5, 8, 4, Skeleton, Warrior, -
+Enemy, 4, 7, 4, Skeleton, Warrior, -
+Enemy, 4, 14, 13, Skeleton, Warrior, -
+Enemy, 2, 12, 13, Skeleton, Warrior, -
+Enemy, 3, 13, 13, Skeleton, Warrior, -
+Enemy, 2, 17, 21, Skeleton, Warrior, -
+Enemy, 3, 18, 21, Skeleton, Warrior, -
+Enemy, 23, 15, 24, Skeleton, Warrior, -
+Enemy, 23, 16, 24, Mummy, Warrior, -
+Enemy, 19, 14, 16, Skeleton, Warrior, -
+Enemy, 23, 17, 24, Skeleton, Warrior, -
+Enemy, 20, 18, 23, Gargoyle, Minion, -
 # Muebles
-Furniture, 2, 6, 6, Armario, A, 1, 3, giro=0
-Furniture, 25, 15, 4, Armero, A, 1, 3, giro=180
-Furniture, 15, 14, 5, Banco del alquimista, B, 2, 3, giro=0
-Furniture, 8, 14, 3, Cofre, C, 1, 1, false, Aguja envenenada:2, giro=0
-Furniture, 15, 18, 5, Cofre, C, 1, 1, giro=180
-Furniture, 20, 11, 10, Mesa, T, 2, 3, giro=0
+Furniture, 2, 6, 4, Armario, A, 1, 3, giro=0
+Furniture, 25, 15, 24, Armero, A, 1, 3, giro=180
+Furniture, 15, 14, 20, Banco del alquimista, B, 2, 3, giro=0
+Furniture, 8, 14, 13, Cofre, C, 1, 1, false, Aguja envenenada:2, giro=0
+Furniture, 15, 18, 20, Cofre, C, 1, 1, giro=180
+Furniture, 20, 11, 16, Mesa, T, 2, 3, giro=0
 
 # Tesoros y errantes
 # A: los cuatro Guerreros del Terror son de piedra y llevan defensa=5 (+1).
 # B: la Armadura de Borin está en la Sala de Armas (sala 4).
-Armor, 4, Armero B, borin
+Armor, 24, Armero B, borin
 # C: el Cofre de la sala 3 tiene aguja envenenada (2 PC); el líquido púrpura
 #    que convierte en piedra durante cinco turnos no se modela.
 # D: el Zombi es Wardoz y lleva la Túnica de Mago (artefacto no soportado);
 #    el Cofre de su sala contiene 144 monedas y, tras vencerlo, unos papeles
 #    que explican su transformación (documento no modelado).
-Treasure, 5, Cofre D, 144
+Treasure, 20, Cofre D, 144
 Wandering, Momia
 
 [STAIRS]
-8, 5, 8
-8, 6, 8
-9, 5, 8
-9, 6, 8
+8, 5, 5
+8, 6, 5
+9, 5, 5
+9, 6, 5
 
 [DOORS]
 3, 14, S

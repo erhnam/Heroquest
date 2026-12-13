@@ -6,64 +6,64 @@ Hace mucho tiempo, un poderoso mago llamado Melar creó un Talismán de la Sabid
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-#:::::::::@::::::::::::::::#
-#:8888::::###XX###########:#
-#:8888:P::################:#
-#:8888::::################:#
-#:55551111################:#
-#:55551111################:#
-#:55551111#####X::########:#
-#:55551111#444444:########:#
-#X55551111X444444:########:#
-#::::::::X:444444::::::::::#
-#:2222##77:444444:########X#
-#:2222##77P444444:##########
-#:2222##77::::::::##########
-#:2222AAAA666XX#############
-#:33P3AAAA666###############
-#:33^3AAAA666###############
-#^3333AAAA666###############
-#:3333AAPA666###############
-#:::::::::::X###############
+#.........@................#
+#.11119999###XX###########.#
+#.11119P99################.#
+#.11119999################.#
+#.44445555################.#
+#.44445555################.#
+#.44445555#####X..########.#
+#.44445555#CCCCCC.########.#
+#X44445555XCCCCCC.########.#
+#........X.CCCCCC..........#
+#.DDDD##FF.CCCCCC.########X#
+#.DDDD##F:PCCCCCC.##########
+#.DDDD##FF........##########
+#.DDDDDDDDJJJXX#############
+#.LLPLDD:DJJJ###############
+#.LL^LDDDDJJJ###############
+#^LLLLDDDDJJJ###############
+#.LLLLDDPDJJJ###############
+#...........X###############
 ############################
 [ENTITIES]
 # Héroes en la Escalera (sala 8)
-Hero, 4, 2, 8, Human, Barbarian, broad_sword
-Hero, 5, 2, 8, Dwarf, Dwarf, short_sword
-Hero, 4, 3, 8, Elf, Elf, short_sword
-Hero, 5, 3, 8, Human, Mage, dagger
+Hero, 4, 2, 1, Human, Barbarian, broad_sword
+Hero, 5, 2, 1, Dwarf, Dwarf, short_sword
+Hero, 4, 3, 1, Elf, Elf, short_sword
+Hero, 5, 3, 1, Human, Mage, dagger
 # Enemigos
-Enemy, 6, 5, 1, Orc, Warrior, -
-Enemy, 7, 6, 1, Orc, Warrior, -
+Enemy, 6, 5, 5, Orc, Warrior, -
+Enemy, 7, 6, 5, Orc, Warrior, -
 Enemy, 24, 1, 0, Mummy, Warrior, -
-Enemy, 12, 8, 4, Mummy, Warrior, -
-Enemy, 15, 8, 4, Skeleton, Warrior, -
-Enemy, 16, 10, 4, Mummy, Warrior, -
-Enemy, 16, 9, 4, Skeleton, Warrior, -
-Enemy, 12, 11, 4, Mummy, Warrior, -
+Enemy, 12, 8, 12, Mummy, Warrior, -
+Enemy, 15, 8, 12, Skeleton, Warrior, -
+Enemy, 16, 10, 12, Mummy, Warrior, -
+Enemy, 16, 9, 12, Skeleton, Warrior, -
+Enemy, 12, 11, 12, Mummy, Warrior, -
 Enemy, 9, 19, 0, Skeleton, Warrior, -
-Enemy, 5, 13, 2, Gargoyle, Minion, -
-Enemy, 8, 13, 7, Orc, Warrior, -
-Enemy, 5, 16, 3, Skeleton, Warrior, -
-Enemy, 2, 17, 3, Skeleton, Warrior, -
-Enemy, 3, 18, 3, Skeleton, Warrior, -
-Enemy, 8, 5, 1, Orc, Warrior, -
+Enemy, 5, 13, 13, Gargoyle, Minion, -
+Enemy, 8, 13, 15, Orc, Warrior, -
+Enemy, 5, 16, 21, Skeleton, Warrior, -
+Enemy, 2, 17, 21, Skeleton, Warrior, -
+Enemy, 3, 18, 21, Skeleton, Warrior, -
+Enemy, 8, 5, 5, Orc, Warrior, -
 Enemy, 10, 13, 0, Skeleton, Warrior, -
 Enemy, 21, 10, 0, Mummy, Warrior, -
 # Muebles
-Furniture, 13, 9, 4, Mesa, T, 3, 2, giro=0
-Furniture, 11, 12, 4, Libreria, T, 3, 2, giro=180
-Furniture, 14, 12, 4, Libreria, T, 3, 2, giro=180
-Furniture, 7, 14, 10, Potro, P, 3, 2, giro=0
-Furniture, 8, 7, 1, Banco del alquimista, B, 2, 3, giro=180
-Furniture, 10, 16, 6, Armario, A, 3, 1, giro=270
-Furniture, 5, 8, 5, Trono, T, 1, 1, giro=90
-Furniture, 2, 18, 3, Cofre, C, 1, 1, false, Gas tóxico:2, giro=180
+Furniture, 13, 9, 12, Mesa, T, 3, 2, giro=0
+Furniture, 11, 12, 12, Libreria, T, 3, 2, giro=180
+Furniture, 14, 12, 12, Libreria, T, 3, 2, giro=180
+Furniture, 7, 14, 13, Potro, P, 3, 2, giro=0
+Furniture, 8, 7, 5, Banco del alquimista, B, 2, 3, giro=180
+Furniture, 10, 16, 19, Armario, A, 3, 1, giro=270
+Furniture, 5, 8, 4, Trono, T, 1, 1, giro=90
+Furniture, 2, 18, 21, Cofre, C, 1, 1, false, Gas tóxico:2, giro=180
 # Tesoros y errantes
 # A: Poción Curativa sobre el banco del alquimista (sala 1).
-Treasure, 1, Banco del alquimista, 0, Poción Curativa
+Treasure, 5, Banco del alquimista, 0, Poción Curativa
 # C: Cofre con gas tóxico (2 PC) y 144 monedas (sala 3).
-Treasure, 3, Cofre C, 144
+Treasure, 21, Cofre C, 144
 # B: la Gárgola empieza como estatua, pero el formato no tiene un disparador
 #    "al abrir la puerta"; se deja activa para que la misión sea jugable.
 # D: el Talismán de la Sabiduría (artefacto, +1 Mente) no tiene id soportado.
@@ -72,10 +72,10 @@ Treasure, 3, Cofre C, 144
 Wandering, Zombi
 
 [STAIRS]
-4, 2, 8
-4, 3, 8
-5, 2, 8
-5, 3, 8
+4, 2, 1
+4, 3, 1
+5, 2, 1
+5, 3, 1
 
 [DOORS]
 1, 3, E

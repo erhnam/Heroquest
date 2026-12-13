@@ -2636,7 +2636,7 @@ fn mission07_armory_contains_borin_armor() {
     let room_enemies: Vec<_> = board
         .entities
         .iter()
-        .filter(|e| e.is_enemy() && board.map.room_id_at(e.position.x, e.position.y) == 4)
+        .filter(|e| e.is_enemy() && board.map.room_id_at(e.position.x, e.position.y) == 24)
         .map(|e| e.id)
         .collect();
     for id in room_enemies {
@@ -2676,7 +2676,7 @@ fn mission10_ring_of_return_is_loot_and_works() {
     let enemies: Vec<_> = board
         .entities
         .iter()
-        .filter(|e| e.is_enemy() && board.map.room_id_at(e.position.x, e.position.y) == 10)
+        .filter(|e| e.is_enemy() && board.map.room_id_at(e.position.x, e.position.y) == 17)
         .map(|e| e.id)
         .collect();
     assert_eq!(enemies.len(), 2);
@@ -2725,7 +2725,7 @@ fn mission11_armory_gives_shield() {
     let enemies: Vec<_> = board
         .entities
         .iter()
-        .filter(|e| e.is_enemy() && board.map.room_id_at(e.position.x, e.position.y) == 5)
+        .filter(|e| e.is_enemy() && board.map.room_id_at(e.position.x, e.position.y) == 23)
         .map(|e| e.id)
         .collect();
     for id in enemies {
@@ -2850,12 +2850,12 @@ fn mission12_notes_b_d_e_are_present() {
     assert!(
         map.special_treasures
             .iter()
-            .any(|s| { s.room == 3 && s.artifact.as_deref() == Some("estrella") })
+            .any(|s| { s.room == 12 && s.artifact.as_deref() == Some("estrella") })
     );
     assert!(
         map.special_treasures
             .iter()
-            .any(|s| { s.room == 5 && s.weapon.as_deref() == Some("Báculo Mágico") })
+            .any(|s| { s.room == 13 && s.weapon.as_deref() == Some("Báculo Mágico") })
     );
     let lord = map
         .entity_placements
@@ -2876,12 +2876,12 @@ fn mission13_notes_a_b_are_present() {
     assert!(
         map.special_treasures
             .iter()
-            .any(|s| { s.room == 9 && s.weapon.as_deref() == Some("Filo del Espíritu") })
+            .any(|s| { s.room == 24 && s.weapon.as_deref() == Some("Filo del Espíritu") })
     );
     assert!(
         map.special_treasures
             .iter()
-            .any(|s| { s.room == 2 && s.gold == 200 })
+            .any(|s| { s.room == 14 && s.gold == 200 })
     );
     assert!(map.tiles.iter().any(|t| matches!(
         t,
@@ -2961,7 +2961,7 @@ fn mission14_witch_lord_notes() {
     assert!(
         map.special_treasures
             .iter()
-            .any(|s| { s.room == 5 && s.artifact.as_deref() == Some("hechizos") })
+            .any(|s| { s.room == 11 && s.artifact.as_deref() == Some("hechizos") })
     );
     let lord = map
         .entity_placements

@@ -6,72 +6,72 @@ Ahora que has encontrado el Filo del Espíritu, debéis retornar a Barak Tor y d
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-#X::::::X::::::::::::::::::#
-#:::::2222666::###44P45P55:#
-#:::::2:22666::###44445555:#
-#:::::2222666XX###44445555:#
-#:########666::###44445555:#
-#:########666::###########:#
-#:########::X::X::########:#
-#:########:333333:########:#
-#:########:333333:########:#
-#::::::::::333333::::::::::#
-#:AAAA7799:333333:########X#
-#:AAAA7799:333333:##########
-#:AAAA7799::::::::##########
-#:AAAA#######XX#############
-#:8888######################
-#:8888######################
-#:8888######################
-#X8888######################
+#X......X..................#
+#.11119999333..###77P7BPBB.#
+#.11119:99333..###7777BBBB.#
+#.11119999333XX###7777BBBB.#
+#.########333..###7777BBBB.#
+#.########333..###########.#
+#.########..X..X..########.#
+#.########.CCCCCC.########.#
+#.########.CCCCCC.########.#
+#..........CCCCCC..........#
+#.DDDDEEFF.CCCCCC.########X#
+#.DDDDEEF:.CCCCCC.##########
+#.DDDDEEFF........##########
+#.DDDD#######XX#############
+#.LLLL######################
+#.LLLL######################
+#.LLLL######################
+#XLLLL######################
 ############################
 ############################
 [ENTITIES]
 # Héroes en la Escalera (sala 8)
-Hero, 2, 15, 8, Human, Barbarian, broad_sword
-Hero, 3, 15, 8, Dwarf, Dwarf, short_sword
-Hero, 2, 16, 8, Elf, Elf, short_sword
-Hero, 3, 16, 8, Human, Mage, dagger
+Hero, 2, 15, 21, Human, Barbarian, broad_sword
+Hero, 3, 15, 21, Dwarf, Dwarf, short_sword
+Hero, 2, 16, 21, Elf, Elf, short_sword
+Hero, 3, 16, 21, Human, Mage, dagger
 # Enemigos
 Enemy, 2, 3, 1, Skeleton, Warrior, -
 Enemy, 4, 3, 1, Mummy, Warrior, -
-Enemy, 11, 5, 6, Zombie, Warrior, -
-Enemy, 11, 3, 6, Zombie, Warrior, -
-Enemy, 11, 4, 6, Skeleton, Warrior, -
-Enemy, 12, 9, 3, Mummy, Warrior, -
-Enemy, 13, 10, 3, Zombie, Warrior, -
-Enemy, 20, 3, 4, Skeleton, Warrior, -
-Enemy, 19, 3, 4, Skeleton, Warrior, -
-Enemy, 20, 4, 4, Zombie, Warrior, -
-Enemy, 24, 3, 5, Mummy, Warrior, -
-Enemy, 24, 4, 5, ChaosSorcerer, Mage, -, -, nombre=El Señor de los Brujos, ataque=5, defensa=6, cuerpo=4, mente=6, mov=10, terror=Invocar Muertos Vivientes;Miedo;Miedo;Bola en Llamas;Dominación;Tempestad, solo_filo=1
+Enemy, 11, 5, 3, Zombie, Warrior, -
+Enemy, 11, 3, 3, Zombie, Warrior, -
+Enemy, 11, 4, 3, Skeleton, Warrior, -
+Enemy, 12, 9, 12, Mummy, Warrior, -
+Enemy, 13, 10, 12, Zombie, Warrior, -
+Enemy, 20, 3, 7, Skeleton, Warrior, -
+Enemy, 19, 3, 7, Skeleton, Warrior, -
+Enemy, 20, 4, 7, Zombie, Warrior, -
+Enemy, 24, 3, 11, Mummy, Warrior, -
+Enemy, 24, 4, 11, ChaosSorcerer, Mage, -, -, nombre=El Señor de los Brujos, ataque=5, defensa=6, cuerpo=4, mente=6, mov=10, terror=Invocar Muertos Vivientes;Miedo;Miedo;Bola en Llamas;Dominación;Tempestad, solo_filo=1
 Enemy, 14, 2, 0, Skeleton, Warrior, -
 Enemy, 13, 2, 0, Skeleton, Warrior, -
-Enemy, 22, 5, 5, Mummy, Warrior, -
-Enemy, 23, 4, 5, Zombie, Warrior, -
+Enemy, 22, 5, 11, Mummy, Warrior, -
+Enemy, 23, 4, 11, Zombie, Warrior, -
 Enemy, 26, 8, 0, Skeleton, Warrior, -
-Enemy, 6, 12, 7, Skeleton, Warrior, -
-Enemy, 8, 12, 9, Skeleton, Warrior, -
-Enemy, 9, 12, 9, Skeleton, Warrior, -
+Enemy, 6, 12, 14, Skeleton, Warrior, -
+Enemy, 8, 12, 15, Skeleton, Warrior, -
+Enemy, 9, 12, 18, Skeleton, Warrior, -
 Enemy, 1, 4, 0, Skeleton, Warrior, -
 Enemy, 2, 10, 0, Skeleton, Warrior, -
 Enemy, 1, 16, 0, Skeleton, Warrior, -
 # Muebles
-Furniture, 2, 12, 10, Sarcofago, C, 3, 2, giro=0
-Furniture, 25, 4, 5, Trono, T, 1, 1, giro=90
+Furniture, 2, 12, 13, Sarcofago, C, 3, 2, giro=0
+Furniture, 25, 4, 11, Trono, T, 1, 1, giro=90
 # Tesoros y errantes
 # A: la Tumba del Señor de los Brujos (sala 10) está vacía.
 # Al caer el Señor de los Brujos (sala 5) queda el Anillo de Hechizos; el
 # formato no enlaza el botín con su muerte, así que se reclama al registrar
 # la sala (ya limpia de monstruos).
-Artifact, 5, Anillo de Hechizos, hechizos
+Artifact, 11, Anillo de Hechizos, hechizos
 Wandering, Momia
 
 [STAIRS]
-2, 15, 8
-2, 16, 8
-3, 15, 8
-3, 16, 8
+2, 15, 21
+2, 16, 21
+3, 15, 21
+3, 16, 21
 
 [DOORS]
 1, 3, E

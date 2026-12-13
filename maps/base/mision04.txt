@@ -6,63 +6,63 @@ Tres cofres del tesoro han sido robados mientras eran conducidos al Rey. Se ha o
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-############X::::::::::::::#
-######::::AAA::###########^#
-######:9::AAA::###########:#
-######::::AAAXX###########:#
-######8888AAA#############:#
-######8888AAA#########7777:#
-######8888^:X##X^:####7777:#
-######8888P666666P####7777:#
-######8888:666666:####7777:#
-##X::::P::X666666:::::::::X#
-##4444##55#666666X##########
-##4444##55#666666###########
-##4444##55##################
-##4444######################
-##3333#############1112222##
-##3333#############1112222##
-##3333#############1112222##
-##333^#######XX####1112222##
-#X:::::::::::::::::::::::X##
+############X..............#
+######9999333..###########^#
+######9:99333..###########.#
+######9999333XX###########.#
+######5555333#############.#
+######5555333#########AAAA.#
+######5555^.X##X^.####AAAA.#
+######5555PCCCCCCP####AAAA.#
+######5555.CCCCCC.####AAAA.#
+##X....P..XCCCCCC.........X#
+##DDDD##FF#CCCCCCX##########
+##DDDD##F:#CCCCCC###########
+##DDDD##FF##################
+##DDDD######################
+##LLLL#############NNNOOOO##
+##LLLL#############NNNOOOO##
+##LLLL#############NNNOOOO##
+##LLL^#######XX####NNNOOOO##
+#X.......................X##
 ############################
 [ENTITIES]
 # Sala 1
-Hero, 20, 15, 1, Human, Barbarian, broad_sword
-Hero, 21, 15, 1, Dwarf, Dwarf, short_sword
-Hero, 20, 16, 1, Elf, Elf, short_sword
-Hero, 21, 16, 1, Human, Mage, dagger
+Hero, 20, 15, 23, Human, Barbarian, broad_sword
+Hero, 21, 15, 23, Dwarf, Dwarf, short_sword
+Hero, 20, 16, 23, Elf, Elf, short_sword
+Hero, 21, 16, 23, Human, Mage, dagger
 
 # Sala 2
-Enemy, 23, 16, 2, Goblin, Minion, -
-Enemy, 24, 17, 2, Goblin, Minion, -
+Enemy, 23, 16, 24, Goblin, Minion, -
+Enemy, 24, 17, 24, Goblin, Minion, -
 
 # Sala 3
-Enemy, 4, 17, 3, Orc, Warrior, -
-Enemy, 5, 17, 3, Orc, Warrior, -
+Enemy, 4, 17, 21, Orc, Warrior, -
+Enemy, 5, 17, 21, Orc, Warrior, -
 
 # Sala 4
-Enemy, 3, 11, 4, Orc, Warrior, -
-Enemy, 4, 11, 4, Orc, Warrior, -
+Enemy, 3, 11, 13, Orc, Warrior, -
+Enemy, 4, 11, 13, Orc, Warrior, -
 
 # Sala 5
 
 # Sala 6
-Enemy, 14, 8, 6, Goblin, Minion, -
-Enemy, 14, 12, 6, Goblin, Minion, -
-Enemy, 13, 9, 6, Orc, Warrior, -
-Enemy, 13, 11, 6, Orc, Warrior, -
-Enemy, 13, 10, 6, Abomination, Warrior, -
-Enemy, 12, 10, 6, TerrorWarrior, Minion, -, -, nombre=Gulthor
+Enemy, 14, 8, 12, Goblin, Minion, -
+Enemy, 14, 12, 12, Goblin, Minion, -
+Enemy, 13, 9, 12, Orc, Warrior, -
+Enemy, 13, 11, 12, Orc, Warrior, -
+Enemy, 13, 10, 12, Abomination, Warrior, -
+Enemy, 12, 10, 12, TerrorWarrior, Minion, -, -, nombre=Gulthor
 
 # Sala 7
-Enemy, 23, 8, 7, Orc, Warrior, -
-Enemy, 22, 9, 7, Orc, Warrior, -
-Enemy, 24, 9, 7, Orc, Warrior, -
+Enemy, 23, 8, 10, Orc, Warrior, -
+Enemy, 22, 9, 10, Orc, Warrior, -
+Enemy, 24, 9, 10, Orc, Warrior, -
 
 # Sala 8
-Enemy, 6, 5, 8, Goblin, Minion, -
-Enemy, 9, 8, 8, Goblin, Minion, -
+Enemy, 6, 5, 5, Goblin, Minion, -
+Enemy, 9, 8, 5, Goblin, Minion, -
 
 # Sala 9
 Enemy, 8, 3, 9, Orc, Warrior, -
@@ -72,13 +72,13 @@ Enemy, 17, 10, 0, Orc, Warrior, -
 Enemy, 3, 19, 0, Orc, Warrior, -
 
 # Muebles (los 3 cofres del Príncipe Magnus)
-Furniture, 7, 5, 8, Potro, P, 3, 2, giro=180
-Furniture, 23, 6, 7, Chimenea, H, 3, 1, giro=0
-Furniture, 11, 9, 6, Cofre, C, 1, 1, giro=270
-Furniture, 11, 10, 6, Cofre, C, 1, 1, giro=270
-Furniture, 11, 11, 6, Cofre, C, 1, 1, giro=270
-Furniture, 2, 15, 3, Mesa, T, 2, 3, giro=0
-Furniture, 10, 2, 10, Armario, L, 3, 1, giro=0
+Furniture, 7, 5, 5, Potro, P, 3, 2, giro=180
+Furniture, 23, 6, 10, Chimenea, H, 3, 1, giro=0
+Furniture, 11, 9, 12, Cofre, C, 1, 1, giro=270
+Furniture, 11, 10, 12, Cofre, C, 1, 1, giro=270
+Furniture, 11, 11, 12, Cofre, C, 1, 1, giro=270
+Furniture, 2, 15, 21, Mesa, T, 2, 3, giro=0
+Furniture, 10, 2, 3, Armario, L, 3, 1, giro=0
 
 # A: los tres Cofres (sala 6) contienen 250 monedas cada uno; los Héroes no
 #    pueden quedarse con ese oro y solo transportan un Cofre a la vez
@@ -86,10 +86,10 @@ Furniture, 10, 2, 10, Armario, L, 3, 1, giro=0
 Wandering, Abominación
 
 [STAIRS]
-20, 15, 1
-21, 15, 1
-20, 16, 1
-21, 16, 1
+20, 15, 23
+21, 15, 23
+20, 16, 23
+21, 16, 23
 
 
 [DOORS]

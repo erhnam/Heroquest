@@ -6,57 +6,57 @@ Sir Ragnar, uno de los caballeros más poderosos del Rey, ha sido capturado. Hay
 [TILES]
 ############################
 ############################
-###############555::::######
-###############555::::######
-###############555::::######
-###############555::::######
-#############XX555::::9999##
-##########::::::::::::9999##
-##########:888888:::::9999##
-##########:888888:::::9999##
-##X::::::::888888:::::::::##
-##11112233:888888:##########
-##11112233:888888:##########
-##11112233::::::::##########
-##11114444AAA::#############
-######4444AAA::#############
-######4444AAA::#############
-######4444AAA::#############
-######4444AAA::#############
-##########X::::X############
+###############8887777######
+###############8887777######
+###############8887777######
+###############8887777######
+#############XX8886666AAAA##
+##########........6666AAAA##
+##########.CCCCCC.6666AAAA##
+##########.CCCCCC.6666AAAA##
+##X........CCCCCC.........##
+##DDDDEEFF.CCCCCC.##########
+##DDDDEEF:.CCCCCC.##########
+##DDDDEEFF........##########
+##DDDDDDDDJJJ..#############
+######DD:DJJJ..#############
+######DDDDJJJ..#############
+######DDDDJJJ..#############
+######DDDDJJJ..#############
+##########X....X############
 ############################
 [ENTITIES]
 # Héroes en la Escalera (sala 8)
-Hero, 11, 8, 8, Human, Barbarian, broad_sword
-Hero, 11, 9, 8, Dwarf, Dwarf, short_sword
-Hero, 12, 8, 8, Elf, Elf, short_sword
-Hero, 12, 9, 8, Human, Mage, dagger
+Hero, 11, 8, 12, Human, Barbarian, broad_sword
+Hero, 11, 9, 12, Dwarf, Dwarf, short_sword
+Hero, 12, 8, 12, Elf, Elf, short_sword
+Hero, 12, 9, 12, Human, Mage, dagger
 # Sir Ragnar en la celda (sala 2). Regla especial: al encontrarle suena la
 # alarma y se colocan todos los monstruos y puertas abiertas; el motor ya
 # coloca todo desde el inicio. La escolta con 1 dado rojo, las 2 PC y los
 # 2 dados de defensa se aproximan con esta línea (sin ataque); la recompensa
 # y la condición de muerte no se modelan.
-Enemy, 6, 12, 2, ChaosSorcerer, Minion, -, -, 0, defensa=2, cuerpo=2, mente=0, nombre=Sir Ragnar
+Enemy, 6, 12, 14, ChaosSorcerer, Minion, -, -, 0, defensa=2, cuerpo=2, mente=0, nombre=Sir Ragnar
 # Sala 5 (vigilantes del norte: 3 orcos y 1 goblin)
-Enemy, 16, 4, 5, Orc, Warrior, -
+Enemy, 16, 4, 8, Orc, Warrior, -
 Enemy, 20, 4, 7, Orc, Warrior, -
-Enemy, 17, 5, 5, Orc, Warrior, -
+Enemy, 17, 5, 8, Orc, Warrior, -
 Enemy, 19, 5, 7, Goblin, Minion, -
 # Sala 6 (sala B: 3 orcos y 2 goblins)
 Enemy, 19, 8, 6, Goblin, Minion, -
 Enemy, 20, 8, 6, Orc, Warrior, -
 Enemy, 21, 8, 6, Goblin, Minion, -
-Enemy, 24, 7, 9, Orc, Warrior, -
-Enemy, 25, 8, 9, Orc, Warrior, -
+Enemy, 24, 7, 10, Orc, Warrior, -
+Enemy, 25, 8, 10, Orc, Warrior, -
 # Sala 1 (cofre A: 1 goblin)
-Enemy, 3, 13, 1, Goblin, Minion, -
+Enemy, 3, 13, 13, Goblin, Minion, -
 # Sala 3 (antecámara de la celda: 1 abominación y 1 orco)
-Enemy, 9, 12, 3, Abomination, Warrior, -
-Enemy, 8, 13, 3, Orc, Warrior, -
+Enemy, 9, 12, 18, Abomination, Warrior, -
+Enemy, 8, 13, 15, Orc, Warrior, -
 # Sala 4 (sala del sur: 2 orcos)
-Enemy, 9, 15, 4, Orc, Warrior, -
-Enemy, 8, 16, 4, Orc, Warrior, -
-Enemy, 10, 16, 10, Orc, Warrior, -
+Enemy, 9, 15, 13, Orc, Warrior, -
+Enemy, 8, 16, 13, Orc, Warrior, -
+Enemy, 10, 16, 19, Orc, Warrior, -
 # Pasillos (sala 0: 5 goblins de patrulla y el orco de la puerta sur)
 Enemy, 4, 10, 0, Goblin, Minion, -
 Enemy, 15, 7, 0, Goblin, Minion, -
@@ -68,19 +68,19 @@ Enemy, 11, 19, 0, Goblin, Minion, -
 Furniture, 19, 2, 7, Mesa, T, 3, 2, giro=0
 Furniture, 18, 7, 6, Armario, A, 1, 3, giro=0
 Furniture, 20, 9, 6, Cofre, C, 1, 1, giro=180
-Furniture, 15, 10, 8, Potro, P, 2, 3, giro=0
-Furniture, 3, 14, 1, Cofre, C, 1, 1, false, Aguja envenenada:1, giro=180
-Furniture, 6, 16, 4, Mesa, T, 2, 3, giro=0
+Furniture, 15, 10, 12, Potro, P, 2, 3, giro=0
+Furniture, 3, 14, 13, Cofre, C, 1, 1, false, Aguja envenenada:1, giro=180
+Furniture, 6, 16, 13, Mesa, T, 2, 3, giro=0
 # Tesoros especiales (primer registro de la sala)
-Treasure, 1, Cofre A, 0
+Treasure, 13, Cofre A, 0
 Treasure, 6, Cofre B, 60, Poción Curativa
 Wandering, Orco
 
 [STAIRS]
-11, 8, 8
-11, 9, 8
-12, 8, 8
-12, 9, 8
+11, 8, 12
+11, 9, 12
+12, 8, 12
+12, 9, 12
 
 [DOORS]
 10, 12, E

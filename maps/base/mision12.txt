@@ -6,72 +6,72 @@ La guerra con los Orcos del Este se está gestando y el Rey necesita unir las ti
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-#@::::::::X:::::^:^::^:::::#
-#:::::6666222::####.###.##:#
-#:::::6666222::###########:#
-#:::::6666222XX###########:#
-#:########222::###########:#
-#:########222::###########:#
-#:########:X:::X::########P#
-#:########:333333:########:#
-#:########:333333:########X#
-#:X::::::::333333::::::::::#
-#:44447799:333333X########:#
-#:44447799:333333:########:#
-#:44447799::::::::########:#
-#:44445555AAAXX###########:#
-#:88885555AAA::###########:#
-#:88885555AAA::###########:#
-#:88885555AAA::###########:#
-#:88885555AAA::###########:#
-#X########X::::::::::::::::#
+#@........X.....^.^..^.....#
+#.11119999333..####.###.##.#
+#.11119:99333..###########.#
+#.11119999333XX###########.#
+#.########333..###########.#
+#.########333..###########.#
+#.########.X...X..########P#
+#.########.CCCCCC.########.#
+#.########.CCCCCC.########X#
+#.X........CCCCCC..........#
+#.DDDDEEFF.CCCCCCX########.#
+#.DDDDEEF:.CCCCCC.########.#
+#.DDDDEEFF........########.#
+#.DDDDDDDDJJJXX###########.#
+#.LLLLDD:DJJJ..###########.#
+#.LLLLDDDDJJJ..###########.#
+#.LLLLDDDDJJJ..###########.#
+#.LLLLDDDDJJJ..###########.#
+#X########X................#
 ############################
 [ENTITIES]
 # Héroes en la Escalera (sala 8)
-Hero, 2, 15, 8, Human, Barbarian, broad_sword
-Hero, 3, 15, 8, Dwarf, Dwarf, short_sword
-Hero, 2, 16, 8, Elf, Elf, short_sword
-Hero, 3, 16, 8, Human, Mage, dagger
+Hero, 2, 15, 21, Human, Barbarian, broad_sword
+Hero, 3, 15, 21, Dwarf, Dwarf, short_sword
+Hero, 2, 16, 21, Elf, Elf, short_sword
+Hero, 3, 16, 21, Human, Mage, dagger
 # Enemigos
 Enemy, 4, 3, 1, Mummy, Warrior, -
-Enemy, 8, 3, 6, Zombie, Warrior, -
-Enemy, 6, 3, 6, Zombie, Warrior, -
-Enemy, 8, 4, 6, Skeleton, Warrior, -
-Enemy, 9, 11, 9, Skeleton, Warrior, -
-Enemy, 9, 12, 9, Skeleton, Warrior, -
-Enemy, 9, 3, 6, Skeleton, Warrior, -
+Enemy, 8, 3, 9, Zombie, Warrior, -
+Enemy, 6, 3, 9, Zombie, Warrior, -
+Enemy, 8, 4, 9, Skeleton, Warrior, -
+Enemy, 9, 11, 15, Skeleton, Warrior, -
+Enemy, 9, 12, 18, Skeleton, Warrior, -
+Enemy, 9, 3, 9, Skeleton, Warrior, -
 Enemy, 13, 16, 0, Gargoyle, Warrior, -
-Enemy, 4, 11, 4, Mummy, Warrior, -
-Enemy, 2, 11, 4, ChaosSorcerer, Mage, -, -, nombre=El Señor de los Brujos, ataque=2, defensa=6, cuerpo=4, mente=6, mov=1, terror=Invocar Muertos Vivientes;Miedo;Dominación;Bola en Llamas, solo_filo=1
-Enemy, 4, 14, 4, Zombie, Warrior, -
-Enemy, 6, 13, 7, Skeleton, Warrior, -
-Enemy, 8, 16, 5, Mummy, Warrior, -
-Enemy, 12, 10, 3, Zombie, Warrior, -
+Enemy, 4, 11, 13, Mummy, Warrior, -
+Enemy, 2, 11, 13, ChaosSorcerer, Mage, -, -, nombre=El Señor de los Brujos, ataque=2, defensa=6, cuerpo=4, mente=6, mov=1, terror=Invocar Muertos Vivientes;Miedo;Dominación;Bola en Llamas, solo_filo=1
+Enemy, 4, 14, 13, Zombie, Warrior, -
+Enemy, 6, 13, 14, Skeleton, Warrior, -
+Enemy, 8, 16, 13, Mummy, Warrior, -
+Enemy, 12, 10, 12, Zombie, Warrior, -
 
 # Muebles
-Furniture, 2, 12, 4, Sarcofago, C, 3, 2, giro=0
-Furniture, 13, 9, 3, Mesa, T, 2, 3, giro=0
-Furniture, 7, 18, 5, Estante, E, 3, 1, giro=0
-Furniture, 7, 14, 5, Estante, E, 3, 1, giro=180
-Furniture, 15, 12, 3, Cofre, C, 1, 1, giro=0
+Furniture, 2, 12, 13, Sarcofago, C, 3, 2, giro=0
+Furniture, 13, 9, 12, Mesa, T, 2, 3, giro=0
+Furniture, 7, 18, 13, Estante, E, 3, 1, giro=0
+Furniture, 7, 14, 13, Estante, E, 3, 1, giro=180
+Furniture, 15, 12, 12, Cofre, C, 1, 1, giro=0
 
 # Tesoros y errantes
 # A: las puertas falsas del plano son decorativas y no se modelan.
 # B: la Estrella de Occidente está en la mano del Zombi (sala 3).
-Artifact, 3, Estrella de Occidente, estrella
+Artifact, 12, Estrella de Occidente, estrella
 # C: la Trampa Especial de Bloque Movedizo que se derrumba tras el último
 #    Héroe no se modela; el '@' de (1,1) aproxima el bloqueo permanente.
 # D: el Señor de los Brujos se libera al entrar en la sala 4; el motor lo
 #    coloca desde el inicio (no hay disparador por entrada).
 # E: el Báculo Mágico está detrás de la librería (sala 5).
-Weapon, 5, Báculo Mágico, Báculo Mágico
+Weapon, 13, Báculo Mágico, Báculo Mágico
 Wandering, Esqueleto
 
 [STAIRS]
-2, 15, 8
-2, 16, 8
-3, 15, 8
-3, 16, 8
+2, 15, 21
+2, 16, 21
+3, 15, 21
+3, 16, 21
 
 [DOORS]
 1, 18, E
@@ -101,7 +101,7 @@ Wandering, Esqueleto
 # Texto público que el mentor lee cuando el primer héroe entra en la tumba
 # del Señor de los Brujos (nota D del libro).
 [ROOM_NOTE]
-4, Habéis quebrado el sello mágico que mantenía prisionero al Señor de los Brujos. Ahora ha despertado y debéis huir. Solo el Filo del Espíritu puede dañarlo.
+13, Habéis quebrado el sello mágico que mantenía prisionero al Señor de los Brujos. Ahora ha despertado y debéis huir. Solo el Filo del Espíritu puede dañarlo.
 
 [OBJECTIVE]
 Recupera la Estrella de Occidente.

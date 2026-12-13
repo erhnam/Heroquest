@@ -11,31 +11,31 @@ La entrada a la mina (sala 8, marcador B) guarda 5.000 monedas malditas: al entr
 [TILES]
 ############################
 ############################
-##########:::##:::####::::##
-##########:::##:::####::::##
-##########:::##:::####::::##
-##::::####:::##:::####::::##
-##::::####:::##:::##########
-##::::######################
-##::::#####777777###########
-##::::#####777777###########
-###########777777###########
-######55###777777#####AAAA##
-######55###777777#####AAAA##
-######55##############AAAA##
-##########666##9999###AAAA##
-##2222####666##9999#########
-##2222####666##9999#########
-##2222####666##9999#########
-##2222####666##9999#########
+##########333##888####BBBB##
+##########333##888####BBBB##
+##########333##888####BBBB##
+##4444####333##888####BBBB##
+##4444####333##888##########
+##4444######################
+##4444#####CCCCCC###########
+##4444#####CCCCCC###########
+###########CCCCCC###########
+######EE###CCCCCC#####HHHH##
+######EE###CCCCCC#####HHHH##
+######EE##############HHHH##
+##########JJJ##KKKK###HHHH##
+##LLLL####JJJ##KKKK#########
+##LLLL####JJJ##KKKK#########
+##LLLL####JJJ##KKKK#########
+##LLLL####JJJ##KKKK#########
 ############################
 ############################
 [ENTITIES]
 # Héroes en la Escalera (sala 2)
-Hero, 2, 17, 2, Human, Barbarian, broad_sword
-Hero, 3, 17, 2, Dwarf, Dwarf, short_sword
-Hero, 2, 18, 2, Elf, Elf, short_sword
-Hero, 3, 18, 2, Human, Mage, dagger
+Hero, 2, 17, 21, Human, Barbarian, broad_sword
+Hero, 3, 17, 21, Dwarf, Dwarf, short_sword
+Hero, 2, 18, 21, Elf, Elf, short_sword
+Hero, 3, 18, 21, Human, Mage, dagger
 # Enemigos
 Enemy, 11, 2, 3, Skeleton, Warrior, -
 Enemy, 11, 4, 3, Zombie, Warrior, -
@@ -45,34 +45,34 @@ Enemy, 22, 3, 11, Orc, Warrior, -
 Enemy, 25, 4, 11, Orc, Warrior, -
 Enemy, 3, 7, 4, Orc, Warrior, -
 Enemy, 4, 6, 4, Orc, Warrior, -
-Enemy, 14, 12, 7, Goblin, Minion, -
-Enemy, 14, 9, 7, Goblin, Minion, -
-Enemy, 13, 10, 7, Goblin, Minion, -
-Enemy, 12, 11, 7, Goblin, Minion, -
-Enemy, 6, 11, 5, TerrorWarrior, Minion, -
-Enemy, 11, 17, 6, Mummy, Warrior, -
-Enemy, 17, 14, 9, Mummy, Warrior, -
-Enemy, 16, 16, 9, Skeleton, Warrior, -
-Enemy, 15, 17, 9, Skeleton, Warrior, -
-Enemy, 17, 18, 9, Skeleton, Warrior, -
-Enemy, 23, 12, 10, TerrorWarrior, Minion, -
-Enemy, 25, 13, 10, TerrorWarrior, Minion, -
+Enemy, 14, 12, 12, Goblin, Minion, -
+Enemy, 14, 9, 12, Goblin, Minion, -
+Enemy, 13, 10, 12, Goblin, Minion, -
+Enemy, 12, 11, 12, Goblin, Minion, -
+Enemy, 6, 11, 14, TerrorWarrior, Minion, -
+Enemy, 11, 17, 19, Mummy, Warrior, -
+Enemy, 17, 14, 20, Mummy, Warrior, -
+Enemy, 16, 16, 20, Skeleton, Warrior, -
+Enemy, 15, 17, 20, Skeleton, Warrior, -
+Enemy, 17, 18, 20, Skeleton, Warrior, -
+Enemy, 23, 12, 17, TerrorWarrior, Minion, -
+Enemy, 25, 13, 17, TerrorWarrior, Minion, -
 # Muebles
 
 # Tesoros y errantes
 # A: el Anillo del Retorno aparece al registrar la sala 10, que solo se puede
 #    buscar cuando caen sus dos Guerreros del Terror (no quedan monstruos).
-Artifact, 10, Anillo del Retorno, retorno
+Artifact, 17, Anillo del Retorno, retorno
 # B: la entrada de la mina es la sala 8; el oro maldito está en [MINE_GOLD].
 # El Monstruo Errante "Fantasma de Ollar" no tiene raza con stats propias:
 # se usa el genérico del motor (6/2/2/1/1).
 Wandering, Fantasma
 
 [STAIRS]
-2, 17, 2
-2, 18, 2
-3, 17, 2
-3, 18, 2
+2, 17, 21
+2, 18, 21
+3, 17, 21
+3, 18, 21
 
 [MINE_GOLD]
 8, 5000

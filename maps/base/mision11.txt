@@ -7,82 +7,84 @@ Las tierras del Este han sido asoladas por orcos y goblins merodeadores, aliados
 [TILES]
 ############################
 ############################
-##########444###############
-##########444###############
-#X########444###############
-#:11117777444###############
-#:11117777444X##############
-#:11117777:::X##############
-#:11117777X222222###########
-#:11117777:222222X########X#
-#:X::::::::222222::::::::::#
-#:66669988:222222:DDDD####:#
-#:66669988:222222:DDDD####:#
-#:66669988P:::::::DDDD####:#
-#:66663333BBBPP####DDD####:#
-#:AAAA3333BBB::####555CCCC:#
-#:AAAA3333BBB::####555CCCC:#
-#:AAAA3333BBBXX####555CCCC:#
-#:AAAA3333BBB::####555CCCC:#
-#:::::::::::::::::::::::::P#
+##########333###############
+##########333###############
+#X########333###############
+#.44445555333###############
+#.44445555333X##############
+#.44445555...X##############
+#.44445555XCCCCCC###########
+#.44445555.CCCCCCX########X#
+#.X........CCCCCC..........#
+#.DDDDEEFF.CCCCCC.GGGG####.#
+#.DDDDEEFF.CCCCCC.GGGG####.#
+#.DDDDEEFFP.......GGGG####.#
+#.DDDDDDDDJJJPP####GGG####.#
+#.LLLLDD:DJJJ..####NNNOOOO.#
+#.LLLLDDDDJJJ..####NNNOOOO.#
+#.LLLLDDDDJJJXX####NNNOOOO.#
+#.LLLLDDDDJJJ..####NNNOOOO.#
+#.........................P#
 ############################
 [ENTITIES]
 # Héroes en la Escalera (sala 8)
-Hero, 8, 11, 8, Human, Barbarian, broad_sword
-Hero, 9, 11, 8, Dwarf, Dwarf, short_sword
-Hero, 8, 12, 8, Elf, Elf, short_sword
-Hero, 9, 12, 8, Human, Mage, dagger
+Hero, 8, 11, 15, Human, Barbarian, broad_sword
+Hero, 9, 11, 15, Dwarf, Dwarf, short_sword
+Hero, 8, 12, 15, Elf, Elf, short_sword
+Hero, 9, 12, 15, Human, Mage, dagger
 # Enemigos
-Enemy, 24, 17, 12, Orc, Warrior, -
-Enemy, 8, 7, 7, Abomination, Warrior, -
-Enemy, 4, 8, 1, Abomination, Warrior, -
-Enemy, 14, 8, 2, Goblin, Minion, -
-Enemy, 15, 9, 2, Orc, Warrior, -
-Enemy, 15, 11, 2, Orc, Warrior, -
+Enemy, 24, 17, 24, Orc, Warrior, -
+Enemy, 8, 7, 5, Abomination, Warrior, -
+Enemy, 4, 8, 4, Abomination, Warrior, -
+Enemy, 14, 8, 12, Goblin, Minion, -
+Enemy, 15, 9, 12, Orc, Warrior, -
+Enemy, 15, 11, 12, Orc, Warrior, -
 Enemy, 14, 18, 0, Goblin, Minion, -
-Enemy, 15, 12, 2, Goblin, Minion, -
-Enemy, 23, 16, 12, Orc, Warrior, -
+Enemy, 15, 12, 12, Goblin, Minion, -
+Enemy, 23, 16, 24, Orc, Warrior, -
 Enemy, 13, 18, 0, Goblin, Minion, -
-Enemy, 8, 16, 3, Goblin, Minion, -
-Enemy, 7, 16, 3, Goblin, Minion, -
-Enemy, 12, 17, 11, Orc, Warrior, -
-Enemy, 11, 18, 11, Goblin, Minion, -
-Enemy, 11, 17, 11, Goblin, Minion, -
-Enemy, 11, 16, 11, Goblin, Minion, -
-Enemy, 11, 4, 4, Orc, Warrior, -
-Enemy, 19, 12, 13, TerrorWarrior, Minion, -
-Enemy, 20, 16, 5, TerrorWarrior, Warrior, -
-Enemy, 21, 17, 5, Orc, Warrior, -
-Enemy, 6, 13, 9, Gargoyle, Warrior, -, inerte=1
-Enemy, 3, 12, 6, TerrorWarrior, Warrior, -
-Enemy, 15, 10, 2, TerrorWarrior, Warrior, -, botin=azote
+Enemy, 8, 16, 13, Goblin, Minion, -
+Enemy, 7, 16, 13, Goblin, Minion, -
+Enemy, 12, 17, 19, Orc, Warrior, -
+Enemy, 11, 18, 19, Goblin, Minion, -
+Enemy, 11, 17, 19, Goblin, Minion, -
+Enemy, 11, 16, 19, Goblin, Minion, -
+Enemy, 11, 4, 3, Orc, Warrior, -
+Enemy, 19, 12, 16, TerrorWarrior, Minion, -
+Enemy, 20, 16, 23, TerrorWarrior, Warrior, -
+Enemy, 21, 17, 23, Orc, Warrior, -
+Enemy, 6, 13, 14, Gargoyle, Warrior, -, inerte=1
+Enemy, 3, 12, 13, TerrorWarrior, Warrior, -
+Enemy, 15, 10, 12, TerrorWarrior, Warrior, -, botin=azote
 
 # Muebles
-Furniture, 5, 5, 1, Libreria, L, 1, 3, giro=0
-Furniture, 6, 5, 7, Mesa, T, 3, 2, giro=0
-Furniture, 13, 9, 2, Mesa, T, 2, 3, giro=0
-Furniture, 10, 2, 4, Potro, P, 3, 2, giro=180
-Furniture, 2, 13, 6, Banco del alquimista, B, 3, 2, giro=180
-Furniture, 21, 11, 13, Armario, A, 1, 3, giro=0
-Furniture, 10, 14, 11, Chimenea, H, 3, 1, giro=0
-Furniture, 19, 15, 5, Armero, A, 1, 3, giro=0
-Furniture, 16, 10, 2, Trono, T, 1, 1, giro=90
-Furniture, 9, 14, 3, Cofre, C, 1, 1, giro=0
-Furniture, 6, 11, 9, Cofre, C, 1, 1, false, Gárgola:0, giro=0
+Furniture, 5, 5, 4, Libreria, L, 1, 3, giro=0
+Furniture, 6, 5, 5, Mesa, T, 3, 2, giro=0
+Furniture, 13, 9, 12, Mesa, T, 2, 3, giro=0
+Furniture, 10, 2, 3, Potro, P, 3, 2, giro=180
+Furniture, 2, 13, 13, Banco del alquimista, B, 3, 2, giro=180
+Furniture, 21, 11, 16, Armario, A, 1, 3, giro=0
+Furniture, 10, 14, 19, Chimenea, H, 3, 1, giro=0
+Furniture, 19, 15, 23, Armero, A, 1, 3, giro=0
+Furniture, 16, 10, 12, Trono, T, 1, 1, giro=90
+Furniture, 9, 14, 13, Cofre, C, 1, 1, giro=0
+Furniture, 6, 11, 14, Cofre, C, 1, 1, false, Gárgola:0, giro=0
 
 # Tesoros y errantes
 # A: el Escudo está en la Armería (sala 5).
-Armor, 5, Armero A, shield
+Armor, 23, Armero A, shield
 # B: la Gárgola está inerte; el Cofre de la sala 9 es la trampa que la
 #    despierta si se busca tesoro antes de desactivarla.
 # C: el Guerrero del Terror de la sala 2 lleva el Azote de Orcos (botin=azote).
 Wandering, Abominación
 
+# La casilla (9,12) se fuerza a la sala 15: así los cuatro héroes empiezan
+# en la misma sala de la escalera y solo se activa una sala al inicio.
 [STAIRS]
-8, 11, 8
-8, 12, 8
-9, 11, 8
-9, 12, 8
+8, 11, 15
+8, 12, 15
+9, 11, 15
+9, 12, 15
 
 [DOORS]
 1, 6, E
