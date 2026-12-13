@@ -8,25 +8,25 @@
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-#::::::::::::::::::::::::::#
-#:...########44444.#333333:#
-#:5555555####44444.#333333:#
-#:5555555####44444..333333:#
-#:5555:::####44444.#333333:#
-#:###########44444.#333333:#
-#:############:###.#333333:#
-#:############.###.#333333:#
-#:........:......:........:#
-#:############.###:6666666:#
-#:11111#######.###.6666666:#
-#:11111...:......:.6666666:#
-#:11111#22222#:###.6666666:#
-#:11111#22222#:###.6666666:#
-#:11111#22222#:###.6666666:#
-#:######22222#:###.6666666:#
-#:######22222#:###.#######:#
-#:######22222#:###.#######:#
-#::::::::::::::::::::::::::#
+#..........................#
+#....########88888.#BBBBBB.#
+#.1111111####88888.#BBBBBB.#
+#.1111111####88888..BBBBBB.#
+#.1111111####88888.#BBBBBB.#
+#.###########88888.#BBBBBB.#
+#.############.###.#BBBBBB.#
+#.############.###.#BBBBBB.#
+#..........................#
+#.############.###.HHHHHHH.#
+#.DDDDD#######.###.HHHHHHH.#
+#.DDDDD............HHHHHHH.#
+#.DDDDD#JJJJJ#.###.HHHHHHH.#
+#.DDDDD#JJJJJ#.###.HHHHHHH.#
+#.DDDDD#JJJJJ#.###.HHHHHHH.#
+#.######JJJJJ#.###.HHHHHHH.#
+#.######JJJJJ#.###.#######.#
+#.######JJJJJ#.###.#######.#
+#..........................#
 ############################
 [ENTITIES]
 Hero, 1, 1, 0, Human, Barbarian, broad_sword
@@ -34,35 +34,35 @@ Hero, 2, 1, 0, Dwarf, Dwarf, short_sword
 Hero, 1, 2, 0, Elf, Elf, short_sword
 Hero, 2, 2, 0, Human, Mage, dagger
 # Sala 1 (A): Bóveda de Hielo con 500 monedas
-Enemy, 3, 12, 1, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Enemy, 5, 14, 1, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Furniture, 3, 11, 1, Cofre, C, 1, 1, giro=0
-Treasure, 1, Cofre A, 500
+Enemy, 3, 12, 13, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 5, 14, 13, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Furniture, 3, 11, 13, Cofre, C, 1, 1, giro=0
+Treasure, 13, Cofre A, 500
 # Sala 2 (B): cofre con 2 Pociones Curativas
-Enemy, 9, 14, 2, Skeleton, Warrior, -
-Enemy, 11, 16, 2, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Furniture, 9, 15, 2, Cofre, C, 1, 1, giro=0
-Treasure, 2, Cofre B, 0, Poción curativa
-Treasure, 2, Cofre B, 0, Poción curativa
+Enemy, 9, 14, 19, Skeleton, Warrior, -
+Enemy, 11, 16, 19, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Furniture, 9, 15, 19, Cofre, C, 1, 1, giro=0
+Treasure, 19, Cofre B, 0, Poción curativa
+Treasure, 19, Cofre B, 0, Poción curativa
 # Sala 3 (C): Kelvinos, el muerto-viviente
-Enemy, 21, 3, 3, Skeleton, Warrior, -
-Enemy, 23, 3, 3, Skeleton, Warrior, -
-Enemy, 22, 5, 3, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Furniture, 23, 4, 3, Tumba, T, 3, 2, giro=0
-Enemy, 21, 7, 3, Zombie, Warrior, -, -, ataque=4, defensa=4, cuerpo=4, mente=0, mov=5, nombre=Kelvinos
+Enemy, 21, 3, 11, Skeleton, Warrior, -
+Enemy, 23, 3, 11, Skeleton, Warrior, -
+Enemy, 22, 5, 11, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Furniture, 23, 4, 11, Tumba, T, 3, 2, giro=0
+Enemy, 21, 7, 11, Zombie, Warrior, -, -, ataque=4, defensa=4, cuerpo=4, mente=0, mov=5, nombre=Kelvinos
 # Sala 4 (D): Habitación de la Niebla Viviente
-Enemy, 14, 3, 4, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Enemy, 16, 3, 4, Skeleton, Warrior, -
-Enemy, 14, 6, 4, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Furniture, 13, 4, 4, Tumba, T, 3, 2, giro=0
+Enemy, 14, 3, 8, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 16, 3, 8, Skeleton, Warrior, -
+Enemy, 14, 6, 8, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Furniture, 13, 4, 8, Tumba, T, 3, 2, giro=0
 # Sala 5: salón de entrada
-Enemy, 3, 3, 5, Skeleton, Warrior, -
-Enemy, 5, 5, 5, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Furniture, 4, 3, 5, Potro, P, 3, 2, giro=0
+Enemy, 3, 3, 1, Skeleton, Warrior, -
+Enemy, 5, 5, 1, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Furniture, 4, 3, 1, Potro, P, 3, 2, giro=0
 # Sala 6: cámara este
-Enemy, 20, 11, 6, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Enemy, 22, 12, 6, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Enemy, 24, 14, 6, PolarWarbear, Warrior, -, -, ataque=4, defensa=3, cuerpo=6, mente=2, mov=6, nombre=Oso de Guerra Polar
+Enemy, 20, 11, 17, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 22, 12, 17, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 24, 14, 17, PolarWarbear, Warrior, -, -, ataque=4, defensa=3, cuerpo=6, mente=2, mov=6, nombre=Oso de Guerra Polar
 Wandering, Yeti
 
 
@@ -87,4 +87,4 @@ Wandering, Yeti
 # Nota D: la niebla de la Habitación de la Niebla Viviente se describe al
 # revelarla; la tirada para distinguir ilusión de monstruo se juega en mesa.
 [ROOM_NOTE]
-4, Una niebla espesa cubre esta habitación. Los Monstruos y las ilusiones de niebla están por todas partes: cada vez que un Héroe ataque a un Monstruo, tira primero un Dado de Combate para ver si ataca a una ilusión o a un Monstruo real.
+8, Una niebla espesa cubre esta habitación. Los Monstruos y las ilusiones de niebla están por todas partes: cada vez que un Héroe ataque a un Monstruo, tira primero un Dado de Combate para ver si ataca a una ilusión o a un Monstruo real.

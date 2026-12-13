@@ -12,25 +12,25 @@
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-#::::::::::::::::::::::::::#
-#:.############1111.222222:#
-#:...........##1PP1.222222:#
-#:55555#66666##1PP1.222222:#
-#:5555:#66666##1111.222222:#
-#:5555:#66666##1111.222222:#
-#:5555:.66666:::::........:#
-#:.555:#66666######.######:#
-#:#################.######:#
-#::::::::::......::::::::::#
-#:#4444############.######:#
-#:#4444############.######:#
-#:.4444...::::::::........:#
-#:#4444777777###888.333333:#
-#:#4444777777###888.333333:#
-#:#4444777777###888.333333:#
-#:#####777777###888.333333:#
-#:#####777777###888.333333:#
-#::::::::::::::::::::::::::#
+#..........................#
+#..############8888.BBBBBB.#
+#............##8PP8.BBBBBB.#
+#.44444#33333##8PP8.BBBBBB.#
+#.44444#33333##8888.BBBBBB.#
+#.44444#33333##8888.BBBBBB.#
+#.44444.33333..............#
+#..4444#33333######.######.#
+#.#################.######.#
+#..........................#
+#.#DDDD############.######.#
+#.#DDDD############.######.#
+#..DDDD....................#
+#.#DDDDJJJJJJ###KKK.OOOOOO.#
+#.#DDDDJJJJJJ###KKK.OOOOOO.#
+#.#DDDDJJJJJJ###KKK.OOOOOO.#
+#.#####JJJJJJ###KKK.OOOOOO.#
+#.#####JJJJJJ###KKK.OOOOOO.#
+#..........................#
 ############################
 [ENTITIES]
 Hero, 1, 1, 0, Human, Barbarian, broad_sword
@@ -38,41 +38,41 @@ Hero, 2, 1, 0, Dwarf, Dwarf, short_sword
 Hero, 1, 2, 0, Elf, Elf, short_sword
 Hero, 2, 2, 0, Human, Mage, dagger
 # Sala 1 (F): cornisa de hielo
-Enemy, 16, 5, 1, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Enemy, 17, 6, 1, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 16, 5, 8, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 17, 6, 8, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 # Sala 2 (G): el Cetro de la Majestad Glacial
-Enemy, 21, 3, 2, Skeleton, Warrior, -
-Enemy, 22, 3, 2, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Enemy, 24, 4, 2, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Enemy, 23, 5, 2, PolarWarbear, Warrior, -, -, ataque=4, defensa=3, cuerpo=6, mente=2, mov=6, nombre=Oso de Guerra Polar
-Furniture, 24, 5, 2, Trono, R, 1, 1, giro=0
-Artifact, 2, Cetro G, estrella
+Enemy, 21, 3, 11, Skeleton, Warrior, -
+Enemy, 22, 3, 11, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 24, 4, 11, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 23, 5, 11, PolarWarbear, Warrior, -, -, ataque=4, defensa=3, cuerpo=6, mente=2, mov=6, nombre=Oso de Guerra Polar
+Furniture, 24, 5, 11, Trono, R, 1, 1, giro=0
+Artifact, 11, Cetro G, estrella
 # Sala 3 (B): Estantería con un Pergamino
-Enemy, 21, 15, 3, Skeleton, Warrior, -
-Enemy, 23, 16, 3, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Furniture, 22, 15, 3, Estante, E, 3, 1, giro=0
-Scroll, 3, Estantería B, Bola de Fuego
+Enemy, 21, 15, 24, Skeleton, Warrior, -
+Enemy, 23, 16, 24, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Furniture, 22, 15, 24, Estante, E, 3, 1, giro=0
+Scroll, 24, Estantería B, Bola de Fuego
 # Sala 4 (C): cofre con trampa de aguja envenenada, 200 monedas y 2 Pociones
-Enemy, 4, 12, 4, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Enemy, 5, 15, 4, Skeleton, Warrior, -
-Furniture, 5, 12, 4, Cofre, C, 1, 1, false, Aguja envenenada:2, giro=0
-Treasure, 4, Cofre C, 200, Poción curativa
-Treasure, 4, Cofre C, 0, Poción curativa
+Enemy, 4, 12, 13, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 5, 15, 13, Skeleton, Warrior, -
+Furniture, 5, 12, 13, Cofre, C, 1, 1, false, Aguja envenenada:2, giro=0
+Treasure, 13, Cofre C, 200, Poción curativa
+Treasure, 13, Cofre C, 0, Poción curativa
 # Sala 5: cámara oeste
-Enemy, 2, 5, 5, Skeleton, Warrior, -
-Enemy, 4, 6, 5, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Enemy, 5, 7, 5, PolarWarbear, Warrior, -, -, ataque=4, defensa=3, cuerpo=6, mente=2, mov=6, nombre=Oso de Guerra Polar
+Enemy, 2, 5, 4, Skeleton, Warrior, -
+Enemy, 4, 6, 4, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 5, 7, 4, PolarWarbear, Warrior, -, -, ataque=4, defensa=3, cuerpo=6, mente=2, mov=6, nombre=Oso de Guerra Polar
 # Sala 6: cámara central
-Enemy, 9, 4, 6, Skeleton, Warrior, -
-Enemy, 12, 6, 6, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Enemy, 10, 7, 6, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Furniture, 9, 5, 6, Mesa, M, 3, 2, giro=0
+Enemy, 9, 4, 3, Skeleton, Warrior, -
+Enemy, 12, 6, 3, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 10, 7, 3, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Furniture, 9, 5, 3, Mesa, M, 3, 2, giro=0
 # Sala 7: cámara sur
-Enemy, 8, 15, 7, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Enemy, 11, 16, 7, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Enemy, 10, 17, 7, Skeleton, Warrior, -
+Enemy, 8, 15, 19, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 11, 16, 19, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 10, 17, 19, Skeleton, Warrior, -
 # Sala 8 (A): túnel de hielo
-Enemy, 17, 16, 8, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 17, 16, 20, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 Wandering, Goblin
 
 

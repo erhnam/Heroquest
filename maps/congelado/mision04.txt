@@ -10,25 +10,25 @@
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-#::::::::::::::::::::::::::#
-#:.#########55PP5#::::777#:#
-#:##########55PP5#::::777#:#
-#:##########55555.::::777#:#
-#:...........::###::::777#:#
-#:1111###66666:###7777777#:#
-#:1111###66666:###7777777#:#
-#:1111###66666.###7777777#:#
-#:1111########.###########:#
-#::::::44444.....::::::::::#
-#:#####44444...###8888888#:#
-#:#####44444...###8888888#:#
-#:2222#44444:::###8888888#:#
-#:2222.33333.::...8888888.:#
-#:2222#33333##:###8888888#:#
-#:2222#33333##:###8888888#:#
-#:2222#33333##:###########:#
-#:#####33333##:###########:#
-#::::::::::::::::::::::::::#
+#..........................#
+#..#########88PP8#7777777#.#
+#.##########88PP8#7777777#.#
+#.##########88888.7777777#.#
+#..............###7777777#.#
+#.4444###55555.###7777777#.#
+#.4444###55555.###7777777#.#
+#.4444###55555.###7777777#.#
+#.4444########.###########.#
+#......FFFFF...............#
+#.#####FFFFF...###GGGGGGG#.#
+#.#####FFFFF...###GGGGGGG#.#
+#.LLLL#FFFFF...###GGGGGGG#.#
+#.LLLL.DDDDD......GGGGGGG..#
+#.LLLL#DDDDD##.###GGGGGGG#.#
+#.LLLL#DDDDD##.###GGGGGGG#.#
+#.LLLL#DDDDD##.###########.#
+#.#####DDDDD##.###########.#
+#..........................#
 ############################
 [ENTITIES]
 Hero, 1, 1, 0, Human, Barbarian, broad_sword
@@ -36,27 +36,27 @@ Hero, 2, 1, 0, Dwarf, Dwarf, short_sword
 Hero, 1, 2, 0, Elf, Elf, short_sword
 Hero, 2, 2, 0, Human, Mage, dagger
 # Sala 1 (A): la Tumba con las Raquetas de Nieve de Velocidad
-Enemy, 4, 8, 1, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Furniture, 3, 6, 1, Tumba, T, 3, 2, giro=0
-Artifact, 1, Tumba A, estrella
+Enemy, 4, 8, 4, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Furniture, 3, 6, 4, Tumba, T, 3, 2, giro=0
+Artifact, 4, Tumba A, estrella
 # Sala 2 (B): la jaula del Gremlin de Hielo
-Furniture, 2, 14, 2, Prisión arcana, J, 3, 2, giro=0
-Enemy, 2, 13, 2, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo, inerte=1
+Furniture, 2, 14, 21, Prisión arcana, J, 3, 2, giro=0
+Enemy, 2, 13, 21, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo, inerte=1
 # Sala 3 (C): Estantería con un Pergamino
-Enemy, 8, 15, 3, Skeleton, Warrior, -
-Furniture, 8, 16, 3, Estante, E, 3, 1, giro=0
-Scroll, 3, Estantería C, Bola de Fuego
+Enemy, 8, 15, 13, Skeleton, Warrior, -
+Furniture, 8, 16, 13, Estante, E, 3, 1, giro=0
+Scroll, 13, Estantería C, Bola de Fuego
 # Sala 4 (D): Cofre con trampa explosiva y 600 monedas
-Enemy, 10, 12, 4, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Furniture, 9, 11, 4, Cofre, C, 1, 1, false, Explosiva:2, giro=0
-Treasure, 4, Cofre D, 600
+Enemy, 10, 12, 15, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Furniture, 9, 11, 15, Cofre, C, 1, 1, false, Explosiva:2, giro=0
+Treasure, 15, Cofre D, 600
 # Sala 5 (E): la cornisa de hielo resbaladizo
-Enemy, 13, 2, 5, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 13, 2, 8, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 # Sala 6: cámara central
-Enemy, 10, 7, 6, Skeleton, Warrior, -
-Enemy, 9, 7, 6, Skeleton, Warrior, -
-Enemy, 10, 8, 6, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Furniture, 11, 7, 6, Mesa, M, 3, 2, giro=0
+Enemy, 10, 7, 5, Skeleton, Warrior, -
+Enemy, 9, 7, 5, Skeleton, Warrior, -
+Enemy, 10, 8, 5, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Furniture, 11, 7, 5, Mesa, M, 3, 2, giro=0
 # Sala 7: cámara este
 Enemy, 18, 3, 7, Skeleton, Warrior, -
 Enemy, 22, 3, 7, Skeleton, Warrior, -
@@ -64,10 +64,10 @@ Enemy, 20, 5, 7, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, m
 Enemy, 22, 6, 7, PolarWarbear, Warrior, -, -, ataque=4, defensa=3, cuerpo=6, mente=2, mov=6, nombre=Oso de Guerra Polar
 Furniture, 19, 2, 7, Tumba, T, 3, 2, giro=0
 # Sala 8: sala del hielo
-Enemy, 19, 12, 8, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Enemy, 22, 13, 8, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Enemy, 21, 15, 8, PolarWarbear, Warrior, -, -, ataque=4, defensa=3, cuerpo=6, mente=2, mov=6, nombre=Oso de Guerra Polar
-Furniture, 23, 11, 8, Trono, R, 1, 1, giro=0
+Enemy, 19, 12, 16, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 22, 13, 16, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 21, 15, 16, PolarWarbear, Warrior, -, -, ataque=4, defensa=3, cuerpo=6, mente=2, mov=6, nombre=Oso de Guerra Polar
+Furniture, 23, 11, 16, Trono, R, 1, 1, giro=0
 Wandering, Abominación
 
 
@@ -95,4 +95,4 @@ Wandering, Abominación
 
 # Nota B: la jaula del Gremlin de Hielo se ve al revelar la sala.
 [ROOM_NOTE]
-2, Los Héroes ven una jaula cerrada en el centro de esta habitación. Un Gremlin de Hielo está dentro y suplica que lo liberen: dice que el Horror Congelado lo encerró aquí para que muriera y que quiere vengarse.
+21, Los Héroes ven una jaula cerrada en el centro de esta habitación. Un Gremlin de Hielo está dentro y suplica que lo liberen: dice que el Horror Congelado lo encerró aquí para que muriera y que quiere vengarse.

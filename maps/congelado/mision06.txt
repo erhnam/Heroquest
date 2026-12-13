@@ -9,25 +9,25 @@
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-#::::::::::::::::::::::::::#
-#:.66666.....#:##444444444:#
-#:#6666655555#:##444444444:#
-#:.6666655555#:##444444444:#
-#:######::555#:##444444444:#
-#:1111##::555#:##444444444:#
-#:1111########:##444444444:#
-#:1111########.##444444444:#
-#:1111....:......:........:#
-#::::::::::......888888888:#
-#:33333#22222#...888888888:#
-#:33333#22222#...888888888:#
-#:33333#22222#:::888888888:#
-#:33333#22222#:..888888888:#
-#P777###22222#:..888888888:#
-#P777###22222#:..888888888:#
-#P777###22222#:..888888888:#
-#P777###22222#:###########:#
-#::::::::::::::::::::::::::#
+#..........................#
+#..11111.....#.##777777777.#
+#.#1111133333#.##777777777.#
+#..1111133333#.##777777777.#
+#.######33333#.##777777777.#
+#.4444##33333#.##777777777.#
+#.4444########.##777777777.#
+#.4444########.##777777777.#
+#.4444.....................#
+#................HHHHHHHHH.#
+#.DDDDD#JJJJJ#...HHHHHHHHH.#
+#.DDDDD#JJJJJ#...HHHHHHHHH.#
+#.DDDDD#JJJJJ#...HHHHHHHHH.#
+#.DDDDD#JJJJJ#...HHHHHHHHH.#
+#PLLL###JJJJJ#...HHHHHHHHH.#
+#PLLL###JJJJJ#...HHHHHHHHH.#
+#PLLL###JJJJJ#...HHHHHHHHH.#
+#PLLL###JJJJJ#.###########.#
+#..........................#
 ############################
 [ENTITIES]
 Hero, 1, 1, 0, Human, Barbarian, broad_sword
@@ -35,47 +35,47 @@ Hero, 2, 1, 0, Dwarf, Dwarf, short_sword
 Hero, 1, 2, 0, Elf, Elf, short_sword
 Hero, 2, 2, 0, Human, Mage, dagger
 # Sala 1 (C): cofre con 250 monedas y una Poción Curativa
-Enemy, 2, 7, 1, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Enemy, 5, 8, 1, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Furniture, 3, 6, 1, Tumba, T, 3, 2, giro=0
-Treasure, 1, Cofre C, 250, Poción curativa
+Enemy, 2, 7, 4, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 5, 8, 4, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Furniture, 3, 6, 4, Tumba, T, 3, 2, giro=0
+Treasure, 4, Cofre C, 250, Poción curativa
 # Sala 2 (A/F): cofre con 120 monedas, Espada Larga y Pergamino
-Enemy, 9, 11, 2, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Enemy, 11, 13, 2, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Enemy, 10, 16, 2, Skeleton, Warrior, -
-Furniture, 9, 12, 2, Cofre, C, 1, 1, false, Gas tóxico:2, giro=0
-Treasure, 2, Cofre A, 120
-Weapon, 2, Cofre A, Espada larga
-Scroll, 2, Cofre A, Bola de Fuego
+Enemy, 9, 11, 19, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 11, 13, 19, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 10, 16, 19, Skeleton, Warrior, -
+Furniture, 9, 12, 19, Cofre, C, 1, 1, false, Gas tóxico:2, giro=0
+Treasure, 19, Cofre A, 120
+Weapon, 19, Cofre A, Espada larga
+Scroll, 19, Cofre A, Bola de Fuego
 # Sala 3 (B): Estante de Armas con una Coraza
-Enemy, 3, 11, 3, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Enemy, 5, 13, 3, Skeleton, Warrior, -
-Furniture, 2, 12, 3, Estante, E, 3, 1, giro=0
-Armor, 3, Estante B, plate
+Enemy, 3, 11, 13, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 5, 13, 13, Skeleton, Warrior, -
+Furniture, 2, 12, 13, Estante, E, 3, 1, giro=0
+Armor, 13, Estante B, plate
 # Sala 4 (D): Ballesta y Gema de 300
-Enemy, 18, 3, 4, Skeleton, Warrior, -
-Enemy, 20, 3, 4, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Enemy, 22, 4, 4, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Enemy, 23, 6, 4, PolarWarbear, Warrior, -, -, ataque=4, defensa=3, cuerpo=6, mente=2, mov=6, nombre=Oso de Guerra Polar
-Furniture, 20, 2, 4, Estante, E, 3, 1, giro=0
-Weapon, 4, Estante D, Ballesta
-Treasure, 4, Gema D, 300
+Enemy, 18, 3, 7, Skeleton, Warrior, -
+Enemy, 20, 3, 7, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 22, 4, 7, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 23, 6, 7, PolarWarbear, Warrior, -, -, ataque=4, defensa=3, cuerpo=6, mente=2, mov=6, nombre=Oso de Guerra Polar
+Furniture, 20, 2, 7, Estante, E, 3, 1, giro=0
+Weapon, 7, Estante D, Ballesta
+Treasure, 7, Gema D, 300
 # Sala 5 (E): dos Pergaminos de Hechizos
-Enemy, 8, 4, 5, Skeleton, Warrior, -
-Enemy, 11, 5, 5, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Furniture, 9, 3, 5, Mesa, M, 3, 2, giro=0
-Scroll, 5, Mesa E, Bola de Fuego
-Scroll, 5, Mesa E, Tempestad
+Enemy, 8, 4, 3, Skeleton, Warrior, -
+Enemy, 11, 5, 3, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Furniture, 9, 3, 3, Mesa, M, 3, 2, giro=0
+Scroll, 3, Mesa E, Bola de Fuego
+Scroll, 3, Mesa E, Tempestad
 # Sala 6: cripta de entrada
-Enemy, 4, 2, 6, Skeleton, Warrior, -
-Enemy, 6, 3, 6, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 4, 2, 1, Skeleton, Warrior, -
+Enemy, 6, 3, 1, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 # Sala 7 (G): cornisa de hielo
-Enemy, 2, 16, 7, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Enemy, 3, 17, 7, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 2, 16, 21, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 3, 17, 21, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 # Sala 8: cámara este
-Enemy, 19, 12, 8, Skeleton, Warrior, -
-Enemy, 21, 13, 8, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Enemy, 23, 15, 8, PolarWarbear, Warrior, -, -, ataque=4, defensa=3, cuerpo=6, mente=2, mov=6, nombre=Oso de Guerra Polar
+Enemy, 19, 12, 17, Skeleton, Warrior, -
+Enemy, 21, 13, 17, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 23, 15, 17, PolarWarbear, Warrior, -, -, ataque=4, defensa=3, cuerpo=6, mente=2, mov=6, nombre=Oso de Guerra Polar
 Wandering, Guerrero del Terror
 
 

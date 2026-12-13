@@ -10,25 +10,25 @@
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-#::::::::::::::::::::::::::#
-#:.##:111#####:777::::####:#
-#:###:111#####:777::::####:#
-#:###:111#####:777::::####:#
-#:###1111#####:777::::####:#
-#:############:7777777####:#
-#:############:###########:#
-#:........:..44444........:#
-#:2222#33333#44444########:#
-#:2222#33333#44444########:#
-#:2222#33333#44444########:#
-#:2222#######44444########:#
-#:........::::::::........:#
-#:66666###5555:###########:#
-#:66666###5555:###########:#
-#:66666###5555:###########:#
-#:66666###5555:###########:#
-#:66666###5555:###########:#
-#::::::::::::::::::::::::::#
+#..........................#
+#..##9999#####.7777777####.#
+#.###9999#####.7777777####.#
+#.###9999#####.7777777####.#
+#.###9999#####.7777777####.#
+#.############.7777777####.#
+#.############.###########.#
+#............CCCCC.........#
+#.DDDD#55555#CCCCC########.#
+#.DDDD#55555#CCCCC########.#
+#.DDDD#55555#CCCCC########.#
+#.DDDD#######CCCCC########.#
+#..........................#
+#.LLLLL###JJJJ.###########.#
+#.LLLLL###JJJJ.###########.#
+#.LLLLL###JJJJ.###########.#
+#.LLLLL###JJJJ.###########.#
+#.LLLLL###JJJJ.###########.#
+#..........................#
 ############################
 [ENTITIES]
 Hero, 1, 1, 0, Human, Barbarian, broad_sword
@@ -36,34 +36,34 @@ Hero, 2, 1, 0, Dwarf, Dwarf, short_sword
 Hero, 1, 2, 0, Elf, Elf, short_sword
 Hero, 2, 2, 0, Human, Mage, dagger
 # Sala 1 (B): cofre con 70 monedas
-Enemy, 8, 4, 1, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Enemy, 8, 2, 1, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Furniture, 6, 3, 1, Cofre, C, 1, 1, giro=0
-Treasure, 1, Cofre B, 70
+Enemy, 8, 4, 9, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 8, 2, 9, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Furniture, 6, 3, 9, Cofre, C, 1, 1, giro=0
+Treasure, 9, Cofre B, 70
 # Sala 2 (D): cofre con trampa de aguja envenenada y 150 monedas
-Enemy, 3, 10, 2, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Enemy, 4, 12, 2, Skeleton, Warrior, -
-Furniture, 4, 10, 2, Cofre, C, 1, 1, false, Aguja envenenada:1, giro=0
-Treasure, 2, Cofre D, 150
+Enemy, 3, 10, 13, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 4, 12, 13, Skeleton, Warrior, -
+Furniture, 4, 10, 13, Cofre, C, 1, 1, false, Aguja envenenada:1, giro=0
+Treasure, 13, Cofre D, 150
 # Sala 3 (A): Estante de Armas con un Hacha
-Enemy, 10, 9, 3, Skeleton, Warrior, -
-Enemy, 10, 11, 3, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Furniture, 8, 10, 3, Estante, E, 3, 1, giro=0
-Weapon, 3, Estante A, Hacha de Batalla
+Enemy, 10, 9, 5, Skeleton, Warrior, -
+Enemy, 10, 11, 5, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Furniture, 8, 10, 5, Estante, E, 3, 1, giro=0
+Weapon, 5, Estante A, Hacha de Batalla
 # Sala 4 (E): Gothar atado al potro por dos Guerreros del Terror
-Enemy, 16, 8, 4, TerrorWarrior, Warrior, -
-Enemy, 17, 11, 4, TerrorWarrior, Warrior, -
-Furniture, 14, 9, 4, Potro, P, 3, 2, giro=0
-Enemy, 13, 12, 4, Abomination, Warrior, -, -, ataque=1, defensa=2, cuerpo=2, mente=4, mov=6, nombre=Gothar, inerte=1
+Enemy, 16, 8, 12, TerrorWarrior, Warrior, -
+Enemy, 17, 11, 12, TerrorWarrior, Warrior, -
+Furniture, 14, 9, 12, Potro, P, 3, 2, giro=0
+Enemy, 13, 12, 12, Abomination, Warrior, -, -, ataque=1, defensa=2, cuerpo=2, mente=4, mov=6, nombre=Gothar, inerte=1
 # Sala 5 (C): cofre con un Yelmo
-Enemy, 11, 15, 5, Skeleton, Warrior, -
-Enemy, 12, 17, 5, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Furniture, 11, 16, 5, Cofre, C, 1, 1, giro=0
-Armor, 5, Cofre C, helmet
+Enemy, 11, 15, 19, Skeleton, Warrior, -
+Enemy, 12, 17, 19, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Furniture, 11, 16, 19, Cofre, C, 1, 1, giro=0
+Armor, 19, Cofre C, helmet
 # Sala 6: corredor de la fortaleza
-Enemy, 3, 15, 6, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Enemy, 5, 17, 6, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Enemy, 4, 16, 6, Skeleton, Warrior, -
+Enemy, 3, 15, 21, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 5, 17, 21, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 4, 16, 21, Skeleton, Warrior, -
 # Sala 7: guardia de la puerta
 Enemy, 16, 3, 7, Skeleton, Warrior, -
 Enemy, 18, 3, 7, Skeleton, Warrior, -
