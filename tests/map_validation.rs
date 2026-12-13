@@ -401,3 +401,55 @@ fn room_alignment_report() {
         }
     }
 }
+
+/// Diagnóstico de geometría de salas contra la plantilla. No falla: muestra
+/// cuántas casillas de suelo tienen una sala distinta a la del tablero común.
+#[test]
+#[ignore]
+fn room_geometry_report() {
+    let template = std::fs::read_to_string("maps/templates/board.txt").expect("plantilla");
+    let template = format!("{template}\n[ENTITIES]\nHero, 2, 2, 1, Human, Barbarian, -\n");
+    let base = Map::parse(&template).expect("plantilla común");
+    for key in [
+        "base",
+        "ltdk",
+        "trowl",
+        "ttp",
+        "tsqt",
+        "toh",
+        "nc",
+        "rogar",
+        "xorxel",
+        "norte",
+        "caida",
+        "cripta",
+        "reinabruja",
+        "congelado",
+        "espejo",
+        "luna",
+        "delthrak",
+    ] {
+        for path in campaign_maps(key) {
+            let Ok(map) = Map::load(&path) else { continue };
+            if map.width != base.width || map.height != base.height {
+                continue;
+            }
+            let mut diffs = 0;
+            for y in 0..map.height as i32 {
+                for x in 0..map.width as i32 {
+                    let floor =
+                        |t: Option<&Tile>| matches!(t, Some(Tile::Floor) | Some(Tile::Stairs));
+                    if floor(map.tile_at(x, y))
+                        && floor(base.tile_at(x, y))
+                        && map.room_id_at(x, y) != base.room_id_at(x, y)
+                    {
+                        diffs += 1;
+                    }
+                }
+            }
+            if diffs > 0 {
+                println!("{path}: {diffs} casillas con sala distinta al tablero común");
+            }
+        }
+    }
+}
