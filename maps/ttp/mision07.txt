@@ -5,59 +5,59 @@
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-#############::::::::::::::#
-#############::2223333####:#
-#############::2223333####:#
-#:###########::2223333####:#
-#:1111#######::2223333####:#
-#:1111#######::22244445555:#
-#:1111####::::::::44445555:#
-#:1111####:888888:44445555:#
-#:1111####:888888:44445555:#
-#::::::::::888888::::::::::#
-#:6666####:888888:....7777:#
-#:6666####:888888:....7777:#
-#:6666####::::::::....7777:#
-#:66666666666::7777...7777:#
-#:66666666666::77777777777:#
-#:66666666666::77777777777:#
-#:66666666666::77777777777:#
-#:66666666666::77777777777:#
-#::::::::::::::::::::::::::#
+#############..............#
+#############..8887777####.#
+#############..8887777####.#
+#.###########..8887777####.#
+#.4444#######..8887777####.#
+#.4444#######..8886666AAAA.#
+#.4444####........6666AAAA.#
+#.4444####.CCCCCC.6666AAAA.#
+#.4444####.CCCCCC.6666AAAA.#
+#..........CCCCCC..........#
+#.DDDD####.CCCCCC.....KKKK.#
+#.DDDD####.CCCCCC.....KKKK.#
+#.DDDD####............KKKK.#
+#.DDDDDDDDDDD..KKKK...KKKK.#
+#.DDDDDDDDDDD..KKKKKKKKKKK.#
+#.DDDDDDDDDDD..KKKKKKKKKKK.#
+#.DDDDDDDDDDD..KKKKKKKKKKK.#
+#.DDDDDDDDDDD..KKKKKKKKKKK.#
+#..........................#
 ############################
 [ENTITIES]
 # Héroes en la puerta de salida este (A)
-Hero,26,10,0,Human,Barbarian,broad_sword
-Hero,26,11,0,Dwarf,Dwarf,short_sword
-Hero,26,9,0,Elf,Elf,short_sword
-Hero,25,10,0,Human,Mage,dagger
+Hero, 26, 10, 0, Human, Barbarian, broad_sword
+Hero, 26, 11, 0, Dwarf, Dwarf, short_sword
+Hero, 26, 9, 0, Elf, Elf, short_sword
+Hero, 25, 10, 0, Human, Mage, dagger
 # Pasillos superiores
-Enemy,13,1,0,Zombie,Warrior,-
-Enemy,14,1,0,Orc,Warrior,-
-Enemy,16,3,2,Orc,Warrior,-
-Enemy,20,4,3,Orc,Warrior,-
+Enemy, 13, 1, 0, Zombie, Warrior, -
+Enemy, 14, 1, 0, Orc, Warrior, -
+Enemy, 16, 3, 8, Orc, Warrior, -
+Enemy, 20, 4, 7, Orc, Warrior, -
 # Sala 10
-Enemy,22,7,5,Zombie,Warrior,-
+Enemy, 22, 7, 10, Zombie, Warrior, -
 # Sala central (X: hechicero del Terror)
-Enemy,12,8,8,Skeleton,Warrior,-
-Enemy,18,8,4,Orc,Warrior,-
-Enemy,12,9,8,ChaosSorcerer,Minion,-,-,2,nombre=Hechicero del Terror,mov=8,terror=Bola en Llamas;Nube de Terror;Dominación
-Enemy,12,11,8,Zombie,Warrior,-
-Enemy,12,12,8,Skeleton,Warrior,-
+Enemy, 12, 8, 12, Skeleton, Warrior, -
+Enemy, 18, 8, 6, Orc, Warrior, -
+Enemy, 12, 9, 12, ChaosSorcerer, Minion, -, -, 2, nombre=Hechicero del Terror, mov=8, terror=Bola en Llamas;Nube de Terror;Dominación
+Enemy, 12, 11, 12, Zombie, Warrior, -
+Enemy, 12, 12, 12, Skeleton, Warrior, -
 # Pasillos
-Enemy,1,10,0,Zombie,Warrior,-
-Enemy,5,10,0,Orc,Warrior,-
-Enemy,7,10,0,Orc,Warrior,-
-Enemy,17,10,0,Orc,Warrior,-
-Enemy,21,13,0,Orc,Warrior,-
+Enemy, 1, 10, 0, Zombie, Warrior, -
+Enemy, 5, 10, 0, Orc, Warrior, -
+Enemy, 7, 10, 0, Orc, Warrior, -
+Enemy, 17, 10, 0, Orc, Warrior, -
+Enemy, 21, 13, 0, Orc, Warrior, -
 # Salas 17-20
-Enemy,24,12,7,Orc,Warrior,-
-Enemy,22,15,7,Orc,Warrior,-
-Enemy,24,16,7,Orc,Warrior,-
+Enemy, 24, 12, 20, Orc, Warrior, -
+Enemy, 22, 15, 20, Orc, Warrior, -
+Enemy, 24, 16, 20, Orc, Warrior, -
 # Salas inferiores 11-16
-Enemy,10,16,6,Zombie,Warrior,-
-Enemy,16,16,7,Orc,Warrior,-
-Enemy,13,19,0,Orc,Warrior,-
+Enemy, 10, 16, 13, Zombie, Warrior, -
+Enemy, 16, 16, 20, Orc, Warrior, -
+Enemy, 13, 19, 0, Orc, Warrior, -
 # NOTAS DEL LIBRO
 # Portador: al comienzo de su turno tira 2 Dados Rojos; si saca menos que sus
 #   Puntos de Mente pierde 1 PC. Puede sumar +1 por cada aliado en la misma
@@ -76,14 +76,14 @@ Enemy,13,19,0,Orc,Warrior,-
 # Nota X: el Hechicero del Terror conoce Bola en Llamas, Nube de Terror y
 #   Dominación (ya en terror=).
 # Muebles
-Furniture,2,6,1,Banco del alquimista,L,3,2,giro=0
-Furniture,2,12,6,Estante,E,3,1,giro=0
-Furniture,13,10,8,Trono,T,1,1,giro=270
+Furniture, 2, 6, 4, Banco del alquimista, L, 3, 2, giro=0
+Furniture, 2, 12, 13, Estante, E, 3, 1, giro=0
+Furniture, 13, 10, 12, Trono, T, 1, 1, giro=270
 # Tesoros de las notas D, E y F
-Treasure, 7, Dos Pociones Curativas, 0, Poción curativa
-Treasure, 7, Segunda Poción Curativa, 0, Poción curativa
-Treasure, 6, Cofre E, 0
-Treasure, 1, Mapa de la Tumba de Telor, 0
+Treasure, 20, Dos Pociones Curativas, 0, Poción curativa
+Treasure, 20, Segunda Poción Curativa, 0, Poción curativa
+Treasure, 13, Cofre E, 0
+Treasure, 4, Mapa de la Tumba de Telor, 0
 Wandering, Guerrero del Terror
 
 [DOORS]

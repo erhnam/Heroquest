@@ -90,17 +90,17 @@ fn m01_notas_a_b_c_d() {
         "misión 1: falta la puerta A (5,7 E)"
     );
     // B y C: nota del escritorio y poción del armario.
-    assert_eq!(treasure(&map, 4, "Nota descolorida").gold, 0);
+    assert_eq!(treasure(&map, 5, "Nota descolorida").gold, 0);
     assert_eq!(
-        treasure(&map, 5, "Armario").potion.as_deref(),
+        treasure(&map, 13, "Armario").potion.as_deref(),
         Some("Poción curativa")
     );
     // D: diario protegido por una trampa de mobiliario en la sala 7.
-    treasure(&map, 7, "Diario de Melar");
+    treasure(&map, 12, "Diario de Melar");
     let shelf = map
         .furniture
         .iter()
-        .find(|f| f.room_id == 7 && f.name == "Estante")
+        .find(|f| f.room_id == 12 && f.name == "Estante")
         .expect("misión 1: falta el estante del diario en la sala 7");
     let trap = shelf
         .trap
@@ -137,7 +137,7 @@ fn m02_notas_a_b_c_d_e() {
     let stairs = map.stairs();
     assert!(stairs.contains(&(12, 8)) && stairs.contains(&(12, 9)));
     // E: Vara de Telequinesis en la sala 6.
-    treasure(&map, 6, "Vara de Telequinesis");
+    treasure(&map, 12, "Vara de Telequinesis");
 }
 
 #[test]
@@ -153,12 +153,12 @@ fn m03_notas_a_b_c_d_e() {
     let potions = map
         .special_treasures
         .iter()
-        .filter(|t| t.room == 1 && t.label.contains("Cofre del tercer nivel"))
+        .filter(|t| t.room == 12 && t.label.contains("Cofre del tercer nivel"))
         .count();
     assert_eq!(potions, 3, "misión 3: faltan los tres cofres de la nota C");
     // D: tomo que recupera hechizos.
     assert_eq!(
-        treasure(&map, 1, "Tomo de hechicería").potion.as_deref(),
+        treasure(&map, 12, "Tomo de hechicería").potion.as_deref(),
         Some("Poción de sabiduría ancestral")
     );
     // E: Gor-Lethim Kar, movimiento 8 e inmune al fuego.
@@ -186,9 +186,9 @@ fn m04_notas_a_b_c_d_e_f_g() {
         "misión 4: falta la puerta secreta A"
     );
     // C, F y G.
-    assert_eq!(treasure(&map, 3, "Nota apresurada").gold, 0);
-    assert_eq!(treasure(&map, 5, "Cofre F").gold, 200);
-    assert_eq!(treasure(&map, 6, "Cofre G").gold, 150);
+    assert_eq!(treasure(&map, 6, "Nota apresurada").gold, 0);
+    assert_eq!(treasure(&map, 20, "Cofre F").gold, 200);
+    assert_eq!(treasure(&map, 12, "Cofre G").gold, 150);
     assert!(
         !map.special_treasures.iter().any(|t| t.label == "Cofre E"),
         "misión 4: E no es un tesoro"
@@ -208,7 +208,7 @@ fn m05_notas_a_b_c_d() {
     let skeletons = map
         .entity_placements
         .iter()
-        .filter(|p| p.entity.is_enemy() && p.declared_room == 3 && p.entity.vitality.body == 3)
+        .filter(|p| p.entity.is_enemy() && p.declared_room == 4 && p.entity.vitality.body == 3)
         .count();
     assert!(skeletons >= 3, "misión 5: faltan los esqueletos de 3 PC");
     // B: librería y cofre de 150.
@@ -222,10 +222,10 @@ fn m05_notas_a_b_c_d() {
     assert!(
         map.furniture
             .iter()
-            .any(|f| f.room_id == 5 && f.name == "Altar")
+            .any(|f| f.room_id == 13 && f.name == "Altar")
     );
     assert_eq!(
-        treasure(&map, 5, "Tomo azul").potion.as_deref(),
+        treasure(&map, 13, "Tomo azul").potion.as_deref(),
         Some("Gran poción curativa")
     );
 }
@@ -259,13 +259,13 @@ fn m07_notas_a_b_c_d_e_f_x() {
     let potions = map
         .special_treasures
         .iter()
-        .filter(|t| t.room == 7 && t.potion.as_deref() == Some("Poción curativa"))
+        .filter(|t| t.room == 20 && t.potion.as_deref() == Some("Poción curativa"))
         .count();
     assert_eq!(potions, 2);
     // E: cofre de carta de tesoro, sin oro fijo.
-    assert_eq!(treasure(&map, 6, "Cofre E").gold, 0);
+    assert_eq!(treasure(&map, 13, "Cofre E").gold, 0);
     // F: mapa de la Tumba.
-    treasure(&map, 1, "Mapa de la Tumba de Telor");
+    treasure(&map, 4, "Mapa de la Tumba de Telor");
     // X: hechicero del Terror con sus tres hechizos y movimiento 8.
     let sorcerer = named_enemy(&map, "Hechicero del Terror");
     assert_eq!(sorcerer.fixed_movement, 8);
@@ -282,17 +282,17 @@ fn m08_notas_a_b_c_d_e_f_g() {
     }
     // B, C, E, F y G.
     assert_eq!(
-        treasure(&map, 4, "Elixir de Vida").potion.as_deref(),
+        treasure(&map, 13, "Elixir de Vida").potion.as_deref(),
         Some("Poción curativa")
     );
-    assert_eq!(treasure(&map, 4, "250 monedas").gold, 250);
+    assert_eq!(treasure(&map, 13, "250 monedas").gold, 250);
     assert_eq!(treasure(&map, 1, "300 monedas").gold, 300);
-    assert!(treasure(&map, 4, "Piel de Roca").scroll.is_some());
-    treasure(&map, 4, "Tumba de Telor");
+    assert!(treasure(&map, 13, "Piel de Roca").scroll.is_some());
+    treasure(&map, 13, "Tumba de Telor");
     assert!(
         map.furniture
             .iter()
-            .any(|f| f.room_id == 4 && f.name == "Tumba"),
+            .any(|f| f.room_id == 13 && f.name == "Tumba"),
         "misión 8: la tumba de Telor debe estar en la sala 4"
     );
     // Entrada de la escalera secreta.
@@ -322,7 +322,7 @@ fn m09_notas_a_b_c_d_e() {
     // E: hechicero en la casilla X (11,18).
     let boss = named_enemy(&map, "Hechicero del Terror");
     assert_eq!((boss.position.x, boss.position.y), (11, 18));
-    assert_eq!(boss.room_id, 5);
+    assert_eq!(boss.room_id, 13);
     assert_eq!(boss.fixed_movement, 8);
 }
 
@@ -348,17 +348,17 @@ fn m10_notas_a_b_c_d_e_f_g() {
     let potions = map
         .special_treasures
         .iter()
-        .filter(|t| t.room == 7 && t.potion.as_deref() == Some("Poción de curación mayor"))
+        .filter(|t| t.room == 20 && t.potion.as_deref() == Some("Poción de curación mayor"))
         .count();
     assert_eq!(potions, 2);
     // E: páginas del Ritual, sin hechizo.
-    let ritual = treasure(&map, 2, "Ritual del Juicio");
+    let ritual = treasure(&map, 5, "Ritual del Juicio");
     assert_eq!(ritual.gold, 0);
     assert!(ritual.scroll.is_none());
     // G: Melar en la abominación de la arena.
     let melar = named_enemy(&map, "Melar");
     assert_eq!((melar.position.x, melar.position.y), (18, 3));
-    assert_eq!(melar.room_id, 3);
+    assert_eq!(melar.room_id, 7);
 }
 
 #[test]
@@ -376,25 +376,25 @@ fn m11_notas_a_b_c_d_e_f_g() {
     // B: jefe orco de 3 PC en la sala de guardia (sala 4).
     let boss = named_enemy(&map, "Jefe Orco");
     assert_eq!(boss.vitality.body, 3);
-    assert_eq!(boss.room_id, 4);
+    assert_eq!(boss.room_id, 13);
     // C: chimenea en la sala 5.
     assert!(
         map.furniture
             .iter()
-            .any(|f| f.room_id == 5 && f.name == "Chimenea")
+            .any(|f| f.room_id == 20 && f.name == "Chimenea")
     );
     // D, F y G.
-    assert_eq!(treasure(&map, 1, "300 monedas").gold, 300);
-    assert!(treasure(&map, 1, "Cura Corporal").scroll.is_some());
-    treasure(&map, 6, "Caja con aro");
+    assert_eq!(treasure(&map, 7, "300 monedas").gold, 300);
+    assert!(treasure(&map, 7, "Cura Corporal").scroll.is_some());
+    treasure(&map, 12, "Caja con aro");
     assert_eq!(
-        treasure(&map, 3, "Rayo Mortífero").scroll.as_deref(),
+        treasure(&map, 13, "Rayo Mortífero").scroll.as_deref(),
         Some("Bola de Fuego")
     );
     // E: Melar en la casilla X (16,8).
     let melar = named_enemy(&map, "Melar");
     assert_eq!((melar.position.x, melar.position.y), (16, 8));
-    assert_eq!(melar.room_id, 6);
+    assert_eq!(melar.room_id, 12);
 }
 
 #[test]
@@ -408,11 +408,11 @@ fn m12_notas_a_b_c_d_e_f() {
     }
     // C: poción élfica (restauración completa).
     assert_eq!(
-        treasure(&map, 4, "Poción élfica").potion.as_deref(),
+        treasure(&map, 12, "Poción élfica").potion.as_deref(),
         Some("Gran poción curativa")
     );
     // E: cofre de carta de tesoro; F no es un tesoro.
-    assert_eq!(treasure(&map, 3, "Cofre E").gold, 0);
+    assert_eq!(treasure(&map, 20, "Cofre E").gold, 0);
     assert!(
         !map.special_treasures.iter().any(|t| t.label == "Cofre F"),
         "misión 12: F es Fellmarak, no un cofre"
@@ -420,7 +420,7 @@ fn m12_notas_a_b_c_d_e_f() {
     // F: Fellmarak en la casilla X (19,18).
     let boss = named_enemy(&map, "Fellmarak");
     assert_eq!((boss.position.x, boss.position.y), (19, 18));
-    assert_eq!(boss.room_id, 3);
+    assert_eq!(boss.room_id, 20);
     // A/B: Gawr usa estadísticas de gárgola.
     let gawr = named_enemy(&map, "Gawr");
     assert_eq!((gawr.position.x, gawr.position.y), (15, 16));
@@ -437,16 +437,16 @@ fn m13_notas_a_b_c_d_e() {
     }
     // C: poción en cada una de las dos salas C representadas.
     assert_eq!(
-        treasure(&map, 4, "Poción de curación").potion.as_deref(),
+        treasure(&map, 13, "Poción de curación").potion.as_deref(),
         Some("Poción curativa")
     );
     assert_eq!(
-        treasure(&map, 1, "Poción de curación").potion.as_deref(),
+        treasure(&map, 4, "Poción de curación").potion.as_deref(),
         Some("Poción curativa")
     );
     // D: pergamino de poción curativa en la sala 1.
     assert_eq!(
-        treasure(&map, 1, "Pergamino de Poción Curativa")
+        treasure(&map, 4, "Pergamino de Poción Curativa")
             .scroll
             .as_deref(),
         Some("Cura Corporal")
@@ -454,7 +454,7 @@ fn m13_notas_a_b_c_d_e() {
     // E: Fellmarak en la casilla X (15,10), con Cuerpo 0.
     let boss = named_enemy(&map, "Fellmarak");
     assert_eq!((boss.position.x, boss.position.y), (15, 10));
-    assert_eq!(boss.room_id, 6);
+    assert_eq!(boss.room_id, 12);
     assert_eq!(boss.vitality.body, 0);
 }
 
@@ -495,16 +495,16 @@ fn ttp_sin_trampillas_ni_tuneles() {
 fn ttp_notas_publicas_de_sala() {
     let m8 = load(8);
     assert_eq!(m8.room_notes.len(), 1, "misión 8: una nota pública");
-    assert_room_note(&m8, 4, "Te doy la bienvenida");
-    assert_room_note(&m8, 4, "Salones de los Grandes Magos");
+    assert_room_note(&m8, 13, "Te doy la bienvenida");
+    assert_room_note(&m8, 13, "Salones de los Grandes Magos");
 
     let m11 = load(11);
     assert_eq!(m11.room_notes.len(), 1, "misión 11: una nota pública");
-    assert_room_note(&m11, 6, "Melar invoca abominaciones");
+    assert_room_note(&m11, 12, "Melar invoca abominaciones");
 
     let m12 = load(12);
     assert_eq!(m12.room_notes.len(), 1, "misión 12: una nota pública");
-    assert_room_note(&m12, 3, "Os he estado esperando");
+    assert_room_note(&m12, 20, "Os he estado esperando");
 
     // Las letras privadas de Zargon no se convierten en notas de sala.
     for n in [1, 2, 3, 4, 5, 6, 7, 9, 10, 13] {

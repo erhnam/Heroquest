@@ -5,53 +5,53 @@
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-#::::::::::::::::::::::::::#
-#:::::#######::#######2222:#
-##::::################2222:#
-##::::################2222:#
-######################2222:#
-##################33333333:#
-##########:::#####33333333:#
-##########:666666#33333333:#
-##########:666666#33333333:#
-##:::::::::666666#:::::::::#
-##4444####:666666#....5555:#
-##4444#####666666#....5555:#
-##4444######::::##....5555:#
-##4444#######::5555...5555:#
-#############::55555555555##
-#############::55555555555##
-#############::55555555555##
-#############::55555555555##
-############:::::::#########
+#..........................#
+#.1111#######..#######BBBB.#
+##1111################BBBB.#
+##1111################BBBB.#
+######################BBBB.#
+##################66666666.#
+##########...#####66666666.#
+##########.CCCCCC#66666666.#
+##########.CCCCCC#66666666.#
+##.........CCCCCC#.........#
+##DDDD####.CCCCCC#....KKKK.#
+##DDDD#####CCCCCC#....KKKK.#
+##DDDD######....##....KKKK.#
+##DDDD#######..KKKK...KKKK.#
+#############..KKKKKKKKKKK##
+#############..KKKKKKKKKKK##
+#############..KKKKKKKKKKK##
+#############..KKKKKKKKKKK##
+############.......#########
 ############################
 [ENTITIES]
 # Héroes en la entrada oeste (flecha del plano)
-Hero,1,1,0,Human,Barbarian,broad_sword
-Hero,2,1,0,Dwarf,Dwarf,short_sword
-Hero,3,1,0,Elf,Elf,short_sword
-Hero,4,1,0,Human,Mage,dagger
+Hero, 1, 1, 0, Human, Barbarian, broad_sword
+Hero, 2, 1, 0, Dwarf, Dwarf, short_sword
+Hero, 3, 1, 0, Elf, Elf, short_sword
+Hero, 4, 1, 0, Human, Mage, dagger
 # Sala 1 A (monstruos tras la puerta secreta)
-Enemy,2,3,1,Orc,Warrior,-
-Enemy,4,3,1,Orc,Warrior,-
-Enemy,3,4,1,Orc,Warrior,-
+Enemy, 2, 3, 1, Orc, Warrior, -
+Enemy, 4, 3, 1, Orc, Warrior, -
+Enemy, 3, 4, 1, Orc, Warrior, -
 # Torre superior
-Enemy,26,1,0,Orc,Warrior,-
-Enemy,26,5,0,Orc,Warrior,-
+Enemy, 26, 1, 0, Orc, Warrior, -
+Enemy, 26, 5, 0, Orc, Warrior, -
 # Sala central G
-Enemy,12,9,6,Zombie,Warrior,-
-Enemy,15,9,6,Zombie,Warrior,-
-Enemy,14,10,6,Gargoyle,Minion,-
+Enemy, 12, 9, 12, Zombie, Warrior, -
+Enemy, 15, 9, 12, Zombie, Warrior, -
+Enemy, 14, 10, 12, Gargoyle, Minion, -
 # Salas C, D y pasillos
-Enemy,23,12,5,Orc,Warrior,-
-Enemy,3,13,4,Gargoyle,Minion,-
-Enemy,24,13,5,Orc,Warrior,-
-Enemy,21,15,5,Orc,Warrior,-
-Enemy,25,15,5,Skeleton,Warrior,-
-Enemy,17,16,5,Orc,Warrior,-
-Enemy,21,16,5,Zombie,Warrior,-
-Enemy,21,17,5,Skeleton,Warrior,-
-Enemy,21,18,5,Skeleton,Warrior,-
+Enemy, 23, 12, 20, Orc, Warrior, -
+Enemy, 3, 13, 13, Gargoyle, Minion, -
+Enemy, 24, 13, 20, Orc, Warrior, -
+Enemy, 21, 15, 20, Orc, Warrior, -
+Enemy, 25, 15, 20, Skeleton, Warrior, -
+Enemy, 17, 16, 20, Orc, Warrior, -
+Enemy, 21, 16, 20, Zombie, Warrior, -
+Enemy, 21, 17, 20, Skeleton, Warrior, -
+Enemy, 21, 18, 20, Skeleton, Warrior, -
 # NOTAS DEL LIBRO
 # Nota A: la puerta secreta que abre el paso de la sala 2 es 22,1 S, secreta.
 #   El motor no la abre automáticamente al pisar X; el director de juego puede
@@ -67,18 +67,18 @@ Enemy,21,18,5,Skeleton,Warrior,-
 # Nota F: 200 monedas en el cofre de la sala 5.
 # Nota G: 150 monedas en el cofre de la sala 6.
 # Muebles
-Furniture,25,3,2,Trono grande,T,2,1,giro=270
-Furniture,18,6,3,Banco del alquimista,L,3,2,giro=0
-Furniture,24,7,3,Tumba real,T,1,3,giro=0
+Furniture, 25, 3, 11, Trono grande, T, 2, 1, giro=270
+Furniture, 18, 6, 6, Banco del alquimista, L, 3, 2, giro=0
+Furniture, 24, 7, 6, Tumba real, T, 1, 3, giro=0
 # Tesoros de las notas C, F y G
-Treasure, 3, Nota apresurada entre las páginas del diario, 0
-Treasure, 5, Cofre F, 200
-Treasure, 6, Cofre G, 150
+Treasure, 6, Nota apresurada entre las páginas del diario, 0
+Treasure, 20, Cofre F, 200
+Treasure, 12, Cofre G, 150
 Wandering, Orco
 
 [STAIRS]
-5, 13, 4
-5, 14, 4
+5, 13, 13
+5, 14, 13
 
 [DOORS]
 22, 1, S, secreta

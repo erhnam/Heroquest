@@ -6,45 +6,45 @@
 [TILES]
 ############################
 ############################
-##::::1111###############.##
-##::::1111##################
-##::::1111##################
-#:22223333##################
-#:22223333##################
-#:22223333#######:##########
-#:22223333:666666:##########
-#:22223333:666666:########:#
-#::##::::::666666::::::::::#
-#:44444444:666666:....#.#.:#
-#:44444444:666666:....####:#
-#:44444444:######:....####:#
-#:44444444444#####....####:#
-#:####4444444######555###.:#
-#:####4444444######555####:#
-#:####4444444######555####:#
-#:####4444444######555####:#
-#:::::::::::::####:::::::::#
+##11111111###############.##
+##11111111##################
+##11111111##################
+#.44445555##################
+#.44445555##################
+#.44445555#######.##########
+#.44445555.CCCCCC.##########
+#.44445555.CCCCCC.########.#
+#..##......CCCCCC..........#
+#.DDDDDDDD.CCCCCC.....#.#..#
+#.DDDDDDDD.CCCCCC.....####.#
+#.DDDDDDDD.######.....####.#
+#.DDDDDDDDDDD#####....####.#
+#.####DDDDDDD######NNN###..#
+#.####DDDDDDD######NNN####.#
+#.####DDDDDDD######NNN####.#
+#.####DDDDDDD######NNN####.#
+#.............####.........#
 ############################
 [ENTITIES]
 # Héroes en la entrada oeste
-Hero,1,9,0,Human,Barbarian,broad_sword
-Hero,1,10,0,Dwarf,Dwarf,short_sword
-Hero,1,11,0,Elf,Elf,short_sword
-Hero,2,10,0,Human,Mage,dagger
+Hero, 1, 9, 0, Human, Barbarian, broad_sword
+Hero, 1, 10, 0, Dwarf, Dwarf, short_sword
+Hero, 1, 11, 0, Elf, Elf, short_sword
+Hero, 2, 10, 0, Human, Mage, dagger
 # Salas superiores
-Enemy,8,6,3,Gargoyle,Minion,-
-Enemy,10,8,0,Gargoyle,Minion,-
-Enemy,16,8,6,Gargoyle,Minion,-
-Enemy,17,8,0,Orc,Warrior,-
+Enemy, 8, 6, 5, Gargoyle, Minion, -
+Enemy, 10, 8, 0, Gargoyle, Minion, -
+Enemy, 16, 8, 12, Gargoyle, Minion, -
+Enemy, 17, 8, 0, Orc, Warrior, -
 # Pasillos
-Enemy,1,12,0,Gargoyle,Minion,-
-Enemy,10,12,0,Zombie,Warrior,-
-Enemy,12,12,6,Zombie,Warrior,-
-Enemy,17,12,0,Gargoyle,Minion,-
-Enemy,26,12,0,Gargoyle,Minion,-
-Enemy,1,14,0,Gargoyle,Minion,-
-Enemy,26,15,0,Gargoyle,Minion,-
-Enemy,26,19,0,Gargoyle,Minion,-
+Enemy, 1, 12, 0, Gargoyle, Minion, -
+Enemy, 10, 12, 0, Zombie, Warrior, -
+Enemy, 12, 12, 12, Zombie, Warrior, -
+Enemy, 17, 12, 0, Gargoyle, Minion, -
+Enemy, 26, 12, 0, Gargoyle, Minion, -
+Enemy, 1, 14, 0, Gargoyle, Minion, -
+Enemy, 26, 15, 0, Gargoyle, Minion, -
+Enemy, 26, 19, 0, Gargoyle, Minion, -
 # NOTAS DEL LIBRO
 # Portador: sigue la regla de la misión anterior (2 Dados Rojos al inicio del
 #   turno; si saca menos que su Mente pierde 1 PC). Cuando eso ocurre Melar
@@ -64,17 +64,17 @@ Enemy,26,19,0,Gargoyle,Minion,-
 #   pérdida de 1 Punto de Mente del portador se resuelven en mesa.
 # La escalera secreta del plano se representa como salida en (25,10).
 # Muebles
-Furniture,2,2,1,Mesa,T,3,2,giro=0
-Furniture,6,7,3,Estante,E,3,1,giro=0
-Furniture,10,16,4,Tumba,T,3,2,giro=0
-Furniture,6,15,4,Banco del alquimista,L,3,2,giro=0
-Furniture,19,18,5,Cofre,C,1,1,giro=0
+Furniture, 2, 2, 1, Mesa, T, 3, 2, giro=0
+Furniture, 6, 7, 5, Estante, E, 3, 1, giro=0
+Furniture, 10, 16, 13, Tumba, T, 3, 2, giro=0
+Furniture, 6, 15, 13, Banco del alquimista, L, 3, 2, giro=0
+Furniture, 19, 18, 23, Cofre, C, 1, 1, giro=0
 # Tesoros de las notas B, C, E, F y G
-Treasure, 4, Elixir de Vida, 0, Poción curativa
-Treasure, 4, 250 monedas de oro, 250
+Treasure, 13, Elixir de Vida, 0, Poción curativa
+Treasure, 13, 250 monedas de oro, 250
 Treasure, 1, 300 monedas de oro, 300
-Scroll, 4, Pergamino de Piel de Roca, Piel de Roca
-Treasure, 4, Tumba de Telor, 0
+Scroll, 13, Pergamino de Piel de Roca, Piel de Roca
+Treasure, 13, Tumba de Telor, 0
 Wandering, Esqueleto
 
 [STAIRS]
@@ -97,4 +97,4 @@ Wandering, Esqueleto
 
 # Texto público que se lee al revelar la tumba de Telor (nota G del libro).
 [ROOM_NOTE]
-4, El aire se enfría cuando el espíritu de Telor se eleva desde la efigie de piedra. El mago mira al portador: «Te doy la bienvenida, pariente mío». El rostro del espíritu se tensa en una mirada terrible: «¡No hay bienvenida para ti, Melar, espíritu del Terror! Hace mucho tiempo que renunciaste a la bondad que quedaba en ti. Ten cuidado: no dañes a este héroe». El espíritu se vuelve hacia todos los presentes: «Debéis viajar a los Salones de los Grandes Magos. Allí encontraréis la magia que necesitáis para arrancar a Melar de su santuario y salvar a vuestro compañero». El espíritu se desvanece en la piedra. El portador pierde 1 Punto de Mente.
+13, El aire se enfría cuando el espíritu de Telor se eleva desde la efigie de piedra. El mago mira al portador: «Te doy la bienvenida, pariente mío». El rostro del espíritu se tensa en una mirada terrible: «¡No hay bienvenida para ti, Melar, espíritu del Terror! Hace mucho tiempo que renunciaste a la bondad que quedaba en ti. Ten cuidado: no dañes a este héroe». El espíritu se vuelve hacia todos los presentes: «Debéis viajar a los Salones de los Grandes Magos. Allí encontraréis la magia que necesitáis para arrancar a Melar de su santuario y salvar a vuestro compañero». El espíritu se desvanece en la piedra. El portador pierde 1 Punto de Mente.

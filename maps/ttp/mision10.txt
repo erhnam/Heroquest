@@ -5,54 +5,54 @@
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-###############::::::::::::#
-##########111##33333334444:#
-##########111##33333334444:#
-##########111::33333334444:#
-######2222111#:33333334444:#
-######2222111##33344444444:#
-######2222####::::44444444:#
-######2222######.:44444444:#
-######2222#######:44444444:#
-###::::::::######::::::::::#
-##4444##55:######:#######.:#
-##4444##55##################
-##4444##55##::::############
-##44446666##.::7777#########
-##66666666###::77777777777##
-##66666666###::77777777777##
-##66666666###::77777777777##
-##66666666###::77777777777##
-##:::::::::::::::::::::::::#
+###############............#
+##########333##7777777BBBB.#
+##########333##7777777BBBB.#
+##########333..7777777BBBB.#
+######5555333#.7777777BBBB.#
+######5555333##777BBBBBBBB.#
+######5555####....BBBBBBBB.#
+######5555######..BBBBBBBB.#
+######5555#######.BBBBBBBB.#
+###........######..........#
+##BBBB##FF.######.#######..#
+##BBBB##FF##################
+##BBBB##FF##....############
+##BBBBDDDD##...KKKK#########
+##DDDDDDDD###..KKKKKKKKKKK##
+##DDDDDDDD###..KKKKKKKKKKK##
+##DDDDDDDD###..KKKKKKKKKKK##
+##DDDDDDDD###..KKKKKKKKKKK##
+##.........................#
 ############################
 [ENTITIES]
 # Héroes en el corredor de entrada
-Hero,4,19,0,Human,Barbarian,broad_sword
-Hero,5,19,0,Dwarf,Dwarf,short_sword
-Hero,6,19,0,Elf,Elf,short_sword
-Hero,7,19,0,Human,Mage,dagger
+Hero, 4, 19, 0, Human, Barbarian, broad_sword
+Hero, 5, 19, 0, Dwarf, Dwarf, short_sword
+Hero, 6, 19, 0, Elf, Elf, short_sword
+Hero, 7, 19, 0, Human, Mage, dagger
 # D: oponentes mágicos de las pruebas
-Enemy,20,4,3,Orc,Warrior,-
-Enemy,21,4,3,Orc,Warrior,-
-Enemy,22,4,4,Zombie,Warrior,-
-Enemy,23,4,4,Zombie,Warrior,-
-Enemy,20,5,3,Orc,Warrior,-
-Enemy,23,5,4,Orc,Warrior,-
-Enemy,20,6,4,Zombie,Warrior,-
-Enemy,21,6,4,Orc,Warrior,-
-Enemy,22,6,4,Orc,Warrior,-
-Enemy,23,6,4,Orc,Warrior,-
-Enemy,20,7,4,Orc,Warrior,-
-Enemy,22,7,4,Orc,Warrior,-
-Enemy,23,7,4,Orc,Warrior,-
+Enemy, 20, 4, 7, Orc, Warrior, -
+Enemy, 21, 4, 7, Orc, Warrior, -
+Enemy, 22, 4, 11, Zombie, Warrior, -
+Enemy, 23, 4, 11, Zombie, Warrior, -
+Enemy, 20, 5, 7, Orc, Warrior, -
+Enemy, 23, 5, 11, Orc, Warrior, -
+Enemy, 20, 6, 11, Zombie, Warrior, -
+Enemy, 21, 6, 11, Orc, Warrior, -
+Enemy, 22, 6, 11, Orc, Warrior, -
+Enemy, 23, 6, 11, Orc, Warrior, -
+Enemy, 20, 7, 11, Orc, Warrior, -
+Enemy, 22, 7, 11, Orc, Warrior, -
+Enemy, 23, 7, 11, Orc, Warrior, -
 # A: esqueletos de los grandes magos (2 Puntos de Cuerpo)
-Enemy,8,12,5,Skeleton,Warrior,-,-,cuerpo=2
-Enemy,9,13,5,Skeleton,Warrior,-,-,cuerpo=2
-Enemy,8,14,6,Skeleton,Warrior,-,-,cuerpo=2
+Enemy, 8, 12, 15, Skeleton, Warrior, -, -, cuerpo=2
+Enemy, 9, 13, 15, Skeleton, Warrior, -, -, cuerpo=2
+Enemy, 8, 14, 13, Skeleton, Warrior, -, -, cuerpo=2
 # Arena (G): Melar ha encontrado cuerpo en una abominación
-Enemy,18,3,3,Abomination,Warrior,-,-,nombre=Melar
-Enemy,7,17,6,Skeleton,Warrior,-,-,cuerpo=2
-Enemy,16,14,7,Zombie,Warrior,-
+Enemy, 18, 3, 7, Abomination, Warrior, -, -, nombre=Melar
+Enemy, 7, 17, 13, Skeleton, Warrior, -, -, cuerpo=2
+Enemy, 16, 14, 20, Zombie, Warrior, -
 # NOTAS DEL LIBRO
 # Portador: se mantienen las reglas anteriores (2 Dados Rojos al inicio del
 #   turno; si saca menos que su Mente pierde 1 PC y Melar puede lanzar
@@ -75,13 +75,13 @@ Enemy,16,14,7,Zombie,Warrior,-
 #   y la huida de Melar al recibir un golpe se resuelven en mesa; el motor no
 #   las automatiza.
 # Muebles
-Furniture,22,16,7,Tumba,T,3,2,giro=0
-Furniture,18,17,7,Cofre,C,1,1,giro=0
-Furniture,20,17,7,Cofre,C,1,1,giro=0
+Furniture, 22, 16, 20, Tumba, T, 3, 2, giro=0
+Furniture, 18, 17, 20, Cofre, C, 1, 1, giro=0
+Furniture, 20, 17, 20, Cofre, C, 1, 1, giro=0
 # Tesoros de las notas C y E
-Treasure, 7, Poción del boticario (cofre 1), 0, Poción de curación mayor
-Treasure, 7, Poción del boticario (cofre 2), 0, Poción de curación mayor
-Treasure, 2, Páginas del Ritual del Juicio, 0
+Treasure, 20, Poción del boticario (cofre 1), 0, Poción de curación mayor
+Treasure, 20, Poción del boticario (cofre 2), 0, Poción de curación mayor
+Treasure, 5, Páginas del Ritual del Juicio, 0
 Wandering, Zombi
 
 [STAIRS]

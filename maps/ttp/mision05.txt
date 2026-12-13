@@ -6,50 +6,50 @@
 [TILES]
 ############################
 ############################
-##::::2222###############.##
-##::::2:22##################
-##::::2222##################
-##33334444##################
-##33334444###::#############
-#:33334444::::::############
-#:33334444:666666###########
-#:33334444:666666###########
-#:::::#####666666###########
-#:5555#####666666########.##
-##5555#####666666###########
-##5555#####:::::############
-##55555555555::###.#########
-##55555555555::#############
-##55555555555::#############
-##55555555555::#############
-##55555555555::#############
-##::::::::::::::############
+##11119999###############.##
+##11119999##################
+##11119999##################
+##44445555##################
+##44445555###..#############
+#.44445555......############
+#.44445555.CCCCCC###########
+#.44445555.CCCCCC###########
+#.....#####CCCCCC###########
+#.DDDD#####CCCCCC########.##
+##DDDD#####CCCCCC###########
+##DDDD#####.....############
+##DDDDDDDDDDD..###.#########
+##DDDDDDDDDDD..#############
+##DDDDDDDDDDD..#############
+##DDDDDDDDDDD..#############
+##DDDDDDDDDDD..#############
+##..............############
 ############################
 [ENTITIES]
 # Héroes en la escalera de las cámaras
-Hero,4,14,5,Human,Barbarian,broad_sword
-Hero,5,14,5,Dwarf,Dwarf,short_sword
-Hero,4,15,5,Elf,Elf,short_sword
-Hero,5,15,5,Human,Mage,dagger
+Hero, 4, 14, 13, Human, Barbarian, broad_sword
+Hero, 5, 14, 13, Dwarf, Dwarf, short_sword
+Hero, 4, 15, 13, Elf, Elf, short_sword
+Hero, 5, 15, 13, Human, Mage, dagger
 # Sala 1 (B: cofre y librería)
-Enemy,9,5,4,Orc,Warrior,-
+Enemy, 9, 5, 5, Orc, Warrior, -
 # Sala A (esqueletos de abominaciones: 3 Puntos de Cuerpo)
-Enemy,5,6,3,Skeleton,Warrior,-,-,cuerpo=3
-Enemy,4,8,3,Skeleton,Warrior,-,-,cuerpo=3
-Enemy,5,9,3,Skeleton,Warrior,-,-,cuerpo=3
+Enemy, 5, 6, 4, Skeleton, Warrior, -, -, cuerpo=3
+Enemy, 4, 8, 4, Skeleton, Warrior, -, -, cuerpo=3
+Enemy, 5, 9, 4, Skeleton, Warrior, -, -, cuerpo=3
 # Sala 5
-Enemy,7,7,4,Orc,Warrior,-
-Enemy,8,8,4,Orc,Warrior,-
+Enemy, 7, 7, 5, Orc, Warrior, -
+Enemy, 8, 8, 5, Orc, Warrior, -
 # Sala central C
-Enemy,13,9,6,Orc,Warrior,-
-Enemy,13,10,6,Zombie,Warrior,-
-Enemy,13,12,6,Zombie,Warrior,-
+Enemy, 13, 9, 12, Orc, Warrior, -
+Enemy, 13, 10, 12, Zombie, Warrior, -
+Enemy, 13, 12, 12, Zombie, Warrior, -
 # Cámaras inferiores
-Enemy,3,16,5,Orc,Warrior,-
-Enemy,8,16,5,Orc,Warrior,-
-Enemy,3,17,5,Orc,Warrior,-
-Enemy,7,18,5,Orc,Warrior,-
-Enemy,9,19,0,Orc,Warrior,-
+Enemy, 3, 16, 13, Orc, Warrior, -
+Enemy, 8, 16, 13, Orc, Warrior, -
+Enemy, 3, 17, 13, Orc, Warrior, -
+Enemy, 7, 18, 13, Orc, Warrior, -
+Enemy, 9, 19, 0, Orc, Warrior, -
 # NOTAS DEL LIBRO
 # Nota A: los tres esqueletos de la sala 3 son esqueletos de abominaciones con
 #   3 Puntos de Cuerpo (cuerpo=3).
@@ -63,16 +63,16 @@ Enemy,9,19,0,Orc,Warrior,-
 #   restauración de todos los héroes se resuelven en mesa; el tomo se adapta a
 #   una Gran poción curativa (un héroe).
 # Muebles
-Furniture,2,2,1,Librería,L,3,1,giro=0
-Furniture,9,16,5,Altar,A,2,3,giro=0
+Furniture, 2, 2, 1, Librería, L, 3, 1, giro=0
+Furniture, 9, 16, 13, Altar, A, 2, 3, giro=0
 # Tesoros de las notas B y D
 Treasure, 1, Cofre B, 150
-Treasure, 5, Tomo azul del altar, 0, Gran poción curativa
+Treasure, 13, Tomo azul del altar, 0, Gran poción curativa
 Wandering, Esqueleto
 
 [STAIRS]
-4, 14, 5
-5, 14, 5
+4, 14, 13
+5, 14, 13
 
 [DOORS]
 2, 18, S

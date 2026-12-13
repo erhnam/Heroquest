@@ -17,11 +17,11 @@
 ############################
 ############################
 ############################
-###########111111###########
-###########111111###########
-#::::::::::111111::::::::::#
-###########111111###########
-###########111111###########
+###########CCCCCC###########
+###########CCCCCC###########
+#..........CCCCCC..........#
+###########CCCCCC###########
+###########CCCCCC###########
 ############################
 ############################
 ############################
@@ -32,28 +32,28 @@
 ############################
 [ENTITIES]
 # Héroes en la escalera del nivel
-Hero,11,8,1,Human,Barbarian,broad_sword
-Hero,12,8,1,Dwarf,Dwarf,short_sword
-Hero,11,9,1,Elf,Elf,short_sword
-Hero,12,9,1,Human,Mage,dagger
+Hero, 11, 8, 12, Human, Barbarian, broad_sword
+Hero, 12, 8, 12, Dwarf, Dwarf, short_sword
+Hero, 11, 9, 12, Elf, Elf, short_sword
+Hero, 12, 9, 12, Human, Mage, dagger
 # Niveles 1-11: guardias, ilusión de estanterías y esqueletos de los magos
-Enemy,13,9,1,Orc,Warrior,-
-Enemy,14,9,1,Orc,Warrior,-
-Enemy,15,9,1,Orc,Warrior,-
-Enemy,12,10,1,Goblin,Minion,-
-Enemy,13,10,1,Goblin,Minion,-
-Enemy,14,10,1,Orc,Warrior,-
-Enemy,15,10,1,Orc,Warrior,-
-Enemy,13,11,1,Skeleton,Warrior,-
-Enemy,14,11,1,Skeleton,Warrior,-
+Enemy, 13, 9, 12, Orc, Warrior, -
+Enemy, 14, 9, 12, Orc, Warrior, -
+Enemy, 15, 9, 12, Orc, Warrior, -
+Enemy, 12, 10, 12, Goblin, Minion, -
+Enemy, 13, 10, 12, Goblin, Minion, -
+Enemy, 14, 10, 12, Orc, Warrior, -
+Enemy, 15, 10, 12, Orc, Warrior, -
+Enemy, 13, 11, 12, Skeleton, Warrior, -
+Enemy, 14, 11, 12, Skeleton, Warrior, -
 # Nivel 12: Gor-Lethim Kar, demonio de fuego del Terror
-Enemy,15,11,1,Gargoyle,Minion,-,-,4,nombre=Gor-Lethim Kar,inmune_fuego=1,mov=8,terror=Tormenta de Fuego
+Enemy, 15, 11, 12, Gargoyle, Minion, -, -, 4, nombre=Gor-Lethim Kar, inmune_fuego=1, mov=8, terror=Tormenta de Fuego
 # Muebles de los doce niveles
-Furniture,14,8,1,Estante,E,3,1,giro=0
-Furniture,16,9,1,Trono,T,1,1,giro=270
-Furniture,14,12,1,Cofre,C,1,1,giro=0
-Furniture,15,12,1,Cofre,C,1,1,giro=0
-Furniture,16,12,1,Cofre,C,1,1,giro=0
+Furniture, 14, 8, 12, Estante, E, 3, 1, giro=0
+Furniture, 16, 9, 12, Trono, T, 1, 1, giro=270
+Furniture, 14, 12, 12, Cofre, C, 1, 1, giro=0
+Furniture, 15, 12, 12, Cofre, C, 1, 1, giro=0
+Furniture, 16, 12, 12, Cofre, C, 1, 1, giro=0
 # NOTAS DEL LIBRO (adaptación de los doce niveles a una sola sala)
 # Nota A: la ilusión de estanterías no se puede activar con Buscar Trampas;
 #   las estanterías y los monstruos están colocados desde el inicio. Se juega
@@ -68,16 +68,16 @@ Furniture,16,12,1,Cofre,C,1,1,giro=0
 #   Tormenta de Fuego. La puerta secreta a Turekk Tor no se abre
 #   automáticamente al derrotarlo: hay que buscarla.
 # Tesoros de los niveles 3, 4 y 10
-Treasure, 1, Cofre del tercer nivel, 0, Poción curativa
-Treasure, 1, Cofre del tercer nivel (2), 0, Poción curativa
-Treasure, 1, Cofre del tercer nivel (3), 0, Poción curativa
-Treasure, 1, Tomo de hechicería, 0, Poción de sabiduría ancestral
-Treasure, 1, Tesorería del décimo nivel, 150
+Treasure, 12, Cofre del tercer nivel, 0, Poción curativa
+Treasure, 12, Cofre del tercer nivel (2), 0, Poción curativa
+Treasure, 12, Cofre del tercer nivel (3), 0, Poción curativa
+Treasure, 12, Tomo de hechicería, 0, Poción de sabiduría ancestral
+Treasure, 12, Tesorería del décimo nivel, 150
 Wandering, Orco
 
 [STAIRS]
-11, 8, 1
-12, 8, 1
+11, 8, 12
+12, 8, 12
 
 [DOORS]
 # Entrada desde el hueco de la escalera; salida secreta a Turekk Tor.
