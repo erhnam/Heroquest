@@ -74,6 +74,10 @@ La plantilla común está en `maps/templates/board.txt`. First Light tendrá su
 propia plantilla. Si una misión no lleva `[BASE]`, su `[TILES]` se interpreta
 como tablero completo, igual que antes.
 
+Las 133 misiones actuales usan ya los IDs de sala canónicos de la plantilla.
+El diagnóstico `room_alignment_report` muestra las pocas casillas de borde que
+cada plano mantiene como override respecto al tablero común.
+
 ## 2. `[TILES]`: símbolos del tablero
 
 Cada carácter es una casilla. Estos son los símbolos que entiende el motor:
