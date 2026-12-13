@@ -105,28 +105,28 @@ fn m01_salas_y_puertas_coherentes() {
         .collect();
     assert_eq!(rooms.len(), 10, "faltan o sobran salas: {rooms:?}");
 
-    assert_eq!(map.room_id_at(8, 3), 1, "C debe ser la sala 1");
+    assert_eq!(map.room_id_at(8, 3), 9, "C debe ser la sala 1");
     assert_eq!(
         map.room_id_at(11, 3),
-        2,
+        3,
         "la sala del deslizadero debe ser 2"
     );
     assert_eq!(
         map.room_id_at(16, 3),
-        3,
+        8,
         "la sala superior central debe ser 3"
     );
-    assert_eq!(map.room_id_at(20, 3), 4, "D debe ser la sala 4");
-    assert_eq!(map.room_id_at(20, 7), 5, "la sala del fuego debe ser 5");
-    assert_eq!(map.room_id_at(13, 10), 6, "G debe ser la sala 6");
-    assert_eq!(map.room_id_at(8, 12), 7, "A debe ser la sala 7");
+    assert_eq!(map.room_id_at(20, 3), 7, "D debe ser la sala 4");
+    assert_eq!(map.room_id_at(20, 7), 6, "la sala del fuego debe ser 5");
+    assert_eq!(map.room_id_at(13, 10), 12, "G debe ser la sala 6");
+    assert_eq!(map.room_id_at(8, 12), 15, "A debe ser la sala 7");
     assert_eq!(
         map.room_id_at(11, 16),
-        8,
+        19,
         "la sala inferior izquierda debe ser 8"
     );
-    assert_eq!(map.room_id_at(16, 16), 9, "B debe ser la sala 9");
-    assert_eq!(map.room_id_at(20, 16), 10, "E debe ser la sala 10");
+    assert_eq!(map.room_id_at(16, 16), 20, "B debe ser la sala 9");
+    assert_eq!(map.room_id_at(20, 16), 23, "E debe ser la sala 10");
 
     // Cada puerta une dos casillas transitables (nunca roca).
     for door in &map.doors {
@@ -184,7 +184,7 @@ fn m01_notas_a_e_tesoros_y_muebles() {
     let map = mission();
 
     // A (sala 7): mochila con Juego de Herramientas y dos Pociones de Curación.
-    let a = treasures(&map, 7);
+    let a = treasures(&map, 15);
     assert!(
         a.iter()
             .any(|t| t.label.contains("Juego de Herramientas") && t.gold == 0),
@@ -200,7 +200,7 @@ fn m01_notas_a_e_tesoros_y_muebles() {
 
     // C (sala 1): Espada Larga al buscar tesoro.
     assert!(
-        treasures(&map, 1)
+        treasures(&map, 9)
             .iter()
             .any(|t| t.weapon.as_deref() == Some("Espada Larga")),
         "C: falta la Espada Larga"
@@ -208,12 +208,12 @@ fn m01_notas_a_e_tesoros_y_muebles() {
     assert!(
         map.furniture
             .iter()
-            .any(|f| f.room_id == 1 && f.name.contains("Prisión")),
+            .any(|f| f.room_id == 9 && f.name.contains("Prisión")),
         "C: falta la jaula del oso polar"
     );
 
     // D (sala 4): 200 oro, Brazalete de Hielo y Poción de Curación.
-    let d = treasures(&map, 4);
+    let d = treasures(&map, 7);
     assert!(d.iter().any(|t| t.gold == 200), "D: faltan los 200 oro");
     assert!(
         d.iter().any(
@@ -229,12 +229,12 @@ fn m01_notas_a_e_tesoros_y_muebles() {
     assert!(
         map.furniture
             .iter()
-            .any(|f| f.room_id == 4 && f.name == "Sarcófago"),
+            .any(|f| f.room_id == 7 && f.name == "Sarcófago"),
         "D: falta la tumba"
     );
 
     // E (sala 10): Yelmo, Poción de Curación y 50 oro.
-    let e = treasures(&map, 10);
+    let e = treasures(&map, 23);
     assert!(
         e.iter()
             .any(|t| t.armor.as_deref() == Some("helmet") && t.label == "Yelmo"),
@@ -251,7 +251,7 @@ fn m01_notas_a_e_tesoros_y_muebles() {
     assert!(
         map.furniture
             .iter()
-            .any(|f| f.room_id == 6 && f.name == "Trono grande"),
+            .any(|f| f.room_id == 12 && f.name == "Trono grande"),
         "G: falta el trono congelado"
     );
 
@@ -282,7 +282,7 @@ fn m01_jefes_y_monstruos() {
         boss.terror_spells.iter().any(|s| s.name == "Tempestad"),
         "Jracksfot debe conocer Tempestad"
     );
-    assert_eq!(boss.room_id, 6, "Jracksfot debe estar en G");
+    assert_eq!(boss.room_id, 12, "Jracksfot debe estar en G");
 
     // Yetis 8/3/3/5/2 (no hay raza Yeti en el catálogo).
     let yetis = enemies(&map, "Yeti");
@@ -306,7 +306,7 @@ fn m01_jefes_y_monstruos() {
         bear.abilities.extra_attacks >= 1,
         "el Oso Polar de Guerra debe tener dos ataques"
     );
-    assert_eq!(bear.room_id, 1, "el Oso debe estar en C");
+    assert_eq!(bear.room_id, 9, "el Oso debe estar en C");
 
     // Gremlins de Hielo 10/2/3/3/3 (Goblin con overrides).
     let gremlins = enemies(&map, "Gremlin de Hielo");
@@ -322,7 +322,7 @@ fn m01_jefes_y_monstruos() {
     // B: lobo momificado (raza genérica, sin estadísticas inventadas).
     assert_eq!(
         enemy(&map, "Lobo Momificado").room_id,
-        9,
+        20,
         "el Lobo Momificado debe estar en B"
     );
 
@@ -341,14 +341,14 @@ fn m01_notas_f_g_y_salida() {
         map.door_between(16, 10, 17, 10).is_some(),
         "F: falta la puerta fría (16,10)-(17,10)"
     );
-    assert_eq!(map.room_id_at(16, 10), 6);
+    assert_eq!(map.room_id_at(16, 10), 12);
     assert_eq!(map.room_id_at(17, 10), 0);
 
     // G: el trono congelado está en la sala del jefe.
     assert!(
         map.furniture
             .iter()
-            .any(|f| f.room_id == 6 && f.name == "Trono grande"),
+            .any(|f| f.room_id == 12 && f.name == "Trono grande"),
         "G: falta el trono"
     );
 

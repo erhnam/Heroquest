@@ -6,23 +6,23 @@ Héroe, presta atención a mis palabras, porque tu viaje al norte ya ha estado p
 [TILES]
 ############################
 ############################
-######1111222::3334444######
-######1111222::3334444######
-######1111222::3334444######
-##########222::3334444######
-##########222::3335555######
-##########::::::::5555######
-#:.....###:666666:5555######
-#:.....###:666666:5555######
-#::::::::::666666::#########
-#:.....#77:666666:....######
-#:.....#77:666666:....######
-########77::::::::....######
-##########888::9999...######
-##########888::9999AAA######
-##########888::9999AAA######
-##########888::9999AAA######
-##########888::9999AAA######
+######9999333..8887777######
+######9999333..8887777######
+######9999333..8887777######
+##########333..8887777######
+##########333..8886666######
+##########........6666######
+#......###.CCCCCC.6666######
+#......###.CCCCCC.6666######
+#..........CCCCCC..#########
+#......#FF.CCCCCC.....######
+#......#FF.CCCCCC.....######
+########FF............######
+##########JJJ..KKKK...######
+##########JJJ..KKKKNNN######
+##########JJJ..KKKKNNN######
+##########JJJ..KKKKNNN######
+##########JJJ..KKKKNNN######
 ############################
 ############################
 [ENTITIES]
@@ -103,51 +103,51 @@ Hero, 2, 11, 0, Elf, Elf, short_sword
 Hero, 3, 11, 0, Human, Mage, dagger
 
 # Sala 1 (C): oso polar de guerra enjaulado.
-Enemy, 9, 2, 1, PolarWarbear, Warrior, -, -, nombre=Oso Polar de Guerra, mov=6, ataque=4, defensa=3, cuerpo=6, mente=2
+Enemy, 9, 2, 9, PolarWarbear, Warrior, -, -, nombre=Oso Polar de Guerra, mov=6, ataque=4, defensa=3, cuerpo=6, mente=2
 # Sala 2: Gremlins de Hielo junto a los túneles/deslizaderos.
-Enemy, 10, 3, 2, Goblin, Minion, -, -, nombre=Gremlin de Hielo, defensa=3, cuerpo=3, mente=3
-Enemy, 12, 5, 2, Goblin, Minion, -, -, nombre=Gremlin de Hielo, defensa=3, cuerpo=3, mente=3
+Enemy, 10, 3, 3, Goblin, Minion, -, -, nombre=Gremlin de Hielo, defensa=3, cuerpo=3, mente=3
+Enemy, 12, 5, 3, Goblin, Minion, -, -, nombre=Gremlin de Hielo, defensa=3, cuerpo=3, mente=3
 # Sala 3.
-Enemy, 15, 2, 3, Goblin, Minion, -, -, nombre=Gremlin de Hielo, defensa=3, cuerpo=3, mente=3
-Enemy, 17, 5, 3, Goblin, Minion, -, -, nombre=Gremlin de Hielo, defensa=3, cuerpo=3, mente=3
+Enemy, 15, 2, 8, Goblin, Minion, -, -, nombre=Gremlin de Hielo, defensa=3, cuerpo=3, mente=3
+Enemy, 17, 5, 8, Goblin, Minion, -, -, nombre=Gremlin de Hielo, defensa=3, cuerpo=3, mente=3
 # Sala 4 (D): dos Gremlins junto a la tumba.
-Enemy, 18, 4, 4, Goblin, Minion, -, -, nombre=Gremlin de Hielo, defensa=3, cuerpo=3, mente=3
-Enemy, 21, 2, 4, Goblin, Minion, -, -, nombre=Gremlin de Hielo, defensa=3, cuerpo=3, mente=3
+Enemy, 18, 4, 7, Goblin, Minion, -, -, nombre=Gremlin de Hielo, defensa=3, cuerpo=3, mente=3
+Enemy, 21, 2, 7, Goblin, Minion, -, -, nombre=Gremlin de Hielo, defensa=3, cuerpo=3, mente=3
 # Sala 5: Gremlin y foso/hoguera del plano.
-Enemy, 19, 9, 5, Goblin, Minion, -, -, nombre=Gremlin de Hielo, defensa=3, cuerpo=3, mente=3
+Enemy, 19, 9, 6, Goblin, Minion, -, -, nombre=Gremlin de Hielo, defensa=3, cuerpo=3, mente=3
 # Sala 6 (G): Jracksfot Aliento de Escarcha y su Yeti.
-Enemy, 13, 9, 6, Goblin, Warrior, -, -, nombre=Jracksfot Aliento de Escarcha, ataque=3, defensa=3, cuerpo=4, mente=4, mov=8, terror=Tempestad
-Enemy, 12, 10, 6, Abomination, Warrior, -, -, nombre=Yeti, mov=8, ataque=3, defensa=3, cuerpo=5, mente=2
+Enemy, 13, 9, 12, Goblin, Warrior, -, -, nombre=Jracksfot Aliento de Escarcha, ataque=3, defensa=3, cuerpo=4, mente=4, mov=8, terror=Tempestad
+Enemy, 12, 10, 12, Abomination, Warrior, -, -, nombre=Yeti, mov=8, ataque=3, defensa=3, cuerpo=5, mente=2
 # Sala 7 (A): Gremlin rebuscando en la mochila.
-Enemy, 8, 13, 7, Goblin, Minion, -, -, nombre=Gremlin de Hielo, defensa=3, cuerpo=3, mente=3
+Enemy, 8, 13, 15, Goblin, Minion, -, -, nombre=Gremlin de Hielo, defensa=3, cuerpo=3, mente=3
 # Corredor x13: Gremlin de patrulla.
 Enemy, 13, 18, 0, Goblin, Minion, -, -, nombre=Gremlin de Hielo, defensa=3, cuerpo=3, mente=3
 # Corredor derecho: Gremlin y Yeti.
 Enemy, 19, 13, 0, Goblin, Minion, -, -, nombre=Gremlin de Hielo, defensa=3, cuerpo=3, mente=3
 Enemy, 20, 12, 0, Abomination, Warrior, -, -, nombre=Yeti, mov=8, ataque=3, defensa=3, cuerpo=5, mente=2
 # Sala 9 (B): el lobo momificado y un Gremlin.
-Enemy, 16, 14, 9, Abomination, Warrior, -, -, nombre=Lobo Momificado
-Enemy, 18, 18, 9, Goblin, Minion, -, -, nombre=Gremlin de Hielo, defensa=3, cuerpo=3, mente=3
+Enemy, 16, 14, 20, Abomination, Warrior, -, -, nombre=Lobo Momificado
+Enemy, 18, 18, 20, Goblin, Minion, -, -, nombre=Gremlin de Hielo, defensa=3, cuerpo=3, mente=3
 
 # Muebles: ninguno tapa una puerta.
-Furniture, 6, 2, 1, Prisión arcana, J, 3, 2, giro=0
-Furniture, 19, 3, 4, Sarcófago, S, 3, 2, giro=0
-Furniture, 11, 9, 6, Pilar, P, 1, 1, giro=0
-Furniture, 12, 12, 6, Trono grande, T, 2, 1, giro=0
-Furniture, 9, 13, 7, Cofre, C, 1, 1, giro=180
-Furniture, 19, 15, 10, Escombros, R, 1, 1, giro=0
+Furniture, 6, 2, 9, Prisión arcana, J, 3, 2, giro=0
+Furniture, 19, 3, 7, Sarcófago, S, 3, 2, giro=0
+Furniture, 11, 9, 12, Pilar, P, 1, 1, giro=0
+Furniture, 12, 12, 12, Trono grande, T, 2, 1, giro=0
+Furniture, 9, 13, 15, Cofre, C, 1, 1, giro=180
+Furniture, 19, 15, 23, Escombros, R, 1, 1, giro=0
 
 # Tesoros y objetos especiales.
-Treasure, 7, Juego de Herramientas, 0
-Treasure, 7, Poción de Curación A, 0, Poción de curación mayor
-Treasure, 7, Poción de Curación B, 0, Poción de curación mayor
-Weapon, 1, Espada Larga, Espada Larga
-Treasure, 4, Tumba D, 200
-Treasure, 4, Poción de Curación D, 0, Poción de curación mayor
-Armor, 4, Brazalete de Hielo, bracers
-Armor, 10, Yelmo, helmet
-Treasure, 10, Poción de Curación E, 0, Poción de curación mayor
-Treasure, 10, Basura E, 50
+Treasure, 15, Juego de Herramientas, 0
+Treasure, 15, Poción de Curación A, 0, Poción de curación mayor
+Treasure, 15, Poción de Curación B, 0, Poción de curación mayor
+Weapon, 9, Espada Larga, Espada Larga
+Treasure, 7, Tumba D, 200
+Treasure, 7, Poción de Curación D, 0, Poción de curación mayor
+Armor, 7, Brazalete de Hielo, bracers
+Armor, 23, Yelmo, helmet
+Treasure, 23, Poción de Curación E, 0, Poción de curación mayor
+Treasure, 23, Basura E, 50
 # Errante: Gremlin de Hielo; se usa Goblin por falta de raza propia.
 Wandering, Goblin
 
