@@ -37,8 +37,10 @@ Texto de introducción que ve el jugador.
 ```
 
 - `[TILES]` es obligatoria.
-- En el editor, `C` carga el tablero común como punto de partida; `O` coloca
-  superposiciones (lava, agua, niebla...) que no bloquean el paso.
+- En el editor, `C` carga el tablero común y `F` la plantilla de First Light;
+  `O` coloca superposiciones (lava, agua, niebla...) que no bloquean el paso;
+  `E` marca una casilla de entrada exterior y `B` alterna guardar con
+  `[BASE]` + máscara o con `[TILES]` completo.
 - Debe haber al menos un `Hero` en `[ENTITIES]`.
 - Las líneas que empiezan por `#` dentro de `[TILES]` son muros; no son
   comentarios dentro de `[ENTITIES]` (allí `#` inicia un comentario de línea).
@@ -284,7 +286,9 @@ Overlay,   x, y, sala, nombre, ancho, alto[, opciones]
 Opciones: `bloquea=si|no`, `vision=si|no`, `giro=0|90|180|270` y
 `trampa=Nombre:daño`. Un `Furniture` bloquea el paso por defecto; un `Overlay`
 (lava, agua, niebla, telaraña...) no lo bloquea. `vision=si` hace que el objeto
-corte la línea de visión.
+corte la línea de visión. Los objetos altos (`Librería`, `Estantería`,
+`Armario`, `Columna`, `Estatua`, `Chimenea`, `Forja`, `Prisión arcana`,
+`Muro de...`) bloquean visión por defecto aunque no se indique.
 
 ```text
 [OBJECTS]
