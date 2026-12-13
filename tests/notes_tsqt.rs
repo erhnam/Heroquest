@@ -70,23 +70,23 @@ fn m01_notas_a_b_c_e() {
     assert!(!enemy_race(&map, "skeleton").is_empty());
 
     // B: cofre vacío con aguja envenenada.
-    assert_eq!(furniture_trap(&map, 1, "Cofre"), "Aguja envenenada");
-    let b = treasures(&map, 1);
+    assert_eq!(furniture_trap(&map, 5, "Cofre"), "Aguja envenenada");
+    let b = treasures(&map, 5);
     assert!(b.iter().any(|t| t.gold == 0));
 
     // C: cofre vacío con gas venenoso.
-    assert_eq!(furniture_trap(&map, 3, "Cofre"), "Gas venenoso");
-    assert!(treasures(&map, 3).iter().any(|t| t.gold == 0));
+    assert_eq!(furniture_trap(&map, 12, "Cofre"), "Gas venenoso");
+    assert!(treasures(&map, 12).iter().any(|t| t.gold == 0));
 
     // E: puerta secreta y cofre sin trampa con 220 oro + poción.
-    assert!(has_secret_door_to(&map, 5), "falta la puerta secreta de E");
+    assert!(has_secret_door_to(&map, 23), "falta la puerta secreta de E");
     assert!(
         map.furniture
             .iter()
-            .filter(|f| f.room_id == 5 && f.name == "Cofre")
+            .filter(|f| f.room_id == 23 && f.name == "Cofre")
             .all(|f| f.trap.is_none())
     );
-    let e = treasures(&map, 5);
+    let e = treasures(&map, 23);
     assert!(e.iter().any(|t| t.gold == 220 && t.potion.is_some()));
 }
 
@@ -98,18 +98,18 @@ fn m02_notas_a_b_c_d() {
     assert!(!map.stairs().is_empty(), "falta la escalera de A");
 
     // B: 100 monedas escondidas en la estantería.
-    assert!(treasures(&map, 1).iter().any(|t| t.gold == 100));
+    assert!(treasures(&map, 9).iter().any(|t| t.gold == 100));
 
     // C: falso cuarto del tesoro con foso y cofre con trampa de Bola en Llamas.
-    assert_eq!(furniture_trap(&map, 3, "Cofre"), "Bola en Llamas");
+    assert_eq!(furniture_trap(&map, 13, "Cofre"), "Bola en Llamas");
     assert!(
         matches!(map.tile_at(8, 14), Some(Tile::Pit { .. })),
         "falta el foso de la nota C"
     );
-    assert_eq!(map.room_id_at(8, 13), 3, "el foso está junto a la sala C");
+    assert_eq!(map.room_id_at(8, 13), 13, "el foso está junto a la sala C");
 
     // D: el escritorio del Guerrero del Terror guarda 250 monedas.
-    assert!(treasures(&map, 4).iter().any(|t| t.gold == 250));
+    assert!(treasures(&map, 20).iter().any(|t| t.gold == 250));
 }
 
 #[test]
@@ -120,7 +120,7 @@ fn m03_notas_a_c_d_e_f() {
     assert_eq!(enemy_race(&map, "terrorwarrior").len(), 1);
 
     // C: equipo de Sigill: escudo y espada larga en el estante.
-    let c = treasures(&map, 3);
+    let c = treasures(&map, 13);
     assert!(c.iter().any(|t| t.armor.as_deref() == Some("shield")));
     assert!(
         c.iter()
@@ -146,7 +146,7 @@ fn m03_notas_a_c_d_e_f() {
     assert!(terror.contains(&"Bola en Llamas"));
 
     // F: compartimento oculto con 300 monedas y el Talismán (poción aproximada).
-    assert!(treasures(&map, 6).iter().any(|t| t.gold == 300));
+    assert!(treasures(&map, 23).iter().any(|t| t.gold == 300));
 }
 
 #[test]
@@ -155,12 +155,12 @@ fn m04_notas_c_d() {
 
     // C: dos cofres con aguja envenenada y 80 monedas cada uno.
     assert_eq!(furniture_trap(&map, 3, "Cofre"), "Aguja envenenada");
-    assert_eq!(furniture_trap(&map, 5, "Cofre"), "Aguja envenenada");
+    assert_eq!(furniture_trap(&map, 16, "Cofre"), "Aguja envenenada");
     assert!(treasures(&map, 3).iter().any(|t| t.gold == 80));
-    assert!(treasures(&map, 5).iter().any(|t| t.gold == 80));
+    assert!(treasures(&map, 16).iter().any(|t| t.gold == 80));
 
     // D: cofre con trampa mágica, dos puertas secretas y Valentía.
-    assert_eq!(furniture_trap(&map, 6, "Cofre"), "Dormir");
+    assert_eq!(furniture_trap(&map, 23, "Cofre"), "Dormir");
     let secretas: Vec<_> = map
         .doors
         .iter()
@@ -171,12 +171,12 @@ fn m04_notas_c_d() {
             } else {
                 [(d.x, d.y), (d.x, d.y + 1)]
             };
-            cells.iter().any(|(x, y)| map.room_id_at(*x, *y) == 6)
+            cells.iter().any(|(x, y)| map.room_id_at(*x, *y) == 23)
         })
         .collect();
     assert_eq!(secretas.len(), 2, "la nota D abre ambas puertas secretas");
     assert!(
-        treasures(&map, 6)
+        treasures(&map, 23)
             .iter()
             .any(|t| t.scroll.as_deref() == Some("Valentía"))
     );
@@ -188,13 +188,13 @@ fn m05_notas_c_e() {
 
     // C: la abominación del potro; primera búsqueda: Hoja Fantasma y Ballesta.
     assert_eq!(enemy_race(&map, "abomination").len(), 1);
-    let c = treasures(&map, 4);
+    let c = treasures(&map, 5);
     assert!(c.iter().any(|t| t.label == "Hoja Fantasma"));
     assert!(c.iter().any(|t| t.weapon.as_deref() == Some("Ballesta")));
 
     // E: puerta secreta a la Misión 6 y 200 monedas del escondite de Udren.
-    assert!(has_secret_door_to(&map, 6));
-    assert!(treasures(&map, 6).iter().any(|t| t.gold == 200));
+    assert!(has_secret_door_to(&map, 16));
+    assert!(treasures(&map, 16).iter().any(|t| t.gold == 200));
 }
 
 #[test]
@@ -211,10 +211,11 @@ fn m06_notas_a_b() {
     assert_eq!(gargolas.len(), 2);
 
     // B: tres cofres con trampa de Bola en Llamas; dos pergaminos de Valentía.
-    assert_eq!(furniture_trap(&map, 1, "Cofre"), "Bola en Llamas");
-    assert_eq!(furniture_trap(&map, 2, "Cofre"), "Bola en Llamas");
-    assert_eq!(furniture_trap(&map, 3, "Cofre"), "Bola en Llamas");
-    let valentia = (1..=3)
+    assert_eq!(furniture_trap(&map, 4, "Cofre"), "Bola en Llamas");
+    assert_eq!(furniture_trap(&map, 12, "Cofre"), "Bola en Llamas");
+    assert_eq!(furniture_trap(&map, 16, "Cofre"), "Bola en Llamas");
+    let valentia = [4, 12, 16]
+        .into_iter()
         .flat_map(|r| treasures(&map, r))
         .filter(|t| t.scroll.as_deref() == Some("Valentía"))
         .count();
@@ -235,16 +236,16 @@ fn m07_notas_a_b_c_d() {
     assert!(
         mummies
             .iter()
-            .any(|e| map.room_id_at(e.position.x, e.position.y) == 2)
+            .any(|e| map.room_id_at(e.position.x, e.position.y) == 5)
     );
     assert!(
         mummies
             .iter()
-            .any(|e| map.room_id_at(e.position.x, e.position.y) == 3)
+            .any(|e| map.room_id_at(e.position.x, e.position.y) == 13)
     );
 
     // C: pergaminos de Tempestad y Fuego de la Ira en el escritorio.
-    let c = treasures(&map, 4);
+    let c = treasures(&map, 13);
     assert!(c.iter().any(|t| t.scroll.as_deref() == Some("Tempestad")));
     assert!(
         c.iter()
@@ -252,9 +253,9 @@ fn m07_notas_a_b_c_d() {
     );
 
     // D: tres cofres de gemas (200 oro) y el Azote de Orcos del espíritu.
-    assert!(treasures(&map, 5).iter().any(|t| t.gold == 200));
+    assert!(treasures(&map, 12).iter().any(|t| t.gold == 200));
     assert!(
-        treasures(&map, 5)
+        treasures(&map, 12)
             .iter()
             .any(|t| t.weapon.as_deref() == Some("Azote de Orcos"))
     );
@@ -266,7 +267,7 @@ fn m08_notas_a_b_c_d() {
 
     // A: el Bastón del Mago en el estante podrido.
     assert!(
-        treasures(&map, 1)
+        treasures(&map, 16)
             .iter()
             .any(|t| t.weapon.as_deref() == Some("Bastón"))
     );
@@ -275,18 +276,18 @@ fn m08_notas_a_b_c_d() {
     assert!(
         map.furniture
             .iter()
-            .any(|f| f.room_id == 2 && f.name == "Chimenea")
+            .any(|f| f.room_id == 21 && f.name == "Chimenea")
     );
 
     // C: dos pociones de restablecimiento.
-    let pociones = treasures(&map, 3)
+    let pociones = treasures(&map, 13)
         .iter()
         .filter(|t| t.potion.is_some())
         .count();
     assert_eq!(pociones, 2);
 
     // D: 100 monedas y el mapa mágico del sabio.
-    assert!(treasures(&map, 4).iter().any(|t| t.gold == 100));
+    assert!(treasures(&map, 7).iter().any(|t| t.gold == 100));
 }
 
 #[test]
@@ -294,10 +295,10 @@ fn m09_notas_a_b_c_d() {
     let map = mission(9);
 
     // A: poción de restablecimiento junto al potro.
-    assert!(treasures(&map, 1).iter().any(|t| t.potion.is_some()));
+    assert!(treasures(&map, 13).iter().any(|t| t.potion.is_some()));
 
     // B: arsenal orco: hacha de mano y Espada Larga de la Fortuna.
-    let b = treasures(&map, 2);
+    let b = treasures(&map, 5);
     assert!(b.iter().any(|t| t.weapon.as_deref() == Some("Hacha")));
     assert!(b.iter().any(|t| t.label == "Espada Larga de la Fortuna"));
 
@@ -314,7 +315,7 @@ fn m09_notas_a_b_c_d() {
     assert!(
         map.stairs()
             .iter()
-            .any(|(x, y)| map.room_id_at(*x, *y) == 4)
+            .any(|(x, y)| map.room_id_at(*x, *y) == 6)
     );
 }
 
@@ -333,7 +334,7 @@ fn m10_notas_a_c() {
     );
 
     // C: 100 monedas y la Armadura de Borin en el cofre grande.
-    let c = treasures(&map, 3);
+    let c = treasures(&map, 7);
     assert!(c.iter().any(|t| t.gold == 100));
     assert!(
         c.iter().any(|t| t.armor.as_deref() == Some("borin")),
@@ -347,7 +348,7 @@ fn m11_notas_a_d_e() {
 
     // A: el cofre de los cuatro orbes azules.
     assert!(
-        treasures(&map, 1)
+        treasures(&map, 4)
             .iter()
             .any(|t| t.label == "Cofre de orbes")
     );
@@ -356,7 +357,7 @@ fn m11_notas_a_d_e() {
     assert!(!map.stairs().is_empty());
 
     // E: 200 monedas y el Elixir de Vida.
-    let e = treasures(&map, 6);
+    let e = treasures(&map, 7);
     assert!(e.iter().any(|t| t.gold == 200));
     assert!(e.iter().any(|t| t.label == "Cofre del Elixir"));
 }
@@ -376,7 +377,7 @@ fn m12_notas_a_c() {
     assert!(terror.contains(&"Bola en Llamas"));
 
     // C: 240 monedas y la Capa de Mago.
-    let c = treasures(&map, 3);
+    let c = treasures(&map, 13);
     assert!(c.iter().any(|t| t.gold == 240));
     assert!(c.iter().any(|t| t.label == "Cofre de la Capa"));
 }
@@ -396,13 +397,13 @@ fn m13_notas_a_b_c() {
 
     // B: el cofre de los ungüentos protectores.
     assert!(
-        treasures(&map, 5)
+        treasures(&map, 4)
             .iter()
             .any(|t| t.label == "Cofre de ungüentos")
     );
 
     // C: 300 monedas y el Anillo de Hechizos (con Bola en Llamas).
-    let c = treasures(&map, 6);
+    let c = treasures(&map, 10);
     assert!(c.iter().any(|t| t.gold == 300));
     assert!(
         c.iter().any(|t| t.artifact.as_deref() == Some("hechizos")),
@@ -470,11 +471,11 @@ fn tsqt_tuneles_y_notas_publicas() {
     assert_eq!(torre_aire.tunnel_at(25, 15), Some((2, 3)));
 
     let notes = [
-        (1, 3, "Solo un resistente cofre de hierro"),
-        (3, 3, "soy Sigill"),
-        (3, 6, "cadáver retirado"),
-        (7, 5, "ataúd ornamentado"),
-        (9, 3, "Azote de Orcos"),
+        (1, 12, "Solo un resistente cofre de hierro"),
+        (3, 13, "soy Sigill"),
+        (3, 23, "cadáver retirado"),
+        (7, 12, "ataúd ornamentado"),
+        (9, 12, "Azote de Orcos"),
     ];
     for (n, room, needle) in notes {
         let map = mission(n);
@@ -496,11 +497,11 @@ fn m14_notas_a_b_c() {
     let map = mission(14);
 
     // A: el diario de Nelath.
-    assert!(treasures(&map, 1).iter().any(|t| t.label == "Diario"));
+    assert!(treasures(&map, 5).iter().any(|t| t.label == "Diario"));
 
     // B: las instrucciones de Zargon en el cofre.
     assert!(
-        treasures(&map, 2)
+        treasures(&map, 16)
             .iter()
             .any(|t| t.label == "Cofre de Zargon")
     );

@@ -6,19 +6,19 @@
 [TILES]
 ############################
 ############################
-##########2^.::...11111...##
-##########22.::...11111...##
-##########22.::...11111...##
-##........:^:::...11111...##
-##...:4444:::::...11111...##
-##...:4444::::::::####....##
-##...:4444:......:####....##
-##...:4444:###########....##
-#::::::::::######:::::::::##
-##5555##..#######+6666....##
-##5555##..:######:6666######
-##5555##..:######:6666######
-##5555.....##::...........##
+##########3^......77777...##
+##########33......77777...##
+##########33......77777...##
+##........3^3.....77777...##
+##...55555333.....77777...##
+##...55555........####....##
+##...55555........####....##
+##...55555.###########....##
+#..........######.........##
+##DDDD##..#######+GGGG....##
+##DDDD##...######.GGGG######
+##DDDD##...######.GGGG######
+##DDDD.....##.............##
 ############################
 ############################
 ############################
@@ -27,25 +27,25 @@
 ############################
 [ENTITIES]
 # Héroes en la escalera de la sala A
-Hero, 20, 3, 1, Human, Barbarian, broad_sword
-Hero, 21, 3, 1, Dwarf, Dwarf, short_sword
-Hero, 20, 4, 1, Elf, Elf, short_sword
-Hero, 21, 4, 1, Human, Mage, dagger
+Hero, 20, 3, 7, Human, Barbarian, broad_sword
+Hero, 21, 3, 7, Dwarf, Dwarf, short_sword
+Hero, 20, 4, 7, Elf, Elf, short_sword
+Hero, 21, 4, 7, Human, Mage, dagger
 # Sala A: la escalera de entrada
-Enemy, 19, 3, 1, Orc, Warrior, -
-Enemy, 20, 6, 1, Orc, Warrior, -
-Enemy, 22, 5, 1, Goblin, Minion, -
+Enemy, 19, 3, 7, Orc, Warrior, -
+Enemy, 20, 6, 7, Orc, Warrior, -
+Enemy, 22, 5, 7, Goblin, Minion, -
 # Celdas B (prisioneros muertos vivientes)
-Enemy, 11, 3, 2, Goblin, Minion, -
-Enemy, 10, 4, 2, Goblin, Minion, -
-Enemy, 11, 4, 2, Goblin, Minion, -
+Enemy, 11, 3, 3, Goblin, Minion, -
+Enemy, 10, 4, 3, Goblin, Minion, -
+Enemy, 11, 4, 3, Goblin, Minion, -
 Enemy, 12, 6, 3, Orc, Warrior, -
 Enemy, 11, 6, 3, Goblin, Minion, -
 # Sala C: la abominación del potro y los brebajes
-Enemy, 5, 7, 4, Orc, Warrior, -
-Enemy, 9, 7, 4, Orc, Warrior, -
-Enemy, 5, 9, 4, Goblin, Minion, -
-Enemy, 9, 9, 4, Abomination, Warrior, -
+Enemy, 5, 7, 5, Orc, Warrior, -
+Enemy, 9, 7, 5, Orc, Warrior, -
+Enemy, 5, 9, 5, Goblin, Minion, -
+Enemy, 9, 9, 5, Abomination, Warrior, -
 # Pasillos
 Enemy, 3, 7, 0, Orc, Warrior, -
 Enemy, 4, 9, 0, Goblin, Minion, -
@@ -54,29 +54,29 @@ Enemy, 8, 13, 0, Orc, Warrior, -
 Enemy, 24, 4, 0, Goblin, Minion, -
 Enemy, 23, 5, 0, Goblin, Minion, -
 # Sala D: el potro de tortura
-Enemy, 4, 11, 5, Orc, Warrior, -
-Enemy, 4, 12, 5, Orc, Warrior, -
-Enemy, 5, 12, 5, Goblin, Minion, -
-Enemy, 5, 13, 5, Orc, Warrior, -
+Enemy, 4, 11, 13, Orc, Warrior, -
+Enemy, 4, 12, 13, Orc, Warrior, -
+Enemy, 5, 12, 13, Goblin, Minion, -
+Enemy, 5, 13, 13, Orc, Warrior, -
 # Sala E: la salida secreta hacia la Misión 6
-Enemy, 19, 11, 6, Orc, Warrior, -
-Enemy, 20, 12, 6, Orc, Warrior, -
-Enemy, 19, 13, 6, Goblin, Minion, -
+Enemy, 19, 11, 16, Orc, Warrior, -
+Enemy, 20, 12, 16, Orc, Warrior, -
+Enemy, 19, 13, 16, Goblin, Minion, -
 # Muebles
-Furniture, 6, 6, 4, Potro, P, 3, 2, giro=0
-Furniture, 6, 8, 4, Mesa, T, 3, 2, giro=0
-Furniture, 2, 12, 5, Potro, P, 2, 3, giro=90
+Furniture, 6, 6, 5, Potro, P, 3, 2, giro=0
+Furniture, 6, 8, 5, Mesa, T, 3, 2, giro=0
+Furniture, 2, 12, 13, Potro, P, 2, 3, giro=90
 # Tesoros especiales: equipo del potro y escondite de Udren
-Weapon, 4, Hoja Fantasma, Daga
-Weapon, 4, Potro, Ballesta
-Treasure, 4, Mesa de pociones, 0, Poción curativa
-Treasure, 6, Escondite de Udren, 200
+Weapon, 5, Hoja Fantasma, Daga
+Weapon, 5, Potro, Ballesta
+Treasure, 5, Mesa de pociones, 0, Poción curativa
+Treasure, 16, Escondite de Udren, 200
 Wandering, Orco
 
 [STAIRS]
-20, 3, 1
-21, 3, 1
-20, 4, 1
+20, 3, 7
+21, 3, 7
+20, 4, 7
 
 [DOORS]
 17, 2, E

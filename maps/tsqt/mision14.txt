@@ -5,25 +5,25 @@ Salís de la Torre de Fuego y aparece una pasarela transparente y tenue. Conduce
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-#::::::##:::::::::+:######:#
-#:...........::...##########
-#:...........::...##########
-#:...........::...##########
-#:...........::...##########
-#:####111....::.......######
-#:####111.::::::::....######
-#:####11133333...:....######
-#:####11133333...:....######
-#::::::::33333...:::::::####
-#:.......33333...222222.####
-#:########:......22222######
-#:########:::::::22222######
-#:####....^..::..22222######
-#:####......^::....#########
-#:####.......::.^..#########
-#:####.......::....#########
-#:####.......::....#########
-#:::::::::::::::############
+#......##.........+.######.#
+#.................##########
+#.................##########
+#.................##########
+#.................##########
+#.####555.............######
+#.####555.............######
+#.####555CCCCC........######
+#.####555CCCCC........######
+#........CCCCC..........####
+#........CCCCC...GGGGGG.####
+#.########.......GGGGG######
+#.########.......GGGGG######
+#.####....^......GGGGG######
+#.####......^......#########
+#.####..........^..#########
+#.####.............#########
+#.####.............#########
+#...............############
 ############################
 [ENTITIES]
 # Héroes en la puerta oeste (flecha)
@@ -32,29 +32,29 @@ Hero, 1, 16, 0, Dwarf, Dwarf, short_sword
 Hero, 6, 15, 0, Elf, Elf, short_sword
 Hero, 6, 16, 0, Human, Mage, dagger
 # Sala A: el diario
-Enemy, 6, 6, 1, Orc, Warrior, -
-Enemy, 6, 9, 1, Skeleton, Warrior, -
-Enemy, 7, 9, 1, Skeleton, Warrior, -
+Enemy, 6, 6, 5, Orc, Warrior, -
+Enemy, 6, 9, 5, Skeleton, Warrior, -
+Enemy, 7, 9, 5, Skeleton, Warrior, -
 # Sala C: la Reina de los Espíritus
-Enemy, 12, 10, 3, Gargoyle, Mage, -, -, ataque=4, defensa=4, cuerpo=6, mente=3, mov=7, nombre=Reina de los Espíritus, terror=Dominación;Miedo;Rayo Mortífero;Tormenta de Fuego
-Enemy, 11, 8, 3, Skeleton, Warrior, -
+Enemy, 12, 10, 12, Gargoyle, Mage, -, -, ataque=4, defensa=4, cuerpo=6, mente=3, mov=7, nombre=Reina de los Espíritus, terror=Dominación;Miedo;Rayo Mortífero;Tormenta de Fuego
+Enemy, 11, 8, 12, Skeleton, Warrior, -
 # Sala B: las instrucciones de Zargon
 Enemy, 19, 8, 0, Skeleton, Warrior, -
-Enemy, 21, 13, 2, Orc, Warrior, -
+Enemy, 21, 13, 16, Orc, Warrior, -
 Enemy, 17, 15, 0, Skeleton, Warrior, -
 # Pasillos
 Enemy, 2, 10, 0, Skeleton, Warrior, -
 Enemy, 10, 14, 0, Orc, Warrior, -
 # Muebles
-Furniture, 6, 7, 1, Mesa, T, 3, 2, giro=0
-Furniture, 18, 12, 2, Mesa, T, 3, 2, giro=0
-Furniture, 10, 10, 3, Trono, T, 1, 1, giro=0
-Furniture, 12, 8, 3, Cofre, C, 1, 1, giro=0
-Furniture, 21, 12, 2, Cofre, C, 1, 1, giro=0
+Furniture, 6, 7, 5, Mesa, T, 3, 2, giro=0
+Furniture, 18, 12, 16, Mesa, T, 3, 2, giro=0
+Furniture, 10, 10, 12, Trono, T, 1, 1, giro=0
+Furniture, 12, 8, 12, Cofre, C, 1, 1, giro=0
+Furniture, 21, 12, 16, Cofre, C, 1, 1, giro=0
 # Tesoros especiales
-Treasure, 1, Diario, 0
-Treasure, 3, Trono de la Reina, 0
-Treasure, 2, Cofre de Zargon, 0
+Treasure, 5, Diario, 0
+Treasure, 12, Trono de la Reina, 0
+Treasure, 16, Cofre de Zargon, 0
 Wandering, TerrorWarrior
 
 [DOORS]

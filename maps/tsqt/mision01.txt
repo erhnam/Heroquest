@@ -5,24 +5,24 @@ La tierra alrededor de la fortaleza en ruinas está ennegrecida por la magia y l
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-############:::#############
-##########...::222##########
-##########..^::222##########
-##########...::222##########
-######1111...::...##########
-######1111...::...##########
-######1111::::::::##########
-######1111:3333333##########
-######1111:3333333##########
-##:::::::::3333333:#########
-##....444#:3333333.666######
-##....444#:3333333.666######
-##......##:3333333.666######
-##....444#####:###.666######
-######444##########555######
-######444##########555######
-######444##########555######
-######444##########555######
+############...#############
+##########.....888##########
+##########..^..888##########
+##########.....888##########
+######5555........##########
+######5555........##########
+######5555........##########
+######5555.CCCCCCC##########
+######5555.CCCCCCC##########
+##.........CCCCCCC.#########
+##....DDD#.CCCCCCC.GGG######
+##....DDD#.CCCCCCC.GGG######
+##......##.CCCCCCC.GGG######
+##....DDD#####.###.GGG######
+######DDD##########NNN######
+######DDD##########NNN######
+######DDD##########NNN######
+######DDD##########NNN######
 ############################
 ############################
 [ENTITIES]
@@ -34,11 +34,11 @@ Hero, 14, 3, 0, Human, Mage, dagger
 # Sala 1 (B): esqueletos y orcos de la guardia
 Enemy, 11, 2, 0, Skeleton, Warrior, -
 Enemy, 10, 3, 0, Skeleton, Warrior, -
-Enemy, 9, 6, 1, Orc, Warrior, -
-Enemy, 7, 7, 1, Orc, Warrior, -
+Enemy, 9, 6, 5, Orc, Warrior, -
+Enemy, 7, 7, 5, Orc, Warrior, -
 # Sala 2 (A): defensores esqueléticos del estante de armas
-Enemy, 15, 3, 2, Skeleton, Warrior, -
-Enemy, 17, 3, 2, Skeleton, Warrior, -
+Enemy, 15, 3, 8, Skeleton, Warrior, -
+Enemy, 17, 3, 8, Skeleton, Warrior, -
 Enemy, 17, 5, 0, Skeleton, Warrior, -
 # Corredor central
 Enemy, 11, 6, 0, Skeleton, Warrior, -
@@ -48,30 +48,30 @@ Enemy, 2, 11, 0, Orc, Warrior, -
 Enemy, 4, 11, 0, Orc, Warrior, -
 Enemy, 3, 12, 0, Orc, Warrior, -
 Enemy, 5, 13, 0, Orc, Warrior, -
-Enemy, 7, 14, 4, Orc, Warrior, -
-Enemy, 8, 14, 4, Orc, Warrior, -
-Enemy, 7, 16, 4, Orc, Warrior, -
-Enemy, 8, 17, 4, Orc, Warrior, -
+Enemy, 7, 14, 13, Orc, Warrior, -
+Enemy, 8, 14, 13, Orc, Warrior, -
+Enemy, 7, 16, 13, Orc, Warrior, -
+Enemy, 8, 17, 13, Orc, Warrior, -
 # Corredor este y sala 6 (mecanismos)
 Enemy, 18, 11, 0, Skeleton, Warrior, -
-Enemy, 19, 14, 6, Skeleton, Warrior, -
+Enemy, 19, 14, 16, Skeleton, Warrior, -
 # Sala 5 (E): cámara secreta de los bandidos
-Enemy, 21, 16, 5, Skeleton, Warrior, -
-Enemy, 19, 17, 5, Skeleton, Warrior, -
-Enemy, 21, 18, 5, Skeleton, Warrior, -
+Enemy, 21, 16, 23, Skeleton, Warrior, -
+Enemy, 19, 17, 23, Skeleton, Warrior, -
+Enemy, 21, 18, 23, Skeleton, Warrior, -
 # Muebles
-Furniture, 15, 2, 2, Estante de armas, E, 3, 1, giro=0
-Furniture, 6, 5, 1, Cofre, C, 1, 1, false, Aguja envenenada:1, giro=0
-Furniture, 6, 8, 1, Mesa, T, 3, 2, giro=0
-Furniture, 13, 8, 3, Cofre, C, 1, 1, false, Gas venenoso:1, giro=0
-Furniture, 14, 8, 3, Escombros, X, 1, 1, giro=0
-Furniture, 16, 9, 3, Columna, N, 1, 4, giro=0
-Furniture, 19, 12, 6, Potro, P, 3, 2, giro=0
-Furniture, 20, 18, 5, Cofre, C, 1, 1, giro=0
+Furniture, 15, 2, 8, Estante de armas, E, 3, 1, giro=0
+Furniture, 6, 5, 5, Cofre, C, 1, 1, false, Aguja envenenada:1, giro=0
+Furniture, 6, 8, 5, Mesa, T, 3, 2, giro=0
+Furniture, 13, 8, 12, Cofre, C, 1, 1, false, Gas venenoso:1, giro=0
+Furniture, 14, 8, 12, Escombros, X, 1, 1, giro=0
+Furniture, 16, 9, 12, Columna, N, 1, 4, giro=0
+Furniture, 19, 12, 16, Potro, P, 3, 2, giro=0
+Furniture, 20, 18, 23, Cofre, C, 1, 1, giro=0
 # Tesoros especiales
-Treasure, 1, Cofre B, 0
-Treasure, 3, Cofre C, 0
-Treasure, 5, Cofre E, 220, Poción de Velocidad
+Treasure, 5, Cofre B, 0
+Treasure, 12, Cofre C, 0
+Treasure, 23, Cofre E, 220, Poción de Velocidad
 Wandering, Esqueleto
 
 [STAIRS]
@@ -98,4 +98,4 @@ Wandering, Esqueleto
 
 # Texto público de la sala del trono (área C).
 [ROOM_NOTE]
-3, Esta sala del trono, en otro tiempo majestuosa, está ennegrecida por el fuego, y los muebles, que alguna vez fueron elegantes, están destrozados. Solo un resistente cofre de hierro ha soportado el daño.
+12, Esta sala del trono, en otro tiempo majestuosa, está ennegrecida por el fuego, y los muebles, que alguna vez fueron elegantes, están destrozados. Solo un resistente cofre de hierro ha soportado el daño.

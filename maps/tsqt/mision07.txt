@@ -5,25 +5,25 @@ Hace mucho tiempo, los orcos descubrieron terribles secretos arcanos. Con buena 
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-#111111111:::::::::::::::::#
-#1::::1111...::...........:#
-#1::::1111...::...........:#
-#1::::1111...::...........:#
-#11111^111...::...........:#
-#:..22222....::...........:#
-#:..22222.::::::::........:#
-#:..22222.:......:........:#
-#:........555555.:........:#
-#:::::::::555555.::::::::::#
-#^333.....555555.:........:#
-#:333.....:......:........:#
-#:333.....::::::::........:#
-#:...........::...........:#
-#:...4444....::...........:#
-#:....444....::...........:#
-#:....444....::...........:#
-#:....444....::...........:#
-#::::::::::::::::::::::::::#
+#111111111.................#
+#111111111.................#
+#111111111.................#
+#111111111.................#
+#11111^111.................#
+#...55555..................#
+#...55555..................#
+#...55555..................#
+#.........CCCCCC...........#
+#.........CCCCCC...........#
+#^DDD.....CCCCCC...........#
+#.DDD......................#
+#.DDD......................#
+#..........................#
+#....DDDD..................#
+#.....DDD..................#
+#.....DDD..................#
+#.....DDD..................#
+#..........................#
 ############################
 [ENTITIES]
 # Héroes en la puerta oeste (flecha)
@@ -40,20 +40,20 @@ Enemy, 7, 3, 1, Skeleton, Warrior, -
 Enemy, 5, 5, 1, Skeleton, Warrior, -
 Enemy, 9, 4, 1, Skeleton, Warrior, -
 # Sala B superior
-Enemy, 8, 6, 2, Orc, Warrior, -
-Enemy, 4, 6, 2, Mummy, Warrior, -
-Enemy, 8, 7, 2, Skeleton, Warrior, -
-Enemy, 6, 8, 2, Skeleton, Warrior, -
+Enemy, 8, 6, 5, Orc, Warrior, -
+Enemy, 4, 6, 5, Mummy, Warrior, -
+Enemy, 8, 7, 5, Skeleton, Warrior, -
+Enemy, 6, 8, 5, Skeleton, Warrior, -
 # Sala B inferior
-Enemy, 3, 11, 3, Orc, Warrior, -
-Enemy, 2, 11, 3, Skeleton, Warrior, -
-Enemy, 4, 11, 3, Mummy, Warrior, -
+Enemy, 3, 11, 13, Orc, Warrior, -
+Enemy, 2, 11, 13, Skeleton, Warrior, -
+Enemy, 4, 11, 13, Mummy, Warrior, -
 # Sala D: el puzzle del ataúd ornamentado
-Enemy, 11, 9, 5, Mummy, Warrior, -
-Enemy, 14, 10, 5, Skeleton, Warrior, -
+Enemy, 11, 9, 12, Mummy, Warrior, -
+Enemy, 14, 10, 12, Skeleton, Warrior, -
 # Sala C: el escritorio de los pergaminos
-Enemy, 6, 16, 4, Skeleton, Warrior, -
-Enemy, 7, 16, 4, Skeleton, Warrior, -
+Enemy, 6, 16, 13, Skeleton, Warrior, -
+Enemy, 7, 16, 13, Skeleton, Warrior, -
 # Pasillos
 Enemy, 1, 6, 0, Orc, Warrior, -
 Enemy, 3, 6, 0, Goblin, Minion, -
@@ -65,18 +65,18 @@ Enemy, 5, 11, 0, Orc, Warrior, -
 Enemy, 8, 11, 0, Goblin, Minion, -
 # Muebles
 Furniture, 4, 3, 1, Mesa, T, 3, 2, giro=0
-Furniture, 5, 6, 2, Mesa, T, 3, 2, giro=0
-Furniture, 2, 12, 3, Mesa, T, 3, 2, giro=0
-Furniture, 6, 17, 4, Mesa del alquimista, L, 3, 2, giro=0
-Furniture, 12, 9, 5, Tumba real, T, 1, 3, giro=0
-Furniture, 10, 9, 5, Cofre, C, 1, 1, giro=0
-Furniture, 13, 9, 5, Cofre, C, 1, 1, giro=0
-Furniture, 14, 11, 5, Cofre, C, 1, 1, giro=0
+Furniture, 5, 6, 5, Mesa, T, 3, 2, giro=0
+Furniture, 2, 12, 13, Mesa, T, 3, 2, giro=0
+Furniture, 6, 17, 13, Mesa del alquimista, L, 3, 2, giro=0
+Furniture, 12, 9, 12, Tumba real, T, 1, 3, giro=0
+Furniture, 10, 9, 12, Cofre, C, 1, 1, giro=0
+Furniture, 13, 9, 12, Cofre, C, 1, 1, giro=0
+Furniture, 14, 11, 12, Cofre, C, 1, 1, giro=0
 # Tesoros especiales
-Scroll, 4, Escritorio, Tempestad
-Scroll, 4, Escritorio, Fuego de la Ira
-Treasure, 5, Cofres de gemas, 200
-Weapon, 5, Espíritu orco, Azote de Orcos
+Scroll, 13, Escritorio, Tempestad
+Scroll, 13, Escritorio, Fuego de la Ira
+Treasure, 12, Cofres de gemas, 200
+Weapon, 12, Espíritu orco, Azote de Orcos
 Wandering, Zombi
 
 [STAIRS]
@@ -102,4 +102,4 @@ Wandering, Zombi
 
 # Texto público del ataúd ornamentado del área D.
 [ROOM_NOTE]
-5, Este ataúd ornamentado está grabado con nubes, con tres bandas de metal estiradas bajo un sol. Cada banda está numerada del 1 al 3, y cada una lleva una hendidura redonda del tamaño de un puño. Hay tres cofres en la habitación.
+12, Este ataúd ornamentado está grabado con nubes, con tres bandas de metal estiradas bajo un sol. Cada banda está numerada del 1 al 3, y cada una lleva una hendidura redonda del tamaño de un puño. Hay tres cofres en la habitación.

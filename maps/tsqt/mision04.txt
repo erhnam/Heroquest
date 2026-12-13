@@ -7,22 +7,22 @@
 ############################
 ############################
 ############################
-##777711111#################
-##77^711111::###############
-##777711111::###############
-######11111::###############
-######11111:::::::##########
-######11111..^...:##########
-######....:.######.#########
-#::::::::::.######::########
-#:........:.#####:555#######
-##22^22222:.#####:555#######
-##22222222::#####:555#######
-##22222222..######...#######
-##....4444#####...6666######
-##....4444#####...^^66######
-##....4444#####...6666######
-##....4444#####...6666######
+##111155555#################
+##11^15555533###############
+##11115555533###############
+######5555533###############
+######55555.......##########
+######55555..^....##########
+######......######.#########
+#...........######..########
+#...........#####.GGG#######
+##DD^DDDDD..#####.GGG#######
+##DDDDDDDD..#####.GGG#######
+##DDDDDDDD..######...#######
+##....DDDD#####...NNNN######
+##....DDDD#####...^^NN######
+##....DDDD#####...NNNN######
+##....DDDD#####...NNNN######
 ############################
 ############################
 [ENTITIES]
@@ -32,11 +32,11 @@ Hero, 3, 10, 0, Dwarf, Dwarf, short_sword
 Hero, 2, 11, 0, Elf, Elf, short_sword
 Hero, 3, 11, 0, Human, Mage, dagger
 # Sala A superior (A1): los goblins que piden ayuda
-Enemy, 7, 3, 1, Goblin, Minion, -
-Enemy, 6, 4, 1, Goblin, Minion, -
-Enemy, 9, 4, 1, Goblin, Minion, -
-Enemy, 7, 6, 1, Goblin, Minion, -
-Enemy, 7, 7, 1, Goblin, Minion, -
+Enemy, 7, 3, 5, Goblin, Minion, -
+Enemy, 6, 4, 5, Goblin, Minion, -
+Enemy, 9, 4, 5, Goblin, Minion, -
+Enemy, 7, 6, 5, Goblin, Minion, -
+Enemy, 7, 7, 5, Goblin, Minion, -
 # Sala C superior (C1)
 Enemy, 12, 4, 3, Goblin, Minion, -
 Enemy, 12, 6, 3, Goblin, Minion, -
@@ -44,38 +44,38 @@ Enemy, 12, 6, 3, Goblin, Minion, -
 Enemy, 9, 9, 0, Goblin, Minion, -
 Enemy, 16, 15, 0, Goblin, Minion, -
 # Sala A izquierda (A2)
-Enemy, 7, 12, 2, Orc, Warrior, -
-Enemy, 8, 12, 2, Orc, Warrior, -
-Enemy, 9, 13, 2, Goblin, Minion, -
-Enemy, 6, 14, 2, Orc, Warrior, -
+Enemy, 7, 12, 13, Orc, Warrior, -
+Enemy, 8, 12, 13, Orc, Warrior, -
+Enemy, 9, 13, 13, Goblin, Minion, -
+Enemy, 6, 14, 13, Orc, Warrior, -
 # Sala C derecha (C2)
-Enemy, 19, 12, 5, Orc, Warrior, -
-Enemy, 20, 12, 5, Orc, Warrior, -
+Enemy, 19, 12, 16, Orc, Warrior, -
+Enemy, 20, 12, 16, Orc, Warrior, -
 # Sala B: el potro de tortura y sus guardianes
-Enemy, 9, 15, 4, Goblin, Minion, -
-Enemy, 9, 16, 4, Goblin, Minion, -
-Enemy, 9, 18, 4, Orc, Warrior, -
+Enemy, 9, 15, 13, Goblin, Minion, -
+Enemy, 9, 16, 13, Goblin, Minion, -
+Enemy, 9, 18, 13, Orc, Warrior, -
 # Sala D: cofres con trampas y guardianes
-Enemy, 18, 15, 6, Orc, Warrior, -
-Enemy, 20, 15, 6, Orc, Warrior, -
-Enemy, 20, 17, 6, Skeleton, Warrior, -
+Enemy, 18, 15, 23, Orc, Warrior, -
+Enemy, 20, 15, 23, Orc, Warrior, -
+Enemy, 20, 17, 23, Skeleton, Warrior, -
 # Muebles
-Furniture, 6, 16, 4, Potro, P, 2, 3, giro=90
+Furniture, 6, 16, 13, Potro, P, 2, 3, giro=90
 Furniture, 12, 5, 3, Cofre, C, 1, 1, false, Aguja envenenada:1, giro=0
-Furniture, 20, 11, 5, Cofre, C, 1, 1, false, Aguja envenenada:1, giro=0
-Furniture, 20, 18, 6, Cofre, C, 1, 1, false, Dormir:1, giro=0
+Furniture, 20, 11, 16, Cofre, C, 1, 1, false, Aguja envenenada:1, giro=0
+Furniture, 20, 18, 23, Cofre, C, 1, 1, false, Dormir:1, giro=0
 Furniture, 14, 7, 0, Escombros, X, 1, 1, giro=0
 Furniture, 15, 7, 0, Escombros, X, 1, 1, giro=0
 # Tesoros especiales de los cofres
 Treasure, 3, Cofre C, 80
-Treasure, 5, Cofre C, 80
-Scroll, 6, Cofre D, Valentía
+Treasure, 16, Cofre C, 80
+Scroll, 23, Cofre D, Valentía
 Wandering, Goblin
 
 [STAIRS]
-8, 17, 4
-9, 17, 4
-8, 18, 4
+8, 17, 13
+9, 17, 13
+8, 18, 13
 
 [DOORS]
 0, 9, E

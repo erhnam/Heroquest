@@ -5,25 +5,25 @@ Después de reuniros con Silvana, os dirigís a las montañas y ascendéis al pi
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-#::::::::22222222333333::::#
-#:.......22222222333333#####
-#:########222222233333######
-#:########222222233333######
-#:####...2222222233333######
-#:####...2222222233333######
-#:####....:##::##:....######
-#:####....:......:....######
-#:####....:......:....######
-#::::::::::......:::::::::##
-#:###...#.:......:.....##.##
-#:####..##:......:....######
-#:####..##:##::##:....######
-#:####111....4444444..######
-#:####111....444444#########
-#:####111....444444#########
-#:####111....444444#########
-#:####111....444444#########
-#::::::::::::::::::::::#####
+#........33333333777777....#
+#........33333333777777#####
+#.########333333377777######
+#.########333333377777######
+#.####...3333333377777######
+#.####...3333333377777######
+#.####.....##..##.....######
+#.####................######
+#.####................######
+#.........................##
+#.###...#..............##.##
+#.####..##............######
+#.####..##.##..##.....######
+#.####DDD....KKKKKKK..######
+#.####DDD....KKKKKK#########
+#.####DDD....KKKKKK#########
+#.####DDD....KKKKKK#########
+#.####DDD....KKKKKK#########
+#......................#####
 ############################
 [ENTITIES]
 # Héroes en la escalera central
@@ -32,14 +32,14 @@ Hero, 15, 10, 0, Dwarf, Dwarf, short_sword
 Hero, 14, 11, 0, Elf, Elf, short_sword
 Hero, 15, 11, 0, Human, Mage, dagger
 # Sala A: la gárgola y la tumba
-Enemy, 8, 15, 1, Gargoyle, Minion, -, -, nombre=Gárgola de la Tierra, defensa=5, terror=Nube de Terror
-Enemy, 8, 16, 1, Orc, Warrior, -, -, defensa=3
+Enemy, 8, 15, 13, Gargoyle, Minion, -, -, nombre=Gárgola de la Tierra, defensa=5, terror=Nube de Terror
+Enemy, 8, 16, 13, Orc, Warrior, -, -, defensa=3
 # Sala B
-Enemy, 10, 4, 2, Orc, Warrior, -, -, defensa=3
-Enemy, 12, 3, 2, Skeleton, Warrior, -, -, defensa=3
+Enemy, 10, 4, 3, Orc, Warrior, -, -, defensa=3
+Enemy, 12, 3, 3, Skeleton, Warrior, -, -, defensa=3
 Enemy, 15, 8, 0, Skeleton, Warrior, -, -, defensa=3
 # Sala C: la Armadura de Borin
-Enemy, 18, 5, 3, Skeleton, Warrior, -, -, defensa=3
+Enemy, 18, 5, 7, Skeleton, Warrior, -, -, defensa=3
 Enemy, 20, 8, 0, Orc, Warrior, -, -, defensa=3
 # Pasillos
 Enemy, 17, 11, 0, Skeleton, Warrior, -, -, defensa=3
@@ -47,16 +47,16 @@ Enemy, 17, 12, 0, Skeleton, Warrior, -, -, defensa=3
 Enemy, 14, 12, 0, Orc, Warrior, -, -, defensa=3
 Enemy, 7, 13, 0, Skeleton, Warrior, -, -, defensa=3
 Enemy, 10, 16, 0, Orc, Warrior, -, -, defensa=3
-Enemy, 19, 14, 4, Skeleton, Warrior, -, -, defensa=3
+Enemy, 19, 14, 20, Skeleton, Warrior, -, -, defensa=3
 # Muebles
-Furniture, 6, 15, 1, Tumba real, T, 1, 3, giro=0
-Furniture, 17, 2, 3, Estatua, S, 2, 2, giro=0
-Furniture, 19, 3, 3, Cofre, C, 1, 1, giro=0
-Furniture, 14, 15, 4, Forja, F, 3, 1, giro=0
+Furniture, 6, 15, 13, Tumba real, T, 1, 3, giro=0
+Furniture, 17, 2, 7, Estatua, S, 2, 2, giro=0
+Furniture, 19, 3, 7, Cofre, C, 1, 1, giro=0
+Furniture, 14, 15, 20, Forja, F, 3, 1, giro=0
 # Tesoros especiales
-Armor, 3, Cofre grande, borin
-Treasure, 3, Cofre grande, 100
-Treasure, 3, Cofre grande, 0, Poción curativa
+Armor, 7, Cofre grande, borin
+Treasure, 7, Cofre grande, 100
+Treasure, 7, Cofre grande, 0, Poción curativa
 Wandering, Esqueleto
 
 [STAIRS]

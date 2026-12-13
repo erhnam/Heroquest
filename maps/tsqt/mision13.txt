@@ -5,25 +5,25 @@ Llegáis a la cuarta torre, construida con piedra roja. Una puerta conduce a amp
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-#::::::::::::::::::::::::::#
-#:...........::...........:#
-######....###::###....######
-######....###::###....######
-##........###::###....######
-##........###::###........##
-##5551111.:::::::2222:666.##
-##5551111.:......2222:666.##
-##5551111.#......2222:666.##
-###########......#::########
+#..........................#
+#..........................#
+######....###..###....######
+######....###..###....######
+##........###..###....######
+##........###..###........##
+##4445555........6666AAAA.##
+##4445555........6666AAAA.##
+##4445555.#......6666AAAA.##
+###########......#..########
 ##......###......#........##
-##......##:......:........##
-##......##:::::::4444.....##
-##...3333....::..4444.....##
-######333.###::####44.###.##
-######333.###::####44.######
-######333.###::####44.######
-######333.###::####44.######
-#::::::::::::::::::::::::::#
+##......##................##
+##......##.......NNNN.....##
+##...DDDD........NNNN.....##
+######DDD.###..####NN.###.##
+######DDD.###..####NN.######
+######DDD.###..####NN.######
+######DDD.###..####NN.######
+#..........................#
 ############################
 [ENTITIES]
 # Héroes en la escalera central
@@ -32,33 +32,33 @@ Hero, 12, 10, 0, Dwarf, Dwarf, short_sword
 Hero, 11, 11, 0, Elf, Elf, short_sword
 Hero, 12, 11, 0, Human, Mage, dagger
 # Salas A: los hornos elementales
-Enemy, 8, 7, 1, Orc, Warrior, -
-Enemy, 7, 7, 1, Skeleton, Warrior, -
-Enemy, 17, 7, 2, Skeleton, Warrior, -
-Enemy, 18, 7, 2, Orc, Warrior, -
-Enemy, 6, 15, 3, Orc, Warrior, -
-Enemy, 8, 16, 3, Skeleton, Warrior, -
-Enemy, 20, 14, 4, Orc, Warrior, -
-Enemy, 20, 15, 4, Skeleton, Warrior, -
+Enemy, 8, 7, 5, Orc, Warrior, -
+Enemy, 7, 7, 5, Skeleton, Warrior, -
+Enemy, 17, 7, 6, Skeleton, Warrior, -
+Enemy, 18, 7, 6, Orc, Warrior, -
+Enemy, 6, 15, 13, Orc, Warrior, -
+Enemy, 8, 16, 13, Skeleton, Warrior, -
+Enemy, 20, 14, 23, Orc, Warrior, -
+Enemy, 20, 15, 23, Skeleton, Warrior, -
 # Sala B
-Enemy, 2, 7, 5, Orc, Warrior, -
+Enemy, 2, 7, 4, Orc, Warrior, -
 # Sala C: la gárgola del Anillo de Hechizos
-Enemy, 22, 7, 6, Gargoyle, Mage, -, -, nombre=Gárgola del Anillo, terror=Dormir
-Enemy, 24, 7, 6, Skeleton, Warrior, -
+Enemy, 22, 7, 10, Gargoyle, Mage, -, -, nombre=Gárgola del Anillo, terror=Dormir
+Enemy, 24, 7, 10, Skeleton, Warrior, -
 # Pasillos
 Enemy, 20, 2, 0, Goblin, Minion, -
 Enemy, 16, 12, 0, Skeleton, Warrior, -
 # Muebles
-Furniture, 6, 8, 1, Forja, F, 3, 1, false, Horno:1, giro=0
-Furniture, 17, 8, 2, Forja, F, 3, 1, false, Horno:1, giro=0
-Furniture, 6, 17, 3, Forja, F, 3, 1, false, Horno:1, giro=0
-Furniture, 17, 14, 4, Forja, F, 3, 1, false, Horno:1, giro=0
-Furniture, 2, 8, 5, Mesa, T, 3, 2, giro=0
-Furniture, 22, 8, 6, Cofre, C, 1, 1, giro=0
+Furniture, 6, 8, 5, Forja, F, 3, 1, false, Horno:1, giro=0
+Furniture, 17, 8, 6, Forja, F, 3, 1, false, Horno:1, giro=0
+Furniture, 6, 17, 13, Forja, F, 3, 1, false, Horno:1, giro=0
+Furniture, 17, 14, 23, Forja, F, 3, 1, false, Horno:1, giro=0
+Furniture, 2, 8, 4, Mesa, T, 3, 2, giro=0
+Furniture, 22, 8, 10, Cofre, C, 1, 1, giro=0
 # Tesoros especiales
-Treasure, 5, Cofre de ungüentos, 0, Poción curativa
-Treasure, 6, Cofre del Anillo, 300
-Artifact, 6, Cofre del Anillo, hechizos
+Treasure, 4, Cofre de ungüentos, 0, Poción curativa
+Treasure, 10, Cofre del Anillo, 300
+Artifact, 10, Cofre del Anillo, hechizos
 Wandering, TerrorWarrior
 
 [STAIRS]

@@ -12,69 +12,69 @@
 ############################
 ############################
 ############################
-##########11111111##########
-##########11111111##########
-##:::::::::......::#########
-##4444##2277777777...#######
-##4444##2277777777...#######
-##4444##2277777777...#######
-##44443333###::......#######
-##55553333#####.....666#####
-##55553333#####.....666#####
-##55553333#####.....666#####
-##55553333#####.....666#####
+##########CCCCCCCC##########
+##########CCCCCCCC##########
+##.................#########
+##DDDD##FFCCCCCCCC...#######
+##DDDD##FFCCCCCCCC...#######
+##DDDD##FFCCCCCCCC...#######
+##DDDDDDDD###........#######
+##LLLLDDDD#####.....NNN#####
+##LLLLDDDD#####.....NNN#####
+##LLLLDDDD#####.....NNN#####
+##LLLLDDDD#####.....NNN#####
 ############################
 ############################
 [ENTITIES]
 # Héroes en la escalera central (nota de misión)
-Hero, 11, 12, 7, Human, Barbarian, broad_sword
-Hero, 11, 13, 7, Dwarf, Dwarf, short_sword
-Hero, 12, 13, 7, Elf, Elf, short_sword
-Hero, 12, 12, 7, Human, Mage, dagger
+Hero, 11, 12, 12, Human, Barbarian, broad_sword
+Hero, 11, 13, 12, Dwarf, Dwarf, short_sword
+Hero, 12, 13, 12, Elf, Elf, short_sword
+Hero, 12, 12, 12, Human, Mage, dagger
 # Sala A: el Guerrero del Terror y sus esbirros
-Enemy, 13, 11, 7, Orc, Warrior, -
-Enemy, 17, 11, 7, Orc, Warrior, -
-Enemy, 12, 12, 7, TerrorWarrior, Warrior, -
-Enemy, 14, 9, 1, Orc, Warrior, -
+Enemy, 13, 11, 12, Orc, Warrior, -
+Enemy, 17, 11, 12, Orc, Warrior, -
+Enemy, 12, 12, 12, TerrorWarrior, Warrior, -
+Enemy, 14, 9, 12, Orc, Warrior, -
 # Pasillo y sala B (los goblins que debían alertar a Kavra)
 Enemy, 18, 12, 0, Orc, Warrior, -
-Enemy, 9, 13, 2, Goblin, Minion, -
+Enemy, 9, 13, 15, Goblin, Minion, -
 # Sala D: orcos y la momia escondida tras la estantería
-Enemy, 5, 13, 4, Orc, Warrior, -
-Enemy, 5, 12, 4, Orc, Warrior, -
-Enemy, 5, 14, 4, Mummy, Warrior, -
+Enemy, 5, 13, 13, Orc, Warrior, -
+Enemy, 5, 12, 13, Orc, Warrior, -
+Enemy, 5, 14, 13, Mummy, Warrior, -
 # Sala E: la tumba de Nelath y Kavra
-Enemy, 2, 17, 5, Orc, Warrior, -
-Enemy, 4, 16, 5, Orc, Warrior, -
-Enemy, 4, 18, 5, Orc, Warrior, -
-Enemy, 5, 18, 5, Gargoyle, Mage, -, -, ataque=4, defensa=5, cuerpo=3, mente=3, mov=7, nombre=Kavra, terror=Rayo Mortífero;Bola en Llamas
+Enemy, 2, 17, 21, Orc, Warrior, -
+Enemy, 4, 16, 21, Orc, Warrior, -
+Enemy, 4, 18, 21, Orc, Warrior, -
+Enemy, 5, 18, 21, Gargoyle, Mage, -, -, ataque=4, defensa=5, cuerpo=3, mente=3, mov=7, nombre=Kavra, terror=Rayo Mortífero;Bola en Llamas
 # Sala C: los goblins que custodian a Sigill
-Enemy, 8, 16, 3, Goblin, Minion, -
-Enemy, 8, 17, 3, Goblin, Minion, -
-Enemy, 9, 17, 3, Orc, Warrior, -
-Enemy, 7, 18, 3, Goblin, Minion, -
+Enemy, 8, 16, 13, Goblin, Minion, -
+Enemy, 8, 17, 13, Goblin, Minion, -
+Enemy, 9, 17, 13, Orc, Warrior, -
+Enemy, 7, 18, 13, Goblin, Minion, -
 # Corredores derechos
 Enemy, 19, 12, 0, Skeleton, Warrior, -
 Enemy, 16, 17, 0, Orc, Warrior, -
 # Sala F: la tumba de Nelath saqueada
-Enemy, 22, 16, 6, Skeleton, Warrior, -
-Enemy, 22, 17, 6, Skeleton, Warrior, -
-Enemy, 22, 18, 6, Skeleton, Warrior, -
+Enemy, 22, 16, 23, Skeleton, Warrior, -
+Enemy, 22, 17, 23, Skeleton, Warrior, -
+Enemy, 22, 18, 23, Skeleton, Warrior, -
 # Muebles
-Furniture, 2, 11, 4, Potro, P, 2, 3, giro=90
-Furniture, 6, 14, 3, Estante de armas, E, 1, 3, giro=90
-Furniture, 3, 15, 5, Tumba real, T, 1, 3, giro=0
-Furniture, 21, 15, 6, Tumba real, T, 1, 3, giro=0
+Furniture, 2, 11, 13, Potro, P, 2, 3, giro=90
+Furniture, 6, 14, 13, Estante de armas, E, 1, 3, giro=90
+Furniture, 3, 15, 21, Tumba real, T, 1, 3, giro=0
+Furniture, 21, 15, 23, Tumba real, T, 1, 3, giro=0
 # Tesoros especiales: equipo de Sigill y compartimento oculto de la tumba
-Weapon, 3, Estante de armas, Espada larga
-Armor, 3, Estante de armas, shield
-Treasure, 6, Compartimento oculto, 300, Poción de sabiduría ancestral
+Weapon, 13, Estante de armas, Espada larga
+Armor, 13, Estante de armas, shield
+Treasure, 23, Compartimento oculto, 300, Poción de sabiduría ancestral
 Wandering, Goblin
 
 [STAIRS]
-10, 12, 7
-10, 13, 7
-11, 13, 7
+10, 12, 12
+10, 13, 12
+11, 13, 12
 
 [DOORS]
 10, 8, S
@@ -94,8 +94,8 @@ Wandering, Goblin
 
 # Texto público que se lee al descubrir a Sigill (área C).
 [ROOM_NOTE]
-3, Héroes, soy Sigill. Estoy vivo gracias a la amabilidad de una guardia orca llamada Udren. Antes de que fuera reasignada a la Fortaleza del Pantano Desolado, me dijo que las fuerzas de Zargon se llevaron los restos de Nelath allí. Hay una salida de esta mazmorra en la habitación de la hechicera malvada. Además, se han hallado unas tumbas peligrosas al sureste.
+13, Héroes, soy Sigill. Estoy vivo gracias a la amabilidad de una guardia orca llamada Udren. Antes de que fuera reasignada a la Fortaleza del Pantano Desolado, me dijo que las fuerzas de Zargon se llevaron los restos de Nelath allí. Hay una salida de esta mazmorra en la habitación de la hechicera malvada. Además, se han hallado unas tumbas peligrosas al sureste.
 
 # Texto público al descubrir la tumba saqueada (área F).
 [ROOM_NOTE]
-6, ¡La tumba de Nelath ha sido abierta y su cadáver retirado!
+23, ¡La tumba de Nelath ha sido abierta y su cadáver retirado!
