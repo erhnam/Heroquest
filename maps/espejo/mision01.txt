@@ -6,23 +6,23 @@ Como prueba de tus habilidades, La Reina Terrellia quiere que recuperes una reli
 [TILES]
 ############################
 ############################
-######66666########B+BCCCC##
-######66666#######BBBBCCCC##
-######66666#6#####BBBBCCP###
-#######777666#####BBBBCCCC##
-#:####7777.66::###8888..P.##
-#:####777744444:558888PPP.##
-#4####7777422222258888.#.###
-#4####777742#222258888.#.#1#
-#44444444442222225:11111111#
-#4####3...42222225555599991#
-#4####33.#42222225555599991#
-#:####33..44:DDD55555599991#
-######3333F##DDEEEE55599991#
-######3333FFFDDEEEEGGGAAPA1#
-######3333FFFDDEEEEGGGAAAA1#
-######3333PPPDDPPPE..#AAAA1#
-######3333...DD..PPHHHAAAA1#
+######99999########7+7BBBB##
+######99999#######7777BBBB##
+######99999#9#####7777BBP###
+#######555999#####7777BBBB##
+#.####5555.99..###6666..P.##
+#.####555544444.GG6666PPP.##
+#4####55554CCCCCCG6666.#.###
+#4####55554C#CCCCG6666.#.#1#
+#4444444444CCCCCCG.11111111#
+#4####D...4CCCCCCGGGGGHHHH1#
+#4####DD.#4CCCCCCGGGGGHHHH1#
+#.####DD..44.DDDGGGGGGHHHH1#
+######DDDDJ##DDKKKKGGGHHHH1#
+######DDDDJJJDDKKKKNNNOOPO1#
+######DDDDJJJDDKKKKNNNOOOO1#
+######DDDDPPPDDPPPK..#OOOO1#
+######DDDD...DD..PPNNNOOOO1#
 #############11111111111111#
 ############################
 [ENTITIES]
@@ -30,40 +30,40 @@ Hero, 1, 7, 0, Human, Barbarian, broad_sword
 Hero, 1, 8, 4, Dwarf, Dwarf, short_sword
 Hero, 1, 6, 0, Elf, Elf, short_sword
 Hero, 1, 9, 4, Human, Mage, dagger
-Enemy, 24, 3, 12, Skeleton, Warrior, -
-Enemy, 25, 3, 12, Zombie, Warrior, -
-Enemy, 9, 4, 6, Mummy, Warrior, -
-Enemy, 18, 4, 11, Orc, Warrior, -
-Enemy, 19, 4, 11, Skeleton, Warrior, -
-Enemy, 20, 4, 11, Zombie, Warrior, -
-Enemy, 8, 5, 7, Mummy, Warrior, -
+Enemy, 24, 3, 11, Skeleton, Warrior, -
+Enemy, 25, 3, 11, Zombie, Warrior, -
+Enemy, 9, 4, 9, Mummy, Warrior, -
+Enemy, 18, 4, 7, Orc, Warrior, -
+Enemy, 19, 4, 7, Skeleton, Warrior, -
+Enemy, 20, 4, 7, Zombie, Warrior, -
+Enemy, 8, 5, 5, Mummy, Warrior, -
 Enemy, 15, 7, 0, Orc, Warrior, -
-Enemy, 7, 8, 7, Skeleton, Warrior, -
-Enemy, 8, 8, 7, Zombie, Warrior, -
-Enemy, 15, 8, 2, Mummy, Warrior, -
-Enemy, 9, 9, 7, Orc, Warrior, -
-Enemy, 14, 10, 2, Skeleton, Warrior, -
+Enemy, 7, 8, 5, Skeleton, Warrior, -
+Enemy, 8, 8, 5, Zombie, Warrior, -
+Enemy, 15, 8, 12, Mummy, Warrior, -
+Enemy, 9, 9, 5, Orc, Warrior, -
+Enemy, 14, 10, 12, Skeleton, Warrior, -
 Enemy, 23, 10, 1, Zombie, Warrior, -
 Enemy, 24, 10, 1, Mummy, Warrior, -
 Enemy, 1, 11, 4, Orc, Warrior, -
-Enemy, 13, 11, 2, Skeleton, Warrior, -
-Enemy, 15, 11, 2, Zombie, Warrior, -
-Furniture, 9, 2, 6, Cofre, F, 1, 1
-Furniture, 6, 2, 6, Tumba, G, 3, 2
-Furniture, 18, 3, 11, Biblioteca, H, 3, 1
-Furniture, 23, 3, 12, Cofre, F2, 1, 1
-Furniture, 19, 7, 8, Mesa, E, 3, 2
-Furniture, 20, 15, 16, Cofre, D, 1, 1, giro=0
-Furniture, 17, 14, 14, Cofre, E2, 1, 1
-Furniture, 11, 11, 2, Cofre, B, 1, 1
-Treasure, 2, Cofre B, 0, Poción curativa
-Weapon, 16, Tumba D, Espada larga
-Armor, 14, Cofre E2, bracers
+Enemy, 13, 11, 12, Skeleton, Warrior, -
+Enemy, 15, 11, 12, Zombie, Warrior, -
+Furniture, 9, 2, 9, Cofre, F, 1, 1
+Furniture, 6, 2, 9, Tumba, G, 3, 2
+Furniture, 18, 3, 7, Biblioteca, H, 3, 1
+Furniture, 23, 3, 11, Cofre, F2, 1, 1
+Furniture, 19, 7, 6, Mesa, E, 3, 2
+Furniture, 20, 15, 23, Cofre, D, 1, 1, giro=0
+Furniture, 17, 14, 20, Cofre, E2, 1, 1
+Furniture, 11, 11, 12, Cofre, B, 1, 1
+Treasure, 12, Cofre B, 0, Poción curativa
+Weapon, 23, Tumba D, Espada larga
+Armor, 20, Cofre E2, bracers
 Wandering, Mummy
 
 [STAIRS]
-11, 6, 6
-6, 12, 3
+11, 6, 9
+6, 12, 13
 
 # NOTA A: las dos trampillas están unidas por un túnel (sección [TRAPDOOR]).
 # NOTA B: el Elixir de Vida se modela como Poción curativa en el cofre de la sala B (el formato no tiene id de Elixir).

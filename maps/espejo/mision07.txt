@@ -5,57 +5,57 @@ Ha llegado la hora de atacar la Fortaleza de Sinestra. Ella reside entre las ci�
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-#11111111111111:55555555555#
-#1777722222221155.33333333:#
-#177772:22222115#3333333338#
-#177772222222115#3333333338#
-#1####222222211.#3333333338#
-#1####22222##11##3########8#
-#1####222211111111########8#
-#1####2###11111111########8#
-#1####22##11111111########8#
-#:1111111111111111111111:88#
-##########111.1111########:#
-##########111.1111##########
-##########11111111##########
-##########666114444#########
-##########666114##4#########
-##########66#::4444#########
-##########666444##4#########
-##########666444444#########
-#############::#############
+#CCCCCCCCCCCCCC.88888888888#
+#C11115555555CC88.77777777.#
+#C11115555555CC8#7777777778#
+#C11115555555CC8#7777777778#
+#C####5555555CC.#7777777778#
+#C####55555##CC##7########8#
+#C####5555CCCCCCCC########8#
+#C####5###CCCCCCCC########8#
+#C####55##CCCCCCCC########8#
+#.CCCCCCCCCCCCCCCCCCCCCC.88#
+##########CCC.CCCC########.#
+##########CCC.CCCC##########
+##########CCCCCCCC##########
+##########JJJCCKKKK#########
+##########JJJCCK##K#########
+##########JJ#..KKKK#########
+##########JJJKKK##K#########
+##########JJJKKKKKK#########
+#############..#############
 ############################
 [ENTITIES]
-Hero, 3, 3, 7, Human, Barbarian, broad_sword
-Hero, 4, 3, 7, Dwarf, Dwarf, short_sword
-Hero, 2, 3, 7, Elf, Elf, short_sword
-Hero, 3, 4, 7, Human, Mage, dagger
-Enemy, 3, 2, 7, Abomination, Warrior, -, mov=9, ataque=6, defensa=3, cuerpo=5, mente=1, nombre=Hombre Lobo
-Enemy, 20, 2, 3, Orc, Warrior, -
-Enemy, 23, 2, 3, Skeleton, Warrior, -
-Enemy, 8, 3, 2, Abomination, Warrior, -, mov=9, ataque=6, defensa=3, cuerpo=5, mente=1, nombre=Hombre Lobo
-Enemy, 24, 4, 3, Orc, Warrior, -
-Enemy, 18, 5, 3, Skeleton, Warrior, -
-Enemy, 8, 6, 2, Abomination, Warrior, -, mov=9, ataque=6, defensa=3, cuerpo=5, mente=1, nombre=Hombre Lobo
-Enemy, 6, 7, 2, Orc, Warrior, -
+Hero, 3, 3, 1, Human, Barbarian, broad_sword
+Hero, 4, 3, 1, Dwarf, Dwarf, short_sword
+Hero, 2, 3, 1, Elf, Elf, short_sword
+Hero, 3, 4, 1, Human, Mage, dagger
+Enemy, 3, 2, 1, Abomination, Warrior, -, mov=9, ataque=6, defensa=3, cuerpo=5, mente=1, nombre=Hombre Lobo
+Enemy, 20, 2, 7, Orc, Warrior, -
+Enemy, 23, 2, 7, Skeleton, Warrior, -
+Enemy, 8, 3, 5, Abomination, Warrior, -, mov=9, ataque=6, defensa=3, cuerpo=5, mente=1, nombre=Hombre Lobo
+Enemy, 24, 4, 7, Orc, Warrior, -
+Enemy, 18, 5, 7, Skeleton, Warrior, -
+Enemy, 8, 6, 5, Abomination, Warrior, -, mov=9, ataque=6, defensa=3, cuerpo=5, mente=1, nombre=Hombre Lobo
+Enemy, 6, 7, 5, Orc, Warrior, -
 Enemy, 24, 10, 0, Skeleton, Warrior, -
-Enemy, 15, 14, 4, Abomination, Warrior, -, mov=9, ataque=6, defensa=3, cuerpo=5, mente=1, nombre=Hombre Lobo
-Enemy, 18, 16, 4, Orc, Warrior, -
-Enemy, 11, 17, 6, Skeleton, Warrior, -
-Furniture, 11, 15, 6, Cofre, B, 1, 1, false, Gas tóxico:1
-Furniture, 16, 14, 4, Estante de armas, C, 3, 1
-Furniture, 14, 12, 1, Mesa, G, 3, 2
-Furniture, 19, 2, 3, Rastrillo, H, 1, 1
-Treasure, 6, Cofre B, 6550
-Treasure, 4, Estante de armas C, 0
-Treasure, 4, Mesa G, 0
-Artifact, 4, Esfera Celestial, hechizos
-Treasure, 3, Cofre H, 500
+Enemy, 15, 14, 20, Abomination, Warrior, -, mov=9, ataque=6, defensa=3, cuerpo=5, mente=1, nombre=Hombre Lobo
+Enemy, 18, 16, 20, Orc, Warrior, -
+Enemy, 11, 17, 19, Skeleton, Warrior, -
+Furniture, 11, 15, 19, Cofre, B, 1, 1, false, Gas tóxico:1
+Furniture, 16, 14, 20, Estante de armas, C, 3, 1
+Furniture, 14, 12, 12, Mesa, G, 3, 2
+Furniture, 19, 2, 7, Rastrillo, H, 1, 1
+Treasure, 19, Cofre B, 6550
+Treasure, 20, Estante de armas C, 0
+Treasure, 20, Mesa G, 0
+Artifact, 20, Esfera Celestial, hechizos
+Treasure, 7, Cofre H, 500
 Wandering, Abomination
 
 [STAIRS]
-4, 4, 7
-12, 18, 6
+4, 4, 1
+12, 18, 19
 
 # NOTA A: los héroes empiezan en la Escalera de Caracol.
 # NOTA B: el cofre B tiene una trampa de gas venenoso; cada héroe en la habitación pierde 1 PC. Contiene 6550 Monedas de Oro.

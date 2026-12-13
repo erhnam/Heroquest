@@ -5,51 +5,51 @@ Tu segunda prueba consiste en rescatar a dos palaciegos de La Reina que fueron s
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-#1111111111111111111111111:#
-#:####::#:11111.#.#333####A#
-######:9::11111###3333####A#
-######::::.P.111113333####A#
-##########PP.111113333####A#
-###########..1111133337777A#
-##########222::22233337777A#
-##########24PPP44233337777P#
-##########2444444233337777P#
-#########:244444#2222222222#
-##########24444442########2#
-##########24444442########2#
-##########22222222########:#
-#############226666#######B#
-#############226##68885#..B#
-#############2266668885##5B#
-#############226#668885555B#
-#############2266668885555B#
-#############::555555555::B#
+#8888888888888888888888888.#
+#.####99#988888.#.#666####A#
+######999988888###6666####A#
+######9999.P.888886666####A#
+##########PP.888886666####A#
+###########..888886666AAAAA#
+##########222..2226666AAAAA#
+##########2CPPPCC26666AAAAP#
+##########2CCCCCC26666AAAAP#
+#########.2CCCCC#2222222222#
+##########2CCCCCC2########2#
+##########2CCCCCC2########2#
+##########22222222########.#
+#############22KKKK#######B#
+#############22K##KNNNO#..B#
+#############22KKKKNNNO##OB#
+#############22K#KKNNNOOOOB#
+#############22KKKKNNNOOOOB#
+#############..OOOOOOOOO..B#
 ############################
 [ENTITIES]
 Hero, 1, 2, 0, Human, Barbarian, broad_sword
-Hero, 1, 1, 1, Dwarf, Dwarf, short_sword
-Hero, 2, 1, 1, Elf, Elf, short_sword
-Hero, 3, 1, 1, Human, Mage, dagger
-Enemy, 20, 2, 3, Orc, Warrior, -
+Hero, 1, 1, 8, Dwarf, Dwarf, short_sword
+Hero, 2, 1, 8, Elf, Elf, short_sword
+Hero, 3, 1, 8, Human, Mage, dagger
+Enemy, 20, 2, 6, Orc, Warrior, -
 Enemy, 7, 3, 9, Skeleton, Warrior, -
-Enemy, 11, 3, 1, Zombie, Warrior, -
-Enemy, 21, 3, 3, Orc, Warrior, -
+Enemy, 11, 3, 8, Zombie, Warrior, -
+Enemy, 21, 3, 6, Orc, Warrior, -
 Enemy, 6, 4, 9, Skeleton, Warrior, -
 Enemy, 7, 4, 9, Zombie, Warrior, -
-Enemy, 15, 4, 1, Orc, Warrior, -
-Enemy, 18, 5, 3, Skeleton, Warrior, -
-Enemy, 20, 5, 3, Zombie, Warrior, -
-Enemy, 22, 6, 7, Orc, Warrior, -
-Enemy, 24, 6, 7, Skeleton, Warrior, -
+Enemy, 15, 4, 8, Orc, Warrior, -
+Enemy, 18, 5, 6, Skeleton, Warrior, -
+Enemy, 20, 5, 6, Zombie, Warrior, -
+Enemy, 22, 6, 10, Orc, Warrior, -
+Enemy, 24, 6, 10, Skeleton, Warrior, -
 Enemy, 15, 7, 2, Zombie, Warrior, -
 Enemy, 16, 7, 2, Orc, Warrior, -
 Furniture, 8, 3, 9, Cofre, A, 1, 1
-Furniture, 10, 3, 1, Cofre, B, 1, 1
-Furniture, 11, 2, 1, Biblioteca, C, 3, 1
+Furniture, 10, 3, 8, Cofre, B, 1, 1
+Furniture, 11, 2, 8, Biblioteca, C, 3, 1
 Furniture, 8, 4, 9, Cofre, D, 1, 1
 Treasure, 9, Cofre A, 300
-Armor, 1, Cofre B, helmet
-Treasure, 1, Biblioteca C, 0, Poción curativa
+Armor, 8, Cofre B, helmet
+Treasure, 8, Biblioteca C, 0, Poción curativa
 Treasure, 9, Cofre D, 200
 Wandering, Orc, Orc
 

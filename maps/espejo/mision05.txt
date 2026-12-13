@@ -5,52 +5,52 @@ Solo el Laboratorio del malvado Gran Alquimista ubicado en la frontera occidenta
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-############:55:############
-#############553333333######
-#############553333333######
-#############553333333######
-######7P77###55###3333######
-######7777###55.##9999######
-######777PCCC5555599#9######
-######7777C22222259999######
-######7777:22222259999######
-#:444444444222222PPP::######
-##4444BB..:2222221##########
-##4444#BB#12222221##########
-##4444BBB#11111111##########
-##44446666AAA1111#1#########
-##88886#66AAA::1111#########
-##88886666PAP111111#########
-##88886666AAA111111#########
-##88886666AAA##1111#########
+############.55.############
+#############557777777######
+#############557777777######
+#############557777777######
+######5P55###55###7777######
+######5555###55.##6666######
+######555PCCC5555566#6######
+######5555CCCCCCC56666######
+######5555.CCCCCC56666######
+#.DDDDDDDDDCCCCCCPPP..######
+##DDDDEE...CCCCCCK##########
+##DDDD#EE#KCCCCCCK##########
+##DDDDEEE#KKKKKKKK##########
+##DDDDDDDDJJJKKKK#K#########
+##LLLLD#DDJJJ..KKKK#########
+##LLLLDDDDPJPKKKKKK#########
+##LLLLDDDDJJJKKKKKK#########
+##LLLLDDDDJJJ##KKKK#########
 ############################
 ############################
 [ENTITIES]
 Hero, 1, 10, 0, Human, Barbarian, broad_sword
-Hero, 2, 10, 4, Dwarf, Dwarf, short_sword
-Hero, 3, 10, 4, Elf, Elf, short_sword
-Hero, 2, 11, 4, Human, Mage, dagger
-Enemy, 20, 3, 3, Zombie, Warrior, -
-Enemy, 8, 6, 7, Skeleton, Warrior, -
-Enemy, 20, 6, 9, Zombie, Warrior, -
-Enemy, 14, 8, 2, Skeleton, Warrior, -
-Enemy, 8, 10, 4, Zombie, Warrior, -
-Enemy, 9, 10, 4, Skeleton, Warrior, -
-Enemy, 12, 10, 2, Zombie, Warrior, -
-Enemy, 6, 11, 11, Skeleton, Warrior, -
-Enemy, 12, 11, 2, Zombie, Warrior, -
-Enemy, 3, 12, 4, Skeleton, Warrior, -
-Enemy, 10, 12, 1, Zombie, Warrior, -
-Enemy, 11, 15, 10, Skeleton, Warrior, -
-Enemy, 7, 7, 7, ChaosSorcerer, Mage, -, ataque=3, defensa=3, cuerpo=4, mente=4, mov=8, nombre=Gran Alquimista, terror=Dormir;Miedo;Invocar Muertos Vivientes;Tempestad
-Furniture, 7, 8, 7, Banco del alquimista, A, 3, 2
+Hero, 2, 10, 13, Dwarf, Dwarf, short_sword
+Hero, 3, 10, 13, Elf, Elf, short_sword
+Hero, 2, 11, 13, Human, Mage, dagger
+Enemy, 20, 3, 7, Zombie, Warrior, -
+Enemy, 8, 6, 5, Skeleton, Warrior, -
+Enemy, 20, 6, 6, Zombie, Warrior, -
+Enemy, 14, 8, 12, Skeleton, Warrior, -
+Enemy, 8, 10, 13, Zombie, Warrior, -
+Enemy, 9, 10, 13, Skeleton, Warrior, -
+Enemy, 12, 10, 12, Zombie, Warrior, -
+Enemy, 6, 11, 14, Skeleton, Warrior, -
+Enemy, 12, 11, 12, Zombie, Warrior, -
+Enemy, 3, 12, 13, Skeleton, Warrior, -
+Enemy, 10, 12, 20, Zombie, Warrior, -
+Enemy, 11, 15, 19, Skeleton, Warrior, -
+Enemy, 7, 7, 5, ChaosSorcerer, Mage, -, ataque=3, defensa=3, cuerpo=4, mente=4, mov=8, nombre=Gran Alquimista, terror=Dormir;Miedo;Invocar Muertos Vivientes;Tempestad
+Furniture, 7, 8, 5, Banco del alquimista, A, 3, 2
 Furniture, 14, 2, 5, Rastrillo, D, 1, 1
-Furniture, 16, 10, 2, Cofre, B, 1, 1, false, Dardo envenenado:2
-Furniture, 16, 11, 2, Cofre, C, 1, 1
-Armor, 2, Cofre B, bracers
-Treasure, 2, Llave de Cobre, 0
-Treasure, 2, Cofre C, 750
-Treasure, 2, Poción curativa, 0, Poción curativa
+Furniture, 16, 10, 12, Cofre, B, 1, 1, false, Dardo envenenado:2
+Furniture, 16, 11, 12, Cofre, C, 1, 1
+Armor, 12, Cofre B, bracers
+Treasure, 12, Llave de Cobre, 0
+Treasure, 12, Cofre C, 750
+Treasure, 12, Poción curativa, 0, Poción curativa
 Wandering, Zombie, Zombie, Zombie
 
 # El Gran Alquimista (8/3/3/4/4) conoce Estallido Mental, Restaurar el Terror, Invocar Lobos y La Maldición del Hombre Lobo. El catálogo de Terror del motor no tiene esos nombres: se usan Dormir, Miedo, Invocar Muertos Vivientes y Tempestad como equivalentes.

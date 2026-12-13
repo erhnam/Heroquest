@@ -5,54 +5,54 @@ Zargon, las Misiones 9 y 10 son en realidad una sola Misión doble. Las Notas de
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-###########:111111111111111#
-#############11#333#33777.1#
-#############11333333377771#
-#############11333333377771#
-#############11333333377771#
-#############11333222222221#
-#############:::::222222221#
-###########......P222222221#
-###########......P222222221#
+###########.111111111111111#
+#############11#777#77BBB.1#
+#############117777777BBBB1#
+#############117777777BBBB1#
+#############117777777BBBB1#
+#############11777666666661#
+#############.....666666661#
+###########......P666666661#
+###########......P666666661#
 ###########.#....PP11111111#
-###########......PBP..55551#
-###########......PBB.A55551#
-#############:::::B.AA55551#
-#############4466+#AAA55551#
-#############446666888#9991#
-#############4466##888PPP91#
-#############446666888P..91#
-#############44666688899991#
-############44444444444444:#
+###########......PGP..HHHH1#
+###########......PGG.GHHHH1#
+#############.....G.GGHHHH1#
+#############44KK+#GGGHHHH1#
+#############44KKKKNNN#OOO1#
+#############44KK##NNNPPPO1#
+#############44KKKKNNNP..O1#
+#############44KKKKNNNOOOO1#
+############44444444444444.#
 ############################
 [ENTITIES]
-Hero, 17, 2, 3, Human, Barbarian, broad_sword
-Hero, 18, 2, 3, Dwarf, Dwarf, short_sword
-Hero, 16, 2, 3, Elf, Elf, short_sword
-Hero, 17, 3, 3, Human, Mage, dagger
+Hero, 17, 2, 7, Human, Barbarian, broad_sword
+Hero, 18, 2, 7, Dwarf, Dwarf, short_sword
+Hero, 16, 2, 7, Elf, Elf, short_sword
+Hero, 17, 3, 7, Human, Mage, dagger
 Enemy, 24, 1, 1, ChaosWarrior, Warrior, -
-Enemy, 16, 3, 3, OrcArcher, Archer, -, -, ataque=4, defensa=2, cuerpo=3, mente=2, mov=6, nombre=Arquero Elfo
-Enemy, 22, 3, 7, Mummy, Warrior, -
-Enemy, 16, 4, 3, ChaosWarrior, Warrior, -
-Enemy, 22, 4, 7, OrcArcher, Archer, -, -, ataque=4, defensa=2, cuerpo=3, mente=2, mov=6, nombre=Arquero Elfo
-Enemy, 24, 4, 7, Mummy, Warrior, -
+Enemy, 16, 3, 7, OrcArcher, Archer, -, -, ataque=4, defensa=2, cuerpo=3, mente=2, mov=6, nombre=Arquero Elfo
+Enemy, 22, 3, 11, Mummy, Warrior, -
+Enemy, 16, 4, 7, ChaosWarrior, Warrior, -
+Enemy, 22, 4, 11, OrcArcher, Archer, -, -, ataque=4, defensa=2, cuerpo=3, mente=2, mov=6, nombre=Arquero Elfo
+Enemy, 24, 4, 11, Mummy, Warrior, -
 Enemy, 13, 5, 1, ChaosWarrior, Warrior, -
 Enemy, 14, 5, 1, OrcArcher, Archer, -, -, ataque=4, defensa=2, cuerpo=3, mente=2, mov=6, nombre=Arquero Elfo
-Enemy, 16, 5, 3, Mummy, Warrior, -
-Enemy, 19, 5, 3, ChaosWarrior, Warrior, -
-Enemy, 23, 5, 7, OrcArcher, Archer, -, -, ataque=4, defensa=2, cuerpo=3, mente=2, mov=6, nombre=Arquero Elfo
-Enemy, 25, 5, 7, Mummy, Warrior, -
-Enemy, 16, 6, 3, ChaosWarrior, Warrior, -
-Enemy, 17, 6, 3, OrcArcher, Archer, -, -, ataque=4, defensa=2, cuerpo=3, mente=2, mov=6, nombre=Arquero Elfo
-Enemy, 18, 13, 11, ChaosSorcerer, Mage, -, ataque=4, defensa=4, cuerpo=4, mente=9, mov=8, nombre=Sinestra, terror=Tormenta de Fuego;Dominación;Dormir;Miedo;Invocar Muertos Vivientes
-Furniture, 19, 12, 11, Trono, A, 1, 1
-Furniture, 15, 14, 6, Altar, B, 2, 3
-Furniture, 19, 15, 8, Prisión arcana, C, 3, 2
-Furniture, 19, 17, 8, Cofre, H, 1, 1, false, Aguja envenenada:3
+Enemy, 16, 5, 7, Mummy, Warrior, -
+Enemy, 19, 5, 7, ChaosWarrior, Warrior, -
+Enemy, 23, 5, 11, OrcArcher, Archer, -, -, ataque=4, defensa=2, cuerpo=3, mente=2, mov=6, nombre=Arquero Elfo
+Enemy, 25, 5, 11, Mummy, Warrior, -
+Enemy, 16, 6, 7, ChaosWarrior, Warrior, -
+Enemy, 17, 6, 7, OrcArcher, Archer, -, -, ataque=4, defensa=2, cuerpo=3, mente=2, mov=6, nombre=Arquero Elfo
+Enemy, 18, 13, 16, ChaosSorcerer, Mage, -, ataque=4, defensa=4, cuerpo=4, mente=9, mov=8, nombre=Sinestra, terror=Tormenta de Fuego;Dominación;Dormir;Miedo;Invocar Muertos Vivientes
+Furniture, 19, 12, 16, Trono, A, 1, 1
+Furniture, 15, 14, 20, Altar, B, 2, 3
+Furniture, 19, 15, 23, Prisión arcana, C, 3, 2
+Furniture, 19, 17, 23, Cofre, H, 1, 1, false, Aguja envenenada:3
 Furniture, 13, 14, 4, Rastrillo, G, 1, 1
-Treasure, 8, Cofre H, 800
-Treasure, 11, Espejo J, 0, Poción de velocidad
-Weapon, 11, Arco Élfico de la Venganza, bow
+Treasure, 23, Cofre H, 800
+Treasure, 16, Espejo J, 0, Poción de velocidad
+Weapon, 16, Arco Élfico de la Venganza, bow
 Wandering, TerrorWarrior, TerrorWarrior
 
 [STAIRS]

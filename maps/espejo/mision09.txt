@@ -5,57 +5,57 @@ Habéis llegado a las profundidades de la Fortaleza de Sinestra, su recinto priv
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-#1111111111111##############
-#188.87777111###############
-#188887777111###############
-#188P87777111###############
-#122223333111###############
-#122223333111###############
-#122223333444::#############
-#1#22233334#################
-#1+2223##34#################
-#1:44444444#################
-#1####AABB4#################
-#1####AABB4#################
-#:####AAP.444::#############
-#9####5555##################
-#9666655#+##################
-#966665555##################
-#9666655####################
-#9666#5555##################
+#3333333333333##############
+#311.19999333###############
+#311119999333###############
+#311P19999333###############
+#344445555333###############
+#344445555333###############
+#344445555444..#############
+#3#44455554#################
+#3+4445##54#################
+#3.44444444#################
+#3####EEFF4#################
+#3####EEFF4#################
+#.####EEP.444..#############
+#9####DDDD##################
+#9LLLLDD#+##################
+#9LLLLDDDD##################
+#9LLLLDD####################
+#9LLL#DDDD##################
 #999########################
 ############################
 [ENTITIES]
-Hero, 2, 16, 6, Human, Barbarian, broad_sword
+Hero, 2, 16, 21, Human, Barbarian, broad_sword
 Hero, 1, 16, 9, Dwarf, Dwarf, short_sword
-Hero, 2, 17, 6, Elf, Elf, short_sword
-Hero, 2, 15, 6, Human, Mage, dagger
-Enemy, 6, 2, 7, TerrorWarrior, Warrior, -
-Enemy, 8, 2, 7, Orc, Warrior, -
-Enemy, 9, 2, 7, Mummy, Warrior, -
-Enemy, 7, 3, 7, TerrorWarrior, Warrior, -
-Enemy, 8, 3, 7, Orc, Warrior, -
-Enemy, 6, 4, 7, Mummy, Warrior, -
-Enemy, 2, 5, 2, TerrorWarrior, Warrior, -
-Enemy, 5, 5, 2, Orc, Warrior, -
-Enemy, 3, 6, 2, Mummy, Warrior, -
-Enemy, 6, 6, 3, TerrorWarrior, Warrior, -
-Enemy, 8, 6, 3, Orc, Warrior, -
-Enemy, 7, 7, 3, Mummy, Warrior, -
-Enemy, 9, 7, 3, TerrorWarrior, Warrior, -
+Hero, 2, 17, 21, Elf, Elf, short_sword
+Hero, 2, 15, 21, Human, Mage, dagger
+Enemy, 6, 2, 9, TerrorWarrior, Warrior, -
+Enemy, 8, 2, 9, Orc, Warrior, -
+Enemy, 9, 2, 9, Mummy, Warrior, -
+Enemy, 7, 3, 9, TerrorWarrior, Warrior, -
+Enemy, 8, 3, 9, Orc, Warrior, -
+Enemy, 6, 4, 9, Mummy, Warrior, -
+Enemy, 2, 5, 4, TerrorWarrior, Warrior, -
+Enemy, 5, 5, 4, Orc, Warrior, -
+Enemy, 3, 6, 4, Mummy, Warrior, -
+Enemy, 6, 6, 5, TerrorWarrior, Warrior, -
+Enemy, 8, 6, 5, Orc, Warrior, -
+Enemy, 7, 7, 5, Mummy, Warrior, -
+Enemy, 9, 7, 5, TerrorWarrior, Warrior, -
 Enemy, 11, 7, 4, Orc, Warrior, -
 Furniture, 3, 10, 4, Estante de armas, A, 3, 1
-Furniture, 3, 16, 6, Banco del alquimista, C, 3, 2
-Furniture, 6, 14, 5, Biblioteca, D, 3, 1
-Furniture, 3, 7, 2, Prisión arcana, B, 3, 2
+Furniture, 3, 16, 21, Banco del alquimista, C, 3, 2
+Furniture, 6, 14, 13, Biblioteca, D, 3, 1
+Furniture, 3, 7, 4, Prisión arcana, B, 3, 2
 Treasure, 4, Estante de armas A, 0
 Treasure, 4, Llave de Cobre, 0
-Treasure, 10, Banco del alquimista C, 0, Poción de velocidad
-Treasure, 10, Biblioteca D, 0, Poción de magia
+Treasure, 14, Banco del alquimista C, 0, Poción de velocidad
+Treasure, 14, Biblioteca D, 0, Poción de magia
 Wandering, TerrorWarrior, TerrorWarrior
 
 [STAIRS]
-4, 15, 6
+4, 15, 21
 
 # Esta es la primera mitad de la Misión Doble 9-10. Los PC y PM no se restauran al pasar a la Misión 10.
 # NOTA A: el Estante de Armas A tiene una Llave de Cobre (se usa en la sala G de la Misión 10). No hay id de llave en el motor: se documenta.
@@ -93,4 +93,4 @@ Wandering, TerrorWarrior, TerrorWarrior
 
 # Nota B: el gran espejo se describe al revelar su habitación.
 [ROOM_NOTE]
-2, Un gran espejo ocupa esta habitación. Su superficie refleja la estancia y, tras ella, se adivina el Reino del Reflejo donde está prisionera la Princesa Millandriell.
+4, Un gran espejo ocupa esta habitación. Su superficie refleja la estancia y, tras ella, se adivina el Reino del Reflejo donde está prisionera la Princesa Millandriell.

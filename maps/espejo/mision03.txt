@@ -5,47 +5,47 @@ Como tu prueba final, La Reina Terrellia ha decretado que deberás atravesar un 
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-#11111111111111188888888888#
-#15555555.11111###########6#
-#15555555.11111###########6#
-#15555555#11111###########6#
-#:########11#11###########6#
-#3########11111###111P#7#76#
-#3########33311111111##7#76#
-#3########3#4#4441111177776#
-#3########3444444:111177776#
-#33333333334444##3:AAAAAAA6#
-#3########34444##3#222####6#
-#P########344444#32222####6#
-#P########333333332222####6#
-#9###########332222222####6#
-#9###########332222222####6#
-#9###########332222222####6#
-#9###########332222#2#####6#
-#9###########::2222#2#####B#
-#9999PPPP2222222222PPPPBBBB#
+#33333333333333388888888888#
+#31111111.33333###########6#
+#31111111.33333###########6#
+#31111111#33333###########6#
+#.########33#33###########6#
+#3########33333###333P#A#A6#
+#3########33333333333##A#A6#
+#3########3#C#CCC33333AAAA6#
+#3########3CCCCCC.3333AAAA6#
+#3333333333CCCC##3.AAAAAAA6#
+#3########3CCCC##3#KKK####6#
+#P########3CCCCC#3KKKK####6#
+#P########33333333KKKK####6#
+#9###########33KKKKKKK####6#
+#9###########33KKKKKKK####6#
+#9###########33KKKKKKK####6#
+#9###########33KKKK#K#####6#
+#9###########..KKKK#K#####B#
+#9999PPPPKKKKKKKKKKPPPPBBBB#
 ############################
 [ENTITIES]
 Hero, 1, 6, 3, Human, Barbarian, broad_sword
 Hero, 1, 7, 3, Dwarf, Dwarf, short_sword
 Hero, 1, 5, 0, Elf, Elf, short_sword
 Hero, 1, 8, 3, Human, Mage, dagger
-Enemy, 4, 2, 5, Orc, Warrior, -
-Enemy, 3, 3, 5, Skeleton, Warrior, -
-Enemy, 12, 3, 1, Zombie, Warrior, -
-Enemy, 2, 4, 5, Orc, Warrior, -
-Enemy, 11, 4, 1, Skeleton, Warrior, -
-Enemy, 10, 5, 1, Zombie, Warrior, -
-Enemy, 10, 6, 1, Orc, Warrior, -
-Enemy, 19, 7, 1, Skeleton, Warrior, -
+Enemy, 4, 2, 1, Orc, Warrior, -
+Enemy, 3, 3, 1, Skeleton, Warrior, -
+Enemy, 12, 3, 3, Zombie, Warrior, -
+Enemy, 2, 4, 1, Orc, Warrior, -
+Enemy, 11, 4, 3, Skeleton, Warrior, -
+Enemy, 10, 5, 3, Zombie, Warrior, -
+Enemy, 10, 6, 3, Orc, Warrior, -
+Enemy, 19, 7, 3, Skeleton, Warrior, -
 Enemy, 10, 8, 3, Zombie, Warrior, -
-Enemy, 20, 8, 1, Orc, Warrior, -
+Enemy, 20, 8, 3, Orc, Warrior, -
 Enemy, 10, 9, 3, Skeleton, Warrior, -
 Enemy, 17, 9, 0, Zombie, Warrior, -
-Furniture, 11, 9, 4, Mesa, A, 3, 2
+Furniture, 11, 9, 12, Mesa, A, 3, 2
 Furniture, 10, 11, 3, Cofre, C, 1, 1, false, Aguja envenenada:1
 Furniture, 10, 13, 3, Biblioteca, D, 3, 1
-Furniture, 15, 14, 2, Estante de armas, E, 3, 1
+Furniture, 15, 14, 20, Estante de armas, E, 3, 1
 Furniture, 13, 17, 3, Cofre, F, 1, 1, false, Cerradura explosiva:2
 Treasure, 3, Mesa A, 0
 Treasure, 3, Cofre C, 200
@@ -54,7 +54,7 @@ Weapon, 3, Estante de armas E, Espada larga
 Treasure, 3, Cofre F, 300
 
 [STAIRS]
-4, 3, 5
+4, 3, 1
 
 # NOTA A: la nota de la mesa dice "No todo es lo que parece".
 # NOTA B: las dos trampillas están unidas por un túnel (sección [TRAPDOOR]).

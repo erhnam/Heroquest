@@ -5,50 +5,50 @@ Tus compañeros se unen a ti para emprender la primera parte de la Misión para 
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-#55555555555:444444444:1111#
-#5###########44#######11111#
-#5###########44#######11111#
-#5###########44#######11111#
-#57777#######44#######11111#
-#57777#######44###AAAABBB.1#
-#5#777####:4444:PPAAAABB##1#
-#5#777####C333333EAAA#BBBB1#
-#57777####C333333EA##.BB##1#
-#5:::PCCCCC333333E111111111#
-#2######DDC333333E########:#
-#2######DD:333333:##########
-#2######DD8888::::##########
-#2####666699988#############
-#2222266669#988#############
-#22222666699988#############
-#2222#6666.9988#############
-#22222666699988#############
-#222222222222::#############
+#55555555555.444444444.BBBB#
+#5###########44#######BBBBB#
+#5###########44#######BBBBB#
+#5###########44#######BBBBB#
+#54444#######44#######BBBBB#
+#54444#######44###6666AAA.B#
+#5#444####.4444.PP6666AA##B#
+#5#444####CCCCCCCE666#AAAAB#
+#54444####CCCCCCCE6##.AA##B#
+#5...PCCCCCCCCCCCEBBBBBBBBB#
+#L######FFCCCCCCCE########.#
+#L######FF.CCCCCC.##########
+#L######FF8888....##########
+#L####DDDDJJJ88#############
+#LLLLLDDDDJ#J88#############
+#LLLLLDDDDJJJ88#############
+#LLLL#DDDD.JJ88#############
+#LLLLLDDDDJJJ88#############
+#LLLLLLLLLLLL..#############
 ############################
 [ENTITIES]
 Hero, 1, 10, 5, Human, Barbarian, broad_sword
 Hero, 2, 10, 0, Dwarf, Dwarf, short_sword
-Hero, 1, 11, 2, Elf, Elf, short_sword
+Hero, 1, 11, 21, Elf, Elf, short_sword
 Hero, 1, 9, 5, Human, Mage, dagger
 Enemy, 12, 1, 0, OgreWarrior, Warrior, -, ataque=6, mov=4, mente=2, nombre=Ogro
-Enemy, 22, 2, 1, Orc, Warrior, -
-Enemy, 25, 2, 1, Goblin, Minion, -
-Enemy, 3, 6, 7, OgreWarrior, Warrior, -, ataque=6, mov=4, mente=2, nombre=Ogro
-Enemy, 19, 6, 10, Orc, Warrior, -
-Enemy, 20, 6, 10, Goblin, Minion, -
-Enemy, 22, 6, 11, OgreWarrior, Warrior, -, ataque=6, mov=4, mente=2, nombre=Ogro
+Enemy, 22, 2, 11, Orc, Warrior, -
+Enemy, 25, 2, 11, Goblin, Minion, -
+Enemy, 3, 6, 4, OgreWarrior, Warrior, -, ataque=6, mov=4, mente=2, nombre=Ogro
+Enemy, 19, 6, 6, Orc, Warrior, -
+Enemy, 20, 6, 6, Goblin, Minion, -
+Enemy, 22, 6, 10, OgreWarrior, Warrior, -, ataque=6, mov=4, mente=2, nombre=Ogro
 Enemy, 25, 6, 0, Orc, Warrior, -
-Enemy, 19, 7, 10, Goblin, Minion, -
-Enemy, 20, 7, 10, OgreWarrior, Warrior, -, ataque=6, mov=4, mente=2, nombre=Ogro
-Enemy, 3, 8, 7, Orc, Warrior, -
-Enemy, 12, 8, 3, Goblin, Minion, -
-Enemy, 14, 8, 3, OgreWarrior, Warrior, -, ataque=6, mov=4, mente=2, nombre=Ogro
-Enemy, 19, 8, 10, Orc, Warrior, -
+Enemy, 19, 7, 6, Goblin, Minion, -
+Enemy, 20, 7, 6, OgreWarrior, Warrior, -, ataque=6, mov=4, mente=2, nombre=Ogro
+Enemy, 3, 8, 4, Orc, Warrior, -
+Enemy, 12, 8, 12, Goblin, Minion, -
+Enemy, 14, 8, 12, OgreWarrior, Warrior, -, ataque=6, mov=4, mente=2, nombre=Ogro
+Enemy, 19, 8, 6, Orc, Warrior, -
 Furniture, 12, 7, 4, Estante de armas, C, 3, 1
-Furniture, 18, 8, 10, Cofre, C, 1, 1
+Furniture, 18, 8, 6, Cofre, C, 1, 1
 Furniture, 13, 13, 8, Cofre, B, 1, 1
-Treasure, 10, Cofre C, 800
-Scroll, 10, Pergamino Hechizado, Bola de Fuego
+Treasure, 6, Cofre C, 800
+Scroll, 6, Pergamino Hechizado, Bola de Fuego
 Treasure, 8, Cofre B, 0
 Wandering, TerrorWarrior, TerrorWarrior
 

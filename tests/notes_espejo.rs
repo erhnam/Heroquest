@@ -264,17 +264,17 @@ fn m01_notas() {
         "sin [EXIT]: la Puerta de Hierro junto al inicio permitiría escapar sin la espada"
     );
     assert_eq!(
-        treasure(&map, 2, "Cofre B").potion.as_deref(),
+        treasure(&map, 12, "Cofre B").potion.as_deref(),
         Some("Poción curativa"),
         "nota B: Elixir de Vida como poción"
     );
     assert_eq!(
-        treasure(&map, 16, "Tumba D").weapon.as_deref(),
+        treasure(&map, 23, "Tumba D").weapon.as_deref(),
         Some("Espada larga"),
         "nota D: Espada Soberana modelada como espada larga"
     );
     assert_eq!(
-        treasure(&map, 14, "Cofre E2").armor.as_deref(),
+        treasure(&map, 20, "Cofre E2").armor.as_deref(),
         Some("bracers"),
         "nota E: Brazaletes Élficos"
     );
@@ -287,11 +287,11 @@ fn m02_notas() {
     let map = load(2);
     assert_eq!(treasure(&map, 9, "Cofre A").gold, 300);
     assert_eq!(
-        treasure(&map, 1, "Cofre B").armor.as_deref(),
+        treasure(&map, 8, "Cofre B").armor.as_deref(),
         Some("helmet")
     );
     assert_eq!(
-        treasure(&map, 1, "Biblioteca C").potion.as_deref(),
+        treasure(&map, 8, "Biblioteca C").potion.as_deref(),
         Some("Poción curativa")
     );
     assert_eq!(treasure(&map, 9, "Cofre D").gold, 200);
@@ -347,9 +347,9 @@ fn m03_notas() {
 #[test]
 fn m04_notas() {
     let map = load(4);
-    assert_eq!(treasure(&map, 10, "Cofre C").gold, 800);
+    assert_eq!(treasure(&map, 6, "Cofre C").gold, 800);
     assert_eq!(
-        treasure(&map, 10, "Pergamino Hechizado").scroll.as_deref(),
+        treasure(&map, 6, "Pergamino Hechizado").scroll.as_deref(),
         Some("Bola de Fuego")
     );
     assert_eq!(map.wandering.len(), 2, "2 Guerreros del Terror errantes");
@@ -366,16 +366,16 @@ fn m05_notas() {
     assert_eq!(stats(alq), (8, 3, 3, 4, 4));
     assert!(!alq.terror_spells.is_empty());
     assert_eq!(
-        treasure(&map, 2, "Cofre B").armor.as_deref(),
+        treasure(&map, 12, "Cofre B").armor.as_deref(),
         Some("bracers")
     );
-    assert_eq!(treasure(&map, 2, "Cofre C").gold, 750);
+    assert_eq!(treasure(&map, 12, "Cofre C").gold, 750);
     assert_eq!(
-        treasure(&map, 2, "Poción curativa").potion.as_deref(),
+        treasure(&map, 12, "Poción curativa").potion.as_deref(),
         Some("Poción curativa")
     );
     assert_eq!(map.wandering, vec!["Zombie"; 3]);
-    assert!(furniture(&map, "Cofre", 2).trap.is_some(), "nota B: dardo");
+    assert!(furniture(&map, "Cofre", 12).trap.is_some(), "nota B: dardo");
     assert_eq!(map.exit, Some((12, 1)), "salida por la puerta de madera");
 }
 
@@ -387,13 +387,13 @@ fn m06_notas() {
     assert_eq!(enemy(&map, "Tormuk").identity.race, "ChaosSorcerer");
     assert_eq!(stats(enemy(&map, "Tormuk")), (8, 4, 4, 6, 6));
     assert!(!enemy(&map, "Tormuk").terror_spells.is_empty());
-    assert_eq!(treasure(&map, 7, "Cofre B").gold, 1000);
+    assert_eq!(treasure(&map, 10, "Cofre B").gold, 1000);
     assert_eq!(
-        treasure(&map, 7, "Báculo Ancestral").weapon.as_deref(),
+        treasure(&map, 10, "Báculo Ancestral").weapon.as_deref(),
         Some("staff")
     );
     assert_eq!(map.wandering, vec!["Abomination".to_string()]);
-    assert!(furniture(&map, "Cofre", 7).trap.is_some(), "nota B: trampa");
+    assert!(furniture(&map, "Cofre", 10).trap.is_some(), "nota B: trampa");
     assert_eq!(map.exit, Some((26, 5)), "salida por la puerta de madera");
 }
 
@@ -402,14 +402,14 @@ fn m06_notas() {
 #[test]
 fn m07_notas() {
     let map = load(7);
-    assert_eq!(treasure(&map, 6, "Cofre B").gold, 6550);
+    assert_eq!(treasure(&map, 19, "Cofre B").gold, 6550);
     assert_eq!(
-        treasure(&map, 4, "Esfera Celestial").artifact.as_deref(),
+        treasure(&map, 20, "Esfera Celestial").artifact.as_deref(),
         Some("hechizos")
     );
-    assert_eq!(treasure(&map, 3, "Cofre H").gold, 500);
+    assert_eq!(treasure(&map, 7, "Cofre H").gold, 500);
     assert_eq!(map.wandering, vec!["Abomination".to_string()]);
-    assert!(furniture(&map, "Cofre", 6).trap.is_some(), "nota B: gas");
+    assert!(furniture(&map, "Cofre", 19).trap.is_some(), "nota B: gas");
     assert_eq!(map.exit, Some((12, 18)), "salida por la segunda escalera");
     assert_eq!(map.trapdoors.len(), 1, "nota F: trampilla enlazada");
     assert_eq!(
@@ -429,16 +429,16 @@ fn m07_notas() {
 #[test]
 fn m08_notas() {
     let map = load(8);
-    assert_eq!(treasure(&map, 3, "Cofre B").gold, 500);
+    assert_eq!(treasure(&map, 13, "Cofre B").gold, 500);
     assert_eq!(
-        treasure(&map, 3, "Varita de Hueso").weapon.as_deref(),
+        treasure(&map, 13, "Varita de Hueso").weapon.as_deref(),
         Some("wand")
     );
     assert_eq!(enemy(&map, "Gárgola").identity.race, "Gargoyle");
     assert!(!enemy(&map, "Gárgola").terror_spells.is_empty());
-    assert_eq!(treasure(&map, 6, "Cofre D").gold, 900);
+    assert_eq!(treasure(&map, 20, "Cofre D").gold, 900);
     assert_eq!(
-        treasure(&map, 4, "Cofre D bis").potion.as_deref(),
+        treasure(&map, 17, "Cofre D bis").potion.as_deref(),
         Some("Poción heroica")
     );
     assert_eq!(map.wandering, vec!["TerrorWarrior".to_string()]);
@@ -452,13 +452,13 @@ fn m08_notas() {
 fn m09_notas() {
     let map = load(9);
     assert_eq!(
-        treasure(&map, 10, "Banco del alquimista C")
+        treasure(&map, 14, "Banco del alquimista C")
             .potion
             .as_deref(),
         Some("Poción de velocidad")
     );
     assert_eq!(
-        treasure(&map, 10, "Biblioteca D").potion.as_deref(),
+        treasure(&map, 14, "Biblioteca D").potion.as_deref(),
         Some("Poción de magia")
     );
     assert_eq!(map.wandering.len(), 2, "2 Guerreros del Terror errantes");
@@ -466,7 +466,7 @@ fn m09_notas() {
     assert!(count_pits(&map) >= 1, "nota E: trampilla como foso");
     assert_eq!(map.exit, None, "la misión doble continúa: no hay salida");
     assert_eq!(map.room_notes.len(), 1, "nota B: el espejo se describe");
-    assert_eq!(map.room_notes[0].0, 2, "nota B: sala del espejo");
+    assert_eq!(map.room_notes[0].0, 4, "nota B: sala del espejo");
 }
 
 // 10. G Princesa + Rastrillo; H Gran Rubí 800; I aguja + Poción de
@@ -478,13 +478,13 @@ fn m10_notas() {
     assert_eq!(sinestra.identity.race, "ChaosSorcerer");
     assert_eq!(stats(sinestra), (8, 4, 4, 4, 9));
     assert!(!sinestra.terror_spells.is_empty());
-    assert_eq!(treasure(&map, 8, "Cofre H").gold, 800);
+    assert_eq!(treasure(&map, 23, "Cofre H").gold, 800);
     assert_eq!(
-        treasure(&map, 11, "Espejo J").potion.as_deref(),
+        treasure(&map, 16, "Espejo J").potion.as_deref(),
         Some("Poción de velocidad")
     );
     assert_eq!(
-        treasure(&map, 11, "Arco Élfico de la Venganza")
+        treasure(&map, 16, "Arco Élfico de la Venganza")
             .weapon
             .as_deref(),
         Some("bow")

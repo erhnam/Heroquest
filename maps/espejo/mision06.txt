@@ -6,56 +6,56 @@
 [TILES]
 ############################
 ############################
-######4444444###############
-######4444444###############
-######4444444###############
-###111.111444#############:#
-##11111111444::###AAAA77773#
-##1111111122222222A#AA77773#
-##1111111125555552AAAA77773#
-##1111111125#5#552AAAA77773#
-#########:25#5#552:33333333#
-##########25555552####88883#
-##########25555552####88883#
-##########22222222####88883#
-#############226#6####88883#
-#############22666#66#99993#
-#############2266666#699993#
-#############22666666699993#
-#############::66666#699993#
-#################:P33333333#
+######3333333###############
+######3333333###############
+######3333333###############
+###444.444333#############.#
+##44444444333..###6666AAAA3#
+##44444444222222226#66AAAA3#
+##444444442CCCCCC26666AAAA3#
+##444444442C#C#CC26666AAAA3#
+#########.2C#C#CC2.33333333#
+##########2CCCCCC2####HHHH3#
+##########2CCCCCC2####HHHH3#
+##########22222222####HHHH3#
+#############22K#K####HHHH3#
+#############22KKK#KK#OOOO3#
+#############22KKKKK#KOOOO3#
+#############22KKKKKKKOOOO3#
+#############..KKKKK#KOOOO3#
+#################.P33333333#
 ############################
 [ENTITIES]
-Hero, 2, 6, 1, Human, Barbarian, broad_sword
-Hero, 3, 6, 1, Dwarf, Dwarf, short_sword
-Hero, 2, 7, 1, Elf, Elf, short_sword
-Hero, 4, 6, 1, Human, Mage, dagger
-Enemy, 8, 3, 4, Orc, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2, mov=6, nombre=Guerrero Elfo
-Enemy, 11, 5, 4, OrcArcher, Archer, -, -, ataque=4, defensa=2, cuerpo=3, mente=2, mov=6, nombre=Arquero Elfo
-Enemy, 12, 6, 4, Skeleton, Warrior, -
+Hero, 2, 6, 4, Human, Barbarian, broad_sword
+Hero, 3, 6, 4, Dwarf, Dwarf, short_sword
+Hero, 2, 7, 4, Elf, Elf, short_sword
+Hero, 4, 6, 4, Human, Mage, dagger
+Enemy, 8, 3, 3, Orc, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2, mov=6, nombre=Guerrero Elfo
+Enemy, 11, 5, 3, OrcArcher, Archer, -, -, ataque=4, defensa=2, cuerpo=3, mente=2, mov=6, nombre=Arquero Elfo
+Enemy, 12, 6, 3, Skeleton, Warrior, -
 Enemy, 10, 7, 2, Orc, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2, mov=6, nombre=Guerrero Elfo
 Enemy, 11, 7, 2, Orc, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2, mov=6, nombre=Guerrero Elfo
-Enemy, 4, 8, 1, OrcArcher, Archer, -, -, ataque=4, defensa=2, cuerpo=3, mente=2, mov=6, nombre=Arquero Elfo
-Enemy, 24, 9, 7, Skeleton, Warrior, -
+Enemy, 4, 8, 4, OrcArcher, Archer, -, -, ataque=4, defensa=2, cuerpo=3, mente=2, mov=6, nombre=Arquero Elfo
+Enemy, 24, 9, 10, Skeleton, Warrior, -
 Enemy, 26, 9, 3, Orc, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2, mov=6, nombre=Guerrero Elfo
-Enemy, 15, 10, 5, Orc, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2, mov=6, nombre=Guerrero Elfo
+Enemy, 15, 10, 12, Orc, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2, mov=6, nombre=Guerrero Elfo
 Enemy, 25, 10, 3, OrcArcher, Archer, -, -, ataque=4, defensa=2, cuerpo=3, mente=2, mov=6, nombre=Arquero Elfo
-Enemy, 23, 11, 8, Skeleton, Warrior, -
+Enemy, 23, 11, 17, Skeleton, Warrior, -
 Enemy, 17, 13, 2, Orc, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2, mov=6, nombre=Guerrero Elfo
 Enemy, 13, 15, 2, Orc, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2, mov=6, nombre=Guerrero Elfo
-Enemy, 15, 17, 6, OrcArcher, Archer, -, -, ataque=4, defensa=2, cuerpo=3, mente=2, mov=6, nombre=Arquero Elfo
-Enemy, 16, 17, 6, Skeleton, Warrior, -
-Enemy, 15, 10, 5, ChaosSorcerer, Mage, -, ataque=4, defensa=4, cuerpo=6, mente=6, mov=8, nombre=Tormuk, terror=Dormir;Dominación;Miedo;Invocar Muertos Vivientes
+Enemy, 15, 17, 20, OrcArcher, Archer, -, -, ataque=4, defensa=2, cuerpo=3, mente=2, mov=6, nombre=Arquero Elfo
+Enemy, 16, 17, 20, Skeleton, Warrior, -
+Enemy, 15, 10, 12, ChaosSorcerer, Mage, -, ataque=4, defensa=4, cuerpo=6, mente=6, mov=8, nombre=Tormuk, terror=Dormir;Dominación;Miedo;Invocar Muertos Vivientes
 Furniture, 14, 7, 2, Cofre, A, 1, 1, false, Aguja envenenada:2
-Furniture, 23, 7, 7, Cofre, B, 1, 1, false, Aguja envenenada:2
-Furniture, 23, 15, 9, Cofre, B, 1, 1, false, Aguja envenenada:2
-Furniture, 18, 6, 10, Armario, A, 3, 1
-Furniture, 11, 11, 5, Mesa, C, 3, 2
+Furniture, 23, 7, 10, Cofre, B, 1, 1, false, Aguja envenenada:2
+Furniture, 23, 15, 24, Cofre, B, 1, 1, false, Aguja envenenada:2
+Furniture, 18, 6, 6, Armario, A, 3, 1
+Furniture, 11, 11, 12, Mesa, C, 3, 2
 Treasure, 2, Cofre A, 0, Poción curativa
 Treasure, 2, Cofre A bis, 0, Poción curativa
-Treasure, 7, Cofre B, 1000
-Weapon, 7, Báculo Ancestral, staff
-Treasure, 9, Cofre B bis, 1000
+Treasure, 10, Cofre B, 1000
+Weapon, 10, Báculo Ancestral, staff
+Treasure, 24, Cofre B bis, 1000
 Wandering, Abomination
 
 # Tormuk (8/4/4/6/6) conoce Orden Imperiosa, Espejo Mágico, Estallido Mental, Reanimación, Invocar Lobos y La Maldición del Hombre Lobo. El catálogo no tiene esos nombres: se usan Dormir, Dominación, Miedo e Invocar Muertos Vivientes.
