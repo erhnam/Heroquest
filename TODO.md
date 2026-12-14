@@ -88,6 +88,10 @@ Estado: **5 subagentes pausados**. Hay cambios sin comitear en el árbol.
   - `notes_luna` 12/12 y `notes_delthrak` 18/18.
   - Delthrak con puertas y accesibilidad validadas.
   - Luna y Delthrak conservan overrides de sala documentados.
+- **Congelado + Espejo** (`e1a395a`):
+  - `notes_congelado` 12/12 y `notes_espejo` 18/18.
+  - Accesibilidad y conexiones revisadas sin errores.
+  - Overrides de geometría documentados en cada mapa.
 
 ## Estado del repositorio
 
