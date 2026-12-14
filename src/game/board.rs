@@ -898,6 +898,22 @@ impl Board {
                 return events;
             }
             if !self.map.doors[i].open {
+                if let Some(lock) = self.map.lock_between(pos.x, pos.y, target.x, target.y) {
+                    let has = self
+                        .entity(by)
+                        .is_some_and(|e| e.keys.iter().any(|k| k.eq_ignore_ascii_case(&lock.item)));
+                    if !has {
+                        events.push(Event::Blocked {
+                            hero: by,
+                            name,
+                            reason: format!(
+                                "La puerta está cerrada con llave: necesitas {}.",
+                                lock.item
+                            ),
+                        });
+                        return events;
+                    }
+                }
                 self.map.doors[i].open = true;
                 events.push(Event::DoorOpened {
                     by,
@@ -1091,6 +1107,22 @@ impl Board {
                     return events;
                 }
                 if !open {
+                    if let Some(lock) = self.map.lock_between(from.x, from.y, to.x, to.y) {
+                        let has = self.entity(hero).is_some_and(|e| {
+                            e.keys.iter().any(|k| k.eq_ignore_ascii_case(&lock.item))
+                        });
+                        if !has {
+                            events.push(Event::Blocked {
+                                hero,
+                                name,
+                                reason: format!(
+                                    "La puerta está cerrada con llave: necesitas {}.",
+                                    lock.item
+                                ),
+                            });
+                            return events;
+                        }
+                    }
                     // Atravesar andando una puerta cerrada equivale a abrirla.
                     self.map.doors[i].open = true;
                     events.push(Event::DoorOpened {
@@ -2895,6 +2927,20 @@ impl Board {
                 }
                 self.claimed_special.insert(room);
                 self.claimed_special_idx.insert(special_idx);
+                if special.label.to_lowercase().contains("llave") {
+                    if let Some(entity) = self.entity_mut(hero)
+                        && !entity
+                            .keys
+                            .iter()
+                            .any(|k| k.eq_ignore_ascii_case(&special.label))
+                    {
+                        entity.keys.push(special.label.clone());
+                    }
+                    events.push(Event::Info(format!(
+                        "{} encuentra {}.",
+                        actor_name, special.label
+                    )));
+                }
                 if special.gold > 0
                     && let Some(entity) = self.entity_mut(hero)
                 {

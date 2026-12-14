@@ -3194,3 +3194,68 @@ fn enemy_prefers_caster_target_when_adjacent_to_both() {
         events.iter().map(|e| e.text()).collect::<Vec<_>>()
     );
 }
+
+// §5: puerta cerrada con llave; el objeto se obtiene al buscar tesoro.
+#[test]
+fn locked_door_needs_key() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #1122##\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 2, 1, 1, Human, Barbarian, broad_sword\n\
+         [DOORS]\n\
+         2, 1, E\n\
+         [LOCK]\n\
+         2, 1, E, Llave de Cobre",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    let events = board.open_door(hero, Direction::East);
+    assert!(
+        events.iter().any(
+            |e| matches!(e, Event::Blocked { reason, .. } if reason.contains("Llave de Cobre"))
+        ),
+        "la puerta debe pedir la llave"
+    );
+    if let Some(e) = board.entity_mut(hero) {
+        e.keys.push("Llave de Cobre".to_string());
+    }
+    let events = board.open_door(hero, Direction::East);
+    assert!(
+        events.iter().any(|e| matches!(e, Event::DoorOpened { .. })),
+        "con la llave la puerta debe abrirse"
+    );
+}
+
+#[test]
+fn searching_treasure_grants_key_item() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Treasure, 1, Llave de Cobre, 0\n\
+         [DOORS]\n\
+         1, 1, E\n\
+         [LOCK]\n\
+         5, 1, E, Llave de Cobre",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    let mut turn = turn_with(6);
+    let mut dice = ScriptedDice::new(vec![]);
+    let mut deck = rolegame::game::TreasureDeck::full();
+    let _ = board.search_treasure(hero, &mut turn, &mut dice, &mut deck);
+    assert!(
+        board
+            .entity(hero)
+            .is_some_and(|e| e.keys.iter().any(|k| k == "Llave de Cobre")),
+        "la búsqueda debe entregar la llave"
+    );
+}

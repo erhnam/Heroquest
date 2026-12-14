@@ -297,6 +297,7 @@ pub fn new_hero(
         potions: Vec::new(),
         scrolls: Vec::new(),
         artifacts: Vec::new(),
+        keys: Vec::new(),
         armor_items,
         holy_water: 0,
         feared: false,

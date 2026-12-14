@@ -323,6 +323,7 @@ pub fn new_enemy(
         potions: Vec::new(),
         scrolls: Vec::new(),
         artifacts: Vec::new(),
+        keys: Vec::new(),
         armor_items: Vec::new(),
         holy_water: 0,
         feared: false,

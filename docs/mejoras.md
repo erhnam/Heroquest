@@ -311,7 +311,29 @@ Prioridad baja:
 - **Licencias**: no copiar assets/datos de HeroCoop; usar solo ideas y arte
   propio o con permiso.
 
-## 12. Recomendación
+## 12. Estado de implementación (2026-12-14)
+
+Implementado en esta fase:
+
+- `[EXIT]` condicionada con `requiere=libre|kill_all|objetivo`.
+- IA de Zargon con prioridad por héroe frágil, lanzador, aislado y cercano.
+- Los hechizos de Terror priorizan daño contra objetivos con 2 PC o menos.
+- Historial de dados con `F7`.
+- Puertas con llave: sección `[LOCK]`, llaves en el inventario del héroe y
+  entrega automática al buscar tesoros cuya etiqueta contenga «Llave».
+- Diagnósticos de IDs canónicos y de geometría de salas.
+- Revisión de geometría de Base y Kellar, y revisión en curso por campañas.
+
+Pendiente inmediato:
+
+- Consolidar la revisión de geometría de todas las campañas.
+- Sistema declarativo de efectos de misión (llaves, escolta, transformaciones,
+  invocaciones, salas giratorias, etc.).
+- Filtros de mochila/tienda, inventario de grupo con arrastrar y soltar,
+  accesibilidad avanzada y audio.
+- IA a distancia con kiting y niveles de dificultad.
+
+## 13. Recomendación
 
 El siguiente bloque de mayor valor es:
 

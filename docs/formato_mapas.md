@@ -449,6 +449,21 @@ Ejemplos:
 - Puerta entre `(11,10)` y `(10,10)` también se puede escribir como
   `10, 10, E` (la puerta pertenece al borde).
 
+### `[LOCK]`: puertas con llave
+
+```text
+[LOCK]
+x, y, E|S, Llave de Cobre
+```
+
+Marca la puerta de borde `(x,y)` como cerrada con llave. El héroe debe llevar
+ese objeto en `keys` para abrirla o atravesarla. Las llaves se obtienen al
+buscar un tesoro cuya etiqueta contenga «Llave»:
+
+```text
+Treasure, 5, Llave de Cobre, 0
+```
+
 ## 6. Extensiones: teletransporte y oro de la mina
 
 ### `[TELEPORT]`

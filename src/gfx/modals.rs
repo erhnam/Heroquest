@@ -1226,6 +1226,17 @@ fn draw_character_sheet(game: &mut GameState, ui: &mut UiState, assets: &Assets)
             14.0,
             macroquad::prelude::WHITE,
         );
+        y += 18.0;
+        backpack_rows += 1;
+    }
+    if !hero.keys.is_empty() {
+        super::menu::text(
+            &format!("Llaves: {}", hero.keys.join(", ")),
+            text_x,
+            y,
+            14.0,
+            macroquad::prelude::GOLD,
+        );
         backpack_rows += 1;
     }
     if backpack_rows == 0 {

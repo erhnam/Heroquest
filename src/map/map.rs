@@ -176,6 +176,15 @@ pub enum ExitRequirement {
     Objective,
 }
 
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct MapLock {
+    pub x: i32,
+    pub y: i32,
+    /// 0 = borde Este, 1 = borde Sur.
+    pub dir: u8,
+    pub item: String,
+}
+
 #[derive(Clone, Serialize, Deserialize)]
 pub struct Map {
     pub width: usize,
@@ -224,6 +233,9 @@ pub struct Map {
     /// Condición extra para que la salida dé la victoria.
     #[serde(default)]
     pub exit_requires: ExitRequirement,
+    /// Puertas con llave (sección [LOCK]).
+    #[serde(default)]
+    pub locks: Vec<MapLock>,
     /// Mensajes que se muestran al descubrir una sala (sección [ROOM_NOTE]).
     #[serde(default)]
     pub room_notes: Vec<(u32, String)>,
@@ -467,6 +479,7 @@ impl Map {
         let mut room_note_lines: Vec<String> = Vec::new();
         let mut label_lines: Vec<String> = Vec::new();
         let mut entry_lines: Vec<String> = Vec::new();
+        let mut lock_lines: Vec<String> = Vec::new();
         let mut mission_lines: Vec<String> = Vec::new();
         let mut objective_lines: Vec<String> = Vec::new();
         let mut no_shop = false;
@@ -524,6 +537,10 @@ impl Map {
             if line.eq_ignore_ascii_case("[ROOM_NOTE]") || line.eq_ignore_ascii_case("[NOTA_SALA]")
             {
                 section = "ROOM_NOTE".into();
+                continue;
+            }
+            if line.eq_ignore_ascii_case("[LOCK]") || line.eq_ignore_ascii_case("[CERRADURA]") {
+                section = "LOCK".into();
                 continue;
             }
             if line.eq_ignore_ascii_case("[ENTRY]") || line.eq_ignore_ascii_case("[ENTRADA]") {
@@ -611,6 +628,11 @@ impl Map {
                 "ENTRY" => {
                     if !line.starts_with('#') {
                         entry_lines.push(line.to_string());
+                    }
+                }
+                "LOCK" => {
+                    if !line.starts_with('#') {
+                        lock_lines.push(line.to_string());
                     }
                 }
                 _ => {
@@ -1056,6 +1078,31 @@ impl Map {
             .copied()
             .max()
             .unwrap_or(0);
+        let mut locks: Vec<MapLock> = Vec::new();
+        for line in &lock_lines {
+            let parts: Vec<&str> = line.split(',').map(str::trim).collect();
+            if parts.len() < 4 {
+                return Err(format!("Cerradura inválida: '{line}' (x, y, E|S, objeto)"));
+            }
+            let x: i32 = parts[0]
+                .parse()
+                .map_err(|_| format!("Cerradura x inválida: '{line}'"))?;
+            let y: i32 = parts[1]
+                .parse()
+                .map_err(|_| format!("Cerradura y inválida: '{line}'"))?;
+            let dir = match parts[2].to_ascii_uppercase().as_str() {
+                "E" => 0,
+                "S" => 1,
+                _ => return Err(format!("Cerradura con dirección inválida: '{line}'")),
+            };
+            locks.push(MapLock {
+                x,
+                y,
+                dir,
+                item: parts[3].to_string(),
+            });
+        }
+
         let mut active_rooms = vec![false; (max_room + 1) as usize];
         active_rooms[0] = true;
 
@@ -1269,6 +1316,7 @@ impl Map {
             tunnels,
             exit,
             exit_requires,
+            locks,
             entries,
             room_notes,
             labels,
@@ -1303,6 +1351,24 @@ impl Map {
     /// Casilla vecina en la dirección del borde (0 = Este, 1 = Sur).
     pub fn edge_neighbor(x: i32, y: i32, dir: u8) -> (i32, i32) {
         if dir == 0 { (x + 1, y) } else { (x, y + 1) }
+    }
+
+    /// Cerradura de la puerta de borde entre dos casillas ortogonales.
+    pub fn lock_between(&self, ax: i32, ay: i32, bx: i32, by: i32) -> Option<&MapLock> {
+        let (ex, ey, dir) = if bx == ax + 1 && by == ay {
+            (ax, ay, 0u8)
+        } else if bx == ax - 1 && by == ay {
+            (bx, by, 0u8)
+        } else if by == ay + 1 && bx == ax {
+            (ax, ay, 1u8)
+        } else if by == ay - 1 && bx == ax {
+            (bx, by, 1u8)
+        } else {
+            return None;
+        };
+        self.locks
+            .iter()
+            .find(|l| l.x == ex && l.y == ey && l.dir == dir)
     }
 
     /// Índice de la puerta de borde entre dos casillas ortogonales.

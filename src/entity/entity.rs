@@ -55,6 +55,9 @@ pub struct Entity {
     /// Artefactos de un solo uso (p. ej. el Anillo del Retorno).
     #[serde(default)]
     pub artifacts: Vec<String>,
+    /// Llaves de misión (nombres de objeto). Abren puertas con [LOCK].
+    #[serde(default)]
+    pub keys: Vec<String>,
     /// Piezas de armadura permanentes (ids de tienda: helmet, shield...).
     pub armor_items: Vec<String>,
     /// Poción de Sabiduría ya usada en esta misión (límite 1).
