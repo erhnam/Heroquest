@@ -2,30 +2,40 @@
 # Digitalizado del Libro de Misiones, pág. 29. Plano de 26x18 sobre tablero
 # 28x21. La reanimación de muertos, las Fichas de Reputación y la grieta del
 # Reino del Reflejo se juegan en mesa; se documentan en las notas.
+# Alineación con maps/templates/board.txt: ':' copia la casilla del tablero común.
+# Overrides de sala deliberados (plano de la misión):
+#   base 7 -> sala 8 (1): (18,5)
+#   base 2 -> sala 9 (1): (7,3)
+#   base 0 -> sala 10 (1): (25,10)
+#   base 0 -> sala 12 (2): (10,9) (10,11)
+#   base 14 -> sala 13 (2): (6,13) (7,13)
+#   base 22 -> sala 13 (1): (8,15)
+# Overrides de escalera ([STAIRS] fija la sala):
+#   (25,10): base 0 -> sala 10
 [MISSION]
 "Con vuestros Amuletos Lunares en mano, regresáis a la ciudad subterránea. El fragor de la guerra civil de Elethorn sigue en pleno auge tanto aquí como en las calles de la superficie. La magia del Terror que emana de los Portales Espejo acrecienta la batalla y reanima los cuerpos de los enemigos del Terror caídos. Ithraeon os informa de que la magia del Terror que se origina en el Reino del Reflejo ha afectado a los Portales Espejo del Palacio Real y ha creado Portales inestables entre ambos mundos. Hay que detener este insidioso ritual. Derrotad a las fuerzas de Zargon, salvad a los refugiados de la ciudad subterránea, ¡y buscad un pasaje hacia el Palacio Real antes de que sea demasiado tarde!".
 
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-######9999........##########
-######9999......#.##########
-######9999........##########
-#.44449999........##########
-#.44449999...#.....###AAAA.#
-#.4444.............###AAAA.#
-#.4444................AAAA.#
-#.4444................AAAA.#
-#.4444....CCC.CCCCCC..AAAA.#
-#.....##..PCC.CCCCCC###..A.#
-#.....##..CCC.CCCCCC##.....#
-#.....##..CCC.CCCCCC##.....#
-#.........CCC#CCCCCNNNNNN..#
-#.........###......NNNNNN#.#
-#.........###......NNNNNN#.#
-#.......#.###....##NNNNNN#.#
-#.........###....##NNNNNN#.#
-###############.#...#####..#
+######::::::::::::##########
+######::::::::::#:##########
+######:9::::::::::##########
+#:::::::::::::::::##########
+#::::::::::::#::::8###:::::#
+#::::::::::::::::::###:::::#
+#::::::::::::::::::::::::::#
+#::::::::::::::::::::::::::#
+#:::::::::C::::::::::::::::#
+#:::::##::P:::::::::###::A:#
+#:::::##::C:::::::::##:::::#
+#:::::##::::::::::::##:::::#
+#:::::DD:::::#:::::::::::::#
+#:::::::::###::::::::::::#:#
+#:::::::D:###::::::::::::#:#
+#:::::::#:###::::##::::::#:#
+#:::::::::###::::##::::::#:#
+###############:#:::#####::#
 ############################
 ############################
 [ENTITIES]
@@ -63,17 +73,17 @@ Enemy, 10, 11, 12, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=
 # NOTA E: mercader Zerse.
 Treasure, 12, Mercader Zerse, 0
 # NOTA F: puerta que los monstruos intentan romper.
-Enemy, 19, 14, 23, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
+Enemy, 19, 14, 16, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
 Enemy, 21, 15, 23, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
 # Calles
-Enemy, 13, 11, 0, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
-Enemy, 17, 15, 0, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
-Enemy, 8, 14, 0, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
+Enemy, 13, 11, 12, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
+Enemy, 17, 15, 20, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
+Enemy, 8, 14, 13, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
 
 # Muebles
-Furniture, 4, 4, 4, Mesa, T, 3, 2, giro=0
+Furniture, 4, 4, 1, Mesa, T, 3, 2, giro=0
 Furniture, 14, 9, 12, Banco del alquimista, B, 3, 2, giro=0
-Furniture, 22, 13, 23, Estante, E, 3, 1, giro=0
+Furniture, 22, 13, 17, Estante, E, 3, 1, giro=0
 
 # NOTA A: el Forastero vende Fichas de Reputación; sin efecto mecánico.
 # NOTA B: desbloquea un Mercenario Élfico; sin efecto mecánico.

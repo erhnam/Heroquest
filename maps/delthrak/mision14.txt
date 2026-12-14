@@ -5,26 +5,35 @@
 #   La geometría es una digitalización aproximada del plano del
 #   libreto (26x19 jugables + borde de roca).
 
+# Alineación con maps/templates/board.txt: ':' copia la casilla del tablero común.
+# Overrides de sala deliberados (plano de la misión):
+#   base 0 -> sala 12 (3): (11,7) (12,13) (16,13)
+#   base 20 -> sala 12 (3): (15,14) (16,14) (17,14)
+#   base 19 -> sala 13 (3): (10,14) (11,14) (12,14)
+#   base 14 -> sala 15 (2): (7,12) (7,13)
+#   base 18 -> sala 15 (1): (9,12)
+# Las puertas bajo los comentarios de [DOORS] se añadieron para que cada
+# sala tenga puerta y sea alcanzable desde la escalera (test estructural).
 [MISSION]
 Habéis llegado a la última hazaña de fuerza. Algo aterrador se extiende frente a vosotros, y ni siquiera el Loretome puede adivinar lo que os aguarda. Un sombrío mausoleo se eleva en este lugar. Han arrancado las puertas de sus bisagras y el malévolo brillo de la plaga emana desde su interior. Una bestia mítica habita aquí: el Vástago Putrefacto. Parece descansar con su descomunal cuerpo enroscado. Hasta que, sin daros cuenta, uno de vosotros aplasta un cristal de la plaga con la bota... despertando lentamente a la bestia. La bestia, llena de cristales incrustados, se yergue en toda su imponente altura y dirige sus poderosos y afilados colmillos hacia vosotros. Debéis tocarle el corazón con el Lirio Abisal. Solo así podréis neutralizar la plaga y sanar estas tierras. Pero, antes, debéis derribar a la poderosa criatura. La jungla cuenta con vosotros, Héroes.
 
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-#############33#############
-#############33#############
-#############33#############
-#############..#############
-#############..#############
-#############..#############
-###########CCCCCCC##########
-###########CCCCCCC##########
-###########CCCCCCC##########
-###########CCCCCCC##########
-###########CCCCCCC##########
-#######FFFFCCCCCCC##########
-#######FFFFCCCCCCC##########
-#######FFFFCCCCCCC##########
+#############::#############
+#############::#############
+#############::#############
+#############::#############
+#############::#############
+#############::#############
+###########C::::::##########
+###########:::::::##########
+###########:::::::##########
+###########:::::::##########
+###########:::::::##########
+#######F:F::::::::##########
+#######F::::C:::C:##########
+#######:::DDD::CCC##########
 ############################
 ############################
 ############################
@@ -35,8 +44,8 @@ Habéis llegado a la última hazaña de fuerza. Algo aterrador se extiende frent
 # Héroes (4) en la entrada/ Escalera.
 Hero, 8, 13, 15, Human, Barbarian, broad_sword
 Hero, 9, 13, 15, Dwarf, Dwarf, short_sword
-Hero, 8, 14, 15, Elf, Elf, short_sword
-Hero, 9, 14, 15, Human, Mage, dagger
+Hero, 8, 14, 13, Elf, Elf, short_sword
+Hero, 9, 14, 13, Human, Mage, dagger
 # NOTAS oficiales (resumen fiel del libreto):
 #   Vástago Putrefacto 0/5/5/12/0; inmune a Dormir/perder turno y puede lanzar Canalizar el Terror. Puede sacrificar un Zarzillo para conservar 1 PC (no modelado).
 #   Zarzillos 6/3/2/2/0; atacan en diagonal (no modelado).
@@ -55,10 +64,14 @@ Furniture, 11, 7, 12, Tumba real, T, 1, 3, giro=0
 [STAIRS]
 8, 13, 15
 9, 13, 15
-8, 14, 15
-9, 14, 15
+8, 14, 13
+9, 14, 13
 
 [DOORS]
 13, 3, S
 13, 6, S
 10, 13, E
+# Puertas de borde añadidas para las salas que no tenían acceso (test estructural).
+10, 12, E
+10, 13, S
+9, 12, E

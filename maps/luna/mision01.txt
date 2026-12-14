@@ -1,30 +1,34 @@
 # Misión 1 - Los Antiguos Canales Subterráneos (La Luna del Terror)
 # Digitalizado del Libro de Misiones, pág. 15. El plano del libro mide 26x18
 # casillas; se coloca sobre el tablero canónico 28x21 con borde de roca.
+# Alineación con maps/templates/board.txt: ':' copia la casilla del tablero común.
+# Overrides de sala deliberados (plano de la misión):
+#   base 0 -> sala 3 (1): (13,3)
+#   base 0 -> sala 19 (1): (10,13)
 [MISSION]
 "¡Cuando los centinelas de Elethorn os prohibieron la entrada a la ciudad, temí que nuestra Misión ya había fracasado! Pero la fortuna nos sonrió cuando un misterioso Forastero apareció para hablarnos de los túneles que se esconden bajo nuestros pies; una entrada secreta al Reino de los Elfos. Una vez en la ciudad, el Forastero os aconsejó buscar la ayuda de la Cuadrilla del Velo del Cuervo. Deberéis avanzar hasta encontrar la escalera de salida oculta en este oscuro laberinto de canales subterráneos".
 
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-##########333338888777#.#.##
-##########333338888777BBBB##
-##########333338888777BBBB##
-##########333338888777BBBB##
-##########33333..=.777BBBB##
-##########............AAAA##
-##########............AAAA##
-###########...........AAAA##
-###########...CCCC....AAAA##
-###########...CCCC........##
-###########.^.C^CC........##
-###########...CCCC........##
-##########JJJ..####......###
-##########JJJ..###NNNN....##
-##########JJJ..###NNNN....##
-##########JJJ..###NNNN...###
-##########JJJ..###NNNN..####
-##########JJJ.....NNNN.#####
+##########::::::::::::#:#:##
+##########::::::::::::::::##
+##########:::3::::::::::::##
+##########::::::::::::::::##
+##########:::::::=::::::::##
+##########::::::::::::::::##
+##########::::::::::::::::##
+###########:::::::::::::::##
+###########:::::::::::::::##
+###########:::::::::::::::##
+###########:^::^::::::::::##
+###########:::::::::::::::##
+##########J::::####::::::###
+##########:::::###::::::::##
+##########:::::###::::::::##
+##########:::::###:::::::###
+##########:::::###::::::####
+##########:::::::::::::#####
 ############################
 ############################
 [ENTITIES]
@@ -42,9 +46,9 @@
 # los Dados Rojos no se modela (se usan trampas normales donde hay foso).
 # Héroes en la entrada inferior (flecha del plano)
 Hero, 14, 18, 0, Human, Barbarian, broad_sword
-Hero, 15, 18, 0, Dwarf, Dwarf, short_sword
-Hero, 16, 18, 0, Elf, Elf, short_sword
-Hero, 17, 18, 0, Human, Mage, dagger
+Hero, 15, 18, 20, Dwarf, Dwarf, short_sword
+Hero, 16, 18, 20, Elf, Elf, short_sword
+Hero, 17, 18, 20, Human, Mage, dagger
 
 # NOTA A: gran batalla; el primer registro encuentra el Hacha de Batalla dorada.
 # Sala 7 (A), restos de la estatua.
@@ -75,8 +79,8 @@ Enemy, 11, 15, 19, Sectario, Mage, -, -, ataque=2, defensa=2, cuerpo=1, mente=2,
 Enemy, 12, 16, 19, Sectario, Mage, -, -, ataque=2, defensa=2, cuerpo=1, mente=2, mov=7, nombre=Sectario del Terror, terror=Nube de Terror
 Enemy, 11, 17, 19, Sectario, Mage, -, -, ataque=2, defensa=2, cuerpo=1, mente=2, mov=7, nombre=Sectario del Terror, terror=Nube de Terror
 # Pasillos
-Enemy, 22, 11, 0, Skeleton, Warrior, -
-Enemy, 24, 12, 0, Skeleton, Warrior, -
+Enemy, 22, 11, 17, Skeleton, Warrior, -
+Enemy, 24, 12, 17, Skeleton, Warrior, -
 
 # Muebles (sin tapar puertas ni pasos)
 Furniture, 13, 3, 3, Potro, P, 1, 3, giro=0
@@ -85,7 +89,7 @@ Furniture, 19, 4, 7, Mesa de Hechicero, M, 3, 2, giro=0
 Furniture, 23, 3, 11, Estatua, E, 2, 2, giro=0
 Furniture, 23, 6, 10, Chimenea, H, 3, 2, giro=0
 Furniture, 15, 9, 12, Cofre, C, 1, 1, giro=0
-Furniture, 18, 15, 23, Tumba real, T, 1, 3, giro=0
+Furniture, 18, 15, 20, Tumba real, T, 1, 3, giro=0
 Furniture, 10, 13, 19, Potro, P, 1, 3, giro=0
 
 # NOTA A: Hacha de Batalla dorada entre los escombros de la sala 7.
@@ -99,12 +103,12 @@ Armor, 12, Brazaletes finos, bracers
 Wandering, Abominación
 
 [STAIRS]
-22, 16, 0
-23, 16, 0
-24, 16, 0
-22, 17, 0
-23, 17, 0
-24, 17, 0
+22, 16, 24
+23, 16, 24
+24, 16, 24
+22, 17, 24
+23, 17, 24
+24, 17, 24
 
 [DOORS]
 14, 1, E

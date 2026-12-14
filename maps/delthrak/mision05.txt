@@ -5,38 +5,46 @@
 #   La geometría es una digitalización aproximada del plano del
 #   libreto (26x19 jugables + borde de roca).
 
+# Alineación con maps/templates/board.txt: ':' copia la casilla del tablero común.
+# Overrides de sala deliberados (plano de la misión):
+#   base 0 -> sala 5 (1): (7,10)
+#   base 0 -> sala 12 (1): (15,7)
+#   base 14 -> sala 15 (3): (7,11) (7,12) (7,13)
+#   base 15 -> sala 18 (5): (8,11) (9,11) (8,12) (8,13)…
+# Las puertas bajo los comentarios de [DOORS] se añadieron para que cada
+# sala tenga puerta y sea alcanzable desde la escalera (test estructural).
 [MISSION]
 Arribáis a las ruinas de un antiguo templo que, como casi todas las estructuras de este abandonado lugar, ha vuelto a ser invadido por la jungla. Hay unos huecos de escalera de piedra que no conducen a ninguna parte y escombros de los pisos superiores por el suelo. Las columnas, talladas con irreconocibles siluetas de antiguos y olvidados Enanos, apenas se mantienen en pie. Y la jungla ha entretejido sus hostiles zarcillos por todas lados; gruesas enredaderas y fuertes raíces, cubiertas de esos omnipresentes cristales brillantes, se enredan en la estructura y amenazan con derrumbarla desde dentro. Escucháis un leve chirrido y os percatáis de que no estáis solos. Una diminuta criatura en forma de planta se esfuerza por librarse de la brillante presa del suelo de la jungla. Parece pertenecer a la pacífica tribu vegetal que habitaba en el lugar. Os mira suplicante mientras la plaga intenta devorarla. ¡Salvadla, Héroes, y proseguid vuestro camino!
 
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-##########........##########
-##########33333333##########
-##########33333333##########
-##########33333333##########
-#############CCCCC...#######
-#######555555CCCCC##########
-#######555555CCCCC##########
-#######555555CCCCC##########
-#######555555CCCCC##########
-#######555555........HHHHH##
-#######555555..######HHHHH##
-#######555555..######HHHHH##
-#######555555........HHHHH##
-#############.KKKKKKK#######
-#############.KKKKKKK#######
-#############.KKKKKKK#######
-#############.KKKKKKK#######
-#############.KKKKKKK#######
-#############..#############
+##########::::::::##########
+##########::::::::##########
+##########::::::::##########
+##########::::::::##########
+#############::::::::#######
+#######:::::::::::##########
+#######::::::::C::##########
+#######:::::::::::##########
+#######:::::::::::##########
+#######5::::::::::::::::::##
+#######FII:::::######:::::##
+#######FI::::::######:::::##
+#######FII::::::::::::::::##
+#############::::::::#######
+#############::::::::#######
+#############::::::::#######
+#############::::::::#######
+#############::::::::#######
+#############::#############
 ############################
 [ENTITIES]
 # Héroes (4) en la entrada/ Escalera.
-Hero, 16, 2, 3, Human, Barbarian, broad_sword
-Hero, 17, 2, 3, Dwarf, Dwarf, short_sword
-Hero, 16, 3, 3, Elf, Elf, short_sword
-Hero, 17, 3, 3, Human, Mage, dagger
+Hero, 16, 2, 8, Human, Barbarian, broad_sword
+Hero, 17, 2, 8, Dwarf, Dwarf, short_sword
+Hero, 16, 3, 8, Elf, Elf, short_sword
+Hero, 17, 3, 8, Human, Mage, dagger
 # NOTAS oficiales (resumen fiel del libreto):
 #   A. Alegraíz (aliado NPC, no modelado). Columnas inestables: trampa de escombros (no modelada).
 #   B. Solo armas oxidadas; al buscar, la estatua se convierte en Gárgola.
@@ -47,23 +55,23 @@ Hero, 17, 3, 3, Human, Mage, dagger
 Enemy, 15, 7, 12, Gargoyle, Minion, -, -, nombre=Gárgola de las armas, inerte=1
 Enemy, 8, 7, 5, Orc, Warrior, -
 Enemy, 7, 10, 5, Goblin, Minion, -
-Enemy, 9, 12, 5, Abomination, Warrior, -
+Enemy, 9, 12, 18, Abomination, Warrior, -
 Enemy, 16, 16, 20, Abomination, Warrior, -
 Enemy, 24, 12, 17, Goblin, Minion, -
 # Muebles
 Furniture, 15, 8, 12, Cofre, C, 1, 1, false, Gárgola:0, giro=0
 Furniture, 8, 8, 5, Mesa, T, 3, 2, giro=0
-Furniture, 21, 11, 17, Estante, E, 3, 1, giro=0
+Furniture, 21, 11, 16, Estante, E, 3, 1, giro=0
 Furniture, 17, 15, 20, Cofre, C, 1, 1, giro=0
 # Tesoros, objetos y monstruos errantes
 Treasure, 12, Armas oxidadas, 0
 Wandering, Skeleton
 
 [STAIRS]
-16, 2, 3
-17, 2, 3
-16, 3, 3
-17, 3, 3
+16, 2, 8
+17, 2, 8
+16, 3, 8
+17, 3, 8
 
 [DOORS]
 14, 4, S
@@ -74,3 +82,18 @@ Wandering, Skeleton
 16, 13, S
 10, 1, S
 17, 5, E
+# Puertas de borde añadidas para las salas que no tenían acceso (test estructural).
+7, 10, E
+7, 10, S
+17, 13, E
+24, 10, S
+8, 10, S
+18, 15, E
+# Puertas de enlace para que todas las salas sean alcanzables desde la escalera.
+15, 1, S
+9, 6, E
+15, 6, S
+16, 6, S
+# Puertas de enlace para que todas las salas sean alcanzables desde la escalera (ajuste de muebles).
+10, 6, S
+11, 7, S

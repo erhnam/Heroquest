@@ -2,30 +2,36 @@
 # Digitalizado del Libro de Misiones, pág. 19. Plano de 26x18 sobre tablero
 # 28x21. La búsqueda de información tras las tres puertas X, las Fichas de
 # Reputación y los disfraces se juegan en mesa; aquí se marcan las puertas.
+# Alineación con maps/templates/board.txt: ':' copia la casilla del tablero común.
+# Overrides de sala deliberados (plano de la misión):
+#   base 0 -> sala 3 (1): (10,1)
+#   base 0 -> sala 10 (1): (22,10)
+#   base 0 -> sala 11 (1): (22,1)
+#   base 0 -> sala 12 (2): (10,7) (10,10)
 [MISSION]
 "Una lluvia torrencial cae sobre vosotros al salir de las profundidades de la ciudad subterránea. Las oscuras calles de Elethorn están inquietantemente silenciosas. Deberéis encontrar ciudadanos leales para que os guíen hasta la Cuadrilla del Velo del Cuervo, como sugirió nuestro misterioso benefactor. ¡Pero tened mucho cuidado! Los enemigos de la Reina saben de vuestra presencia. Demasiadas preguntas podrán llevaros a la cárcel o a las fauces de los corruptos Guardias Mágicos de Elethorn".
 
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-##########333337777777BBBBB#
-##########333337777777BBBBB#
-##########33P337777777BBBBB#
-######....3333.7777777BBBBB#
-#######...3333.888.........#
-######....3333.888.....#...#
-#######...CC^CC888.........#
-######....CCCCC888....AAAA.#
-######....CCCCC.......AAAA.#
-########..CCCC........AAAA##
-########..CCCC........AAAA##
-########..CCCC........AAAA##
-##########...#.#......######
-##########...###......OOOO##
-##########...###......OOOO##
-##########.####KKKKK..OOOO##
-##########...##KKKKK..OOOO.#
-############...KKKKK.......#
+##########3:::::::::::B::::#
+##########:::::::::::::::::#
+##########::P::::::::::::::#
+######:::::::::::::::::::::#
+#######::::::::::::::::::::#
+######:::::::::::::::::#:::#
+#######:::C:^::::::::::::::#
+######:::::::::::::::::::::#
+######:::::::::::::::::::::#
+########::C:::::::::::A:::##
+########::::::::::::::::::##
+########::::::::::::::::::##
+##########:::#:#::::::######
+##########:::###::::::::::##
+##########:::###::::::::::##
+##########:####:::::::::::##
+##########:::##::::::::::::#
+############:::::::::::::::#
 ############################
 ############################
 [ENTITIES]
@@ -61,11 +67,11 @@ Enemy, 15, 5, 8, Sectario, Mage, -, -, ataque=2, defensa=2, cuerpo=1, mente=2, m
 Enemy, 22, 8, 10, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
 Enemy, 23, 9, 10, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
 # Sala B (6)
-Enemy, 22, 14, 24, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
+Enemy, 22, 14, 17, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
 Enemy, 23, 15, 24, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
 # Calles
 Enemy, 17, 10, 0, Sectario, Mage, -, -, ataque=2, defensa=2, cuerpo=1, mente=2, mov=7, nombre=Sectario del Terror, terror=Nube de Terror
-Enemy, 18, 12, 0, Sectario, Mage, -, -, ataque=2, defensa=2, cuerpo=1, mente=2, mov=7, nombre=Sectario del Terror, terror=Nube de Terror
+Enemy, 18, 12, 16, Sectario, Mage, -, -, ataque=2, defensa=2, cuerpo=1, mente=2, mov=7, nombre=Sectario del Terror, terror=Nube de Terror
 
 # Muebles
 Furniture, 10, 1, 3, Potro, P, 2, 3, giro=0

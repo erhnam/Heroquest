@@ -5,30 +5,41 @@
 #   La geometría es una digitalización aproximada del plano del
 #   libreto (26x19 jugables + borde de roca).
 
+# Alineación con maps/templates/board.txt: ':' copia la casilla del tablero común.
+# Overrides de sala deliberados (plano de la misión):
+#   base 1 -> sala 4 (6): (2,2) (2,3) (2,4) (3,4)…
+#   base 3 -> sala 5 (5): (10,4) (11,4) (12,4) (10,5)…
+#   base 7 -> sala 6 (4): (18,5) (19,5) (20,5) (21,5)
+#   base 0 -> sala 12 (1): (15,7)
+#   base 15 -> sala 13 (2): (8,13) (9,13)
+#   base 22 -> sala 13 (1): (8,15)
+#   base 24 -> sala 17 (4): (23,15) (23,16) (23,17) (23,18)
+# Las puertas bajo los comentarios de [DOORS] se añadieron para que cada
+# sala tenga puerta y sea alcanzable desde la escalera (test estructural).
 [MISSION]
 Habiendo aceptado neutralizar la plaga, seguís el lento pulso del Terror hasta un lugar horripilante. La plaga lo ha consumido todo: las flores, el aire fresco, las fragancias naturales y las criaturas. No queda nada de lo que otrora fuera este lugar. Es el epicentro de la plaga que tanto daño ha causado. Escucháis ramas que se quiebran y cristales que se rompen bajos vuestros pies. De repente, vuestros adversarios se levantan alrededor de vosotros, desde Monstruos de Zargon hasta el propio entorno corrupto. ¡Debéis atravesar este lugar y encontrar la Escalera que conduzca al patio destrozado contiguo, donde acabaréis vuestra Misión, ya sea victoriosos o derrotados!
 
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-#..#########################
-#..#########################
-#..#########################
-#.................##########
-#.#55555555###CCC.66666.####
-#.#55555555###CCC.66666.####
-#.#55555555###CCC.66666.####
-#.#55555555###CCC.66666.####
-#.#55555555###CCC.66666.####
-#.#55555555###.#.GGGGGG.####
-#.############.#.GGGGGG.####
-#.############.#.GGGGGG.####
-#................GGGGGG.####
-#.#DDDDDDDJJJJ#########.####
-#.#DDDDDDDJJJJ#########.####
-#.#DDDDDDDJJJJ#########.####
-#.#DDDDDDDJJJJ#########.####
-#.#DDDDDDDJJJJ#########.####
+#::#########################
+#:4#########################
+#:4#########################
+#:4444::::555:::::##########
+#:#:::::::5###::::6666::####
+#:#:::::::5###::::::::::####
+#:#::::::::###:C::::::::####
+#:#::::::::###::::::::::####
+#:#::::::::###::::::::::####
+#:#::::::::###:#::::::::####
+#:############:#::::::::####
+#:############:#::::::::####
+#:::::::DD::::::::::::::####
+#:#:::::::::::#########:####
+#:#:::::D:::::#########H####
+#:#:::::::::::#########H####
+#:#:::::::::::#########H####
+#:#:::::::::::#########H####
 ############################
 ############################
 [ENTITIES]
@@ -36,7 +47,7 @@ Habiendo aceptado neutralizar la plaga, seguís el lento pulso del Terror hasta 
 Hero, 1, 1, 0, Human, Barbarian, broad_sword
 Hero, 2, 1, 0, Dwarf, Dwarf, short_sword
 Hero, 1, 2, 0, Elf, Elf, short_sword
-Hero, 2, 2, 0, Human, Mage, dagger
+Hero, 2, 2, 4, Human, Mage, dagger
 # NOTAS oficiales (resumen fiel del libreto):
 #   A. 300 oro, dos frascos de Agua Bendita y una Poción de Curación.
 #   B. 300 oro y Poción de Curación en un libro de alquimia hueco.
@@ -56,8 +67,8 @@ Enemy, 21, 13, 16, Abomination, Warrior, -
 Enemy, 11, 17, 19, Skeleton, Warrior, -
 Enemy, 15, 7, 12, Skeleton, Warrior, -
 # Muebles
-Furniture, 5, 5, 5, Tumba real, T, 1, 3, giro=0
-Furniture, 5, 15, 13, Tumba, T, 3, 2, giro=0
+Furniture, 5, 5, 4, Tumba real, T, 1, 3, giro=0
+Furniture, 5, 15, 21, Tumba, T, 3, 2, giro=0
 Furniture, 19, 6, 6, Roca, R, 1, 1
 Furniture, 21, 7, 6, Roca, R, 1, 1
 Furniture, 19, 8, 6, Roca, R, 1, 1
@@ -91,6 +102,22 @@ Wandering, Esqueleto
 16, 7, E
 11, 13, S
 22, 5, E
+# Puertas de borde añadidas para las salas que no tenían acceso (test estructural).
+1, 2, E
+22, 9, S
+17, 11, E
+22, 10, S
+3, 14, S
+# Puertas de enlace para que todas las salas sean alcanzables desde la escalera.
+22, 5, S
+21, 5, E
+14, 4, E
+12, 4, E
+5, 4, E
+# Puertas de enlace para que todas las salas sean alcanzables desde la escalera (ajuste de muebles).
+10, 6, S
+15, 6, S
+14, 12, S
 
 # La escalera del Camposanto conduce al patio destrozado contiguo.
 [EXIT]

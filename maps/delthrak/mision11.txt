@@ -5,31 +5,47 @@
 #   La geometría es una digitalización aproximada del plano del
 #   libreto (26x19 jugables + borde de roca).
 
+# Alineación con maps/templates/board.txt: ':' copia la casilla del tablero común.
+# Overrides de sala deliberados (plano de la misión):
+#   base 0 -> sala 3 (1): (12,7)
+#   base 0 -> sala 10 (1): (26,4)
+#   base 6 -> sala 10 (4): (21,6) (21,7) (21,8) (21,9)
+#   base 7 -> sala 11 (4): (21,2) (21,3) (21,4) (21,5)
+#   base 14 -> sala 13 (6): (6,11) (7,11) (6,12) (7,12)…
+#   base 22 -> sala 13 (1): (8,15)
+#   base 18 -> sala 15 (1): (9,12)
+#   base 17 -> sala 16 (4): (22,11) (22,12) (22,13) (22,14)
+#   base 20 -> sala 16 (3): (15,14) (17,14) (18,14)
+#   base 24 -> sala 16 (4): (22,15) (22,16) (22,17) (22,18)
+#   base 0 -> sala 19 (2): (13,16) (13,17)
+#   base 23 -> sala 24 (4): (21,15) (21,16) (21,17) (21,18)
+# Las puertas bajo los comentarios de [DOORS] se añadieron para que cada
+# sala tenga puerta y sea alcanzable desde la escalera (test estructural).
 [MISSION]
 Habiendo aceptado cerrar el desgarro planar para siempre, continuáis vuestra aventura con el mapa gastado de la Bruja, el cual os ha traído hasta aquí: la Caverna de los Cráneos Brillantes. Cuenta la leyenda que debe su nombre a los honorables muertos que cuidan un estanque sagrado, pero toca a vosotros descubrir si esto es mito o realidad. Según mis investigaciones, en el corazón de la Caverna, encontraréis un estanque de agua clara y poco profunda de la que emana una magia inusual. En un pasado remoto, el estanque era venerado por el pueblo que allí vivía, el cual creía que beber de sus aguas otorgaba poderes sobrenaturales. ¿Qué haréis si encontráis el estanque? ¿Beberéis de sus aguas antes de buscar la salida de la Caverna? ¿Qué podría pasar si así lo hicieseis?
 
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-#####################77#####
-###########333#######77#####
-###########333#######..AAAA#
-###########333#######..AAAA#
-###########333#######..AAAA#
-###########333#######..AAAA#
-###########333#######..AAAA#
-###########333#######..AAAA#
-###########333#######..AAAA#
-#.........................##
-##DDDDDDD..######GGGG..#####
-##DDDDDDD..######GGGG..#####
-##DDDDDDD..######GGGG..#####
-##DDDDDDD.......#GGGG..#####
-##DDDDDDD..#JJJ######..#####
-##DDDDDDD..#JJJ######..#####
-#########..#JJJ######..#####
-#########..#JJJ######..#####
-#..........#################
+#####################::#####
+###########:::#######B:#####
+###########:::#######B:::::#
+###########:::#######B::::A#
+###########:::#######B:::::#
+###########:::#######A:::::#
+###########:3:#######A:::::#
+###########:::#######A:::::#
+###########:::#######A:::::#
+#:::::::::::::::::::::::::##
+##::::DD:::######:::::G#####
+##::::DD:F:######:::::G#####
+##::::DD:::######:::::G#####
+##:::::::::::::G#GG:::G#####
+##::::::D::#:::######OG#####
+##:::::::::#:J:######OG#####
+#########::#:J:######OG#####
+#########::#:::######OG#####
+#::::::::::#################
 ############################
 [ENTITIES]
 # Héroes (4) en la entrada/ Escalera.
@@ -51,7 +67,7 @@ Enemy, 4, 13, 13, Abomination, Warrior, -
 Enemy, 6, 15, 13, Abomination, Warrior, -
 Enemy, 19, 12, 16, Abomination, Warrior, -
 Enemy, 19, 14, 16, Goblin, Minion, -
-Enemy, 24, 5, 10, Abomination, Warrior, -, -, ataque=5, defensa=4, cuerpo=3, mente=0, mov=6, nombre=Guardián del Estanque
+Enemy, 24, 5, 11, Abomination, Warrior, -, -, ataque=5, defensa=4, cuerpo=3, mente=0, mov=6, nombre=Guardián del Estanque
 Enemy, 25, 6, 10, Abomination, Warrior, -, -, ataque=5, defensa=4, cuerpo=3, mente=0, mov=6, nombre=Guardián del Estanque
 Enemy, 24, 8, 10, Abomination, Warrior, -, -, ataque=5, defensa=4, cuerpo=3, mente=0, mov=6, nombre=Guardián del Estanque
 Enemy, 13, 16, 19, Zombie, Warrior, -
@@ -67,10 +83,10 @@ Treasure, 16, Crisálida de la caverna, 0, Poción de sabiduría ancestral
 Wandering, Zombi
 
 [STAIRS]
-24, 3, 10
-25, 3, 10
-24, 4, 10
-25, 4, 10
+24, 3, 11
+25, 3, 11
+24, 4, 11
+25, 4, 11
 
 [DOORS]
 12, 9, S
@@ -80,3 +96,22 @@ Wandering, Zombi
 22, 4, E
 22, 1, S
 22, 2, S
+# Puertas de borde añadidas para las salas que no tenían acceso (test estructural).
+11, 6, S
+21, 9, S
+2, 10, S
+10, 13, S
+2, 14, S
+21, 14, S
+# Puertas de enlace para que todas las salas sean alcanzables desde la escalera.
+25, 3, E
+21, 5, S
+25, 5, E
+16, 10, E
+11, 7, S
+12, 2, E
+10, 10, E
+8, 10, S
+18, 10, S
+12, 14, E
+14, 14, E

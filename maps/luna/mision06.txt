@@ -2,30 +2,40 @@
 # Digitalizado del Libro de Misiones, pág. 25. Plano de 26x18 sobre tablero
 # 28x21. El Amuleto Lunar, las pistas por Reputación y el Hechizo A Través de
 # la Roca se juegan en mesa; se documentan en las notas.
+# Alineación con maps/templates/board.txt: ':' copia la casilla del tablero común.
+# Overrides de sala deliberados (plano de la misión):
+#   base 0 -> sala 8 (1): (15,1)
+#   base 7 -> sala 8 (2): (18,2) (18,3)
+#   base 15 -> sala 14 (2): (8,11) (8,12)
+#   base 0 -> sala 16 (2): (19,10) (20,10)
+#   base 0 -> sala 20 (3): (15,13) (16,13) (17,13)
+# Overrides de escalera ([STAIRS] fija la sala):
+#   (19,10): base 0 -> sala 16
+#   (20,10): base 0 -> sala 16
 [MISSION]
 "El misterioso forastero que os ha ayudado en estas peligrosas aventuras revela su identidad. Es Ithraen, un consejero de la Reina Terrellia y miembro de la Cuadrilla del Velo del Cuervo, una orden secreta consagrada a proteger a la Familia Real de Elethorn. Ithraen os informa de que el Templo de la Luna aloja muchas de las históricas reliquias de Elethorn, incluidos los sagrados Amuletos Lunares que, según mis predicciones, tendrán una gran importancia en nuestras pruebas futuras. Los agentes de Zargon han bloqueado la entrada del Templo, anticipándose a la inminente Luna del Terror. Deberéis encontrar otra entrada al Templo en algún rincón de estos antiguos recintos".
 
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-##11111........8888#########
-##11111....##..8888#########
-##11111........8888#########
-##44411###.....#############
-##44411###.....#############
-##44411###........##########
-##444.####........##########
-##444.####.....CCCC##...#.##
-##...EEEE......CCCCGGGG#..##
-##...EEEE#.....CCCCGGGG#..##
-##...EEEE#.....CCCCGGGG#...#
-##...EEEE#.....CCCCGGGG....#
-##...DDD###....KKKKGGGG....#
-##...DDD##.....KKKKGGGG..#.#
-##...DDD##.....KKKK##......#
-##...DDD##.....KKKK........#
-##...DDD##.....KKKK........#
-#########..................#
+##:::::::::::::8:::#########
+##:::::::::##:::::8#########
+##::::::::::::::::8#########
+##:::::###:::::#############
+##:::::###:::::#############
+##:::::###::::::::##########
+##::::####::::::::##########
+##::::####:::::::::##:::#:##
+##:::::::::::::::::::::#::##
+##:::::::#:::::::::GG::#::##
+##::::::E#:::::::::::::#:::#
+##::::::E#:::::::::::::::::#
+##::::::###::::KKK:::::::::#
+##::::::##:::::::::::::::#:#
+##::::::##:::::::::##::::::#
+##::::::##:::::::::::::::::#
+##::::::##:::::::::::::::::#
+#########::::::::::::::::::#
 ############################
 ############################
 [ENTITIES]
@@ -54,13 +64,13 @@ Hero, 3, 3, 1, Human, Mage, dagger
 # representan ya colocados; la invocación por turno no se automatiza).
 Enemy, 3, 2, 1, Sectario, Mage, -, -, ataque=2, defensa=2, cuerpo=1, mente=2, mov=7, nombre=Sectario del Terror, terror=Nube de Terror
 Enemy, 5, 2, 1, Sectario, Mage, -, -, ataque=2, defensa=2, cuerpo=1, mente=2, mov=7, nombre=Sectario del Terror, terror=Nube de Terror
-Enemy, 6, 3, 1, Sectario, Mage, -, -, ataque=2, defensa=2, cuerpo=1, mente=2, mov=7, nombre=Sectario del Terror, terror=Nube de Terror
+Enemy, 6, 3, 9, Sectario, Mage, -, -, ataque=2, defensa=2, cuerpo=1, mente=2, mov=7, nombre=Sectario del Terror, terror=Nube de Terror
 Enemy, 5, 2, 1, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
-Enemy, 6, 2, 1, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
+Enemy, 6, 2, 9, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
 # NOTA B: guardián del cofre con trampa de flecha.
 Enemy, 16, 2, 8, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
 # NOTA C: estatua que gira y revela la salida secreta.
-Enemy, 7, 9, 14, Gargoyle, Minion, -, -, nombre=Gárgola de la estatua
+Enemy, 7, 9, 5, Gargoyle, Minion, -, -, nombre=Gárgola de la estatua
 # NOTA D: Momia que se convierte en polvo ante el Amuleto Lunar.
 Enemy, 2, 5, 4, Mummy, Warrior, -, -, nombre=Momia de la cámara
 # NOTA E: guardián del cofre.
@@ -80,7 +90,7 @@ Enemy, 12, 7, 0, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0,
 
 # Muebles
 Furniture, 15, 1, 8, Cofre, C, 1, 1, false, Flecha:3, giro=0
-Furniture, 5, 9, 14, Estatua, E, 2, 2, giro=0
+Furniture, 5, 9, 4, Estatua, E, 2, 2, giro=0
 Furniture, 15, 16, 20, Mesa, T, 3, 2, giro=0
 
 # NOTA B: 500 monedas y Pergamino de Ráfaga (trampa de flecha en el cofre).
@@ -99,8 +109,8 @@ Treasure, 14, Estatua girada, 0
 Wandering, Espectro
 
 [STAIRS]
-19, 9, 16
-20, 9, 16
+19, 9, 6
+20, 9, 6
 19, 10, 16
 20, 10, 16
 

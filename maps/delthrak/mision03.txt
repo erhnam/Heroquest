@@ -5,31 +5,38 @@
 #   La geometría es una digitalización aproximada del plano del
 #   libreto (26x19 jugables + borde de roca).
 
+# Alineación con maps/templates/board.txt: ':' copia la casilla del tablero común.
+# Overrides de sala deliberados (plano de la misión):
+#   base 4 -> sala 5 (4): (2,9) (3,9) (4,9) (5,9)
+#   base 13 -> sala 14 (4): (2,11) (3,11) (4,11) (5,11)
+#   base 14 -> sala 15 (2): (6,11) (7,11)
+# Las puertas bajo los comentarios de [DOORS] se añadieron para que cada
+# sala tenga puerta y sea alcanzable desde la escalera (test estructural).
 [MISSION]
 Habéis encontrado un área infestada por la Plaga del Terror. Algo no va bien. ¿Acaso el suelo del bosque se está... hundiendo? De pronto, os precipitáis en caída libre. Caéis, caéis y más... Pum. Parece que habéis llegado al fondo. Ahora, observáis el enigmático patrón que os rodea: todo un entramado de raíces, enmarañadas de forma tan simétrica que casi parece un diseño hecho a propósito. Las iluminan los mismos cristales que se alimentan de la jungla en la superficie, pero, en esta oscuridad, brillan mucho más. Levantaos, Héroes. Es hora de buscar una salida. ¡No podéis perecer en este extraño lugar!
 
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-#############..#############
-#############..#############
-#############..#############
-#############..#############
-#############..#############
-#############..####AAAAAAA##
-######5555###..####AAAAAAA##
-######5555###..CCC#AAAAAAA##
-#.....5555.....CCC.AAAAAAA.#
-#.....5555.....CCC.AAAAAAA.#
-#..............CCC.........#
-#############..CCC######.###
-#############..#########.###
-##########.........#......##
-##########JJJJJ#####OOOOOO##
-##########JJJJJ#####OOOOOO##
-##########JJJJJ#####OOOOOO##
-##########JJJJJ#####OOOOOO##
-#############..#############
+#############::#############
+#############::#############
+#############::#############
+#############::#############
+#############::#############
+#############::####:::::::##
+######::::###::####:::::::##
+######::::###:::::#:::::::##
+#:5555:::::::::::::::::::::#
+#::::::::::::::::::::::::::#
+#:EEEEFF:::::::::::::::::::#
+#############:::::######:###
+#############::#########:###
+##########:::::::::#::::::##
+##########:::::#####::::::##
+##########:::::#####::::::##
+##########:::::#####::::::##
+##########:::::#####::::::##
+#############::#############
 ############################
 [ENTITIES]
 # Héroes (4) en la entrada/ Escalera.
@@ -48,11 +55,11 @@ Hero, 16, 11, 12, Human, Mage, dagger
 Enemy, 7, 8, 5, Goblin, Minion, -
 Enemy, 8, 9, 5, Goblin, Minion, -
 Enemy, 23, 7, 10, GoblinArcher, Archer, -
-Enemy, 21, 9, 10, Orc, Warrior, -
+Enemy, 21, 9, 6, Orc, Warrior, -
 Enemy, 16, 10, 12, Skeleton, Warrior, -
 Enemy, 11, 16, 19, Goblin, Minion, -
 Enemy, 22, 16, 24, Abomination, Warrior, -, -, ataque=5, defensa=4, cuerpo=4, mente=4, mov=6, nombre=Tejemuerte la Araña Reina, terror=Tempestad
-Enemy, 21, 17, 24, Abomination, Warrior, -
+Enemy, 21, 17, 23, Abomination, Warrior, -
 Enemy, 23, 17, 24, Abomination, Warrior, -
 # Muebles
 Furniture, 7, 7, 5, Cofre, C, 1, 1, giro=0
@@ -82,3 +89,18 @@ Wandering, Abominación
 12, 14, S
 21, 14, S
 13, 18, S
+# Puertas de borde añadidas para las salas que no tenían acceso (test estructural).
+17, 9, E
+22, 9, S
+1, 11, E
+6, 10, S
+14, 14, E
+21, 15, E
+# Puertas de enlace para que todas las salas sean alcanzables desde la escalera.
+12, 14, E
+13, 12, S
+13, 7, S
+16, 8, E
+10, 9, E
+18, 10, S
+21, 14, E

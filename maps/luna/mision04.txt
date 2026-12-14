@@ -2,30 +2,38 @@
 # Digitalizado del Libro de Misiones, pág. 21. Plano de 26x18 sobre tablero
 # 28x21. La devolución del equipo confiscado, las palancas y el amuleto del
 # Elfo herido se juegan en mesa; aquí se colocan objetos y puertas.
+# Alineación con maps/templates/board.txt: ':' copia la casilla del tablero común.
+# Overrides de sala deliberados (plano de la misión):
+#   base 1 -> sala 4 (4): (2,4) (3,4) (4,4) (5,4)
+#   base 5 -> sala 4 (3): (6,9) (7,9) (8,9)
+#   base 10 -> sala 6 (4): (22,9) (23,9) (24,9) (25,9)
+#   base 0 -> sala 12 (1): (14,13)
+#   base 18 -> sala 15 (1): (9,12)
+#   base 16 -> sala 20 (1): (18,13)
 [MISSION]
 "Al fin habéis encontrado un lugar frecuentado por la Cuadrilla del Velo del Cuervo. Tras recorrer un laberinto de estrechas callejuelas, os encontráis con una escena desgarradora: un Guardia Mágico acosa a un viejo ciudadano Elfo que reconocéis como uno de vuestros informantes. Dais un paso al frente, sacrificando vuestra integridad para proteger a este inocente. Los pesados grilletes de hierro os laceran las muñecas mientras os llevan a las mazmorras de Elethorn. Mientras esperáis vuestro destino, avistáis al forastero que os ayudó a entrar en la ciudad. Este arroja una llave hacia vuestra celda antes de desaparecer entre las sombras. Actuad con rapidez. Liberad a todos los prisioneros que podáis y escapad".
 
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-##########.333........######
-##########.333.....777######
-##########.333.#...777######
-##4444####.........777######
-##4444####.........#..######
-##4444######..........######
-##4444#####...........######
-#.4444#####...........####.#
-#........###...............#
-#.#.......#.......########.#
-#.DDDD#...#.#.....##########
-#.DDDD....##.CCC..##########
-#.DDDDDDD....CCC...#########
-#...DDDDD....CCC...#########
-#...DDDDD....CCC...#########
-#...DD...JJJ.......#########
-#...DD...JJJ.......#########
-#........JJJ....############
+##########::::::::::::######
+##########::::::::::::######
+##########:::::#::::::######
+##4444####::::::::::::######
+##::::####:::::::::#::######
+##::::######::::::::::######
+##::::#####:::::::::::######
+#:::::#####:::::::::::####:#
+#:::::444###::::::::::6666:#
+#:#:::::::#:::::::########:#
+#:::::#:::#:#:::::##########
+#::::::::F##::::::##########
+#:::::::::::::C:::K#########
+#::::::::::::::::::#########
+#::::::::::::::::::#########
+#::::::::::::::::::#########
+#::::::::::::::::::#########
+#:::::::::::::::############
 ############################
 ############################
 [ENTITIES]
@@ -40,21 +48,21 @@
 #    misión si se gasta una Ficha de Reputación.
 # No se puede visitar ningún puesto de venta después de esta misión.
 # NOTA A: héroes en la CELDA; equipo confiscado devuelto (en mesa).
-Hero, 4, 17, 13, Human, Barbarian, broad_sword
-Hero, 5, 17, 13, Dwarf, Dwarf, short_sword
-Hero, 4, 16, 13, Elf, Elf, short_sword
-Hero, 5, 16, 13, Human, Mage, dagger
+Hero, 4, 17, 21, Human, Barbarian, broad_sword
+Hero, 5, 17, 21, Dwarf, Dwarf, short_sword
+Hero, 4, 16, 21, Elf, Elf, short_sword
+Hero, 5, 16, 21, Human, Mage, dagger
 
 # Carceleros y presos
 Enemy, 6, 15, 13, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
 Enemy, 7, 15, 13, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
 Enemy, 3, 13, 13, Sectario, Mage, -, -, ataque=2, defensa=2, cuerpo=1, mente=2, mov=7, nombre=Sectario del Terror, terror=Nube de Terror
-Enemy, 7, 13, 13, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
+Enemy, 7, 13, 14, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
 Enemy, 13, 12, 12, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
 Enemy, 14, 13, 12, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
-Enemy, 9, 16, 19, Sectario, Mage, -, -, ataque=2, defensa=2, cuerpo=1, mente=2, mov=7, nombre=Sectario del Terror, terror=Nube de Terror
+Enemy, 9, 16, 13, Sectario, Mage, -, -, ataque=2, defensa=2, cuerpo=1, mente=2, mov=7, nombre=Sectario del Terror, terror=Nube de Terror
 Enemy, 10, 17, 19, Sectario, Mage, -, -, ataque=2, defensa=2, cuerpo=1, mente=2, mov=7, nombre=Sectario del Terror, terror=Nube de Terror
-Enemy, 16, 9, 0, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
+Enemy, 16, 9, 12, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
 
 # Muebles
 Furniture, 2, 11, 13, Estante, E, 3, 1, giro=0

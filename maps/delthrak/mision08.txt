@@ -5,26 +5,39 @@
 #   La geometría es una digitalización aproximada del plano del
 #   libreto (26x19 jugables + borde de roca).
 
+# Alineación con maps/templates/board.txt: ':' copia la casilla del tablero común.
+# Overrides de sala deliberados (plano de la misión):
+#   base 0 -> sala 11 (3): (25,1) (26,1) (26,2)
+#   base 14 -> sala 13 (6): (6,11) (7,11) (6,12) (7,12)…
+#   base 19 -> sala 13 (3): (10,14) (11,14) (12,14)
+#   base 20 -> sala 16 (4): (15,14) (16,14) (17,14) (18,14)
+#   base 15 -> sala 18 (2): (9,11) (9,13)
+# Overrides de escalera ([STAIRS] fija la sala):
+#   (25,1): base 0 -> sala 11
+#   (26,1): base 0 -> sala 11
+#   (26,2): base 0 -> sala 11
+# Las puertas bajo los comentarios de [DOORS] se añadieron para que cada
+# sala tenga puerta y sea alcanzable desde la escalera (test estructural).
 [MISSION]
 Héroes, os felicito por todo lo que habéis logrado. Habéis peleado con uñas y dientes en este espeso y maldito lugar, habéis recuperado la legendaria Tiara de la Gema e incluso me atrevería a decir que habéis puesto muy nervioso a nuestro formidable enemigo. Ha llegado la hora de enfrentarse cara a cara con las fuerzas de Zargon; y comenzando aquí, en Aa Thalore. El poderoso templo en ruinas está frente a vosotros. La quietud en esta parte de la jungla es inquietante. El eco de sus chirridos os ha venido perturbando desde que llegasteis; mas, ahora, todo está en silencio. La entrada se asemeja a las fauces abiertas de un monstruo gigante, lo cual es un muy mal presagio. Derrotad a los atroces servidores de Zargon, superad sus trampas y llegad a la cavidad subterránea situada bajo las ruinas.
 
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-################........BBB#
-################........BBB#
-################........BBB#
-###########......###########
-###########......###########
-###########.....=###########
-###########......=##########
-###########......###########
-###########CCCCC.###########
-#..........CCCCC..........##
-#.DDDDDD#..CCCCC...HHHHHHH##
-##DDDDDD#..CCCCC...HHHHHHH##
-##DDDDDD#..CCCCC...HHHHHHH##
-##DDDDDD#..CCCCC...HHHHHHH##
+################:::::::::BB#
+################::::::::::B#
+################:::::::::::#
+###########::::::###########
+###########::::::###########
+###########:::::=###########
+###########::::::=##########
+###########::::::###########
+###########::::::###########
+#:::::::::::::::::::::::::##
+#:::::DD#I::::::::::::::::##
+##::::DD#:::::::::::::::::##
+##::::DD#I::::::::::::::::##
+##::::::#:DDD::GGGG:::::::##
 ############################
 ############################
 ############################
@@ -53,8 +66,8 @@ Enemy, 12, 10, 12, Goblin, Minion, -
 Enemy, 14, 12, 12, Goblin, Minion, -
 # Muebles
 Furniture, 4, 12, 13, Cofre, C, 1, 1, false, Gas venenoso:2, giro=0
-Furniture, 20, 11, 17, Altar, A, 2, 3, giro=0
-Furniture, 11, 14, 12, Roca, R, 1, 1
+Furniture, 20, 11, 16, Altar, A, 2, 3, giro=0
+Furniture, 11, 14, 13, Roca, R, 1, 1
 # Tesoros, objetos y monstruos errantes
 Treasure, 13, Cofre con gas, 99, Poción de curación
 Treasure, 17, Ídolo Dorado, 400
@@ -74,6 +87,20 @@ Wandering, Momia
 10, 11, E
 15, 11, E
 23, 2, E
+# Puertas de borde añadidas para las salas que no tenían acceso (test estructural).
+11, 6, S
+18, 1, S
+14, 4, E
+14, 14, E
+9, 10, S
+# Puertas de enlace para que todas las salas sean alcanzables desde la escalera.
+22, 1, S
+16, 1, S
+26, 2, S
+11, 7, S
+9, 13, S
+# Puertas de enlace para que todas las salas sean alcanzables desde la escalera (ajuste de muebles).
+12, 13, S
 
 # La escalera conduce a la cavidad subterránea bajo el templo.
 [EXIT]

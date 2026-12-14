@@ -5,6 +5,16 @@
 #   La geometría es una digitalización aproximada del plano del
 #   libreto (26x19 jugables + borde de roca).
 
+# Alineación con maps/templates/board.txt: ':' copia la casilla del tablero común.
+# Overrides de sala deliberados (plano de la misión):
+#   base 6 -> sala 10 (3): (21,6) (21,7) (21,8)
+#   base 11 -> sala 10 (2): (22,5) (23,5)
+#   base 0 -> sala 12 (2): (17,11) (12,13)
+#   base 14 -> sala 15 (6): (6,11) (7,11) (6,12) (7,12)…
+#   base 18 -> sala 15 (1): (9,12)
+#   base 17 -> sala 24 (6): (24,11) (24,12) (24,13) (22,14)…
+# Las puertas bajo los comentarios de [DOORS] se añadieron para que cada
+# sala tenga puerta y sea alcanzable desde la escalera (test estructural).
 [MISSION]
 Mientras os adentráis en el oscuro y denso follaje de las Junglas de Delthrak, puede que os preguntéis cómo un lugar tan duro puede estar tan repleto de vida. Algo extraño brilla en la oscuridad: un manto cristalino, como de liquen, proyecta un espectro de tonalidades, desde el azul turquesa hasta el violeta intenso. Cubre los troncos de los árboles, las frondas de las palmas y el suelo por el que camináis con una luminiscencia escalofriante. ¡Aunque su belleza podría embelesaros, estad alerta! Los cristales no son más que el resultado de la Magia del Terror, una plaga que se propaga con rapidez y que amenaza con atacar a todo ser vivo que habita en la jungla. Debe haber una manera de detenerla.
 
@@ -12,23 +22,23 @@ Mientras os adentráis en el oscuro y denso follaje de las Junglas de Delthrak, 
 [TILES]
 ############################
 ############################
-############..8888888#######
-############..8888888#######
-############..8888888#######
-############..8888888AAA####
-############..#######AAA####
-############..#######AAA.###
-############..#######.....##
-#.##########..##########.###
-#..........................#
-#.####EEEEECCCCCCCCCC###.###
-######EEEEECCCCCCCCCC###.###
-######EEEEECCCCCCCCCC###.###
-############..#####NNNNN.###
-############..#####NNNNN.###
-############..#####NNNNN.###
-############..#####NNNNN.###
-############..#####NNNNN.###
+############:::::::::#######
+############:::::::::#######
+############:::::::::#######
+############::::::::::AA####
+############::#######A::####
+############::#######A:::###
+############::#######A::::##
+#:##########::##########:###
+#::::::::::::::::::::::::::#
+#:####FF:::::::::C:::###O###
+######FF:F:::::::::::###O###
+######FF::::C::::::::###O###
+############::#####:::OOO###
+############::#####::::::###
+############::#####::::::###
+############::#####::::::###
+############::#####::::::###
 ############################
 ############################
 [ENTITIES]
@@ -45,27 +55,27 @@ Hero, 5, 10, 0, Human, Mage, dagger
 # Aproximaciones de razas/objetos/mecánicas:
 #   Tharn y el Explorador Enano no se modelan como aliados. El Engendro errante se aproxima con Abominación. La elección de camino (M2 o M3) no se modela: la campaña sigue el orden de misión.
 # Enemigos
-Enemy, 7, 11, 14, Skeleton, Warrior, -
-Enemy, 9, 13, 14, Skeleton, Warrior, -
+Enemy, 7, 11, 15, Skeleton, Warrior, -
+Enemy, 9, 13, 15, Skeleton, Warrior, -
 Enemy, 13, 11, 12, Orc, Warrior, -
-Enemy, 18, 13, 12, Orc, Warrior, -
+Enemy, 18, 13, 16, Orc, Warrior, -
 Enemy, 15, 12, 12, Goblin, Minion, -
 Enemy, 17, 11, 12, Abomination, Warrior, -
 Enemy, 12, 13, 12, Zombie, Warrior, -
 Enemy, 15, 3, 8, Goblin, Minion, -
-Enemy, 19, 4, 8, Goblin, Minion, -
-Enemy, 21, 5, 10, Zombie, Warrior, -
+Enemy, 19, 4, 7, Goblin, Minion, -
+Enemy, 21, 5, 7, Zombie, Warrior, -
 Enemy, 20, 15, 23, Skeleton, Warrior, -
-Enemy, 22, 17, 23, Orc, Warrior, -
+Enemy, 22, 17, 24, Orc, Warrior, -
 # Muebles
-Furniture, 8, 12, 14, Roca, R, 1, 1
-Furniture, 9, 12, 14, Cofre, C, 1, 1, giro=0
-Furniture, 19, 12, 12, Cofre, C, 1, 1, giro=0
+Furniture, 8, 12, 15, Roca, R, 1, 1
+Furniture, 9, 12, 15, Cofre, C, 1, 1, giro=0
+Furniture, 19, 12, 16, Cofre, C, 1, 1, giro=0
 Furniture, 22, 6, 10, Roca, R, 1, 1
 Furniture, 21, 15, 23, Cofre, C, 1, 1, giro=0
 # Tesoros, objetos y monstruos errantes
-Treasure, 14, Estatua agrietada, 100, Poción de curación
-Treasure, 14, Compartimento de la estatua, 0, Poción de curación
+Treasure, 15, Estatua agrietada, 100, Poción de curación
+Treasure, 15, Compartimento de la estatua, 0, Poción de curación
 Treasure, 12, Cofre de la sala B, 50, Poción de sabiduría ancestral
 Weapon, 12, Báculo del cofre, Báculo Mágico
 Treasure, 23, Tesoro de la sala C, 300, Elixir de pasos de araña
@@ -76,9 +86,9 @@ Wandering, Abominación
 
 [STAIRS]
 21, 16, 23
-22, 16, 23
+22, 16, 24
 21, 17, 23
-22, 17, 23
+22, 17, 24
 
 [DOORS]
 8, 10, S
@@ -87,3 +97,15 @@ Wandering, Abominación
 22, 7, S
 23, 15, E
 12, 13, S
+# Puertas de borde añadidas para las salas que no tenían acceso (test estructural).
+12, 2, E
+17, 2, E
+14, 2, E
+17, 12, E
+19, 14, S
+# Puertas de enlace para que todas las salas sean alcanzables desde la escalera.
+18, 10, S
+24, 9, S
+21, 5, E
+12, 7, S
+10, 10, E

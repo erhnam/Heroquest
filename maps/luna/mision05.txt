@@ -2,30 +2,39 @@
 # Digitalizado del Libro de Misiones, pág. 23. Plano de 26x18 sobre tablero
 # 28x21. Las pruebas de lealtad, el amuleto-llave y los disfraces se juegan en
 # mesa; aquí se modelan puertas, trampas y tesoros.
+# Alineación con maps/templates/board.txt: ':' copia la casilla del tablero común.
+# Overrides de sala deliberados (plano de la misión):
+#   base 4 -> sala 5 (5): (4,8) (2,9) (3,9) (4,9)…
+#   base 11 -> sala 10 (4): (22,5) (23,5) (24,5) (25,5)
+#   base 0 -> sala 12 (4): (10,7) (10,10) (10,11) (17,13)
+#   base 14 -> sala 13 (4): (6,11) (6,12) (7,12) (6,13)
+#   base 21 -> sala 13 (5): (2,16) (2,18) (3,18) (4,18)…
+#   base 22 -> sala 13 (1): (8,15)
+#   base 0 -> sala 20 (2): (14,14) (14,15)
 [MISSION]
 "Tras escapar de las mazmorras, continuáis vuestra búsqueda de la Cuadrilla del Velo del Cuervo. ¡Los agentes de Zargon confabulan contra vosotros, tergiversando historias de vuestro heroísmo y propagando rumores de insurrección! ¿Acaso hemos sido engañados con el fin de cambiar el sanguinario curso de esta guerra civil? Oís el vocerío de los Guardias Mágicos; sin duda os buscan para enviaros de nuevo a un frío calabozo. Una de estas puertas debe de ocultar aliados que puedan esconderos de las patrullas. ¡Buscadlos!".
 
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-#############........#######
-#############.........######
-#############.........######
-#############.........######
-###########.#.........AAAA##
-##########............AAAA##
-##########CCCC##......AAAA##
-####.##.##CCCC.##.....AAAA.#
-#.........CCCC##......AAAA.#
-#......##.CCCCCCCC....AAAA.#
-#......###CCCCCCCC....HHHH.#
-#....#..##CCCCCCCC....HHHH.#
-#......#..CCCCCCCC.@..HHHH.#
-#.####....##..KKKK.#NNHHHH.#
-#.####....###.KKKK.#NNHHHH.#
-#..###....###.KKKK.#NNHHHH.#
-#.####....###.KKKK.#NNHHHH.#
-#...................NNNNN..#
+#############::::::::#######
+#############:::::::::######
+#############:::::::::######
+#############:::::::::######
+###########:#:::::::::AAAA##
+##########::::::::::::::::##
+##########C:::##::::::::::##
+####5##:##:::::##::::::::::#
+#:5555::::::::##:::::::::::#
+#::::::##:C::::::::::::::::#
+#:::::D###C::::::::::::::::#
+#::::#DD##:::::::::::::::::#
+#:::::D#:::::::::C:@:::::::#
+#:####::::##::K::::#:::::::#
+#:####::D:###:K::::#:::::::#
+#:D###::::###::::::#:::::::#
+#:####::::###::::::#:::::::#
+#:DDDD:::::::::::::::::::::#
 ############################
 ############################
 [ENTITIES]
@@ -88,8 +97,8 @@ Wandering, Guardia Mágico
 [STAIRS]
 21, 17, 23
 21, 18, 23
-22, 18, 23
-23, 18, 23
+22, 18, 24
+23, 18, 24
 
 [DOORS]
 11, 6, S

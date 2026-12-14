@@ -188,13 +188,13 @@ fn estructura_de_las_16_misiones() {
 #[test]
 fn m01_notas() {
     let map = load(1);
-    assert_eq!(treasure(&map, 14, "Estatua agrietada").gold, 100);
+    assert_eq!(treasure(&map, 15, "Estatua agrietada").gold, 100);
     assert_eq!(
-        treasure(&map, 14, "Estatua agrietada").potion.as_deref(),
+        treasure(&map, 15, "Estatua agrietada").potion.as_deref(),
         Some("Poción de curación")
     );
     assert_eq!(
-        treasure(&map, 14, "Compartimento de la estatua")
+        treasure(&map, 15, "Compartimento de la estatua")
             .potion
             .as_deref(),
         Some("Poción de curación")
@@ -290,13 +290,13 @@ fn m03_notas() {
 fn m04_notas() {
     let map = load(4);
     assert_eq!(treasure(&map, 3, "Cofre del área A").gold, 500);
-    assert_eq!(treasure(&map, 14, "Cofre del área B").gold, 300);
+    assert_eq!(treasure(&map, 15, "Cofre del área B").gold, 300);
     assert_eq!(
-        treasure(&map, 14, "Cofre del área B").potion.as_deref(),
+        treasure(&map, 15, "Cofre del área B").potion.as_deref(),
         Some("Poción de curación")
     );
     assert_eq!(
-        treasure(&map, 14, "Segunda poción del cofre B")
+        treasure(&map, 15, "Segunda poción del cofre B")
             .potion
             .as_deref(),
         Some("Poción de curación")

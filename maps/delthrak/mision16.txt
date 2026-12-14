@@ -5,31 +5,47 @@
 #   La geometría es una digitalización aproximada del plano del
 #   libreto (26x19 jugables + borde de roca).
 
+# Alineación con maps/templates/board.txt: ':' copia la casilla del tablero común.
+# Overrides de sala deliberados (plano de la misión):
+#   base 0 -> sala 12 (2): (10,7) (17,8)
+#   base 5 -> sala 12 (3): (9,7) (9,8) (9,9)
+#   base 6 -> sala 12 (3): (18,7) (18,8) (18,9)
+#   base 15 -> sala 18 (2): (9,11) (9,13)
+#   base 0 -> sala 19 (4): (13,16) (14,16) (13,17) (14,17)
+#   base 13 -> sala 19 (1): (9,14)
+#   base 16 -> sala 20 (3): (18,11) (18,12) (18,13)
+# Overrides de escalera ([STAIRS] fija la sala):
+#   (13,16): base 0 -> sala 19
+#   (14,16): base 0 -> sala 19
+#   (13,17): base 0 -> sala 19
+#   (14,17): base 0 -> sala 19
+# Las puertas bajo los comentarios de [DOORS] se añadieron para que cada
+# sala tenga puerta y sea alcanzable desde la escalera (test estructural).
 [MISSION]
 El desgarro planar palpita frente a vosotros mientras sus parasitarios zarcillos se alimentan de la jungla que lo rodea. Con un movimiento rápido, la gigantesca última línea de defensa de Zargon se gira hacia vosotros y un gélido escalofrío os invade. La barrera de Monstruos y de flora corrompida es impenetrable. Vuestros enemigos son tan superiores en número que no hay ninguna esperanza de que salgáis victoriosos. Pero ¿qué es ese sonido? Es el parloteo de un ejército de plantas que se aproxima y viene liderado por el mismísimo ¡Alegraíz! ¡Lanza un vehemente grito de guerra y se lanza a la carga seguido por toda la tribu! Si pueden contener un poco más a las fuerzas de Zargon, tendréis bastante tiempo como para colocar la Tiara de la Gema en el Cráneo de Zafiros y arrojarlos juntos al desgarro abierto, ¡poniendo fin a esta locura de una vez por todas!
 
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-#############33#############
-#############33#############
-#############33#############
-#############..#############
-#############..#############
-#############..#############
-#########CCCCCCCCCC#########
-#########CCCCCCCCCC#########
-#########CCCCXXCCCC#########
-#########CCCCXXCCCC#########
-#########CCCCCCCCCC#########
-#########CCCCCCCCCC#########
-#########CCCCCCCCCC#########
-#########CCCCCCCCCC#########
-############JJJJ############
-############JJJJ############
-############JJJJ############
-############JJJJ############
-#############..#############
+#############::#############
+#############::#############
+#############::#############
+#############::#############
+#############::#############
+#############::#############
+#########CC:::::::C#########
+#########C:::::::CC#########
+#########C:::XX:::C#########
+#########::::XX::::#########
+#########I::::::::K#########
+#########:::::::::K#########
+#########I::::::::K#########
+#########J:::::::::#########
+############::::############
+############:JJ:############
+############:JJ:############
+############::::############
+#############::#############
 ############################
 [ENTITIES]
 # Héroes (4) en la entrada/ Escalera.
@@ -62,3 +78,10 @@ Furniture, 10, 7, 12, Roca, R, 1, 1
 13, 6, S
 13, 14, S
 13, 18, S
+# Puertas de borde añadidas para las salas que no tenían acceso (test estructural).
+9, 8, E
+9, 10, S
+10, 13, S
+14, 14, E
+# Puertas de enlace para que todas las salas sean alcanzables desde la escalera.
+10, 8, E

@@ -3,29 +3,41 @@
 # 28x21. El agua del templo se representa como suelo transitable (el motor no
 # tiene casilla de agua); los Portales Espejo se modelan como [TUNNEL] y los
 # Amuletos Lunares se documentan en las notas.
+# Alineación con maps/templates/board.txt: ':' copia la casilla del tablero común.
+# Overrides de sala deliberados (plano de la misión):
+#   base 1 -> sala 4 (4): (2,4) (3,4) (4,4) (5,4)
+#   base 0 -> sala 6 (1): (17,7)
+#   base 0 -> sala 12 (7): (9,10) (10,10) (10,11) (10,12)…
+#   base 22 -> sala 13 (1): (8,15)
+#   base 0 -> sala 16 (1): (20,10)
+#   base 23 -> sala 16 (3): (19,15) (20,15) (21,15)
+#   base 24 -> sala 17 (2): (22,15) (23,15)
+# Overrides de escalera ([STAIRS] fija la sala):
+#   (10,10): base 0 -> sala 12
+#   (10,11): base 0 -> sala 12
 [MISSION]
 "El Templo de la Luna está en ruinas. No se sabe quién o qué causó esta profanación. Todavía quedan innumerables santuarios saqueados y estatuas derruidas humeando por los incendios de los expoliadores. Las estructuras que una vez representaron la cultura y sabiduría de los Elfos ahora no son más que escombros, y la malévola magia del Terror todavía se percibe dentro del Templo. ¡Héroes, deberéis reunir todos los Amuletos Lunares posibles y huir antes de que lleguen las fuerzas de Zargon!".
 
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-###########..##...##########
-##########........##########
-##########3333....##########
-##.4444...3333....##########
-###4444...3333......########
-###4444...3333..6666#.######
-##.4444.........6666#.######
-##.4444.........6666..######
-##.......CCCC...666GGGGG.###
-##....##.CCCC..#.66GGGGG####
-###...###CCCC...666GGGGG####
-##....##.CCCC......GGGGG####
-##.....DDDDD#KKK###GGGGG####
-######.DDDDD#KKK###GGGGG####
-######.DDDDD#KKK###GGGGG####
-######.DDDDD#KKK############
-######.DDDDD################
+###########::##:::##########
+##########::::::::##########
+##########::::::::##########
+##4444::::::::::::##########
+###:::::::::::::::::########
+###:::::::::::::::::#:######
+##:::::::::::::::6::#:######
+##::::::::::::::::::::######
+##:::::::::::::::::::::::###
+##::::##:CC::::#::::G:::####
+###:::###:C:::::::::::::####
+##::::##::C:::::::::::::####
+##::::::::::#:C:###:::::####
+######::::::#C::###:::::####
+######::D:::#:::###GGGHH####
+######::::::#C::############
+######::::::################
 ############################
 ############################
 ############################
@@ -68,16 +80,16 @@ Enemy, 17, 7, 6, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0,
 # NOTA G
 Enemy, 20, 10, 16, Assassin, Warrior, -, -, ataque=5, defensa=3, cuerpo=2, mente=3, mov=10, nombre=Asesina
 # NOTA H
-Enemy, 13, 14, 20, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
+Enemy, 13, 14, 12, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
 # Aguas del templo
-Enemy, 14, 9, 0, Skeleton, Warrior, -
-Enemy, 13, 16, 20, Skeleton, Warrior, -
+Enemy, 14, 9, 12, Skeleton, Warrior, -
+Enemy, 13, 16, 12, Skeleton, Warrior, -
 
 # Muebles
 Furniture, 11, 3, 3, Alacena, A, 2, 1, giro=0
 Furniture, 3, 4, 4, Cofre, C, 1, 1, false, Escamas de Eletthom:2, giro=0
 Furniture, 20, 15, 16, Mesa, T, 3, 2, giro=0
-Furniture, 14, 13, 20, Altar, A, 2, 3, giro=0
+Furniture, 14, 13, 12, Altar, A, 2, 3, giro=0
 
 # NOTA A / E: Amuleto Lunar.
 Treasure, 16, Amuleto Lunar de la estatua, 0

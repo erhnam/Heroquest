@@ -2,30 +2,35 @@
 # Digitalizado del Libro de Misiones, pág. 17. Plano de 26x18 sobre tablero
 # canónico 28x21. Las reglas de disfraces, reputación y mercenarios se juegan
 # en mesa: el motor no las automatiza.
+# Alineación con maps/templates/board.txt: ':' copia la casilla del tablero común.
+# Overrides de sala deliberados (plano de la misión):
+#   base 0 -> sala 19 (1): (10,13)
+#   base 15 -> sala 19 (1): (9,13)
+#   base 16 -> sala 23 (4): (18,13) (19,14) (20,14) (21,14)
 [MISSION]
 "Héroes, habéis descubierto la ciudad subterránea de Elethorn, que solo se mencionaba entre rumores. Estas antiguas ruinas ahora son una colmena de mercaderes ilegales y refugiados recientes, los cuales abastecen a los exhaustos ciudadanos de la superficie con lo necesario mientras padecen un estricto racionamiento y toques de queda en la capital de Elethorn. Deberéis descansar, reabasteceros y recabar información mientras buscáis una manera de entrar en la ciudad. En esta ciudad hundida existe un escondite en donde podréis recuperar fuerzas. ¡No tardéis en encontrarlo!".
 
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-##1111#####3.###############
-##1111####33.###############
-##1111####33.###############
-##1155555..#.###############
-##1#5555#...3###############
-####5555#...33##############
-####5@555...333..###########
-##..........#3#..###########
-##..........#3#..###########
-##DDDD####.......###########
-##DDDD####........##########
-##DDDD####........##########
-##DDDD..#JJJJ......#########
-##DDDD..JJJJJ.........######
-##DDDD..JJJJJ.........######
-##DD#D#.JJJJJ.........######
-###DDD..JJJJJ.........######
-#####...........############
+##::::#####::###############
+##::::####:::###############
+##::::####:::###############
+##:::::::::#:###############
+##:#::::#::::###############
+####::::#:::::##############
+####:@:::::::::::###########
+##::::::::::#:#::###########
+##::::::::::#:#::###########
+##::::####:::::::###########
+##::::####::::::::##########
+##::::####::::::::##########
+##::::::#JJ:::::::N#########
+##:::::::::::::::::NNN######
+##::::::::::::::::::::######
+##::#:#:::::::::::::::######
+###:::::::::::::::::::######
+#####:::::::::::############
 ############################
 ############################
 [ENTITIES]
@@ -41,20 +46,20 @@
 # H. La misión concluye cuando todos los héroes entran en el Escondite.
 # Disfraces, reputación, mercenarios y Mercado Negro se juegan en mesa.
 # Héroes en la sala A (inicio, flecha inferior)
-Hero, 9, 16, 19, Human, Barbarian, broad_sword
+Hero, 9, 16, 13, Human, Barbarian, broad_sword
 Hero, 10, 16, 19, Dwarf, Dwarf, short_sword
-Hero, 9, 15, 19, Elf, Elf, short_sword
+Hero, 9, 15, 13, Elf, Elf, short_sword
 Hero, 10, 15, 19, Human, Mage, dagger
 
 # NOTA B: el Guerrero Élfico de la sala B (ignora a los disfrazados).
-Enemy, 5, 5, 5, ElfWarrior, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2, mov=6, nombre=Guerrero Élfico
+Enemy, 5, 5, 4, ElfWarrior, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2, mov=6, nombre=Guerrero Élfico
 # NOTA C: el Goblin de la sala C.
-Enemy, 4, 6, 5, Goblin, Minion, -
+Enemy, 4, 6, 4, Goblin, Minion, -
 # NOTA D: el Guardia Mágico de la puerta.
-Enemy, 9, 14, 19, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
+Enemy, 9, 14, 13, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
 # Patrullas de la ciudad
-Enemy, 6, 8, 0, Sectario, Mage, -, -, ataque=2, defensa=2, cuerpo=1, mente=2, mov=7, nombre=Sectario del Terror, terror=Nube de Terror
-Enemy, 12, 12, 0, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
+Enemy, 6, 8, 5, Sectario, Mage, -, -, ataque=2, defensa=2, cuerpo=1, mente=2, mov=7, nombre=Sectario del Terror, terror=Nube de Terror
+Enemy, 12, 12, 12, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
 
 # Muebles (sin tapar puertas)
 Furniture, 2, 2, 1, Cofre, C, 1, 1, giro=0

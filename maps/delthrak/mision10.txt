@@ -5,31 +5,41 @@
 #   La geometría es una digitalización aproximada del plano del
 #   libreto (26x19 jugables + borde de roca).
 
+# Alineación con maps/templates/board.txt: ':' copia la casilla del tablero común.
+# Overrides de sala deliberados (plano de la misión):
+#   base 7 -> sala 8 (5): (18,2) (18,3) (18,4) (18,5)…
+#   base 11 -> sala 10 (4): (22,5) (23,5) (24,5) (25,5)
+#   base 0 -> sala 19 (1): (14,18)
+#   base 20 -> sala 19 (4): (15,15) (15,16) (15,17) (15,18)
+#   base 17 -> sala 24 (6): (22,13) (23,13) (22,14) (23,14)…
+#   base 23 -> sala 24 (4): (21,15) (21,16) (21,17) (21,18)
+# Las puertas bajo los comentarios de [DOORS] se añadieron para que cada
+# sala tenga puerta y sea alcanzable desde la escalera (test estructural).
 [MISSION]
 Los cristales han ido desapareciendo a vuestro paso, pero la jungla sigue siendo un lugar peligroso. En lo más profundo del bosque encontráis una choza de madera y paja, cubierta de musgo y enredaderas. Ante la puerta, una figura encapuchada os espera. Es la Bruja Fática, una vidente que conoce los secretos de la Plaga del Terror. Os ofrece su ayuda, pero a cambio deberéis elegir uno de los tres caminos que os mostrará en sus cartas. Cada senda os llevará a un destino distinto. Elegid con sabiduría, Héroes.
 
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-#############..#############
-#############..8888#########
-#############..8888#########
-#############..8888#########
-#############..8888##AAAAA##
-#############..8888##AAAAA##
-#########............AAAAA##
-##########CCC..CCC###AAAAA##
-##########CCC..CCC###AAAAA##
-##########CCC..CCC###AAAAA##
-##########CCC..CCC##########
-##########CCC..CCC##########
-#########...............####
-##########^##..#^####OOOOO##
-###########JJJJJ#####OOOOO##
-###########JJJJJ#####OOOOO##
-###########JJJJJ#####OOOOO##
-###########JJJJJ#####OOOOO##
-#############..#############
+#############::#############
+#############:::::8#########
+#############:::::8#########
+#############:::::8#########
+#############:::::8##8AAAA##
+#############::::::##:::::##
+#########:::::::::::::::::##
+##########::::::::###:::::##
+##########::::::::###:::::##
+##########::::::::###:::::##
+##########::::::::##########
+##########::::::::##########
+#########:::::::::::::OO####
+##########^##::#^####:OOOO##
+###########::::J#####O::::##
+###########::::J#####O::::##
+###########::::J#####O::::##
+###########:::JJ#####O::::##
+#############::#############
 ############################
 [ENTITIES]
 # Héroes (4) en la entrada/ Escalera.
@@ -63,3 +73,16 @@ Wandering, Abominación
 20, 7, E
 21, 13, S
 13, 18, S
+# Puertas de borde añadidas para las salas que no tenían acceso (test estructural).
+9, 7, E
+22, 9, S
+9, 13, E
+12, 15, E
+21, 13, E
+# Puertas de enlace para que todas las salas sean alcanzables desde la escalera.
+18, 5, S
+21, 5, S
+21, 5, E
+11, 7, S
+17, 13, E
+14, 15, E

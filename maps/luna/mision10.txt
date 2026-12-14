@@ -4,30 +4,40 @@
 # habilidades especiales de Magrian se juegan en mesa; se documentan aquí.
 # El Poder de la Luna del Terror (monstruos con 1 dado de ataque adicional),
 # la etérea de Magrian y sus cuatro habilidades únicas no se automatizan.
+# Alineación con maps/templates/board.txt: ':' copia la casilla del tablero común.
+# Overrides de sala deliberados (plano de la misión):
+#   base 4 -> sala 5 (4): (2,9) (3,9) (4,9) (5,9)
+#   base 9 -> sala 5 (4): (6,4) (7,4) (8,4) (9,4)
+#   base 8 -> sala 6 (3): (15,6) (16,6) (17,6)
+#   base 10 -> sala 6 (3): (22,9) (23,9) (24,9)
+#   base 15 -> sala 13 (2): (8,13) (9,13)
+#   base 22 -> sala 13 (1): (8,15)
+#   base 0 -> sala 20 (1): (13,14)
+#   base 17 -> sala 24 (3): (22,14) (23,14) (25,14)
 [MISSION]
 "Salís de los Portales Espejo y os encontráis en la cima de la Torre Arcana, rodeados por un vórtice vertiginoso de energías esotéricas. Hay terribles fórmulas mágicas grabadas en el piso de piedra, diseñadas para canalizar magia del Terror hacia Elethorn desde el Reino del Reflejo. Los cimientos de la Torre se estremecen al resquebrajarse la barrera entre los mundos, tras los envites de la magia del Terror. La Reina se encuentra en algún sitio de este oscuro lugar, y las runas del Loretome me informan de que está en grave peligro. ¡Apenas queda tiempo para detener el ritual que amenaza con destruir no solo Elethorn y a su población, sino también toda la realidad!".
 
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-#############..###77777777##
-#############..###77777777##
-#############..###77777777##
-######5555###..###77777777##
-######5555###..###77777777##
-######5555............######
-######5555.....#......######
-######5555............######
-##.......................###
-##......##............######
-##......##............######
-##......##............######
-##LLLL.......KKKK#NNNN######
-##LLLL.......KKKK#NNNN..#.##
-##LLLL.......KKKK#NNNN....##
-##LLLL.......KKKK#NNNN....##
-##LLLL.......KKKK#NNNN....##
-#########....KKKK..........#
+#############::###::::::::##
+#############::###::::::::##
+#############::###::::::::##
+######5555###::###::::::::##
+######::::###::###::::::::##
+######:::::::::666::::######
+######:::::::::#::::::######
+######::::::::::::::::######
+##5555::::::::::::::::666###
+##::::::##::::::::::::######
+##::::::##::::::::::::######
+##::::::##::::::::::::######
+##::::::DD:::::::#::::######
+##:::::::::::K:::#::::OO#O##
+##::::::D::::::::#::::::::##
+##:::::::::::::::#::::::::##
+##:::::::::::::::#::::::::##
+#########::::::::::::::::::#
 ############################
 ############################
 [ENTITIES]
@@ -71,20 +81,20 @@ Treasure, 23, Poción al azar (tercera), 0, Poción curativa
 Enemy, 20, 3, 7, TerrorApparition, Mage, -, -, ataque=6, defensa=4, cuerpo=5, mente=5, mov=9, nombre=Magrian, terror=Miedo;Nube de Terror;Invocar Muertos Vivientes;Tormenta de Fuego
 # Guardia de Magrian
 Enemy, 19, 2, 7, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
-Enemy, 22, 2, 7, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
+Enemy, 22, 2, 11, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
 Enemy, 18, 4, 7, Assassin, Warrior, -, -, ataque=5, defensa=3, cuerpo=2, mente=3, mov=10, nombre=Asesina
 # Pasillos del Palacio
 Enemy, 10, 9, 0, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
-Enemy, 14, 9, 0, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
-Enemy, 8, 14, 0, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
+Enemy, 14, 9, 12, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
+Enemy, 8, 14, 13, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
 Enemy, 18, 10, 0, Assassin, Warrior, -, -, ataque=5, defensa=3, cuerpo=2, mente=3, mov=10, nombre=Asesina
 Enemy, 21, 16, 23, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
 
 # Muebles
-Furniture, 2, 14, 21, Portal, P, 2, 2, giro=0
+Furniture, 2, 14, 13, Portal, P, 2, 2, giro=0
 Furniture, 6, 4, 5, Banco del alquimista, B, 3, 2, giro=0
 Furniture, 13, 14, 20, Prisión arcana, P, 3, 2, giro=0
-Furniture, 19, 13, 23, Mesa, T, 3, 2, giro=0
+Furniture, 19, 13, 16, Mesa, T, 3, 2, giro=0
 
 Wandering, Espectro
 

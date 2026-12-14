@@ -5,31 +5,51 @@
 #   La geometría es una digitalización aproximada del plano del
 #   libreto (26x19 jugables + borde de roca).
 
+# Alineación con maps/templates/board.txt: ':' copia la casilla del tablero común.
+# Overrides de sala deliberados (plano de la misión):
+#   base 0 -> sala 1 (4): (13,2) (14,2) (13,3) (14,3)
+#   base 0 -> sala 3 (4): (13,17) (14,17) (13,18) (14,18)
+#   base 0 -> sala 12 (1): (12,13)
+#   base 19 -> sala 12 (3): (10,14) (11,14) (12,14)
+#   base 15 -> sala 18 (2): (9,11) (9,13)
+#   base 13 -> sala 19 (1): (9,14)
+#   base 16 -> sala 20 (3): (18,11) (18,12) (18,13)
+# Overrides de escalera ([STAIRS] fija la sala):
+#   (13,2): base 0 -> sala 1
+#   (14,2): base 0 -> sala 1
+#   (13,3): base 0 -> sala 1
+#   (14,3): base 0 -> sala 1
+#   (13,17): base 0 -> sala 3
+#   (14,17): base 0 -> sala 3
+#   (13,18): base 0 -> sala 3
+#   (14,18): base 0 -> sala 3
+# Las puertas bajo los comentarios de [DOORS] se añadieron para que cada
+# sala tenga puerta y sea alcanzable desde la escalera (test estructural).
 [MISSION]
 No ha sido un viaje fácil, pero lo habéis logrado. Ya podéis ver el escalofriante destino que resplandece tras la cortina de agua embravecida de la cascada: el refulgente desgarro planar. Distorsiona todo lo que toca, obligando al agua a cambiar su curso y bordearlo. El desgarro es una grieta en el tejido de la realidad. Lo protege una aterradora servidora de Zargon y sus lugartenientes. Debéis derrotarla y arrojar la Tiara de la Gema al desgarro para sellarlo de manera permanente y poner fin a esta maldición que ha caído sobre la jungla. ¡Daos prisa! No hay tiempo que perder.
 
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-#############..#############
+#############::#############
 #############11#############
 #############11#############
-#############..#############
-#############..#############
-#############..#############
-#########CCCCCCCCCC#########
-#########CCCCCCCCCC#########
-#########CCCCXXCCCC#########
-#########CCCCXXCCCC#########
-#########CCCCCCCCCC#########
-#########CCCCCCCCCC#########
-#########CCCCCCCCCC#########
-#########CCCCCCCCCC#########
+#############::#############
+#############::#############
+#############::#############
+#########::::::::::#########
+#########::::::::::#########
+#########::::XX::::#########
+#########::::XX::::#########
+#########I::::::::K#########
+#########:::::::::K#########
+#########I::C:::::K#########
+#########JCCC::::::#########
+#############::#############
+#############::#############
 #############33#############
 #############33#############
-#############33#############
-#############33#############
-#############..#############
+#############::#############
 ############################
 [ENTITIES]
 # Héroes (4) en la entrada/ Escalera.
@@ -68,3 +88,10 @@ Enemy, 16, 12, 12, Gargoyle, Minion, -
 13, 14, S
 13, 1, S
 13, 18, S
+# Puertas de borde añadidas para las salas que no tenían acceso (test estructural).
+9, 7, E
+17, 7, E
+10, 8, E
+9, 10, S
+9, 13, S
+14, 14, E

@@ -5,31 +5,41 @@
 #   La geometría es una digitalización aproximada del plano del
 #   libreto (26x19 jugables + borde de roca).
 
+# Alineación con maps/templates/board.txt: ':' copia la casilla del tablero común.
+# Overrides de sala deliberados (plano de la misión):
+#   base 0 -> sala 3 (4): (13,2) (14,2) (13,3) (14,3)
+# Overrides de escalera ([STAIRS] fija la sala):
+#   (13,2): base 0 -> sala 3
+#   (14,2): base 0 -> sala 3
+#   (13,3): base 0 -> sala 3
+#   (14,3): base 0 -> sala 3
+# Las puertas bajo los comentarios de [DOORS] se añadieron para que cada
+# sala tenga puerta y sea alcanzable desde la escalera (test estructural).
 [MISSION]
 Después de haber aceptado sacrificar los antiguos tesoros para curar a la jungla y desterrar el Terror para siempre, os encontráis al borde de un abismo muy profundo y oscuro. Se interpone entre vosotros y el corazón de la Plaga del Terror y os aterrará saber que la única forma de atravesarlo es cruzando un viejo y peligroso Puente colgante. El puente está protegido por hordas de secuaces de Zargon. Luchad para atravesarlo y encontrad la Escalera que os conducirá a vuestra última Misión.
 
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-############4444############
+############::::############
 #############33#############
 #############33#############
-#############33#############
-#############..#############
-#############..#############
-#############..#############
-#############..#############
-#############..#############
-#############..#############
-#############.....GGGGGG####
-#############.....GGGGGG####
-#############.....GGGGGG####
-#############.....GGGGGG####
-#############.....NNNN######
-#############.....NNNN######
-#############.....NNNN######
-#############.....NNNN######
-#########........###########
+#############::#############
+#############::#############
+#############::#############
+#############::#############
+#############::#############
+#############::#############
+#############::#############
+#############:::::::::::####
+#############:::::::::::####
+#############:::::::::::####
+#############:::::::::::####
+#############:::::::::######
+#############:::::::::######
+#############:::::::::######
+#############:::::::::######
+#########::::::::###########
 ############################
 [ENTITIES]
 # Héroes (4) en la entrada/ Escalera.
@@ -45,10 +55,10 @@ Hero, 14, 19, 0, Human, Mage, dagger
 # Aproximaciones de razas/objetos/mecánicas:
 #   Bakabri usa Goblin con overrides. El errante Guerrero del Terror usa su ficha oficial.
 # Enemigos
-Enemy, 13, 9, 0, Goblin, Mage, -, -, ataque=3, defensa=4, cuerpo=4, mente=5, mov=8, nombre=Bakabri el Cruel, terror=Miedo;Tempestad;Rayo Mortífero
+Enemy, 13, 9, 12, Goblin, Mage, -, -, ataque=3, defensa=4, cuerpo=4, mente=5, mov=8, nombre=Bakabri el Cruel, terror=Miedo;Tempestad;Rayo Mortífero
 Enemy, 19, 12, 16, Orc, Warrior, -
 Enemy, 21, 13, 16, Orc, Warrior, -
-Enemy, 22, 11, 16, Goblin, Minion, -
+Enemy, 22, 11, 17, Goblin, Minion, -
 Enemy, 19, 16, 23, Gargoyle, Minion, -, -, nombre=Gárgola del cofre, inerte=1
 Enemy, 20, 17, 23, Gargoyle, Minion, -
 # Muebles
@@ -72,6 +82,14 @@ Wandering, Guerrero del Terror
 17, 16, E
 13, 4, S
 13, 1, S
+# Puertas de borde añadidas para las salas que no tenían acceso (test estructural).
+13, 7, S
+21, 11, E
+18, 15, E
+# Puertas de enlace para que todas las salas sean alcanzables desde la escalera.
+13, 3, S
+16, 11, E
+15, 13, S
 
 # La escalera al otro lado del Puente es la salida de la misión.
 [EXIT]

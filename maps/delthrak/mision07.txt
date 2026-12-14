@@ -5,30 +5,43 @@
 #   La geometría es una digitalización aproximada del plano del
 #   libreto (26x19 jugables + borde de roca).
 
+# Alineación con maps/templates/board.txt: ':' copia la casilla del tablero común.
+# Overrides de sala deliberados (plano de la misión):
+#   base 0 -> sala 5 (1): (10,7)
+#   base 7 -> sala 6 (4): (18,5) (19,5) (20,5) (21,5)
+#   base 11 -> sala 10 (2): (22,5) (23,5)
+#   base 14 -> sala 13 (6): (6,11) (7,11) (6,12) (7,12)…
+#   base 15 -> sala 13 (3): (8,11) (8,12) (8,13)
+#   base 19 -> sala 13 (6): (12,14) (12,15) (12,16) (10,17)…
+#   base 22 -> sala 13 (1): (8,15)
+#   base 17 -> sala 16 (1): (22,14)
+#   base 24 -> sala 23 (4): (22,15) (22,16) (22,17) (22,18)
+# Las puertas bajo los comentarios de [DOORS] se añadieron para que cada
+# sala tenga puerta y sea alcanzable desde la escalera (test estructural).
 [MISSION]
 Tal vez os preguntéis cuál es el nombre de vuestro nuevo aliado. Bueno, pues adelante, ¡preguntádselo! Se coloca un zarcillo de madera en la barbilla, absorto. Luego, apunta con este hacia arriba. Se pone a bailar alegremente como si estuviera... de fiesta. ¿Está celebrando algo? ¿Está contento? De pronto, deja de bailar, os mira y asiente con la cabeza. A continuación, apunta hacia el suelo. Miráis el suelo para ver qué señala. Es una raíz. Raíz. Alegre... ¿Alegraíz? Asiente con entusiasmo. Un momento más tarde, notáis que muchos otros iguales a Alegraíz se han congregado a vuestro alrededor con gran curiosidad. Se niegan a aceptar la realidad actual de ver su tierra afectada por la plaga. Lo que parece haber sido un saludable ecosistema de brillantes y coloridos tubérculos y otra flora tropical ha quedado sofocado por los amenazantes cristales. Usando imágenes para comunicarse, Alegraíz os pide que viajéis al Manantial Sagrado, una fértil fuente de poder que ha sido usurpada por una Serpiente de la Maldición. ¡Derrotadla y estas criaturas contarán historias sobre vuestro heroísmo durante muchas generaciones!
 
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-#................###########
-#.##########.....###########
-#.##########.....###########
-#.##########.....###########
-#.4444555555.....6666666####
-#.4444555555.....6666666####
-#.4444555555.....6666666####
-#.4444555555.....6666666####
-#.4444555555.....6666666####
-#.#######........###########
-#.DDDDDDD###.....###########
-#.DDDDDDD###.....###########
-#.DDDDDDD###.....###########
-#.DDDDDDD###...........#####
-#.DDDDDDD###.....NNNNNN#####
-#.DDDDDDD###.....NNNNNN#####
-#................NNNNNN#####
-#.###############NNNNNN#####
+#::::::::::::::::###########
+#:##########:::::###########
+#:##########:::::###########
+#:##########:::::###########
+#:::::::::::::::::6666AA####
+#:::::::::::::::::::::::####
+#:::::::::5:::::::::::::####
+#:::::::::::::::::::::::####
+#:::::::::::::::::::::::####
+#:#######::::::::###########
+#:::::DDD###:::::###########
+#:::::DDD###:::::###########
+#:::::DDD###:::::###########
+#::::::::###D:::::::::G#####
+#:::::::D###D:::::::::N#####
+#::::::::###D:::::::::N#####
+#:::::::::DDD:::::::::N#####
+#:###############:::::N#####
 ############################
 ############################
 [ENTITIES]
@@ -76,3 +89,17 @@ Wandering, Goblin
 16, 7, E
 5, 16, S
 19, 14, S
+# Puertas de borde añadidas para las salas que no tenían acceso (test estructural).
+11, 6, S
+17, 7, E
+14, 2, E
+21, 5, E
+10, 8, E
+1, 11, E
+14, 14, E
+# Puertas de enlace para que todas las salas sean alcanzables desde la escalera.
+18, 14, E
+12, 12, S
+11, 7, S
+9, 5, E
+2, 14, S
