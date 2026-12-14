@@ -767,8 +767,9 @@ pegada a la puerta de entrada. El parser la convierte en suelo de pasillo
 ```
 
 Marca la casilla de salida. La misión se gana cuando **todos los héroes vivos**
-están en ella. La salida se dibuja con un anillo dorado y el texto «SALIDA».
-Puede compartirse la casilla de salida aunque no sea escalera ni foso.
+están en ella. La salida no se señala en el tablero del jugador: es información
+del mentor y solo se muestra con `F2`. Puede compartirse la casilla de salida
+aunque no sea escalera ni foso.
 
 El tercer campo es opcional:
 

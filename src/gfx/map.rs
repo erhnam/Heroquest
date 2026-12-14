@@ -664,8 +664,10 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
         draw_entity(entity, layout, game, ui, assets);
     }
 
-    // Marca de salida de misión.
-    if let Some((ex, ey)) = map.exit
+    // Marca de salida de misión: solo para el mentor (F2). A los jugadores
+    // les basta la escalera o la casilla de salida; no se les revela.
+    if ui.debug_coords
+        && let Some((ex, ey)) = map.exit
         && map.is_visible(ex, ey)
     {
         let cx = layout.ox + (ex as f32 + 0.5) * tile;
