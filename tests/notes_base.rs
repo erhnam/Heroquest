@@ -191,6 +191,24 @@ fn m05_notas() {
             .iter()
             .any(|d| d.secret && d.x == 5 && d.y == 8 && d.dir == 0)
     );
+    assert_eq!(treasure(&map, 4, "Llave de Melar").gold, 0);
+    assert_eq!(treasure(&map, 12, "Talismán de la Sabiduría").gold, 0);
+    assert!(map.locks.iter().any(|lock| {
+        lock.x == 5 && lock.y == 8 && lock.dir == 0 && lock.item == "Llave de Melar"
+    }));
+    let effect = map
+        .effects
+        .iter()
+        .find(|effect| effect.id == "talisman_melar")
+        .expect("efecto del Talismán");
+    assert_eq!(effect.trigger, rolegame::map::EffectTrigger::SearchTreasure);
+    assert_eq!(effect.room, Some(12));
+    assert!(
+        effect
+            .actions
+            .iter()
+            .any(|action| matches!(action, rolegame::map::EffectAction::MarkObjective))
+    );
     assert_eq!(map.wandering, vec!["Zombi".to_string()]);
     assert_no_links(&map);
     assert_eq!(map.exit, None, "el objetivo es encontrar el Talismán");

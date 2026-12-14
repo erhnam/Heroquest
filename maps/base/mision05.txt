@@ -64,11 +64,17 @@ Furniture, 2, 18, 21, Cofre, C, 1, 1, false, Gas tóxico:2, giro=180
 Treasure, 5, Banco del alquimista, 0, Poción Curativa
 # C: Cofre con gas tóxico (2 PC) y 144 monedas (sala 3).
 Treasure, 21, Cofre C, 144
+# D y E: Talismán de la Sabiduría (laboratorio, sala 12) y Llave de Melar
+# (trono, sala 4).
+Treasure, 12, Talismán de la Sabiduría, 0
+Treasure, 4, Llave de Melar, 0
 # B: la Gárgola empieza como estatua, pero el formato no tiene un disparador
 #    "al abrir la puerta"; se deja activa para que la misión sea jugable.
-# D: el Talismán de la Sabiduría (artefacto, +1 Mente) no tiene id soportado.
-# E: la Llave de Melar y la apertura del trono no se modelan; la puerta
-#    secreta del trono ya está en [DOORS] y se descubre buscando puertas.
+# D: el Talismán de la Sabiduría (artefacto, +1 Mente) se modela como objeto
+#    de misión: al registrarlo se marca el objetivo y hay que volver a la
+#    escalera. El +1 Mente queda como nota de mesa.
+# E: la Llave de Melar se encuentra en el trono (sala 4) y abre la puerta
+#    secreta del trono con [LOCK].
 Wandering, Zombi
 
 [STAIRS]
@@ -96,6 +102,19 @@ Wandering, Zombi
 1, 15, E
 10, 11, S
 6, 3, E
+
+[LOCK]
+# La puerta secreta del trono exige la Llave de Melar.
+5, 8, E, Llave de Melar
+
+[EFFECT]
+id = talisman_melar
+trigger = buscar_tesoro
+sala = 12
+accion = llave:Talismán de la Sabiduría
+accion = mensaje:¡Habéis encontrado el Talismán de la Sabiduría! Volved a la escalera.
+accion = flag:talisman_encontrado
+accion = objetivo
 
 [OBJECTIVE]
 Encuentra el Talismán de la Sabiduría y la Llave de Melar.
