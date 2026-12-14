@@ -19,6 +19,14 @@ pub struct Settings {
     pub reduce_motion: bool,
     #[serde(default)]
     pub control_scheme: ControlScheme,
+    #[serde(default = "default_volume")]
+    pub volume: f32,
+    #[serde(default)]
+    pub muted: bool,
+}
+
+fn default_volume() -> f32 {
+    0.6
 }
 
 fn default_font_scale() -> f32 {
@@ -35,6 +43,8 @@ impl Default for Settings {
             colorblind: false,
             reduce_motion: false,
             control_scheme: ControlScheme::Both,
+            volume: 0.6,
+            muted: false,
         }
     }
 }

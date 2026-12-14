@@ -309,6 +309,8 @@ pub struct UiState {
     pub colorblind: bool,
     pub reduce_motion: bool,
     pub control_scheme: ControlScheme,
+    pub volume: f32,
+    pub muted: bool,
     pub options_index: usize,
     pub spell_fx: Vec<SpellFx>,
     /// No abrir la bandeja de dados antes de esta hora: deja ver el haz de
@@ -358,6 +360,8 @@ impl Default for UiState {
             colorblind: false,
             reduce_motion: false,
             control_scheme: ControlScheme::Both,
+            volume: 0.6,
+            muted: false,
             options_index: 0,
             spell_fx: Vec::new(),
             dice_gate_until: 0.0,

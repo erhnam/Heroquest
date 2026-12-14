@@ -339,13 +339,16 @@ Implementado en esta fase:
 - Accesibilidad: tamaño de texto (Normal/Grande/Muy grande), paleta para
   daltonismo, reducción de animaciones, alto contraste y esquema de movimiento
   flechas/teclado numérico, persistidos en `settings.json`.
+- Audio: efectos sintetizados en memoria (pasos, puertas, combate, trampas,
+  hechizos, oro, victoria y derrota), un sonido por lote con prioridad, volumen
+  y silencio persistentes. Ambiente y música siguen pendientes.
 
 Pendiente inmediato:
 
 - Revisar y usar el sistema de efectos en las misiones que hoy documentan
   aproximaciones (escolta, transformaciones, invocaciones, salas giratorias).
 - Añadir edición de `[EFFECT]` al editor.
-- Audio.
+- Ambiente y música de fondo.
 
 ## 13. Recomendación
 

@@ -2320,9 +2320,9 @@ fn draw_dice_history(ui: &mut UiState) {
 }
 
 fn draw_options(game: &mut GameState, ui: &mut UiState) {
-    let area = super::menu::modal_frame("Opciones", 620.0, 480.0);
-    if ui.options_index > 7 {
-        ui.options_index = 7;
+    let area = super::menu::modal_frame("Opciones", 620.0, 540.0);
+    if ui.options_index > 9 {
+        ui.options_index = 9;
     }
     let labels = [
         format!(
@@ -2363,6 +2363,8 @@ fn draw_options(game: &mut GameState, ui: &mut UiState) {
             if ui.high_contrast { "Sí" } else { "No" }
         ),
         format!("Movimiento: {}", ui.control_scheme.label()),
+        format!("Volumen: {}%", (ui.volume * 100.0).round() as u32),
+        format!("Silencio: {}", if ui.muted { "Sí" } else { "No" }),
     ];
     let mouse = mouse_position();
     let mp = vec2(mouse.0, mouse.1);
@@ -2399,7 +2401,7 @@ fn draw_options(game: &mut GameState, ui: &mut UiState) {
     if is_key_pressed(KeyCode::Up) && ui.options_index > 0 {
         ui.options_index -= 1;
     }
-    if is_key_pressed(KeyCode::Down) && ui.options_index < 7 {
+    if is_key_pressed(KeyCode::Down) && ui.options_index < 9 {
         ui.options_index += 1;
     }
     if is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::Space) {
@@ -2429,6 +2431,20 @@ fn toggle_option(game: &mut GameState, ui: &mut UiState, index: usize) {
         5 => ui.reduce_motion = !ui.reduce_motion,
         6 => ui.high_contrast = !ui.high_contrast,
         7 => ui.control_scheme = ui.control_scheme.next(),
+        8 => {
+            ui.volume = match (ui.volume * 100.0).round() as u32 {
+                0 => 0.25,
+                25 => 0.50,
+                50 => 0.75,
+                75 => 1.0,
+                _ => 0.0,
+            };
+            super::audio::set_volume(ui.volume);
+        }
+        9 => {
+            ui.muted = !ui.muted;
+            super::audio::set_muted(ui.muted);
+        }
         _ => {}
     }
     let previous = super::settings::load();
@@ -2440,6 +2456,8 @@ fn toggle_option(game: &mut GameState, ui: &mut UiState, index: usize) {
         colorblind: ui.colorblind,
         reduce_motion: ui.reduce_motion,
         control_scheme: ui.control_scheme,
+        volume: ui.volume,
+        muted: ui.muted,
     });
 }
 

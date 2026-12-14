@@ -1,4 +1,5 @@
 pub mod assets;
+pub mod audio;
 pub mod editor;
 pub mod input;
 pub mod item_icons;
@@ -180,6 +181,10 @@ fn apply_settings(ui: &mut UiState) {
     ui.colorblind = settings.colorblind;
     ui.reduce_motion = settings.reduce_motion;
     ui.control_scheme = settings.control_scheme;
+    ui.volume = settings.volume.clamp(0.0, 1.0);
+    ui.muted = settings.muted;
+    audio::set_volume(ui.volume);
+    audio::set_muted(ui.muted);
     menu::set_font_scale(ui.font_scale);
 }
 
@@ -196,6 +201,7 @@ fn fresh_menu() -> menu::StartMenu {
 /// lee el estado y se emiten `Action`s.
 pub async fn run() {
     let assets = assets::Assets::load().await;
+    audio::init().await;
     menu::set_font_scale(settings::load().font_scale.clamp(0.8, 1.6));
     let missing = assets.missing();
     if !missing.is_empty() {
@@ -683,6 +689,7 @@ fn resolve_batch(game: &mut GameState, ui: &mut UiState, action: Option<crate::A
         Some(action) => game.apply(action),
         None => game.run_pending_enemy_phase(),
     };
+    audio::play_events(&events);
     // El haz de hechizo se crea ya, antes de la bandeja de dados y de la fase
     // de Zargon, para que se vea llegar antes de que el objetivo desaparezca.
     panels::push_spell_fx(ui, game, &events);

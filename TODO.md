@@ -4,10 +4,22 @@ Fecha: 2026-12-14
 
 ## Prioridades altas pendientes
 
-1. **Audio**
-   - Efectos de combate, movimiento, puertas, trampas y hechizos.
-   - Ambiente y música.
-   - Volumen y silencio persistente.
+Ninguna prioridad alta pendiente en este momento. Quedan mejoras de contenido,
+editor y pulido.
+
+## Audio
+
+Implementado con efectos sintetizados en memoria (sin assets externos):
+
+- Pasos, puertas, ataques, trampas, hechizos, oro, victoria y derrota.
+- Se elige un solo sonido por lote de eventos, con prioridad para victoria,
+  derrota, trampas y combate, para no saturar en la fase de Zargon.
+- Volumen (0/25/50/75/100 %) y silencio persistentes en `settings.json`, dentro
+  de `F3`.
+- Si el backend de audio falla, el juego sigue funcionando en silencio.
+
+Pendiente de audio: ambiente y música de fondo (requieren una decisión de arte
+y un bucle que respete volumen/silencio en caliente).
 
 ## Filtros de mochila y tienda
 
@@ -134,7 +146,7 @@ quedan son overrides deliberados documentados dentro de cada mapa con un bloque
 1. Aplicar el sistema de efectos a misiones concretas y validar cada campaña.
 2. Añadir edición de `[EFFECT]` al editor.
 3. Ajustes finos de accesibilidad si aparece feedback de uso.
-4. Audio.
+4. Ambiente y música de fondo.
 5. Decidir el diseño del ala este sellada de `maps/tsqt/mision04.txt`.
 6. Mantener `cargo fmt`, `cargo clippy --all-targets -- -D warnings`,
    `cargo build --all-targets` y `cargo test` limpios antes de comitear.
