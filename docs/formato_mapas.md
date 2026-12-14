@@ -645,11 +645,22 @@ pegada a la puerta de entrada. El parser la convierte en suelo de pasillo
 ```text
 [EXIT]
 14, 19
+
+# O condicionada:
+[EXIT]
+14, 19, requiere=kill_all
 ```
 
 Marca la casilla de salida. La misión se gana cuando **todos los héroes vivos**
 están en ella. La salida se dibuja con un anillo dorado y el texto «SALIDA».
 Puede compartirse la casilla de salida aunque no sea escalera ni foso.
+
+El tercer campo es opcional:
+
+- `libre` (por defecto): ganar al pisar la salida.
+- `kill_all`: exige que no queden monstruos vivos.
+- `objetivo`: exige que el objetivo de la misión esté cumplido (por ahora,
+  limpiar los monstruos).
 
 ### `[LABEL]`
 
