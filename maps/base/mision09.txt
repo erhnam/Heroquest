@@ -6,25 +6,25 @@ Un guía os ha conducido a un laberinto subterráneo que se rumorea que guarda u
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-#.....X#####################
-#.1111######################
-#.1111######################
-#.1111######################
-#.44445555##################
-#.44445555##################
-#.44445555##################
-#.44445555##################
-#.44445555##################
-#.....X#####################
-#.DDDDEEFF########GGGG######
-#.DDDDEEF:########GGGG######
-#.DDDDEEFF########GGGG######
-#.DDDDDDDDJJJXXKKKKGGG######
-#.LLLLDD:DJJJ..KKKKNNNOOOO##
-#.LLLLDDDDJJJ..KKKKNNNOOOO##
-#.LLLLDDDDJJJ..KKKKNNNOOOO##
-#.LLLLDDDDJJJ..KKKKNNNOOOO##
-#.....................X#####
+#:::::X#####################
+#:::::######################
+#:::::######################
+#:::::######################
+#:::::::::##################
+#:::::::::##################
+#:::::::::##################
+#:::::::::##################
+#:::::::::##################
+#:::::X#####################
+#:::::::::########::::######
+#::::::::F########::::######
+#:::::::::########::::######
+#::::::::::::XX:::::::######
+#:::::::D:::::::::::::::::##
+#:::::::::::::::::::::::::##
+#:::::::::::::::::::::::::##
+#:::::::::::::::::::::::::##
+#:::::::::::::::::::::X#####
 ############################
 [ENTITIES]
 # A: los Héroes comienzan en la sala de las tres puertas (sala 11); la
@@ -45,7 +45,7 @@ Enemy, 6, 11, 14, Orc, Minion, -
 Enemy, 6, 13, 14, Orc, Warrior, -
 Enemy, 8, 13, 15, TerrorWarrior, Warrior, -
 Enemy, 8, 16, 13, Abomination, Warrior, -
-Enemy, 8, 15, 22, Goblin, Minion, -
+Enemy, 8, 15, 13, Goblin, Minion, -
 Enemy, 18, 16, 20, Goblin, Minion, -
 Enemy, 19, 13, 16, Orc, Warrior, -
 Enemy, 20, 13, 16, Orc, Warrior, -
@@ -61,7 +61,7 @@ Enemy, 23, 17, 24, Orc, Warrior, -
 
 # Muebles
 Furniture, 2, 16, 21, Chimenea, H, 1, 3, giro=0
-Furniture, 9, 12, 18, Cofre, C, 1, 1, false, Gas tóxico:3, giro=90
+Furniture, 9, 12, 15, Cofre, C, 1, 1, false, Gas tóxico:3, giro=90
 Furniture, 7, 11, 14, Cofre, C, 1, 1, giro=90
 Furniture, 7, 13, 14, Cofre, C, 1, 1, giro=90
 Furniture, 6, 17, 13, Mesa, M, 3, 2, giro=0

@@ -310,7 +310,7 @@ fn m09_notas() {
     );
     assert_eq!(treasure(&map, 14, "Cofre B izquierdo").gold, 100);
     assert_eq!(treasure(&map, 14, "Cofre B derecho").gold, 100);
-    let trap = furniture(&map, "Cofre", 18)
+    let trap = furniture(&map, "Cofre", 15)
         .trap
         .as_ref()
         .expect("gas tóxico");

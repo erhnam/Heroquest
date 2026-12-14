@@ -6,24 +6,24 @@ Habéis aprendido bien, amigos míos. Ahora ha llegado el momento de vuestra pri
 [TILES]
 ############################
 ############################
-#X11119999333###############
-#.11119:99333###############
-#.11119999333###############
-#.44445555333###############
-#.44445555333XX#############
-#.44445555........##########
-#.44445555.CCCCCC.##########
-#.44445555.CCCCCC.##########
-#..........CCCCCC.X#########
-#.DDDD####.CCCCCC.##########
-#.DDDD####.CCCCCC.##########
-#.DDDD####........##########
-#.DDDDDDDDJJJ..KKKK#########
-#.LLLLDD:DJJJ..KKKK#########
-#.LLLLDDDDJJJ..KKKK#########
-#.LLLLDDDDJJJ..KKKK#########
-#.LLLLDDDDJJJ..KKKK#########
-#..............X############
+#X:::::::::::###############
+#::::::9:::::###############
+#::::::::::::###############
+#::::::::::::###############
+#::::::::::::XX#############
+#:::::::::::::::::##########
+#:::::::::::::::::##########
+#:::::::::::::::::##########
+#:::::::::::::::::X#########
+#:::::####::::::::##########
+#:::::####::::::::##########
+#:::::####::::::::##########
+#::::::::::::::::::#########
+#:::::::D::::::::::#########
+#::::::::::::::::::#########
+#::::::::::::::::::#########
+#::::::::::::::::::#########
+#::::::::::::::X############
 ############################
 [ENTITIES]
 # Héroes en la Escalera (sala 8)
@@ -35,7 +35,7 @@ Hero, 3, 16, 21, Human, Mage, dagger
 Enemy, 3, 3, 1, Skeleton, Warrior, -
 Enemy, 4, 3, 1, Skeleton, Warrior, -
 # Sala 2 (Momia guardiana: 4 dados de ataque)
-Enemy, 7, 3, 2, Mummy, Warrior, -, -, 4
+Enemy, 7, 3, 9, Mummy, Warrior, -, -, 4
 Enemy, 7, 2, 9, Zombie, Warrior, -
 Enemy, 7, 4, 9, Zombie, Warrior, -
 # Sala 3 (tumba de Fellmarg)
@@ -57,7 +57,7 @@ Enemy, 15, 12, 12, TerrorWarrior, Minion, -
 Enemy, 3, 12, 13, Goblin, Minion, -
 Enemy, 3, 13, 13, Orc, Warrior, -
 # Sala 9 (alquimista)
-Enemy, 8, 15, 22, Orc, Warrior, -
+Enemy, 8, 15, 13, Orc, Warrior, -
 Enemy, 9, 16, 13, Orc, Warrior, -
 # Sala A (estante)
 Enemy, 11, 15, 19, Goblin, Minion, -

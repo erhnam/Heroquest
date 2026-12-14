@@ -5,25 +5,25 @@ Ahora debéis encontrar el camino al Risco de Grin. Recuerda tu tarea. No os des
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-############...............#
-######9999###..###########.#
-######9999###..###########.#
-######9999###..#############
-##44445555###..#############
-##44445555###..#############
-##44445555......############
-##44445555.#################
-#.44445555.#################
-#..........#################
-#.########.#######....######
-#.################....######
-#.################....######
-#.####DDDDJJJ..KKKK...######
-#.LLLLDDDDJJJ..KKKKNNNOOOO##
-#.LLLLDDDDJJJ..KKKKNNNOOOO##
-#.LLLLDDDDJJJ..KKKKNNNOOOO##
-#.LLLLDDDDJJJ..KKKKNNNOOOO##
-#......................#####
+############:::::::::::::::#
+######::::###::###########:#
+######:9::###::###########:#
+######::::###::#############
+##::::::::###::#############
+##::::::::###::#############
+##::::::::::::::############
+##:::::::::#################
+#::::::::::#################
+#::::::::::#################
+#:########:#######::::######
+#:################::::######
+#:################::::######
+#:####::::::::::::::::######
+#:::::::D:::::::::::::::::##
+#:::::::::::::::::::::::::##
+#:::::::::::::::::::::::::##
+#:::::::::::::::::::::::::##
+#::::::::::::::::::::::#####
 ############################
 [ENTITIES]
 # Héroes en la puerta de entrada (D, borde inferior izquierdo)
@@ -69,10 +69,10 @@ Enemy, 24, 17, 24, Gargoyle, Minion, -
 Enemy, 10, 7, 0, Orc, Warrior, -
 Enemy, 14, 7, 0, Abomination, Warrior, -
 Enemy, 10, 10, 0, Orc, Warrior, -
-Enemy, 18, 12, 0, Skeleton, Warrior, -
-Enemy, 19, 12, 0, Mummy, Warrior, -
-Enemy, 20, 12, 0, Skeleton, Warrior, -
-Enemy, 21, 12, 0, Mummy, Warrior, -
+Enemy, 18, 12, 16, Skeleton, Warrior, -
+Enemy, 19, 12, 16, Mummy, Warrior, -
+Enemy, 20, 12, 16, Skeleton, Warrior, -
+Enemy, 21, 12, 16, Mummy, Warrior, -
 # Notas no modelables: A Nube del Terror con puertas 1-6; C el Guardián es
 # inmune a todos los hechizos (el motor solo distingue `inmune_fuego`);
 # D la puerta de salida está cerrada hasta matar al Guardián.

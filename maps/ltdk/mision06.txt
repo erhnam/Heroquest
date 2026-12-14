@@ -5,25 +5,25 @@ La Gran Ciudadela se encuentra en el centro de los Salones de Belorn. Aquí es d
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-############....############
-#############..8887777BBBB##
-#############..8887777BBBB##
-#############..8887777BBBB##
-#.4444#######..8887777BBBB##
-#.4444#######..8886666AAAA##
-#.4444####........6666AAAA##
-#.4444####.CCCCCC.6666AAAA##
-#.4444####.CCCCCC.6666AAAA##
-#..........CCCCCC..#########
-#.DDDD####.CCCCCC.....######
-#.DDDD####.CCCCCC.....######
-#.DDDD####............######
-#.DDDDDDDDJJJ..KKKK...######
-#.####DDDDJJJ..KKKKNNNOOOO##
-#.####DDDDJJJ..KKKKNNNOOOO##
-#.####DDDDJJJ..KKKKNNNOOOO##
-#.####DDDDJJJ..KKKKNNNOOOO##
-#........................###
+############::::############
+#############:::::::::::::##
+#############:::::::::::::##
+#############:::::::::::::##
+#:::::#######:::::::::::::##
+#:::::#######:::::::::::::##
+#:::::####::::::::::::::::##
+#:::::####::::::::::::::::##
+#:::::####::::::::::::::::##
+#::::::::::::::::::#########
+#:::::####::::::::::::######
+#:::::####::::::::::::######
+#:::::####::::::::::::######
+#:::::::::::::::::::::######
+#:####::D:::::::::::::::::##
+#:####::::::::::::::::::::##
+#:####::::::::::::::::::::##
+#:####::::::::::::::::::::##
+#::::::::::::::::::::::::###
 ############################
 [ENTITIES]
 # Héroes en la puerta de entrada (borde superior izquierdo)
@@ -71,10 +71,10 @@ Enemy, 3, 6, 4, Goblin, Minion, -
 Enemy, 3, 8, 4, Goblin, Minion, -
 Enemy, 12, 11, 12, Gargoyle, Minion, -
 Enemy, 1, 12, 0, Goblin, Minion, -
-Enemy, 21, 12, 0, Goblin, Minion, -
+Enemy, 21, 12, 16, Goblin, Minion, -
 Enemy, 1, 13, 0, Orc, Warrior, -
 Enemy, 14, 13, 0, Goblin, Minion, -
-Enemy, 20, 13, 0, Orc, Warrior, -
+Enemy, 20, 13, 16, Orc, Warrior, -
 Enemy, 1, 14, 0, Goblin, Minion, -
 Enemy, 16, 14, 20, Skeleton, Warrior, -
 Enemy, 1, 15, 0, Orc, Warrior, -
