@@ -78,6 +78,17 @@ Estado: **5 subagentes pausados**. Hay cambios sin comitear en el árbol.
   - `caida`: confirmar escombros de `(13,3)`, `(14,3)` y `(13,4)` en sala 0.
   - Re-ejecutar todos los tests del grupo y `room_geometry_report`.
 
+## Grupos completados y comiteados
+
+- **Retorno + Telor** (`cbca22d`):
+  - `trowl` arreglado; `notes_trowl` 13/13 y `trowl` 6/6.
+  - `ttp` verde; `notes_ttp` 16/16 y `ttp` 9/9.
+  - Quedan diferencias de geometría documentadas en algunos mapas.
+- **Luna + Delthrak** (`e262000`):
+  - `notes_luna` 12/12 y `notes_delthrak` 18/18.
+  - Delthrak con puertas y accesibilidad validadas.
+  - Luna y Delthrak conservan overrides de sala documentados.
+
 ## Estado del repositorio
 
 - `cargo test` solo falla en `expansion_campaigns_load_and_are_listed` por `trowl`.
