@@ -179,7 +179,7 @@ fn m01_entidades_y_muebles_validos() {
 #[test]
 fn m01_puertas_de_cada_sala() {
     let map = load();
-    assert_eq!(map.doors.len(), 16, "16 puertas de borde");
+    assert_eq!(map.doors.len(), 19, "19 puertas de borde");
 
     for room in [4, 3, 8, 6, 12, 20, 17, 24] {
         let n = map
@@ -192,26 +192,26 @@ fn m01_puertas_de_cada_sala() {
 
     // Puertas concretas del plano (todas las salas quedan conectadas).
     for (x, y, dir, room) in [
-        (9, 5, 0, 4),
-        (3, 10, 1, 4),
-        (6, 10, 1, 4),
-        (10, 1, 1, 3),
+        (9, 5, 0, 5),
         (9, 5, 0, 3),
+        (5, 7, 0, 4),
+        (3, 10, 1, 13),
+        (6, 10, 1, 14),
+        (10, 1, 1, 3),
         (16, 1, 1, 8),
         (17, 6, 0, 8),
         (17, 6, 0, 6),
-        (22, 10, 1, 6),
-        (10, 11, 1, 12),
+        (22, 10, 1, 17),
         (15, 11, 1, 12),
-        (15, 14, 1, 12),
         (16, 12, 0, 12),
         (15, 14, 1, 20),
         (16, 17, 0, 20),
-        (17, 12, 0, 17),
-        (21, 11, 1, 17),
-        (21, 15, 1, 17),
-        (16, 17, 0, 24),
-        (21, 15, 1, 24),
+        (17, 12, 0, 16),
+        (21, 11, 1, 16),
+        (21, 15, 1, 23),
+        (22, 14, 1, 17),
+        (22, 14, 1, 24),
+        (22, 9, 1, 10),
     ] {
         assert!(has_door(&map, x, y, dir), "falta la puerta {x},{y},{dir}");
         assert!(
@@ -267,14 +267,14 @@ fn m01_notas_a_d() {
 
     // D: tres cofres, cada uno con un artefacto de un solo uso.
     assert_eq!(furniture(&map, "Cofre", 4).name, "Cofre");
-    assert_eq!(furniture(&map, "Cofre", 6).name, "Cofre");
+    assert_eq!(furniture(&map, "Cofre", 10).name, "Cofre");
     assert_eq!(furniture(&map, "Cofre", 17).name, "Cofre");
     assert_eq!(
         treasure(&map, 4, "Cofre D").artifact.as_deref(),
         Some("retorno")
     );
     assert_eq!(
-        treasure(&map, 6, "Cofre D").artifact.as_deref(),
+        treasure(&map, 10, "Cofre D").artifact.as_deref(),
         Some("hechizos")
     );
     assert_eq!(
@@ -304,13 +304,13 @@ fn m01_notas_e_g_y_ambiente() {
             "nota E: falta el terror {spell}"
         );
     }
-    assert_eq!(map.room_id_at(gor.position.x, gor.position.y), 17);
+    assert_eq!(map.room_id_at(gor.position.x, gor.position.y), 24);
 
     // F: la sala de Gor-Garak es la que activa la despedida de Mentor.
     assert!(
         map.entity_placements
             .iter()
-            .any(|p| p.declared_room == 17 && p.entity.identity.name == "Gor-Garak")
+            .any(|p| p.declared_room == 24 && p.entity.identity.name == "Gor-Garak")
     );
 
     // Fosos naranjas del plano (trampas detectables) y escombros.

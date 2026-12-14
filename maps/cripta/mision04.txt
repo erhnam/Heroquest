@@ -12,44 +12,45 @@
 Estas minas enanas, que en su día recibieron el nombre de un héroe mítico que murió valientemente luchando por la libertad contra las fuerzas del Terror, ahora están habitadas por los esbirros de la malévola Reina goblin Buubhealxea. Debéis luchar contra sus tropas desde la escalera hasta la puerta de madera que marca la salida para continuar vuestra búsqueda.
 
 [BASE] ../templates/board.txt
+# Alineación board.txt: overrides propios del plano -> sala 6(4), sala 12(1), sala 13(13).
 [TILES]
 ############################
-#..........................#
-#11111#####33###############
-#11111#####33###############
-#11111#####33###############
-#.....#####33###############
-#..........#33388###########
-#..........333388888.......#
-###########..###############
-###########..###############
-####.........CCC############
-####.........CC#############
-####.........CC#############
-####.........CC#############
-####DDDDDD.....#############
-#DDDDDDDDD.####...##########
-#DDDDDDDDD.####...##########
-#DDDDDDDDD.####...##########
-#DDDDDDDDD.####...##########
-#..........................#
+#::::::::::::::::::::::::::#
+#:::::#####::###############
+#:::::#####::###############
+#:::::#####::###############
+#:::::#####::###############
+#::::::::::#:::::###########
+#:::::::::::::::::::::6666:#
+###########::###############
+###########::###############
+####::::::::::::############
+####::DDDD:::::#############
+####::DDDD:::::#############
+####::DDDD::::C#############
+####:::::::::::#############
+#:::::::D::####:::##########
+#::::::::::####:::##########
+#::::::::::####:::##########
+#::::::::::####:::##########
+#::::::::::::::::::::::::::#
 ############################
 [ENTITIES]
 # Héroes en la escalera de caracol (sala 3)
-Hero, 4, 16, 13, Human, Barbarian, broad_sword
-Hero, 5, 16, 13, Dwarf, Dwarf, short_sword
-Hero, 4, 17, 13, Elf, Elf, short_sword
-Hero, 5, 17, 13, Human, Mage, dagger
+Hero, 4, 16, 21, Human, Barbarian, broad_sword
+Hero, 5, 16, 21, Dwarf, Dwarf, short_sword
+Hero, 4, 17, 21, Elf, Elf, short_sword
+Hero, 5, 17, 21, Human, Mage, dagger
 # Esbirros de la Reina goblin
-Enemy, 2, 15, 13, Goblin, Minion, -
+Enemy, 2, 15, 21, Goblin, Minion, -
 Enemy, 7, 17, 13, Goblin, Minion, -
-Enemy, 12, 8, 0, Goblin, Minion, -
-Enemy, 12, 10, 0, Orc, Warrior, -
-Enemy, 12, 11, 0, Orc, Warrior, -
+Enemy, 12, 8, 12, Goblin, Minion, -
+Enemy, 12, 10, 12, Orc, Warrior, -
+Enemy, 12, 11, 12, Orc, Warrior, -
 Enemy, 14, 13, 12, Goblin, Minion, -
 Enemy, 12, 3, 3, Orc, Warrior, -
 Enemy, 12, 5, 3, Goblin, Minion, -
-Enemy, 18, 7, 8, Orc, Warrior, -
+Enemy, 18, 7, 6, Orc, Warrior, -
 # Esqueleto de minotauro (nota C)
 Enemy, 13, 12, 12, Skeleton, Warrior, -, -, ataque=3, defensa=3, cuerpo=2, mente=0, mov=6, nombre=Esqueleto de minotauro
 # Muebles y tesoros
@@ -63,10 +64,10 @@ Weapon, 12, Hacha del minotauro, Hacha de batalla
 Wandering, Zombie
 
 [STAIRS]
-4, 16, 13
-5, 16, 13
-4, 17, 13
-5, 17, 13
+4, 16, 21
+5, 16, 21
+4, 17, 21
+5, 17, 21
 
 [DOORS]
 1, 1, S

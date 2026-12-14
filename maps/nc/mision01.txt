@@ -66,33 +66,34 @@ MISIÓN ONLINE 0 — Nuevos Comienzos
 Prestad atención a mis palabras, pues yo soy Mentor. Poseo mucho conocimiento que impartíos, pero ahora no hay tiempo para ello. Mientras hablamos, un contingente de secuaces leales al malvado hechicero Zargon escapa de nuestro alcance. ¡Si este retorcido grupo de villanos logra retirarse hasta las huestes del Terror de Zargon, habrá terribles consecuencias! La gente de esta tierra cuenta historias de vuestras buenas obras. ¡Ayudar al Reino con esta crítica empresa y daréis el primer paso del camino a convertíos en verdaderos héroes! Hemos rastreado estas siniestras fuerzas hasta un lugar cercano. Puedo brindaros orientación usando el hechizo de voz lejana, pero no puedo intervenir en vuestro nombre para que Zargon no descubra esta vital misión y trate de bloquearos el camino. ¡La aventura os llama!
 
 [BASE] ../templates/board.txt
+# Alineación board.txt: overrides propios del plano -> sala 4(2), sala 9(1), sala 12(2), sala 18(2), sala 19(5), sala 20(1).
 [TILES]
 ############################
 ############################
-#11119999...##888###########
-#1P119999...##888###########
-#11119999...##888###########
-#44444###...##888###########
-#44444###...##...#66666AAA##
-#44444###CCCCCCC..66666AAA##
-#44444###CCCCCCC..66666AAA##
-#44444###CCCCCCC..66666#####
-#........CCCCCCC#HHHHHHHHH##
-#########CCCCCCC#HHHHHHHHH##
-#########........HHHHHHHHH##
-#########........HHHHHHHHH##
-#########JJJJKKKKHHHHHHHHH##
-#########JJJJKKKK###OOOOOO##
-#########JJJJKKKK###OOOOOO##
-#########JJJJKKKK###OOOOOO##
-#########JJJJKKKKKKKOOOOOO##
-#############KKKKKKK########
+#:::::::::::##:::###########
+#::P:::9::::##:::###########
+#:::::::::::##:::###########
+#4::::###:::##:::###########
+#:::::###:::##:::#::::::::##
+#:::::###:C:::::::::::::::##
+#4::::###:C:::::::::::::::##
+#:::::###::::::::::::::#####
+#:::::::::::::::#:::::::::##
+#########I::::::#:::::::::##
+#########:::::::::::::::::##
+#########I::::::::::::::::##
+#########J::::K:::::::::::##
+#########J:::::::###::::::##
+#########J:::::::###::::::##
+#########J:::::::###::::::##
+#########J::::::::::::::::##
+#############:::::::########
 ############################
 [ENTITIES]
-# Héroes: empiezan en la escalera de la sala 5 (A).
-Hero, 9, 7, 12, Human, Barbarian, broad_sword
+# Héroes: empiezan en la escalera de la sala 12 (A).
+Hero, 9, 7, 5, Human, Barbarian, broad_sword
 Hero, 10, 7, 12, Dwarf, Dwarf, short_sword
-Hero, 9, 8, 12, Elf, Elf, short_sword
+Hero, 9, 8, 5, Elf, Elf, short_sword
 Hero, 10, 8, 12, Human, Mage, dagger
 
 # Sala 1 (C): trono y foso oculto (nota C).
@@ -101,12 +102,12 @@ Furniture, 3, 2, 1, Trono, T, 1, 1
 # Sala 2 (D): orcos y estante de armas con el escudo del fénix (nota D).
 Enemy, 7, 2, 9, Orc, Warrior, -
 Enemy, 6, 3, 9, Orc, Warrior, -
-Furniture, 5, 4, 9, Estante de armas, E, 3, 1, giro=0
+Furniture, 6, 4, 9, Estante de armas, E, 3, 1, giro=0
 Armor, 9, Estante de armas, shield
 
 # Sala 3 (E): abominación que protege el banco del alquimista (nota E).
-Enemy, 15, 4, 8, Abomination, Warrior, -
-Furniture, 14, 2, 8, Banco del alquimista, L, 3, 2, giro=0
+Enemy, 16, 6, 8, Abomination, Warrior, -
+Furniture, 15, 2, 8, Banco del alquimista, L, 2, 3, giro=0
 # Nota E: una poción de curación (4 PC) para cada héroe. El motor las
 # entrega de una en una, por orden de búsqueda.
 Treasure, 8, Poción de Curación 1, 0, Poción de curación mayor
@@ -122,13 +123,13 @@ Enemy, 5, 8, 4, Goblin, Minion, -
 Furniture, 2, 6, 4, Mesa, T, 3, 2, giro=0
 
 # Sala 5 (A): sala de inicio con la escalera y la chimenea de la nota A.
-Furniture, 12, 7, 12, Chimenea, H, 3, 1, giro=0
+Furniture, 11, 8, 12, Chimenea, H, 3, 1, giro=0
 Furniture, 12, 10, 12, Mesa, T, 3, 2, giro=0
 
 # Sala 6 (F): dormitorio y cofre con trampa de cuchilla (nota F).
 Enemy, 21, 7, 6, Orc, Warrior, -
 Enemy, 20, 8, 6, Goblin, Minion, -
-Enemy, 22, 8, 6, Goblin, Minion, -
+Enemy, 22, 8, 10, Goblin, Minion, -
 Furniture, 18, 6, 6, Mesa, T, 3, 2, giro=0
 Furniture, 21, 9, 6, Cofre, C, 1, 1, false, Cuchilla de resorte:2, giro=0
 Treasure, 6, Cofre F, 60
@@ -138,14 +139,14 @@ Enemy, 24, 6, 10, Mummy, Warrior, -
 Furniture, 23, 7, 10, Sarcófago, S, 3, 2, giro=0
 
 # Sala 8 (K): el Guerrero del Terror que guarda la puerta (nota K).
-Enemy, 20, 12, 17, TerrorWarrior, Warrior, -, -, nombre=Guerrero del Terror
-Enemy, 18, 11, 17, Mummy, Warrior, -
+Enemy, 22, 12, 17, TerrorWarrior, Warrior, -, -, nombre=Guerrero del Terror
+Enemy, 18, 11, 16, Mummy, Warrior, -
 Treasure, 17, Cinturón del Guerrero del Terror, 0, Poción de curación
 
 # Sala 9 (I): la prisión y el anillo de boda (nota I).
 Enemy, 14, 14, 20, Skeleton, Warrior, -
 Enemy, 16, 14, 20, Skeleton, Warrior, -
-Furniture, 13, 15, 20, Prisión arcana, P, 3, 2, giro=0
+Furniture, 15, 15, 20, Prisión arcana, P, 2, 3, giro=0
 Treasure, 20, Anillo de boda, 40
 
 # Sala 10 (H): la gárgola gravemente herida (nota H).
@@ -153,7 +154,7 @@ Enemy, 10, 16, 19, Gargoyle, Warrior, -, -, defensa=2, cuerpo=1, nombre=Gárgola
 Furniture, 9, 17, 19, Mesa, T, 3, 2, giro=0
 
 # Sala 11 (L): Zoryana y su sarcófago (nota L).
-Enemy, 21, 16, 24, ChaosSorcerer, Mage, -, -, ataque=1, defensa=3, cuerpo=4, mente=6, mov=8, nombre=Zoryana, terror=Bola en Llamas
+Enemy, 23, 16, 24, ChaosSorcerer, Mage, -, -, ataque=1, defensa=3, cuerpo=4, mente=6, mov=8, nombre=Zoryana, terror=Bola en Llamas
 Enemy, 24, 15, 24, Mummy, Warrior, -
 Furniture, 22, 17, 24, Sarcófago, S, 3, 2, giro=0
 # Los brazales se reclaman al registrar la sala: el motor no tiene botín de
@@ -187,9 +188,12 @@ Wandering, Goblin
 15, 13, S
 16, 13, E
 23, 14, S
-15, 17, S
+15, 18, S
 12, 18, E
 19, 18, E
+9, 6, E
+9, 12, E
+21, 12, E
 
 [ROOM_NOTE]
 1, Proceder con precaución. Noto algo extraño en esta habitación.

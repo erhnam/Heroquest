@@ -16,42 +16,43 @@
 Vander traduce las antiguas runas élficas del mapa y os lee lo siguiente: "Cuando la luz negra de la luna nueva brille sobre la gran pared rocosa del Pantano de las Penas, aparecerá la entrada a las minas goblins perdidas de Buubhealxea." Este es el primer paso en el camino que te llevará al lugar de descanso eterno del caballero de la muerte Kedrick Gilbane. Habéis seguido el mapa con diligencia a través del espeso y nublado pantano infestado de reptiles, hasta llegar a un afloramiento rocoso como el que aparece en el mapa...
 
 [BASE] ../templates/board.txt
+# Alineación board.txt: overrides propios del plano -> sala 6(4), sala 8(1), sala 13(13).
 [TILES]
 ############################
-#..........................#
-#11111#####33###############
-#11111#####33###############
-#11111#####33###############
-#.....#####33###############
-#..........#33388###########
-#...^....^.3^^388888.......#
-###########..###############
-###########..###############
-####.........CCC############
-####.........CC#############
-####.........CC#############
-####.........CC#############
-####DDDDDD.....#############
-#DDDDDDDDD.####...##########
-#DDDDDDDDD.####...##########
-#DDDDDDDDD.####...##########
-#DDDDDDDDD.####...##########
-#..........................#
+#::::::::::::::::::::::::::#
+#:::::#####::###############
+#:::::#####::###############
+#:::::#####::###############
+#:::::#####::###############
+#::::::::::#:::::###########
+#:::^::::^::^^:::8::::6666:#
+###########::###############
+###########::###############
+####::::::::::::############
+####::DDDD:::::#############
+####::DDDD:::::#############
+####::DDDD:::::#############
+####:::::::::::#############
+#:::::::D::####:::##########
+#::::::::::####:::##########
+#::::::::::####:::##########
+#::::::::::####:::##########
+#::::::::::::::::::::::::::#
 ############################
 [ENTITIES]
 # Héroes en la entrada del afloramiento (sala 3)
-Hero, 4, 16, 13, Human, Barbarian, broad_sword
-Hero, 5, 16, 13, Dwarf, Dwarf, short_sword
-Hero, 4, 17, 13, Elf, Elf, short_sword
-Hero, 5, 17, 13, Human, Mage, dagger
+Hero, 4, 16, 21, Human, Barbarian, broad_sword
+Hero, 5, 16, 21, Dwarf, Dwarf, short_sword
+Hero, 4, 17, 21, Elf, Elf, short_sword
+Hero, 5, 17, 21, Human, Mage, dagger
 # Zombis que salen del pasaje secreto B y fauna del pantano
 Enemy, 7, 14, 13, Zombie, Warrior, -
 Enemy, 8, 15, 13, Zombie, Warrior, -
 Enemy, 9, 17, 13, Zombie, Warrior, -
 Enemy, 12, 4, 3, Goblin, Minion, -
 Enemy, 15, 6, 8, Goblin, Minion, -
-Enemy, 18, 7, 8, Orc, Warrior, -
-Enemy, 12, 10, 0, Orc, Warrior, -
+Enemy, 18, 7, 6, Orc, Warrior, -
+Enemy, 12, 10, 12, Orc, Warrior, -
 Enemy, 14, 12, 12, Abomination, Warrior, -
 # Bruja del pantano (nota C)
 Enemy, 17, 7, 8, ChaosSorcerer, Mage, -, -, ataque=2, defensa=3, cuerpo=2, mente=3, mov=4, nombre=Bruja del pantano, terror=Rayo Mortífero;Dominación;Dormir;Tempestad;Oxidación;Huída Fugaz, huida=19:16
@@ -62,10 +63,10 @@ Treasure, 12, Estante D, 0, Poción de defensa
 Wandering, Abominación
 
 [STAIRS]
-4, 16, 13
-5, 16, 13
-4, 17, 13
-5, 17, 13
+4, 16, 21
+5, 16, 21
+4, 17, 21
+5, 17, 21
 
 [DOORS]
 1, 1, S

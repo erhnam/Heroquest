@@ -182,7 +182,7 @@ fn cada_sala_tiene_puerta() {
         .collect();
     rooms.sort_unstable();
     rooms.dedup();
-    assert_eq!(rooms.len(), 11, "las salas del plano están presentes");
+    assert_eq!(rooms.len(), 16, "las salas del plano están presentes");
     for room in rooms {
         assert!(
             rooms_with_door.contains(&room),

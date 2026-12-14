@@ -18,27 +18,28 @@
 Una ráfaga de aire viciado os golpea en la cara cuando la pesada puerta de hierro se abre, revelando una escalera toscamente tallada que conduce a un nivel por debajo de las minas. A medida que descendeis los escalones, un sonido de agua corriente se hace cada vez más fuerte. Descubrís los restos de una antigua ciudad humana que se creía perdida por un terremoto hace siglos. Debéis abriros paso a través de la ciudad hundida, ahora habitada por los secuaces de la reina goblin, y adentraros en las entrañas de este laberinto subterráneo de túneles.
 
 [BASE] ../templates/board.txt
+# Alineación board.txt: overrides propios del plano -> sala 1(4), sala 12(2), sala 17(1).
 [TILES]
 ############################
-#111111#1333333333333...#..#
-#1########3333#333####.....#
-#1########33333333####....##
-#1########33333333#####...##
-#.####...3333#3333####....##
-#.####...333333333333.....##
-#.####...333333333333.....##
-#.####...333333333333.....##
-#.####...CCCCCCCCCHHHHHHHH##
-#DDDDDDDDCCCCCCCCCH#########
-#DDDDD####CCCCCCCCHHHHHHHH##
-#DDDDD####CCCCCCCCHHHHHHHH##
-#DDDDD####CCCCCCCCHHHHHHHH##
-#DDDDD#######CC####HHHHHHH##
-#LLLLL################HHHH##
-#LLLLL################HHHH##
-#LLLLL################HHHH##
-#LLLLL################HHHH##
-##........##################
+#:1111:#::::::::::::::::#::#
+#:########::::#:::####:::::#
+#:########::::::::####::::##
+#:########::::::::#####:::##
+#:####:::::::#::::####::::##
+#:####::::::::::::::::::::##
+#:####::::::::::::::::::::##
+#:####::::::::::::::::::::##
+#:####::::::::::::::::::::##
+#:::::::::C:::::::H#########
+#:::::####C:::::::::::::::##
+#:::::####::::::::::::::::##
+#:::::####::::::::::::::::##
+#:::::#######::####:::::::##
+#:::::################::::##
+#:::::################::::##
+#:::::################::::##
+#:::::################::::##
+##::::::::##################
 ############################
 [ENTITIES]
 # Héroes en la entrada de la ciudad hundida (sala 1)
@@ -48,13 +49,13 @@ Hero, 4, 1, 1, Elf, Elf, short_sword
 Hero, 5, 1, 1, Human, Mage, dagger
 # Secuaces de la Reina goblin
 Enemy, 18, 10, 17, Goblin, Minion, -
-Enemy, 20, 11, 17, Goblin, Minion, -
+Enemy, 20, 11, 16, Goblin, Minion, -
 Enemy, 22, 13, 17, Orc, Warrior, -
 Enemy, 10, 10, 12, Goblin, Minion, -
 Enemy, 12, 12, 12, Orc, Warrior, -
 Enemy, 15, 11, 12, Goblin, Minion, -
 Enemy, 5, 11, 13, Orc, Warrior, -
-Enemy, 23, 2, 0, Orc, Warrior, -
+Enemy, 23, 2, 11, Orc, Warrior, -
 Enemy, 10, 2, 3, Goblin, Minion, -
 # Reina goblin Buubhealxea (nota E)
 Enemy, 22, 12, 17, Goblin, Minion, -, -, ataque=3, defensa=3, cuerpo=3, mente=2, mov=8, nombre=Buubhealxea, terror=Dominación;Miedo;Huída Fugaz, huida=24:16

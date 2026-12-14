@@ -54,27 +54,28 @@ Hace mucho tiempo, nuestros magos más poderosos sellaron un horrible mal en eso
 Los túneles están infundidos en oscuridad: un héroe no puede ver más de 3 cuadros de distancia (se bloquea la línea de visión). Las trampas están tan bien escondidas que cada héroe que busca trampas encuentra solo la más cercana, y no puede encontrar las que no ve. Monstruo errante: 2 Esqueletos.
 
 [BASE] ../templates/board.txt
+# Alineación board.txt: overrides propios del plano -> sala 13(1).
 [TILES]
 ############################
 ############################
-##########...###############
-##########XX.###############
-##########...###############
-######...^.P.###############
-######.X.....XX#############
-######.....P...^.^##########
-######.^X#.######.##########
-######.....######.##########
-######X....######....X######
-##DDDD.....######.........##
-##DDDD...X.######^......X.##
-##DPDD.....P.P.....PP.....##
-##DDDD....###XX...........##
-##LLLL....###..P.P....OOOO##
-##LLLL^..^###..KKKKKPKOOOO##
-##LLLL....###..KKKKKKKOOOO##
-#XLLLL....###..^^^KKKKOOOO##
-#...X.<...............X#####
+##########:::###############
+##########XX:###############
+##########:::###############
+######:::^:P:###############
+######:X:::::XX#############
+######:::::P:::^:^##########
+######:^X#:######:##########
+######:::::######:##########
+######X::::######::::X######
+##:::::::::######:::::::::##
+##:::::::X:######^::::::X:##
+##:P:::::::P:P:::::PP:::::##
+##::::::::###XX:::::::::::##
+##::::::D:###::P:P::::::::##
+##::::^::^###:::::::P:::::##
+##::::::::###:::::::::::::##
+#X::::::::###::^^^::::::::##
+#:::X:<:::::::::::::::X#####
 ############################
 [ENTITIES]
 # Héroes en la ENTRADA (borde oeste, fila inferior). El cuarto héroe
@@ -91,25 +92,25 @@ Enemy, 4, 11, 13, Skeleton, Warrior, -
 Enemy, 5, 11, 13, Zombie, Warrior, -
 
 # Cámara superior y pasillos (nota A).
-Enemy, 10, 2, 0, Zombie, Warrior, -
-Enemy, 8, 5, 0, Zombie, Warrior, -
-Enemy, 7, 5, 0, Skeleton, Warrior, -
-Enemy, 12, 4, 0, Skeleton, Warrior, -
-Enemy, 12, 6, 0, Skeleton, Warrior, -
-Enemy, 6, 7, 0, Skeleton, Warrior, -
-Enemy, 7, 7, 0, Skeleton, Warrior, -
+Enemy, 10, 2, 3, Zombie, Warrior, -
+Enemy, 8, 5, 5, Zombie, Warrior, -
+Enemy, 7, 5, 5, Skeleton, Warrior, -
+Enemy, 12, 4, 3, Skeleton, Warrior, -
+Enemy, 12, 6, 3, Skeleton, Warrior, -
+Enemy, 6, 7, 5, Skeleton, Warrior, -
+Enemy, 7, 7, 5, Skeleton, Warrior, -
 Enemy, 17, 8, 0, Zombie, Warrior, -
-Enemy, 8, 16, 0, Skeleton, Warrior, -
-Enemy, 6, 17, 0, Skeleton, Warrior, -
-Enemy, 6, 18, 0, Skeleton, Warrior, -
+Enemy, 8, 16, 13, Skeleton, Warrior, -
+Enemy, 6, 17, 13, Skeleton, Warrior, -
+Enemy, 6, 18, 13, Skeleton, Warrior, -
 
 # Pasillo este: guardianes de la antecámara.
-Enemy, 20, 12, 0, Skeleton, Warrior, -
-Enemy, 21, 13, 0, Skeleton, Warrior, -
-Enemy, 23, 13, 0, Skeleton, Warrior, -
-Enemy, 24, 13, 0, Skeleton, Warrior, -
-Enemy, 19, 14, 0, Skeleton, Warrior, -
-Enemy, 20, 14, 0, Skeleton, Warrior, -
+Enemy, 20, 12, 16, Skeleton, Warrior, -
+Enemy, 21, 13, 16, Skeleton, Warrior, -
+Enemy, 23, 13, 17, Skeleton, Warrior, -
+Enemy, 24, 13, 17, Skeleton, Warrior, -
+Enemy, 19, 14, 16, Skeleton, Warrior, -
+Enemy, 20, 14, 16, Skeleton, Warrior, -
 Enemy, 14, 13, 0, Zombie, Warrior, -
 
 # Sala E: La Criatura del Inframundo (nota E), oculta tras la X.
@@ -126,7 +127,7 @@ Enemy, 22, 17, 24, Zombie, Warrior, -
 # Nota A: banco del alquimista donde se trabaja para deshacer la magia.
 Furniture, 4, 16, 21, Banco del alquimista, A, 2, 3, giro=90
 # Antesala central: sarcófago de piedra.
-Furniture, 7, 17, 0, Sarcófago, S, 3, 2, giro=0
+Furniture, 7, 17, 13, Sarcófago, S, 3, 2, giro=0
 # Nota C: trono/lectern con el tomo siniestro.
 Furniture, 24, 16, 24, Trono grande, T, 2, 1, giro=0
 # Nota C: cofre de las 50 monedas.

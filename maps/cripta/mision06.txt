@@ -10,34 +10,35 @@
 El vello de vuestros brazos se eriza como si acabárais de recibir un ligero escalofrío, y entonces te llega... el fétido hedor de la muerte. Empezáis a respirar superficialmente mientras os adentráis en este nivel frío y encenagado. La humedad del aliento se vuelve gélida. Cuando desenvaináis las armas y avanzáis, unas manos espectrales cierran la pesada puerta de hierro detrás de vosotros y echan el cerrojo desde el otro lado. Algo terrible debe acechar delante de vosotros, y sabe que estáis aquí. Encontrad la forma de cruzar estos pasadizos con la mayor rapidez posible.
 
 [BASE] ../templates/board.txt
+# Alineación board.txt: overrides propios del plano -> sala 4(4), sala 12(3), sala 17(1).
 [TILES]
 ############################
-##444444CCCCCCCC########HH.#
-#44444#######CC###########.#
-#44444#######CC###########.#
-#44444#######CC###########.#
-##4444#######CC###########.#
-#44444####################.#
-#44444######CCCC.H########.#
-##4444#####CCCCC.H########.#
-#44444####4CCCCCCH##########
-#4##44444#4CCCCCCHHHHHHHHH.#
-#4########4CCCCCCHHHHHHHHH##
-#4#########CCCCCCHHHHHHHHH.#
-#4###########CCCCHHHHHHHHH.#
-#4###########CCCCHHHHHHHHH.#
-#4###########CCCCHHHHHHHHH.#
-#4###########CCCCHHHHHHHHH.#
-#4###########CCCCHHHHHHHHH.#
-#4###########CCCC#HHHHHHHH.#
-##..########...............#
+##:::::::C::::::########:::#
+#:::::#######::###########:#
+#:::::#######C:###########:#
+#:::::#######::###########:#
+##::::#######C:###########:#
+#4::::####################:#
+#:::::######::::::########:#
+##::::#####:::::::########:#
+#:::::####::::::::##########
+#:##:::::#::::::::H::::::::#
+#:########::::::::::::::::##
+#4#########::::::::::::::::#
+#:###########::::::::::::::#
+#4###########::::::::::::::#
+#4###########::::::::::::::#
+#:###########::::::::::::::#
+#:###########::::::::::::::#
+#:###########::::#:::::::::#
+##::########:::::::::::::::#
 ############################
 [ENTITIES]
 # Héroes en la puerta de hierro (sala 1)
-Hero, 2, 2, 4, Human, Barbarian, broad_sword
-Hero, 3, 2, 4, Dwarf, Dwarf, short_sword
-Hero, 2, 3, 4, Elf, Elf, short_sword
-Hero, 3, 3, 4, Human, Mage, dagger
+Hero, 2, 2, 1, Human, Barbarian, broad_sword
+Hero, 3, 2, 1, Dwarf, Dwarf, short_sword
+Hero, 2, 3, 1, Elf, Elf, short_sword
+Hero, 3, 3, 1, Human, Mage, dagger
 # No-muertos de la tumba
 Enemy, 5, 6, 4, Skeleton, Warrior, -
 Enemy, 9, 1, 12, Zombie, Warrior, -
@@ -46,7 +47,7 @@ Enemy, 1, 12, 4, Skeleton, Warrior, -
 Enemy, 1, 14, 4, Zombie, Warrior, -
 Enemy, 13, 12, 12, Skeleton, Warrior, -
 Enemy, 18, 10, 17, Zombie, Warrior, -
-Enemy, 20, 13, 17, Skeleton, Warrior, -
+Enemy, 20, 13, 16, Skeleton, Warrior, -
 # Rey Archaloneus (nota B)
 Enemy, 13, 5, 12, Mummy, Warrior, -, -, ataque=4, defensa=4, cuerpo=4, mente=3, mov=6, nombre=Rey Archaloneus, terror=Dormir;Oxidación;Dominación
 # Muebles y tesoros

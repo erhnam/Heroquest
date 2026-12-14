@@ -106,27 +106,28 @@
 Pido vuestra ayuda, amigos, porque la fuga de la prisión está en progreso y ¡debe detenerse! Soy Mentor, un mago al servicio del Reino. No sé cómo, pero los agentes al servicio del malvado Zargon han encontrado un camino hacia la prisión. Seguro que buscan liberar a los cautivos retenidos allí, incluyendo a Skulmar el retorcido. El peligro es grande, pero confío en que os alzaréis y os convertiréis en héroes para el Reino en este momento de necesidad. Puedo proporcionar orientación mientras viajáis utilizando el hechizo de voz lejana, aunque no puedo intervenir en vuestro favor para que Zargon no descubra vuestro papel y envíe refuerzos. ¡Tomad las escaleras, más allá encontraréis vuestra misión!
 
 [BASE] ../templates/board.txt
+# Alineación board.txt: overrides propios del plano -> sala 4(1), sala 14(1), sala 16(1), sala 20(1).
 [TILES]
 ############################
 ############################
-##########333##333#777######
-##########33333333.777######
-##########33333333.777######
-##4444555533333333.777######
-##4444555533333333##########
-#.44445555........##########
-#.44445555#CCCCCC.##########
-#.4444....#CCCCCC.##########
-#.4444EEEEECCCCCC.GGGG######
-#.DDDDEEEEECCCCCC.GGGG######
-#.DDDDEEFF#CCCCCC.GGGG######
-#.DDDDEEFF########GGGG######
-#DDDDD############GGGG######
-###############....#########
-###############KKKK#########
-###############KKKK#########
-###############KKKK#########
-################KKK#########
+##########:::##:::#:::######
+##########::::::::::::######
+##########::::::::::::######
+##::::::::::::::::::::######
+##::::::::::::::::##########
+#:::::::::::::::::##########
+#:::::::::#:::::::##########
+#:::::::::#:::::::##########
+#:4:::E:::::::::::::G:######
+#:::::::::::::::::::::######
+#:::::::::#:::::::::::######
+#:::::::::########::::######
+#:::::############::::######
+###############::::#########
+###############::::#########
+###############::::#########
+###############::::#########
+################K::#########
 ############################
 [ENTITIES]
 # Héroes en la escalera de entrada (sala 1 = A)
@@ -159,18 +160,18 @@ Treasure, 12, Poción de curación A, 0, Poción de curación
 Treasure, 12, Poción de curación B, 0, Poción de curación
 Enemy, 16, 11, 12, Gargoyle, Minion, -, -, nombre=Gárgola, inerte=1
 # Sala 8 (G): prisioneros armados; Abominación herida con 1 PC.
-Enemy, 15, 2, 3, Goblin, Minion, -
-Enemy, 17, 3, 3, Orc, Warrior, -
-Enemy, 15, 4, 3, Abomination, Warrior, -, -, nombre=Abominación herida, cuerpo=1
+Enemy, 15, 2, 8, Goblin, Minion, -
+Enemy, 17, 3, 8, Orc, Warrior, -
+Enemy, 15, 4, 8, Abomination, Warrior, -, -, nombre=Abominación herida, cuerpo=1
 Enemy, 11, 4, 3, Orc, Warrior, -
 Enemy, 12, 4, 3, Goblin, Minion, -
 Enemy, 12, 5, 3, Goblin, Minion, -
-Enemy, 17, 5, 3, Goblin, Minion, -
-Furniture, 13, 3, 3, Escombros, E, 1, 1
-Furniture, 14, 3, 3, Escombros, E, 1, 1
-Furniture, 13, 4, 3, Escombros, E, 1, 1
-Furniture, 16, 3, 3, Cofre, C, 1, 1, giro=0
-Furniture, 16, 5, 3, Cofre, C, 1, 1, giro=0
+Enemy, 17, 5, 8, Goblin, Minion, -
+Furniture, 13, 3, 0, Escombros, E, 1, 1
+Furniture, 14, 3, 0, Escombros, E, 1, 1
+Furniture, 13, 4, 0, Escombros, E, 1, 1
+Furniture, 16, 3, 8, Cofre, C, 1, 1, giro=0
+Furniture, 16, 5, 8, Cofre, C, 1, 1, giro=0
 # Sala 9 (H): Guerrero del Terror, 100 oro y pergamino de Valentía.
 Enemy, 20, 3, 7, Orc, Warrior, -
 Enemy, 21, 3, 7, TerrorWarrior, Minion, -

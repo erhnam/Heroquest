@@ -14,27 +14,28 @@
 Se oyen gritos de agonía que resuenan en estos pasillos a medida que os adentráis más y más en las catacumbas del señor de las momias Archaloneus. Según el mapa del gnomo, estáis peligrosamente cerca de la cripta que contiene lo que queda del malvado caballero de la muerte Kedrick Gilbane. Su cripta debería estar más allá de estos otrora grandes Salones de la Perdición.
 
 [BASE] ../templates/board.txt
+# Alineación board.txt: overrides propios del plano -> sala 3(5), sala 4(2), sala 6(1).
 [TILES]
 ############################
-#333333333333333#######...##
-#3########33333###########.#
-#3########333#############.#
-##########333#############.#
-#333333333333#############.#
-#44444444443333###.........#
-#444444444466666666........#
-#4444444444######66........#
-#4444444444#######6........#
-#4444444444#########.......#
-#4####44##4#######6...####.#
-#4####44##4#######6...######
-#L####L###......##OOOO######
-#L########.......OOOOO######
-#LLLLL####.......OO###OOO..#
-#LLLLL####.......OO###OOO..#
-#LLLLL####.......OO###OOO..#
-#LLLLL####.#.....OO###O#O..#
-#................#.........#
+#3333:::3:::::::#######:::##
+#:########:::::###########:#
+#:########:::#############:#
+##########:::#############:#
+#::::::::::::#############:#
+#::::::::::::::###:::::::::#
+#::::::::::::6:::::::::::::#
+#::::::::::######::::::::::#
+#::::::::::#######:::::::::#
+#:4:::4::::#########:::::::#
+#:####::##:#######::::####:#
+#:####::##:#######::::######
+#:####:###::::::##::::######
+#:########::::::::::::######
+#:::::####:::::::::###:::::#
+#:::::####:::::::::###:::::#
+#:::::####:::::::::###:::::#
+#:::::####:#:::::::###:#:::#
+#::::::::::::::::#:::::::::#
 ############################
 [ENTITIES]
 # Héroes en la puerta de hierro (sala 1)
@@ -49,10 +50,10 @@ Enemy, 12, 4, 3, Zombie, Warrior, -
 Enemy, 3, 8, 4, Skeleton, Warrior, -
 Enemy, 6, 10, 4, Zombie, Warrior, -
 Enemy, 13, 7, 6, Skeleton, Warrior, -
-Enemy, 18, 11, 6, Zombie, Warrior, -
-Enemy, 18, 15, 24, Skeleton, Warrior, -
+Enemy, 18, 11, 16, Zombie, Warrior, -
+Enemy, 18, 15, 20, Skeleton, Warrior, -
 # Muebles y tesoros
-Furniture, 7, 11, 4, Cofre, A, 1, 1, false, Aguja envenenada:2, giro=0
+Furniture, 7, 11, 14, Cofre, A, 1, 1, false, Aguja envenenada:2, giro=0
 Furniture, 2, 10, 4, Cofre, C, 1, 1, false, Aguja envenenada:2, giro=0
 Furniture, 12, 3, 3, Estante, B, 3, 1, false, Cieno fosforescente:3, giro=0
 Treasure, 3, Estante B, 0

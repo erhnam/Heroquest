@@ -184,7 +184,7 @@ fn m01_nota_c() {
         .filter(|f| f.name == "Estatua")
         .collect();
     assert_eq!(estatuas.len(), 2, "nota C: una estatua en cada sala C");
-    for room in [13, 24] {
+    for room in [21, 23] {
         assert!(
             estatuas.iter().any(|f| f.room_id == room),
             "falta la estatua de la sala C {room}"

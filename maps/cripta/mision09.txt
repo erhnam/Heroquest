@@ -14,27 +14,28 @@
 El mal emana bajo vuestros pies desde el momento en que comenzáis a descender. Las escaleras os conducen al santuario interior y al lugar del descanso eterno de un guerrero cuyos ambiciosos planes de conquista eran demasiado grandes para el reino de los mortales. Se ofreció como experimento para conseguir la inmortalidad y, según la leyenda, lo consiguió. Aquí yace, creciendo en poder y reuniendo un ejército de no-muertos, que aguardan el día en que Kedrick Gilbane pueda cabalgar para gobernar su reino y todos los demás de nuevo.
 
 [BASE] ../templates/board.txt
+# Alineación board.txt: overrides propios del plano -> sala 9(4), sala 13(5), sala 16(1), sala 20(2).
 [TILES]
 ############################
-##55555555522222222.......##
-#5####5555###22#######.....#
-#5####5555###22#######....##
-#5####5555###22#######....##
-#555555555###22#######....##
-#555555555###22#######....##
-#5##555555#2222222####....##
-#55555#5555######2####....##
-#5555555555######2####.....#
-#DDDDDDDDDD#######KKKGGGGG+#
-#DDD##DD##D######K##KG####.#
-#DDDDD####D######KKKKG####.#
-#DDDDDDD##DKKKKKKK##KG####.#
-#DDDDDDD#####KKKKKKKKG####.#
-#D#############KKKK#######.#
-#D####DDD######KK#K#######.#
-#D####DDDD#####KKKK#######.#
-#D####DD#D###KKKKKK#######.#
-#.....................######
+##::::::::::::::::::::::::##
+#:####::::###9:#######:::::#
+#:####:9::###::#######::::##
+#:####::::###9:#######::::##
+#:::::::::###::#######::::##
+#:::::::::###::#######::::##
+#:##::::::#:::::9:####::::##
+#:::::#::::######:####::::##
+#::::::::::######:####:::::#
+#:D::::::::#######::K::G::+#
+#:::##DD##:######:##::####:#
+#:::::####:######:::::####:#
+#:::::DD##::K:::::##::####:#
+#:::::::#####:::::::::####:#
+#:#############::::#######:#
+#:####:::######::#:#######:#
+#:####::::#####::::#######:#
+#:####::#:###::::::#######:#
+#:::::::::::::::::::::######
 ############################
 [ENTITIES]
 # Héroes en la escalera (sala 3)
@@ -46,8 +47,8 @@ Hero, 9, 18, 13, Human, Mage, dagger
 Enemy, 6, 13, 13, Skeleton, Warrior, -
 Enemy, 3, 14, 13, Zombie, Warrior, -
 Enemy, 8, 16, 13, Skeleton, Warrior, -
-Enemy, 13, 2, 2, Zombie, Warrior, -
-Enemy, 16, 7, 2, Skeleton, Warrior, -
+Enemy, 13, 2, 9, Zombie, Warrior, -
+Enemy, 16, 7, 9, Skeleton, Warrior, -
 Enemy, 12, 13, 20, Zombie, Warrior, -
 Enemy, 15, 15, 20, Skeleton, Warrior, -
 Enemy, 21, 11, 16, Zombie, Warrior, -
@@ -59,7 +60,7 @@ Enemy, 20, 10, 20, Skeleton, Warrior, -, -, nombre=Calavera del Terror, ataque=2
 Enemy, 21, 13, 16, ChaosSorcerer, Mage, -, -, ataque=5, defensa=5, cuerpo=4, mente=4, mov=7, nombre=Kedrick Gilbane, terror=Nube de Terror;Miedo;Tormenta de Fuego;Dominación
 # Muebles y tesoros
 Furniture, 23, 10, 16, Trono grande, C, 2, 1, giro=0
-Furniture, 13, 4, 2, Cofre, B, 1, 1, giro=0
+Furniture, 13, 4, 9, Cofre, B, 1, 1, giro=0
 Treasure, 16, Trono de Kedrick, 0
 Treasure, 2, Cofre B, 500, Poción de velocidad
 Armor, 16, Corona de las Sombras, helmet

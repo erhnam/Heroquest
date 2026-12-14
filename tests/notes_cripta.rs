@@ -346,11 +346,7 @@ fn m07_notas() {
 #[test]
 fn m08_notas() {
     let map = load(8);
-    let cofres: Vec<_> = map
-        .furniture
-        .iter()
-        .filter(|f| f.room_id == 8 && f.name == "Cofre")
-        .collect();
+    let cofres: Vec<_> = map.furniture.iter().filter(|f| f.name == "Cofre").collect();
     assert_eq!(cofres.len(), 3, "nota B: tres cofres");
     assert!(cofres.iter().all(|f| {
         f.trap

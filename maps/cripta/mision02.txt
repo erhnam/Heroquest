@@ -13,36 +13,37 @@
 Ahora que habeis tenido la oportunidad de inspeccionar el mapa en privado, os dais cuenta de que está escrito en una lengua arcaica de los elfos que no se ha utilizado en siglos. Un erudito amigo vuestro podría traducirlo, pero da la casualidad de que está encarcelado por saquear suministros a las tropas de Zargon. Rescatadlo de la cárcel de la ciudad y devolvedlo sano y salvo a vuestro escondite para que pueda descifrar el mapa y ayudaros a entender por qué es tan valioso y a qué conduce...
 
 [BASE] ../templates/board.txt
+# Alineación board.txt: overrides propios del plano -> sala 9(1), sala 13(1), sala 20(3).
 [TILES]
 ############################
-########...#......+....+...#
-######999......###########.#
-######999....#############.#
-######999....#############.#
-##########...#############.#
-##########...#############.#
-##########...#############.#
-###########..CCCC#########.#
-#.#########..CCCC#########.#
-#......####..CCCC###########
-#.DDDD#####......###########
-#.DDDD####........##########
-#.DDDD####........##########
-#.DDDDD....KKKKKKKK#########
-#.####.DDDDKKKKKKKK...######
-#.####.DDDDKKKKKKKK...######
-#.####.DDDDKKKKKKKK...######
-#.####.D#DDKKKKKKKK...######
-#...............############
+########:::#::::::+::::+:::#
+######:::::::::###########:#
+######:9:::::#############:#
+######:::::::#############:#
+##########:::#############:#
+##########:::#############:#
+##########:::#############:#
+###########::::::#########:#
+#:#########::::::#########:#
+#::::::####::::::###########
+#:::::#####::::::###########
+#:::::####::::::::##########
+#:::::####::::::::##########
+#::::::::::::::::::#########
+#:####::D::::KK:::::::######
+#:####::::::::::::::::######
+#:####:::::::K::::::::######
+#:####::#:::::::::::::######
+#:::::::::::::::############
 ############################
 [ENTITIES]
 # Héroes en el escondite, junto a la escalera (sala 5)
-Hero, 11, 15, 20, Human, Barbarian, broad_sword
-Hero, 12, 15, 20, Dwarf, Dwarf, short_sword
+Hero, 11, 15, 19, Human, Barbarian, broad_sword
+Hero, 12, 15, 19, Dwarf, Dwarf, short_sword
 Hero, 13, 15, 20, Elf, Elf, short_sword
 Hero, 14, 15, 20, Human, Mage, dagger
 # Guardia del Terror y criaturas de la ciudad
-Enemy, 9, 3, 0, Goblin, Minion, -
+Enemy, 9, 3, 9, Goblin, Minion, -
 Enemy, 16, 9, 12, Orc, Warrior, -
 Enemy, 15, 10, 12, Orc, Warrior, -
 Enemy, 3, 12, 13, Goblin, Minion, -
@@ -64,10 +65,10 @@ Weapon, 13, Celda de Vander, Ballesta
 Wandering, Orco
 
 [STAIRS]
-9, 17, 20
-10, 17, 20
-9, 18, 20
-10, 18, 20
+9, 17, 13
+10, 17, 19
+9, 18, 13
+10, 18, 19
 
 [DOORS]
 8, 2, E

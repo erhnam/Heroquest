@@ -3,26 +3,27 @@
 Héroe, presta atención a mis palabras, porque tu viaje al norte ya ha estado plagado de peligros y presiento una ardua prueba en tu futuro. Las páginas del Loretome hablan que más adelante se encuentra un laberinto de hielo. El laberinto protege un artefacto de poder que promete ser un buen tesoro si tienes el coraje de arrebatárselo a los malvados secuaces de Zargon. Una tarea peligrosa, ¡pero anímate porque no estás solo! Trotanieves la loba que ha estado compartiendo tu comida y calor en estos días gélidos, siente una conexión contigo. Siento un intelecto agudo en esa bestia y creo que luchará a tu lado, ya que su camino es similar al tuyo.
 
 [BASE] ../templates/board.txt
+# Alineación board.txt: overrides propios del plano -> corredor(35), sala 9(1), sala 15(1).
 [TILES]
 ############################
 ############################
-######9999333..8887777######
-######9999333..8887777######
-######9999333..8887777######
-##########333..8887777######
-##########333..8886666######
-##########........6666######
-#......###.CCCCCC.6666######
-#......###.CCCCCC.6666######
-#..........CCCCCC..#########
-#......#FF.CCCCCC.....######
-#......#FF.CCCCCC.....######
-########FF............######
-##########JJJ..KKKK...######
-##########JJJ..KKKKNNN######
-##########JJJ..KKKKNNN######
-##########JJJ..KKKKNNN######
-##########JJJ..KKKKNNN######
+######:::::::..:::::::######
+######:9:::::..:::::::######
+######:::::::..:::::::######
+##########:::..:::::::######
+##########:::..:::::::######
+##########........::::######
+#......###.::::::.::::######
+#......###.::::::.::::######
+#..........::::::..#########
+#......#::.::::::.....######
+#......#:F.::::::.....######
+########::............######
+##########:::..::::...######
+##########:::..:::::::######
+##########:::..:::::::######
+##########:::..:::::::######
+##########:::..:::::::######
 ############################
 ############################
 [ENTITIES]

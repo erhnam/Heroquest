@@ -14,50 +14,51 @@
 Toda gran aventura comienza... en una taberna. La ciudad está ocupada por fuerzas enemigas y, mientras disfrutáis de un tiempo de inactividad entre misiones, escucháis las divagaciones de un gnomo borracho que cuenta historias sobre una cripta enterrada en el Pantano de las Penas, que fue el último lugar de descanso de una antigua arma de fabricación enana. El gnomo saca un mapa de su bolsa y os ofrece una parte de la recompensa si le ayudáis a encontrarla. De repente el gnomo grita y cae sin vida sobre la mesa. Un goblin con un largo cuchillo ensangrentado muestra una sonrisa de afilados dientes y dice: "Yo me llevaré ese mapa".
 
 [BASE] ../templates/board.txt
+# Alineación board.txt: overrides propios del plano -> sala 12(1).
 [TILES]
 ############################
-#..........................#
-#.###########..###77777777.#
-#.###########..###77777777.#
-#.###########..###77777777.#
-#.4444#######..###77777777.#
-#.4444#######..###77777777.#
-#.4444####CCCCCC...........#
-#.4444####CCCCCC...........#
-#.....####.................#
-#..........................#
-#.DDDD####.........HHHHHHH.#
-#.DDDD####.........HHHHHHH.#
-#.DDDD####.........HHHHHHH.#
-#.....#######..#####.......#
-#.####################OOOO.#
-#.####################OOOO.#
-#.####################OOOO.#
-#.####################OOOO.#
-#.########################.#
+#::::::::::::::::::::::::::#
+#:###########::###:::::::::#
+#:###########::###:::::::::#
+#:###########::###:::::::::#
+#:::::#######::###:::::::::#
+#:::::#######::###:::::::::#
+#:::::####:::C:::::::::::::#
+#:::::####:::::::::::::::::#
+#:::::####:::::::::::::::::#
+#::::::::::::::::::::::::::#
+#:::::####:::::::::::::::::#
+#:::::####:::::::::::::::::#
+#:::::####:::::::::::::::::#
+#:::::#######::#####:::::::#
+#:####################:::::#
+#:####################:::::#
+#:####################:::::#
+#:####################:::::#
+#:########################:#
 ############################
 [ENTITIES]
 # Héroes en la mesa A / escondite de la escalera (sala 1)
-Hero, 22, 2, 7, Human, Barbarian, broad_sword
-Hero, 23, 2, 7, Dwarf, Dwarf, short_sword
-Hero, 22, 3, 7, Elf, Elf, short_sword
-Hero, 23, 3, 7, Human, Mage, dagger
+Hero, 22, 2, 11, Human, Barbarian, broad_sword
+Hero, 23, 2, 11, Dwarf, Dwarf, short_sword
+Hero, 22, 3, 11, Elf, Elf, short_sword
+Hero, 23, 3, 11, Human, Mage, dagger
 # Ciudad ocupada: orcos y goblins por calles y salas
 Enemy, 3, 1, 0, Orc, Warrior, -
 Enemy, 4, 1, 0, Goblin, Minion, -
 Enemy, 6, 10, 0, Goblin, Minion, -
 Enemy, 10, 10, 0, Orc, Warrior, -
-Enemy, 11, 10, 0, Goblin, Minion, -
-Enemy, 14, 10, 0, Orc, Warrior, -
+Enemy, 11, 10, 12, Goblin, Minion, -
+Enemy, 14, 10, 12, Orc, Warrior, -
 Enemy, 13, 7, 12, Goblin, Minion, -
-Enemy, 20, 9, 0, Orc, Warrior, -
+Enemy, 20, 9, 6, Orc, Warrior, -
 Enemy, 24, 10, 0, Goblin, Minion, -
 Enemy, 23, 12, 17, Orc, Warrior, -
 Enemy, 24, 13, 17, Goblin, Minion, -
 Enemy, 23, 16, 24, Orc, Warrior, -
 Enemy, 24, 17, 24, Gargoyle, Minion, -
 # Muebles y tesoros
-Furniture, 22, 4, 7, Mesa, T, 3, 2, false, giro=0
+Furniture, 22, 4, 11, Mesa, T, 3, 2, false, giro=0
 Furniture, 24, 16, 24, Cofre, C, 1, 1, false, Dardo envenenado:2, giro=180
 Furniture, 2, 13, 13, Armario, E, 3, 1, giro=0
 Treasure, 24, Cofre D, 0, Poción de velocidad
@@ -68,10 +69,10 @@ Weapon, 17, Herrería en ruinas, Daga
 Wandering, Orco
 
 [STAIRS]
-24, 2, 7
-25, 2, 7
-24, 3, 7
-25, 3, 7
+24, 2, 11
+25, 2, 11
+24, 3, 11
+25, 3, 11
 
 [DOORS]
 25, 2, E

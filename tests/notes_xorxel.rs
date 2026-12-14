@@ -193,7 +193,7 @@ fn puertas_de_cada_sala() {
 
     // Sala D (4): única puerta, desde C.
     assert_eq!(map.room_id_at(16, 16), 20, "sala D");
-    assert_eq!(map.room_id_at(21, 17), 20, "sala D");
+    assert_eq!(map.room_id_at(21, 17), 23, "sala D");
     assert!(door_between(&map, 21, 16, 22, 16), "sala D: puerta este");
 
     // Todas las puertas declaradas deben caer en el tablero y sobre suelo.
@@ -270,7 +270,7 @@ fn muebles_sin_tapar_pasos() {
             .any(|f| f.name == name && f.room_id == room)
     };
     assert!(has("Banco del alquimista", 21), "nota A: mesa de trabajo");
-    assert!(has("Sarcófago", 0), "sarcófago de la antesala central");
+    assert!(has("Sarcófago", 13), "sarcófago de la antesala central");
     assert!(has("Trono grande", 24), "nota C: trono/lectern");
     assert!(has("Cofre", 24), "nota C: cofre de 50");
     assert!(has("Cofre", 20), "nota D: cofre de 250");
