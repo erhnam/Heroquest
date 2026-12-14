@@ -26,6 +26,12 @@ Texto de introducción que ve el jugador.
 [DOORS]
 ...puertas de borde...
 
+[LOCK]
+...puertas con llave...
+
+[EFFECT]
+...efectos declarativos de misión...
+
 [TELEPORT]
 ...casillas de teletransporte (solo misiones con puertas mágicas)...
 
@@ -464,7 +470,98 @@ buscar un tesoro cuya etiqueta contenga «Llave»:
 Treasure, 5, Llave de Cobre, 0
 ```
 
-## 6. Extensiones: teletransporte y oro de la mina
+## 6. `[EFFECT]`: efectos declarativos de misión
+
+Los efectos cubren las mecánicas que no se expresan solo con tiles: abrir una
+puerta al encontrar una llave, invocar refuerzos al entrar en una sala, marcar
+el objetivo al rescatar a alguien, etc. No es un lenguaje de scripting: el
+catálogo de disparadores, condiciones y acciones es cerrado y lo valida el
+parser.
+
+### Formato
+
+Cada efecto empieza con una línea `id = nombre`. Las claves siguientes se
+aplican a ese efecto hasta el próximo `id =`. Los comentarios `#` y las líneas
+en blanco se ignoran.
+
+```text
+[EFFECT]
+id = abrir_trono
+trigger = buscar_tesoro
+sala = 5
+requiere = llave:Llave de Cobre
+requiere = flag:trono_visible
+accion = mensaje:El trono se abre con un chirrido.
+accion = flag:trono_abierto
+accion = llave:Llave de Cristal
+accion = oro:50
+accion = abrir:14,7,E
+```
+
+- `id`: obligatorio y único. También identifica el efecto ya disparado.
+- `trigger`/`disparador`: cuándo se evalúa (ver tabla).
+- `sala`/`room`: filtra por sala. No vale con `inicio`; en los demás es
+  opcional (sin sala, cualquier sala).
+- `requiere`/`requires`: condición. Se pueden poner varias; deben cumplirse
+  todas.
+- `accion`/`action`: acción. Se pueden poner varias; se ejecutan en orden.
+- `repetir`/`repeat`: `si` permite que el efecto vuelva a dispararse. Por
+  defecto cada efecto se ejecuta una sola vez por misión.
+
+### Disparadores
+
+| Valor | Cuándo |
+|---|---|
+| `inicio` | Al empezar la misión, antes del primer turno. |
+| `entrar_sala` | La primera vez que se revela una sala. |
+| `buscar_tesoro` | Al registrar una habitación con Buscar Tesoros. |
+| `matar` | Al morir un monstruo. |
+
+### Condiciones
+
+| Valor | Se cumple si... |
+|---|---|
+| `llave:Nombre` / `objeto:Nombre` | El héroe que dispara lleva ese objeto en `keys`. |
+| `flag:Nombre` | La bandera de misión está activa. |
+| `no_flag:Nombre` | La bandera no está activa. |
+| `oro:N` | El héroe que dispara lleva al menos `N` monedas. |
+| `sin_monstruos` | No quedan monstruos vivos en la sala del disparador (o en todo el tablero si no hay sala). |
+| `objetivo` | El objetivo de misión ya está marcado. |
+| `enemigo:Nombre` | El monstruo muerto coincide con ese nombre o raza (solo con `matar`). |
+
+### Acciones
+
+| Valor | Efecto |
+|---|---|
+| `mensaje:Texto` | Añade el texto al registro y a los avisos. |
+| `flag:Nombre` | Activa una bandera de misión. |
+| `quitar_flag:Nombre` | Desactiva una bandera. |
+| `llave:Nombre` / `objeto:Nombre` | Entrega una llave u objeto de misión al héroe que dispara. |
+| `oro:N` | Entrega `N` monedas al héroe que dispara. |
+| `curar:N` | Cura `N` puntos de Cuerpo al héroe que dispara. |
+| `abrir:x,y,E\|S` | Abre la puerta de borde indicada (debe existir en `[DOORS]`). |
+| `spawn:Raza,x,y,sala` | Invoca un monstruo en una casilla libre de esa sala. |
+| `objetivo` | Marca el objetivo de misión como cumplido. |
+| `teleport:x,y` | Traslada al héroe que dispara. |
+| `revelar:sala` | Revela una sala entera; sus efectos de entrada se disparan en cadena. |
+
+Notas de comportamiento:
+
+- Las condiciones se evalúan antes de ejecutar las acciones, en el orden en
+  que aparecen los efectos en el mapa.
+- En `entrar_sala`, el héroe del contexto es el héroe activo. En
+  `buscar_tesoro`, el que busca. En `matar`, el primer héroe vivo de la sala.
+  En `inicio` no hay héroe: las acciones que lo necesiten se omiten o avisan.
+- `objetivo` permite ganar con `[EXIT] requiere=objetivo` (o con la salida por
+  escalera) aunque queden monstruos vivos.
+- `revelar` puede encadenar efectos de entrada, pero el motor corta la cadena
+  a las 32 salas para evitar bucles de contenido.
+- Los efectos no repetibles se guardan con la partida: al cargar no vuelven a
+  dispararse.
+- El editor gráfico crea misiones desde cero y todavía no edita ni conserva
+  `[EFFECT]`; de momento conviene escribir esos bloques a mano.
+
+## 7. Extensiones: teletransporte y oro de la mina
 
 ### `[TELEPORT]`
 
@@ -512,7 +609,7 @@ sala, cantidad
   campaña o expansión futura puede usarla.
 - No impide la ventana de grupo (`P`), que solo intercambia objetos y oro.
 
-## 7. Ejemplo completo
+## 8. Ejemplo completo
 
 ```text
 # Misión de ejemplo
@@ -548,7 +645,7 @@ En este ejemplo:
 - `P` es un foso oculto en el pasillo.
 - El héroe empieza en `(1,1)` y la escalera está en `(1,3)`.
 
-## 8. Errores frecuentes
+## 9. Errores frecuentes
 
 | Error | Causa / solución |
 |---|---|
@@ -559,9 +656,12 @@ En este ejemplo:
 | `Hechizo desconocido` | Usa el nombre exacto del catálogo (con acentos) |
 | `Override desconocido` | Revisa `ataque=`, `defensa=`, `cuerpo=`, `mente=`, `mov=`, `nombre=`, `terror=`, `inmune_fuego=`, `huida=` |
 | `No hay héroes definidos` | Añade al menos un `Hero` en `[ENTITIES]` |
-| La puerta no conecta | Revisa si es `E` (Este) o `S` (Sur) y las coordenadas de la casilla de la izquierda/arriba |
+| `Clave de efecto desconocida` | Revisa `id`, `trigger`, `sala`, `requiere`, `accion`, `repetir`. |
+| `Acción/Condición de efecto desconocida` | Usa el catálogo de la sección 6. |
+| `El efecto ... abre una puerta inexistente` | La puerta `abrir:x,y,E\|S` debe existir en `[DOORS]`. |
+| `La puerta no conecta` | Revisa si es `E` (Este) o `S` (Sur) y las coordenadas de la casilla de la izquierda/arriba |
 
-## 9. Comprobación rápida
+## 10. Comprobación rápida
 
 - `cargo test --test official` valida que las misiones base parsean.
 - `cargo build --all-targets` debe quedar sin warnings.
@@ -570,7 +670,7 @@ En este ejemplo:
 - Herramientas útiles: `tools/rebuild_map.py`, `tools/compare_book.py`,
   `tools/grid_overlay.py` y `tools/map_to_png.py`.
 
-## 8. Añadir una campaña o expansión nueva
+## 11. Añadir una campaña o expansión nueva
 
 El menú descubre las campañas por carpetas; no hay que tocar el código de la
 interfaz:
@@ -590,7 +690,7 @@ interfaz:
 5. Los héroes nuevos se añaden en `HERO_ARCHETYPES`; el selector de héroes y
    la ventana de grupo los usan automáticamente, igual que sus habilidades.
 
-## 9. Héroes con elección de magia
+## 12. Héroes con elección de magia
 
 - `WarriorPriest` (Sacerdote Guerrero): al empezar cada misión elige 3 de las
   7 Plegarias. Su arma inicial es el Martillo de Guerra, contundente.
@@ -601,7 +701,7 @@ interfaz:
 - La elección se guarda en la partida/perfil: al reanudar no se repite. En la
   siguiente misión se vuelve a elegir.
 
-## 10. Objetivo de misión y opciones
+## 13. Objetivo de misión y opciones
 
 - `[OBJECTIVE]` (o `[OBJETIVO]`) define el texto del objetivo que aparece
   siempre en el tablero. Ejemplo:
@@ -617,7 +717,7 @@ Derrota al Señor de los Brujos con el Filo del Espíritu.
   contraste. Se guardan en `settings.json`.
 - `E` abre la ficha de personaje; `X` permite tirar objetos.
 
-## 11. Trampillas, túneles de hielo y salida
+## 14. Trampillas, túneles de hielo y salida
 
 ### `[TRAPDOOR]`
 
@@ -774,6 +874,8 @@ ancho y el tablero se numera desde `(0,0)` arriba-izquierda.
 | `[TILES]` | filas ASCII | Geometría. Obligatoria. |
 | `[ENTITIES]` | líneas `Hero`, `Enemy`, `Furniture`, tesoros, `Wandering` | Todo lo que se coloca encima del tablero. |
 | `[DOORS]` | `x, y, E\|S[, secreta]` | Puertas en bordes entre casillas. |
+| `[LOCK]` | `x, y, E\|S, objeto` | Puertas cerradas con llave. |
+| `[EFFECT]` | bloques `clave = valor` | Efectos declarativos de misión. |
 | `[STAIRS]` | `x, y, sala` | Casillas de escalera para inicio/salida. |
 | `[TELEPORT]` / `[TELETRANSPORTE]` | `número, x, y` | Puertas mágicas numeradas (2–12; `2/12` compartida). |
 | `[MINE_GOLD]` / `[ORO_MINA]` | `sala, cantidad` | Oro maldito de la mina. |
@@ -1026,6 +1128,7 @@ Enemy, 24, 4, 5, ChaosSorcerer, Mage, -, -, nombre=El Señor de los Brujos, ataq
 - `[EXIT] x,y`: salida; todos los héroes vivos deben llegar.
 - `[ROOM_NOTE] sala,texto`: modal al revelar la sala.
 - `[LABEL] x,y,texto`: letra de mentor; solo visible con F2.
+- `[EFFECT]`: efectos declarativos (llaves, banderas, invocaciones, objetivo).
 - `[NO_SHOP]`: sin tienda al terminar.
 
 ---

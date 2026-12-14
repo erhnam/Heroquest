@@ -4,11 +4,11 @@ use crate::dice::{Dice, RandomDice};
 use crate::entity::hero::normalize_class;
 use crate::entity::shared::SpellEffect;
 use crate::entity::{Entity, EntityId};
-use crate::game::board::Board;
+use crate::game::board::{Board, EffectContext};
 use crate::game::dungeon::{DungeonDeck, PendingEvent};
 use crate::game::event::{Event, EventTone};
 use crate::game::treasure::TreasureDeck;
-use crate::map::Map;
+use crate::map::{EffectTrigger, Map};
 use crate::turn::HeroTurnState;
 
 /// Misiones de la campaña, en orden.
@@ -412,7 +412,10 @@ impl GameState {
             defer_enemy_phase: false,
             pending_enemy_phase: false,
         };
-        let mut events = Vec::new();
+        let mut events = state
+            .board
+            .fire_effects(EffectTrigger::Start, EffectContext::default());
+        state.process_room_effects(&mut events);
         state.start_or_enemy(&mut events);
         state.commit(events);
         state
@@ -889,6 +892,7 @@ impl GameState {
         }
 
         events.extend(self.board.remove_dead(&mut *self.dice));
+        self.process_room_effects(&mut events);
         self.check_end(&mut events);
         if !self.is_finished() && self.phase == Phase::HeroTurn && self.turn.turn_over {
             self.finish_hero_turn(&mut events);
@@ -1125,6 +1129,7 @@ impl GameState {
         self.phase = Phase::EnemyTurn;
         events.extend(self.board.enemy_turn(&mut *self.dice));
         events.extend(self.board.remove_dead(&mut *self.dice));
+        self.process_room_effects(events);
         for entity in self.board.entities.iter_mut() {
             entity.end_round_effects();
         }
@@ -1156,6 +1161,45 @@ impl GameState {
         }
         self.hero_cursor = 0;
         self.start_or_enemy(events);
+    }
+
+    /// Dispara los efectos de entrada de cada sala recién revelada. Si un
+    /// efecto revela otra sala, se procesa en cadena (con un límite de
+    /// seguridad para evitar bucles de contenido mal escrito).
+    fn process_room_effects(&mut self, events: &mut Vec<Event>) {
+        let mut pending: Vec<u32> = events
+            .iter()
+            .filter_map(|event| match event {
+                Event::RoomRevealed { room } => Some(*room),
+                _ => None,
+            })
+            .collect();
+        let mut seen = std::collections::HashSet::new();
+        let mut guard = 0;
+        while !pending.is_empty() && guard < 32 {
+            guard += 1;
+            let mut next = Vec::new();
+            for room in pending.drain(..) {
+                if !seen.insert(room) {
+                    continue;
+                }
+                let mut effect_events = self.board.fire_effects(
+                    EffectTrigger::EnterRoom,
+                    EffectContext {
+                        hero: self.active_hero,
+                        room: Some(room),
+                        ..Default::default()
+                    },
+                );
+                for event in &effect_events {
+                    if let Event::RoomRevealed { room } = event {
+                        next.push(*room);
+                    }
+                }
+                events.append(&mut effect_events);
+            }
+            pending = next;
+        }
     }
 
     pub(crate) fn check_end(&mut self, events: &mut Vec<Event>) {
@@ -1412,6 +1456,11 @@ impl GameState {
             self.mission_index + 1,
             self.missions.len()
         )));
+        events.extend(
+            self.board
+                .fire_effects(EffectTrigger::Start, EffectContext::default()),
+        );
+        self.process_room_effects(&mut events);
         self.start_or_enemy(&mut events);
         self.commit(events);
         Ok(true)

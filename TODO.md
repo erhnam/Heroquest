@@ -4,33 +4,49 @@ Fecha: 2026-12-14
 
 ## Prioridades altas pendientes
 
-1. **Sistema genérico de efectos de misión**
-   - Condiciones y acciones declarativas para llaves, escolta/rescate, transformaciones, invocaciones, salas giratorias, bloques de hielo, puentes y trampas de equilibrio.
-   - Debe integrarse con `[EXIT] requiere=objetivo`.
-
-2. **Filtros de mochila y tienda**
+1. **Filtros de mochila y tienda**
    - Armas, armaduras, pociones, pergaminos, artefactos, herramientas y objetos de misión.
    - Mantener selección, compra y equipo al cambiar de filtro.
 
-3. **Inventario de grupo con arrastrar y soltar**
+2. **Inventario de grupo con arrastrar y soltar**
    - Transferir objetos y oro entre héroes con ratón.
    - Resaltar destinatarios válidos y mostrar restricciones de clase.
 
-4. **Accesibilidad avanzada**
+3. **Accesibilidad avanzada**
    - Tamaño de fuente global.
    - Paletas para daltonismo.
    - Remapeo de teclas.
    - Velocidad de animaciones y reducción de movimiento.
 
-5. **Audio**
+4. **Audio**
    - Efectos de combate, movimiento, puertas, trampas y hechizos.
    - Ambiente y música.
    - Volumen y silencio persistente.
 
-6. **IA a distancia con dificultad**
+5. **IA a distancia con dificultad**
    - Kiting: monstruos con arma a distancia mantienen distancia.
    - Niveles fácil/normal/difícil.
    - Prioridad de objetivos ya implementada; ampliar a uso de cobertura y retirada.
+
+## Sistema de efectos de misión
+
+Implementado y documentado en `docs/formato_mapas.md` (sección 6):
+
+- Disparadores: `inicio`, `entrar_sala`, `buscar_tesoro`, `matar`.
+- Condiciones: `llave`/`objeto`, `flag`, `no_flag`, `oro`, `sin_monstruos`,
+  `objetivo`, `enemigo`.
+- Acciones: `mensaje`, `flag`, `quitar_flag`, `llave`/`objeto`, `oro`, `curar`,
+  `abrir`, `spawn`, `objetivo`, `teleport`, `revelar`.
+- Los efectos no repetibles se guardan con la partida y no vuelven a saltar al
+  cargar.
+- Tests propios en `tests/effects.rs` (7 casos) además de la suite de reglas.
+
+Pendiente de contenido y herramientas:
+
+- Aplicar `[EFFECT]` a las misiones que documentan aproximaciones (escolta,
+  transformaciones, invocaciones, salas giratorias, bloques de hielo...).
+- Añadir edición de `[EFFECT]` al editor (hoy crea misiones desde cero).
+- Añadir `dano:N` u otras acciones solo si el contenido las necesita.
 
 ## Geometría contra el tablero común
 
@@ -80,9 +96,10 @@ quedan son overrides deliberados documentados dentro de cada mapa con un bloque
 
 ## Siguiente pasada: checklist
 
-1. Implementar el sistema de efectos de misión.
-2. Abordar UX: filtros, grupo con arrastrar y soltar, accesibilidad.
-3. Audio e IA a distancia con dificultad.
-4. Decidir el diseño del ala este sellada de `maps/tsqt/mision04.txt`.
-5. Mantener `cargo fmt`, `cargo clippy --all-targets -- -D warnings`,
+1. Aplicar el sistema de efectos a misiones concretas y validar cada campaña.
+2. Añadir edición de `[EFFECT]` al editor.
+3. Abordar UX: filtros, grupo con arrastrar y soltar, accesibilidad.
+4. Audio e IA a distancia con dificultad.
+5. Decidir el diseño del ala este sellada de `maps/tsqt/mision04.txt`.
+6. Mantener `cargo fmt`, `cargo clippy --all-targets -- -D warnings`,
    `cargo build --all-targets` y `cargo test` limpios antes de comitear.

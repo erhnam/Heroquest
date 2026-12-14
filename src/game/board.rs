@@ -5,7 +5,9 @@ use crate::entity::shared::Potion;
 use crate::entity::shared::Weapon;
 use crate::entity::{Entity, EntityId, EntityType, Position};
 use crate::game::event::Event;
-use crate::map::{Map, Tile, TrapType};
+use crate::map::{
+    EffectAction, EffectCondition, EffectTrigger, Map, MissionEffect, Tile, TrapType,
+};
 use crate::turn::HeroTurnState;
 use std::collections::HashSet;
 
@@ -43,6 +45,18 @@ impl LootPile {
     }
 }
 
+#[derive(Default)]
+pub struct EffectContext<'a> {
+    /// Héroe que dispara el efecto (buscador, el que entra en la sala...).
+    pub hero: Option<EntityId>,
+    /// Sala del disparador, si aplica.
+    pub room: Option<u32>,
+    /// Nombre del monstruo muerto (disparador `matar`).
+    pub dead_enemy_name: Option<&'a str>,
+    /// Raza del monstruo muerto (disparador `matar`).
+    pub dead_enemy_race: Option<&'a str>,
+}
+
 #[derive(Clone, Serialize, Deserialize)]
 pub struct Board {
     pub map: Map,
@@ -68,6 +82,12 @@ pub struct Board {
     /// La partida ya ha salido de la escalera (evita "escapar" sin jugar).
     #[serde(default)]
     pub mission_started: bool,
+    /// Banderas de misión activadas por la sección [EFFECT].
+    #[serde(default)]
+    pub effect_flags: HashSet<String>,
+    /// Efectos ya disparados (los que no son repetibles).
+    #[serde(default)]
+    pub fired_effects: HashSet<String>,
     searched_treasure: HashSet<(EntityId, u32)>,
     searched_traps: HashSet<(EntityId, u32)>,
     searched_secret_doors: HashSet<(EntityId, u32)>,
@@ -93,6 +113,8 @@ impl Board {
             mine_gold_taken: false,
             mine_gold_carrier: None,
             mission_started: false,
+            effect_flags: HashSet::new(),
+            fired_effects: HashSet::new(),
             searched_treasure: HashSet::new(),
             searched_traps: HashSet::new(),
             searched_secret_doors: HashSet::new(),
@@ -118,6 +140,208 @@ impl Board {
         let id = entity.id;
         self.entities.push(entity);
         id
+    }
+
+    pub fn has_effect_flag(&self, name: &str) -> bool {
+        self.effect_flags
+            .iter()
+            .any(|flag| flag.eq_ignore_ascii_case(name))
+    }
+
+    fn effect_conditions_met(&self, effect: &MissionEffect, context: &EffectContext) -> bool {
+        effect.requires.iter().all(|requirement| match requirement {
+            EffectCondition::HasKey(item) => context
+                .hero
+                .and_then(|id| self.entity(id))
+                .is_some_and(|entity| entity.keys.iter().any(|key| key.eq_ignore_ascii_case(item))),
+            EffectCondition::HasFlag(flag) => self.has_effect_flag(flag),
+            EffectCondition::NotFlag(flag) => !self.has_effect_flag(flag),
+            EffectCondition::Gold(amount) => context
+                .hero
+                .and_then(|id| self.entity(id))
+                .is_some_and(|entity| entity.gold >= *amount),
+            EffectCondition::NoEnemies => self.entities.iter().all(|entity| {
+                !(entity.is_enemy() && entity.is_alive())
+                    || context.room.is_some_and(|room| {
+                        self.map.room_id_at(entity.position.x, entity.position.y) != room
+                    })
+            }),
+            EffectCondition::ObjectiveMet => self.objective_met,
+            EffectCondition::EnemyName(name) => {
+                let wanted = name.to_lowercase();
+                [context.dead_enemy_name, context.dead_enemy_race]
+                    .into_iter()
+                    .flatten()
+                    .any(|value| value.to_lowercase().contains(&wanted))
+            }
+        })
+    }
+
+    /// Evalúa y ejecuta los efectos de misión que casan con el disparador.
+    /// Los efectos no repetibles se recuerdan en `fired_effects` y se
+    /// persisten con la partida.
+    pub fn fire_effects(&mut self, trigger: EffectTrigger, context: EffectContext) -> Vec<Event> {
+        let mut events = Vec::new();
+        let candidates: Vec<MissionEffect> = self
+            .map
+            .effects
+            .iter()
+            .filter(|effect| effect.trigger == trigger)
+            .filter(|effect| effect.room.is_none() || effect.room == context.room)
+            .filter(|effect| effect.repeat || !self.fired_effects.contains(&effect.id))
+            .cloned()
+            .collect();
+        for effect in candidates {
+            if !self.effect_conditions_met(&effect, &context) {
+                continue;
+            }
+            if !effect.repeat && !self.fired_effects.insert(effect.id.clone()) {
+                continue;
+            }
+            for action in &effect.actions {
+                self.apply_effect_action(action, &context, &mut events);
+            }
+        }
+        events
+    }
+
+    fn apply_effect_action(
+        &mut self,
+        action: &EffectAction,
+        context: &EffectContext,
+        events: &mut Vec<Event>,
+    ) {
+        match action {
+            EffectAction::Message(text) => events.push(Event::Info(text.clone())),
+            EffectAction::SetFlag(flag) => {
+                self.effect_flags.insert(flag.clone());
+            }
+            EffectAction::ClearFlag(flag) => {
+                self.effect_flags.remove(flag);
+            }
+            EffectAction::GiveKey(item) => {
+                let hero_name = context
+                    .hero
+                    .and_then(|id| self.entity(id))
+                    .map(|entity| entity.name().to_string());
+                if let Some(hero) = context.hero
+                    && let Some(entity) = self.entity_mut(hero)
+                    && !entity.keys.iter().any(|key| key.eq_ignore_ascii_case(item))
+                {
+                    entity.keys.push(item.clone());
+                }
+                events.push(Event::Info(match hero_name {
+                    Some(name) => format!("{name} recibe {item}."),
+                    None => format!("Se obtiene {item}."),
+                }));
+            }
+            EffectAction::GiveGold(amount) => {
+                let hero_name = context
+                    .hero
+                    .and_then(|id| self.entity(id))
+                    .map(|entity| entity.name().to_string());
+                if let Some(hero) = context.hero {
+                    if let Some(entity) = self.entity_mut(hero) {
+                        entity.gold += amount;
+                    }
+                    events.push(Event::GoldFound {
+                        hero,
+                        name: hero_name.unwrap_or_else(|| "El héroe".into()),
+                        amount: *amount,
+                    });
+                } else {
+                    events.push(Event::Info(format!(
+                        "Se encuentran {amount} monedas de oro."
+                    )));
+                }
+            }
+            EffectAction::OpenDoor { x, y, dir } => {
+                let (nx, ny) = Map::edge_neighbor(*x, *y, *dir);
+                if let Some(index) = self.map.door_between(*x, *y, nx, ny)
+                    && !self.map.doors[index].open
+                {
+                    self.map.doors[index].open = true;
+                    events.push(Event::Info(format!(
+                        "Una puerta se abre entre ({x},{y}) y ({nx},{ny})."
+                    )));
+                    for room in self.reveal_area(Position::new(nx, ny), true) {
+                        events.push(Event::RoomRevealed { room });
+                    }
+                    events.extend(
+                        self.update_visibility()
+                            .into_iter()
+                            .map(|room| Event::RoomRevealed { room }),
+                    );
+                }
+            }
+            EffectAction::Spawn { race, x, y, room } => {
+                let pos = Position::new(*x, *y);
+                let mut monster = crate::entity::enemy::new_enemy(race, "Minion", None, pos, *room);
+                monster.active = true;
+                let id = self.add_entity(monster);
+                let name = self
+                    .entity(id)
+                    .map(|entity| entity.name().to_string())
+                    .unwrap_or_else(|| race.clone());
+                events.push(Event::Info(format!("¡{name} aparece en la sala {room}!")));
+            }
+            EffectAction::Heal(amount) => {
+                let hero_name = context
+                    .hero
+                    .and_then(|id| self.entity(id))
+                    .map(|entity| entity.name().to_string());
+                if let Some(hero) = context.hero
+                    && let Some(entity) = self.entity_mut(hero)
+                {
+                    entity.heal(*amount);
+                }
+                events.push(Event::Info(match hero_name {
+                    Some(name) => format!("{name} recupera {amount} punto(s) de Cuerpo."),
+                    None => format!("Se recuperan {amount} punto(s) de Cuerpo."),
+                }));
+            }
+            EffectAction::MarkObjective => {
+                if !self.objective_met {
+                    self.objective_met = true;
+                    events.push(Event::Info("Objetivo de misión cumplido.".into()));
+                }
+            }
+            EffectAction::Teleport { x, y } => {
+                let hero_name = context
+                    .hero
+                    .and_then(|id| self.entity(id))
+                    .map(|entity| entity.name().to_string());
+                if let Some(hero) = context.hero
+                    && let Some(entity) = self.entity_mut(hero)
+                {
+                    entity.position = Position::new(*x, *y);
+                    entity.in_pit = false;
+                }
+                if context.hero.is_some() {
+                    events.push(Event::Info(format!(
+                        "{} aparece en ({x},{y}).",
+                        hero_name.unwrap_or_else(|| "El héroe".into())
+                    )));
+                    events.extend(
+                        self.update_visibility()
+                            .into_iter()
+                            .map(|room| Event::RoomRevealed { room }),
+                    );
+                }
+            }
+            EffectAction::RevealRoom(room) => {
+                let already = self
+                    .map
+                    .active_rooms
+                    .get(*room as usize)
+                    .copied()
+                    .unwrap_or(false);
+                if !already {
+                    self.map.reveal_room(*room);
+                    events.push(Event::RoomRevealed { room: *room });
+                }
+            }
+        }
     }
 
     pub fn entity(&self, id: EntityId) -> Option<&Entity> {
@@ -2805,6 +3029,17 @@ impl Board {
             return events;
         }
 
+        // Efectos de misión al registrar la habitación (llaves, puertas,
+        // invocaciones...). Se disparan antes de resolver el tesoro.
+        events.extend(self.fire_effects(
+            EffectTrigger::SearchTreasure,
+            EffectContext {
+                hero: Some(hero),
+                room: Some(room),
+                ..Default::default()
+            },
+        ));
+
         // Trampa de cofre/mobiliario activa en la habitación: se dispara
         // antes de poder registrar nada (hay que desactivarla primero).
         let trapped = self
@@ -3443,12 +3678,14 @@ impl Board {
             .filter(|e| !e.is_alive())
             .map(|e| e.id)
             .collect();
+        let mut killed_enemies: Vec<(String, String, u32)> = Vec::new();
         for id in dead {
-            let (is_hero, name, pos, room, gold, potions, weapon, loot_gold, loot_weapon) =
+            let (is_hero, name, race, pos, room, gold, potions, weapon, loot_gold, loot_weapon) =
                 match self.entity(id) {
                     Some(entity) => (
                         entity.is_hero(),
                         entity.name().to_string(),
+                        entity.identity.race.clone(),
                         entity.position,
                         self.map.room_id_at(entity.position.x, entity.position.y),
                         entity.gold,
@@ -3499,6 +3736,7 @@ impl Board {
                     }
                 }
             } else {
+                killed_enemies.push((name.clone(), race, room));
                 events.push(Event::EnemyDied { enemy: id, name });
                 if loot_gold > 0 || loot_weapon.is_some() {
                     match self.loot_at_mut(pos.x, pos.y) {
@@ -3526,6 +3764,22 @@ impl Board {
                 }
             }
             self.entities.retain(|e| e.id != id);
+        }
+        for (name, race, room) in killed_enemies {
+            let hero = self.living_heroes().into_iter().find(|id| {
+                self.entity(*id).is_some_and(|entity| {
+                    self.map.room_id_at(entity.position.x, entity.position.y) == room
+                })
+            });
+            events.extend(self.fire_effects(
+                EffectTrigger::Kill,
+                EffectContext {
+                    hero,
+                    room: Some(room),
+                    dead_enemy_name: Some(&name),
+                    dead_enemy_race: Some(&race),
+                },
+            ));
         }
         events
     }
@@ -3940,20 +4194,20 @@ impl Board {
                 }
             }
         }
+        if self.objective_met {
+            if self.return_to_stairs {
+                return self.heroes_on_stairs().then_some(Event::Victory);
+            }
+            return Some(Event::Victory);
+        }
         if self.kill_all && !self.living_enemies().is_empty() {
             return None;
         }
-        if !self.objective_met {
-            self.objective_met = true;
-            if !self.return_to_stairs {
-                return Some(Event::Victory);
-            }
-            return Some(Event::ObjectiveMet);
-        }
-        if self.return_to_stairs && self.heroes_on_stairs() {
+        self.objective_met = true;
+        if !self.return_to_stairs {
             return Some(Event::Victory);
         }
-        None
+        Some(Event::ObjectiveMet)
     }
 
     pub fn heroes_on_stairs(&self) -> bool {

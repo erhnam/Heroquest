@@ -323,12 +323,17 @@ Implementado en esta fase:
   entrega automática al buscar tesoros cuya etiqueta contenga «Llave».
 - Diagnósticos de IDs canónicos y de geometría de salas.
 - Revisión de geometría de Base y Kellar, y revisión en curso por campañas.
+- Sistema declarativo de efectos de misión (`[EFFECT]`): disparadores `inicio`,
+  `entrar_sala`, `buscar_tesoro` y `matar`; condiciones de llave, bandera, oro,
+  monstruos y objetivo; acciones de mensaje, bandera, llave, oro, curación,
+  apertura de puerta, invocación, objetivo, teletransporte y revelado de sala.
+  Los efectos no repetibles se guardan con la partida.
 
 Pendiente inmediato:
 
-- Consolidar la revisión de geometría de todas las campañas.
-- Sistema declarativo de efectos de misión (llaves, escolta, transformaciones,
-  invocaciones, salas giratorias, etc.).
+- Revisar y usar el sistema de efectos en las misiones que hoy documentan
+  aproximaciones (escolta, transformaciones, invocaciones, salas giratorias).
+- Editor: conservar `[EFFECT]` al guardar mapas existentes.
 - Filtros de mochila/tienda, inventario de grupo con arrastrar y soltar,
   accesibilidad avanzada y audio.
 - IA a distancia con kiting y niveles de dificultad.

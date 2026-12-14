@@ -185,6 +185,89 @@ pub struct MapLock {
     pub item: String,
 }
 
+/// Momento en el que se evalúa un efecto de misión.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum EffectTrigger {
+    /// Al empezar la misión (antes del primer turno).
+    Start,
+    /// Al revelarse una sala por primera vez.
+    EnterRoom,
+    /// Al registrar una habitación con Buscar Tesoros.
+    SearchTreasure,
+    /// Al morir un monstruo.
+    Kill,
+}
+
+/// Condición que debe cumplirse para que un efecto se dispare. Se evalúan
+/// todas las condiciones del efecto; si falla una, no se ejecuta.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum EffectCondition {
+    /// El héroe que dispara lleva una llave u objeto de misión.
+    HasKey(String),
+    /// La bandera de misión está activa.
+    HasFlag(String),
+    /// La bandera de misión NO está activa.
+    NotFlag(String),
+    /// El héroe que dispara lleva al menos esa cantidad de oro.
+    Gold(u32),
+    /// No quedan monstruos vivos (en la sala del disparador, si la hay).
+    NoEnemies,
+    /// El objetivo de la misión ya está marcado.
+    ObjectiveMet,
+    /// El monstruo muerto coincide con el nombre o la raza indicados.
+    EnemyName(String),
+}
+
+/// Acción que ejecuta un efecto. El catálogo es cerrado para que el motor
+/// siga siendo determinista y fácil de validar.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum EffectAction {
+    /// Mensaje para el registro y la interfaz.
+    Message(String),
+    /// Activa una bandera de misión.
+    SetFlag(String),
+    /// Desactiva una bandera de misión.
+    ClearFlag(String),
+    /// Entrega una llave u objeto de misión al héroe que dispara.
+    GiveKey(String),
+    /// Entrega oro al héroe que dispara.
+    GiveGold(u32),
+    /// Abre la puerta de borde `(x, y)` en la dirección `dir` (0 = E, 1 = S).
+    OpenDoor { x: i32, y: i32, dir: u8 },
+    /// Invoca un monstruo en una casilla libre.
+    Spawn {
+        race: String,
+        x: i32,
+        y: i32,
+        room: u32,
+    },
+    /// Cura al héroe que dispara.
+    Heal(u8),
+    /// Marca el objetivo de la misión como cumplido.
+    MarkObjective,
+    /// Traslada al héroe que dispara a una casilla.
+    Teleport { x: i32, y: i32 },
+    /// Revela una sala entera (y dispara sus efectos de entrada).
+    RevealRoom(u32),
+}
+
+/// Efecto declarativo de una misión (sección `[EFFECT]`).
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct MissionEffect {
+    /// Identificador único; también sirve para recordar si ya se disparó.
+    pub id: String,
+    pub trigger: EffectTrigger,
+    /// Sala que filtra el disparador. Si falta, vale cualquier sala.
+    #[serde(default)]
+    pub room: Option<u32>,
+    #[serde(default)]
+    pub requires: Vec<EffectCondition>,
+    pub actions: Vec<EffectAction>,
+    /// Si es `true`, el efecto puede dispararse más de una vez.
+    #[serde(default)]
+    pub repeat: bool,
+}
+
 #[derive(Clone, Serialize, Deserialize)]
 pub struct Map {
     pub width: usize,
@@ -245,6 +328,9 @@ pub struct Map {
     /// La misión marca [NO_SHOP]: no se abre la tienda al terminarla.
     #[serde(default)]
     pub no_shop: bool,
+    /// Efectos declarativos de misión (sección [EFFECT]).
+    #[serde(default)]
+    pub effects: Vec<MissionEffect>,
 }
 
 /// Oro maldito que se coge al entrar en una sala (Misión 10).
@@ -480,6 +566,7 @@ impl Map {
         let mut label_lines: Vec<String> = Vec::new();
         let mut entry_lines: Vec<String> = Vec::new();
         let mut lock_lines: Vec<String> = Vec::new();
+        let mut effect_lines: Vec<String> = Vec::new();
         let mut mission_lines: Vec<String> = Vec::new();
         let mut objective_lines: Vec<String> = Vec::new();
         let mut no_shop = false;
@@ -541,6 +628,10 @@ impl Map {
             }
             if line.eq_ignore_ascii_case("[LOCK]") || line.eq_ignore_ascii_case("[CERRADURA]") {
                 section = "LOCK".into();
+                continue;
+            }
+            if line.eq_ignore_ascii_case("[EFFECT]") || line.eq_ignore_ascii_case("[EFECTO]") {
+                section = "EFFECT".into();
                 continue;
             }
             if line.eq_ignore_ascii_case("[ENTRY]") || line.eq_ignore_ascii_case("[ENTRADA]") {
@@ -633,6 +724,11 @@ impl Map {
                 "LOCK" => {
                     if !line.starts_with('#') {
                         lock_lines.push(line.to_string());
+                    }
+                }
+                "EFFECT" => {
+                    if !line.starts_with('#') {
+                        effect_lines.push(line.to_string());
                     }
                 }
                 _ => {
@@ -1138,6 +1234,16 @@ impl Map {
             });
         }
 
+        let effects = parse_effects(
+            &effect_lines,
+            &tiles,
+            &room_ids,
+            width,
+            height,
+            &doors,
+            max_room,
+        )?;
+
         let mut teleport_cells = Vec::new();
         for line in &teleport_lines {
             let parts: Vec<&str> = line.split(',').map(str::trim).collect();
@@ -1321,6 +1427,7 @@ impl Map {
             room_notes,
             labels,
             no_shop,
+            effects,
         })
     }
 
@@ -2211,6 +2318,320 @@ fn parse_bool(value: &str) -> Result<bool, String> {
         "0" | "false" | "no" => Ok(false),
         other => Err(format!("Valor booleano inválido: '{other}'")),
     }
+}
+
+fn parse_effect_trigger(value: &str) -> Result<EffectTrigger, String> {
+    match value.trim().to_ascii_lowercase().as_str() {
+        "inicio" | "start" | "comienzo" => Ok(EffectTrigger::Start),
+        "entrar_sala" | "entrar" | "enter_room" => Ok(EffectTrigger::EnterRoom),
+        "buscar_tesoro" | "registrar" | "search_treasure" => Ok(EffectTrigger::SearchTreasure),
+        "matar" | "muerte" | "kill" => Ok(EffectTrigger::Kill),
+        other => Err(format!(
+            "Disparador de efecto desconocido: '{other}' (inicio, entrar_sala, buscar_tesoro, matar)"
+        )),
+    }
+}
+
+fn parse_effect_condition(value: &str) -> Result<EffectCondition, String> {
+    let value = value.trim();
+    let lower = value.to_ascii_lowercase();
+    if lower == "sin_monstruos" || lower == "no_enemies" {
+        return Ok(EffectCondition::NoEnemies);
+    }
+    if lower == "objetivo" || lower == "objective" {
+        return Ok(EffectCondition::ObjectiveMet);
+    }
+    let Some((kind, rest)) = value.split_once(':') else {
+        return Err(format!(
+            "Condición de efecto inválida: '{value}' (llave:, flag:, no_flag:, oro:, enemigo:)"
+        ));
+    };
+    let kind = kind.trim().to_ascii_lowercase();
+    let rest = rest.trim();
+    if rest.is_empty() {
+        return Err(format!("Condición de efecto sin valor: '{value}'"));
+    }
+    match kind.as_str() {
+        "llave" | "objeto" | "key" | "item" => Ok(EffectCondition::HasKey(rest.to_string())),
+        "flag" | "bandera" => Ok(EffectCondition::HasFlag(rest.to_string())),
+        "no_flag" | "sin_flag" | "not_flag" => Ok(EffectCondition::NotFlag(rest.to_string())),
+        "oro" | "gold" => {
+            Ok(EffectCondition::Gold(rest.parse().map_err(|_| {
+                format!("Oro inválido en condición: '{value}'")
+            })?))
+        }
+        "enemigo" | "enemy" => Ok(EffectCondition::EnemyName(rest.to_string())),
+        _ => Err(format!("Condición de efecto desconocida: '{value}'")),
+    }
+}
+
+fn parse_effect_action(value: &str) -> Result<EffectAction, String> {
+    let value = value.trim();
+    let lower = value.to_ascii_lowercase();
+    if lower == "objetivo" || lower == "objective" {
+        return Ok(EffectAction::MarkObjective);
+    }
+    let Some((kind, rest)) = value.split_once(':') else {
+        return Err(format!(
+            "Acción de efecto inválida: '{value}' (mensaje:, flag:, llave:, oro:, abrir:...)"
+        ));
+    };
+    let kind = kind.trim().to_ascii_lowercase();
+    let rest = rest.trim();
+    match kind.as_str() {
+        "mensaje" | "aviso" | "message" => Ok(EffectAction::Message(rest.to_string())),
+        "flag" | "bandera" => Ok(EffectAction::SetFlag(rest.to_string())),
+        "quitar_flag" | "clear_flag" => Ok(EffectAction::ClearFlag(rest.to_string())),
+        "llave" | "objeto" | "key" | "item" => Ok(EffectAction::GiveKey(rest.to_string())),
+        "oro" | "gold" => {
+            Ok(EffectAction::GiveGold(rest.parse().map_err(|_| {
+                format!("Oro inválido en acción: '{value}'")
+            })?))
+        }
+        "curar" | "heal" => {
+            Ok(EffectAction::Heal(rest.parse().map_err(|_| {
+                format!("Curación inválida en acción: '{value}'")
+            })?))
+        }
+        "abrir" | "open" => {
+            let parts: Vec<&str> = rest.split(',').map(str::trim).collect();
+            if parts.len() < 3 {
+                return Err(format!("Apertura inválida: '{value}' (abrir:x,y,E|S)"));
+            }
+            let x = parts[0]
+                .parse()
+                .map_err(|_| format!("x inválida en '{value}'"))?;
+            let y = parts[1]
+                .parse()
+                .map_err(|_| format!("y inválida en '{value}'"))?;
+            Ok(EffectAction::OpenDoor {
+                x,
+                y,
+                dir: parse_door_dir(parts[2], value)?,
+            })
+        }
+        "spawn" | "invocar" => {
+            let parts: Vec<&str> = rest.split(',').map(str::trim).collect();
+            if parts.len() < 4 {
+                return Err(format!(
+                    "Invocación inválida: '{value}' (spawn:Raza,x,y,sala)"
+                ));
+            }
+            Ok(EffectAction::Spawn {
+                race: parts[0].to_string(),
+                x: parts[1]
+                    .parse()
+                    .map_err(|_| format!("x inválida en '{value}'"))?,
+                y: parts[2]
+                    .parse()
+                    .map_err(|_| format!("y inválida en '{value}'"))?,
+                room: parts[3]
+                    .parse()
+                    .map_err(|_| format!("sala inválida en '{value}'"))?,
+            })
+        }
+        "teleport" | "teletransporte" => {
+            let pos = parse_position(rest).map_err(|_| format!("Destino inválido en '{value}'"))?;
+            Ok(EffectAction::Teleport { x: pos.x, y: pos.y })
+        }
+        "revelar" | "reveal" => {
+            Ok(EffectAction::RevealRoom(rest.parse().map_err(|_| {
+                format!("Sala inválida en acción: '{value}'")
+            })?))
+        }
+        _ => Err(format!("Acción de efecto desconocida: '{value}'")),
+    }
+}
+
+fn parse_door_dir(value: &str, line: &str) -> Result<u8, String> {
+    match value.trim().to_ascii_uppercase().as_str() {
+        "E" | "ESTE" => Ok(0),
+        "S" | "SUR" => Ok(1),
+        _ => Err(format!("Lado de puerta inválido en '{line}' (E|S)")),
+    }
+}
+
+fn parse_effect_bool(value: &str) -> Result<bool, String> {
+    match value.trim().to_ascii_lowercase().as_str() {
+        "si" | "sí" | "true" | "1" | "yes" => Ok(true),
+        "no" | "false" | "0" => Ok(false),
+        _ => Err(format!("Valor booleano inválido: '{value}' (si|no)")),
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn validate_effect(
+    effect: &MissionEffect,
+    tiles: &[Tile],
+    room_ids: &[Vec<u32>],
+    width: usize,
+    height: usize,
+    doors: &[DoorEdge],
+    max_room: u32,
+) -> Result<(), String> {
+    if effect.id.trim().is_empty() {
+        return Err("Efecto sin id".into());
+    }
+    if effect.actions.is_empty() {
+        return Err(format!("El efecto '{}' no tiene ninguna acción", effect.id));
+    }
+    if effect.trigger == EffectTrigger::Start && effect.room.is_some() {
+        return Err(format!(
+            "El efecto '{}' es de inicio y no admite 'sala'",
+            effect.id
+        ));
+    }
+    if let Some(room) = effect.room
+        && room > max_room
+    {
+        return Err(format!(
+            "El efecto '{}' referencia la sala {room}, que no existe (máx. {max_room})",
+            effect.id
+        ));
+    }
+    for action in &effect.actions {
+        match action {
+            EffectAction::OpenDoor { x, y, dir } => {
+                if *x < 0 || *y < 0 || *x as usize >= width || *y as usize >= height {
+                    return Err(format!(
+                        "El efecto '{}' abre una puerta fuera del mapa: ({x},{y})",
+                        effect.id
+                    ));
+                }
+                if !doors
+                    .iter()
+                    .any(|d| d.x == *x && d.y == *y && d.dir == *dir)
+                {
+                    return Err(format!(
+                        "El efecto '{}' abre una puerta inexistente en ({x},{y})",
+                        effect.id
+                    ));
+                }
+            }
+            EffectAction::Spawn { race, x, y, room } => {
+                if *x < 0 || *y < 0 || *x as usize >= width || *y as usize >= height {
+                    return Err(format!(
+                        "El efecto '{}' invoca a {race} fuera del mapa: ({x},{y})",
+                        effect.id
+                    ));
+                }
+                let idx = *y as usize * width + *x as usize;
+                if matches!(tiles.get(idx), Some(Tile::Wall | Tile::Blocked)) {
+                    return Err(format!(
+                        "El efecto '{}' invoca a {race} sobre un muro en ({x},{y})",
+                        effect.id
+                    ));
+                }
+                let actual = room_ids[*y as usize][*x as usize];
+                if actual != *room {
+                    return Err(format!(
+                        "El efecto '{}' invoca a {race} en ({x},{y}) declarando sala {room}, pero la casilla es de la sala {actual}",
+                        effect.id
+                    ));
+                }
+                if *room > max_room {
+                    return Err(format!(
+                        "El efecto '{}' invoca en la sala {room}, que no existe",
+                        effect.id
+                    ));
+                }
+            }
+            EffectAction::Teleport { x, y } => {
+                if *x < 0 || *y < 0 || *x as usize >= width || *y as usize >= height {
+                    return Err(format!(
+                        "El efecto '{}' teletransporta fuera del mapa: ({x},{y})",
+                        effect.id
+                    ));
+                }
+                let idx = *y as usize * width + *x as usize;
+                if matches!(tiles.get(idx), Some(Tile::Wall | Tile::Blocked)) {
+                    return Err(format!(
+                        "El efecto '{}' teletransporta a un muro en ({x},{y})",
+                        effect.id
+                    ));
+                }
+            }
+            EffectAction::RevealRoom(room) if *room == 0 || *room > max_room => {
+                return Err(format!(
+                    "El efecto '{}' revela la sala {room}, que no existe",
+                    effect.id
+                ));
+            }
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
+#[allow(clippy::too_many_arguments)]
+fn parse_effects(
+    lines: &[String],
+    tiles: &[Tile],
+    room_ids: &[Vec<u32>],
+    width: usize,
+    height: usize,
+    doors: &[DoorEdge],
+    max_room: u32,
+) -> Result<Vec<MissionEffect>, String> {
+    let mut effects: Vec<MissionEffect> = Vec::new();
+    let mut current: Option<MissionEffect> = None;
+    let mut ids = std::collections::HashSet::new();
+    let flush = |effect: MissionEffect, effects: &mut Vec<MissionEffect>| -> Result<(), String> {
+        validate_effect(&effect, tiles, room_ids, width, height, doors, max_room)?;
+        effects.push(effect);
+        Ok(())
+    };
+    for line in lines {
+        let Some((key, value)) = line.split_once('=') else {
+            return Err(format!("Efecto inválido: '{line}' (clave = valor)"));
+        };
+        let key = key.trim().to_ascii_lowercase();
+        let value = value.trim();
+        if key == "id" {
+            if let Some(effect) = current.take() {
+                flush(effect, &mut effects)?;
+            }
+            if value.is_empty() {
+                return Err(format!("Efecto sin id: '{line}'"));
+            }
+            if !ids.insert(value.to_string()) {
+                return Err(format!("Efecto duplicado: '{value}'"));
+            }
+            current = Some(MissionEffect {
+                id: value.to_string(),
+                trigger: EffectTrigger::Start,
+                room: None,
+                requires: Vec::new(),
+                actions: Vec::new(),
+                repeat: false,
+            });
+            continue;
+        }
+        let Some(effect) = current.as_mut() else {
+            return Err(format!(
+                "La clave '{}' aparece antes del primer 'id' en [EFFECT]",
+                key
+            ));
+        };
+        match key.as_str() {
+            "trigger" | "disparador" => effect.trigger = parse_effect_trigger(value)?,
+            "sala" | "room" => {
+                effect.room = Some(
+                    value
+                        .parse()
+                        .map_err(|_| format!("Sala inválida en efecto: '{value}'"))?,
+                )
+            }
+            "requiere" | "requires" => effect.requires.push(parse_effect_condition(value)?),
+            "accion" | "acción" | "action" => effect.actions.push(parse_effect_action(value)?),
+            "repetir" | "repeat" => effect.repeat = parse_effect_bool(value)?,
+            other => return Err(format!("Clave de efecto desconocida: '{other}'")),
+        }
+    }
+    if let Some(effect) = current.take() {
+        flush(effect, &mut effects)?;
+    }
+    Ok(effects)
 }
 
 fn parse_position(value: &str) -> Result<crate::entity::Position, String> {

@@ -11,7 +11,7 @@ pub mod teleport;
 pub mod terror;
 pub mod treasure;
 
-pub use board::Board;
+pub use board::{Board, EffectContext};
 pub use dungeon::{DungeonCard, DungeonDeck, PendingEvent};
 pub use event::{Action, Direction, Event, EventTone};
 pub use profile::{ProfileData, ProfileSummary, list_profiles, load_profile, save_profile};
