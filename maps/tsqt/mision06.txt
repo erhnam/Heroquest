@@ -73,6 +73,30 @@ Wandering, Goblin, Orco
 16, 10, E
 18, 5, S
 
+# A: las dos gárgolas llevan una mitad de la Llave de Ónix. Al caer ambas,
+# se une la llave y se marca el objetivo; la puerta de ónix del oeste solo
+# da la victoria con `requiere=objetivo`.
+[EFFECT]
+id = mitad_pasillo
+trigger = matar
+sala = 0
+requiere = enemigo:Gárgola de la Llave
+accion = flag:mitad_pasillo
+accion = mensaje:Una gárgola suelta la primera mitad de la Llave de Ónix.
+id = mitad_sala
+trigger = matar
+sala = 12
+requiere = enemigo:Gárgola de la Llave
+accion = flag:mitad_sala
+accion = mensaje:La otra gárgola suelta la segunda mitad de la Llave de Ónix.
+id = llave_onix
+trigger = matar
+requiere = flag:mitad_pasillo
+requiere = flag:mitad_sala
+accion = llave:Llave de Ónix
+accion = mensaje:¡Las dos mitades forman la Llave de Ónix! La puerta oeste os espera.
+accion = objetivo
+
 # Salida: la puerta de ónix del borde oeste (área C).
 [EXIT]
-1, 18
+1, 18, requiere=objetivo

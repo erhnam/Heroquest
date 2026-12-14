@@ -5,7 +5,9 @@
 //! resumen de la tarea (no se inventan entidades para simularlas).
 
 use rolegame::entity::Entity;
-use rolegame::map::{Map, SpecialTreasure, Tile};
+use rolegame::map::{
+    EffectAction, EffectCondition, EffectTrigger, ExitRequirement, Map, SpecialTreasure, Tile,
+};
 
 fn mission(n: u32) -> Map {
     let path = format!("maps/tsqt/mision{n:02}.txt");
@@ -220,6 +222,45 @@ fn m06_notas_a_b() {
         .filter(|t| t.scroll.as_deref() == Some("Valentía"))
         .count();
     assert_eq!(valentia, 2);
+
+    // Salida oeste: exige unir las dos mitades (objetivo con [EFFECT]).
+    assert_eq!(map.exit_requires, ExitRequirement::Objective);
+    let halves: Vec<_> = map
+        .effects
+        .iter()
+        .filter(|effect| effect.trigger == EffectTrigger::Kill)
+        .collect();
+    assert_eq!(halves.len(), 3, "dos mitades y la unión");
+    for flag in ["mitad_pasillo", "mitad_sala"] {
+        assert!(halves.iter().any(|effect| {
+            effect
+                .actions
+                .iter()
+                .any(|action| action == &EffectAction::SetFlag(flag.to_string()))
+        }));
+    }
+    let union = halves
+        .iter()
+        .find(|effect| effect.id == "llave_onix")
+        .expect("efecto de unión");
+    assert_eq!(
+        union.requires,
+        vec![
+            EffectCondition::HasFlag("mitad_pasillo".into()),
+            EffectCondition::HasFlag("mitad_sala".into()),
+        ]
+    );
+    assert!(
+        union
+            .actions
+            .iter()
+            .any(|action| matches!(action, EffectAction::MarkObjective))
+    );
+    assert!(
+        union.actions.iter().any(|action| {
+            matches!(action, EffectAction::GiveKey(key) if key == "Llave de Ónix")
+        })
+    );
 }
 
 #[test]

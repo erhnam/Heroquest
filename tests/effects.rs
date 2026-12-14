@@ -332,6 +332,66 @@ fn killing_a_matching_enemy_triggers_the_effect() {
 }
 
 #[test]
+fn two_kills_combine_halves_and_mark_the_objective() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11<22#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 4, 1, 2, Human, Barbarian, broad_sword\n\
+         Enemy, 2, 1, 1, Gargoyle, Minion, -, -, nombre=Gárgola de la Llave\n\
+         Enemy, 5, 1, 2, Gargoyle, Minion, -, -, nombre=Gárgola de la Llave\n\
+         [EFFECT]\n\
+         id = mitad_uno\n\
+         trigger = matar\n\
+         sala = 1\n\
+         requiere = enemigo:Gárgola de la Llave\n\
+         accion = flag:mitad_uno\n\
+         id = mitad_dos\n\
+         trigger = matar\n\
+         sala = 2\n\
+         requiere = enemigo:Gárgola de la Llave\n\
+         accion = flag:mitad_dos\n\
+         id = union\n\
+         trigger = matar\n\
+         requiere = flag:mitad_uno\n\
+         requiere = flag:mitad_dos\n\
+         accion = llave:Llave de Ónix\n\
+         accion = objetivo",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    let enemies: Vec<EntityId> = board
+        .entities
+        .iter()
+        .filter(|entity| entity.is_enemy())
+        .map(|entity| entity.id)
+        .collect();
+    let mut dice = dice(vec![]);
+
+    board.entity_mut(enemies[0]).unwrap().take_damage(99);
+    board.remove_dead(&mut dice);
+    assert!(board.has_effect_flag("mitad_uno"));
+    assert!(!board.has_effect_flag("mitad_dos"));
+    assert!(!board.objective_met, "aún falta la otra mitad");
+
+    board.entity_mut(enemies[1]).unwrap().take_damage(99);
+    board.remove_dead(&mut dice);
+    assert!(board.has_effect_flag("mitad_dos"));
+    assert!(board.objective_met, "las dos mitades marcan el objetivo");
+    assert!(
+        board
+            .entity(hero)
+            .unwrap()
+            .keys
+            .iter()
+            .any(|key| key == "Llave de Ónix")
+    );
+}
+
+#[test]
 fn objective_effect_can_win_without_clearing_all_monsters() {
     let map = Map::parse(
         "[TILES]\n\
