@@ -226,7 +226,9 @@ pub fn poll(game: &GameState, ui: &mut UiState) -> Option<Action> {
             None
         }
         "equipo" => {
-            ui.modal = Modal::Equipment;
+            ui.modal = Modal::Equipment {
+                filter: super::state::ItemFilter::All,
+            };
             None
         }
         "trampa" => {

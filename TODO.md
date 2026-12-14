@@ -4,29 +4,36 @@ Fecha: 2026-12-14
 
 ## Prioridades altas pendientes
 
-1. **Filtros de mochila y tienda**
-   - Armas, armaduras, pociones, pergaminos, artefactos, herramientas y objetos de misión.
-   - Mantener selección, compra y equipo al cambiar de filtro.
-
-2. **Inventario de grupo con arrastrar y soltar**
+1. **Inventario de grupo con arrastrar y soltar**
    - Transferir objetos y oro entre héroes con ratón.
    - Resaltar destinatarios válidos y mostrar restricciones de clase.
 
-3. **Accesibilidad avanzada**
+2. **Accesibilidad avanzada**
    - Tamaño de fuente global.
    - Paletas para daltonismo.
    - Remapeo de teclas.
    - Velocidad de animaciones y reducción de movimiento.
 
-4. **Audio**
+3. **Audio**
    - Efectos de combate, movimiento, puertas, trampas y hechizos.
    - Ambiente y música.
    - Volumen y silencio persistente.
 
-5. **IA a distancia con dificultad**
+4. **IA a distancia con dificultad**
    - Kiting: monstruos con arma a distancia mantienen distancia.
    - Niveles fácil/normal/difícil.
    - Prioridad de objetivos ya implementada; ampliar a uso de cobertura y retirada.
+
+## Filtros de mochila y tienda
+
+Implementados en la interfaz gráfica:
+
+- Ficha de personaje (`E`): pestañas de Todo, Armas, Armaduras, Pociones,
+  Pergaminos, Artefactos, Herramientas y Misión; se cambian con `F` o con el
+  ratón. Las teclas `1-9` siguen empuñando por el índice real del arma.
+- Tienda: filtros de Todo, Armas, Armaduras, Pociones y Herramientas con `F` o
+  clic. La selección se mantiene si el artículo sigue visible; si no, salta al
+  primer artículo del filtro. Comprar y cambiar de héroe sigue funcionando.
 
 ## Sistema de efectos de misión
 
@@ -98,7 +105,7 @@ quedan son overrides deliberados documentados dentro de cada mapa con un bloque
 
 1. Aplicar el sistema de efectos a misiones concretas y validar cada campaña.
 2. Añadir edición de `[EFFECT]` al editor.
-3. Abordar UX: filtros, grupo con arrastrar y soltar, accesibilidad.
+3. Abordar UX: grupo con arrastrar y soltar y accesibilidad.
 4. Audio e IA a distancia con dificultad.
 5. Decidir el diseño del ala este sellada de `maps/tsqt/mision04.txt`.
 6. Mantener `cargo fmt`, `cargo clippy --all-targets -- -D warnings`,

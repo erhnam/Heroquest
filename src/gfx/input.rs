@@ -142,6 +142,7 @@ pub fn poll(state: &mut UiState, game: &GameState, layout: &BoardLayout) -> Opti
             state.modal = Modal::Shop {
                 item: 0,
                 hero_pos: 0,
+                filter: super::state::ShopFilter::All,
             };
         }
         return None;
@@ -150,7 +151,9 @@ pub fn poll(state: &mut UiState, game: &GameState, layout: &BoardLayout) -> Opti
         return None;
     }
     if is_key_pressed(KeyCode::E) {
-        state.modal = Modal::Equipment;
+        state.modal = Modal::Equipment {
+            filter: super::state::ItemFilter::All,
+        };
         return None;
     }
     if is_key_pressed(KeyCode::P) {

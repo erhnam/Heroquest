@@ -22,7 +22,9 @@ pub enum Modal {
     /// Historial de las últimas tiradas.
     DiceHistory,
     Potion,
-    Equipment,
+    Equipment {
+        filter: ItemFilter,
+    },
     HolyWater,
     Search,
     Jump,
@@ -33,6 +35,7 @@ pub enum Modal {
     Shop {
         item: usize,
         hero_pos: usize,
+        filter: ShopFilter,
     },
     /// Elfo: elige grupo elemental o hechizos élficos al empezar la misión.
     ElfChoice,
@@ -59,6 +62,77 @@ pub enum Modal {
     /// Carta de evento de mazmorra que pide una decisión.
     EventChoice,
     GameOver,
+}
+
+/// Filtro de la ficha de personaje (equipo y mochila).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ItemFilter {
+    #[default]
+    All,
+    Weapons,
+    Armor,
+    Potions,
+    Scrolls,
+    Artifacts,
+    Tools,
+    Mission,
+}
+
+impl ItemFilter {
+    pub const ALL: [ItemFilter; 8] = [
+        ItemFilter::All,
+        ItemFilter::Weapons,
+        ItemFilter::Armor,
+        ItemFilter::Potions,
+        ItemFilter::Scrolls,
+        ItemFilter::Artifacts,
+        ItemFilter::Tools,
+        ItemFilter::Mission,
+    ];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            ItemFilter::All => "Todo",
+            ItemFilter::Weapons => "Armas",
+            ItemFilter::Armor => "Armaduras",
+            ItemFilter::Potions => "Pociones",
+            ItemFilter::Scrolls => "Pergaminos",
+            ItemFilter::Artifacts => "Artefactos",
+            ItemFilter::Tools => "Herramientas",
+            ItemFilter::Mission => "Misión",
+        }
+    }
+}
+
+/// Filtro de la tienda entre misiones.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ShopFilter {
+    #[default]
+    All,
+    Weapons,
+    Armor,
+    Potions,
+    Tools,
+}
+
+impl ShopFilter {
+    pub const ALL: [ShopFilter; 5] = [
+        ShopFilter::All,
+        ShopFilter::Weapons,
+        ShopFilter::Armor,
+        ShopFilter::Potions,
+        ShopFilter::Tools,
+    ];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            ShopFilter::All => "Todo",
+            ShopFilter::Weapons => "Armas",
+            ShopFilter::Armor => "Armaduras",
+            ShopFilter::Potions => "Pociones",
+            ShopFilter::Tools => "Herramientas",
+        }
+    }
 }
 
 /// Tirada de movimiento en curso en la ventana de elección.

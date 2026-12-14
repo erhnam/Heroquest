@@ -745,6 +745,7 @@ fn resolve_batch(game: &mut GameState, ui: &mut UiState, action: Option<crate::A
             ui.modal = Modal::Shop {
                 item: 0,
                 hero_pos: 0,
+                filter: crate::gfx::state::ShopFilter::All,
             };
         } else if matches!(game.phase, Phase::Victory | Phase::Defeat) {
             ui.modal = Modal::GameOver;

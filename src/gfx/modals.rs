@@ -132,7 +132,7 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
                 }
             });
         }
-        Modal::Equipment => {
+        Modal::Equipment { .. } => {
             draw_character_sheet(game, ui, assets);
         }
         Modal::Potion => {
@@ -652,6 +652,7 @@ fn draw_dice_tray(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
                 ui.modal = Modal::Shop {
                     item: 0,
                     hero_pos: 0,
+                    filter: super::state::ShopFilter::All,
                 };
             } else if matches!(
                 game.phase,
@@ -901,6 +902,10 @@ fn draw_character_sheet(game: &mut GameState, ui: &mut UiState, assets: &Assets)
         ui.close_modal();
         return;
     };
+    let mut filter = match ui.modal {
+        Modal::Equipment { filter } => filter,
+        _ => super::state::ItemFilter::All,
+    };
     let hero_name = hero.name().to_string();
     let class = crate::entity::hero::display_name(&hero.identity.race, &hero.identity.class);
     let area = super::menu::modal_frame(
@@ -1022,231 +1027,309 @@ fn draw_character_sheet(game: &mut GameState, ui: &mut UiState, assets: &Assets)
     let text_x = right.x + 12.0;
     let text_w = right.w - 24.0;
 
+    // Filtro de equipo/mochila (F o clic en las pestañas).
+    if is_key_pressed(KeyCode::F) {
+        let pos = super::state::ItemFilter::ALL
+            .iter()
+            .position(|candidate| *candidate == filter)
+            .unwrap_or(0);
+        filter = super::state::ItemFilter::ALL[(pos + 1) % super::state::ItemFilter::ALL.len()];
+    }
+    super::menu::text("Filtro (F):", text_x, y + 14.0, 13.0, super::menu::GOLD);
+    let mut fx = text_x + 84.0;
+    let mut fy = y;
+    for candidate in super::state::ItemFilter::ALL {
+        let label = candidate.label();
+        let bw = measure_text(label, None, 12, 1.0).width + 14.0;
+        if fx + bw > text_x + text_w {
+            fx = text_x;
+            fy += 22.0;
+        }
+        let r = Rect::new(fx, fy, bw, 20.0);
+        let hover = mp.x >= r.x && mp.x <= r.x + r.w && mp.y >= r.y && mp.y <= r.y + r.h;
+        let selected = candidate == filter;
+        draw_rectangle(
+            r.x,
+            r.y,
+            r.w,
+            r.h,
+            if selected || hover {
+                super::menu::PANEL_HOVER
+            } else {
+                super::menu::PANEL
+            },
+        );
+        draw_rectangle_lines(
+            r.x,
+            r.y,
+            r.w,
+            r.h,
+            1.0,
+            if selected {
+                super::menu::GOLD
+            } else {
+                super::menu::EDGE
+            },
+        );
+        super::menu::text_centered(
+            label,
+            r.x + r.w / 2.0,
+            r.y + 14.0,
+            12.0,
+            if selected { super::menu::GOLD } else { WHITE },
+        );
+        if hover && clicked && !selected {
+            filter = candidate;
+        }
+        fx += bw + 5.0;
+    }
+    y = fy + 28.0;
+    let show_all = filter == super::state::ItemFilter::All;
+    let show = |category: super::state::ItemFilter| show_all || filter == category;
+
     // Equipo / armas.
-    super::menu::text(
-        "EQUIPO (1-9 para empuñar)",
-        text_x,
-        y,
-        14.0,
-        super::menu::GOLD,
-    );
-    y += 20.0;
-    let equipped = hero.weapon.as_ref().map(|w| w.name.clone());
-    if hero.weapons.is_empty() {
+    if show(super::state::ItemFilter::Weapons) {
         super::menu::text(
-            "  (sin armas en la mochila)",
+            "EQUIPO (1-9 para empuñar)",
             text_x,
             y,
             14.0,
-            super::menu::MUTED,
+            super::menu::GOLD,
         );
         y += 20.0;
-    } else {
-        for (i, weapon) in hero.weapons.iter().enumerate().take(9) {
-            if y > bottom - 20.0 {
-                break;
-            }
-            let is_equipped = Some(&weapon.name) == equipped.as_ref();
-            let row = Rect::new(text_x - 6.0, y - 15.0, text_w + 12.0, 20.0);
-            if is_equipped {
-                draw_rectangle(
-                    row.x,
-                    row.y,
-                    row.w,
-                    row.h,
-                    Color::new(0.20, 0.18, 0.26, 1.0),
-                );
-            }
-            let icon = super::item_icons::weapon_icon(&weapon.name);
-            super::item_icons::draw_item_icon(icon, Rect::new(text_x, y - 15.0, 18.0, 18.0));
-            let equipped_dice = hero
-                .weapon
-                .as_ref()
-                .map(|w| w.attack_dice as i32)
-                .unwrap_or(1);
-            let delta = weapon.attack_dice as i32 - equipped_dice;
-            let delta_text = if is_equipped || delta == 0 {
-                String::new()
-            } else {
-                format!("  ({delta:+} dados)")
-            };
-            let details = format!(
-                "{}D{}{}{}",
-                weapon.attack_dice,
-                if weapon.allows_diagonal {
-                    " · diagonal"
-                } else {
-                    ""
-                },
-                if weapon.is_ranged() {
-                    " · distancia"
-                } else {
-                    ""
-                },
-                delta_text
-            );
+        let equipped = hero.weapon.as_ref().map(|w| w.name.clone());
+        if hero.weapons.is_empty() {
             super::menu::text(
-                &format!(
-                    "{} {}. {}",
-                    if is_equipped { "✔" } else { " " },
-                    i + 1,
-                    weapon.name
-                ),
-                text_x + 24.0,
+                "  (sin armas en la mochila)",
+                text_x,
                 y,
-                15.0,
+                14.0,
+                super::menu::MUTED,
+            );
+            y += 20.0;
+        } else {
+            for (i, weapon) in hero.weapons.iter().enumerate().take(9) {
+                if y > bottom - 20.0 {
+                    break;
+                }
+                let is_equipped = Some(&weapon.name) == equipped.as_ref();
+                let row = Rect::new(text_x - 6.0, y - 15.0, text_w + 12.0, 20.0);
                 if is_equipped {
-                    super::menu::GOLD
+                    draw_rectangle(
+                        row.x,
+                        row.y,
+                        row.w,
+                        row.h,
+                        Color::new(0.20, 0.18, 0.26, 1.0),
+                    );
+                }
+                let icon = super::item_icons::weapon_icon(&weapon.name);
+                super::item_icons::draw_item_icon(icon, Rect::new(text_x, y - 15.0, 18.0, 18.0));
+                let equipped_dice = hero
+                    .weapon
+                    .as_ref()
+                    .map(|w| w.attack_dice as i32)
+                    .unwrap_or(1);
+                let delta = weapon.attack_dice as i32 - equipped_dice;
+                let delta_text = if is_equipped || delta == 0 {
+                    String::new()
                 } else {
-                    macroquad::prelude::WHITE
-                },
-            );
-            super::menu::text(
-                &super::menu::ellipsis(&details, text_w - 210.0, 12),
-                text_x + 210.0,
-                y,
-                12.0,
-                if delta < 0 {
-                    Color::new(0.90, 0.45, 0.35, 1.0)
-                } else {
-                    super::menu::MUTED
-                },
-            );
-            y += 21.0;
+                    format!("  ({delta:+} dados)")
+                };
+                let details = format!(
+                    "{}D{}{}{}",
+                    weapon.attack_dice,
+                    if weapon.allows_diagonal {
+                        " · diagonal"
+                    } else {
+                        ""
+                    },
+                    if weapon.is_ranged() {
+                        " · distancia"
+                    } else {
+                        ""
+                    },
+                    delta_text
+                );
+                super::menu::text(
+                    &format!(
+                        "{} {}. {}",
+                        if is_equipped { "✔" } else { " " },
+                        i + 1,
+                        weapon.name
+                    ),
+                    text_x + 24.0,
+                    y,
+                    15.0,
+                    if is_equipped {
+                        super::menu::GOLD
+                    } else {
+                        macroquad::prelude::WHITE
+                    },
+                );
+                super::menu::text(
+                    &super::menu::ellipsis(&details, text_w - 210.0, 12),
+                    text_x + 210.0,
+                    y,
+                    12.0,
+                    if delta < 0 {
+                        Color::new(0.90, 0.45, 0.35, 1.0)
+                    } else {
+                        super::menu::MUTED
+                    },
+                );
+                y += 21.0;
+            }
         }
+        y += 6.0;
     }
-    y += 6.0;
 
     // Armadura.
-    super::menu::text("ARMADURA", text_x, y, 14.0, super::menu::GOLD);
-    y += 20.0;
-    if hero.armor_items.is_empty() {
-        super::menu::text("  (sin armadura)", text_x, y, 14.0, super::menu::MUTED);
+    if show(super::state::ItemFilter::Armor) {
+        super::menu::text("ARMADURA", text_x, y, 14.0, super::menu::GOLD);
         y += 20.0;
-    } else {
-        for piece in &hero.armor_items {
-            if y > bottom - 20.0 {
-                break;
-            }
-            let name = match piece.as_str() {
-                "helmet" => "Yelmo",
-                "shield" => "Escudo",
-                "mail" => "Cota de Malla",
-                "bracers" => "Brazaletes",
-                "plate" => "Coraza",
-                "borin" => "Armadura de Borin",
-                other => other,
-            };
-            let icon = match piece.as_str() {
-                "helmet" => super::item_icons::ItemIcon::Helmet,
-                "shield" => super::item_icons::ItemIcon::Shield,
-                _ => super::item_icons::ItemIcon::Armor,
-            };
-            super::item_icons::draw_item_icon(icon, Rect::new(text_x, y - 15.0, 18.0, 18.0));
-            super::menu::text(name, text_x + 24.0, y, 15.0, macroquad::prelude::WHITE);
+        if hero.armor_items.is_empty() {
+            super::menu::text("  (sin armadura)", text_x, y, 14.0, super::menu::MUTED);
             y += 20.0;
+        } else {
+            for piece in &hero.armor_items {
+                if y > bottom - 20.0 {
+                    break;
+                }
+                let name = match piece.as_str() {
+                    "helmet" => "Yelmo",
+                    "shield" => "Escudo",
+                    "mail" => "Cota de Malla",
+                    "bracers" => "Brazaletes",
+                    "plate" => "Coraza",
+                    "borin" => "Armadura de Borin",
+                    other => other,
+                };
+                let icon = match piece.as_str() {
+                    "helmet" => super::item_icons::ItemIcon::Helmet,
+                    "shield" => super::item_icons::ItemIcon::Shield,
+                    _ => super::item_icons::ItemIcon::Armor,
+                };
+                super::item_icons::draw_item_icon(icon, Rect::new(text_x, y - 15.0, 18.0, 18.0));
+                super::menu::text(name, text_x + 24.0, y, 15.0, macroquad::prelude::WHITE);
+                y += 20.0;
+            }
         }
+        y += 6.0;
     }
-    y += 6.0;
 
-    // Mochila.
-    super::menu::text("MOCHILA", text_x, y, 14.0, super::menu::GOLD);
-    y += 20.0;
-    let mut backpack_rows = 0;
-    for potion in &hero.potions {
-        if y > bottom - 18.0 {
-            break;
+    let show_backpack = !matches!(
+        filter,
+        super::state::ItemFilter::Weapons | super::state::ItemFilter::Armor
+    );
+    if show_backpack {
+        // Mochila.
+        super::menu::text("MOCHILA", text_x, y, 14.0, super::menu::GOLD);
+        y += 20.0;
+        let mut backpack_rows = 0;
+        if show(super::state::ItemFilter::Potions) {
+            for potion in &hero.potions {
+                if y > bottom - 18.0 {
+                    break;
+                }
+                super::item_icons::draw_potion_bottle(
+                    Rect::new(text_x, y - 15.0, 18.0, 18.0),
+                    super::item_icons::potion_color(&potion.name),
+                );
+                super::menu::text(
+                    &format!("Poción: {}", potion.name),
+                    text_x + 24.0,
+                    y,
+                    14.0,
+                    macroquad::prelude::WHITE,
+                );
+                y += 18.0;
+                backpack_rows += 1;
+            }
         }
-        super::item_icons::draw_potion_bottle(
-            Rect::new(text_x, y - 15.0, 18.0, 18.0),
-            super::item_icons::potion_color(&potion.name),
-        );
-        super::menu::text(
-            &format!("Poción: {}", potion.name),
-            text_x + 24.0,
-            y,
-            14.0,
-            macroquad::prelude::WHITE,
-        );
-        y += 18.0;
-        backpack_rows += 1;
-    }
-    for scroll in &hero.scrolls {
-        if y > bottom - 18.0 {
-            break;
+        if show(super::state::ItemFilter::Scrolls) {
+            for scroll in &hero.scrolls {
+                if y > bottom - 18.0 {
+                    break;
+                }
+                super::item_icons::draw_item_icon(
+                    super::item_icons::ItemIcon::Scroll,
+                    Rect::new(text_x, y - 15.0, 18.0, 18.0),
+                );
+                super::menu::text(
+                    &format!("Pergamino: {scroll}"),
+                    text_x + 24.0,
+                    y,
+                    14.0,
+                    macroquad::prelude::WHITE,
+                );
+                y += 18.0;
+                backpack_rows += 1;
+            }
         }
-        super::item_icons::draw_item_icon(
-            super::item_icons::ItemIcon::Scroll,
-            Rect::new(text_x, y - 15.0, 18.0, 18.0),
-        );
-        super::menu::text(
-            &format!("Pergamino: {scroll}"),
-            text_x + 24.0,
-            y,
-            14.0,
-            macroquad::prelude::WHITE,
-        );
-        y += 18.0;
-        backpack_rows += 1;
-    }
-    for artifact in &hero.artifacts {
-        if y > bottom - 18.0 {
-            break;
+        if show(super::state::ItemFilter::Artifacts) {
+            for artifact in &hero.artifacts {
+                if y > bottom - 18.0 {
+                    break;
+                }
+                super::item_icons::draw_item_icon(
+                    super::item_icons::ItemIcon::Artifact,
+                    Rect::new(text_x, y - 15.0, 18.0, 18.0),
+                );
+                super::menu::text(
+                    &format!("Artefacto: {artifact}"),
+                    text_x + 24.0,
+                    y,
+                    14.0,
+                    macroquad::prelude::WHITE,
+                );
+                y += 18.0;
+                backpack_rows += 1;
+            }
         }
-        super::item_icons::draw_item_icon(
-            super::item_icons::ItemIcon::Artifact,
-            Rect::new(text_x, y - 15.0, 18.0, 18.0),
-        );
-        super::menu::text(
-            &format!("Artefacto: {artifact}"),
-            text_x + 24.0,
-            y,
-            14.0,
-            macroquad::prelude::WHITE,
-        );
-        y += 18.0;
-        backpack_rows += 1;
-    }
-    if hero.has_tools {
-        super::menu::text(
-            "  Herramientas de trampas",
-            text_x,
-            y,
-            14.0,
-            macroquad::prelude::WHITE,
-        );
-        y += 18.0;
-        backpack_rows += 1;
-    }
-    if hero.holy_water > 0 {
-        super::menu::text(
-            &format!("  Agua Bendita: {}", hero.holy_water),
-            text_x,
-            y,
-            14.0,
-            macroquad::prelude::WHITE,
-        );
-        y += 18.0;
-        backpack_rows += 1;
-    }
-    if !hero.keys.is_empty() {
-        super::menu::text(
-            &format!("Llaves: {}", hero.keys.join(", ")),
-            text_x,
-            y,
-            14.0,
-            macroquad::prelude::GOLD,
-        );
-        backpack_rows += 1;
-    }
-    if backpack_rows == 0 {
-        super::menu::text("  (vacía)", text_x, y, 14.0, super::menu::MUTED);
+        if show(super::state::ItemFilter::Tools) {
+            if hero.has_tools {
+                super::menu::text(
+                    "  Herramientas de trampas",
+                    text_x,
+                    y,
+                    14.0,
+                    macroquad::prelude::WHITE,
+                );
+                y += 18.0;
+                backpack_rows += 1;
+            }
+            if hero.holy_water > 0 {
+                super::menu::text(
+                    &format!("  Agua Bendita: {}", hero.holy_water),
+                    text_x,
+                    y,
+                    14.0,
+                    macroquad::prelude::WHITE,
+                );
+                y += 18.0;
+                backpack_rows += 1;
+            }
+        }
+        if show(super::state::ItemFilter::Mission) && !hero.keys.is_empty() {
+            super::menu::text(
+                &format!("Llaves: {}", hero.keys.join(", ")),
+                text_x,
+                y,
+                14.0,
+                macroquad::prelude::GOLD,
+            );
+            backpack_rows += 1;
+        }
+        if backpack_rows == 0 {
+            super::menu::text("  (vacía)", text_x, y, 14.0, super::menu::MUTED);
+        }
     }
 
     // --- Botones inferiores ---
     let footer_y = area.y + area.h - 48.0;
     super::menu::text(
-        "1-9 empuñar · X tirar · V poción · C magia · Y anillo · Esc cerrar",
+        "1-9 empuñar · F filtro · X tirar · V poción · C magia · Y anillo · Esc cerrar",
         area.x + 10.0,
         footer_y + 20.0,
         13.0,
@@ -1352,6 +1435,9 @@ fn draw_character_sheet(game: &mut GameState, ui: &mut UiState, assets: &Assets)
     }
     if is_key_pressed(KeyCode::Escape) {
         ui.close_modal();
+    }
+    if matches!(ui.modal, Modal::Equipment { .. }) {
+        ui.modal = Modal::Equipment { filter };
     }
 }
 
@@ -2039,6 +2125,7 @@ fn draw_group(game: &mut GameState, ui: &mut UiState) {
         ui.modal = Modal::Shop {
             item: 0,
             hero_pos: 0,
+            filter: super::state::ShopFilter::All,
         };
         return;
     }
@@ -2095,7 +2182,9 @@ fn draw_drop_item(game: &mut GameState, ui: &mut UiState) {
     }
     if names.is_empty() {
         ui.status = "No llevas nada que tirar.".to_string();
-        ui.modal = Modal::Equipment;
+        ui.modal = Modal::Equipment {
+            filter: super::state::ItemFilter::All,
+        };
         return;
     }
     let title = format!("Tirar objeto — {}", hero.name());
@@ -2215,9 +2304,13 @@ fn toggle_option(game: &mut GameState, ui: &mut UiState, index: usize) {
 }
 
 fn draw_shop(game: &mut GameState, ui: &mut UiState) {
-    let (mut item, mut hero_pos) = match ui.modal {
-        Modal::Shop { item, hero_pos } => (item, hero_pos),
-        _ => (0, 0),
+    let (mut item, mut hero_pos, mut filter) = match ui.modal {
+        Modal::Shop {
+            item,
+            hero_pos,
+            filter,
+        } => (item, hero_pos, filter),
+        _ => (0, 0, super::state::ShopFilter::All),
     };
     let heroes = game.board.living_heroes();
     let heroes_n = heroes.len().max(1);
@@ -2234,11 +2327,26 @@ fn draw_shop(game: &mut GameState, ui: &mut UiState) {
         };
         return;
     }
-    if is_key_pressed(KeyCode::Up) {
-        item = item.saturating_sub(1);
+    if is_key_pressed(KeyCode::F) {
+        let pos = super::state::ShopFilter::ALL
+            .iter()
+            .position(|candidate| *candidate == filter)
+            .unwrap_or(0);
+        filter = super::state::ShopFilter::ALL[(pos + 1) % super::state::ShopFilter::ALL.len()];
     }
-    if is_key_pressed(KeyCode::Down) && item + 1 < catalog.len() {
-        item += 1;
+    let mut visible = shop_visible_indices(filter, &catalog);
+    if !visible.contains(&item) {
+        item = visible.first().copied().unwrap_or(0);
+    }
+    if is_key_pressed(KeyCode::Up)
+        && let Some(pos) = visible.iter().position(|index| *index == item)
+    {
+        item = visible[pos.saturating_sub(1)];
+    }
+    if is_key_pressed(KeyCode::Down)
+        && let Some(pos) = visible.iter().position(|index| *index == item)
+    {
+        item = visible[(pos + 1).min(visible.len().saturating_sub(1))];
     }
     if is_key_pressed(KeyCode::Left) {
         hero_pos = hero_pos.saturating_sub(1);
@@ -2321,6 +2429,54 @@ fn draw_shop(game: &mut GameState, ui: &mut UiState) {
     }
     y += 44.0;
 
+    // Filtro de artículos (también se puede pulsar con el ratón).
+    super::menu::text("Filtro (F):", area.x, y + 17.0, 15.0, super::menu::GOLD);
+    let mut fx = area.x + 92.0;
+    for candidate in super::state::ShopFilter::ALL {
+        let label = candidate.label();
+        let bw = measure_text(label, None, 14, 1.0).width + 20.0;
+        let r = macroquad::math::Rect::new(fx, y, bw, 24.0);
+        let hover = mp.x >= r.x && mp.x <= r.x + r.w && mp.y >= r.y && mp.y <= r.y + r.h;
+        let selected = candidate == filter;
+        draw_rectangle(
+            r.x,
+            r.y,
+            r.w,
+            r.h,
+            if selected || hover {
+                super::menu::PANEL_HOVER
+            } else {
+                super::menu::PANEL
+            },
+        );
+        draw_rectangle_lines(
+            r.x,
+            r.y,
+            r.w,
+            r.h,
+            1.0,
+            if selected {
+                super::menu::GOLD
+            } else {
+                super::menu::EDGE
+            },
+        );
+        super::menu::text_centered(
+            label,
+            r.x + r.w / 2.0,
+            r.y + 17.0,
+            14.0,
+            if selected { super::menu::GOLD } else { WHITE },
+        );
+        if hover && clicked && !selected {
+            filter = candidate;
+            visible = shop_visible_indices(filter, &catalog);
+            item = visible.first().copied().unwrap_or(0);
+        }
+        fx += bw + 6.0;
+    }
+    y += 34.0;
+
     if no_shop {
         super::menu::text_centered(
             "Esta misión no permite comprar antes de la siguiente.",
@@ -2332,7 +2488,17 @@ fn draw_shop(game: &mut GameState, ui: &mut UiState) {
     }
 
     // Artículos.
-    for (i, shop_item) in catalog.iter().enumerate() {
+    if visible.is_empty() {
+        super::menu::text(
+            "  (No hay artículos en este filtro.)",
+            area.x + 12.0,
+            y + 22.0,
+            15.0,
+            super::menu::MUTED,
+        );
+    }
+    for (pos, &i) in visible.iter().enumerate() {
+        let shop_item = &catalog[i];
         let r = macroquad::math::Rect::new(area.x, y, area.w, 32.0);
         let hover = mp.x >= r.x && mp.x <= r.x + r.w && mp.y >= r.y && mp.y <= r.y + r.h;
         draw_rectangle(
@@ -2371,7 +2537,7 @@ fn draw_shop(game: &mut GameState, ui: &mut UiState) {
         };
         super::item_icons::draw_item_icon(icon, Rect::new(r.x + 28.0, r.y + 3.0, 26.0, 26.0));
         super::menu::text(
-            &format!("{}", i + 1),
+            &format!("{}", pos + 1),
             r.x + 8.0,
             r.y + 22.0,
             16.0,
@@ -2441,7 +2607,7 @@ fn draw_shop(game: &mut GameState, ui: &mut UiState) {
         next = true;
     }
     super::menu::text_centered(
-        "↑ ↓ artículo · 1-4 héroe · Enter comprar · P grupo · N siguiente · Esc cerrar",
+        "↑ ↓ artículo · F filtro · 1-4 héroe · Enter comprar · P grupo · N siguiente · Esc cerrar",
         area.x + area.w / 2.0,
         area.y + area.h - 10.0,
         13.0,
@@ -2484,5 +2650,45 @@ fn draw_shop(game: &mut GameState, ui: &mut UiState) {
             ui.status = super::panels::clean(&event.text());
         }
     }
-    ui.modal = Modal::Shop { item, hero_pos };
+    if !catalog
+        .get(item)
+        .is_some_and(|shop_item| shop_matches(filter, shop_item))
+    {
+        item = catalog
+            .iter()
+            .position(|shop_item| shop_matches(filter, shop_item))
+            .unwrap_or(0);
+    }
+    ui.modal = Modal::Shop {
+        item,
+        hero_pos,
+        filter,
+    };
+}
+
+fn shop_matches(filter: super::state::ShopFilter, item: &crate::game::shop::ShopItem) -> bool {
+    use super::state::ShopFilter;
+    use crate::game::shop::ShopEffect;
+    match filter {
+        ShopFilter::All => true,
+        ShopFilter::Weapons => matches!(&item.effect, ShopEffect::Weapon(_)),
+        ShopFilter::Armor => matches!(&item.effect, ShopEffect::Armor(_)),
+        ShopFilter::Potions => matches!(&item.effect, ShopEffect::Potion(_)),
+        ShopFilter::Tools => matches!(
+            &item.effect,
+            ShopEffect::Tools | ShopEffect::Bandolier | ShopEffect::HolyWater
+        ),
+    }
+}
+
+fn shop_visible_indices(
+    filter: super::state::ShopFilter,
+    catalog: &[crate::game::shop::ShopItem],
+) -> Vec<usize> {
+    catalog
+        .iter()
+        .enumerate()
+        .filter(|(_, item)| shop_matches(filter, item))
+        .map(|(index, _)| index)
+        .collect()
 }

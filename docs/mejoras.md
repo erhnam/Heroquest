@@ -328,14 +328,15 @@ Implementado en esta fase:
   monstruos y objetivo; acciones de mensaje, bandera, llave, oro, curación,
   apertura de puerta, invocación, objetivo, teletransporte y revelado de sala.
   Los efectos no repetibles se guardan con la partida.
+- Filtros de mochila y tienda: pestañas por tipo de objeto con `F` o clic,
+  manteniendo la selección, la compra y el equipo al cambiar de filtro.
 
 Pendiente inmediato:
 
 - Revisar y usar el sistema de efectos en las misiones que hoy documentan
   aproximaciones (escolta, transformaciones, invocaciones, salas giratorias).
-- Editor: conservar `[EFFECT]` al guardar mapas existentes.
-- Filtros de mochila/tienda, inventario de grupo con arrastrar y soltar,
-  accesibilidad avanzada y audio.
+- Añadir edición de `[EFFECT]` al editor.
+- Inventario de grupo con arrastrar y soltar, accesibilidad avanzada y audio.
 - IA a distancia con kiting y niveles de dificultad.
 
 ## 13. Recomendación
