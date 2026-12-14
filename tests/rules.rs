@@ -3097,3 +3097,100 @@ fn free_move_preview_shrinks_as_steps_are_used() {
     assert_eq!(state.turn.movement_remaining, 1);
     assert_eq!(state.movement_preview_steps(), 1);
 }
+
+// §9: la salida puede exigir limpiar la misión antes de dar la victoria.
+#[test]
+fn exit_can_require_kill_all() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #1...2#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Enemy, 5, 1, 2, Goblin, Minion, -\n\
+         [EXIT]\n\
+         1, 1, requiere=kill_all",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    assert!(
+        board.check_objective().is_none(),
+        "con un monstruo vivo la salida no debe ganar"
+    );
+    let enemy = board
+        .entities
+        .iter()
+        .find(|e| e.is_enemy())
+        .map(|e| e.id)
+        .unwrap();
+    if let Some(e) = board.entity_mut(enemy) {
+        e.vitality.body = 0;
+    }
+    assert!(
+        matches!(board.check_objective(), Some(Event::Victory)),
+        "sin monstruos vivos la salida debe ganar"
+    );
+}
+
+#[test]
+fn exit_without_requirement_still_wins() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #1...2#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Enemy, 5, 1, 2, Goblin, Minion, -\n\
+         [EXIT]\n\
+         1, 1",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    assert!(matches!(board.check_objective(), Some(Event::Victory)));
+}
+
+// §8: Zargon prioriza héroes frágiles y lanzadores si están en alcance.
+#[test]
+fn enemy_prefers_caster_target_when_adjacent_to_both() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 2, 1, 1, Human, Barbarian, broad_sword\n\
+         Hero, 1, 2, 1, Human, Mage, dagger\n\
+         Enemy, 1, 1, 1, Orc, Warrior, -",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    board.update_visibility();
+    let enemy = board
+        .entities
+        .iter()
+        .find(|e| e.is_enemy())
+        .map(|e| e.id)
+        .unwrap();
+    if let Some(e) = board.entity_mut(enemy) {
+        e.active = true;
+    }
+    let mage = board
+        .entities
+        .iter()
+        .find(|e| e.identity.class == "Mage")
+        .map(|e| e.id)
+        .unwrap();
+    let mut dice = ScriptedDice::new(vec![DiceFace::Skull]).with_fallback_face(DiceFace::Skull);
+    let events = board.act_enemy(enemy, &mut dice);
+    assert!(
+        events.iter().any(|e| matches!(
+            e,
+            Event::AttackResolved { defender, .. } if *defender == mage
+        )),
+        "el orco debe atacar al Mago: {:?}",
+        events.iter().map(|e| e.text()).collect::<Vec<_>>()
+    );
+}

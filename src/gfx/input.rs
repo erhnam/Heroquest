@@ -125,6 +125,10 @@ pub fn poll(state: &mut UiState, game: &GameState, layout: &BoardLayout) -> Opti
         state.modal = Modal::Briefing;
         return None;
     }
+    if is_key_pressed(KeyCode::F7) {
+        state.modal = Modal::DiceHistory;
+        return None;
+    }
     if game.phase == Phase::Shop {
         if is_key_pressed(KeyCode::P) {
             state.modal = Modal::Group {

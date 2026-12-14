@@ -732,6 +732,11 @@ fn resolve_batch(game: &mut GameState, ui: &mut UiState, action: Option<crate::A
         panels::push_notices(ui, game, &events);
         panels::push_events(ui, game, &events);
     } else {
+        ui.dice_history.extend(rolls.iter().cloned());
+        if ui.dice_history.len() > 24 {
+            let excess = ui.dice_history.len() - 24;
+            ui.dice_history.drain(0..excess);
+        }
         ui.dice_queue.append(&mut rolls);
         ui.pending_commit.extend(events);
     }

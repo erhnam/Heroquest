@@ -165,6 +165,17 @@ pub struct SpecialTreasure {
     pub artifact: Option<String>,
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum ExitRequirement {
+    /// La salida gana en cuanto todos los héroes vivos están en ella.
+    #[default]
+    Free,
+    /// La salida solo cuenta si no quedan monstruos vivos.
+    KillAll,
+    /// La salida solo cuenta si el objetivo de la misión está cumplido.
+    Objective,
+}
+
 #[derive(Clone, Serialize, Deserialize)]
 pub struct Map {
     pub width: usize,
@@ -210,6 +221,9 @@ pub struct Map {
     /// Casillas de entrada fuera del tablero (sección [ENTRY]).
     #[serde(default)]
     pub entries: Vec<(i32, i32)>,
+    /// Condición extra para que la salida dé la victoria.
+    #[serde(default)]
+    pub exit_requires: ExitRequirement,
     /// Mensajes que se muestran al descubrir una sala (sección [ROOM_NOTE]).
     #[serde(default)]
     pub room_notes: Vec<(u32, String)>,
@@ -1178,21 +1192,37 @@ impl Map {
             room_notes.push((room, text.trim().to_string()));
         }
 
-        let exit = if let Some(line) = &exit_line {
+        let (exit, exit_requires) = if let Some(line) = &exit_line {
             let parts: Vec<&str> = line.split(',').map(str::trim).collect();
             if parts.len() < 2 {
-                return Err(format!("Salida inválida: '{line}' (x,y)"));
+                return Err(format!("Salida inválida: '{line}' (x,y[,requiere])"));
             }
-            Some((
-                parts[0]
-                    .parse()
-                    .map_err(|_| format!("Salida x inválida: '{line}'"))?,
-                parts[1]
-                    .parse()
-                    .map_err(|_| format!("Salida y inválida: '{line}'"))?,
-            ))
+            let x = parts[0]
+                .parse()
+                .map_err(|_| format!("Salida x inválida: '{line}'"))?;
+            let y = parts[1]
+                .parse()
+                .map_err(|_| format!("Salida y inválida: '{line}'"))?;
+            let req = parts
+                .get(2)
+                .map(|v| {
+                    let v = v
+                        .trim()
+                        .strip_prefix("requiere=")
+                        .unwrap_or(v)
+                        .trim()
+                        .to_ascii_lowercase();
+                    match v.as_str() {
+                        "libre" | "free" | "" => ExitRequirement::Free,
+                        "kill_all" | "matar_todo" | "matartodo" => ExitRequirement::KillAll,
+                        "objetivo" | "objective" => ExitRequirement::Objective,
+                        _ => ExitRequirement::Free,
+                    }
+                })
+                .unwrap_or_default();
+            (Some((x, y)), req)
         } else {
-            None
+            (None, ExitRequirement::Free)
         };
 
         let mine_gold = if let Some(line) = mine_gold_lines.first() {
@@ -1238,6 +1268,7 @@ impl Map {
             trapdoors,
             tunnels,
             exit,
+            exit_requires,
             entries,
             room_notes,
             labels,

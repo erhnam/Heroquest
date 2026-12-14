@@ -267,6 +267,9 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
         Modal::Options => {
             draw_options(game, ui);
         }
+        Modal::DiceHistory => {
+            draw_dice_history(ui);
+        }
         Modal::DropItem => {
             draw_drop_item(game, ui);
         }
@@ -290,7 +293,7 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
                 "+/-: ajustar dados · S: buscar · T: tesoro".to_string(),
                 "U: puertas secretas · R: trampas · G: recoger".to_string(),
                 "V: poción · B: agua bendita · P: grupo · D/J/O + flecha".to_string(),
-                "E: personaje · P: grupo · F3: opciones · F4: briefing · F6: misiones · F10: menú"
+                "E: personaje · P: grupo · F3: opciones · F4: briefing · F7: dados · F6: misiones · F10: menú"
                     .to_string(),
                 "El turno empieza sin tirar movimiento: anda el mínimo gratis o pulsa M."
                     .to_string(),
@@ -2093,6 +2096,22 @@ fn draw_drop_item(game: &mut GameState, ui: &mut UiState) {
             });
         }
     });
+}
+
+fn draw_dice_history(ui: &mut UiState) {
+    let lines: Vec<String> = if ui.dice_history.is_empty() {
+        vec!["Aún no has tirado dados.".to_string()]
+    } else {
+        ui.dice_history
+            .iter()
+            .rev()
+            .take(18)
+            .map(|r| format!("{} — {}", r.title, r.result))
+            .collect()
+    };
+    if super::menu::message_modal("Historial de dados (F7)", &lines, "Cerrar (Esc)") {
+        ui.close_modal();
+    }
 }
 
 fn draw_options(game: &mut GameState, ui: &mut UiState) {

@@ -3867,15 +3867,32 @@ impl Board {
     pub fn check_objective(&mut self) -> Option<Event> {
         if let Some((ex, ey)) = self.map.exit {
             let heroes = self.living_heroes();
-            if !heroes.is_empty()
+            let on_exit = !heroes.is_empty()
                 && heroes.iter().all(|id| {
                     self.entity(*id)
                         .is_some_and(|e| e.position.x == ex && e.position.y == ey)
-                })
-            {
-                return Some(Event::Victory);
+                });
+            if !on_exit {
+                return None;
             }
-            return None;
+            match self.map.exit_requires {
+                crate::map::map::ExitRequirement::Free => return Some(Event::Victory),
+                crate::map::map::ExitRequirement::KillAll => {
+                    if self.living_enemies().is_empty() {
+                        return Some(Event::Victory);
+                    }
+                    return None;
+                }
+                crate::map::map::ExitRequirement::Objective => {
+                    if !self.objective_met {
+                        if !self.living_enemies().is_empty() {
+                            return None;
+                        }
+                        self.objective_met = true;
+                    }
+                    return Some(Event::Victory);
+                }
+            }
         }
         if self.kill_all && !self.living_enemies().is_empty() {
             return None;

@@ -118,6 +118,8 @@ impl Board {
                 })
                 .count()
         };
+        // Prioridad: héroe frágil, lanzador, aislado y luego cercano.
+        // Así Zargon remata heridos y presiona a magos antes que a tanques.
         let target = candidates
             .iter()
             .copied()
@@ -126,7 +128,32 @@ impl Board {
                     .position_of(*hero)
                     .map(|p| p.manhattan(&enemy_pos))
                     .unwrap_or(i32::MAX);
-                (engaged(*hero), d, hero.0)
+                let (body, max_body, class) = self
+                    .entity(*hero)
+                    .map(|e| {
+                        (
+                            e.vitality.body,
+                            e.vitality.max_body,
+                            e.identity.class.as_str(),
+                        )
+                    })
+                    .unwrap_or((99, 99, ""));
+                let fragile = if body <= 2 {
+                    0
+                } else if max_body > 0 && body * 3 <= max_body {
+                    1
+                } else {
+                    2
+                };
+                let caster = if matches!(
+                    class.to_ascii_lowercase().as_str(),
+                    "mage" | "elf" | "elfo" | "druid" | "warlock" | "warriorpriest"
+                ) {
+                    0
+                } else {
+                    1
+                };
+                (fragile, caster, engaged(*hero), d, hero.0)
             })
             .unwrap();
         let sees_target = visible_heroes.contains(&target);
@@ -332,11 +359,22 @@ impl Board {
         {
             return Some((index, None));
         }
+        let target_fragile = self
+            .entity(target)
+            .map(|e| e.vitality.body <= 2)
+            .unwrap_or(false);
         if in_range {
-            control
-                .map(|i| (i, Some(target)))
-                .or_else(|| special.map(|i| (i, None)))
-                .or_else(|| damage.map(|i| (i, Some(target))))
+            if target_fragile {
+                damage
+                    .map(|i| (i, Some(target)))
+                    .or_else(|| control.map(|i| (i, Some(target))))
+                    .or_else(|| special.map(|i| (i, None)))
+            } else {
+                control
+                    .map(|i| (i, Some(target)))
+                    .or_else(|| special.map(|i| (i, None)))
+                    .or_else(|| damage.map(|i| (i, Some(target))))
+            }
         } else {
             damage
                 .map(|i| (i, Some(target)))

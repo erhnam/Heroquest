@@ -19,6 +19,8 @@ pub enum Modal {
     },
     /// Bandeja de dados: el jugador tira y ve caer las caras reales.
     Dice,
+    /// Historial de las últimas tiradas.
+    DiceHistory,
     Potion,
     Equipment,
     HolyWater,
@@ -199,6 +201,8 @@ pub struct UiState {
     pub move_tray: Option<MoveTray>,
     /// Tiradas pendientes de ver en la bandeja (el jugador las tira).
     pub dice_queue: VecDeque<DiceRoll>,
+    /// Últimas tiradas vistas, para consultarlas con F7.
+    pub dice_history: Vec<DiceRoll>,
     /// La tirada actual ya rueda (esperando a que caiga).
     pub dice_rolling: bool,
     pub dice_land_at: f64,
@@ -242,6 +246,7 @@ impl Default for UiState {
             drag_path: Vec::new(),
             move_tray: None,
             dice_queue: VecDeque::new(),
+            dice_history: Vec::new(),
             dice_rolling: false,
             dice_land_at: 0.0,
             pending_commit: Vec::new(),
