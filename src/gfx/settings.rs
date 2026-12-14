@@ -23,6 +23,12 @@ pub struct Settings {
     pub volume: f32,
     #[serde(default)]
     pub muted: bool,
+    #[serde(default = "default_true")]
+    pub music: bool,
+}
+
+fn default_true() -> bool {
+    true
 }
 
 fn default_volume() -> f32 {
@@ -45,6 +51,7 @@ impl Default for Settings {
             control_scheme: ControlScheme::Both,
             volume: 0.6,
             muted: false,
+            music: true,
         }
     }
 }

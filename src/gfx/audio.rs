@@ -5,7 +5,7 @@
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 
-use macroquad::audio::{PlaySoundParams, Sound, load_sound_from_bytes, play_sound};
+use macroquad::audio::{PlaySoundParams, Sound, load_sound_from_bytes, play_sound, stop_sound};
 
 use crate::game::Event;
 
@@ -21,6 +21,7 @@ enum SoundKind {
     Gold,
     Victory,
     Defeat,
+    Music,
 }
 
 struct GameAudio {
@@ -31,10 +32,13 @@ thread_local! {
     static AUDIO: RefCell<Option<GameAudio>> = const { RefCell::new(None) };
     static VOLUME: Cell<f32> = const { Cell::new(0.6) };
     static MUTED: Cell<bool> = const { Cell::new(false) };
+    static MUSIC_ON: Cell<bool> = const { Cell::new(true) };
+    static MUSIC_PLAYING: Cell<bool> = const { Cell::new(false) };
 }
 
 pub fn set_volume(volume: f32) {
     VOLUME.with(|cell| cell.set(volume.clamp(0.0, 1.0)));
+    restart_music();
 }
 
 pub fn volume() -> f32 {
@@ -43,10 +47,20 @@ pub fn volume() -> f32 {
 
 pub fn set_muted(muted: bool) {
     MUTED.with(|cell| cell.set(muted));
+    restart_music();
 }
 
 pub fn muted() -> bool {
     MUTED.with(Cell::get)
+}
+
+pub fn set_music_enabled(enabled: bool) {
+    MUSIC_ON.with(|cell| cell.set(enabled));
+    restart_music();
+}
+
+pub fn music_enabled() -> bool {
+    MUSIC_ON.with(Cell::get)
 }
 
 /// Carga los sonidos sintetizados. Si el backend de audio falla, el juego
@@ -65,6 +79,7 @@ pub async fn init() {
             sequence(&[523.25, 659.25, 783.99, 1_046.5], 0.12),
         ),
         (SoundKind::Defeat, sequence(&[392.0, 329.63, 261.63], 0.18)),
+        (SoundKind::Music, music_loop()),
     ] {
         let bytes = wav_bytes(&samples);
         match load_sound_from_bytes(&bytes).await {
@@ -78,6 +93,34 @@ pub async fn init() {
     }
     AUDIO.with(|slot| {
         *slot.borrow_mut() = Some(GameAudio { sounds });
+    });
+    restart_music();
+}
+
+fn restart_music() {
+    AUDIO.with(|slot| {
+        let borrow = slot.borrow();
+        let Some(audio) = borrow.as_ref() else {
+            return;
+        };
+        let Some(sound) = audio.sounds.get(&SoundKind::Music) else {
+            return;
+        };
+        if MUSIC_PLAYING.with(Cell::get) {
+            stop_sound(sound);
+            MUSIC_PLAYING.with(|cell| cell.set(false));
+        }
+        let volume = volume();
+        if MUSIC_ON.with(Cell::get) && !muted() && volume > 0.0 {
+            play_sound(
+                sound,
+                PlaySoundParams {
+                    looped: true,
+                    volume: (volume * 0.18).clamp(0.0, 1.0),
+                },
+            );
+            MUSIC_PLAYING.with(|cell| cell.set(true));
+        }
     });
 }
 
@@ -113,6 +156,7 @@ fn priority(kind: SoundKind) -> u8 {
         SoundKind::Spell => 55,
         SoundKind::Gold => 50,
         SoundKind::Move => 10,
+        SoundKind::Music => 0,
     }
 }
 
@@ -214,5 +258,37 @@ fn step_sound() -> Vec<f32> {
 fn attack_sound() -> Vec<f32> {
     let mut out = sweep(340.0, 120.0, 0.10, 0.55);
     out.extend(sweep(720.0, 240.0, 0.07, 0.30));
+    out
+}
+
+/// Bucle de música de fondo: pad lento de cuatro acordes con una campana
+/// tenue. Se sintetiza para no depender de assets externos.
+fn music_loop() -> Vec<f32> {
+    const DURATION: f32 = 8.0;
+    const TAU: f32 = std::f32::consts::TAU;
+    let chords = [
+        [146.83, 174.61, 220.00], // Re menor
+        [130.81, 164.81, 196.00], // Do mayor
+        [110.00, 146.83, 174.61], // La menor
+        [123.47, 155.56, 196.00], // Si bemol
+    ];
+    let count = (DURATION * SAMPLE_RATE as f32) as usize;
+    let mut out = Vec::with_capacity(count);
+    for i in 0..count {
+        let t = i as f32 / SAMPLE_RATE as f32;
+        let section = ((t / 2.0) as usize).min(chords.len() - 1);
+        let local = t % 2.0;
+        let fade = (local / 0.3).min(1.0) * ((2.0 - local) / 0.3).min(1.0);
+        let mut sample = (TAU * 73.42 * t).sin() * 0.04;
+        for frequency in chords[section] {
+            sample += (TAU * frequency * t).sin() * 0.075;
+        }
+        if (0.4..1.2).contains(&local) {
+            let bell_t = local - 0.4;
+            let envelope = (1.0 - bell_t / 0.8).max(0.0);
+            sample += (TAU * 587.33 * bell_t).sin() * 0.05 * envelope;
+        }
+        out.push(sample * fade);
+    }
     out
 }

@@ -17,9 +17,8 @@ Implementado con efectos sintetizados en memoria (sin assets externos):
 - Volumen (0/25/50/75/100 %) y silencio persistentes en `settings.json`, dentro
   de `F3`.
 - Si el backend de audio falla, el juego sigue funcionando en silencio.
-
-Pendiente de audio: ambiente y música de fondo (requieren una decisión de arte
-y un bucle que respete volumen/silencio en caliente).
+- Música de fondo sintetizada (pad de cuatro acordes con campana tenue), con
+  bucle continuo y opción propia en `F3`.
 
 ## Filtros de mochila y tienda
 
@@ -147,7 +146,6 @@ quedan son overrides deliberados documentados dentro de cada mapa con un bloque
    Misión 5 base: llave del trono y objetivo del Talismán).
 2. Añadir edición de `[EFFECT]` al editor.
 3. Ajustes finos de accesibilidad si aparece feedback de uso.
-4. Ambiente y música de fondo.
-5. Decidir el diseño del ala este sellada de `maps/tsqt/mision04.txt`.
-6. Mantener `cargo fmt`, `cargo clippy --all-targets -- -D warnings`,
+4. Decidir el diseño del ala este sellada de `maps/tsqt/mision04.txt`.
+5. Mantener `cargo fmt`, `cargo clippy --all-targets -- -D warnings`,
    `cargo build --all-targets` y `cargo test` limpios antes de comitear.

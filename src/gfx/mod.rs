@@ -183,8 +183,10 @@ fn apply_settings(ui: &mut UiState) {
     ui.control_scheme = settings.control_scheme;
     ui.volume = settings.volume.clamp(0.0, 1.0);
     ui.muted = settings.muted;
+    ui.music = settings.music;
     audio::set_volume(ui.volume);
     audio::set_muted(ui.muted);
+    audio::set_music_enabled(ui.music);
     menu::set_font_scale(ui.font_scale);
 }
 
@@ -202,7 +204,11 @@ fn fresh_menu() -> menu::StartMenu {
 pub async fn run() {
     let assets = assets::Assets::load().await;
     audio::init().await;
-    menu::set_font_scale(settings::load().font_scale.clamp(0.8, 1.6));
+    let initial = settings::load();
+    audio::set_volume(initial.volume);
+    audio::set_muted(initial.muted);
+    audio::set_music_enabled(initial.music);
+    menu::set_font_scale(initial.font_scale.clamp(0.8, 1.6));
     let missing = assets.missing();
     if !missing.is_empty() {
         eprintln!("PNG no encontrados (fallback a letras): {missing:?}");

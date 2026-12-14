@@ -2320,9 +2320,9 @@ fn draw_dice_history(ui: &mut UiState) {
 }
 
 fn draw_options(game: &mut GameState, ui: &mut UiState) {
-    let area = super::menu::modal_frame("Opciones", 620.0, 540.0);
-    if ui.options_index > 9 {
-        ui.options_index = 9;
+    let area = super::menu::modal_frame("Opciones", 620.0, 580.0);
+    if ui.options_index > 10 {
+        ui.options_index = 10;
     }
     let labels = [
         format!(
@@ -2365,6 +2365,7 @@ fn draw_options(game: &mut GameState, ui: &mut UiState) {
         format!("Movimiento: {}", ui.control_scheme.label()),
         format!("Volumen: {}%", (ui.volume * 100.0).round() as u32),
         format!("Silencio: {}", if ui.muted { "Sí" } else { "No" }),
+        format!("Música de fondo: {}", if ui.music { "Sí" } else { "No" }),
     ];
     let mouse = mouse_position();
     let mp = vec2(mouse.0, mouse.1);
@@ -2401,7 +2402,7 @@ fn draw_options(game: &mut GameState, ui: &mut UiState) {
     if is_key_pressed(KeyCode::Up) && ui.options_index > 0 {
         ui.options_index -= 1;
     }
-    if is_key_pressed(KeyCode::Down) && ui.options_index < 9 {
+    if is_key_pressed(KeyCode::Down) && ui.options_index < 10 {
         ui.options_index += 1;
     }
     if is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::Space) {
@@ -2445,6 +2446,10 @@ fn toggle_option(game: &mut GameState, ui: &mut UiState, index: usize) {
             ui.muted = !ui.muted;
             super::audio::set_muted(ui.muted);
         }
+        10 => {
+            ui.music = !ui.music;
+            super::audio::set_music_enabled(ui.music);
+        }
         _ => {}
     }
     let previous = super::settings::load();
@@ -2458,6 +2463,7 @@ fn toggle_option(game: &mut GameState, ui: &mut UiState, index: usize) {
         control_scheme: ui.control_scheme,
         volume: ui.volume,
         muted: ui.muted,
+        music: ui.music,
     });
 }
 
