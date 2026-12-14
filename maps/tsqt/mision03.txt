@@ -3,6 +3,11 @@
 "Mi aprendiz fue enterrada en una tumba en la parte sureste de las catacumbas. La tumba de Nelath puede estar escondida y probablemente protegida con trampas. Cualquier información o pertenencia que podáis recuperar será significativa para mí. Si los informes que hallasteis son ciertos, nuestro aliado el orco Sigill es prisionero de la vil hechicera Kavra. Rescatad a Sigill y tomad nota de cualquier talento mágico inusual que Kavra pueda poseer. Una vez que hayáis hecho esto, salid de la Fortaleza del Wyvern y regresad a mí".
 
 [BASE] ../templates/board.txt
+# Alineación con board.txt: se conservan overrides de alineación:
+#   - 5 casilla(s) de borde (pasillo que se integra en una sala).
+#   - 5 casilla(s) de salas del tablero agrupadas en la sala de misión.
+#   - 1 nicho(s) del tablero (sala 2/22) absorbido(s).
+# Motivo: mantener contiguas las salas de la misión sin modificar la plantilla común.
 [TILES]
 ############################
 ############################
@@ -12,17 +17,17 @@
 ############################
 ############################
 ############################
-##########CCCCCCCC##########
-##########CCCCCCCC##########
-##.................#########
-##DDDD##FFCCCCCCCC...#######
-##DDDD##FFCCCCCCCC...#######
-##DDDD##FFCCCCCCCC...#######
-##DDDDDDDD###........#######
-##LLLLDDDD#####.....NNN#####
-##LLLLDDDD#####.....NNN#####
-##LLLLDDDD#####.....NNN#####
-##LLLLDDDD#####.....NNN#####
+##########::::::::##########
+##########::::::::##########
+##:::::::::::::::::#########
+##::::##:::::::::C:::#######
+##::::##:FC::::::::::#######
+##::::##::CCC::::::::#######
+##::::::::###::::::::#######
+##::::::D:#####:::::::N#####
+##::::::::#####:::::::N#####
+##::::::::#####:::::::N#####
+##::::::::#####:::::::N#####
 ############################
 ############################
 [ENTITIES]
@@ -37,7 +42,7 @@ Enemy, 17, 11, 12, Orc, Warrior, -
 Enemy, 12, 12, 12, TerrorWarrior, Warrior, -
 Enemy, 14, 9, 12, Orc, Warrior, -
 # Pasillo y sala B (los goblins que debían alertar a Kavra)
-Enemy, 18, 12, 0, Orc, Warrior, -
+Enemy, 18, 12, 16, Orc, Warrior, -
 Enemy, 9, 13, 15, Goblin, Minion, -
 # Sala D: orcos y la momia escondida tras la estantería
 Enemy, 5, 13, 13, Orc, Warrior, -
@@ -54,8 +59,8 @@ Enemy, 8, 17, 13, Goblin, Minion, -
 Enemy, 9, 17, 13, Orc, Warrior, -
 Enemy, 7, 18, 13, Goblin, Minion, -
 # Corredores derechos
-Enemy, 19, 12, 0, Skeleton, Warrior, -
-Enemy, 16, 17, 0, Orc, Warrior, -
+Enemy, 19, 12, 16, Skeleton, Warrior, -
+Enemy, 16, 17, 20, Orc, Warrior, -
 # Sala F: la tumba de Nelath saqueada
 Enemy, 22, 16, 23, Skeleton, Warrior, -
 Enemy, 22, 17, 23, Skeleton, Warrior, -
@@ -86,6 +91,12 @@ Wandering, Goblin
 4, 14, S
 19, 16, E
 16, 11, E
+# Puertas de conexión para accesibilidad: una por componente de sala
+# no alcanzada desde la escalera/héroes (alineación con board.txt).
+9, 12, E
+17, 11, E
+20, 14, S
+18, 18, E
 
 # Salida: la puerta oeste de la habitación de Kavra (área E). Sigill indica
 # que es la salida de esta mazmorra.

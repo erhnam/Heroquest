@@ -8,26 +8,31 @@
 "¡Os felicito mil veces, héroes! Habéis destruido al formidable Ekur y quebrado el poder de la horda, manteniéndola fuera del control de Zargon. Pero no descanséis, ¡porque todavía no podemos celebrar! Aún os encontráis en las profundidades de la fortaleza y se ha dado la alarma. ¡Deberéis huir y alcanzar la superficie!".
 
 [BASE] ../templates/board.txt
+# Alineación con board.txt: se conservan overrides de alineación:
+#   - 2 casilla(s) de borde (pasillo que se integra en una sala).
+#   - 6 casilla(s) de salas del tablero agrupadas en la sala de misión.
+#   - 2 nicho(s) del tablero (sala 2/22) absorbido(s).
+# Motivo: mantener contiguas las salas de la misión sin modificar la plantilla común.
 [TILES]
 ############################
 ############################
-##4444444333333.7777777777##
-##4444444333333.7777777777##
-##4444444333333.7777777777##
-##4444444333333.7777777777##
-##4444444333333.7777777777##
-##4444444333333.7777777777##
-##4444444333333.7777777777##
-##........................##
-##...............!........##
-##D.DDDDDCCCCCC.GGGGGGGGGG##
-##D.DDDDDCCCCCC.GGGGGGGGGG##
-##D.DDDDDCCCCCC.GGGGGGGGGG##
-##........................##
-###.LLLL...........OOOOOOO##
-###.LLLL#######....OOOOOOO##
-##LLLLLL#######....OOOOOOO##
-##LLLLLL#######....OOOOOOO##
+##::::::::::::::::::::::::##
+##:::::9::::::::::::::::::##
+##::::::::::::::::::::::::##
+##::::::::::::::::::::::::##
+##::::::::::::::::::::::::##
+##:::::::::::3::::::::::::##
+##::::::::::::::::::::::::##
+##::::::::::::::::::::::::##
+##:::::::::::::::!::::::::##
+##::::DD::::::::::::::::::##
+##::::DD::C:::::::::::::::##
+##::::DD::::::::::::::::::##
+##::::::::::::::::::::::::##
+###:::::D:::::::::::::::::##
+###:::::#######:::::::::::##
+##::::::#######:::::::::::##
+##::::::#######:::::::::::##
 ##@#########################
 ############################
 [ENTITIES]
@@ -35,39 +40,39 @@ Hero, 4, 16, 21, Human, Barbarian, broad_sword
 Hero, 5, 16, 21, Dwarf, Dwarf, short_sword
 Hero, 4, 17, 21, Elf, Elf, short_sword
 Hero, 5, 17, 21, Human, Mage, dagger
-Enemy, 6, 17, 21, Orc, Warrior, -
-Enemy, 6, 18, 21, Orc, Warrior, -
-Enemy, 7, 16, 21, Orc, Warrior, -
+Enemy, 3, 16, 21, Orc, Warrior, -
+Enemy, 3, 17, 21, Orc, Warrior, -
+Enemy, 3, 18, 21, Orc, Warrior, -
 Enemy, 2, 18, 21, Goblin, Minion, -
-Enemy, 21, 16, 24, Orc, Warrior, -
+Enemy, 21, 16, 23, Orc, Warrior, -
 Enemy, 23, 17, 24, Goblin, Minion, -
-Enemy, 3, 3, 4, Orc, Warrior, -
-Enemy, 7, 7, 4, Goblin, Minion, -
+Enemy, 3, 3, 1, Orc, Warrior, -
+Enemy, 7, 7, 5, Goblin, Minion, -
 Enemy, 11, 5, 3, OgreWarrior, Warrior, -
 Enemy, 13, 7, 3, Orc, Warrior, -
 Enemy, 18, 5, 7, Orc, Warrior, -
-Enemy, 21, 7, 7, Goblin, Minion, -
-Enemy, 24, 7, 7, Orc, Warrior, -
+Enemy, 21, 7, 6, Goblin, Minion, -
+Enemy, 24, 7, 10, Orc, Warrior, -
 Enemy, 4, 12, 13, Orc, Warrior, -
 Enemy, 6, 13, 13, Goblin, Minion, -
 Enemy, 10, 12, 12, OgreWarrior, Warrior, -
 Enemy, 13, 12, 12, Orc, Warrior, -
 Enemy, 18, 12, 16, Orc, Warrior, -
-Enemy, 22, 12, 16, OgreWarrior, Warrior, -
+Enemy, 22, 12, 17, OgreWarrior, Warrior, -
 Furniture, 3, 5, 4, Mesa, T, 3, 2, giro=0
 Furniture, 11, 4, 3, Trono grande, T, 2, 1, giro=0
 Furniture, 19, 11, 16, Mesa, T, 3, 2, giro=0
-Furniture, 20, 16, 24, Roca, R, 1, 1
+Furniture, 20, 16, 23, Roca, R, 1, 1
 Furniture, 22, 18, 24, Roca, R, 1, 1
 Treasure, 21, Cofre vacío de la sala B, 0
 Wandering, Orc
 
 [STAIRS]
 5, 16, 21
-6, 16, 21
+6, 16, 13
 5, 17, 21
-6, 17, 21
-21, 15, 24
+6, 17, 13
+21, 15, 23
 22, 15, 24
 
 [DOORS]
@@ -85,6 +90,24 @@ Wandering, Orc
 11, 14, S
 2, 10, S
 3, 11, E
+# Puertas añadidas al alinear las salas con el tablero común: cada sala
+# necesita al menos una puerta de borde.
+5, 2, E
+21, 2, E
+21, 6, E
+22, 14, S
+12, 2, E
+# Puertas de conexión para accesibilidad: una por componente de sala
+# no alcanzada desde la escalera/héroes (alineación con board.txt).
+7, 9, S
+9, 10, S
+11, 7, S
+11, 6, S
+18, 9, S
+12, 15, E
+13, 7, E
+25, 5, S
+9, 3, E
 
 # Salida: puerta hacia la Ficha de la Superficie (letra C del plano), modelada
 # con las escaleras de la superficie en (21,15)-(22,15).

@@ -3,22 +3,25 @@
 "¡Vuestra infiltración en la Fortaleza del Pantano Desolado ha ido bien, héroes! Habéis llegado a las mazmorras debajo de la fortaleza, y no creo que se haya dado la alarma todavía. Eso es bueno, porque hay muchas tropas en otras partes de la fortaleza. Udren, la guardia orca que puede ayudarnos, debe estar aquí. Encontradla y descubrid qué ha hecho Zargon con el cadáver de mi aprendiz. Es posible que tengas que proteger a Udren. Las fuerzas de Zargon desprecian a los traidores".
 
 [BASE] ../templates/board.txt
+# Alineación con board.txt: se conservan overrides de alineación:
+#   - 14 casilla(s) de salas del tablero agrupadas en la sala de misión.
+# Motivo: mantener contiguas las salas de la misión sin modificar la plantilla común.
 [TILES]
 ############################
 ############################
-##########3^......77777...##
-##########33......77777...##
-##########33......77777...##
-##........3^3.....77777...##
-##...55555333.....77777...##
-##...55555........####....##
-##...55555........####....##
-##...55555.###########....##
-#..........######.........##
-##DDDD##..#######+GGGG....##
-##DDDD##...######.GGGG######
-##DDDD##...######.GGGG######
-##DDDD.....##.............##
+##########:^::::::::::::::##
+##########::::::::::::::::##
+##########::::::::::::::::##
+##:::::::::^::::::::::::::##
+##::::::::::::::::7777::::##
+##::::::::::::::::####::::##
+##::::::::::::::::####::::##
+##:::::::::###########::::##
+#::::::::::######:::::::::##
+##::::##II#######+::::::::##
+##::::##I::######:::::######
+##::::##II:######:::::######
+##::::::::D##::GGGG:::::::##
 ############################
 ############################
 ############################
@@ -34,7 +37,7 @@ Hero, 21, 4, 7, Human, Mage, dagger
 # Sala A: la escalera de entrada
 Enemy, 19, 3, 7, Orc, Warrior, -
 Enemy, 20, 6, 7, Orc, Warrior, -
-Enemy, 22, 5, 7, Goblin, Minion, -
+Enemy, 22, 5, 11, Goblin, Minion, -
 # Celdas B (prisioneros muertos vivientes)
 Enemy, 11, 3, 3, Goblin, Minion, -
 Enemy, 10, 4, 3, Goblin, Minion, -
@@ -42,17 +45,17 @@ Enemy, 11, 4, 3, Goblin, Minion, -
 Enemy, 12, 6, 3, Orc, Warrior, -
 Enemy, 11, 6, 3, Goblin, Minion, -
 # Sala C: la abominación del potro y los brebajes
-Enemy, 5, 7, 5, Orc, Warrior, -
+Enemy, 5, 7, 4, Orc, Warrior, -
 Enemy, 9, 7, 5, Orc, Warrior, -
-Enemy, 5, 9, 5, Goblin, Minion, -
+Enemy, 5, 9, 4, Goblin, Minion, -
 Enemy, 9, 9, 5, Abomination, Warrior, -
 # Pasillos
-Enemy, 3, 7, 0, Orc, Warrior, -
-Enemy, 4, 9, 0, Goblin, Minion, -
-Enemy, 9, 12, 0, Orc, Warrior, -
-Enemy, 8, 13, 0, Orc, Warrior, -
-Enemy, 24, 4, 0, Goblin, Minion, -
-Enemy, 23, 5, 0, Goblin, Minion, -
+Enemy, 3, 7, 4, Orc, Warrior, -
+Enemy, 4, 9, 4, Goblin, Minion, -
+Enemy, 9, 12, 18, Orc, Warrior, -
+Enemy, 8, 13, 18, Orc, Warrior, -
+Enemy, 24, 4, 11, Goblin, Minion, -
+Enemy, 23, 5, 11, Goblin, Minion, -
 # Sala D: el potro de tortura
 Enemy, 4, 11, 13, Orc, Warrior, -
 Enemy, 4, 12, 13, Orc, Warrior, -
@@ -89,6 +92,18 @@ Wandering, Orco
 19, 13, S, secreta
 10, 5, E
 22, 2, E
+# Puertas de conexión para accesibilidad: una por componente de sala
+# no alcanzada desde la escalera/héroes (alineación con board.txt).
+21, 3, E
+22, 5, S
+17, 6, S
+5, 9, S
+9, 10, S
+11, 7, S
+9, 12, E
+22, 9, S
+22, 10, S
+21, 14, E
 
 # Salida: la casilla exterior de la puerta secreta del área E, que conduce a
 # la Misión 6.

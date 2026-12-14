@@ -5,25 +5,29 @@
 "Los actuales campeones de la Arena del Fin del Mundo son liderados por un feroz ogro luchador llamado Doral. Se hacen llamar los Lobos del Fin del Mundo. Derrotad a estos oponentes y tal vez obtendréis el respeto de la Maestra de la Batalla, que con toda certeza os mira".
 
 [BASE] ../templates/board.txt
+# Alineación con board.txt: se conservan overrides de alineación:
+#   - 8 casilla(s) de borde (pasillo que se integra en una sala).
+#   - 20 casilla(s) de salas del tablero agrupadas en la sala de misión.
+# Motivo: mantener contiguas las salas de la misión sin modificar la plantilla común.
 [TILES]
 ############################
 ############################
 ############################
-############888888##########
-############888888##########
-############888888##########
-############888888##########
-########CCCCCCCCCCCCCC######
-###44444CXCCCCCCCC.CXCAAAA##
-###44444CCCCCCCCCC.CCCAAAA##
-###44444CCCCCCCCCC.CCCAAAA##
-###44444CCCCCCCCCC.CCCAAAA##
-###44444CXCCCCCCCC.CXCAAAA##
-########CCCCCCCCCCCCCC######
-############KKKKKK##########
-############KKKKKK##########
-############KKKKKK##########
-############KKKKKK##########
+############::::::##########
+############::8:::##########
+############::::::##########
+############::::::##########
+########::::::::::::::######
+###555:::X::::::::::X:::::##
+###555:::::::::::C::::::::##
+###::::::::::::::::::::A::##
+###EEEFF::::::::::::::::::##
+###EEEFF:X:::::::C::X:::::##
+########::::::::::::::######
+############K:::::##########
+############KKK:::##########
+############KKK:::##########
+############K:::::##########
 ############################
 ############################
 ############################
@@ -39,7 +43,7 @@ Enemy, 12, 12, 12, OgreMercenary, Warrior, -, nombre=Lobo del Fin del Mundo
 Enemy, 17, 12, 12, OgreMercenary, Warrior, -, nombre=Lobo del Fin del Mundo
 Enemy, 14, 4, 8, Goblin, Minion, -
 Enemy, 23, 10, 10, OgreWarrior, Warrior, -
-Furniture, 12, 4, 8, Trono grande, T, 2, 1, giro=0
+Furniture, 12, 4, 3, Trono grande, T, 2, 1, giro=0
 Wandering, Goblin
 
 [STAIRS]
@@ -53,3 +57,21 @@ Wandering, Goblin
 21, 10, E
 14, 13, S
 14, 7, S
+# Puertas añadidas al alinear las salas con el tablero común: cada sala
+# necesita al menos una puerta de borde.
+21, 8, E
+5, 11, E
+21, 11, E
+12, 3, E
+9, 7, E
+12, 14, E
+# Puertas de conexión para accesibilidad: una por componente de sala
+# no alcanzada desde la escalera/héroes (alineación con board.txt).
+5, 10, S
+17, 7, E
+12, 5, E
+17, 13, E
+19, 9, S
+25, 10, S
+13, 16, S
+14, 3, S

@@ -7,33 +7,38 @@
 "¡Finalmente, habéis llegado al corazón de la fortaleza, desde el cual Ekur, el señor de los ogros Dirgrusht, preside sus dominios. Ekur ha sido completamente corrompido por los engaños de Zargon, pero todavía hay esperanza para el pueblo ogro bajo su autoridad. Si podéis derrotar a Ekur, romperéis la unidad de la horda y salvaréis el reino de la amenaza de Zargon!".
 
 [BASE] ../templates/board.txt
+# Alineación con board.txt: se conservan overrides de alineación:
+#   - 4 casilla(s) de borde (pasillo que se integra en una sala).
+#   - 15 casilla(s) de salas del tablero agrupadas en la sala de misión.
+#   - 1 nicho(s) del tablero (sala 2/22) absorbido(s).
+# Motivo: mantener contiguas las salas de la misión sin modificar la plantilla común.
 [TILES]
 ############################
 ############################
-##########.#####..##.#######
-##########.#####..##.#######
-##########.#####..##.#######
-##########.#####..##.#######
-#####55555.#####..##.AAAAA##
-#####55555.#####..##.AAAAA##
-#####55555.CCCCC..##.AAAAA##
-#####55555.CCCCC..##.AAAAA##
-##........CCCCCC..##.#....##
-##DDDD!DDDCCCCCC..GGGG....##
-##DDDDDDDDCCCCCC..GGGG.#####
-##DDDDDDDDCCCCCC..GGGG.#####
-##DDDDDDDD........G@GG.#####
-##DDDDDDDDJJJJJJ############
-##DDDDDDDDJJJJJJ############
-##DDDDDDDDJJJJJJ############
-##DDDDDDDDJJJJJJ############
+##########5#####::##6#######
+##########5#####::##6#######
+##########5#####::##6#######
+##########5#####::##6#######
+#####:::::5#####::##::::::##
+#####::::::#####::##::::::##
+#####:::::::::::::##::::::##
+#####:::::::::::::##::::::##
+##::::::::::::::::##:#::::##
+##::::!D::::::::::::::::::##
+##::::DD:F:::::::::::::#####
+##::::DD:::C::C::::::::#####
+##:::::::::::::::::@:::#####
+##::::::D:::::::############
+##:::::::::::J::############
+##:::::::::::J::############
+##::::::::::::::############
 ############################
 ############################
 [ENTITIES]
-Hero, 3, 17, 13, Human, Barbarian, broad_sword
-Hero, 4, 17, 13, Dwarf, Dwarf, short_sword
-Hero, 3, 18, 13, Elf, Elf, short_sword
-Hero, 4, 18, 13, Human, Mage, dagger
+Hero, 3, 17, 21, Human, Barbarian, broad_sword
+Hero, 4, 17, 21, Dwarf, Dwarf, short_sword
+Hero, 3, 18, 21, Elf, Elf, short_sword
+Hero, 4, 18, 21, Human, Mage, dagger
 Enemy, 7, 8, 5, Orc, Warrior, -
 Enemy, 6, 8, 5, Orc, Warrior, -
 Enemy, 7, 8, 5, Goblin, Minion, -
@@ -51,9 +56,9 @@ Enemy, 4, 13, 13, Orc, Warrior, -
 Enemy, 6, 12, 13, Orc, Warrior, -
 Enemy, 7, 13, 13, Orc, Warrior, -
 Enemy, 3, 14, 13, Orc, Warrior, -
-Enemy, 5, 15, 13, Orc, Warrior, -
+Enemy, 5, 15, 21, Orc, Warrior, -
 Enemy, 7, 16, 13, Orc, Warrior, -
-Enemy, 4, 17, 13, Orc, Warrior, -
+Enemy, 4, 17, 21, Orc, Warrior, -
 Enemy, 8, 17, 13, OgreWarrior, Warrior, -
 Furniture, 6, 6, 5, Mesa, T, 3, 2, giro=0
 Furniture, 22, 7, 10, Altar, A, 2, 3, giro=0
@@ -84,6 +89,20 @@ Wandering, OgreWarrior
 9, 11, E
 5, 9, S
 24, 9, S
+# Puertas añadidas al alinear las salas con el tablero común: cada sala
+# necesita al menos una puerta de borde.
+2, 14, S
+16, 6, S
+18, 13, S
+# Puertas de conexión para accesibilidad: una por componente de sala
+# no alcanzada desde la escalera/héroes (alineación con board.txt).
+9, 15, E
+9, 13, S
+10, 8, E
+14, 13, E
+13, 13, E
+25, 10, S
+21, 6, E
 
 # Sin [EXIT]: la misión no termina hasta derrotar a Ekur; después se sale por
 # la Escalera de Caracol. El motor ya tiene la escalera (12-13, 16-17) y la

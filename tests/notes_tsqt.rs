@@ -101,12 +101,12 @@ fn m02_notas_a_b_c_d() {
     assert!(treasures(&map, 9).iter().any(|t| t.gold == 100));
 
     // C: falso cuarto del tesoro con foso y cofre con trampa de Bola en Llamas.
-    assert_eq!(furniture_trap(&map, 13, "Cofre"), "Bola en Llamas");
+    assert_eq!(furniture_trap(&map, 15, "Cofre"), "Bola en Llamas");
     assert!(
         matches!(map.tile_at(8, 14), Some(Tile::Pit { .. })),
         "falta el foso de la nota C"
     );
-    assert_eq!(map.room_id_at(8, 13), 13, "el foso está junto a la sala C");
+    assert_eq!(map.room_id_at(8, 13), 15, "el foso está junto a la sala C");
 
     // D: el escritorio del Guerrero del Terror guarda 250 monedas.
     assert!(treasures(&map, 20).iter().any(|t| t.gold == 250));
@@ -231,12 +231,13 @@ fn m07_notas_a_b_c_d() {
     assert_eq!(terrores.len(), 1);
     assert_eq!(terrores[0].combat.defense, 3);
 
-    // B: una momia en cada una de las dos salas B.
+    // B: una momia en cada una de las dos salas B (4 y 13 tras alinear con el
+    // tablero común: la sala B superior ocupa las salas 4 y 5 del tablero).
     let mummies: Vec<_> = enemy_race(&map, "mummy");
     assert!(
         mummies
             .iter()
-            .any(|e| map.room_id_at(e.position.x, e.position.y) == 5)
+            .any(|e| map.room_id_at(e.position.x, e.position.y) == 4)
     );
     assert!(
         mummies

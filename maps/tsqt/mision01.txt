@@ -3,26 +3,30 @@
 La tierra alrededor de la fortaleza en ruinas está ennegrecida por la magia y las máquinas de asedio, los muros exteriores apenas se mantienen en pie. Cuando llegáis a las puertas abiertas de lo que una vez fue la Fortaleza del Wyvern, Silvana usa el “hechizo de voz lejana” para contactar con vosotros. "Tened cuidado, el enemigo parece haberse esforzado para que este lugar parezca desierto. Los bandidos o las fuerzas de Zargon podrían estar al acecho o haber puesto trampas. Buscad los niveles inferiores, ya que ninguna de las torres sigue en pie".
 
 [BASE] ../templates/board.txt
+# Alineación con board.txt: se conservan overrides de alineación:
+#   - 2 casilla(s) de salas del tablero agrupadas en la sala de misión.
+#   - 1 nicho(s) del tablero (sala 2/22) absorbido(s).
+# Motivo: mantener contiguas las salas de la misión sin modificar la plantilla común.
 [TILES]
 ############################
-############...#############
-##########.....888##########
-##########..^..888##########
-##########.....888##########
-######5555........##########
-######5555........##########
-######5555........##########
-######5555.CCCCCCC##########
-######5555.CCCCCCC##########
-##.........CCCCCCC.#########
-##....DDD#.CCCCCCC.GGG######
-##....DDD#.CCCCCCC.GGG######
-##......##.CCCCCCC.GGG######
-##....DDD#####.###.GGG######
-######DDD##########NNN######
-######DDD##########NNN######
-######DDD##########NNN######
-######DDD##########NNN######
+############:::#############
+##########::::::::##########
+##########::^:::::##########
+##########::::::::##########
+######::::::::::::##########
+######::::::::::::##########
+######::::::::::::##########
+######::::::::::::##########
+######::::::::::::##########
+##:::::::::::::::::#########
+##::::::E#::::::::::::######
+##::::::E#::::::::::::######
+##::::::##::::::::::::######
+##:::::::#####:###::::######
+######::D##########:::######
+######:::##########:::######
+######:::##########:::######
+######:::##########:::######
 ############################
 ############################
 [ENTITIES]
@@ -32,28 +36,28 @@ Hero, 14, 2, 0, Dwarf, Dwarf, short_sword
 Hero, 13, 3, 0, Elf, Elf, short_sword
 Hero, 14, 3, 0, Human, Mage, dagger
 # Sala 1 (B): esqueletos y orcos de la guardia
-Enemy, 11, 2, 0, Skeleton, Warrior, -
-Enemy, 10, 3, 0, Skeleton, Warrior, -
+Enemy, 11, 2, 3, Skeleton, Warrior, -
+Enemy, 10, 3, 3, Skeleton, Warrior, -
 Enemy, 9, 6, 5, Orc, Warrior, -
 Enemy, 7, 7, 5, Orc, Warrior, -
 # Sala 2 (A): defensores esqueléticos del estante de armas
 Enemy, 15, 3, 8, Skeleton, Warrior, -
 Enemy, 17, 3, 8, Skeleton, Warrior, -
-Enemy, 17, 5, 0, Skeleton, Warrior, -
+Enemy, 17, 5, 8, Skeleton, Warrior, -
 # Corredor central
-Enemy, 11, 6, 0, Skeleton, Warrior, -
-Enemy, 15, 6, 0, Skeleton, Warrior, -
+Enemy, 11, 6, 3, Skeleton, Warrior, -
+Enemy, 15, 6, 8, Skeleton, Warrior, -
 # Sala 4 (D): bandidos y guardianes
-Enemy, 2, 11, 0, Orc, Warrior, -
-Enemy, 4, 11, 0, Orc, Warrior, -
-Enemy, 3, 12, 0, Orc, Warrior, -
-Enemy, 5, 13, 0, Orc, Warrior, -
+Enemy, 2, 11, 13, Orc, Warrior, -
+Enemy, 4, 11, 13, Orc, Warrior, -
+Enemy, 3, 12, 13, Orc, Warrior, -
+Enemy, 5, 13, 13, Orc, Warrior, -
 Enemy, 7, 14, 13, Orc, Warrior, -
 Enemy, 8, 14, 13, Orc, Warrior, -
 Enemy, 7, 16, 13, Orc, Warrior, -
 Enemy, 8, 17, 13, Orc, Warrior, -
 # Corredor este y sala 6 (mecanismos)
-Enemy, 18, 11, 0, Skeleton, Warrior, -
+Enemy, 18, 11, 16, Skeleton, Warrior, -
 Enemy, 19, 14, 16, Skeleton, Warrior, -
 # Sala 5 (E): cámara secreta de los bandidos
 Enemy, 21, 16, 23, Skeleton, Warrior, -
@@ -75,9 +79,9 @@ Treasure, 23, Cofre E, 220, Poción de Velocidad
 Wandering, Esqueleto
 
 [STAIRS]
-2, 13, 0
-3, 13, 0
-2, 14, 0
+2, 13, 13
+3, 13, 13
+2, 14, 13
 
 [DOORS]
 9, 8, E
@@ -91,6 +95,11 @@ Wandering, Esqueleto
 20, 14, S, secreta
 5, 14, E
 18, 14, E
+# Puertas de conexión para accesibilidad: una por componente de sala
+# no alcanzada desde la escalera/héroes (alineación con board.txt).
+2, 10, S
+11, 6, S
+18, 13, S
 
 # Salida: las escaleras que bajan al siguiente nivel (nota E del libro).
 [EXIT]

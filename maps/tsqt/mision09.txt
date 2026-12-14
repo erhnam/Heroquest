@@ -3,22 +3,26 @@
 Silvana usa su magia para contactar con vosotros. "Puedo veros con más claridad, ahora que habéis salido de las profundidades del agua. En algún lugar de este templo en ruinas hay un sabio poderoso. El sabio sabe qué conocimiento mágico ha robado Nelath, La Reina de los Espíritus. Igual de importante es que averigüéis dónde se puede encontrar a la Reina de los Espíritus. Una vez que tengáis la información, abandonad el Templo Ahogado y regresad a mí".
 
 [BASE] ../templates/board.txt
+# Alineación con board.txt: se conservan overrides de alineación:
+#   - 4 casilla(s) de borde (pasillo que se integra en una sala).
+#   - 18 casilla(s) de salas del tablero agrupadas en la sala de misión.
+# Motivo: mantener contiguas las salas de la misión sin modificar la plantilla común.
 [TILES]
 ############################
-#..........................#
-#..................#########
-#.....#######.....##########
-#.....#######.....##########
-#....5555.###.....##########
-#.####555.###....666666...##
-#.####555........666666...##
-#.####555........666666...##
-#D####DD..CCCCCC..........##
-#DDDDDDD..CCCCCC..........##
-#DDDDD##..CCCCCC..###.....##
-#DDDDD##..........##########
-#.....##..##################
-#.....###.##################
+#::::::::::::::::::::::::::#
+#:::::1111111:::::8#########
+#:::::#######:::::##########
+#:::::#######:::::##########
+#:1111::::###:::::##########
+#:####::::###:::::::::::::##
+#:####::::::::::::::::::::##
+#:####::::::::::::::::::::##
+#:####::::C:::::::::::::::##
+#:D:::D:::::::::::::::::::##
+#:::::##II::::::::###H::::##
+#D::::##I:::::::::##########
+#:::::##II##################
+#:::::###:##################
 ############################
 ############################
 ############################
@@ -28,12 +32,12 @@ Silvana usa su magia para contactar con vosotros. "Puedo veros con más claridad
 [ENTITIES]
 # Héroes en la puerta oeste (flecha)
 Hero, 1, 2, 0, Human, Barbarian, broad_sword
-Hero, 2, 2, 0, Dwarf, Dwarf, short_sword
+Hero, 2, 2, 1, Dwarf, Dwarf, short_sword
 Hero, 1, 3, 0, Elf, Elf, short_sword
-Hero, 2, 3, 0, Human, Mage, dagger
+Hero, 2, 3, 1, Human, Mage, dagger
 # Sala A
 Enemy, 1, 12, 13, Skeleton, Warrior, -
-Enemy, 6, 9, 13, Orc, Warrior, -
+Enemy, 6, 9, 5, Orc, Warrior, -
 Enemy, 6, 10, 13, Skeleton, Warrior, -
 # Sala B: el arsenal orco
 Enemy, 8, 7, 5, Orc, Warrior, -
@@ -45,10 +49,10 @@ Enemy, 20, 10, 0, Skeleton, Warrior, -
 # Sala D: la salida con escalera
 Enemy, 18, 6, 6, Orc, Warrior, -
 Enemy, 19, 7, 6, Orc, Warrior, -
-Enemy, 22, 8, 6, Skeleton, Warrior, -
+Enemy, 22, 8, 10, Skeleton, Warrior, -
 # Pasillos
-Enemy, 9, 6, 0, Skeleton, Warrior, -
-Enemy, 15, 4, 0, Goblin, Minion, -
+Enemy, 9, 6, 5, Skeleton, Warrior, -
+Enemy, 15, 4, 8, Goblin, Minion, -
 Enemy, 10, 7, 0, Goblin, Minion, -
 # Muebles
 Furniture, 2, 10, 13, Potro, P, 2, 3, giro=90
@@ -64,7 +68,7 @@ Wandering, Orco
 
 [STAIRS]
 21, 7, 6
-22, 7, 6
+22, 7, 10
 21, 8, 6
 
 [DOORS]
@@ -75,6 +79,20 @@ Wandering, Orco
 16, 7, E
 1, 8, S
 1, 12, S
+# Puertas de conexión para accesibilidad: una por componente de sala
+# no alcanzada desde la escalera/héroes (alineación con board.txt).
+17, 6, E
+17, 6, S
+5, 1, S
+16, 12, E
+22, 10, S
+1, 11, S
+1, 14, E
+6, 9, S
+8, 9, S
+9, 10, S
+9, 13, S
+22, 9, S
 
 # Salida: la escalera del área D que devuelve a la superficie.
 [EXIT]

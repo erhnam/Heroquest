@@ -8,26 +8,31 @@
 "La información os condujo a través de tierras salvajes hasta la vasta red de túneles de arcilla que rodean la entrada de la fortaleza. Ahora quedará en vuestras manos, Héroes, encontrar la puerta de hierro de la fortaleza, escondida en las profundidades de las cavernas. ¡Pero avanzad con cautela! Los habitantes de la fortaleza, conscientes de la seguridad, han colocado guardias y trampas por todo el lugar para proteger su dominio".
 
 [BASE] ../templates/board.txt
+# Alineación con board.txt: se conservan overrides de alineación:
+#   - 6 casilla(s) de borde (pasillo que se integra en una sala).
+#   - 12 casilla(s) de salas del tablero agrupadas en la sala de misión.
+#   - 1 nicho(s) del tablero (sala 2/22) absorbido(s).
+# Motivo: mantener contiguas las salas de la misión sin modificar la plantilla común.
 [TILES]
 ############################
 ############################
-##########.33333############
-##########.33333############
-##########.33333############
-##555!5555.........AAAAAAA##
-##55555555.CCCCCCC.AAAAAAA##
-##55555555.CCCCCCC.AAAAAAA##
-##55555555.CCCCCCC.AAAAAAA##
-##55555555.CCCCCCC.AAAAAAA##
-##.........@CCCCCC........##
-##.........CCCCCCC........##
-##########.CCCCCCC........##
-##########.CCCCCCC........##
-##########.C.CCCCC........##
-##LLLLLLLL.#.KKKKKK.OO!OOO##
-##LLLLLLLL.#.KKKKKK.OOOO!O##
-##LLLLLLLL.#.KKKKKK.OOOOOO##
-##LLLLLLLL.#.KKKKKK.OOOOOO##
+##########::::::############
+##########:::33:############
+##########::::::############
+##:::!::::::::::::6666AAAA##
+##::::::::::::::::::::::::##
+##::::::::::::::::::::::::##
+##::::::::::::::::::::::::##
+##::::::::::::::::::::::::##
+##:::::::::@::::::::::::::##
+##::::DDDD::::::::::::::::##
+##########::::::::::::::::##
+##########::C::CC:::::::::##
+##########::::::::::::::::##
+##::::::D::#::K:::::::!:::##
+##:::::::::#::::::::::::!:##
+##:::::::::#::::::::::::::##
+##:::::::::#::::::::::::::##
 ############################
 ############################
 [ENTITIES]
@@ -35,13 +40,13 @@ Hero, 22, 16, 24, Human, Barbarian, broad_sword
 Hero, 23, 16, 24, Dwarf, Dwarf, short_sword
 Hero, 22, 17, 24, Elf, Elf, short_sword
 Hero, 23, 17, 24, Human, Mage, dagger
-Enemy, 4, 5, 5, Skeleton, Warrior, -
+Enemy, 4, 5, 4, Skeleton, Warrior, -
 Enemy, 7, 5, 5, Goblin, Minion, -
 Enemy, 8, 5, 5, Goblin, Minion, -
-Enemy, 2, 8, 5, Skeleton, Warrior, -
-Enemy, 5, 7, 5, Abomination, Warrior, -
+Enemy, 2, 8, 4, Skeleton, Warrior, -
+Enemy, 5, 7, 4, Abomination, Warrior, -
 Enemy, 9, 8, 5, Goblin, Minion, -
-Enemy, 4, 8, 5, Skeleton, Warrior, -
+Enemy, 4, 8, 4, Skeleton, Warrior, -
 Enemy, 7, 9, 5, Goblin, Minion, -
 Enemy, 13, 3, 3, Orc, Warrior, -
 Enemy, 14, 3, 3, Orc, Warrior, -
@@ -49,26 +54,26 @@ Enemy, 13, 8, 12, Goblin, Minion, -
 Enemy, 16, 13, 12, Orc, Warrior, -
 Enemy, 15, 13, 12, Orc, Warrior, -
 Enemy, 12, 13, 12, Goblin, Minion, -
-Enemy, 21, 8, 10, Orc, Warrior, -
+Enemy, 21, 8, 6, Orc, Warrior, -
 Enemy, 22, 8, 10, Orc, Warrior, -
 Enemy, 23, 8, 10, Orc, Warrior, -
 Enemy, 25, 9, 10, Orc, Warrior, -
 Enemy, 4, 15, 21, Skeleton, Warrior, -
 Enemy, 4, 16, 21, Goblin, Minion, -
 Enemy, 4, 17, 21, Skeleton, Warrior, -
-Enemy, 7, 16, 21, Goblin, Minion, -
+Enemy, 7, 16, 13, Goblin, Minion, -
 Enemy, 14, 15, 20, Skeleton, Warrior, -
 Enemy, 18, 16, 20, Skeleton, Warrior, -
 Enemy, 18, 17, 20, Mummy, Warrior, -
-Enemy, 21, 16, 24, Goblin, Minion, -
+Enemy, 21, 16, 23, Goblin, Minion, -
 Enemy, 24, 17, 24, Orc, Warrior, -
 Enemy, 4, 18, 21, Orc, Warrior, -, ataque=3, defensa=5, mov=0, cuerpo=2, mente=0, nombre=Efigie Guardián, inmune_fuego=1
 Furniture, 6, 6, 5, Mesa, T, 3, 2, giro=0
 Furniture, 14, 11, 12, Mesa, T, 3, 2, giro=0
-Furniture, 21, 6, 10, Mesa, T, 3, 2, giro=0
+Furniture, 21, 6, 6, Mesa, T, 3, 2, giro=0
 Furniture, 5, 16, 21, Cofre, C, 1, 1, false, Péndulo cortante:2, giro=0
 Furniture, 15, 16, 20, Sarcofago, S, 3, 2, giro=0
-Furniture, 21, 17, 24, Roca, R, 1, 1
+Furniture, 21, 17, 23, Roca, R, 1, 1
 Furniture, 23, 18, 24, Roca, R, 1, 1
 Weapon, 12, Ballesta de la sala A, Ballesta
 Treasure, 12, Pociones y oro de la sala A, 200
@@ -95,6 +100,24 @@ Wandering, Goblin, Goblin, Goblin, Goblin
 12, 17, E
 19, 17, E
 22, 14, S
+# Puertas añadidas al alinear las salas con el tablero común: cada sala
+# necesita al menos una puerta de borde.
+14, 3, E
+16, 8, E
+2, 9, S
+22, 9, S
+21, 11, E
+23, 14, S
+5, 15, E
+# Puertas de conexión para accesibilidad: una por componente de sala
+# no alcanzada desde la escalera/héroes (alineación con board.txt).
+14, 15, S
+14, 13, E
+12, 13, E
+17, 12, E
+5, 10, S
+11, 6, S
+18, 17, E
 
 # Salida: Puerta de Hierro custodiada por la Efigie Guardián (letra D del
 # plano, extremo inferior izquierdo).

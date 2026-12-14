@@ -3,37 +3,42 @@
 "Habéis encontrado a Udren, y nos ha contado el destino de Nelath. El espíritu de Nelath ha sido mágicamente obligado a servir a Zargon. Nelath, tomando ahora el nombre de la Reina de los Espíritus, abandonó la fortaleza para recuperar secretos mágicos escondidos en un templo orco. ¡Daos prisa Héroes! Si vamos a seguir el camino de la Reina de los Espíritus, debéis encontrar una forma de salir de la Fortaleza del Pantano Desolado antes de que las fuerzas de Zargon os abrumen y os den muerte".
 
 [BASE] ../templates/board.txt
+# Alineación con board.txt: se conservan overrides de alineación:
+#   - 1 casilla(s) de borde (pasillo que se integra en una sala).
+#   - 15 casilla(s) de salas del tablero agrupadas en la sala de misión.
+#   - 1 nicho(s) del tablero (sala 2/22) absorbido(s).
+# Motivo: mantener contiguas las salas de la misión sin modificar la plantilla común.
 [TILES]
 ############################
-#..........................#
-#..........................#
-#.....#######..###....###..#
-#.....#######..###....###..#
-#.....#######..###....###..#
-#4444.#######..###.........#
-#4444.####.................#
-#4444.####.#####CC.........#
-#4444.####.######..........#
-#..........###.............#
-#.######...######GGG..###..#
-#.######...######GGG..###..#
-#.######..............###..#
-#.####....##...###....###..#
-#.........#########...###..#
-#.........#########...###..#
-#.........#########...###..#
-#.........###..####...###..#
-#..........................#
+#::::::::::::::::::::::::::#
+#:::::1111111::777:::::::::#
+#:::::#######::###::::###::#
+#:::::#######::###::::###::#
+#:::::#######::###::::###::#
+#:::::#######::###:::::::::#
+#:::::####:::::::::::::::::#
+#:::::####:#####:C:::::::::#
+#:::::####:######::::::::::#
+#::::::::::###:::::::::::::#
+#:######:::######:::::###O:#
+#:######:::######:::::###O:#
+#:######::::::::::::::###O:#
+#:####::::##:::###G:::###O:#
+#:::::::D:#########:::###::#
+#:::::::::#########:::###::#
+#:::::::::#########:::###::#
+#:::::::::###::####:::###::#
+#::::::::::::::::::::::::::#
 ############################
 [ENTITIES]
 # Héroes en la puerta de entrada superior
 Hero, 20, 1, 0, Human, Barbarian, broad_sword
 Hero, 21, 1, 0, Dwarf, Dwarf, short_sword
-Hero, 20, 2, 0, Elf, Elf, short_sword
-Hero, 21, 2, 0, Human, Mage, dagger
+Hero, 20, 2, 7, Elf, Elf, short_sword
+Hero, 21, 2, 7, Human, Mage, dagger
 # Cuadrados A: las dos gárgolas con las mitades de la llave de ónix
 Enemy, 9, 10, 0, Gargoyle, Minion, -, -, nombre=Gárgola de la Llave
-Enemy, 14, 10, 0, Gargoyle, Minion, -, -, nombre=Gárgola de la Llave
+Enemy, 14, 10, 12, Gargoyle, Minion, -, -, nombre=Gárgola de la Llave
 # Muebles: los tres cofres B con trampa de Bola en Llamas
 Furniture, 4, 8, 4, Cofre, C, 1, 1, false, Bola en Llamas:1, giro=0
 Furniture, 17, 8, 12, Cofre, C, 1, 1, false, Bola en Llamas:1, giro=0
@@ -55,6 +60,18 @@ Wandering, Goblin, Orco
 12, 13, S
 0, 18, E
 16, 7, S
+# Puertas de conexión para accesibilidad: una por componente de sala
+# no alcanzada desde la escalera/héroes (alineación con board.txt).
+5, 18, S
+25, 5, E
+25, 14, E
+18, 9, S
+7, 18, S
+22, 9, S
+9, 10, S
+20, 18, S
+16, 10, E
+18, 5, S
 
 # Salida: la puerta de ónix del borde oeste (área C).
 [EXIT]

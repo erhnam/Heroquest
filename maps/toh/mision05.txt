@@ -7,60 +7,64 @@
 "Habéis encontrado la entrada a la fortaleza de los ogros, marcada con una gastada pero resistente puerta de hierro. Deberéis atacar a sus grupos de incursión y destruir la cámara subterránea de estrategia de guerra donde planifican sus incursiones. Para lograrlo, deberéis mantener la cámara central libre de monstruos durante por lo menos un turno de un Héroe y luego escapar".
 
 [BASE] ../templates/board.txt
+# Alineación con board.txt: se conservan overrides de alineación:
+#   - 2 casilla(s) de borde (pasillo que se integra en una sala).
+#   - 10 casilla(s) de salas del tablero agrupadas en la sala de misión.
+# Motivo: mantener contiguas las salas de la misión sin modificar la plantilla común.
 [TILES]
 ############################
 ############################
-##4444############.BBBBBBB##
-##4444############.BBBBBBB##
-##4444############.BBBBBBB##
-##4444############.BBBBBBB##
-##4444############.BBBBBBB##
-##4444############.BBBBBBB##
-##4444############.BBBBBBB##
-##4444############.BBBBBBB##
-##.........CCCCCCC........##
-##DDDDD.##.CCCCCCC........##
-##DDDDD.JJ.JJJCCCC........##
-##DDDDD.JJ.JJJCCCC........##
-##DDDDD.JJJJJJ#....OOOOOOO##
-##DDDDD.JJJJJJ####.OOOOOOO##
-##DDDDD.JJJJJJ####.OOOOOOO##
-##DDDDD.JJJJJJ####.OOOOOOO##
-##DDDDD.JJJ!JJ####.OOOOOOO##
+##::::############::::::::##
+##::::############::::::::##
+##::::############::::::::##
+##::::############::::::::##
+##::::############::::::::##
+##::::############::::::::##
+##::::############::::::::##
+##::::############::::::::##
+##::::::::::::::::::::::::##
+##::::DD##::::::::::::::::##
+##::::DDDD::::::::::::::::##
+##::::DDDD:J::::::::::::::##
+##::::::::::::#:::::::::::##
+##::::::::::::####::::::::##
+##::::::::::::####::::::::##
+##:::::::::::J####::::::::##
+##:::::::::!::####::::::::##
 ############################
 ############################
 [ENTITIES]
-Hero, 3, 17, 13, Human, Barbarian, broad_sword
-Hero, 4, 17, 13, Dwarf, Dwarf, short_sword
-Hero, 3, 18, 13, Elf, Elf, short_sword
-Hero, 4, 18, 13, Human, Mage, dagger
-Enemy, 3, 3, 4, Skeleton, Warrior, -
-Enemy, 3, 4, 4, Skeleton, Warrior, -
+Hero, 3, 17, 21, Human, Barbarian, broad_sword
+Hero, 4, 17, 21, Dwarf, Dwarf, short_sword
+Hero, 3, 18, 21, Elf, Elf, short_sword
+Hero, 4, 18, 21, Human, Mage, dagger
+Enemy, 3, 3, 1, Skeleton, Warrior, -
+Enemy, 3, 4, 1, Skeleton, Warrior, -
 Enemy, 4, 6, 4, Skeleton, Warrior, -
 Enemy, 2, 9, 4, Skeleton, Warrior, -
-Enemy, 19, 4, 11, Orc, Warrior, -
-Enemy, 21, 5, 11, Orc, Warrior, -
+Enemy, 19, 4, 7, Orc, Warrior, -
+Enemy, 21, 5, 7, Orc, Warrior, -
 Enemy, 22, 5, 11, Orc, Warrior, -
-Enemy, 20, 7, 11, Goblin, Minion, -
-Enemy, 23, 8, 11, Goblin, Minion, -
+Enemy, 20, 7, 6, Goblin, Minion, -
+Enemy, 23, 8, 10, Goblin, Minion, -
 Enemy, 12, 10, 12, Orc, Warrior, -
 Enemy, 13, 10, 12, Orc, Warrior, -
 Enemy, 15, 10, 12, Orc, Warrior, -
 Enemy, 13, 11, 12, OgreWarrior, Warrior, -
-Enemy, 9, 13, 19, OgreWarrior, Warrior, -
+Enemy, 9, 13, 13, OgreWarrior, Warrior, -
 Enemy, 11, 13, 19, OgreWarrior, Warrior, -
 Enemy, 10, 14, 19, OgreWarrior, Warrior, -
 Enemy, 12, 15, 19, OgreWarrior, Warrior, -
-Enemy, 9, 16, 19, OgreWarrior, Warrior, -
+Enemy, 9, 16, 13, OgreWarrior, Warrior, -
 Enemy, 13, 17, 19, OgreWarrior, Warrior, -
 Enemy, 10, 18, 19, Orc, Warrior, -
-Enemy, 20, 14, 24, Goblin, Minion, -
-Enemy, 20, 17, 24, Goblin, Minion, -
-Enemy, 21, 17, 24, Orc, Warrior, -
-Enemy, 20, 17, 24, OgreWarrior, Warrior, -
+Enemy, 20, 14, 16, Goblin, Minion, -
+Enemy, 20, 17, 23, Goblin, Minion, -
+Enemy, 21, 17, 23, Orc, Warrior, -
+Enemy, 20, 17, 23, OgreWarrior, Warrior, -
 Furniture, 3, 7, 4, Sarcofago, S, 3, 2, giro=0
 Furniture, 14, 11, 12, Mesa, T, 3, 2, giro=0
-Furniture, 20, 15, 24, Cofre, C, 1, 1, giro=0
+Furniture, 20, 15, 23, Cofre, C, 1, 1, giro=0
 Furniture, 22, 16, 24, Mesa, T, 3, 2, giro=0
 Treasure, 24, Esmeraldas del cofre A, 300
 Treasure, 4, Cofre B, 300
@@ -70,8 +74,8 @@ Treasure, 12, Poción de la cámara C, 0, Poción curativa
 Wandering, TerrorWarrior
 
 [STAIRS]
-3, 17, 13
-4, 17, 13
+3, 17, 21
+4, 17, 21
 
 [DOORS]
 3, 9, S
@@ -82,6 +86,22 @@ Wandering, TerrorWarrior
 6, 14, E
 17, 12, E
 18, 9, E, secreta
+# Puertas añadidas al alinear las salas con el tablero común: cada sala
+# necesita al menos una puerta de borde.
+22, 5, S
+22, 14, S
+11, 13, E
+2, 4, S
+2, 14, S
+# Puertas de conexión para accesibilidad: una por componente de sala
+# no alcanzada desde la escalera/héroes (alineación con board.txt).
+9, 14, E
+16, 13, S
+18, 9, S
+22, 10, S
+22, 9, S
+12, 12, S
+21, 3, E
 
 # Salida: puerta de madera del borde inferior. El libro exige dejar la cámara
 # central sin monstruos durante un turno completo antes de escapar; el motor

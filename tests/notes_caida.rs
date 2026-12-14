@@ -212,7 +212,7 @@ fn m01_nota_f() {
 #[test]
 fn m01_nota_g() {
     let map = load();
-    let wounded = enemy(&map, "Abominación herida", 3);
+    let wounded = enemy(&map, "Abominación herida", 8);
     assert_eq!(wounded.identity.race, "Abomination");
     assert_eq!(wounded.vitality.body, 1);
     assert_eq!(wounded.combat.attack, 3);

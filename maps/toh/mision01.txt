@@ -6,25 +6,29 @@
 "El Torneo del Fin del Mundo tiene lugar en las antiguas ruinas de Alvakryn, adonde nadie llega por accidente. El lugar está repleto de formidables guerreros que han venido desde lejos para ganar riquezas y alcanzar la gloria. Tendréis que derrotar a tres equipos de competidores para avanzar y enfrentar a los campeones. ¡Pero antes, deberéis nombrar a vuestro equipo!".
 
 [BASE] ../templates/board.txt
+# Alineación con board.txt: se conservan overrides de alineación:
+#   - 10 casilla(s) de borde (pasillo que se integra en una sala).
+#   - 14 casilla(s) de salas del tablero agrupadas en la sala de misión.
+# Motivo: mantener contiguas las salas de la misión sin modificar la plantilla común.
 [TILES]
 ############################
 ############################
 ############################
-############888888##########
-############888888##########
-############888888##########
-############888888##########
-########CCCCCCCCCCCCCC######
-###44444CXCCCCCCCC.CXCAAAA##
-###44444CCCCCCCCCC.CCCAAAA##
-###44444CCCCCCCCCC.CCCAAAA##
-###44444CCCCCCCCCC.CCCAAAA##
-###44444CXCCCCCCCC.CXCAAAA##
-########CCCCCCCCCCCCCC######
-############KKKKKK##########
-############KKKKKK##########
-############KKKKKK##########
-############KKKKKK##########
+############::::::##########
+############::8:::##########
+############::::::##########
+############::::::##########
+########::::::::::::::######
+###::::::X::::::::::X:::::##
+###::::::::::::::C::::::::##
+###:4:::::C::::::::C:::A::##
+###EEEFF::::::::::::::::::##
+###EEEFF:X::::::::::X:::::##
+########::::::::::::::######
+############K:::::##########
+############KKK:::##########
+############KKK:::##########
+############K:::::##########
 ############################
 ############################
 ############################
@@ -42,12 +46,12 @@ Enemy, 16, 8, 12, OgreWarrior, Warrior, -, nombre=Elegido de la Muerte
 Enemy, 13, 12, 12, OgreWarrior, Warrior, -, nombre=Elegido de la Muerte
 Enemy, 15, 10, 12, OgreLord, -, -, ataque=4, defensa=3, mov=6, cuerpo=4, mente=3, nombre=Horror del Foso
 Enemy, 11, 11, 12, OgreWarrior, Warrior, -, nombre=Guardián de la Arena
-Enemy, 19, 11, 12, OgreWarrior, Warrior, -, nombre=Guardián de la Arena
+Enemy, 19, 11, 16, OgreWarrior, Warrior, -, nombre=Guardián de la Arena
 Enemy, 14, 4, 8, Goblin, Minion, -
 Enemy, 16, 4, 8, Orc, Warrior, -
 Enemy, 4, 10, 4, Orc, Warrior, -
 Enemy, 23, 10, 10, Orc, Warrior, -
-Furniture, 12, 4, 8, Trono grande, T, 2, 1, giro=0
+Furniture, 12, 4, 3, Trono grande, T, 2, 1, giro=0
 Wandering, OgreWarrior
 
 [STAIRS]
@@ -61,3 +65,26 @@ Wandering, OgreWarrior
 21, 10, E
 14, 13, S
 14, 7, S
+# Puertas añadidas al alinear las salas con el tablero común: cada sala
+# necesita al menos una puerta de borde.
+5, 8, E
+21, 8, E
+5, 11, E
+21, 11, E
+12, 3, E
+12, 14, E
+# Puertas de conexión para accesibilidad: una por componente de sala
+# no alcanzada desde la escalera/héroes (alineación con board.txt).
+12, 12, S
+17, 12, E
+18, 10, E
+18, 9, S
+12, 5, E
+9, 7, E
+9, 11, E
+8, 9, S
+21, 9, S
+25, 10, S
+13, 16, S
+3, 9, S
+14, 3, S

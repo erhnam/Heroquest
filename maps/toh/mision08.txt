@@ -8,32 +8,37 @@
 "Avanzad con cautela, héroes, porque percibo que os acercáis a una intensa fuente de poder del Terror. Loretome advierte sobre un destino peor que la muerte para aquellos que osen profanar el Foso del Terror. Deberéis destruir este manantial del Terror obteniendo el Anillo de Poder del Hechicero del Terror Festral y arrojándolo al Foso".
 
 [BASE] ../templates/board.txt
+# Alineación con board.txt: se conservan overrides de alineación:
+#   - 3 casilla(s) de borde (pasillo que se integra en una sala).
+#   - 19 casilla(s) de salas del tablero agrupadas en la sala de misión.
+#   - 1 nicho(s) del tablero (sala 2/22) absorbido(s).
+# Motivo: mantener contiguas las salas de la misión sin modificar la plantilla común.
 [TILES]
 ############################
 ############################
-##4444.#.######.888#########
-##4!44.#.######.888#########
-##4444.#.######.888#########
-##4444.#.######.888#########
-##4444.#.######.888.########
-##4444.#.######.888.AAAAA###
-##4444.#.CCCCCCCC.#.AAAAA###
-##4444.#.CCooooCC.#.AAAAA###
-##.......CCooooCC.........##
-##.......CCooooCC.........##
-########.C@CCCCCC.#...######
-##.......CCCCCCCC.#...######
-#####DDoDD#######.#...######
-#####DDoDD#######OOOOOOOOO##
-#####DDDDD#######OOOOOOOOO##
-#####DDoDD#######OOOOOOOOO##
-#################OOOOOOOOO##
+##::::1#1######:::8#########
+##:!::1#1######:::8#########
+##::::1#1######:::8#########
+##:::::#:######:::8#########
+##:::::#:######:::::########
+##:::::#:######::::::::::###
+##:::::#::::::::::#::::::###
+##:::::#:::oooo:::#::::::###
+##::::::::Coooo:::::::::::##
+##::::::II:oooo:::::::GGGG##
+########I:@:::::::#:::######
+##::::::IIC:::::C:#:::######
+#####::o::#######:#:::######
+#####::oD:#######:::::::::##
+#####:::::#######:::::::::##
+#####::o::#######:::::::::##
+#################:::::::::##
 ############################
 ############################
 [ENTITIES]
 Hero, 5, 14, 13, Human, Barbarian, broad_sword
 Hero, 6, 14, 13, Dwarf, Dwarf, short_sword
-Hero, 5, 15, 13, Elf, Elf, short_sword
+Hero, 5, 15, 21, Elf, Elf, short_sword
 Hero, 6, 15, 13, Human, Mage, dagger
 Enemy, 10, 10, 12, TerrorWarrior, Mage, -, ataque=4, defensa=5, mov=6, cuerpo=3, mente=8, nombre=Festral, terror=Rayo Mortífero;Nube de Terror;Dominación
 Enemy, 15, 10, 12, TerrorWarrior, Warrior, -, ataque=5, defensa=5
@@ -48,18 +53,18 @@ Enemy, 3, 5, 4, Orc, Warrior, -
 Enemy, 4, 7, 4, Orc, Warrior, -
 Enemy, 3, 9, 4, Goblin, Minion, -
 Enemy, 17, 4, 8, Skeleton, Warrior, -
-Enemy, 18, 6, 8, Mummy, Warrior, -
-Enemy, 19, 16, 24, TerrorWarrior, Warrior, -
-Enemy, 19, 17, 24, Skeleton, Warrior, -
+Enemy, 18, 6, 6, Mummy, Warrior, -
+Enemy, 19, 16, 23, TerrorWarrior, Warrior, -
+Enemy, 19, 17, 23, Skeleton, Warrior, -
 Furniture, 18, 3, 8, Sarcofago, S, 3, 2, giro=0
-Furniture, 21, 8, 10, Altar, A, 2, 3, giro=0
+Furniture, 21, 8, 6, Altar, A, 2, 3, giro=0
 Furniture, 22, 17, 24, Altar, A, 2, 3, giro=0
 Artifact, 10, Anillo de Poder de Festral, estrella
 Treasure, 10, Diez diamantes de Festral, 750
 Wandering, TerrorWarrior, TerrorWarrior
 
 [STAIRS]
-5, 16, 13
+5, 16, 21
 6, 16, 13
 
 [DOORS]
@@ -74,6 +79,30 @@ Wandering, TerrorWarrior, TerrorWarrior
 8, 8, E
 6, 17, E
 10, 9, E
+# Puertas añadidas al alinear las salas con el tablero común: cada sala
+# necesita al menos una puerta de borde.
+15, 6, S
+23, 9, S
+9, 11, E
+2, 4, S
+5, 14, S
+18, 15, E
+21, 15, E
+# Puertas de conexión para accesibilidad: una por componente de sala
+# no alcanzada desde la escalera/héroes (alineación con board.txt).
+9, 13, S
+9, 9, E
+10, 9, S
+10, 8, E
+18, 10, S
+17, 7, E
+7, 11, E
+5, 11, E
+8, 4, S
+9, 13, E
+21, 7, E
+8, 9, S
+5, 9, S
 
 # Sin [EXIT]: los Héroes no pueden salir hasta destruir el Foso del Terror
 # (arrojar el Anillo de Poder). El formato no modela arrojar el anillo, así

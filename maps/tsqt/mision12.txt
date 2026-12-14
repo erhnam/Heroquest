@@ -3,34 +3,39 @@
 Cruzáis la estrecha pasarela hasta una torre de piedra blanca: la Torre del Aire. Una puerta os permite acceder a un pasillo sinuoso, que conduce a una escalera. Mientras subís, escucháis los aullidos del viento. Parte de la cacofonía proviene del exterior de la torre, pero parte parece estar dentro de ella. El gemido del viento os recuerda a los inquietantes gritos de los espíritus.
 
 [BASE] ../templates/board.txt
+# Alineación con board.txt: se conservan overrides de alineación:
+#   - 1 casilla(s) de borde (pasillo que se integra en una sala).
+#   - 27 casilla(s) de salas del tablero agrupadas en la sala de misión.
+#   - 1 nicho(s) del tablero (sala 2/22) absorbido(s).
+# Motivo: mantener contiguas las salas de la misión sin modificar la plantilla común.
 [TILES]
 ############################
-#................77777.....#
-#................77777.....#
-#..............###7777####.#
-#..............###7777####.#
-#..............###7777####.#
-#.########.....###....####.#
-#.########............####.#
-#.########............####.#
-#.########............####.#
-#DDDD......................#
-#DDDD......................#
-#DDDD.##..............####.#
-#DDDD.##..............####.#
-#....DDDD.............####.#
-#.####DDD.###..####...OOOO.#
-#.####DDD.###..####...OOOO.#
-#.####DDD.###..####...OOOO.#
-#.####DDD.###..####...OOOO.#
-#..........................#
+#::::::::::::::::::::::::::#
+#:::::::::::::::::::::7777:#
+#::::::9:::::::###::::####:#
+#::::::::::::::###::::####:#
+#:11119999:::::###::::####:#
+#:########:::::###::::####:#
+#:########::::::::::::####:#
+#:########::::::::::::####:#
+#:########::::::::::::####:#
+#:::D::::::::::::::::::::::#
+#:::::DDDD::::::::::::GGGG:#
+#:::::##DD::::::::::::####:#
+#:::::##DD::::::::::::####:#
+#:::::::::DDD:::::::::####:#
+#:####::::###::####::::::::#
+#:####::::###::####::::::::#
+#:####::::###::####::::::::#
+#:####::::###::####::::::::#
+#::::::::::::::::::::::::::#
 ############################
 [ENTITIES]
 # Héroes en la escalera central
-Hero, 11, 10, 0, Human, Barbarian, broad_sword
-Hero, 12, 10, 0, Dwarf, Dwarf, short_sword
-Hero, 11, 11, 0, Elf, Elf, short_sword
-Hero, 12, 11, 0, Human, Mage, dagger
+Hero, 11, 10, 12, Human, Barbarian, broad_sword
+Hero, 12, 10, 12, Dwarf, Dwarf, short_sword
+Hero, 11, 11, 12, Elf, Elf, short_sword
+Hero, 12, 11, 12, Human, Mage, dagger
 # Sala A: el Guerrero del Terror hechicero
 Enemy, 18, 5, 7, TerrorWarrior, Mage, -, -, nombre=Hechicero del Terror, terror=Miedo;Bola en Llamas
 Enemy, 21, 4, 7, Skeleton, Warrior, -
@@ -38,11 +43,11 @@ Enemy, 21, 4, 7, Skeleton, Warrior, -
 Enemy, 3, 11, 13, Orc, Warrior, -
 Enemy, 4, 10, 13, Skeleton, Warrior, -
 # Pasillos
-Enemy, 7, 3, 0, Goblin, Minion, -
+Enemy, 7, 3, 9, Goblin, Minion, -
 Enemy, 13, 4, 0, Skeleton, Warrior, -
-Enemy, 11, 5, 0, Orc, Warrior, -
+Enemy, 11, 5, 3, Orc, Warrior, -
 Enemy, 17, 11, 0, Skeleton, Warrior, -
-Enemy, 9, 12, 0, Skeleton, Warrior, -
+Enemy, 9, 12, 13, Skeleton, Warrior, -
 # Sala C: la Capa de Mago
 Enemy, 6, 15, 13, Orc, Warrior, -
 Enemy, 8, 17, 13, Skeleton, Warrior, -
@@ -60,7 +65,7 @@ Wandering, Momia
 
 [STAIRS]
 10, 9, 0
-11, 9, 0
+11, 9, 12
 10, 10, 0
 
 [DOORS]
@@ -70,6 +75,18 @@ Wandering, Momia
 18, 13, S
 8, 15, E
 4, 14, E
+# Puertas de conexión para accesibilidad: una por componente de sala
+# no alcanzada desde la escalera/héroes (alineación con board.txt).
+5, 1, S
+4, 10, E
+17, 12, E
+7, 1, S
+18, 9, S
+11, 6, S
+25, 16, E
+25, 2, E
+17, 1, S
+16, 8, E
 
 # Salida: la puerta oeste del área D, visible al hallar la Capa de Mago.
 [EXIT]

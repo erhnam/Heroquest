@@ -3,34 +3,39 @@
 Llegáis a la cuarta torre, construida con piedra roja. Una puerta conduce a amplios escalones, que ascienden lentamente en espiral. A medida que subís la temperatura aumenta, y se vuelve opresiva al salir de la escalera. Silvana os llama con su magia. "Valientes héroes, habéis superado tres torres Elementales. ¡Reclamad el último artefacto Elemental y podréis enfrentaros a la Reina de los Espíritus!"
 
 [BASE] ../templates/board.txt
+# Alineación con board.txt: se conservan overrides de alineación:
+#   - 2 casilla(s) de borde (pasillo que se integra en una sala).
+#   - 28 casilla(s) de salas del tablero agrupadas en la sala de misión.
+#   - 2 nicho(s) del tablero (sala 2/22) absorbido(s).
+# Motivo: mantener contiguas las salas de la misión sin modificar la plantilla común.
 [TILES]
 ############################
-#..........................#
-#..........................#
-######....###..###....######
-######....###..###....######
-##........###..###....######
-##........###..###........##
-##4445555........6666AAAA.##
-##4445555........6666AAAA.##
-##4445555.#......6666AAAA.##
-###########......#..########
-##......###......#........##
-##......##................##
-##......##.......NNNN.....##
-##...DDDD........NNNN.....##
-######DDD.###..####NN.###.##
-######DDD.###..####NN.######
-######DDD.###..####NN.######
-######DDD.###..####NN.######
-#..........................#
+#::::::::::::::::::::::::::#
+#:9999::::999::777::::7777:#
+######:9::###::###::::######
+######::::###::###::::######
+##::::::::###::###::::######
+##::::::::###::###::::::::##
+##:::::::::::::::6::::::::##
+##:::::::::::::::6::::::::##
+##::::::::#:::::::::::::::##
+###########::::::#::########
+##::::DD###::::::#::::::::##
+##::::DD##::::::::::::::::##
+##::::DD##::::::::::::::::##
+##::::::::DDD::GGGG:::::::##
+######::D:###::####:::###H##
+######::::###::####:::######
+######::::###::####:::######
+######::::###::####:::######
+#::::::::::::::::::::::::::#
 ############################
 [ENTITIES]
 # Héroes en la escalera central
-Hero, 11, 10, 0, Human, Barbarian, broad_sword
-Hero, 12, 10, 0, Dwarf, Dwarf, short_sword
-Hero, 11, 11, 0, Elf, Elf, short_sword
-Hero, 12, 11, 0, Human, Mage, dagger
+Hero, 11, 10, 12, Human, Barbarian, broad_sword
+Hero, 12, 10, 12, Dwarf, Dwarf, short_sword
+Hero, 11, 11, 12, Elf, Elf, short_sword
+Hero, 12, 11, 12, Human, Mage, dagger
 # Salas A: los hornos elementales
 Enemy, 8, 7, 5, Orc, Warrior, -
 Enemy, 7, 7, 5, Skeleton, Warrior, -
@@ -38,7 +43,7 @@ Enemy, 17, 7, 6, Skeleton, Warrior, -
 Enemy, 18, 7, 6, Orc, Warrior, -
 Enemy, 6, 15, 13, Orc, Warrior, -
 Enemy, 8, 16, 13, Skeleton, Warrior, -
-Enemy, 20, 14, 23, Orc, Warrior, -
+Enemy, 20, 14, 16, Orc, Warrior, -
 Enemy, 20, 15, 23, Skeleton, Warrior, -
 # Sala B
 Enemy, 2, 7, 4, Orc, Warrior, -
@@ -46,13 +51,13 @@ Enemy, 2, 7, 4, Orc, Warrior, -
 Enemy, 22, 7, 10, Gargoyle, Mage, -, -, nombre=Gárgola del Anillo, terror=Dormir
 Enemy, 24, 7, 10, Skeleton, Warrior, -
 # Pasillos
-Enemy, 20, 2, 0, Goblin, Minion, -
-Enemy, 16, 12, 0, Skeleton, Warrior, -
+Enemy, 20, 2, 7, Goblin, Minion, -
+Enemy, 16, 12, 12, Skeleton, Warrior, -
 # Muebles
 Furniture, 6, 8, 5, Forja, F, 3, 1, false, Horno:1, giro=0
 Furniture, 17, 8, 6, Forja, F, 3, 1, false, Horno:1, giro=0
 Furniture, 6, 17, 13, Forja, F, 3, 1, false, Horno:1, giro=0
-Furniture, 17, 14, 23, Forja, F, 3, 1, false, Horno:1, giro=0
+Furniture, 17, 14, 16, Forja, F, 3, 1, false, Horno:1, giro=0
 Furniture, 2, 8, 4, Mesa, T, 3, 2, giro=0
 Furniture, 22, 8, 10, Cofre, C, 1, 1, giro=0
 # Tesoros especiales
@@ -63,7 +68,7 @@ Wandering, TerrorWarrior
 
 [STAIRS]
 10, 10, 0
-11, 10, 0
+11, 10, 12
 10, 11, 0
 
 [DOORS]
@@ -77,6 +82,20 @@ Wandering, TerrorWarrior
 6, 18, S
 8, 14, E
 16, 7, E
+# Puertas de conexión para accesibilidad: una por componente de sala
+# no alcanzada desde la escalera/héroes (alineación con board.txt).
+10, 8, E
+5, 1, S
+18, 1, S
+9, 8, E
+21, 9, E
+5, 6, E
+19, 9, S
+18, 10, S
+21, 11, E
+20, 14, S
+19, 18, S
+14, 14, E
 
 # Salida: la puerta norte del área D, visible al hallar el Anillo de Hechizos.
 [EXIT]

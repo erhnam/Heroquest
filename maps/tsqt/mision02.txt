@@ -3,42 +3,47 @@
 "Mis visiones me han permitido rastrear vuestros movimientos. ¡Bien hecho, héroes! Ahora que habéis averiguado dónde se esconden los bandidos, debéis poner fin a su amenaza. Comenzad la búsqueda de mi explorador, el orco Sigill, que puede haber sido capturado. Tanto Sigill como los bandidos pueden conocer los planes de Zargon. Finalmente, buscad el camino a las catacumbas, para que podáis investigar la tumba de Nelath."
 
 [BASE] ../templates/board.txt
+# Alineación con board.txt: se conservan overrides de alineación:
+#   - 3 casilla(s) de borde (pasillo que se integra en una sala).
+#   - 6 casilla(s) de salas del tablero agrupadas en la sala de misión.
+#   - 2 nicho(s) del tablero (sala 2/22) absorbido(s).
+# Motivo: mantener contiguas las salas de la misión sin modificar la plantilla común.
 [TILES]
 ############################
 ############################
-######9999...###############
-######9999...###############
-######9999...###############
-######9999...###############
-##########....##############
-##########CCCCCCCC##########
-##########CCCCCCCC##########
-##########CCCCCCCC##########
-#########.CCCCCCCC.#########
-########..CCCCCCCC....######
-########..CCCCCCCC....######
-#######DD.CCCCCCCC....######
-######.DP.............######
-######.DD....##KKK.#########
-######.DD....##KKK.#########
-######.DD....##KKK.#########
-######......##KKK.##########
+######:::::::###############
+######:9:::::###############
+######:::::::###############
+######9999:::###############
+##########::::##############
+##########::::::::##########
+##########::::::::##########
+##########::::::::##########
+#########::::::::::#########
+########::::::::::::::######
+########:FC:::::::::::######
+#######F::CC::::::::::######
+######::P:::::::::::::######
+######::D::::##::::#########
+######:::::::##::::#########
+######:::::::##::::#########
+######::::::##::::##########
 ############################
 ############################
 [ENTITIES]
 # Héroes en la puerta de entrada (norte del pasillo de B)
-Hero, 10, 2, 0, Human, Barbarian, broad_sword
-Hero, 11, 2, 0, Dwarf, Dwarf, short_sword
-Hero, 10, 3, 0, Elf, Elf, short_sword
-Hero, 11, 3, 0, Human, Mage, dagger
+Hero, 10, 2, 3, Human, Barbarian, broad_sword
+Hero, 11, 2, 3, Dwarf, Dwarf, short_sword
+Hero, 10, 3, 3, Elf, Elf, short_sword
+Hero, 11, 3, 3, Human, Mage, dagger
 # Sala 1 (B): los goblins que cerraron la puerta con barrotes
 Enemy, 6, 4, 9, Goblin, Minion, -
 Enemy, 9, 3, 9, Goblin, Minion, -
 # Pasillo de acceso y escalera
-Enemy, 12, 3, 0, Orc, Warrior, -
-Enemy, 12, 4, 0, Orc, Warrior, -
-Enemy, 10, 6, 0, Orc, Warrior, -
-Enemy, 12, 6, 0, Orc, Warrior, -
+Enemy, 12, 3, 3, Orc, Warrior, -
+Enemy, 12, 4, 3, Orc, Warrior, -
+Enemy, 10, 6, 3, Orc, Warrior, -
+Enemy, 12, 6, 3, Orc, Warrior, -
 # Sala 2 (A): muertos vivientes al servicio del Guerrero del Terror
 Enemy, 12, 9, 12, Orc, Warrior, -
 Enemy, 15, 9, 12, Orc, Warrior, -
@@ -46,27 +51,27 @@ Enemy, 16, 10, 12, Orc, Warrior, -
 Enemy, 13, 11, 12, Orc, Warrior, -
 Enemy, 15, 12, 12, Orc, Warrior, -
 # Pasillos este y oeste
-Enemy, 19, 11, 0, Skeleton, Warrior, -
-Enemy, 20, 13, 0, Skeleton, Warrior, -
-Enemy, 17, 14, 0, Skeleton, Warrior, -
+Enemy, 19, 11, 16, Skeleton, Warrior, -
+Enemy, 20, 13, 16, Skeleton, Warrior, -
+Enemy, 17, 14, 20, Skeleton, Warrior, -
 # Pasillo inferior izquierdo
-Enemy, 10, 15, 0, Orc, Warrior, -
-Enemy, 12, 15, 0, Orc, Warrior, -
-Enemy, 10, 16, 0, Orc, Warrior, -
-Enemy, 11, 17, 0, Orc, Warrior, -
+Enemy, 10, 15, 19, Orc, Warrior, -
+Enemy, 12, 15, 19, Orc, Warrior, -
+Enemy, 10, 16, 19, Orc, Warrior, -
+Enemy, 11, 17, 19, Orc, Warrior, -
 # Sala 4 (D): el Guerrero del Terror y sus muertos vivientes
 Enemy, 15, 15, 20, Skeleton, Warrior, -
 Enemy, 15, 16, 20, Skeleton, Warrior, -
 Enemy, 15, 17, 20, TerrorWarrior, Minion, -
-Enemy, 18, 17, 0, Skeleton, Warrior, -
+Enemy, 18, 17, 20, Skeleton, Warrior, -
 # Muebles
 Furniture, 6, 2, 9, Mesa, T, 3, 2, giro=0
-Furniture, 7, 13, 13, Cofre, C, 1, 1, false, Bola en Llamas:1, giro=0
+Furniture, 7, 13, 15, Cofre, C, 1, 1, false, Bola en Llamas:1, giro=0
 Furniture, 7, 15, 13, Potro, P, 2, 3, giro=90
 Furniture, 16, 15, 20, Mesa, T, 2, 3, giro=90
 # Tesoros especiales
 Treasure, 9, Estantería, 100
-Treasure, 13, Cofre falso, 0
+Treasure, 15, Cofre falso, 0
 Treasure, 20, Escritorio, 250
 Wandering, Goblin
 
@@ -88,6 +93,13 @@ Wandering, Goblin
 6, 14, E
 15, 14, S
 16, 18, E
+# Puertas de conexión para accesibilidad: una por componente de sala
+# no alcanzada desde la escalera/héroes (alineación con board.txt).
+9, 12, E
+16, 13, S
+12, 13, S
+9, 15, E
+14, 18, E
 
 # Salida: la escalera A que baja a las catacumbas tras usar la llave de latón.
 [EXIT]

@@ -7,57 +7,62 @@
 "Habéis llegado al corazón de la fortaleza. Entre vosotros y su líder yacen los enormes comedores de la horda, sin duda llenos de codiciosos guerreros. La presencia de Hechiceros del Terror en la guardia confirma nuestras sospechas: ¡estad alertas de la maléfica influencia de Zargon!".
 
 [BASE] ../templates/board.txt
+# Alineación con board.txt: se conservan overrides de alineación:
+#   - 4 casilla(s) de borde (pasillo que se integra en una sala).
+#   - 18 casilla(s) de salas del tablero agrupadas en la sala de misión.
+#   - 1 nicho(s) del tablero (sala 2/22) absorbido(s).
+# Motivo: mantener contiguas las salas de la misión sin modificar la plantilla común.
 [TILES]
 ############################
 ############################
-##############ooo8.#########
-##############88!8.#########
-##############8888.#########
-##44444444.###8888.#########
-##44444444.###8888.#########
-##44444444.###8888.#########
-##44444444.###8888.#########
-##44444444.###8888.#########
-##.................#########
-##DDDDDDD.########.HHHHHHH##
-##DD!DDDD.########.HHHHHHH##
-##DDDDDDD.########.HHHHHHH##
-##DDDDDDD.JJJJJJ##.OOOOOOO##
-##DDDDDDD.JJJJJJ##.OOOOOOO##
-##DDDDDDD.JJJJJJ##.OOOOOOO##
-##DDDDDDD.JJJJJJ##.OOOOOOO##
-##DDDDDDD.JJJJJJ##.OOOOOOO##
+##############ooo:8#########
+##############::!:8#########
+##############::::8#########
+##::::::::5###::::8#########
+##::::::::5###:::::#########
+##:::::::::###:8:8:#########
+##:::::::::###:::::#########
+##:::::::::###:::::#########
+##:::::::::::::::::#########
+##::::DDDD########::::::::##
+##::!:DDDD########::::::::##
+##::::DDDD########::::::::##
+##::::::::::::::##::::::::##
+##::::::D:::::::##::::::::##
+##:::::::::::JJ:##::::::::##
+##::::::::::::::##::::::::##
+##::::::::::::::##::::::::##
 ############################
 ############################
 [ENTITIES]
-Hero, 3, 16, 13, Human, Barbarian, broad_sword
-Hero, 4, 16, 13, Dwarf, Dwarf, short_sword
-Hero, 3, 17, 13, Elf, Elf, short_sword
-Hero, 4, 17, 13, Human, Mage, dagger
+Hero, 3, 16, 21, Human, Barbarian, broad_sword
+Hero, 4, 16, 21, Dwarf, Dwarf, short_sword
+Hero, 3, 17, 21, Elf, Elf, short_sword
+Hero, 4, 17, 21, Human, Mage, dagger
 Enemy, 15, 5, 8, Skeleton, Warrior, -
 Enemy, 15, 7, 8, Skeleton, Warrior, -
 Enemy, 17, 7, 8, Skeleton, Warrior, -
-Enemy, 15, 9, 8, Skeleton, Warrior, -
-Enemy, 21, 12, 17, Skeleton, Warrior, -
+Enemy, 15, 9, 12, Skeleton, Warrior, -
+Enemy, 21, 12, 16, Skeleton, Warrior, -
 Enemy, 23, 12, 17, Mummy, Warrior, -
 Enemy, 4, 13, 13, OgreWarrior, Warrior, -
 Enemy, 6, 13, 13, OgreWarrior, Warrior, -
-Enemy, 3, 15, 13, Orc, Warrior, -
-Enemy, 5, 16, 13, OgreWarrior, Warrior, -
-Enemy, 3, 18, 13, Orc, Warrior, -
-Enemy, 20, 16, 24, Mummy, Warrior, -
-Enemy, 20, 16, 24, Mummy, Warrior, -
-Enemy, 21, 17, 24, Skeleton, Warrior, -
+Enemy, 3, 15, 21, Orc, Warrior, -
+Enemy, 5, 16, 21, OgreWarrior, Warrior, -
+Enemy, 3, 18, 21, Orc, Warrior, -
+Enemy, 20, 16, 23, Mummy, Warrior, -
+Enemy, 20, 16, 23, Mummy, Warrior, -
+Enemy, 21, 17, 23, Skeleton, Warrior, -
 Enemy, 24, 17, 24, Skeleton, Warrior, -
-Enemy, 6, 8, 4, Skeleton, Warrior, -
-Enemy, 6, 8, 4, Skeleton, Warrior, -
+Enemy, 6, 8, 5, Skeleton, Warrior, -
+Enemy, 6, 8, 5, Skeleton, Warrior, -
 Enemy, 3, 9, 4, Skeleton, Warrior, -
 Enemy, 14, 16, 19, OgreWarrior, Warrior, -
 Enemy, 13, 16, 19, OgreWarrior, Warrior, -
 Furniture, 5, 6, 4, Potro, P, 3, 2, giro=0
 Furniture, 11, 15, 19, Altar, A, 2, 3, giro=0
-Furniture, 20, 12, 17, Cofre, C, 1, 1, giro=0
-Furniture, 19, 15, 24, Chimenea, H, 3, 1, giro=0
+Furniture, 20, 12, 16, Cofre, C, 1, 1, giro=0
+Furniture, 19, 15, 23, Chimenea, H, 3, 1, giro=0
 Treasure, 17, Cofre B, 200
 Armor, 13, Cota de malla roja sangre, mail
 Treasure, 13, Poción de la sala C 1, 0, Poción curativa
@@ -66,7 +71,7 @@ Treasure, 24, Diamantes de la chimenea, 500
 Wandering, Abomination, Abomination
 
 [STAIRS]
-5, 16, 13
+5, 16, 21
 6, 16, 13
 
 [DOORS]
@@ -79,6 +84,25 @@ Wandering, Abomination, Abomination
 17, 9, E
 18, 16, E
 14, 2, S
+# Puertas añadidas al alinear las salas con el tablero común: cada sala
+# necesita al menos una puerta de borde.
+22, 14, S
+16, 6, S
+2, 9, S
+2, 14, S
+# Puertas de conexión para accesibilidad: una por componente de sala
+# no alcanzada desde la escalera/héroes (alineación con board.txt).
+9, 10, S
+10, 10, E
+15, 7, S
+17, 7, E
+18, 10, S
+21, 11, E
+21, 17, E
+14, 5, E
+12, 18, E
+13, 16, S
+14, 17, E
 
 # Salida: extremo este del pasillo central, camino del líder de la horda.
 [EXIT]

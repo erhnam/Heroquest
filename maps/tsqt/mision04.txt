@@ -3,50 +3,54 @@
 "¡Habéis probado vuestra valía, héroes, con vuestra victoria contra la hechicera Kavra, que parecía poder combinar magia del Terror y magia Elemental! Se han llevado el cadáver de Nelath a La Fortaleza del Pantano Desolado, un lugar vil. Probablemente no serán pocas las fuerzas de Zargon que encontraréis allí. Tened cuidado con los goblins y sus trampas mientras buscáis a Udren, una guardia orca que puede ayudarnos a conocer los planes de Zargon. Encontrad el acceso al nivel inferior, ya que mis visiones sugieren que está bajo tierra".
 
 [BASE] ../templates/board.txt
+# Alineación con board.txt: se conservan overrides de alineación:
+#   - 12 casilla(s) de salas del tablero agrupadas en la sala de misión.
+#   - 2 nicho(s) del tablero (sala 2/22) absorbido(s).
+# Motivo: mantener contiguas las salas de la misión sin modificar la plantilla común.
 [TILES]
 ############################
 ############################
 ############################
-##111155555#################
-##11^15555533###############
-##11115555533###############
-######5555533###############
-######55555.......##########
-######55555..^....##########
-######......######.#########
-#...........######..########
-#...........#####.GGG#######
-##DD^DDDDD..#####.GGG#######
-##DDDDDDDD..#####.GGG#######
-##DDDDDDDD..######...#######
-##....DDDD#####...NNNN######
-##....DDDD#####...^^NN######
-##....DDDD#####...NNNN######
-##....DDDD#####...NNNN######
+##:::::9:::#################
+##::^::::::::###############
+##1111:::::::###############
+######:::::::###############
+######::::::::::::##########
+######:::::::^::::##########
+######::::::######:#########
+#:::::::::::######::########
+#:::::DD::::#####::::#######
+##::^:DD::::#####::::#######
+##::::DD::::#####::::#######
+##::::::::DD######:::#######
+##::::::D:#####:::::::######
+##::::::::#####:::^^::######
+##::::::::#####:::::::######
+##::::::::#####:::::::######
 ############################
 ############################
 [ENTITIES]
 # Héroes alineados fuera de la puerta oeste (flecha)
 Hero, 2, 10, 0, Human, Barbarian, broad_sword
 Hero, 3, 10, 0, Dwarf, Dwarf, short_sword
-Hero, 2, 11, 0, Elf, Elf, short_sword
-Hero, 3, 11, 0, Human, Mage, dagger
+Hero, 2, 11, 13, Elf, Elf, short_sword
+Hero, 3, 11, 13, Human, Mage, dagger
 # Sala A superior (A1): los goblins que piden ayuda
-Enemy, 7, 3, 5, Goblin, Minion, -
-Enemy, 6, 4, 5, Goblin, Minion, -
-Enemy, 9, 4, 5, Goblin, Minion, -
+Enemy, 7, 3, 9, Goblin, Minion, -
+Enemy, 6, 4, 9, Goblin, Minion, -
+Enemy, 9, 4, 9, Goblin, Minion, -
 Enemy, 7, 6, 5, Goblin, Minion, -
 Enemy, 7, 7, 5, Goblin, Minion, -
 # Sala C superior (C1)
 Enemy, 12, 4, 3, Goblin, Minion, -
 Enemy, 12, 6, 3, Goblin, Minion, -
 # Pasillo central
-Enemy, 9, 9, 0, Goblin, Minion, -
-Enemy, 16, 15, 0, Goblin, Minion, -
+Enemy, 9, 9, 5, Goblin, Minion, -
+Enemy, 16, 15, 20, Goblin, Minion, -
 # Sala A izquierda (A2)
 Enemy, 7, 12, 13, Orc, Warrior, -
-Enemy, 8, 12, 13, Orc, Warrior, -
-Enemy, 9, 13, 13, Goblin, Minion, -
+Enemy, 8, 12, 15, Orc, Warrior, -
+Enemy, 9, 13, 15, Goblin, Minion, -
 Enemy, 6, 14, 13, Orc, Warrior, -
 # Sala C derecha (C2)
 Enemy, 19, 12, 16, Orc, Warrior, -
@@ -56,7 +60,7 @@ Enemy, 9, 15, 13, Goblin, Minion, -
 Enemy, 9, 16, 13, Goblin, Minion, -
 Enemy, 9, 18, 13, Orc, Warrior, -
 # Sala D: cofres con trampas y guardianes
-Enemy, 18, 15, 23, Orc, Warrior, -
+Enemy, 18, 15, 20, Orc, Warrior, -
 Enemy, 20, 15, 23, Orc, Warrior, -
 Enemy, 20, 17, 23, Skeleton, Warrior, -
 # Muebles
@@ -87,9 +91,19 @@ Wandering, Goblin
 9, 11, S
 7, 14, S
 17, 11, E
-17, 15, E, secreta
+# Puerta secreta oeste de la sala D (23): el muro entre el pasillo K (20) y la
+# cámara se desplazó una casilla al alinear la sala con el tablero común.
+18, 15, E, secreta
 20, 14, S, secreta
 2, 14, S
+# Puertas de conexión para accesibilidad: una por componente de sala
+# no alcanzada desde la escalera/héroes (alineación con board.txt).
+9, 13, S
+9, 11, E
+7, 9, S
+11, 7, S
+7, 4, S
+18, 9, S
 
 # Salida: la escalera que baja al nivel inferior.
 [EXIT]

@@ -3,54 +3,58 @@
 Después de reuniros con Silvana, os dirigís a las montañas y ascendéis al pico que sostiene las antiguas Torres de los Elementos. Cuatro altas agujas se elevan hacia las nubes. Sólo una de ellas tiene una puerta en la planta baja. Esta torre está construida con piedra oscura y su puerta de hierro está decorada con símbolos de tierra Elemental. En lo alto, veis una aguja delgada que conecta esta torre con otra hecha de piedra salpicada de cuarzo azul.
 
 [BASE] ../templates/board.txt
+# Alineación con board.txt: se conservan overrides de alineación:
+#   - 1 casilla(s) de borde (pasillo que se integra en una sala).
+#   - 17 casilla(s) de salas del tablero agrupadas en la sala de misión.
+# Motivo: mantener contiguas las salas de la misión sin modificar la plantilla común.
 [TILES]
 ############################
-#........33333333777777....#
-#........33333333777777#####
-#.########333333377777######
-#.########333333377777######
-#.####...3333333377777######
-#.####...3333333377777######
-#.####.....##..##.....######
-#.####................######
-#.####................######
-#.........................##
-#.###...#..............##.##
-#.####..##............######
-#.####..##.##..##.....######
-#.####DDD....KKKKKKK..######
-#.####DDD....KKKKKK#########
-#.####DDD....KKKKKK#########
-#.####DDD....KKKKKK#########
-#.####DDD....KKKKKK#########
-#......................#####
+#::::::::::::::::::::::::::#
+#:99993333::::::::::::7#####
+#:########::::::::::::######
+#:########::::::::::::######
+#:####::::::::::::::::######
+#:####::::::::::::::::######
+#:####:::::##::##:::::######
+#:####::::::::::::::::######
+#:####::::::::::::::::######
+#:::::::::::::::::::::::::##
+#:###:DD#:::::::::::::G##G##
+#:####DD##::::::::::::######
+#:####DD##:##::##:::::######
+#:####::::::::::::::::######
+#:####::::::::K::::#########
+#:####:::::::::::::#########
+#:####:::::::::::::#########
+#:####:::::::::::::#########
+#::::::::::::::::::::::#####
 ############################
 [ENTITIES]
 # Héroes en la escalera central
-Hero, 14, 10, 0, Human, Barbarian, broad_sword
-Hero, 15, 10, 0, Dwarf, Dwarf, short_sword
-Hero, 14, 11, 0, Elf, Elf, short_sword
-Hero, 15, 11, 0, Human, Mage, dagger
+Hero, 14, 10, 12, Human, Barbarian, broad_sword
+Hero, 15, 10, 12, Dwarf, Dwarf, short_sword
+Hero, 14, 11, 12, Elf, Elf, short_sword
+Hero, 15, 11, 12, Human, Mage, dagger
 # Sala A: la gárgola y la tumba
-Enemy, 8, 15, 13, Gargoyle, Minion, -, -, nombre=Gárgola de la Tierra, defensa=5, terror=Nube de Terror
+Enemy, 8, 15, 22, Gargoyle, Minion, -, -, nombre=Gárgola de la Tierra, defensa=5, terror=Nube de Terror
 Enemy, 8, 16, 13, Orc, Warrior, -, -, defensa=3
 # Sala B
 Enemy, 10, 4, 3, Orc, Warrior, -, -, defensa=3
 Enemy, 12, 3, 3, Skeleton, Warrior, -, -, defensa=3
-Enemy, 15, 8, 0, Skeleton, Warrior, -, -, defensa=3
+Enemy, 15, 8, 12, Skeleton, Warrior, -, -, defensa=3
 # Sala C: la Armadura de Borin
 Enemy, 18, 5, 7, Skeleton, Warrior, -, -, defensa=3
-Enemy, 20, 8, 0, Orc, Warrior, -, -, defensa=3
+Enemy, 20, 8, 6, Orc, Warrior, -, -, defensa=3
 # Pasillos
 Enemy, 17, 11, 0, Skeleton, Warrior, -, -, defensa=3
 Enemy, 17, 12, 0, Skeleton, Warrior, -, -, defensa=3
-Enemy, 14, 12, 0, Orc, Warrior, -, -, defensa=3
-Enemy, 7, 13, 0, Skeleton, Warrior, -, -, defensa=3
-Enemy, 10, 16, 0, Orc, Warrior, -, -, defensa=3
-Enemy, 19, 14, 20, Skeleton, Warrior, -, -, defensa=3
+Enemy, 14, 12, 12, Orc, Warrior, -, -, defensa=3
+Enemy, 7, 13, 13, Skeleton, Warrior, -, -, defensa=3
+Enemy, 10, 16, 19, Orc, Warrior, -, -, defensa=3
+Enemy, 19, 14, 16, Skeleton, Warrior, -, -, defensa=3
 # Muebles
 Furniture, 6, 15, 13, Tumba real, T, 1, 3, giro=0
-Furniture, 17, 2, 7, Estatua, S, 2, 2, giro=0
+Furniture, 17, 2, 8, Estatua, S, 2, 2, giro=0
 Furniture, 19, 3, 7, Cofre, C, 1, 1, giro=0
 Furniture, 14, 15, 20, Forja, F, 3, 1, giro=0
 # Tesoros especiales
@@ -60,9 +64,9 @@ Treasure, 7, Cofre grande, 0, Poción curativa
 Wandering, Esqueleto
 
 [STAIRS]
-14, 10, 0
-14, 11, 0
-15, 10, 0
+14, 10, 12
+14, 11, 12
+15, 10, 12
 
 [DOORS]
 8, 15, E
@@ -71,6 +75,20 @@ Wandering, Esqueleto
 18, 6, S
 22, 4, E, secreta
 22, 1, E
+# Puertas de conexión para accesibilidad: una por componente de sala
+# no alcanzada desde la escalera/héroes (alineación con board.txt).
+10, 8, E
+5, 1, S
+5, 10, S
+7, 9, S
+18, 18, S
+9, 10, S
+16, 1, S
+20, 1, S
+18, 14, E
+18, 5, S
+19, 9, S
+25, 10, S
 
 # Salida: la puerta oeste del área D, visible al hallar la Armadura de Borin.
 [EXIT]

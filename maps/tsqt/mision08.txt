@@ -3,48 +3,52 @@
 Nadáis por la escalera y descubrís que podéis respirar el agua como si fuera aire. Podéis nadar fácilmente, como si el agua fuera vuestro hábitat natural. Silvana usa el hechizo de voz lejana para enviaros un mensaje: "Explorad las catacumbas inundadas del Templo Ahogado. Tened cuidado, porque percibo espíritus furiosos en estos pasillos sumergidos. Encontrad al sabio o una pista de dónde se le puede encontrar, antes de que el encantamiento que os permite respirar bajo el agua se desvanezca".
 
 [BASE] ../templates/board.txt
+# Alineación con board.txt: se conservan overrides de alineación:
+#   - 2 casilla(s) de borde (pasillo que se integra en una sala).
+#   - 13 casilla(s) de salas del tablero agrupadas en la sala de misión.
+# Motivo: mantener contiguas las salas de la misión sin modificar la plantilla común.
 [TILES]
 ############################
-######.......##.##7777777..#
-#############.....7777777..#
-#############.....7777777..#
-#############.....7777777..#
-#############.....7777777..#
-#############..............#
-##########........########.#
-##########........########.#
-##########........########.#
-##..................GGG....#
-##....##..........###GG....#
-##...D##..........####.....#
-##...D##..........####.....#
-##...D###.##.#########.....#
-##LLL.####################.#
-##LLL.####################.#
-##LLL.####################.#
-##LLL.####################.#
+######:::::::##:##:::::::::#
+#############::::::::::::::#
+#############::::::::::::::#
+#############::::::::::::::#
+#############::::::::::::::#
+#############:::::7777BBBB:#
+##########::::::::########:#
+##########::::::::########:#
+##########::::::::########:#
+##::::::::::::::::::GG:::::#
+##::::##II::::::::###::::::#
+##::::##I:::::::::####:::::#
+##::::##II::::::::####:::::#
+##::::###:##:#########:::::#
+##::::####################:#
+##::::####################:#
+##::::####################:#
+##::::####################:#
 ############################
 ############################
 [ENTITIES]
 # Héroes en el hueco de la escalera
-Hero, 15, 12, 0, Human, Barbarian, broad_sword
-Hero, 16, 12, 0, Dwarf, Dwarf, short_sword
+Hero, 15, 12, 12, Human, Barbarian, broad_sword
+Hero, 16, 12, 12, Dwarf, Dwarf, short_sword
 Hero, 15, 13, 0, Elf, Elf, short_sword
 Hero, 16, 13, 0, Human, Mage, dagger
 # Sala D: la residencia del sabio
 Enemy, 20, 5, 7, Skeleton, Warrior, -
-Enemy, 22, 4, 7, Zombie, Warrior, -
+Enemy, 22, 4, 11, Zombie, Warrior, -
 # Sala A: el estante de armas podrido
 Enemy, 21, 11, 16, Zombie, Warrior, -
-Enemy, 22, 11, 16, Skeleton, Warrior, -
+Enemy, 22, 11, 17, Skeleton, Warrior, -
 # Sala B: la chimenea de llamas azules
 Enemy, 2, 16, 21, Skeleton, Warrior, -
 # Sala C: las pociones de restablecimiento
 Enemy, 5, 13, 13, Zombie, Warrior, -
 # Pasillos
-Enemy, 12, 9, 0, Skeleton, Warrior, -
+Enemy, 12, 9, 12, Skeleton, Warrior, -
 Enemy, 20, 10, 16, Skeleton, Warrior, -
-Enemy, 4, 13, 0, Zombie, Warrior, -
+Enemy, 4, 13, 13, Zombie, Warrior, -
 Enemy, 12, 13, 0, Skeleton, Warrior, -
 # Muebles
 Furniture, 20, 2, 7, Mesa, T, 3, 2, giro=0
@@ -59,9 +63,9 @@ Treasure, 7, Cofre del sabio, 100
 Wandering, Abominación
 
 [STAIRS]
-14, 11, 0
-15, 11, 0
-14, 12, 0
+14, 11, 12
+15, 11, 12
+14, 12, 12
 
 [DOORS]
 17, 3, E
@@ -71,6 +75,18 @@ Wandering, Abominación
 4, 12, E
 22, 11, E
 4, 15, E
+# Puertas de conexión para accesibilidad: una por componente de sala
+# no alcanzada desde la escalera/héroes (alineación con board.txt).
+10, 8, E
+5, 10, S
+9, 10, S
+15, 6, S
+12, 13, S
+21, 4, E
+9, 13, S
+19, 1, S
+25, 14, E
+21, 11, E
 
 # Salida: la puerta este del área D que muestra el mapa del sabio.
 [EXIT]

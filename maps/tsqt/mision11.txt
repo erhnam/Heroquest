@@ -3,26 +3,30 @@
 Una entrada azul brillante permite el acceso a la Torre del Agua. Silvana os llama con el hechizo de voz lejana. "Deberíais poder caminar a través de esta entrada. Sin embargo, toda la torre parece estar bajo el agua. Debe haber algo que permita que las fuerzas de Zargon respiren. ¡Encontradlo antes de quedaros sin aire!"
 
 [BASE] ../templates/board.txt
+# Alineación con board.txt: se conservan overrides de alineación:
+#   - 1 casilla(s) de borde (pasillo que se integra en una sala).
+#   - 8 casilla(s) de salas del tablero agrupadas en la sala de misión.
+# Motivo: mantener contiguas las salas de la misión sin modificar la plantilla común.
 [TILES]
 ############################
-#................77777.....#
-#......###########7777....##
-#.....############7777....##
-##....############7777....##
-##........########7777....##
-##........########........##
-##.444444..###########AAA.##
-##.444444........#####AAA.##
-##.444444........#####AAA.##
-#########..................#
-#########CCCCC...+GGGGG....#
-##########CCCC....GGGG######
-##########CCCC....GGGG######
-##########CCCC........######
-###############...NNNN######
-###############...NNNN######
-###############...NNNN######
-###############.......######
+#::::::::::::::::::::::::::#
+#:::::1###########::::::::##
+#:::::############::::::::##
+##::::############::::::::##
+##::::::::########::::::::##
+##::::::::########::::::::##
+##:::::::::###########::::##
+##:::::::::::::::#####::::##
+##:::::::::::::::#####::::##
+#########::::::::::::::::::#
+#########::::::::+::::GGGG:#
+##########::::::::::::######
+##########::::::::::::######
+##########CCCC::::::::######
+###############:::::::######
+###############:::::::######
+###############:::::::######
+###############:::::::######
 ############################
 ############################
 [ENTITIES]
@@ -30,15 +34,15 @@ Una entrada azul brillante permite el acceso a la Torre del Agua. Silvana os lla
 Hero, 1, 1, 0, Human, Barbarian, broad_sword
 Hero, 2, 1, 0, Dwarf, Dwarf, short_sword
 Hero, 1, 2, 0, Elf, Elf, short_sword
-Hero, 2, 2, 0, Human, Mage, dagger
+Hero, 2, 2, 1, Human, Mage, dagger
 # Sala E: el Elixir de Vida
 Enemy, 20, 5, 7, Orc, Warrior, -
 Enemy, 18, 5, 7, Skeleton, Warrior, -
 # Sala A: los orbes azules
 Enemy, 4, 8, 4, Skeleton, Warrior, -
-Enemy, 6, 9, 4, Orc, Warrior, -
+Enemy, 6, 9, 5, Orc, Warrior, -
 # Pasillo central y escalera
-Enemy, 2, 4, 0, Skeleton, Warrior, -
+Enemy, 2, 4, 1, Skeleton, Warrior, -
 Enemy, 22, 9, 10, Skeleton, Warrior, -
 Enemy, 25, 10, 0, Orc, Warrior, -
 # Sala B derecha
@@ -53,7 +57,7 @@ Enemy, 12, 14, 12, Skeleton, Warrior, -
 Enemy, 19, 17, 23, Skeleton, Warrior, -
 Enemy, 20, 17, 23, Orc, Warrior, -
 # Muebles
-Furniture, 7, 8, 4, Cofre, C, 1, 1, giro=0
+Furniture, 7, 8, 5, Cofre, C, 1, 1, giro=0
 Furniture, 18, 4, 7, Cofre, C, 1, 1, giro=0
 Furniture, 19, 3, 7, Mesa, T, 3, 2, giro=0
 # Tesoros especiales
@@ -76,6 +80,19 @@ Wandering, Abominación
 9, 10, S
 16, 1, E
 18, 5, S
+# Puertas de conexión para accesibilidad: una por componente de sala
+# no alcanzada desde la escalera/héroes (alineación con board.txt).
+10, 8, E
+16, 13, S
+22, 9, S
+9, 9, S
+12, 13, S
+18, 17, E
+5, 6, E
+5, 4, S
+23, 5, S
+21, 5, E
+21, 2, E
 
 # Salida: la escalera del área D, visible al hallar el Elixir de Vida.
 [EXIT]

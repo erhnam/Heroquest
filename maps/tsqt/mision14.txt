@@ -3,34 +3,39 @@
 Salís de la Torre de Fuego y aparece una pasarela transparente y tenue. Conduce a una aguja etérea que parece flotar en el aire entre las cuatro torres Elementales, envuelta en zarcillos de sombra. Silvana os llama una vez más. "No podemos permitir que Zargon obtenga el poder que Nelath... quiero decir, la Reina de los Espíritus... está investigando. Ella espera dentro. Tendréis que decidir su destino. Si tenéis la oportunidad, decidle que siento lo que Zargon le ha hecho".
 
 [BASE] ../templates/board.txt
+# Alineación con board.txt: se conservan overrides de alineación:
+#   - 1 casilla(s) de borde (pasillo que se integra en una sala).
+#   - 10 casilla(s) de salas del tablero agrupadas en la sala de misión.
+#   - 2 nicho(s) del tablero (sala 2/22) absorbido(s).
+# Motivo: mantener contiguas las salas de la misión sin modificar la plantilla común.
 [TILES]
 ############################
-#......##.........+.######.#
-#.................##########
-#.................##########
-#.................##########
-#.................##########
-#.####555.............######
-#.####555.............######
-#.####555CCCCC........######
-#.####555CCCCC........######
-#........CCCCC..........####
-#........CCCCC...GGGGGG.####
-#.########.......GGGGG######
-#.########.......GGGGG######
-#.####....^......GGGGG######
-#.####......^......#########
-#.####..........^..#########
-#.####.............#########
-#.####.............#########
-#...............############
+#::::::##:::::::::+:######:#
+#:::::::::::::::::##########
+#::::::9::::::::::##########
+#:::::::::::::::::##########
+#:1111::::::::::::##########
+#:####::::::::::::::::######
+#:####::::::::::::::::######
+#:####::::::::::::::::######
+#:####::::::::::::::::######
+#:::::::::C:::::::::::::####
+#:::::DDDD::::::::::::GG####
+#:########::::::::::::######
+#:########::::::::::::######
+#:####:::::^::::::::::######
+#:####::D:::^::::::#########
+#:####::::::::::^::#########
+#:####:::::::::::::#########
+#:####:::::::::::::#########
+#:::::::::::::::############
 ############################
 [ENTITIES]
 # Héroes en la puerta oeste (flecha)
 Hero, 1, 15, 0, Human, Barbarian, broad_sword
 Hero, 1, 16, 0, Dwarf, Dwarf, short_sword
-Hero, 6, 15, 0, Elf, Elf, short_sword
-Hero, 6, 16, 0, Human, Mage, dagger
+Hero, 6, 15, 13, Elf, Elf, short_sword
+Hero, 6, 16, 13, Human, Mage, dagger
 # Sala A: el diario
 Enemy, 6, 6, 5, Orc, Warrior, -
 Enemy, 6, 9, 5, Skeleton, Warrior, -
@@ -39,12 +44,12 @@ Enemy, 7, 9, 5, Skeleton, Warrior, -
 Enemy, 12, 10, 12, Gargoyle, Mage, -, -, ataque=4, defensa=4, cuerpo=6, mente=3, mov=7, nombre=Reina de los Espíritus, terror=Dominación;Miedo;Rayo Mortífero;Tormenta de Fuego
 Enemy, 11, 8, 12, Skeleton, Warrior, -
 # Sala B: las instrucciones de Zargon
-Enemy, 19, 8, 0, Skeleton, Warrior, -
+Enemy, 19, 8, 6, Skeleton, Warrior, -
 Enemy, 21, 13, 16, Orc, Warrior, -
-Enemy, 17, 15, 0, Skeleton, Warrior, -
+Enemy, 17, 15, 20, Skeleton, Warrior, -
 # Pasillos
 Enemy, 2, 10, 0, Skeleton, Warrior, -
-Enemy, 10, 14, 0, Orc, Warrior, -
+Enemy, 10, 14, 19, Orc, Warrior, -
 # Muebles
 Furniture, 6, 7, 5, Mesa, T, 3, 2, giro=0
 Furniture, 18, 12, 16, Mesa, T, 3, 2, giro=0
@@ -63,3 +68,16 @@ Wandering, TerrorWarrior
 8, 9, E
 16, 12, E
 6, 5, S
+# Puertas de conexión para accesibilidad: una por componente de sala
+# no alcanzada desde la escalera/héroes (alineación con board.txt).
+5, 1, S
+5, 10, S
+12, 17, E
+16, 13, S
+18, 10, S
+18, 9, S
+11, 6, S
+9, 1, S
+15, 6, S
+12, 13, S
+18, 14, E
