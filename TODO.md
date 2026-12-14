@@ -143,7 +143,8 @@ quedan son overrides deliberados documentados dentro de cada mapa con un bloque
 
 ## Siguiente pasada: checklist
 
-1. Aplicar el sistema de efectos a misiones concretas y validar cada campaña.
+1. Seguir aplicando el sistema de efectos a misiones concretas (ya está en la
+   Misión 5 base: llave del trono y objetivo del Talismán).
 2. Añadir edición de `[EFFECT]` al editor.
 3. Ajustes finos de accesibilidad si aparece feedback de uso.
 4. Ambiente y música de fondo.
