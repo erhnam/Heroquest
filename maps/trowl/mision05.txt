@@ -6,27 +6,28 @@ Aquí comienza el verdadero dominio del Señor de los Brujos. En estas profundas
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-#..........................#
-#.####.........###########.#
-#.####5555.....###########.#
-#.####5555.....###########.#
-#.####5555.....###########.#
-#.####5555.....###....####.#
-#.####5555............####.#
-#.####5555............####.#
-#.####5555............####.#
-#.............CCCCC........#
-#.....####....CCCCC...####.#
-#.....####....CCCCC...####.#
-#.....####............####.#
-#.....................####.#
-#.####KKKKKKKKKKKKK#######.#
-#.####KKKKKKKKKKKKK#######.#
-#.####KKKKKKKKKKKKK#######.#
-#.####KKKKKKKKKKKKK#######.#
-#.....KKKKKKKKKKKKK........#
+#::::::::::::::::::::::::::#
+#:####:::::::::###########:#
+#:####:9:::::::###########:#
+#:####:::::::::###########:#
+#:####:::::::::###########:#
+#:####:::::::::###::::####:#
+#:####::::::::::::::::####:#
+#:####::::::::::::::::####:#
+#:####::::::::::::::::####:#
+#::::::::::::::::::::::::::#
+#:::::####:::::::C::::####:#
+#:::::####::::::::::::####:#
+#:::::####::::::::::::####:#
+#:::::::::::::::::::::####:#
+#:####::D::::::::::#######:#
+#:####:::::::::::::#######:#
+#:####:::::::::::::#######:#
+#:####:::::::::::::#######:#
+#:::::KK:::::::::::::::::::#
 ############################
 [ENTITIES]
+# Alineación: se conservan sobre el tablero común los overrides de entrada, pasillo y nicho documentados en el resumen.
 # Notas del libro: A) 500 oro en cada Cofre de la sala (dos cofres). B) Bellthor
 #   usa la raza Gargola con los stats del libro (6/4/6/3/3); su aliento venenoso
 #   (6 dados a Mente), la inmunidad hasta atacar, la explosión final y el bloqueo
@@ -46,32 +47,32 @@ Enemy, 7, 9, 5, Zombie, Warrior, -
 # Corredores y otras salas
 Enemy, 6, 1, 0, Skeleton, Warrior, -
 Enemy, 7, 1, 0, Skeleton, Warrior, -
-Enemy, 10, 4, 0, Mummy, Warrior, -
+Enemy, 10, 4, 3, Mummy, Warrior, -
 Enemy, 13, 4, 0, Skeleton, Warrior, -
 Enemy, 14, 4, 0, Skeleton, Warrior, -
-Enemy, 10, 6, 0, Mummy, Warrior, -
+Enemy, 10, 6, 3, Mummy, Warrior, -
 Enemy, 10, 9, 0, Skeleton, Warrior, -
 Enemy, 17, 9, 0, Skeleton, Warrior, -
 Enemy, 10, 11, 0, Skeleton, Warrior, -
 Enemy, 17, 11, 12, Skeleton, Warrior, -
-Enemy, 11, 14, 0, Mummy, Warrior, -
+Enemy, 11, 14, 19, Mummy, Warrior, -
 # Sala B (Bellthor)
 Enemy, 16, 10, 12, Gargoyle, Minion, -, -, nombre=Bellthor, ataque=4, defensa=6, cuerpo=3, mente=3, mov=6
 # Sala inferior (Guerreros del Terror y muertos)
-Enemy, 6, 15, 20, TerrorWarrior, Minion, -
-Enemy, 6, 16, 20, TerrorWarrior, Minion, -
-Enemy, 10, 15, 20, Skeleton, Warrior, -
+Enemy, 6, 15, 13, TerrorWarrior, Minion, -
+Enemy, 6, 16, 13, TerrorWarrior, Minion, -
+Enemy, 10, 15, 19, Skeleton, Warrior, -
 Enemy, 15, 15, 20, Mummy, Warrior, -
-Enemy, 11, 16, 20, Skeleton, Warrior, -
+Enemy, 11, 16, 19, Skeleton, Warrior, -
 Enemy, 15, 17, 20, Mummy, Warrior, -
-Enemy, 7, 18, 20, TerrorWarrior, Minion, -
+Enemy, 7, 18, 13, TerrorWarrior, Minion, -
 Enemy, 6, 19, 20, Skeleton, Warrior, -
 Enemy, 7, 19, 20, Skeleton, Warrior, -
 # Muebles
-Furniture, 6, 3, 5, Estante, E, 3, 1, giro=0
-Furniture, 7, 4, 5, Cofre, C, 1, 1, giro=0
-Furniture, 8, 4, 5, Cofre, C, 1, 1, giro=0
-Furniture, 7, 15, 20, Potro, P, 2, 3, giro=90
+Furniture, 6, 3, 9, Estante, E, 3, 1, giro=0
+Furniture, 7, 4, 9, Cofre, C, 1, 1, giro=0
+Furniture, 8, 4, 9, Cofre, C, 1, 1, giro=0
+Furniture, 7, 15, 13, Potro, P, 2, 3, giro=90
 # Tesoros
 Treasure, 5, Cofre A1, 500
 Treasure, 5, Cofre A2, 500
@@ -89,6 +90,14 @@ Wandering, Skeleton
 13, 14, S
 11, 14, S
 15, 14, S
+# Puertas sobre los bordes de sala del tablero común (alineación).
+6, 1, S
+17, 7, E
+2, 10, S
+18, 10, S
+10, 13, S
+15, 13, S
+5, 19, E
 
 # Sin [EXIT]: la misión termina con la captura de todos los Héroes; el libro
 # indica expresamente que no hay forma de salir con éxito.

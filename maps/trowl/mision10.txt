@@ -8,25 +8,26 @@ El Señor de los Brujos ha observado vuestro progreso. Muchas veces ha intentado
 ############################
 ############################
 ############################
-########33333###############
-########33333###############
-########33333###############
-########33333###############
-########33333###############
-##........................##
-#######XCCCCCCCCCX.HHHHHHH##
-#######.CCCCCCCCC..HHHHHHH##
-#######.CCCCCCCCC..HHHHHHH##
-#######.CCCCCCCCC..HHHHHHH##
-#######XCCCCCCCCCX.HHHHHHH##
-#######.CCCCCCCCC..HHHHHHH##
-##........................##
-##LLLLL#####################
-##LLLLL#####################
-##LLLLL#####################
-##LLLLL#####################
+########:::::###############
+########:::::###############
+########:::::###############
+########:::::###############
+########:::::###############
+##::::::::::::::::::::::::##
+#######X:::::::::X::::::::##
+#######:::::::::::::::H:::##
+#######:::::::::::::::::::##
+#######:::::::::::::::::::##
+#######X:::::::::X::::::::##
+#######:::::::::::::::::::##
+##::::::D:::::::::::::::::##
+##:::::#####################
+##:::::#####################
+##:::::#####################
+##:::::#####################
 ############################
 [ENTITIES]
+# Alineación: se conservan sobre el tablero común los overrides de entrada, pasillo y nicho documentados en el resumen.
 # Notas del libro/carta: A) cuatro Orcos-Estatua mágicos: bloquean el paso y
 #   rompen el arma de quien los ataca (salvo el Filo, que tampoco los daña);
 #   se representan como celdas X. B) primera búsqueda en la sala B: dos
@@ -45,7 +46,7 @@ Hero, 3, 18, 21, Elf, Elf, short_sword
 Hero, 4, 18, 21, Human, Mage, dagger
 # Salón del Trono: el Señor de los Brujos y su Guardia del Mal
 Enemy, 22, 12, 17, ChaosSorcerer, Mage, -, -, nombre=El Señor de los Brujos, ataque=5, defensa=6, cuerpo=4, mente=5, mov=10, terror=Invocar Muertos Vivientes;Tormenta de Fuego;Tempestad;Rayo Mortífero;Miedo;Dominación, solo_filo=1
-Enemy, 21, 13, 17, TerrorWarrior, Minion, -, -, nombre=Guardia del Mal, ataque=4, defensa=6, cuerpo=3, mente=3, mov=8
+Enemy, 21, 13, 16, TerrorWarrior, Minion, -, -, nombre=Guardia del Mal, ataque=4, defensa=6, cuerpo=3, mente=3, mov=8
 Enemy, 23, 13, 17, TerrorWarrior, Minion, -, -, nombre=Guardia del Mal, ataque=4, defensa=6, cuerpo=3, mente=3, mov=8
 # Muebles
 Furniture, 10, 4, 3, Cofre, C, 1, 1, giro=0
@@ -67,12 +68,33 @@ Wandering, Mummy
 18, 11, E
 21, 8, S
 2, 17, E
+# Puertas sobre los bordes de sala del tablero común (alineación).
+5, 15, E
+2, 18, S
+8, 13, S
+9, 14, E
+7, 10, S
+10, 6, S
+9, 7, E
+11, 7, S
+15, 13, S
+16, 8, E
+18, 9, S
+18, 10, S
+21, 8, E
+21, 11, E
+24, 9, S
+9, 3, E
+5, 8, E
+9, 11, S
+19, 14, S
+22, 14, S
 
 [STAIRS]
-3, 17, 0
-4, 17, 0
-3, 18, 0
-4, 18, 0
+3, 17, 21
+4, 17, 21
+3, 18, 21
+4, 18, 21
 
 # Sin [EXIT]: la misión termina al derrotar al Señor de los Brujos, no al
 # alcanzar una casilla de salida.

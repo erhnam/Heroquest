@@ -6,27 +6,28 @@ Estos pasadizos helados son el lugar de descanso de los temibles Jinetes Espectr
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-#...............############
-#.111111111....#############
-#.111111111....#############
-#.111111111....#############
-#..............#############
-#.444444444....#############
-#.444444444CCCCCCC##########
-#.44444X444CCCCCCC##########
-#...X.....................X#
-#..........................#
-#.....####..........XHHHHH.#
-#...X.####.........HHHHHHH.#
-#.....####.........HHHHHHH.#
-#.DDDDDDDDKKKKKKKKKXHHHHHH.#
-#.DDDDDDDDKKKKKKKKK........#
-#.DDDDDDDDXKKKKKX...X......#
-#.DDDDDDDXKKKKKKKKK........#
-#.DDDDDDDDKKKXKKKKK........#
-#.DDDDDDDDKKKKKKKKK........#
+#:::::::::::::::############
+#::::::::::::::#############
+#::::::::::::::#############
+#::::::::::::::#############
+#::::::::::::::#############
+#::::::::::::::#############
+#:::::::::::::::::##########
+#::::::X::::::::::##########
+#:::X:::::::::::::::::::::X#
+#::::::::::::::::::::::::::#
+#:::::####::::::::::X::::::#
+#:::X:####:::::::::::::::::#
+#:::::####:::::::::::::::::#
+#::::::::::::::::::X:::::::#
+#:::::::D::::::::::::::::::#
+#:::::::::X:::::X:::X::::::#
+#::::::::X:::::::::::::::::#
+#::::::::::::X:::::::::::::#
+#::::::::::::::::::::::::::#
 ############################
 [ENTITIES]
+# Alineación: se conservan sobre el tablero común los overrides de entrada, pasillo y nicho documentados en el resumen.
 # Notas del libro: A) Sala Giratoria con puertas 1-4 y salida aleatoria (no
 #   modelada). B) Agua Bendita tras el libro grande del armario: el motor no
 #   tiene objeto de mapa para el Agua Bendita; queda documentado sin inventar
@@ -62,11 +63,11 @@ Enemy, 8, 16, 13, Skeleton, Warrior, -, -, nombre=Jinete Espectral, ataque=4, de
 Enemy, 6, 17, 13, Skeleton, Warrior, -, -, nombre=Jinete Espectral, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8
 Enemy, 7, 17, 13, Skeleton, Warrior, -, -, nombre=Jinete Espectral, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8
 # Muebles
-Furniture, 6, 2, 1, Estante, E, 3, 1, giro=0
+Furniture, 6, 2, 9, Estante, E, 3, 1, giro=0
 Furniture, 22, 11, 17, Cofre, C, 1, 1, false, Aguja envenenada:3, giro=0
-Furniture, 11, 15, 20, Sarcofago, S, 3, 2, giro=0
-Furniture, 2, 15, 13, Estante, E, 3, 1, giro=0
-Furniture, 2, 18, 13, Aparador, A, 3, 1, giro=0
+Furniture, 15, 14, 20, Sarcofago, S, 3, 2, giro=0
+Furniture, 2, 15, 21, Estante, E, 3, 1, giro=0
+Furniture, 2, 18, 21, Aparador, A, 3, 1, giro=0
 # Tesoros
 Treasure, 17, Cofre C, 300
 Treasure, 20, Tumba del Gran Guerrero (sin tesoro), 0
@@ -91,12 +92,22 @@ Wandering, Zombie
 10, 13, S
 18, 15, E
 10, 2, E
+# Puertas sobre los bordes de sala del tablero común (alineación).
+2, 1, S
+9, 1, S
+9, 5, E
+17, 9, E
+5, 14, S
+22, 14, S
+6, 3, E
+21, 9, E
+8, 14, S
 
 [STAIRS]
-14, 11, 0
-15, 11, 0
-14, 12, 0
-15, 12, 0
+14, 11, 12
+15, 11, 12
+14, 12, 12
+15, 12, 12
 14, 13, 0
 15, 13, 0
 

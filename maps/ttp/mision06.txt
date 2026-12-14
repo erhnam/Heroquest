@@ -5,27 +5,28 @@ Viajáis a las derrumbadas ruinas, y acampáis. Es casi de noche cuando Mentor h
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-#############..#############
-#############..#############
-#############..#############
-#############..#############
-######5555###..#############
-######5555###..#############
-######5555........##########
-#.####5555.CCCCCC.##########
-#.####5555.CCCCCC.########.#
-#..........CCCCCC..........#
-#.DDDD####.CCCCCC.########.#
-#.DDDD####.CCCCCC.########.#
-##DDDD####........########.#
-##DDDDDDDDDDD.############.#
-##DDDDDDDDDDD..###########.#
-##DDDDDDDDDDD..###########.#
-##DDDDDDDDDDD..###########.#
-##DDDDDDDDDDD..###########.#
-#########..................#
+#############::#############
+#############::#############
+#############::#############
+#############::#############
+######::::###::#############
+######::::###::#############
+######::::::::::::##########
+#:####::::::::::::##########
+#:####::::::::::::########:#
+#::::::::::::::::::::::::::#
+#:::::####::::::::########:#
+#:::::####::::::::########:#
+##::::####::::::::########:#
+##::::::::::::############:#
+##::::::D::::::###########:#
+##:::::::::::::###########:#
+##:::::::::::::###########:#
+##:::::::::::::###########:#
+#########::::::::::::::::::#
 ############################
 [ENTITIES]
+# Alineación: se conservan sobre el tablero común los overrides de entrada, pasillo y nicho documentados en el resumen.
 # Héroes en la Puerta Bruja (norte, A)
 Hero, 13, 1, 0, Human, Barbarian, broad_sword
 Hero, 14, 1, 0, Dwarf, Dwarf, short_sword
@@ -47,18 +48,18 @@ Enemy, 2, 11, 13, Orc, Warrior, -
 Enemy, 4, 11, 13, Orc, Warrior, -
 Enemy, 3, 12, 13, Orc, Warrior, -
 Enemy, 3, 13, 13, Gargoyle, Minion, -
-Enemy, 4, 15, 13, Orc, Warrior, -
+Enemy, 4, 15, 21, Orc, Warrior, -
 Enemy, 6, 15, 13, Orc, Warrior, -
 Enemy, 8, 15, 13, Orc, Warrior, -
-Enemy, 12, 15, 13, Orc, Warrior, -
+Enemy, 12, 15, 19, Orc, Warrior, -
 Enemy, 13, 15, 0, Zombie, Warrior, -
 Enemy, 14, 15, 0, Zombie, Warrior, -
-Enemy, 3, 16, 13, Orc, Warrior, -
-Enemy, 11, 16, 13, Orc, Warrior, -
+Enemy, 3, 16, 21, Orc, Warrior, -
+Enemy, 11, 16, 19, Orc, Warrior, -
 Enemy, 14, 17, 0, Zombie, Warrior, -
 Enemy, 7, 18, 13, Orc, Warrior, -
 Enemy, 9, 18, 13, Orc, Warrior, -
-Enemy, 10, 18, 13, Orc, Warrior, -
+Enemy, 10, 18, 19, Orc, Warrior, -
 # NOTAS DEL LIBRO
 # Nota A: la Puerta Bruja es la puerta secreta norte (13,0 S). La nota dice
 #   que se cierra tras entrar el último héroe y hay que salir por la puerta
@@ -84,6 +85,9 @@ Wandering, Orco
 3, 10, S
 11, 7, S
 16, 11, E
+# Puertas sobre los bordes de sala del tablero común (alineación).
+10, 13, S
+2, 14, S
 
 # Salida: la puerta principal del oeste (nota A). La Puerta Bruja se cierra
 # tras entrar el último héroe y solo queda este camino de salida.

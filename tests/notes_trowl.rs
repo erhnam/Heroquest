@@ -256,14 +256,14 @@ fn m05_notas_a_b() {
 fn m06_notas_a_b_c() {
     let map = mission(6);
 
-    // A/B: Mago y Enano en la celda (sala 1); Bárbaro y Elfa en el Salón (sala 4).
+    // A/B: Mago y Enano en la celda (sala 21); Bárbaro y Elfa en el Salón (sala 10).
     let heroes_in = |room: u32| {
         map.entity_placements
             .iter()
             .filter(|p| p.entity.is_hero() && p.entity.room_id == room)
             .count()
     };
-    assert_eq!(heroes_in(13), 2, "M6-A: faltan Mago y Enano en la celda");
+    assert_eq!(heroes_in(21), 2, "M6-A: faltan Mago y Enano en la celda");
     assert_eq!(heroes_in(10), 2, "M6-B: faltan Bárbaro y Elfa en el Salón");
 
     // C: el Cofre del equipo entrega las armas de Bárbaro y Elfa, sin oro.

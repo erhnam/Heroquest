@@ -6,26 +6,27 @@
 [TILES]
 ############################
 ############################
-##11111111###############.##
-##11111111##################
-##11111111##################
-#.44445555##################
-#.44445555##################
-#.44445555#######.##########
-#.44445555.CCCCCC.##########
-#.44445555.CCCCCC.########.#
-#..##......CCCCCC..........#
-#.DDDDDDDD.CCCCCC.....#.#..#
-#.DDDDDDDD.CCCCCC.....####.#
-#.DDDDDDDD.######.....####.#
-#.DDDDDDDDDDD#####....####.#
-#.####DDDDDDD######NNN###..#
-#.####DDDDDDD######NNN####.#
-#.####DDDDDDD######NNN####.#
-#.####DDDDDDD######NNN####.#
-#.............####.........#
+##::::::::##################
+##::::::::##################
+##::::::::##################
+#:::::::::##################
+#:::::::::##################
+#:::::::::#######:##########
+#:::::::::::::::::##########
+#:::::::::::::::::########:#
+#::##::::::::::::::::::::::#
+#:::::::::::::::::::::#:#::#
+#:::::::::::::::::::::####:#
+#::::::::::######:::::####:#
+#::::::::::::#####::::####:#
+#:####::D::::######:::###::#
+#:####:::::::######:::####:#
+#:####:::::::######:::####:#
+#:####:::::::######:::####:#
+#:::::::::::::####:::::::::#
 ############################
 [ENTITIES]
+# Alineación: se conservan sobre el tablero común los overrides de entrada, pasillo y nicho documentados en el resumen.
 # Héroes en la entrada oeste
 Hero, 1, 9, 0, Human, Barbarian, broad_sword
 Hero, 1, 10, 0, Dwarf, Dwarf, short_sword
@@ -66,7 +67,7 @@ Enemy, 26, 19, 0, Gargoyle, Minion, -
 # Muebles
 Furniture, 2, 2, 1, Mesa, T, 3, 2, giro=0
 Furniture, 6, 7, 5, Estante, E, 3, 1, giro=0
-Furniture, 10, 16, 13, Tumba, T, 3, 2, giro=0
+Furniture, 3, 11, 13, Tumba, T, 3, 2, giro=0
 Furniture, 6, 15, 13, Banco del alquimista, L, 3, 2, giro=0
 Furniture, 19, 18, 23, Cofre, C, 1, 1, giro=0
 # Tesoros de las notas B, C, E, F y G
@@ -89,6 +90,18 @@ Wandering, Esqueleto
 20, 14, S
 16, 10, E
 10, 8, E
+# Puertas sobre los bordes de sala del tablero común (alineación).
+5, 2, E
+9, 14, E
+18, 10, S
+23, 10, S
+25, 10, S
+25, 15, E
+7, 2, S
+6, 10, S
+8, 10, S
+9, 12, E
+18, 13, S
 
 # Salida: la escalera secreta que lleva a los Salones de los Grandes Magos.
 # Se marca la casilla interior contigua a la escalera.

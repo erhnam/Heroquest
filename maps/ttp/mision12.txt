@@ -5,25 +5,25 @@
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-#..............#...........#
-#.###########..888#######..#
-#.###########..888########.#
-#.###########..888########.#
-#.###########..888########.#
-#.###########..88866666666.#
-#.########........66666666.#
-#.########.CCCCCC.66666666.#
-#.########.CCCCCC.66666666.#
-#..........CCCCCC..........#
-#..#######.CCCCCC.....KKKK.#
-#.########.CCCCCC.....KKKK.#
-#.########............KKKK.#
-#.###########..KKKK...KKKK.#
-#.###########..KKKKKKKKKKK.#
-#.###########..KKKKKKKKKKK##
-#.###########..KKKKKKKKKKK##
-#.###########..KKKKKKKKKKK##
-#..............####...######
+#::::::::::::::#:::::::::::#
+#:###########:::::#######::#
+#:###########:::::########:#
+#:###########:::::########:#
+#:###########:::::########:#
+#:###########::::::::::::::#
+#:########:::::::::::::::::#
+#:########:::::::::::::::::#
+#:########:::::::::::::::::#
+#::::::::::::::::::::::::::#
+#::#######:::::::::::::::::#
+#:########:::::::::::::::::#
+#:########:::::::::::::::::#
+#:###########::::::::::::::#
+#:###########::::::::::::::#
+#:###########:::::::::::::##
+#:###########:::::::::::::##
+#:###########:::::::::::::##
+#::::::::::::::####:::######
 ############################
 [ENTITIES]
 # Héroes en el camino de entrada (A)
@@ -39,15 +39,15 @@ Enemy, 15, 3, 8, Zombie, Warrior, -
 Enemy, 16, 5, 8, Gargoyle, Minion, -
 Enemy, 15, 8, 12, Orc, Warrior, -
 Enemy, 16, 9, 12, Orc, Warrior, -
-Enemy, 21, 11, 0, Orc, Warrior, -
-Enemy, 20, 13, 0, Orc, Warrior, -
+Enemy, 21, 11, 16, Orc, Warrior, -
+Enemy, 20, 13, 16, Orc, Warrior, -
 # D: guerreros del Terror (inmunes a las ballestas)
-Enemy, 25, 12, 20, TerrorWarrior, Warrior, -
-Enemy, 25, 14, 20, TerrorWarrior, Warrior, -
-Enemy, 23, 16, 20, TerrorWarrior, Warrior, -
-Enemy, 24, 16, 20, TerrorWarrior, Warrior, -
-Enemy, 22, 17, 20, TerrorWarrior, Warrior, -
-Enemy, 25, 17, 20, TerrorWarrior, Warrior, -
+Enemy, 25, 12, 17, TerrorWarrior, Warrior, -
+Enemy, 25, 14, 17, TerrorWarrior, Warrior, -
+Enemy, 23, 16, 24, TerrorWarrior, Warrior, -
+Enemy, 24, 16, 24, TerrorWarrior, Warrior, -
+Enemy, 22, 17, 24, TerrorWarrior, Warrior, -
+Enemy, 25, 17, 24, TerrorWarrior, Warrior, -
 # C y camino del portador
 Enemy, 14, 11, 12, Zombie, Warrior, -
 Enemy, 17, 15, 20, Orc, Warrior, -
@@ -55,7 +55,7 @@ Enemy, 14, 16, 0, Orc, Warrior, -
 Enemy, 17, 16, 20, Orc, Warrior, -
 Enemy, 17, 17, 20, Orc, Warrior, -
 # F: Fellmarak, el Rey Hechicero (8 / 5 / 4 / 6 / 6), en la casilla X
-Enemy, 19, 18, 20, ChaosSorcerer, Minion, -, -, ataque=5, defensa=4, cuerpo=6, mente=6, mov=8, nombre=Fellmarak, terror=Tormenta de Fuego;Oxidación;Dominación;Miedo;Nube de Terror
+Enemy, 19, 18, 23, ChaosSorcerer, Minion, -, -, ataque=5, defensa=4, cuerpo=6, mente=6, mov=8, nombre=Fellmarak, terror=Tormenta de Fuego;Oxidación;Dominación;Miedo;Nube de Terror
 # NOTAS DEL LIBRO
 # Nota A: Gawr aparece al final del movimiento en una casilla A y guía a los
 #   héroes por el camino. El recorrido guiado no está automatizado; Gawr se
@@ -77,8 +77,8 @@ Enemy, 19, 18, 20, ChaosSorcerer, Minion, -, -, ataque=5, defensa=4, cuerpo=6, m
 #   en mesa.
 # Muebles
 Furniture, 11, 10, 12, Tumba, T, 3, 2, giro=0
-Furniture, 23, 7, 6, Mesa, T, 3, 2, giro=0
-Furniture, 20, 17, 20, Cofre, C, 1, 1, giro=0
+Furniture, 23, 7, 10, Mesa, T, 3, 2, giro=0
+Furniture, 20, 17, 23, Cofre, C, 1, 1, giro=0
 # Tesoros de las notas C y E
 Treasure, 12, Poción élfica de curación, 0, Gran poción curativa
 Treasure, 20, Cofre E, 0
@@ -93,6 +93,12 @@ Wandering, Momia
 10, 8, E
 18, 13, S
 20, 14, S
+# Puertas sobre los bordes de sala del tablero común (alineación).
+25, 1, S
+2, 10, S
+18, 10, S
+22, 10, S
+25, 15, E
 
 # Texto público que se lee al revelar la sala de Fellmarak (nota F del libro).
 [ROOM_NOTE]

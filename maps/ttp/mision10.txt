@@ -5,25 +5,25 @@
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-###############............#
-##########333##7777777BBBB.#
-##########333##7777777BBBB.#
-##########333..7777777BBBB.#
-######5555333#.7777777BBBB.#
-######5555333##777BBBBBBBB.#
-######5555####....BBBBBBBB.#
-######5555######..BBBBBBBB.#
-######5555#######.BBBBBBBB.#
-###........######..........#
-##BBBB##FF.######.#######..#
-##BBBB##FF##################
-##BBBB##FF##....############
-##BBBBDDDD##...KKKK#########
-##DDDDDDDD###..KKKKKKKKKKK##
-##DDDDDDDD###..KKKKKKKKKKK##
-##DDDDDDDD###..KKKKKKKKKKK##
-##DDDDDDDD###..KKKKKKKKKKK##
-##.........................#
+###############::::::::::::#
+##########:::##::::::::::::#
+##########:::##::::::::::::#
+##########:::::::::::::::::#
+######:::::::#:::::::::::::#
+######:::::::##::::::::::::#
+######::::####:::::::::::::#
+######::::######:::::::::::#
+######::::#######::::::::::#
+###::::::::######::::::::::#
+##::::##:::######:#######::#
+##::::##::##################
+##::::##::##::::############
+##::::::::##:::::::#########
+##::::::::###:::::::::::::##
+##::::::::###:::::::::::::##
+##::::::::###:::::::::::::##
+##::::::::###:::::::::::::##
+##:::::::::::::::::::::::::#
 ############################
 [ENTITIES]
 # Héroes en el corredor de entrada
@@ -38,13 +38,13 @@ Enemy, 22, 4, 11, Zombie, Warrior, -
 Enemy, 23, 4, 11, Zombie, Warrior, -
 Enemy, 20, 5, 7, Orc, Warrior, -
 Enemy, 23, 5, 11, Orc, Warrior, -
-Enemy, 20, 6, 11, Zombie, Warrior, -
-Enemy, 21, 6, 11, Orc, Warrior, -
-Enemy, 22, 6, 11, Orc, Warrior, -
-Enemy, 23, 6, 11, Orc, Warrior, -
-Enemy, 20, 7, 11, Orc, Warrior, -
-Enemy, 22, 7, 11, Orc, Warrior, -
-Enemy, 23, 7, 11, Orc, Warrior, -
+Enemy, 20, 6, 6, Zombie, Warrior, -
+Enemy, 21, 6, 6, Orc, Warrior, -
+Enemy, 22, 6, 10, Orc, Warrior, -
+Enemy, 23, 6, 10, Orc, Warrior, -
+Enemy, 20, 7, 6, Orc, Warrior, -
+Enemy, 22, 7, 10, Orc, Warrior, -
+Enemy, 23, 7, 10, Orc, Warrior, -
 # A: esqueletos de los grandes magos (2 Puntos de Cuerpo)
 Enemy, 8, 12, 15, Skeleton, Warrior, -, -, cuerpo=2
 Enemy, 9, 13, 15, Skeleton, Warrior, -, -, cuerpo=2
@@ -75,9 +75,9 @@ Enemy, 16, 14, 20, Zombie, Warrior, -
 #   y la huida de Melar al recibir un golpe se resuelven en mesa; el motor no
 #   las automatiza.
 # Muebles
-Furniture, 22, 16, 20, Tumba, T, 3, 2, giro=0
+Furniture, 22, 16, 24, Tumba, T, 3, 2, giro=0
 Furniture, 18, 17, 20, Cofre, C, 1, 1, giro=0
-Furniture, 20, 17, 20, Cofre, C, 1, 1, giro=0
+Furniture, 20, 17, 23, Cofre, C, 1, 1, giro=0
 # Tesoros de las notas C y E
 Treasure, 20, Poción del boticario (cofre 1), 0, Poción de curación mayor
 Treasure, 20, Poción del boticario (cofre 2), 0, Poción de curación mayor
@@ -103,3 +103,12 @@ Wandering, Zombi
 9, 10, S
 5, 14, S
 15, 13, S
+# Puertas sobre los bordes de sala del tablero común (alineación).
+18, 5, S
+16, 7, S
+25, 10, S
+12, 13, S
+18, 15, E
+22, 18, S
+9, 11, S
+8, 14, S

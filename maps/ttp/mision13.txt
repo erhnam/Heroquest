@@ -6,39 +6,40 @@
 [TILES]
 ############################
 ############################
-##44444444333###############
-##44444444333###############
-##44444444333###############
-##4444####333#############.#
-##4444####333#.#######AAAA.#
-##4444####........####AAAA.#
-##4444####.CCCCCC.####AAAA.#
-##4444####.CCCCCC.####AAAA.#
-#..........CCCCCC..........#
-##DDDD#####CCCCCC.########.#
-##DDDD####.CCCCCC.##########
-##DDDD####........##########
-##DDDDDDDDJJJ.##############
-##DDDDDDDDJJJ###############
-##DDDDDDDDJJJ###############
-##DDDDDDDDJJJ###############
-##DDDDDDDDJJJ###############
+##:::::::::::###############
+##:::::9:::::###############
+##:::::::::::###############
+##::::####:::#############:#
+##::::####:::#:#######:::::#
+##::::####::::::::####:::::#
+##::::####::::::::####:::::#
+##::::####::::::::####:::::#
+#::::::::::::::::::::::::::#
+##::::#####:::::::########:#
+##::::####::::::::##########
+##::::####::::::::##########
+##::::::::::::##############
+##:::::::::::###############
+##:::::::::::###############
+##:::::::::::###############
+##:::::::::::###############
 ############################
 ############################
 [ENTITIES]
+# Alineación: se conservan sobre el tablero común los overrides de entrada, pasillo y nicho documentados en el resumen.
 # Héroes en la cripta inferior
 Hero, 6, 17, 13, Human, Barbarian, broad_sword
 Hero, 6, 18, 13, Dwarf, Dwarf, short_sword
 Hero, 7, 18, 13, Elf, Elf, short_sword
 Hero, 8, 18, 13, Human, Mage, dagger
 # Salas C: caballeros No Muertos de la Llama
-Enemy, 2, 3, 4, TerrorWarrior, Warrior, -
-Enemy, 3, 3, 4, TerrorWarrior, Warrior, -
-Enemy, 2, 16, 13, TerrorWarrior, Warrior, -
-Enemy, 4, 16, 13, TerrorWarrior, Warrior, -
+Enemy, 2, 3, 1, TerrorWarrior, Warrior, -
+Enemy, 3, 3, 1, TerrorWarrior, Warrior, -
+Enemy, 2, 16, 21, TerrorWarrior, Warrior, -
+Enemy, 4, 16, 21, TerrorWarrior, Warrior, -
 Enemy, 7, 15, 13, TerrorWarrior, Warrior, -
 # D y guardianes de la Llama
-Enemy, 7, 3, 4, Gargoyle, Minion, -
+Enemy, 7, 3, 9, Gargoyle, Minion, -
 Enemy, 11, 4, 3, Gargoyle, Minion, -
 Enemy, 4, 9, 4, Orc, Warrior, -
 Enemy, 3, 12, 13, Orc, Warrior, -
@@ -73,7 +74,7 @@ Enemy, 15, 10, 12, ChaosSorcerer, Minion, -, -, ataque=5, defensa=4, cuerpo=0, m
 # Monstruo errante: el libro manda robar una carta de monstruo al azar; se
 #   adapta a la tabla Orco/Momia/Esqueleto.
 # Muebles
-Furniture, 2, 17, 13, Banco del alquimista, L, 3, 2, giro=0
+Furniture, 2, 17, 21, Banco del alquimista, L, 3, 2, giro=0
 Furniture, 7, 16, 13, Mesa, T, 3, 2, giro=0
 # Tesoros de las notas C y D
 Treasure, 13, Poción de curación, 0, Poción curativa
@@ -89,3 +90,8 @@ Wandering, Orco, Momia, Esqueleto
 25, 6, E
 17, 10, E
 10, 8, E
+# Puertas sobre los bordes de sala del tablero común (alineación).
+5, 2, E
+2, 9, S
+2, 14, S
+8, 14, S

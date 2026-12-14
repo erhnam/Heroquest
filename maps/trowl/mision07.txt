@@ -6,27 +6,28 @@ Habéis escapado del Señor de los Brujos, pero no tardará en perseguiros. Los 
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-#..........................#
-#111111111###..#######BBBBB#
-#111111111############BBBBB#
-#111111111############BBBBB#
-#.....################.....#
-#.....############666666666#
-#.....############666666666#
-#.....############666666666#
-#.....############666666666#
-#..#####################...#
-#.####EEEE########GGGGGGGG.#
-#.####EEEE########GGGGGGGG.#
-#.####EEEE########GGGGGGGG.#
-#.####EEEE#########NNN.....#
-#LLLLLLLLL#########NNN####.#
-#LLLLLLLLL#########NNN######
-#LLLLLLLLL#########NNN######
-#LLLLLLLLL###..####NNN####.#
-#LLLLLLLLL.................#
+#::::::::::::::::::::::::::#
+#:::::::::###::#######:::::#
+#::::::9::############:::::#
+#:::::::::############:::::#
+#:::::################:::::#
+#:::::############:::::::::#
+#:::::############:::::::::#
+#:::::############:::::::::#
+#:::::############:::::::::#
+#::#####################:::#
+#:####FFII########:::::::::#
+#:####FFI:########:::::::::#
+#:####FFII########:::::::::#
+#:####::::#########::::::::#
+#:::::::D:#########:::####:#
+#:::::::::#########:::######
+#:::::::::#########:::######
+#:::::::::###::####:::####:#
+#::::::::::::::::::::::::::#
 ############################
 [ENTITIES]
+# Alineación: se conservan sobre el tablero común los overrides de entrada, pasillo y nicho documentados en el resumen.
 # Notas del libro: A/B) la Legión Olvidada está en un Bloque de Hielo Mágico
 #   que se rompe al abrir la puerta (no modelado; los monstruos ya están
 #   activos). C) Skulmar usa Hechicero del Caos con stats 8/5/6/3/4; su huida
@@ -43,35 +44,35 @@ Hero, 23, 1, 0, Human, Mage, dagger
 Enemy, 2, 2, 1, Zombie, Warrior, -
 Enemy, 2, 3, 1, Zombie, Warrior, -
 Enemy, 2, 4, 1, Zombie, Warrior, -
-Enemy, 8, 2, 1, Skeleton, Warrior, -
-Enemy, 7, 3, 1, Skeleton, Warrior, -
-Enemy, 8, 3, 1, Skeleton, Warrior, -
-Enemy, 6, 4, 1, Skeleton, Warrior, -
-Enemy, 9, 4, 1, Skeleton, Warrior, -
+Enemy, 8, 2, 9, Skeleton, Warrior, -
+Enemy, 7, 3, 9, Skeleton, Warrior, -
+Enemy, 8, 3, 9, Skeleton, Warrior, -
+Enemy, 6, 4, 9, Skeleton, Warrior, -
+Enemy, 9, 4, 9, Skeleton, Warrior, -
 # Sala C (Skulmar)
 Enemy, 23, 3, 11, ChaosSorcerer, Mage, -, -, nombre=Skulmar, ataque=5, defensa=6, cuerpo=3, mente=4, mov=8
 # Sala B (Legión Olvidada)
-Enemy, 22, 6, 6, Skeleton, Warrior, -
-Enemy, 25, 6, 6, Zombie, Warrior, -
-Enemy, 22, 7, 6, Skeleton, Warrior, -
-Enemy, 22, 8, 6, Skeleton, Warrior, -
-Enemy, 25, 8, 6, Zombie, Warrior, -
-Enemy, 24, 9, 6, Zombie, Warrior, -
-Enemy, 2, 9, 0, Zombie, Warrior, -
-Enemy, 5, 9, 0, Mummy, Warrior, -
+Enemy, 22, 6, 10, Skeleton, Warrior, -
+Enemy, 25, 6, 10, Zombie, Warrior, -
+Enemy, 22, 7, 10, Skeleton, Warrior, -
+Enemy, 22, 8, 10, Skeleton, Warrior, -
+Enemy, 25, 8, 10, Zombie, Warrior, -
+Enemy, 24, 9, 10, Zombie, Warrior, -
+Enemy, 2, 9, 4, Zombie, Warrior, -
+Enemy, 5, 9, 4, Mummy, Warrior, -
 # Panteón izquierdo
-Enemy, 7, 11, 14, Mummy, Warrior, -
-Enemy, 9, 11, 14, Mummy, Warrior, -
-Enemy, 7, 13, 14, Skeleton, Warrior, -
-Enemy, 9, 13, 14, Skeleton, Warrior, -
+Enemy, 7, 11, 15, Mummy, Warrior, -
+Enemy, 9, 11, 18, Mummy, Warrior, -
+Enemy, 7, 13, 15, Skeleton, Warrior, -
+Enemy, 9, 13, 18, Skeleton, Warrior, -
 # Panteón derecho y sala inferior
 Enemy, 19, 15, 23, Mummy, Warrior, -
 Enemy, 21, 15, 23, Mummy, Warrior, -
-Enemy, 6, 18, 21, Skeleton, Warrior, -
-Enemy, 9, 18, 21, Skeleton, Warrior, -
+Enemy, 6, 18, 13, Skeleton, Warrior, -
+Enemy, 9, 18, 13, Skeleton, Warrior, -
 # Muebles
-Furniture, 6, 11, 14, Tumba real, T, 1, 3, giro=0
-Furniture, 8, 11, 14, Tumba real, T, 1, 3, giro=0
+Furniture, 6, 11, 15, Tumba real, T, 1, 3, giro=0
+Furniture, 8, 11, 18, Tumba real, T, 1, 3, giro=0
 Furniture, 18, 6, 6, Estante, E, 3, 1, giro=0
 Furniture, 20, 11, 16, Potro, P, 2, 3, giro=90
 # Botín de Skulmar
@@ -99,6 +100,14 @@ Wandering, TerrorWarrior
 19, 13, S
 20, 18, S
 9, 19, E
+# Puertas sobre los bordes de sala del tablero común (alineación).
+6, 1, S
+21, 6, E
+19, 14, S
+1, 15, E
+6, 18, S
+7, 13, S
+9, 13, S
 
 # Sin [EXIT]: la Puerta de Salida está a cinco pasos del inicio y permitiría
 # ganar en el primer turno sin combatir a la Legión Olvidada. El motor exige

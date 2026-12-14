@@ -5,25 +5,25 @@
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-#..........................#
-#.1111#######..#######BBBB.#
-##1111################BBBB.#
-##1111################BBBB.#
-######################BBBB.#
-##################66666666.#
-##########...#####66666666.#
-##########.CCCCCC#66666666.#
-##########.CCCCCC#66666666.#
-##.........CCCCCC#.........#
-##DDDD####.CCCCCC#....KKKK.#
-##DDDD#####CCCCCC#....KKKK.#
-##DDDD######....##....KKKK.#
-##DDDD#######..KKKK...KKKK.#
-#############..KKKKKKKKKKK##
-#############..KKKKKKKKKKK##
-#############..KKKKKKKKKKK##
-#############..KKKKKKKKKKK##
-############.......#########
+#::::::::::::::::::::::::::#
+#:::::#######::#######:::::#
+##::::################:::::#
+##::::################:::::#
+######################:::::#
+##################:::::::::#
+##########:::#####:::::::::#
+##########:::::::#:::::::::#
+##########:::::::#:::::::::#
+##:::::::::::::::#:::::::::#
+##::::####:::::::#:::::::::#
+##::::#####::::::#:::::::::#
+##::::######::::##:::::::::#
+##::::#######::::::::::::::#
+#############:::::::::::::##
+#############:::::::::::::##
+#############:::::::::::::##
+#############:::::::::::::##
+############:::::::#########
 ############################
 [ENTITIES]
 # Héroes en la entrada oeste (flecha del plano)
@@ -43,15 +43,15 @@ Enemy, 12, 9, 12, Zombie, Warrior, -
 Enemy, 15, 9, 12, Zombie, Warrior, -
 Enemy, 14, 10, 12, Gargoyle, Minion, -
 # Salas C, D y pasillos
-Enemy, 23, 12, 20, Orc, Warrior, -
+Enemy, 23, 12, 17, Orc, Warrior, -
 Enemy, 3, 13, 13, Gargoyle, Minion, -
-Enemy, 24, 13, 20, Orc, Warrior, -
-Enemy, 21, 15, 20, Orc, Warrior, -
-Enemy, 25, 15, 20, Skeleton, Warrior, -
+Enemy, 24, 13, 17, Orc, Warrior, -
+Enemy, 21, 15, 23, Orc, Warrior, -
+Enemy, 25, 15, 24, Skeleton, Warrior, -
 Enemy, 17, 16, 20, Orc, Warrior, -
-Enemy, 21, 16, 20, Zombie, Warrior, -
-Enemy, 21, 17, 20, Skeleton, Warrior, -
-Enemy, 21, 18, 20, Skeleton, Warrior, -
+Enemy, 21, 16, 23, Zombie, Warrior, -
+Enemy, 21, 17, 23, Skeleton, Warrior, -
+Enemy, 21, 18, 23, Skeleton, Warrior, -
 # NOTAS DEL LIBRO
 # Nota A: la puerta secreta que abre el paso de la sala 2 es 22,1 S, secreta.
 #   El motor no la abre automáticamente al pisar X; el director de juego puede
@@ -69,7 +69,7 @@ Enemy, 21, 18, 20, Skeleton, Warrior, -
 # Muebles
 Furniture, 25, 3, 11, Trono grande, T, 2, 1, giro=270
 Furniture, 18, 6, 6, Banco del alquimista, L, 3, 2, giro=0
-Furniture, 24, 7, 6, Tumba real, T, 1, 3, giro=0
+Furniture, 24, 7, 10, Tumba real, T, 1, 3, giro=0
 # Tesoros de las notas C, F y G
 Treasure, 6, Nota apresurada entre las páginas del diario, 0
 Treasure, 20, Cofre F, 200
@@ -95,3 +95,6 @@ Wandering, Orco
 3, 10, S
 13, 12, S
 18, 9, S
+# Puertas sobre los bordes de sala del tablero común (alineación).
+18, 10, S
+22, 14, S

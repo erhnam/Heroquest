@@ -322,7 +322,7 @@ fn m09_notas_a_b_c_d_e() {
     // E: hechicero en la casilla X (11,18).
     let boss = named_enemy(&map, "Hechicero del Terror");
     assert_eq!((boss.position.x, boss.position.y), (11, 18));
-    assert_eq!(boss.room_id, 13);
+    assert_eq!(boss.room_id, 19);
     assert_eq!(boss.fixed_movement, 8);
 }
 
@@ -420,7 +420,7 @@ fn m12_notas_a_b_c_d_e_f() {
     // F: Fellmarak en la casilla X (19,18).
     let boss = named_enemy(&map, "Fellmarak");
     assert_eq!((boss.position.x, boss.position.y), (19, 18));
-    assert_eq!(boss.room_id, 20);
+    assert_eq!(boss.room_id, 23);
     // A/B: Gawr usa estadísticas de gárgola.
     let gawr = named_enemy(&map, "Gawr");
     assert_eq!((gawr.position.x, gawr.position.y), (15, 16));

@@ -6,31 +6,31 @@
 [TILES]
 ############################
 ############################
-##11119999###############.##
-##11119999##################
-##11119999##################
-##44445555##################
-##44445555###..#############
-#.44445555......############
-#.44445555.CCCCCC###########
-#.44445555.CCCCCC###########
-#.....#####CCCCCC###########
-#.DDDD#####CCCCCC########.##
-##DDDD#####CCCCCC###########
-##DDDD#####.....############
-##DDDDDDDDDDD..###.#########
-##DDDDDDDDDDD..#############
-##DDDDDDDDDDD..#############
-##DDDDDDDDDDD..#############
-##DDDDDDDDDDD..#############
-##..............############
+##::::::::##################
+##::::::::##################
+##::::::::##################
+##::::::::##################
+##::::::::###::#############
+#:::::::::::::::############
+#::::::::::::::::###########
+#::::::::::::::::###########
+#:::::#####::::::###########
+#:::::#####::::::###########
+##::::#####::::::###########
+##::::#####:::::############
+##:::::::::::::#############
+##:::::::::::::#############
+##:::::::::::::#############
+##:::::::::::::#############
+##:::::::::::::#############
+##::::::::::::::############
 ############################
 [ENTITIES]
 # Héroes en la escalera de las cámaras
 Hero, 4, 14, 13, Human, Barbarian, broad_sword
 Hero, 5, 14, 13, Dwarf, Dwarf, short_sword
-Hero, 4, 15, 13, Elf, Elf, short_sword
-Hero, 5, 15, 13, Human, Mage, dagger
+Hero, 4, 15, 21, Elf, Elf, short_sword
+Hero, 5, 15, 21, Human, Mage, dagger
 # Sala 1 (B: cofre y librería)
 Enemy, 9, 5, 5, Orc, Warrior, -
 # Sala A (esqueletos de abominaciones: 3 Puntos de Cuerpo)
@@ -45,9 +45,9 @@ Enemy, 13, 9, 12, Orc, Warrior, -
 Enemy, 13, 10, 12, Zombie, Warrior, -
 Enemy, 13, 12, 12, Zombie, Warrior, -
 # Cámaras inferiores
-Enemy, 3, 16, 13, Orc, Warrior, -
+Enemy, 3, 16, 21, Orc, Warrior, -
 Enemy, 8, 16, 13, Orc, Warrior, -
-Enemy, 3, 17, 13, Orc, Warrior, -
+Enemy, 3, 17, 21, Orc, Warrior, -
 Enemy, 7, 18, 13, Orc, Warrior, -
 Enemy, 9, 19, 0, Orc, Warrior, -
 # NOTAS DEL LIBRO
@@ -84,6 +84,11 @@ Wandering, Esqueleto
 8, 4, S
 9, 7, E
 13, 12, S
+# Puertas sobre los bordes de sala del tablero común (alineación).
+11, 7, S
+9, 14, E
+7, 2, S
+8, 14, S
 
 # Salida: las escaleras de la nota D, junto a la casilla de inicio.
 [EXIT]

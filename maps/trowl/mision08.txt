@@ -6,27 +6,28 @@ Nadie ha entrado nunca en la Cueva Prohibida. Incluso Loretome puede decirnos po
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-##########################.#
-######5555############.....#
-######5555############BBBBB#
-######5555############BBBBB#
-######5555############BBBBB#
-######5555############.....#
-######5555############AAAAA#
-######5555#..#...#####AAAAA#
-######5555#.......####AAAAA#
-#####.5555.................#
-#.DDDDDDDD#CCCCCCC.........#
-#.DDDDDDDD.CCCCCCC....HHHHH#
-#.DDDDDDDD.CCCCCCC....HHHHH#
-##DDDDDDDD###CC####...HHHHH#
-######DDDD############.....#
-######DDDD############OOOOO#
-######DDDD############OOOOO#
-######DDDD############OOOOO#
-#####.DDDD.###############.#
+##########################:#
+######::::############:::::#
+######::::############:::::#
+######::::############:::::#
+######::::############:::::#
+######::::############:::::#
+######::::############:::::#
+######::::#::#:::#####:::::#
+######::::#:::::::####:::::#
+#####::::::::::::::::::::::#
+#:::::::::#::::::::::::::::#
+#::::::::F:::::::::::::::::#
+#::::::::::CC::::C:::::::::#
+##::::::::###::####::::::::#
+######::D:############:::::#
+######::::############:::::#
+######::::############:::::#
+######::::############:::::#
+#####::::::###############:#
 ############################
 [ENTITIES]
+# Alineación: se conservan sobre el tablero común los overrides de entrada, pasillo y nicho documentados en el resumen.
 # Notas del libro: refuerzos al inicio de cada turno de Zargon en las casillas
 #   marcadas X (no modelado; el motor no tiene puntos de refuerzo). A) 360 oro
 #   y dos Agujas contra el Veneno (artefacto sin equivalente en el catálogo;
@@ -35,12 +36,12 @@ Nadie ha entrado nunca en la Cueva Prohibida. Incluso Loretome puede decirnos po
 #   Largas; si se busca antes de desactivar, el libro destruye dos Espadas
 #   Largas, cosa que el motor no modela.
 # Héroes en la Escalera de caracol central
-Hero, 11, 8, 0, Human, Barbarian, broad_sword
-Hero, 12, 8, 0, Dwarf, Dwarf, short_sword
-Hero, 11, 9, 0, Elf, Elf, short_sword
-Hero, 12, 9, 0, Human, Mage, dagger
+Hero, 11, 8, 12, Human, Barbarian, broad_sword
+Hero, 12, 8, 12, Dwarf, Dwarf, short_sword
+Hero, 11, 9, 12, Elf, Elf, short_sword
+Hero, 12, 9, 12, Human, Mage, dagger
 # Sala D (Guerreros del Terror)
-Enemy, 7, 4, 5, TerrorWarrior, Minion, -
+Enemy, 7, 4, 9, TerrorWarrior, Minion, -
 Enemy, 6, 5, 5, TerrorWarrior, Minion, -
 Enemy, 9, 5, 5, TerrorWarrior, Minion, -
 # Sala 1 (zombis y momias)
@@ -65,7 +66,7 @@ Enemy, 22, 12, 17, Skeleton, Warrior, -
 Enemy, 22, 16, 24, Skeleton, Warrior, -
 # Muebles
 Furniture, 6, 7, 5, Sarcofago, S, 3, 2, giro=0
-Furniture, 7, 12, 13, Sarcofago, S, 3, 2, giro=0
+Furniture, 7, 12, 14, Sarcofago, S, 3, 2, giro=0
 Furniture, 6, 17, 13, Sarcofago, S, 3, 2, giro=0
 Furniture, 23, 4, 11, Estante, E, 3, 1, giro=0
 Furniture, 22, 8, 10, Estante, E, 3, 1, giro=0
@@ -73,8 +74,8 @@ Furniture, 23, 13, 17, Estante, E, 3, 1, giro=0
 Furniture, 23, 17, 24, Estante, E, 3, 1, giro=0
 Furniture, 14, 11, 12, Mesa de hechicero, M, 3, 2, giro=0
 Furniture, 13, 12, 12, Cofre, C, 1, 1, giro=0
-Furniture, 9, 3, 5, Cofre, D, 1, 1, false, Aguja envenenada:3, giro=0
-Furniture, 8, 11, 13, Cofre, A, 1, 1, giro=0
+Furniture, 8, 6, 5, Cofre, D, 1, 1, false, Aguja envenenada:3, giro=0
+Furniture, 8, 11, 15, Cofre, A, 1, 1, giro=0
 Furniture, 9, 18, 13, Cofre, B, 1, 1, giro=0
 # Tesoros
 Treasure, 13, Cofre A (360 oro + 2 Agujas contra el Veneno), 360
@@ -114,12 +115,21 @@ Wandering, TerrorWarrior
 10, 12, E
 17, 12, E
 13, 10, S
+# Puertas sobre los bordes de sala del tablero común (alineación).
+16, 9, E
+10, 10, E
+12, 13, E
+22, 10, S
+17, 12, S
+6, 4, S
+5, 10, S
+7, 2, S
 
 [STAIRS]
-11, 8, 0
-12, 8, 0
-11, 9, 0
-12, 9, 0
+11, 8, 12
+12, 8, 12
+11, 9, 12
+12, 9, 12
 
 # Salida: la Puerta de Salida de madera del borde este (flecha del plano).
 [EXIT]

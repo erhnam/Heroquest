@@ -6,25 +6,25 @@ La entrada a la fortaleza del Señor de los Brujos no es difícil de encontrar; 
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-############...............#
-#############..###77777777.#
-#############..###77777777.#
-#############..###77777777.#
-#############..###77777777.#
-#############..###66666666.#
-##########........66666666.#
-##########........66666666.#
-##########........66666666.#
-##.............GGGGGGHHHHH.#
-##DDDD####.......GGGGHHHHH.#
-##DDDD####......GGGGGHHHHH.#
-##DDDD####.....GGGGGGHHHHH.#
-###DDD#######..GGGGGGHHHHH.#
-#############..KKKKKKKKKKK.#
-#############..KKKKKKKKKKK.#
-#############..KKKKKKKKKKK.#
-#############..KKKKKKKKKKK.#
-############...KKKKKKKKKKK.#
+############:::::::::::::::#
+#############::###:::::::::#
+#############::###:::::::::#
+#############::###:::::::::#
+#############::###:::::::::#
+#############::###:::::::::#
+##########:::::::::::::::::#
+##########:::::::::::::::::#
+##########:::::::::::::::::#
+##:::::::::::::::::::::::::#
+##::::####:::::::::::::::::#
+##::::####:::::::::::::::::#
+##::::####:::::::::::::::::#
+###:::#######::::::::::::::#
+#############::::::::::::::#
+#############::::::::::::::#
+#############::::::::::::::#
+#############::::::::::::::#
+############:::::::::::::::#
 ############################
 [ENTITIES]
 # Notas del libro: A) dos Puertas Falsas que no se pueden abrir (no hay
@@ -40,19 +40,19 @@ Hero, 26, 11, 0, Dwarf, Dwarf, short_sword
 Hero, 26, 12, 0, Elf, Elf, short_sword
 Hero, 26, 13, 0, Human, Mage, dagger
 # Sala A (Guerreros del Terror)
-Enemy, 22, 2, 7, TerrorWarrior, Minion, -
-Enemy, 22, 3, 7, TerrorWarrior, Minion, -
-Enemy, 24, 3, 7, TerrorWarrior, Minion, -
+Enemy, 22, 2, 11, TerrorWarrior, Minion, -
+Enemy, 22, 3, 11, TerrorWarrior, Minion, -
+Enemy, 24, 3, 11, TerrorWarrior, Minion, -
 # Sala B (Zombis y un Guerrero del Terror)
 Enemy, 20, 6, 6, Zombie, Warrior, -
-Enemy, 25, 6, 6, Zombie, Warrior, -
+Enemy, 25, 6, 10, Zombie, Warrior, -
 Enemy, 20, 7, 6, Zombie, Warrior, -
 Enemy, 20, 8, 6, Zombie, Warrior, -
-Enemy, 22, 7, 6, TerrorWarrior, Minion, -
-Enemy, 25, 9, 6, Zombie, Warrior, -
+Enemy, 22, 7, 10, TerrorWarrior, Minion, -
+Enemy, 25, 9, 10, Zombie, Warrior, -
 # Corredores
-Enemy, 11, 8, 0, Skeleton, Warrior, -
-Enemy, 16, 8, 0, Skeleton, Warrior, -
+Enemy, 11, 8, 12, Skeleton, Warrior, -
+Enemy, 16, 8, 12, Skeleton, Warrior, -
 # Sala de la tumba (momias)
 Enemy, 18, 13, 16, Mummy, Warrior, -
 Enemy, 20, 13, 16, Mummy, Warrior, -
@@ -68,17 +68,17 @@ Enemy, 16, 17, 20, Skeleton, Warrior, -
 Enemy, 17, 17, 20, Skeleton, Warrior, -
 Enemy, 18, 17, 20, Skeleton, Warrior, -
 Enemy, 18, 18, 20, Skeleton, Warrior, -
-Enemy, 19, 18, 20, Skeleton, Warrior, -
-Enemy, 20, 18, 20, Skeleton, Warrior, -
+Enemy, 19, 18, 23, Skeleton, Warrior, -
+Enemy, 20, 18, 23, Skeleton, Warrior, -
 Enemy, 16, 18, 20, Mummy, Warrior, -
-Enemy, 21, 18, 20, Mummy, Warrior, -
+Enemy, 21, 18, 23, Mummy, Warrior, -
 # Muebles
 Furniture, 19, 2, 7, Sarcofago, S, 3, 2, giro=0
 Furniture, 18, 6, 6, Potro, P, 2, 3, giro=90
 Furniture, 21, 6, 6, Estante de armas, E, 3, 1, giro=0
-Furniture, 22, 5, 7, Cofre, C, 1, 1, giro=0
+Furniture, 22, 5, 11, Cofre, C, 1, 1, giro=0
 Furniture, 18, 11, 16, Sarcofago, S, 3, 2, giro=0
-Furniture, 22, 18, 20, Mesa, T, 3, 2, giro=0
+Furniture, 22, 18, 24, Mesa, T, 3, 2, giro=0
 # Tesoros
 Treasure, 6, Cofre B, 200
 Treasure, 7, Repisa de la Chimenea (2 Polvos de Desaparición), 0
@@ -99,6 +99,10 @@ Wandering, TerrorWarrior
 25, 3, E
 26, 11, E
 25, 11, E
+# Puertas sobre los bordes de sala del tablero común (alineación).
+11, 7, S
+21, 10, S
+22, 14, S
 
 [STAIRS]
 3, 13, 13

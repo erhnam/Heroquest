@@ -5,25 +5,25 @@
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-#############..............#
-#############..8887777####.#
-#############..8887777####.#
-#.###########..8887777####.#
-#.4444#######..8887777####.#
-#.4444#######..8886666AAAA.#
-#.4444####........6666AAAA.#
-#.4444####.CCCCCC.6666AAAA.#
-#.4444####.CCCCCC.6666AAAA.#
-#..........CCCCCC..........#
-#.DDDD####.CCCCCC.....KKKK.#
-#.DDDD####.CCCCCC.....KKKK.#
-#.DDDD####............KKKK.#
-#.DDDDDDDDDDD..KKKK...KKKK.#
-#.DDDDDDDDDDD..KKKKKKKKKKK.#
-#.DDDDDDDDDDD..KKKKKKKKKKK.#
-#.DDDDDDDDDDD..KKKKKKKKKKK.#
-#.DDDDDDDDDDD..KKKKKKKKKKK.#
-#..........................#
+#############::::::::::::::#
+#############:::::::::####:#
+#############:::::::::####:#
+#:###########:::::::::####:#
+#:::::#######:::::::::####:#
+#:::::#######::::::::::::::#
+#:::::####:::::::::::::::::#
+#:::::####:::::::::::::::::#
+#:::::####:::::::::::::::::#
+#::::::::::::::::::::::::::#
+#:::::####:::::::::::::::::#
+#:::::####:::::::::::::::::#
+#:::::####:::::::::::::::::#
+#::::::::::::::::::::::::::#
+#::::::::::::::::::::::::::#
+#::::::::::::::::::::::::::#
+#::::::::::::::::::::::::::#
+#::::::::::::::::::::::::::#
+#::::::::::::::::::::::::::#
 ############################
 [ENTITIES]
 # Héroes en la puerta de salida este (A)
@@ -49,13 +49,13 @@ Enemy, 1, 10, 0, Zombie, Warrior, -
 Enemy, 5, 10, 0, Orc, Warrior, -
 Enemy, 7, 10, 0, Orc, Warrior, -
 Enemy, 17, 10, 0, Orc, Warrior, -
-Enemy, 21, 13, 0, Orc, Warrior, -
+Enemy, 21, 13, 16, Orc, Warrior, -
 # Salas 17-20
-Enemy, 24, 12, 20, Orc, Warrior, -
-Enemy, 22, 15, 20, Orc, Warrior, -
-Enemy, 24, 16, 20, Orc, Warrior, -
+Enemy, 24, 12, 17, Orc, Warrior, -
+Enemy, 22, 15, 24, Orc, Warrior, -
+Enemy, 24, 16, 24, Orc, Warrior, -
 # Salas inferiores 11-16
-Enemy, 10, 16, 13, Zombie, Warrior, -
+Enemy, 10, 16, 19, Zombie, Warrior, -
 Enemy, 16, 16, 20, Orc, Warrior, -
 Enemy, 13, 19, 0, Orc, Warrior, -
 # NOTAS DEL LIBRO
@@ -100,6 +100,11 @@ Wandering, Guerrero del Terror
 10, 8, E
 16, 8, E
 26, 10, E
+# Puertas sobre los bordes de sala del tablero común (alineación).
+18, 10, S
+15, 13, S
+21, 15, E
+8, 14, S
 
 # Salida: la puerta este de los archivos, por la que se abandona la misión
 # una vez encontrado el mapa de la Tumba de Telor (nota F).

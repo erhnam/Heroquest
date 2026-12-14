@@ -6,27 +6,28 @@ Estos pasadizos han permanecido en silencio durante más de mil años. Las últi
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-#................#........##
-#.###########..###7777####.#
-#.###########..###7777####.#
-#.###########..###7777####.#
-#.....#...###..###..#.####.#
-#.........###..###....####.#
-#.....................####.#
-#..........CCCCCC.....####.#
-#..........CCCCCC.....####.#
-#..........CCCCCC......#...#
-#.####.....CCCCCC.####.....#
-#.####.....CCCCCC.####.....#
-#.####............####.....#
-#.########.....#######.....#
-#.....####.....#######.....#
-##....####...#.#######.....#
-#.....####.....#######.....#
-#.....####.....#######.....#
-#......................#...#
+#::::::::::::::::#::::::::##
+#:###########::###::::####:#
+#:###########::###::::####:#
+#:###########::###::::####:#
+#:::::#:::###::###::#:####:#
+#:::::::::###::###::::####:#
+#:::::::::::::::::::::####:#
+#:::::::::::::::::::::####:#
+#:::::::::::::::::::::####:#
+#::::::::::::::::::::::#:::#
+#:####::::::::::::####:::::#
+#:####::::::::::::####:::::#
+#:####::I:::::::::####:::::#
+#:########:::::#######:::::#
+#:::::####:::::#######:::::#
+##::::####:::#:#######:::::#
+#:::::####:::::#######:::::#
+#:::::####:::::#######:::::#
+#::::::::::::::::::::::#:::#
 ############################
 [ENTITIES]
+# Alineación: se conservan sobre el tablero común los overrides de entrada, pasillo y nicho documentados en el resumen.
 # Notas del libro: A) Niebla Mortal móvil (6 casillas, solo Tempestad/Filo;
 #   no modelada). B) cofre con trampa de dardo de pared (1 PC) y dos Dagas
 #   Mágicas Arrojadizas; el motor solo tiene la Daga normal, que se usa como
@@ -63,7 +64,7 @@ Enemy, 15, 12, 12, Zombie, Warrior, -
 Enemy, 16, 12, 12, Mummy, Warrior, -
 # Corredores
 Enemy, 26, 10, 0, Zombie, Warrior, -
-Enemy, 8, 13, 0, Zombie, Warrior, -
+Enemy, 8, 13, 18, Zombie, Warrior, -
 # Muebles y cofres
 Furniture, 13, 8, 12, Cofre, C, 1, 1, giro=0
 Furniture, 15, 10, 12, Cofre, B, 1, 1, false, Dardo de pared:1, giro=0
@@ -85,12 +86,27 @@ Wandering, Skeleton
 16, 12, S
 19, 1, S
 18, 4, S
+# Puertas sobre los bordes de sala del tablero común (alineación).
+1, 5, E
+9, 7, E
+17, 7, E
+6, 10, S
+8, 10, S
+22, 10, S
+10, 13, S
+1, 15, E
+22, 18, S
+18, 5, S
+24, 10, S
+9, 11, S
+8, 12, S
+9, 12, S
 
 [STAIRS]
-7, 5, 0
-8, 5, 0
-7, 6, 0
-8, 6, 0
+7, 5, 5
+8, 5, 5
+7, 6, 5
+8, 6, 5
 
 # Salida: la Escalera de caracol del noroeste, tras encontrar la Puerta de
 # Salida de madera.

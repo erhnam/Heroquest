@@ -6,25 +6,25 @@ El Rey Agrain fue uno de los más grandes gobernantes en una época anterior al 
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-#..........................#
-#.########.........BBBBBBB.#
-#.########.........BBBBBBB.#
-#.########.........BBBBBBB.#
-#.####5555.........BBBBBBB.#
-#.####5555....#...########.#
-#.####5555........########.#
-#.####5555........########.#
-#.####.....CCCCCC.########.#
-#..........CCCCCCGGGGG.....#
-#.DDDDDDDD.CCCCCCGGGGG####.#
-#.DDDDDDDD.CCCCCCGGGGG####.#
-#.DDDDDDDD.......GGGGG####.#
-#.....####.....####...####.#
-#.....####.#...###########.#
-#.....####.....###########.#
-#.....####.....###########.#
-#.#...####.....###########.#
-#.....................#....#
+#::::::::::::::::::::::::::#
+#:########:::::::::::::::::#
+#:########:::::::::::::::::#
+#:########:::::::::::::::::#
+#:####:::::::::::::::::::::#
+#:####::::::::#:::########:#
+#:####::::::::::::########:#
+#:####::::::::::::########:#
+#:####::::::::::::########:#
+#::::::::::::::::::::::::::#
+#:::::::::::::::::::::####:#
+#:::::::::::::::::::::####:#
+#:::::::::::::::::::::####:#
+#:::::####:::::####:::####:#
+#:::::####:#:::###########:#
+#:::::####:::::###########:#
+#:::::####:::::###########:#
+#:#:::####:::::###########:#
+#:::::::::::::::::::::#::::#
 ############################
 [ENTITIES]
 # Notas del libro: A) cuatro Habitaciones mágicas (salas 2-5), cada una con
@@ -34,10 +34,10 @@ El Rey Agrain fue uno de los más grandes gobernantes en una época anterior al 
 #   la Ira y Bola de Fuego) y cuatro Llaves de Agrain de 200 oro cada una
 #   (800 en total, repartibles).
 # Héroes en la Escalera de caracol (suroeste)
-Hero, 3, 17, 0, Human, Barbarian, broad_sword
-Hero, 4, 17, 0, Dwarf, Dwarf, short_sword
-Hero, 3, 18, 0, Elf, Elf, short_sword
-Hero, 4, 18, 0, Human, Mage, dagger
+Hero, 3, 17, 21, Human, Barbarian, broad_sword
+Hero, 4, 17, 21, Dwarf, Dwarf, short_sword
+Hero, 3, 18, 21, Elf, Elf, short_sword
+Hero, 4, 18, 21, Human, Mage, dagger
 # Monstruos de los corredores y salas
 Enemy, 1, 1, 0, Skeleton, Warrior, -
 Enemy, 13, 1, 0, Skeleton, Warrior, -
@@ -45,15 +45,15 @@ Enemy, 14, 1, 0, Skeleton, Warrior, -
 Enemy, 26, 1, 0, Skeleton, Warrior, -
 Enemy, 13, 2, 0, Skeleton, Warrior, -
 Enemy, 24, 2, 11, Mummy, Warrior, -
-Enemy, 19, 3, 11, Skeleton, Warrior, -
-Enemy, 20, 4, 11, Mummy, Warrior, -
+Enemy, 19, 3, 7, Skeleton, Warrior, -
+Enemy, 20, 4, 7, Mummy, Warrior, -
 Enemy, 6, 5, 5, Mummy, Warrior, -
-Enemy, 15, 5, 0, Mummy, Warrior, -
+Enemy, 15, 5, 8, Mummy, Warrior, -
 Enemy, 16, 7, 0, TerrorWarrior, Minion, -
 Enemy, 9, 8, 5, Zombie, Warrior, -
-Enemy, 14, 8, 0, Skeleton, Warrior, -
-Enemy, 15, 8, 0, Skeleton, Warrior, -
-Enemy, 16, 8, 0, Skeleton, Warrior, -
+Enemy, 14, 8, 12, Skeleton, Warrior, -
+Enemy, 15, 8, 12, Skeleton, Warrior, -
+Enemy, 16, 8, 12, Skeleton, Warrior, -
 Enemy, 14, 9, 12, TerrorWarrior, Minion, -
 Enemy, 15, 9, 12, Skeleton, Warrior, -
 Enemy, 16, 9, 12, Skeleton, Warrior, -
@@ -64,11 +64,11 @@ Enemy, 14, 11, 12, TerrorWarrior, Minion, -
 Enemy, 15, 11, 12, Skeleton, Warrior, -
 Enemy, 16, 11, 12, Skeleton, Warrior, -
 Enemy, 2, 12, 13, Zombie, Warrior, -
-Enemy, 6, 12, 13, Zombie, Warrior, -
+Enemy, 6, 12, 14, Zombie, Warrior, -
 Enemy, 14, 12, 12, Skeleton, Warrior, -
 Enemy, 15, 12, 12, Skeleton, Warrior, -
 Enemy, 16, 12, 12, Skeleton, Warrior, -
-Enemy, 6, 13, 13, Mummy, Warrior, -
+Enemy, 6, 13, 14, Mummy, Warrior, -
 Enemy, 13, 13, 0, Zombie, Warrior, -
 Enemy, 14, 13, 0, Zombie, Warrior, -
 Enemy, 20, 13, 16, Skeleton, Warrior, -
@@ -104,12 +104,20 @@ Wandering, Mummy
 16, 10, E
 14, 8, S
 13, 12, S
+# Puertas sobre los bordes de sala del tablero común (alineación).
+2, 14, S
+10, 1, S
+15, 1, S
+18, 10, S
+10, 13, S
+6, 10, S
+8, 10, S
 
 [STAIRS]
-3, 17, 0
-4, 17, 0
-3, 18, 0
-4, 18, 0
+3, 17, 21
+4, 17, 21
+3, 18, 21
+4, 18, 21
 
 # Salida: la Puerta de Salida de madera del borde este, junto a la sala 3
 # (puerta 25, 2, E).

@@ -5,27 +5,28 @@
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-######################.....#
-##################77777777.#
-##################77777777.#
-##################77777777.#
-##################77777777.#
-#############..###6666####.#
-##########........6666####.#
-##########.CCCCCC.6666####.#
-##########.CCCCCC.6666####.#
-##.........CCCCCC..........#
-##DDDDDDDD.CCCCCC.....KKKK.#
-##DDDDDDDD#CCCCCC.....KKKK.#
-##DDDDDDDD###.........KKKK.#
-##DDDDDDDDDDD..KKKK...KKKK.#
-##DDDDDDDDDDD..KKKKKKKKKKK.#
-##DDDDDDDDDDD..KKKKKKKKKKK.#
-##DDDDDDDDDDD..KKKKKKKKKKK.#
-##DDDDDDDDDDD..KKKKKKKKKKK.#
-#####......................#
+######################:::::#
+##################:::::::::#
+##################:::::::::#
+##################:::::::::#
+##################:::::::::#
+#############::###::::####:#
+##########::::::::::::####:#
+##########::::::::::::####:#
+##########::::::::::::####:#
+##:::::::::::::::::::::::::#
+##::::DDDD:::::::::::::::::#
+##::::DDDD#::::::::::::::::#
+##::::DDDD###::::::::::::::#
+##:::::::::::::::::::::::::#
+##::::::D::::::::::::::::::#
+##:::::::::::::::::::::::::#
+##:::::::::::::::::::::::::#
+##:::::::::::::::::::::::::#
+#####::::::::::::::::::::::#
 ############################
 [ENTITIES]
+# Alineación: se conservan sobre el tablero común los overrides de entrada, pasillo y nicho documentados en el resumen.
 # Héroes en el corredor inferior
 Hero, 10, 19, 0, Human, Barbarian, broad_sword
 Hero, 11, 19, 0, Dwarf, Dwarf, short_sword
@@ -50,12 +51,12 @@ Enemy, 9, 17, 13, Zombie, Warrior, -
 Enemy, 6, 18, 13, Orc, Warrior, -
 # Sala de guardia B y pasillos derechos
 Enemy, 24, 10, 0, Orc, Warrior, -
-Enemy, 25, 11, 20, Orc, Warrior, -
+Enemy, 25, 11, 17, Orc, Warrior, -
 Enemy, 8, 18, 13, Orc, Warrior, -, -, cuerpo=3, nombre=Jefe Orco
-Enemy, 11, 16, 13, Orc, Warrior, -
+Enemy, 11, 16, 19, Orc, Warrior, -
 Enemy, 13, 16, 0, Orc, Warrior, -
-Enemy, 23, 16, 20, Orc, Warrior, -
-Enemy, 22, 18, 20, Orc, Warrior, -
+Enemy, 23, 16, 24, Orc, Warrior, -
+Enemy, 22, 18, 24, Orc, Warrior, -
 Enemy, 6, 19, 0, Orc, Warrior, -
 Enemy, 26, 19, 0, Orc, Warrior, -
 # NOTAS DEL LIBRO
@@ -78,10 +79,10 @@ Enemy, 26, 19, 0, Orc, Warrior, -
 #   La puerta secreta es 22,14 E y el director de juego puede abrirla al leer
 #   el pergamino.
 # Muebles
-Furniture, 19, 12, 0, Mesa, T, 3, 2, giro=0
+Furniture, 19, 12, 16, Mesa, T, 3, 2, giro=0
 Furniture, 13, 10, 12, Altar, A, 2, 3, giro=0
-Furniture, 21, 17, 20, Chimenea, H, 3, 1, giro=0
-Furniture, 24, 16, 20, Cofre, C, 1, 1, giro=0
+Furniture, 15, 17, 20, Chimenea, H, 3, 1, giro=0
+Furniture, 24, 16, 24, Cofre, C, 1, 1, giro=0
 # Tesoros de las notas D, F y G
 Treasure, 7, 300 monedas de oro, 300
 Scroll, 7, Pergamino de Cura Corporal, Cura Corporal
@@ -90,8 +91,8 @@ Scroll, 13, Pergamino de Rayo Mortífero (adaptado), Bola de Fuego
 Wandering, Zombi
 
 [STAIRS]
-3, 17, 13
-4, 17, 13
+3, 17, 21
+4, 17, 21
 
 [DOORS]
 24, 1, S
@@ -104,6 +105,11 @@ Wandering, Zombi
 3, 10, S
 9, 18, S
 22, 14, S, secreta
+# Puertas sobre los bordes de sala del tablero común (alineación).
+18, 10, S
+22, 10, S
+2, 14, S
+9, 14, E
 
 # Texto público que se lee al revelar la cámara de Melar (nota E del libro).
 [ROOM_NOTE]

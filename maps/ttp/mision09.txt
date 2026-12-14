@@ -5,25 +5,25 @@
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-#############..#############
-##########333..888##########
-##########333..888##########
-#.########333..888##########
-#.44444444333..888##########
-#.44444444333..888##########
-#.44444444........##########
-#.44444444.CCCCCC.##########
-#.44444444.CCCCCC.##########
-#..###.....CCCCCC..#########
-#.DDDD###..CCCCCC.#######.##
-#.DDDD####.CCCCCC.##########
-#.DDDD####........##########
-#.DDDDDDDDDDD..KKKK#########
-#.DDDDDDDDDDD..KKKK######.##
-#.DDDDDDDDDDD..KKKK#########
-#.DDDDDDDDDDD..KKKK#########
-#.DDDDDDDDDDD..KKKK######.##
-#############..#############
+#############::#############
+##########::::::::##########
+##########::::::::##########
+#:########::::::::##########
+#:::::::::::::::::##########
+#:::::::::::::::::##########
+#:::::::::::::::::##########
+#:::::::::::::::::##########
+#:::::::::::::::::##########
+#::###:::::::::::::#########
+#:::::###:::::::::##########
+#:::::####::::::::##########
+#:::::####::::::::##########
+#::::::::::::::::::#########
+#::::::::::::::::::#########
+#::::::::::::::::::#########
+#::::::::::::::::::#########
+#::::::::::::::::::#########
+#############::#############
 ############################
 [ENTITIES]
 # Héroes en la entrada oeste
@@ -35,7 +35,7 @@ Hero, 6, 10, 0, Human, Mage, dagger
 Enemy, 11, 3, 3, Skeleton, Warrior, -, -, cuerpo=2
 Enemy, 16, 4, 8, Skeleton, Warrior, -, -, cuerpo=2
 Enemy, 18, 14, 20, Skeleton, Warrior, -, -, cuerpo=2
-Enemy, 11, 17, 13, Skeleton, Warrior, -, -, cuerpo=2
+Enemy, 11, 17, 19, Skeleton, Warrior, -, -, cuerpo=2
 # A: esqueletos de los grandes magos
 Enemy, 3, 7, 4, Skeleton, Warrior, -, -, cuerpo=2
 Enemy, 2, 12, 13, Skeleton, Warrior, -, -, cuerpo=2
@@ -45,14 +45,14 @@ Enemy, 13, 10, 12, Gargoyle, Minion, -
 Enemy, 14, 11, 12, Gargoyle, Minion, -
 Enemy, 13, 11, 12, Gargoyle, Minion, -
 # Pasillos y salas laterales
-Enemy, 8, 5, 4, Orc, Warrior, -
-Enemy, 7, 6, 4, Zombie, Warrior, -
+Enemy, 8, 5, 5, Orc, Warrior, -
+Enemy, 7, 6, 5, Zombie, Warrior, -
 Enemy, 3, 14, 13, Orc, Warrior, -
 Enemy, 9, 16, 13, Zombie, Warrior, -
 Enemy, 1, 17, 0, Orc, Warrior, -
-Enemy, 3, 18, 13, Orc, Warrior, -
+Enemy, 3, 18, 21, Orc, Warrior, -
 # E: hechicero del Terror en la casilla X (11,18)
-Enemy, 11, 18, 13, ChaosSorcerer, Minion, -, -, 2, nombre=Hechicero del Terror, mov=8, terror=Tempestad;Miedo
+Enemy, 11, 18, 19, ChaosSorcerer, Minion, -, -, 2, nombre=Hechicero del Terror, mov=8, terror=Tempestad;Miedo
 # NOTAS DEL LIBRO
 # Portador: se mantienen las reglas anteriores (2 Dados Rojos al inicio del
 #   turno; si saca menos que su Mente pierde 1 PC y Melar puede lanzar
@@ -89,6 +89,11 @@ Wandering, Orco
 14, 16, E
 10, 8, E
 16, 12, S
+# Puertas sobre los bordes de sala del tablero común (alineación).
+5, 5, E
+2, 14, S
+9, 10, S
+8, 14, S
 
 # Salida: la escalera de la Sala del Altar conduce al siguiente nivel.
 # Se marca la casilla interior contigua a la escalera.

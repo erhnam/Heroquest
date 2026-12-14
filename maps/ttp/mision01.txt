@@ -5,25 +5,25 @@ Mentor os habla con el hechizo de voz lejana. "Ha pasado mucho tiempo desde la �
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-#..........#################
-#.11119999##################
-#.11119999##################
-#.11119999##################
-#.44445555##################
-#.44445555##################
-#.44445555######..##########
-#.44445555#CCCCCC.##########
-#.44445555.CCCCCC.##########
-#..........CCCCCC..#########
-#.DDDDDD##.CCCCCC.####KKKK##
-#.DDDDDD##.CCCCCC.####KKKK##
-#.DDDDDD##........####KKKK##
-#.DDDDDDDDDDD..KKKK###KKKK.#
-#.####DDDDDDD..KKKKKKKKKKK.#
-#.####DDDDDDD..KKKKKKKKKKK.#
-#.####DDDDDDD..KKKKKKKKKKK.#
-#.####DDDDDDD..KKKKKKKKKKK.#
-#...............############
+#::::::::::#################
+#:::::::::##################
+#:::::::::##################
+#:::::::::##################
+#:::::::::##################
+#:::::::::##################
+#:::::::::######::##########
+#:::::::::#:::::::##########
+#:::::::::::::::::##########
+#::::::::::::::::::#########
+#:::::::##::::::::####::::##
+#:::::::##::::::::####::::##
+#:::::::##::::::::####::::##
+#::::::::::::::::::###:::::#
+#:####:::::::::::::::::::::#
+#:####:::::::::::::::::::::#
+#:####:::::::::::::::::::::#
+#:####:::::::::::::::::::::#
+#:::::::::::::::############
 ############################
 [ENTITIES]
 # Héroes en la puerta de salida este (flecha del plano)
@@ -46,19 +46,19 @@ Enemy, 13, 11, 12, Zombie, Warrior, -
 Enemy, 16, 11, 12, Orc, Warrior, -
 # Salas 11-16 (C: armario)
 Enemy, 2, 12, 13, Skeleton, Warrior, -
-Enemy, 6, 12, 13, Zombie, Warrior, -
-Enemy, 7, 12, 13, Skeleton, Warrior, -
+Enemy, 6, 12, 14, Zombie, Warrior, -
+Enemy, 7, 12, 14, Skeleton, Warrior, -
 Enemy, 4, 13, 13, Skeleton, Warrior, -
-Enemy, 7, 13, 13, Zombie, Warrior, -
+Enemy, 7, 13, 14, Zombie, Warrior, -
 Enemy, 3, 14, 13, Skeleton, Warrior, -
 Enemy, 9, 16, 13, Mummy, Warrior, -
 Enemy, 14, 16, 0, Orc, Warrior, -
 Enemy, 14, 18, 0, Orc, Warrior, -
 # Salas 17-20 (patio de las escaleras)
 Enemy, 18, 16, 20, Goblin, Minion, -
-Enemy, 20, 16, 20, Orc, Warrior, -
-Enemy, 24, 16, 20, Gargoyle, Minion, -
-Enemy, 20, 18, 20, Goblin, Minion, -
+Enemy, 20, 16, 23, Orc, Warrior, -
+Enemy, 24, 16, 24, Gargoyle, Minion, -
+Enemy, 20, 18, 23, Goblin, Minion, -
 Enemy, 3, 19, 0, Orc, Warrior, -
 # NOTAS DEL LIBRO
 # Nota A: la puerta secreta entre las dos habitaciones ya está abierta
@@ -75,8 +75,8 @@ Furniture, 5, 4, 1, Escalera larga, E, 5, 1, giro=0
 Furniture, 7, 7, 5, Mesa, T, 3, 2, giro=0
 Furniture, 11, 12, 12, Estante, E, 3, 1, false, Diario protegido:1, giro=0
 Furniture, 13, 9, 12, Mesa, T, 3, 2, giro=0
-Furniture, 12, 15, 13, Armario, A, 3, 1, giro=0
-Furniture, 23, 17, 20, Mesa, T, 3, 2, giro=0
+Furniture, 12, 15, 19, Armario, A, 3, 1, giro=0
+Furniture, 23, 17, 24, Mesa, T, 3, 2, giro=0
 # Tesoros especiales (primer registro de la sala)
 Treasure, 5, Nota descolorida del escritorio, 0
 Treasure, 13, Armario con poción, 0, Poción curativa
@@ -99,3 +99,9 @@ Wandering, Orco
 13, 18, S
 21, 17, E
 25, 15, E
+# Puertas sobre los bordes de sala del tablero común (alineación).
+22, 14, S
+18, 15, E
+10, 13, S
+7, 2, S
+8, 14, S
