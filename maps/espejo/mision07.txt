@@ -3,27 +3,31 @@
 Ha llegado la hora de atacar la Fortaleza de Sinestra. Ella reside entre las ciénagas del Pantano de Gliness. Deberéis entrar en su castillo para empezar la búsqueda de la Princesa Millandriell. Nuestros espías nos han informado que la entrada al Reino del Reflejo se encuentra en la mazmorra más profunda del castillo. Una Escalera de Caracol desciende hasta el primer nivel del castillo. Buscad otra Escalera de Caracol para llegar al siguiente nivel inferior. La vida de La Princesa Millandriell está en vuestras manos, amigos.
 
 [BASE] ../templates/board.txt
+# GEOMETRÍA vs. maps/templates/board.txt: 1 casilla(s) conservan una
+# sala distinta de la plantilla porque son bordes o nichos deliberados del
+# plano de la misión (se documentan aquí en lugar de forzar la plantilla).
+#   sala 9 sobre sala 2: y3:x7
 [TILES]
 ############################
-#CCCCCCCCCCCCCC.88888888888#
-#C11115555555CC88.77777777.#
-#C11115555555CC8#7777777778#
-#C11115555555CC8#7777777778#
-#C####5555555CC.#7777777778#
-#C####55555##CC##7########8#
-#C####5555CCCCCCCC########8#
-#C####5###CCCCCCCC########8#
-#C####55##CCCCCCCC########8#
-#.CCCCCCCCCCCCCCCCCCCCCC.88#
-##########CCC.CCCC########.#
-##########CCC.CCCC##########
-##########CCCCCCCC##########
-##########JJJCCKKKK#########
-##########JJJCCK##K#########
-##########JJ#..KKKK#########
-##########JJJKKK##K#########
-##########JJJKKKKKK#########
-#############..#############
+#::::::::::::::::::::::::::#
+#::::::::::::::::::::::::::#
+#::::::9::::::::#::::::::::#
+#:::::::::::::::#::::::::::#
+#:####::::::::::#::::::::::#
+#:####:::::##::##:########:#
+#:####::::::::::::########:#
+#:####:###::::::::########:#
+#:####::##::::::::########:#
+#::::::::::::::::::::::::::#
+##########::::::::########:#
+##########::::::::##########
+##########::::::::##########
+##########:::::::::#########
+##########::::::##:#########
+##########::#::::::#########
+##########::::::##:#########
+##########:::::::::#########
+#############::#############
 ############################
 [ENTITIES]
 Hero, 3, 3, 1, Human, Barbarian, broad_sword
@@ -32,9 +36,9 @@ Hero, 2, 3, 1, Elf, Elf, short_sword
 Hero, 3, 4, 1, Human, Mage, dagger
 Enemy, 3, 2, 1, Abomination, Warrior, -, mov=9, ataque=6, defensa=3, cuerpo=5, mente=1, nombre=Hombre Lobo
 Enemy, 20, 2, 7, Orc, Warrior, -
-Enemy, 23, 2, 7, Skeleton, Warrior, -
-Enemy, 8, 3, 5, Abomination, Warrior, -, mov=9, ataque=6, defensa=3, cuerpo=5, mente=1, nombre=Hombre Lobo
-Enemy, 24, 4, 7, Orc, Warrior, -
+Enemy, 23, 2, 11, Skeleton, Warrior, -
+Enemy, 8, 3, 9, Abomination, Warrior, -, mov=9, ataque=6, defensa=3, cuerpo=5, mente=1, nombre=Hombre Lobo
+Enemy, 24, 4, 11, Orc, Warrior, -
 Enemy, 18, 5, 7, Skeleton, Warrior, -
 Enemy, 8, 6, 5, Abomination, Warrior, -, mov=9, ataque=6, defensa=3, cuerpo=5, mente=1, nombre=Hombre Lobo
 Enemy, 6, 7, 5, Orc, Warrior, -
@@ -88,6 +92,14 @@ Wandering, Abomination
 14, 5, E
 23, 10, E
 26, 10, S
+
+# Puertas de borde añadidas al alinear las salas con la plantilla común.
+10, 1, S
+9, 7, E
+14, 15, E
+
+# Conexiones de accesibilidad añadidas para que las salas se alcancen entre sí.
+10, 8, E
 
 # Salida: la segunda Escalera de Caracol, que baja al siguiente nivel.
 [EXIT]

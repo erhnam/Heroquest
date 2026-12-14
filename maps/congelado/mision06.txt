@@ -7,43 +7,52 @@
 "La puerta de hierro os conduce a unos pasillos que han permanecido vacíos durante muchos siglos. Ahora los pasillos están habitados de nuevo por las inmundas criaturas del Terror. Los secuaces del Horror Congelado se están reuniendo para impedir que encontréis la puerta de salida de madera. Pero debéis encontrarla si queréis adentraros en el corazón de la Montaña de Hielo".
 
 [BASE] ../templates/board.txt
+# GEOMETRÍA vs. maps/templates/board.txt: 12 casilla(s) conservan una
+# sala distinta de la plantilla porque son bordes o nichos deliberados del
+# plano de la misión (se documentan aquí en lugar de forzar la plantilla).
+#   sala 7 sobre sala 8: y2:x17; y3:x17; y4:x17; y5:x17; y6:x17
+#   sala 9 sobre sala 2: y3:x7
+#   sala 13 sobre sala 14: y11:x6; y12:x6; y13:x6
+#   sala 13 sobre sala 22: y15:x8
+#   sala 15 sobre sala 18: y12:x9
+#   sala 19 sobre pasillo (0): y13:x11
 [TILES]
 ############################
-#..........................#
-#..11111.....#.##777777777.#
-#.#1111133333#.##777777777.#
-#..1111133333#.##777777777.#
-#.######33333#.##777777777.#
-#.4444##33333#.##777777777.#
-#.4444########.##777777777.#
-#.4444########.##777777777.#
-#.4444.....................#
-#................HHHHHHHHH.#
-#.DDDDD#JJJJJ#...HHHHHHHHH.#
-#.DDDDD#JJJJJ#...HHHHHHHHH.#
-#.DDDDD#JJJJJ#...HHHHHHHHH.#
-#.DDDDD#JJJJJ#...HHHHHHHHH.#
-#PLLL###JJJJJ#...HHHHHHHHH.#
-#PLLL###JJJJJ#...HHHHHHHHH.#
-#PLLL###JJJJJ#...HHHHHHHHH.#
-#PLLL###JJJJJ#.###########.#
-#..........................#
+#::::::::::::::::::::::::::#
+#::::::::::::#:##7:::::::::#
+#:#::::9:::::#:##7:::::::::#
+#::::::::::::#:##7:::::::::#
+#:######:::::#:##7:::::::::#
+#:::::##:::::#:##7:::::::::#
+#:::::########:##::::::::::#
+#:::::########:##::::::::::#
+#::::::::::::::::::::::::::#
+#::::::::::::::::::::::::::#
+#:::::D#:::::#:::::::::::::#
+#:::::D#:F:::#:::::::::::::#
+#:::::D#:::J:#:::::::::::::#
+#::::::#:::::#:::::::::::::#
+#P:::###D::::#:::::::::::::#
+#P:::###:::::#:::::::::::::#
+#P:::###:::::#:::::::::::::#
+#P:::###:::::#:###########:#
+#::::::::::::::::::::::::::#
 ############################
 [ENTITIES]
 Hero, 1, 1, 0, Human, Barbarian, broad_sword
 Hero, 2, 1, 0, Dwarf, Dwarf, short_sword
 Hero, 1, 2, 0, Elf, Elf, short_sword
-Hero, 2, 2, 0, Human, Mage, dagger
+Hero, 2, 2, 1, Human, Mage, dagger
 # Sala 1 (C): cofre con 250 monedas y una Poción Curativa
 Enemy, 2, 7, 4, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 Enemy, 5, 8, 4, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 Furniture, 3, 6, 4, Tumba, T, 3, 2, giro=0
 Treasure, 4, Cofre C, 250, Poción curativa
 # Sala 2 (A/F): cofre con 120 monedas, Espada Larga y Pergamino
-Enemy, 9, 11, 19, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 9, 11, 15, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 Enemy, 11, 13, 19, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 Enemy, 10, 16, 19, Skeleton, Warrior, -
-Furniture, 9, 12, 19, Cofre, C, 1, 1, false, Gas tóxico:2, giro=0
+Furniture, 11, 14, 19, Cofre, C, 1, 1, false, Gas tóxico:2, giro=0
 Treasure, 19, Cofre A, 120
 Weapon, 19, Cofre A, Espada larga
 Scroll, 19, Cofre A, Bola de Fuego
@@ -55,27 +64,27 @@ Armor, 13, Estante B, plate
 # Sala 4 (D): Ballesta y Gema de 300
 Enemy, 18, 3, 7, Skeleton, Warrior, -
 Enemy, 20, 3, 7, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Enemy, 22, 4, 7, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Enemy, 23, 6, 7, PolarWarbear, Warrior, -, -, ataque=4, defensa=3, cuerpo=6, mente=2, mov=6, nombre=Oso de Guerra Polar
+Enemy, 22, 4, 11, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 23, 6, 10, PolarWarbear, Warrior, -, -, ataque=4, defensa=3, cuerpo=6, mente=2, mov=6, nombre=Oso de Guerra Polar
 Furniture, 20, 2, 7, Estante, E, 3, 1, giro=0
 Weapon, 7, Estante D, Ballesta
 Treasure, 7, Gema D, 300
 # Sala 5 (E): dos Pergaminos de Hechizos
-Enemy, 8, 4, 3, Skeleton, Warrior, -
+Enemy, 8, 4, 9, Skeleton, Warrior, -
 Enemy, 11, 5, 3, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Furniture, 9, 3, 3, Mesa, M, 3, 2, giro=0
+Furniture, 9, 3, 9, Mesa, M, 3, 2, giro=0
 Scroll, 3, Mesa E, Bola de Fuego
 Scroll, 3, Mesa E, Tempestad
 # Sala 6: cripta de entrada
 Enemy, 4, 2, 1, Skeleton, Warrior, -
-Enemy, 6, 3, 1, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 6, 3, 9, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 # Sala 7 (G): cornisa de hielo
 Enemy, 2, 16, 21, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 Enemy, 3, 17, 21, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 # Sala 8: cámara este
-Enemy, 19, 12, 17, Skeleton, Warrior, -
-Enemy, 21, 13, 17, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Enemy, 23, 15, 17, PolarWarbear, Warrior, -, -, ataque=4, defensa=3, cuerpo=6, mente=2, mov=6, nombre=Oso de Guerra Polar
+Enemy, 19, 12, 16, Skeleton, Warrior, -
+Enemy, 21, 13, 16, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 23, 15, 24, PolarWarbear, Warrior, -, -, ataque=4, defensa=3, cuerpo=6, mente=2, mov=6, nombre=Oso de Guerra Polar
 Wandering, Guerrero del Terror
 
 
@@ -83,7 +92,7 @@ Wandering, Guerrero del Terror
 1, 1, 0
 2, 1, 0
 1, 2, 0
-2, 2, 0
+2, 2, 1
 
 [DOORS]
 1, 7, E
@@ -94,6 +103,26 @@ Wandering, Guerrero del Terror
 4, 1, S
 3, 14, S
 16, 12, E
+
+# Puertas de borde añadidas al alinear las salas con la plantilla común.
+10, 1, S
+6, 9, S
+17, 7, E
+6, 1, S
+25, 6, E
+23, 1, S
+17, 11, E
+22, 10, S
+10, 13, S
+14, 14, E
+18, 15, E
+25, 15, E
+
+# Conexiones de accesibilidad añadidas para que las salas se alcancen entre sí.
+8, 4, S
+8, 18, S
+10, 13, E
+11, 13, E
 
 # Salida: la puerta de salida de madera, en el extremo opuesto a la entrada.
 [EXIT]

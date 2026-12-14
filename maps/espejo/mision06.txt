@@ -3,34 +3,39 @@
 ¡Sinestra ha vuelto a atacar! Uno de sus siervos, Tormuk el Necromante, lanzó un Hechizo sobre dos de los guardaespaldas de La Reina Terrellia, los mejores Arqueros Elfos del Reino. Los Arqueros ahora luchan junto a Tormuk. La Reina quiere que encontréis a los Arqueros. El Hechizo puede ser roto una vez que estéis solos con ellos. Los exploradores dicen que la guarida de Tormuk es un antiguo castillo al sur de las Tierras Élficas. Entrad en el castillo por la Puerta de Hierro y escapad por la Puerta de Salida de Madera.
 
 [BASE] ../templates/board.txt
+# GEOMETRÍA vs. maps/templates/board.txt: 7 casilla(s) conservan una
+# sala distinta de la plantilla porque son bordes o nichos deliberados del
+# plano de la misión (se documentan aquí en lugar de forzar la plantilla).
+#   sala 2 sobre pasillo (0): y7:x10-11,14; y13:x17; y15:x13
+#   sala 3 sobre pasillo (0): y9:x26; y10:x25
 [TILES]
 ############################
 ############################
-######3333333###############
-######3333333###############
-######3333333###############
-###444.444333#############.#
-##44444444333..###6666AAAA3#
-##44444444222222226#66AAAA3#
-##444444442CCCCCC26666AAAA3#
-##444444442C#C#CC26666AAAA3#
-#########.2C#C#CC2.33333333#
-##########2CCCCCC2####HHHH3#
-##########2CCCCCC2####HHHH3#
-##########22222222####HHHH3#
-#############22K#K####HHHH3#
-#############22KKK#KK#OOOO3#
-#############22KKKKK#KOOOO3#
-#############22KKKKKKKOOOO3#
-#############..KKKKK#KOOOO3#
-#################.P33333333#
+######:::::::###############
+######:::::::###############
+######:::::::###############
+###::::::::::#############:#
+##:::::::::::::###:::::::::#
+##::::::::22::2::::#:::::::#
+##:::::::::::::::::::::::::#
+##::::::::::#:#:::::::::::3#
+#########:::#:#::::::::::3:#
+##########::::::::####:::::#
+##########::::::::####:::::#
+##########:::::::2####:::::#
+#############:::#:####:::::#
+#############2::::#::#:::::#
+#############:::::::#::::::#
+#############::::::::::::::#
+#############:::::::#::::::#
+#################:P::::::::#
 ############################
 [ENTITIES]
 Hero, 2, 6, 4, Human, Barbarian, broad_sword
 Hero, 3, 6, 4, Dwarf, Dwarf, short_sword
 Hero, 2, 7, 4, Elf, Elf, short_sword
 Hero, 4, 6, 4, Human, Mage, dagger
-Enemy, 8, 3, 3, Orc, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2, mov=6, nombre=Guerrero Elfo
+Enemy, 8, 3, 9, Orc, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2, mov=6, nombre=Guerrero Elfo
 Enemy, 11, 5, 3, OrcArcher, Archer, -, -, ataque=4, defensa=2, cuerpo=3, mente=2, mov=6, nombre=Arquero Elfo
 Enemy, 12, 6, 3, Skeleton, Warrior, -
 Enemy, 10, 7, 2, Orc, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2, mov=6, nombre=Guerrero Elfo
@@ -89,6 +94,14 @@ Wandering, Abomination
 26, 5, E
 9, 9, S
 17, 18, S
+
+# Conexiones de accesibilidad añadidas para que las salas se alcancen entre sí.
+6, 3, E
+11, 7, E
+13, 14, S
+16, 13, E
+24, 10, E
+26, 8, S
 
 # Salida: la Puerta de Salida de Madera del borde este.
 [EXIT]

@@ -14,27 +14,36 @@
 "Habéis llegado al corazón de la Montaña de Hielo. El Horror Congelado os espera en su Sede del Poder, rodeado de sus últimas criaturas. La Escalera de Caracol que os ha traído hasta aquí es también vuestra única salida: encontrad la Llave de Cristal, abrid la puerta de la Sede del Poder y destruid al Horror Congelado. Solo entonces podréis volver a la escalera y escapar".
 
 [BASE] ../templates/board.txt
+# GEOMETRÍA vs. maps/templates/board.txt: 17 casilla(s) conservan una
+# sala distinta de la plantilla porque son bordes o nichos deliberados del
+# plano de la misión (se documentan aquí en lugar de forzar la plantilla).
+#   sala 9 sobre sala 2: y3:x7
+#   sala 12 sobre pasillo (0): y7:x17; y10:x17
+#   sala 13 sobre sala 14: y13:x6-7
+#   sala 13 sobre sala 15: y13:x8-9
+#   sala 16 sobre sala 17: y13:x22-25; y14:x22-23
+#   sala 16 sobre sala 20: y14:x15-18
 [TILES]
 ############################
-#..........................#
-#1111#999999.##888888#####.#
-#1111#999999.##888888#####.#
-#1111#999999.##888888#####.#
-#11115555###.##888888#####.#
-#11115555###.######.######.#
-#....5555###.CCCCCCC######.#
-#.###5555###.CCCCCCC######.#
-#.###5555###.CCCCCCC######.#
-#............CCCCCCC.......#
-#DDDD#######.CCCCCCC######.#
-#DDDD#######.######.######.#
-#DDDD......................#
-#DDDD..............NNNNN##.#
-#.#####DDDDD.######NNNNN##.#
-#.#####DDDDD.######NNNNN##.#
-#.#####DDDDD.######NNNNN##.#
-#.#####DDDDD.######NNNNN##.#
-#..........................#
+#::::::::::::::::::::::::::#
+#::::#:::::::##::::::#####:#
+#::::#:9:::::##::::::#####:#
+#::::#:::::::##::::::#####:#
+#::::::::###:##::::::#####:#
+#::::::::###:######:######:#
+#::::::::###:::::C::######:#
+#:###::::###::::::::######:#
+#:###::::###::::::::######:#
+#::::::::::::::::C:::::::::#
+#::::#######::::::::######:#
+#::::#######:######:######:#
+#:::::DDDD::::::::::::GGGG:#
+#::::::::::::::GGGG:::GG##:#
+#:#####::::::######:::::##:#
+#:#####::::::######:::::##:#
+#:#####::::::######:::::##:#
+#:#####::::::######:::::##:#
+#::::::::::::::::::::::::::#
 ############################
 [ENTITIES]
 # Héroes en la Escalera de Caracol (sala 1)
@@ -49,13 +58,13 @@ Enemy, 3, 14, 13, Skeleton, Warrior, -
 Furniture, 2, 12, 13, Tumba, T, 3, 2, giro=0
 # Sala 3 (D): Bóveda de Hielo con 400 monedas y 2 Pociones
 Enemy, 20, 15, 23, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Enemy, 22, 16, 23, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 22, 16, 24, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 Furniture, 21, 15, 23, Cofre, C, 1, 1, false, Cerradura explosiva:1, giro=0
 Treasure, 23, Cofre D, 400, Poción curativa
 Treasure, 23, Cofre D, 0, Poción curativa
 # Sala 4 (E): mesa del alquimista con Pergamino y Poción
 Enemy, 16, 2, 8, Skeleton, Warrior, -
-Enemy, 19, 4, 8, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 19, 4, 7, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 Furniture, 16, 3, 8, Banco del alquimista, A, 3, 2, giro=0
 Scroll, 8, Mesa E, Bola de Fuego
 Treasure, 8, Mesa E, 0, Poción curativa
@@ -63,19 +72,19 @@ Treasure, 8, Mesa E, 0, Poción curativa
 Enemy, 14, 8, 12, Skeleton, Warrior, -
 Enemy, 15, 9, 12, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 Enemy, 17, 10, 12, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Enemy, 18, 8, 12, PolarWarbear, Warrior, -, -, ataque=4, defensa=3, cuerpo=6, mente=2, mov=6, nombre=Oso de Guerra Polar
+Enemy, 18, 8, 6, PolarWarbear, Warrior, -, -, ataque=4, defensa=3, cuerpo=6, mente=2, mov=6, nombre=Oso de Guerra Polar
 Enemy, 13, 10, 12, Abomination, Warrior, -, -, ataque=5, defensa=4, cuerpo=6, mente=4, mov=8, nombre=Horror Congelado, terror=Rayo Mortífero;Tormenta de Fuego;Nube de Terror;Dominación;Tempestad;Miedo
 Furniture, 17, 7, 12, Trono, R, 1, 1, giro=0
 # Sala 6: cámara noroeste
 Enemy, 2, 3, 1, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Enemy, 3, 5, 1, Skeleton, Warrior, -
+Enemy, 3, 5, 4, Skeleton, Warrior, -
 # Sala 7: cámara norte
 Enemy, 7, 3, 9, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 Enemy, 9, 4, 9, Skeleton, Warrior, -
-Enemy, 10, 4, 9, PolarWarbear, Warrior, -, -, ataque=4, defensa=3, cuerpo=6, mente=2, mov=6, nombre=Oso de Guerra Polar
+Enemy, 10, 4, 3, PolarWarbear, Warrior, -, -, ataque=4, defensa=3, cuerpo=6, mente=2, mov=6, nombre=Oso de Guerra Polar
 # Sala 8: cámara sur
 Enemy, 8, 16, 13, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Enemy, 10, 17, 13, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 10, 17, 19, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 
 
 [STAIRS]
@@ -94,6 +103,24 @@ Enemy, 10, 17, 13, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3,
 8, 1, S
 8, 14, S
 19, 5, S
+
+# Puertas de borde añadidas al alinear las salas con la plantilla común.
+10, 1, S
+5, 5, E
+12, 7, S
+17, 11, E
+10, 13, S
+19, 18, S
+22, 18, S
+
+# Conexiones de accesibilidad añadidas para que las salas se alcancen entre sí.
+1, 5, E
+1, 14, E
+10, 10, E
+10, 18, S
+18, 1, S
+14, 14, E
+16, 8, E
 
 # Nota C: los dos Túneles de Hielo de la Habitación C están enlazados.
 [TUNNEL]

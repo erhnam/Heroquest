@@ -3,33 +3,39 @@
 Sinestra ahora está al tanto de vuestra Misión. Ha reunido a sus malvados siervos para que os hagan frente. Habréis de avanzar con prontitud a pesar de sus esfuerzos. Mientras más os acerquéis al nivel inferior del castillo, mayor será el peligro que correrá la Princesa. La rapidez es vuestra única aliada. Partiendo de la Escalera de Caracol que os trajo del primer nivel, revisad este segundo nivel y encontrad una Escalera de Caracol. Esta os llevará a un nivel aún más profundo.
 
 [BASE] ../templates/board.txt
+# GEOMETRÍA vs. maps/templates/board.txt: 3 casilla(s) conservan una
+# sala distinta de la plantilla porque son bordes o nichos deliberados del
+# plano de la misión (se documentan aquí en lugar de forzar la plantilla).
+#   sala 1 sobre pasillo (0): y10:x3
+#   sala 9 sobre pasillo (0): y13:x15
+#   sala 13 sobre sala 22: y15:x8
 [TILES]
 ############################
-#############11#############
-#############118887777777.##
-#############1188877777777##
-#############11888P7777777##
-#############1188877777...##
-#############118887777AAAA##
-##########1111111P#7#7AAAA##
-##########1......P.#77AAAA##
-#.########1.....PA#.#7AAAA.#
-#1111111111......AAAAAAAAAA#
-#1########9......A####HHHH.#
-#1########9......P####HHHHA#
-#1########9999999P####HHHHA#
-#1####DDDDDDD99KKKK###HHHHA#
-#1LLLLDDDDDDD99KKKKKKKHHHHA#
-#1LLLLDDDDD#DBBKKKKKKKHHHHA#
-#1LLLLDDDDDDDBBKKKK#K#H#H#1#
-#1.LLLDDDDDDD11KKKK#K#HHH#1#
-#11111111111111111111111111#
+#############::#############
+#############:::::::::::::##
+#############:::::::::::::##
+#############:::::P:::::::##
+#############:::::::::::::##
+#############:::::::::::::##
+##########:::::::P#:#:::::##
+##########:::::::P:#::::::##
+#:########::::::P:#:#::::::#
+#::1:::::::::::::::::::::::#
+#:########::::::::####:::::#
+#:########:::::::P####:::::#
+#:########:::::9:P####:::::#
+#:####:::::::::::::###:::::#
+#:::::::D::::::::::::::::::#
+#::::::::::#:::::::::::::::#
+#::::::::::::::::::#:#:#:#:#
+#::::::::::::::::::#:#:::#:#
+#::::::::::::::::::::::::::#
 ############################
 [ENTITIES]
-Hero, 23, 3, 7, Human, Barbarian, broad_sword
-Hero, 22, 3, 7, Dwarf, Dwarf, short_sword
-Hero, 23, 4, 7, Elf, Elf, short_sword
-Hero, 23, 2, 7, Human, Mage, dagger
+Hero, 23, 3, 11, Human, Barbarian, broad_sword
+Hero, 22, 3, 11, Dwarf, Dwarf, short_sword
+Hero, 23, 4, 11, Elf, Elf, short_sword
+Hero, 23, 2, 11, Human, Mage, dagger
 Enemy, 17, 2, 8, OrcArcher, Archer, -, -, ataque=4, defensa=2, cuerpo=3, mente=2, mov=6, nombre=Arquero Elfo
 Enemy, 20, 2, 7, Orc, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2, mov=6, nombre=Guerrero Elfo
 Enemy, 17, 3, 8, Skeleton, Warrior, -
@@ -40,14 +46,14 @@ Enemy, 15, 4, 8, OrcArcher, Archer, -, -, ataque=4, defensa=2, cuerpo=3, mente=2
 Enemy, 16, 4, 8, Orc, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2, mov=6, nombre=Guerrero Elfo
 Enemy, 19, 4, 7, Skeleton, Warrior, -
 Enemy, 20, 4, 7, OrcArcher, Archer, -, -, ataque=4, defensa=2, cuerpo=3, mente=2, mov=6, nombre=Arquero Elfo
-Enemy, 21, 7, 7, Orc, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2, mov=6, nombre=Guerrero Elfo
+Enemy, 21, 7, 6, Orc, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2, mov=6, nombre=Guerrero Elfo
 Enemy, 23, 7, 10, Skeleton, Warrior, -
 Enemy, 25, 7, 10, OrcArcher, Archer, -, -, ataque=4, defensa=2, cuerpo=3, mente=2, mov=6, nombre=Arquero Elfo
-Enemy, 20, 8, 7, Orc, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2, mov=6, nombre=Guerrero Elfo
+Enemy, 20, 8, 6, Orc, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2, mov=6, nombre=Guerrero Elfo
 Enemy, 15, 13, 9, Gargoyle, Minion, -, -, nombre=Gárgola, terror=Dominación;Tormenta de Fuego
-Furniture, 11, 15, 13, Cofre, B, 1, 1, false, Gas tóxico:1
+Furniture, 11, 15, 19, Cofre, B, 1, 1, false, Gas tóxico:1
 Furniture, 18, 16, 20, Cofre, D, 1, 1
-Furniture, 24, 15, 17, Cofre, D, 1, 1
+Furniture, 24, 15, 24, Cofre, D, 1, 1
 Treasure, 13, Cofre B, 500
 Weapon, 13, Varita de Hueso, wand
 Treasure, 20, Cofre D, 900
@@ -55,7 +61,7 @@ Treasure, 17, Cofre D bis, 0, Poción heroica
 Wandering, TerrorWarrior
 
 [STAIRS]
-24, 3, 7
+24, 3, 11
 3, 10, 1
 
 # NOTA A: los héroes empiezan en la Escalera de Caracol.
@@ -98,6 +104,13 @@ Wandering, TerrorWarrior
 17, 4, E
 19, 9, S
 25, 9, E
+
+# Puertas de borde añadidas al alinear las salas con la plantilla común.
+3, 10, E
+
+# Conexiones de accesibilidad añadidas para que las salas se alcancen entre sí.
+17, 8, E
+21, 9, S
 
 # Salida: la segunda Escalera de Caracol, que conduce al siguiente nivel.
 [EXIT]

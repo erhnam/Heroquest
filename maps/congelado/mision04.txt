@@ -8,40 +8,52 @@
 "¡Lo has conseguido, Bárbaro! Los ancianos de la tribu te han designado como su héroe para oponerte al Horror Congelado y sus secuaces. Ahora tú y tus compañeros (el Enano, la Elfa y el Mago) estáis listos para asaltar la Montaña de Hielo. Una puerta de hierro es tu entrada a las cámaras exteriores de la fortaleza subterránea del Horror Congelado. Encuentra la puerta de salida de madera para entrar en los recovecos más profundos de la montaña".
 
 [BASE] ../templates/board.txt
+# GEOMETRÍA vs. maps/templates/board.txt: 28 casilla(s) conservan una
+# sala distinta de la plantilla porque son bordes o nichos deliberados del
+# plano de la misión (se documentan aquí en lugar de forzar la plantilla).
+#   sala 5 sobre pasillo (0): y7:x10-11; y8:x10
+#   sala 8 sobre pasillo (0): y2:x13
+#   sala 13 sobre sala 22: y15:x8
+#   sala 15 sobre pasillo (0): y12:x10
+#   sala 15 sobre sala 14: y11:x7; y12:x7; y13:x7
+#   sala 15 sobre sala 18: y12:x9
+#   sala 16 sobre sala 20: y14:x15-18; y15:x18; y16:x18
+#   sala 16 sobre sala 23: y15:x19-21; y16:x19-21
+#   sala 17 sobre sala 24: y15:x22-24; y16:x22-24
 [TILES]
 ############################
-#..........................#
-#..#########88PP8#7777777#.#
-#.##########88PP8#7777777#.#
-#.##########88888.7777777#.#
-#..............###7777777#.#
-#.4444###55555.###7777777#.#
-#.4444###55555.###7777777#.#
-#.4444###55555.###7777777#.#
-#.4444########.###########.#
-#......FFFFF...............#
-#.#####FFFFF...###GGGGGGG#.#
-#.#####FFFFF...###GGGGGGG#.#
-#.LLLL#FFFFF...###GGGGGGG#.#
-#.LLLL.DDDDD......GGGGGGG..#
-#.LLLL#DDDDD##.###GGGGGGG#.#
-#.LLLL#DDDDD##.###GGGGGGG#.#
-#.LLLL#DDDDD##.###########.#
-#.#####DDDDD##.###########.#
-#..........................#
+#::::::::::::::::::::::::::#
+#::#########:8PP:#:::::::#:#
+#:##########::PP:#:::::::#:#
+#:##########:::::::::::::#:#
+#::::::::::::::###:::::::#:#
+#:::::###::::::###:::::::#:#
+#:::::###:55:::###:::::::#:#
+#:::::###:5::::###:::::::#:#
+#:::::########:###########:#
+#::::::::::::::::::::::::::#
+#:#####F:::::::###:::::::#:#
+#:#####F:FF::::###:::::::#:#
+#:::::#F:::::::###:::::::#:#
+#::::::::::::::GGGG::::::::#
+#:::::#:D:::##:###GGGGHHH#:#
+#:::::#:::::##:###GGGGHHH#:#
+#:::::#:::::##:###########:#
+#:#####:::::##:###########:#
+#::::::::::::::::::::::::::#
 ############################
 [ENTITIES]
 Hero, 1, 1, 0, Human, Barbarian, broad_sword
 Hero, 2, 1, 0, Dwarf, Dwarf, short_sword
 Hero, 1, 2, 0, Elf, Elf, short_sword
-Hero, 2, 2, 0, Human, Mage, dagger
+Hero, 2, 2, 1, Human, Mage, dagger
 # Sala 1 (A): la Tumba con las Raquetas de Nieve de Velocidad
 Enemy, 4, 8, 4, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 Furniture, 3, 6, 4, Tumba, T, 3, 2, giro=0
 Artifact, 4, Tumba A, estrella
 # Sala 2 (B): la jaula del Gremlin de Hielo
-Furniture, 2, 14, 21, Prisión arcana, J, 3, 2, giro=0
-Enemy, 2, 13, 21, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo, inerte=1
+Furniture, 2, 14, 13, Prisión arcana, J, 3, 2, giro=0
+Enemy, 2, 13, 13, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo, inerte=1
 # Sala 3 (C): Estantería con un Pergamino
 Enemy, 8, 15, 13, Skeleton, Warrior, -
 Furniture, 8, 16, 13, Estante, E, 3, 1, giro=0
@@ -59,15 +71,15 @@ Enemy, 10, 8, 5, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, m
 Furniture, 11, 7, 5, Mesa, M, 3, 2, giro=0
 # Sala 7: cámara este
 Enemy, 18, 3, 7, Skeleton, Warrior, -
-Enemy, 22, 3, 7, Skeleton, Warrior, -
+Enemy, 22, 3, 11, Skeleton, Warrior, -
 Enemy, 20, 5, 7, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Enemy, 22, 6, 7, PolarWarbear, Warrior, -, -, ataque=4, defensa=3, cuerpo=6, mente=2, mov=6, nombre=Oso de Guerra Polar
+Enemy, 22, 6, 10, PolarWarbear, Warrior, -, -, ataque=4, defensa=3, cuerpo=6, mente=2, mov=6, nombre=Oso de Guerra Polar
 Furniture, 19, 2, 7, Tumba, T, 3, 2, giro=0
 # Sala 8: sala del hielo
 Enemy, 19, 12, 16, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Enemy, 22, 13, 16, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 22, 13, 17, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 Enemy, 21, 15, 16, PolarWarbear, Warrior, -, -, ataque=4, defensa=3, cuerpo=6, mente=2, mov=6, nombre=Oso de Guerra Polar
-Furniture, 23, 11, 16, Trono, R, 1, 1, giro=0
+Furniture, 23, 11, 17, Trono, R, 1, 1, giro=0
 Wandering, Abominación
 
 
@@ -75,7 +87,7 @@ Wandering, Abominación
 1, 1, 0
 2, 1, 0
 1, 2, 0
-2, 2, 0
+2, 2, 1
 
 [DOORS]
 1, 7, E
@@ -88,6 +100,20 @@ Wandering, Abominación
 20, 10, S
 5, 14, E
 18, 1, S
+
+# Puertas de borde añadidas al alinear las salas con la plantilla común.
+1, 2, E
+12, 1, S
+5, 5, E
+18, 5, S
+21, 7, E
+22, 1, S
+14, 7, S
+22, 10, S
+10, 13, S
+
+# Conexiones de accesibilidad añadidas para que las salas se alcancen entre sí.
+1, 13, E
 
 # Salida: la puerta de salida de madera (flecha del borde superior derecho).
 [EXIT]

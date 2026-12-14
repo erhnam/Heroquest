@@ -3,27 +3,35 @@
 Como prueba de tus habilidades, La Reina Terrellia quiere que recuperes una reliquia familiar que fue robada recientemente. No es una reliquia cualquiera, ya que se trata de una legendaria espada conocida como la Espada Soberana. La espada fue robada por secuaces de Zargon y llevada a una pequeña fortaleza cerca de la frontera sur del Reino. La Puerta de Hierro es la única entrada y salida de la fortaleza. Tras haber encontrado la Espada Soberana, escapa por la Puerta de Hierro y trae la espada de vuelta a La Reina Terrellia.
 
 [BASE] ../templates/board.txt
+# GEOMETRÍA vs. maps/templates/board.txt: 12 casilla(s) conservan una
+# sala distinta de la plantilla porque son bordes o nichos deliberados del
+# plano de la misión (se documentan aquí en lugar de forzar la plantilla).
+#   sala 4 sobre pasillo (0): y8:x1; y9:x1; y11:x1
+#   sala 9 sobre sala 2: y3:x7
+#   sala 13 sobre sala 22: y15:x8
+#   sala 14 sobre sala 15: y11:x8-9; y12:x8; y13:x8-9
+#   sala 17 sobre pasillo (0): y10:x23-24
 [TILES]
 ############################
 ############################
-######99999########7+7BBBB##
-######99999#######7777BBBB##
-######99999#9#####7777BBP###
-#######555999#####7777BBBB##
-#.####5555.99..###6666..P.##
-#.####555544444.GG6666PPP.##
-#4####55554CCCCCCG6666.#.###
-#4####55554C#CCCCG6666.#.#1#
-#4444444444CCCCCCG.11111111#
-#4####D...4CCCCCCGGGGGHHHH1#
-#4####DD.#4CCCCCCGGGGGHHHH1#
-#.####DD..44.DDDGGGGGGHHHH1#
-######DDDDJ##DDKKKKGGGHHHH1#
-######DDDDJJJDDKKKKNNNOOPO1#
-######DDDDJJJDDKKKKNNNOOOO1#
-######DDDDPPPDDPPPK..#OOOO1#
-######DDDD...DD..PPNNNOOOO1#
-#############11111111111111#
+######:::::########:+:::::##
+######:9:::#######::::::::##
+######:::::#:#####::::::P###
+#######::::::#####::::::::##
+#:####:::::::::###::::::P:##
+#:####::::::::::::::::PPP:##
+#4####:::::::::::::::::#:###
+#4####::::::#::::::::::#:#:#
+#::::::::::::::::::::::HH::#
+#4####::EE:::::::::::::::::#
+#:####::E#:::::::::::::::::#
+#:####::EE:::::::::::::::::#
+######:::::##::::::::::::::#
+######::D:::::::::::::::P::#
+######:::::::::::::::::::::#
+######::::PPP::PPP:::#:::::#
+######:::::::::::PP::::::::#
+#############::::::::::::::#
 ############################
 [ENTITIES]
 Hero, 1, 7, 0, Human, Barbarian, broad_sword
@@ -43,8 +51,8 @@ Enemy, 8, 8, 5, Zombie, Warrior, -
 Enemy, 15, 8, 12, Mummy, Warrior, -
 Enemy, 9, 9, 5, Orc, Warrior, -
 Enemy, 14, 10, 12, Skeleton, Warrior, -
-Enemy, 23, 10, 1, Zombie, Warrior, -
-Enemy, 24, 10, 1, Mummy, Warrior, -
+Enemy, 23, 10, 17, Zombie, Warrior, -
+Enemy, 24, 10, 17, Mummy, Warrior, -
 Enemy, 1, 11, 4, Orc, Warrior, -
 Enemy, 13, 11, 12, Skeleton, Warrior, -
 Enemy, 15, 11, 12, Zombie, Warrior, -
@@ -62,8 +70,8 @@ Armor, 20, Cofre E2, bracers
 Wandering, Mummy
 
 [STAIRS]
-11, 6, 9
-6, 12, 13
+11, 6, 3
+6, 12, 14
 
 # NOTA A: las dos trampillas están unidas por un túnel (sección [TRAPDOOR]).
 # NOTA B: el Elixir de Vida se modela como Poción curativa en el cofre de la sala B (el formato no tiene id de Elixir).
@@ -122,6 +130,16 @@ Wandering, Mummy
 1, 12, S
 12, 6, E
 17, 10, E
+
+# Conexiones de accesibilidad añadidas para que las salas se alcancen entre sí.
+1, 9, S
+1, 10, S
+10, 17, S
+14, 18, E
+22, 6, S
+1, 11, S
+24, 6, E
+24, 7, S
 
 # Sin [EXIT]: la Puerta de Hierro está junto al inicio; usarla permitiría
 # escapar sin recuperar la Espada Soberana. El motor exige limpiar la misión

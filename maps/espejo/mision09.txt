@@ -3,27 +3,34 @@
 Habéis llegado a las profundidades de la Fortaleza de Sinestra, su recinto privado conocido como La Guarida de Sinestra. Buscad el gran espejo. Es la entrada al Reino del Reflejo, en donde se encuentra aprisionada la Princesa. Extended el Lunarium sobre la superficie del espejo para entrar. Luego entrad en este Reino para rescatar a la Princesa Millandriell. Sin embargo, también tendréis que lidiar con Sinestra. Encontrad el Arco Élfico de la Venganza, un arma mágica que os ayudará a destruirla. Empezad en la Escalera de Caracol y buscad a la niña y a la Archimaga.
 
 [BASE] ../templates/board.txt
+# GEOMETRÍA vs. maps/templates/board.txt: 5 casilla(s) conservan una
+# sala distinta de la plantilla porque son bordes o nichos deliberados del
+# plano de la misión (se documentan aquí en lugar de forzar la plantilla).
+#   sala 4 sobre pasillo (0): y7:x11; y10:x3
+#   sala 9 sobre pasillo (0): y16:x1
+#   sala 9 sobre sala 2: y3:x7
+#   sala 15 sobre sala 18: y12:x9
 [TILES]
 ############################
-#3333333333333##############
-#311.19999333###############
-#311119999333###############
-#311P19999333###############
-#344445555333###############
-#344445555333###############
-#344445555444..#############
-#3#44455554#################
-#3+4445##54#################
-#3.44444444#################
-#3####EEFF4#################
-#3####EEFF4#################
-#.####EEP.444..#############
-#9####DDDD##################
-#9LLLLDD#+##################
-#9LLLLDDDD##################
-#9LLLLDD####################
-#9LLL#DDDD##################
-#999########################
+#:::::::::::::##############
+#::::::::::::###############
+#::::::9:::::###############
+#:::P::::::::###############
+#::::::::::::###############
+#::::::::::::###############
+#::::::::::4:::#############
+#:#::::::::#################
+#:+::::##::#################
+#::4:::::::#################
+#:####:::::#################
+#:####:::F:#################
+#:####::P::::::#############
+#:####::::##################
+#:::::::#+##################
+#9::::::::##################
+#:::::::####################
+#::::#::::##################
+#:::########################
 ############################
 [ENTITIES]
 Hero, 2, 16, 21, Human, Barbarian, broad_sword
@@ -90,6 +97,12 @@ Wandering, TerrorWarrior, TerrorWarrior
 1, 15, E
 1, 12, S
 12, 13, E
+
+# Conexiones de accesibilidad añadidas para que las salas se alcancen entre sí.
+1, 15, S
+10, 7, E
+1, 16, S
+11, 7, E
 
 # Nota B: el gran espejo se describe al revelar su habitación.
 [ROOM_NOTE]

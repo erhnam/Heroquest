@@ -3,49 +3,54 @@
 Tu segunda prueba consiste en rescatar a dos palaciegos de La Reina que fueron secuestrados recientemente. Unas viles criaturas del Terror han llevado a estos dos Elfos a una caverna subterránea ubicada en el sur del Reino Élfico. La única entrada de esta fortaleza es una Escalera de Caracol que desciende hacia las profundidades del subsuelo. Partiendo desde la escalera, deberás luchar hasta llegar a los palaciegos de La Reina, liberarlos y luego traerlos de vuelta subiendo por la escalera.
 
 [BASE] ../templates/board.txt
+# GEOMETRÍA vs. maps/templates/board.txt: 5 casilla(s) conservan una
+# sala distinta de la plantilla porque son bordes o nichos deliberados del
+# plano de la misión (se documentan aquí en lugar de forzar la plantilla).
+#   sala 2 sobre pasillo (0): y7:x15-16
+#   sala 8 sobre pasillo (0): y1:x1-3
 [TILES]
 ############################
-#8888888888888888888888888.#
-#.####99#988888.#.#666####A#
-######999988888###6666####A#
-######9999.P.888886666####A#
-##########PP.888886666####A#
-###########..888886666AAAAA#
-##########222..2226666AAAAA#
-##########2CPPPCC26666AAAAP#
-##########2CCCCCC26666AAAAP#
-#########.2CCCCC#2222222222#
-##########2CCCCCC2########2#
-##########2CCCCCC2########2#
-##########22222222########.#
-#############22KKKK#######B#
-#############22K##KNNNO#..B#
-#############22KKKKNNNO##OB#
-#############22K#KKNNNOOOOB#
-#############22KKKKNNNOOOOB#
-#############..OOOOOOOOO..B#
+#888:::::::::::::::::::::::#
+#:####::#:::::::#:#:::####:#
+######:::::::::###::::####:#
+######:::::P::::::::::####:#
+##########PP::::::::::####:#
+###########::::::::::::::::#
+##########:::::22::::::::::#
+##########::PPP:::::::::::P#
+##########::::::::::::::::P#
+#########:::::::#::::::::::#
+##########::::::::########:#
+##########::::::::########:#
+##########::::::::########:#
+#############::::::#######:#
+#############:::##:::::#:::#
+#############::::::::::##::#
+#############:::#::::::::::#
+#############::::::::::::::#
+#############::::::::::::::#
 ############################
 [ENTITIES]
 Hero, 1, 2, 0, Human, Barbarian, broad_sword
 Hero, 1, 1, 8, Dwarf, Dwarf, short_sword
 Hero, 2, 1, 8, Elf, Elf, short_sword
 Hero, 3, 1, 8, Human, Mage, dagger
-Enemy, 20, 2, 6, Orc, Warrior, -
-Enemy, 7, 3, 9, Skeleton, Warrior, -
-Enemy, 11, 3, 8, Zombie, Warrior, -
-Enemy, 21, 3, 6, Orc, Warrior, -
+Enemy, 20, 2, 7, Orc, Warrior, -
+Enemy, 7, 3, 2, Skeleton, Warrior, -
+Enemy, 11, 3, 3, Zombie, Warrior, -
+Enemy, 21, 3, 7, Orc, Warrior, -
 Enemy, 6, 4, 9, Skeleton, Warrior, -
 Enemy, 7, 4, 9, Zombie, Warrior, -
 Enemy, 15, 4, 8, Orc, Warrior, -
-Enemy, 18, 5, 6, Skeleton, Warrior, -
-Enemy, 20, 5, 6, Zombie, Warrior, -
+Enemy, 18, 5, 7, Skeleton, Warrior, -
+Enemy, 20, 5, 7, Zombie, Warrior, -
 Enemy, 22, 6, 10, Orc, Warrior, -
 Enemy, 24, 6, 10, Skeleton, Warrior, -
 Enemy, 15, 7, 2, Zombie, Warrior, -
 Enemy, 16, 7, 2, Orc, Warrior, -
 Furniture, 8, 3, 9, Cofre, A, 1, 1
-Furniture, 10, 3, 8, Cofre, B, 1, 1
-Furniture, 11, 2, 8, Biblioteca, C, 3, 1
+Furniture, 10, 3, 3, Cofre, B, 1, 1
+Furniture, 11, 2, 3, Biblioteca, C, 3, 1
 Furniture, 8, 4, 9, Cofre, D, 1, 1
 Treasure, 9, Cofre A, 300
 Armor, 8, Cofre B, helmet
@@ -89,6 +94,14 @@ Wandering, Orc, Orc
 14, 2, E
 17, 1, S
 23, 19, E
+
+# Conexiones de accesibilidad añadidas para que las salas se alcancen entre sí.
+3, 1, E
+6, 3, E
+9, 1, S
+14, 4, E
+10, 1, S
+10, 4, E
 
 # Sin [EXIT]: la escalera está junto al inicio; usarla permitiría volver sin
 # rescatar a los palaciegos. El motor exige limpiar la misión y volver a la

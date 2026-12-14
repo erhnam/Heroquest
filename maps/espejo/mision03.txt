@@ -3,27 +3,32 @@
 Como tu prueba final, La Reina Terrellia ha decretado que deberás atravesar un peligroso laberinto que ella misma ha diseñado. La Reina ha introducido Monstruos en este laberinto, y les ha prometido la libertad si lo logran matar. Para superar la prueba, deberás encontrar un libro de oro y escapar del laberinto para contarlo. Los Guardianes de La Reina te llevan hasta la Puerta de Hierro que conduce al laberinto. Regresa a la Puerta de Hierro para salir del laberinto y terminar la prueba.
 
 [BASE] ../templates/board.txt
+# GEOMETRÍA vs. maps/templates/board.txt: 9 casilla(s) conservan una
+# sala distinta de la plantilla porque son bordes o nichos deliberados del
+# plano de la misión (se documentan aquí en lugar de forzar la plantilla).
+#   sala 3 sobre pasillo (0): y6:x1; y7:x1; y8:x1,10; y9:x10; y11:x10; y13:x10; y17:x13
+#   sala 9 sobre sala 2: y3:x7
 [TILES]
 ############################
-#33333333333333388888888888#
-#31111111.33333###########6#
-#31111111.33333###########6#
-#31111111#33333###########6#
-#.########33#33###########6#
-#3########33333###333P#A#A6#
-#3########33333333333##A#A6#
-#3########3#C#CCC33333AAAA6#
-#3########3CCCCCC.3333AAAA6#
-#3333333333CCCC##3.AAAAAAA6#
-#3########3CCCC##3#KKK####6#
-#P########3CCCCC#3KKKK####6#
-#P########33333333KKKK####6#
-#9###########33KKKKKKK####6#
-#9###########33KKKKKKK####6#
-#9###########33KKKKKKK####6#
-#9###########33KKKK#K#####6#
-#9###########..KKKK#K#####B#
-#9999PPPPKKKKKKKKKKPPPPBBBB#
+#::::::::::::::::::::::::::#
+#::::::::::::::###########:#
+#::::::9:::::::###########:#
+#::::::::#:::::###########:#
+#:########::#::###########:#
+#3########:::::###:::P#:#::#
+#3########:::::::::::##:#::#
+#3########3#:#:::::::::::::#
+#:########3::::::::::::::::#
+#::::::::::::::##::::::::::#
+#:########3::::##:#:::####:#
+#P########::::::#:::::####:#
+#P########3:::::::::::####:#
+#:###########:::::::::####:#
+#:###########:::::::::####:#
+#:###########:::::::::####:#
+#:###########3:::::#:#####:#
+#:###########::::::#:#####:#
+#::::PPPP::::::::::PPPP::::#
 ############################
 [ENTITIES]
 Hero, 1, 6, 3, Human, Barbarian, broad_sword
@@ -37,9 +42,9 @@ Enemy, 2, 4, 1, Orc, Warrior, -
 Enemy, 11, 4, 3, Skeleton, Warrior, -
 Enemy, 10, 5, 3, Zombie, Warrior, -
 Enemy, 10, 6, 3, Orc, Warrior, -
-Enemy, 19, 7, 3, Skeleton, Warrior, -
+Enemy, 19, 7, 6, Skeleton, Warrior, -
 Enemy, 10, 8, 3, Zombie, Warrior, -
-Enemy, 20, 8, 3, Orc, Warrior, -
+Enemy, 20, 8, 6, Orc, Warrior, -
 Enemy, 10, 9, 3, Skeleton, Warrior, -
 Enemy, 17, 9, 0, Zombie, Warrior, -
 Furniture, 11, 9, 12, Mesa, A, 3, 2
@@ -65,6 +70,8 @@ Treasure, 3, Cofre F, 300
 # En esta misión no se usan cartas de Tesoro ni hay monstruos errantes. El motor usa Goblin por defecto si no hay línea Wandering; se documenta como limitación del formato.
 
 [DOORS]
+# Puerta que conecta la sala 20 (Estante de armas E) con la sala 16.
+18, 13, S
 17, 12, E, secreta
 2, 1, S
 9, 1, S
@@ -91,6 +98,12 @@ Treasure, 3, Cofre F, 300
 1, 11, S
 10, 12, E
 4, 19, E
+
+# Puertas de borde añadidas al alinear las salas con la plantilla común.
+20, 18, S
+
+# Conexiones de accesibilidad añadidas para que las salas se alcancen entre sí.
+10, 7, S
 
 # Sin [EXIT]: la Puerta de Hierro está junto al inicio; usarla permitiría
 # escapar sin encontrar el libro de oro. El motor exige limpiar la misión

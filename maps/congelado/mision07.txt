@@ -6,50 +6,60 @@
 "Escuchad, poderosos Héroes. Kelvinos fue un Bárbaro de gran poder y fama que expulsó al Horror Congelado de la Montaña de Hielo, poniendo fin al reinado del Terror hace siglos. Por desgracia, Kelvinos no regresó de esa batalla final, y su cuerpo nunca fue encontrado. Algunos dicen que vuelve a caminar, pero como muerto-viviente que sirve al Terror. Deberéis empezar en la puerta de hierro y explorar hasta encontrar la puerta de salida de madera que os acerque al Horror Congelado".
 
 [BASE] ../templates/board.txt
+# GEOMETRÍA vs. maps/templates/board.txt: 28 casilla(s) conservan una
+# sala distinta de la plantilla porque son bordes o nichos deliberados del
+# plano de la misión (se documentan aquí en lugar de forzar la plantilla).
+#   sala 2 sobre sala 9: y3:x6,8; y4:x6-8
+#   sala 8 sobre pasillo (0): y3:x14; y4:x13; y6:x14
+#   sala 13 sobre sala 14: y11:x6; y12:x6-7; y13:x6
+#   sala 13 sobre sala 21: y15:x2-5
+#   sala 13 sobre sala 22: y15:x8
+#   sala 16 sobre sala 20: y14:x18; y15:x18; y16:x18; y17:x18; y18:x18
+#   sala 16 sobre sala 23: y15:x19-21; y16:x19-21
 [TILES]
 ############################
-#..........................#
-#....########88888.#BBBBBB.#
-#.1111111####88888.#BBBBBB.#
-#.1111111####88888..BBBBBB.#
-#.1111111####88888.#BBBBBB.#
-#.###########88888.#BBBBBB.#
-#.############.###.#BBBBBB.#
-#.############.###.#BBBBBB.#
-#..........................#
-#.############.###.HHHHHHH.#
-#.DDDDD#######.###.HHHHHHH.#
-#.DDDDD............HHHHHHH.#
-#.DDDDD#JJJJJ#.###.HHHHHHH.#
-#.DDDDD#JJJJJ#.###.HHHHHHH.#
-#.DDDDD#JJJJJ#.###.HHHHHHH.#
-#.######JJJJJ#.###.HHHHHHH.#
-#.######JJJJJ#.###.#######.#
-#.######JJJJJ#.###.#######.#
-#..........................#
+#::::::::::::::::::::::::::#
+#::::########::::::#:::::::#
+#:::::2:2####:8::::#:::::::#
+#:::::222####8:::::::::::::#
+#::::::::####::::::#:::::::#
+#:###########:8::::#:::::::#
+#:############:###:#:::::::#
+#:############:###:#:::::::#
+#::::::::::::::::::::::::::#
+#:############:###:::::::::#
+#:::::D#######:###:::::::::#
+#:::::DD:::::::::::::::::::#
+#:::::D#:::::#:###:::::::::#
+#::::::#:::::#:###G::::::::#
+#:DDDD:#D::::#:###GGGG:::::#
+#:######:::::#:###GGGG:::::#
+#:######:::::#:###G#######:#
+#:######:::::#:###G#######:#
+#::::::::::::::::::::::::::#
 ############################
 [ENTITIES]
 Hero, 1, 1, 0, Human, Barbarian, broad_sword
 Hero, 2, 1, 0, Dwarf, Dwarf, short_sword
 Hero, 1, 2, 0, Elf, Elf, short_sword
-Hero, 2, 2, 0, Human, Mage, dagger
+Hero, 2, 2, 1, Human, Mage, dagger
 # Sala 1 (A): Bóveda de Hielo con 500 monedas
 Enemy, 3, 12, 13, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 Enemy, 5, 14, 13, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 Furniture, 3, 11, 13, Cofre, C, 1, 1, giro=0
 Treasure, 13, Cofre A, 500
 # Sala 2 (B): cofre con 2 Pociones Curativas
-Enemy, 9, 14, 19, Skeleton, Warrior, -
+Enemy, 9, 14, 13, Skeleton, Warrior, -
 Enemy, 11, 16, 19, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Furniture, 9, 15, 19, Cofre, C, 1, 1, giro=0
+Furniture, 9, 15, 13, Cofre, C, 1, 1, giro=0
 Treasure, 19, Cofre B, 0, Poción curativa
 Treasure, 19, Cofre B, 0, Poción curativa
 # Sala 3 (C): Kelvinos, el muerto-viviente
-Enemy, 21, 3, 11, Skeleton, Warrior, -
+Enemy, 21, 3, 7, Skeleton, Warrior, -
 Enemy, 23, 3, 11, Skeleton, Warrior, -
 Enemy, 22, 5, 11, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 Furniture, 23, 4, 11, Tumba, T, 3, 2, giro=0
-Enemy, 21, 7, 11, Zombie, Warrior, -, -, ataque=4, defensa=4, cuerpo=4, mente=0, mov=5, nombre=Kelvinos
+Enemy, 21, 7, 6, Zombie, Warrior, -, -, ataque=4, defensa=4, cuerpo=4, mente=0, mov=5, nombre=Kelvinos
 # Sala 4 (D): Habitación de la Niebla Viviente
 Enemy, 14, 3, 8, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 Enemy, 16, 3, 8, Skeleton, Warrior, -
@@ -57,10 +67,10 @@ Enemy, 14, 6, 8, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, m
 Furniture, 13, 4, 8, Tumba, T, 3, 2, giro=0
 # Sala 5: salón de entrada
 Enemy, 3, 3, 1, Skeleton, Warrior, -
-Enemy, 5, 5, 1, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 5, 5, 4, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 Furniture, 4, 3, 1, Potro, P, 3, 2, giro=0
 # Sala 6: cámara este
-Enemy, 20, 11, 17, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 20, 11, 16, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 Enemy, 22, 12, 17, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 Enemy, 24, 14, 17, PolarWarbear, Warrior, -, -, ataque=4, defensa=3, cuerpo=6, mente=2, mov=6, nombre=Oso de Guerra Polar
 Wandering, Yeti
@@ -70,7 +80,7 @@ Wandering, Yeti
 1, 1, 0
 2, 1, 0
 1, 2, 0
-2, 2, 0
+2, 2, 1
 
 [DOORS]
 1, 12, E
@@ -79,6 +89,33 @@ Wandering, Yeti
 14, 1, S
 3, 2, S
 22, 9, S
+
+# Puertas de borde añadidas al alinear las salas con la plantilla común.
+3, 1, S
+7, 4, S
+1, 5, E
+17, 9, E
+18, 1, S
+14, 2, E
+22, 1, S
+14, 7, S
+18, 10, S
+22, 10, S
+10, 13, S
+25, 15, E
+
+# Conexiones de accesibilidad añadidas para que las salas se alcancen entre sí.
+1, 9, E
+5, 5, E
+13, 6, E
+8, 18, S
+10, 18, S
+9, 12, E
+10, 12, E
+5, 9, E
+16, 12, E
+18, 9, S
+9, 9, E
 
 # Salida: la puerta de salida de madera, en el extremo opuesto a la entrada.
 [EXIT]

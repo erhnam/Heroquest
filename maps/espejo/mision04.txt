@@ -3,27 +3,35 @@
 Tus compañeros se unen a ti para emprender la primera parte de la Misión para rescatar a La Princesa Millandriell. La Reina quiere que liberéis al Prospector Real, quien ha sido aprisionado dentro de una antigua mina por los secuaces de Zargon. Solo este Prospector puede identificar el Lunarium, una sustancia mágica necesaria para rescatar a La Princesa. Deberéis entrar en la mina por medio de la Puerta de Hierro, encontrar al Prospector y luego salir por la Puerta de Salida de Madera con el Prospector.
 
 [BASE] ../templates/board.txt
+# GEOMETRÍA vs. maps/templates/board.txt: 6 casilla(s) conservan una
+# sala distinta de la plantilla porque son bordes o nichos deliberados del
+# plano de la misión (se documentan aquí en lugar de forzar la plantilla).
+#   sala 4 sobre pasillo (0): y7:x12
+#   sala 5 sobre pasillo (0): y9:x1; y10:x1
+#   sala 12 sobre pasillo (0): y13:x13
+#   sala 13 sobre sala 22: y15:x8
+#   sala 21 sobre pasillo (0): y11:x1
 [TILES]
 ############################
-#55555555555.444444444.BBBB#
-#5###########44#######BBBBB#
-#5###########44#######BBBBB#
-#5###########44#######BBBBB#
-#54444#######44#######BBBBB#
-#54444#######44###6666AAA.B#
-#5#444####.4444.PP6666AA##B#
-#5#444####CCCCCCCE666#AAAAB#
-#54444####CCCCCCCE6##.AA##B#
-#5...PCCCCCCCCCCCEBBBBBBBBB#
-#L######FFCCCCCCCE########.#
-#L######FF.CCCCCC.##########
-#L######FF8888....##########
-#L####DDDDJJJ88#############
-#LLLLLDDDDJ#J88#############
-#LLLLLDDDDJJJ88#############
-#LLLL#DDDD.JJ88#############
-#LLLLLDDDDJJJ88#############
-#LLLLLLLLLLLL..#############
+#::::::::::::::::::::::::::#
+#:###########::#######:::::#
+#:###########::#######:::::#
+#:###########::#######:::::#
+#:::::#######::#######:::::#
+#:::::#######::###:::::::::#
+#:#:::####::4:::PP::::::##:#
+#:#:::####:::::::::::#:::::#
+#5::::####:::::::::##:::##:#
+#5:::P:::::::::::::::::::::#
+#L######::::::::::########:#
+#:######::::::::::##########
+#:######:::::C::::##########
+#:####:::::::::#############
+#:::::::D::#:::#############
+#::::::::::::::#############
+#::::#:::::::::#############
+#::::::::::::::#############
+#::::::::::::::#############
 ############################
 [ENTITIES]
 Hero, 1, 10, 5, Human, Barbarian, broad_sword
@@ -37,7 +45,7 @@ Enemy, 3, 6, 4, OgreWarrior, Warrior, -, ataque=6, mov=4, mente=2, nombre=Ogro
 Enemy, 19, 6, 6, Orc, Warrior, -
 Enemy, 20, 6, 6, Goblin, Minion, -
 Enemy, 22, 6, 10, OgreWarrior, Warrior, -, ataque=6, mov=4, mente=2, nombre=Ogro
-Enemy, 25, 6, 0, Orc, Warrior, -
+Enemy, 25, 6, 10, Orc, Warrior, -
 Enemy, 19, 7, 6, Goblin, Minion, -
 Enemy, 20, 7, 6, OgreWarrior, Warrior, -, ataque=6, mov=4, mente=2, nombre=Ogro
 Enemy, 3, 8, 4, Orc, Warrior, -
@@ -46,7 +54,7 @@ Enemy, 14, 8, 12, OgreWarrior, Warrior, -, ataque=6, mov=4, mente=2, nombre=Ogro
 Enemy, 19, 8, 6, Orc, Warrior, -
 Furniture, 12, 7, 4, Estante de armas, C, 3, 1
 Furniture, 18, 8, 6, Cofre, C, 1, 1
-Furniture, 13, 13, 8, Cofre, B, 1, 1
+Furniture, 13, 13, 12, Cofre, B, 1, 1
 Treasure, 6, Cofre C, 800
 Scroll, 6, Pergamino Hechizado, Bola de Fuego
 Treasure, 8, Cofre B, 0

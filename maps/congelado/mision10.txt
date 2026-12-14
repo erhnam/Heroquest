@@ -12,27 +12,39 @@
 "La batalla final ha comenzado. El Horror Congelado os espera en lo más profundo de la Montaña de Hielo. Destruidlo y la misión terminará. Recordad que la Escalera de Caracol de la Misión 9 es vuestra única salida: encontrad la Llave de Cristal, abrid la puerta de la Sede del Poder y acabad con el Horror Congelado para siempre".
 
 [BASE] ../templates/board.txt
+# GEOMETRÍA vs. maps/templates/board.txt: 28 casilla(s) conservan una
+# sala distinta de la plantilla porque son bordes o nichos deliberados del
+# plano de la misión (se documentan aquí en lugar de forzar la plantilla).
+#   sala 5 sobre sala 4: y8:x2-5
+#   sala 9 sobre sala 1: y3:x2-5
+#   sala 9 sobre sala 2: y3:x7
+#   sala 13 sobre sala 14: y11:x6-7; y12:x6-7; y13:x6-7
+#   sala 13 sobre sala 15: y11:x8; y12:x8; y13:x8-9
+#   sala 13 sobre sala 21: y15:x3-5; y16:x3-5
+#   sala 13 sobre sala 22: y15:x8
+#   sala 17 sobre pasillo (0): y10:x22
+#   sala 20 sobre pasillo (0): y13:x16
 [TILES]
 ############################
-#..........................#
-#.##########.######.######.#
-#...................######.#
-#.#####55555.###888.######.#
-#.#####5553333##888.######.#
-#.#####5553333##888.######.#
-#.#####5553333##888.######.#
-#..........................#
-#.##########.######.#HHHHH.#
-#....................HHHHH.#
-#.#DDDDDD###.#KKKKK.#HHHHH.#
-#.#DDDDDD###.#KKKKK.#HHHHH.#
-#..DDDDDD.....KKKKK........#
-#.#DDDDDD###.#KKKKK........#
-#.#DDDDDD###.#KKKKK.OOOOO#.#
-#.#DDDDDD###.#KKKKK.OOOOO#.#
-#.##########.#KKKKK.OOOOO#.#
-#.##########.######.OOOOO#.#
-#..........................#
+#::::::::::::::::::::::::::#
+#:##########:######:######:#
+#:9999:9::::::::::::######:#
+#:#####::::::###::::######:#
+#:#####:::::::##::::######:#
+#:#####:::::::##::::######:#
+#:#####:::::::##::::######:#
+#:5555:::::::::::::::::::::#
+#:##########:######:#::::::#
+#:::::::::::::::::::::H::::#
+#:#:::DDD###:#::::::#::::::#
+#:#:::DDD###:#::::::#::::::#
+#:::::DDDD::::::K::::::::::#
+#:#::::::###:#:::::::::::::#
+#:#DDD::D###:#:::::::::::#:#
+#:#DDD:::###:#:::::::::::#:#
+#:##########:#:::::::::::#:#
+#:##########:######::::::#:#
+#::::::::::::::::::::::::::#
 ############################
 [ENTITIES]
 # Héroes en la Escalera de Caracol (sala 1)
@@ -54,7 +66,7 @@ Scroll, 3, Estantería J, Bola de Fuego
 Treasure, 3, Estantería J, 0, Poción curativa
 Treasure, 3, Estantería J, 0, Poción curativa
 # Sala 4 (M): cofre con la Llave de Cristal y una Poción
-Enemy, 21, 16, 24, Skeleton, Warrior, -
+Enemy, 21, 16, 23, Skeleton, Warrior, -
 Enemy, 23, 17, 24, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 Furniture, 22, 16, 24, Cofre, C, 1, 1, false, Aguja envenenada:2, giro=0
 Artifact, 24, Cofre M, estrella
@@ -66,12 +78,12 @@ Enemy, 23, 12, 17, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3,
 Enemy, 17, 4, 8, Skeleton, Warrior, -
 Enemy, 17, 6, 8, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 # Sala 7: cámara final; el Horror Congelado
-Enemy, 15, 12, 20, Skeleton, Warrior, -
+Enemy, 15, 12, 12, Skeleton, Warrior, -
 Enemy, 16, 13, 20, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 Enemy, 18, 15, 20, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 Enemy, 17, 16, 20, PolarWarbear, Warrior, -, -, ataque=4, defensa=3, cuerpo=6, mente=2, mov=6, nombre=Oso de Guerra Polar
 Enemy, 16, 14, 20, Abomination, Warrior, -, -, ataque=5, defensa=4, cuerpo=6, mente=4, mov=8, nombre=Horror Congelado, terror=Rayo Mortífero;Tormenta de Fuego;Nube de Terror;Dominación;Tempestad;Miedo
-Furniture, 14, 11, 20, Trono, R, 1, 1, giro=0
+Furniture, 14, 11, 12, Trono, R, 1, 1, giro=0
 Wandering, PolarWarbear
 
 
@@ -89,6 +101,27 @@ Wandering, PolarWarbear
 23, 8, S
 17, 3, S
 16, 10, S
+
+# Puertas de borde añadidas al alinear las salas con la plantilla común.
+9, 5, E
+17, 7, E
+19, 1, S
+14, 3, E
+9, 3, E
+25, 8, E
+17, 11, E
+12, 13, S
+14, 14, E
+19, 18, S
+
+# Conexiones de accesibilidad añadidas para que las salas se alcancen entre sí.
+1, 3, E
+10, 10, E
+12, 18, S
+22, 10, E
+12, 3, E
+16, 6, S
+16, 10, E
 
 # Notas H/I/L: tres Túneles de Hielo enlazados.
 [TUNNEL]

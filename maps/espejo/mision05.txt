@@ -3,26 +3,33 @@
 Solo el Laboratorio del malvado Gran Alquimista ubicado en la frontera occidental de las Tierras Élficas contiene la única reserva de Lunarium conocida. Deberás llevar al Prospector al Laboratorio para encontrar el Frasco de Lunarium. Solo el Lunarium puede abrir la Entrada hacia el Reino del Reflejo en donde la princesa yace cautiva. Entra en el Laboratorio por la Puerta de Hierro y encuentra la Puerta de Salida de Madera para escapar tras haber conseguido el Frasco de Lunarium.
 
 [BASE] ../templates/board.txt
+# GEOMETRÍA vs. maps/templates/board.txt: 7 casilla(s) conservan una
+# sala distinta de la plantilla porque son bordes o nichos deliberados del
+# plano de la misión (se documentan aquí en lugar de forzar la plantilla).
+#   sala 5 sobre pasillo (0): y2:x14
+#   sala 13 sobre pasillo (0): y10:x2-3,8-9
+#   sala 13 sobre sala 22: y15:x8
+#   sala 20 sobre pasillo (0): y12:x10
 [TILES]
 ############################
-############.55.############
-#############557777777######
-#############557777777######
-#############557777777######
-######5P55###55###7777######
-######5555###55.##6666######
-######555PCCC5555566#6######
-######5555CCCCCCC56666######
-######5555.CCCCCC56666######
-#.DDDDDDDDDCCCCCCPPP..######
-##DDDDEE...CCCCCCK##########
-##DDDD#EE#KCCCCCCK##########
-##DDDDEEE#KKKKKKKK##########
-##DDDDDDDDJJJKKKK#K#########
-##LLLLD#DDJJJ..KKKK#########
-##LLLLDDDDPJPKKKKKK#########
-##LLLLDDDDJJJKKKKKK#########
-##LLLLDDDDJJJ##KKKK#########
+############::::############
+#############:5:::::::######
+#############:::::::::######
+#############:::::::::######
+######:P::###::###::::######
+######::::###:::##::::######
+######:::P::::::::::#:######
+######::::::::::::::::######
+######::::::::::::::::######
+#:DD::::DD:::::::PPP::######
+##::::::::::::::::##########
+##::::#::#K:::::::##########
+##:::::::#::::::::##########
+##:::::::::::::::#:#########
+##:::::#D::::::::::#########
+##::::::::P:P::::::#########
+##:::::::::::::::::#########
+##:::::::::::##::::#########
 ############################
 ############################
 [ENTITIES]
@@ -91,6 +98,13 @@ Wandering, Zombie, Zombie, Zombie
 11, 16, E
 12, 15, E
 14, 6, E
+
+# Puertas de borde añadidas al alinear las salas con la plantilla común.
+14, 14, E
+
+# Conexiones de accesibilidad añadidas para que las salas se alcancen entre sí.
+7, 10, E
+10, 11, S
 
 # Salida: la Puerta de Salida de Madera, en el extremo opuesto a la entrada.
 [EXIT]
