@@ -15,11 +15,6 @@ Fecha: 2026-12-14
    - Ambiente y música.
    - Volumen y silencio persistente.
 
-3. **IA a distancia con dificultad**
-   - Kiting: monstruos con arma a distancia mantienen distancia.
-   - Niveles fácil/normal/difícil.
-   - Prioridad de objetivos ya implementada; ampliar a uso de cobertura y retirada.
-
 ## Filtros de mochila y tienda
 
 Implementados en la interfaz gráfica:
@@ -44,6 +39,22 @@ Implementado en la ventana de grupo (`P` o `T` desde la tienda):
   son la misma validación que aplica la transferencia real.
 - Se corrigió la lista de armas vetadas al Mago para que coincida con los
   nombres reales del catálogo (`Espada Corta`, `Espada Ancha`, `Espada Larga`).
+
+## IA a distancia y dificultad
+
+Implementado en `src/game/ai.rs` y `src/game/difficulty.rs`:
+
+- Niveles `Fácil`, `Normal` y `Difícil`, ajustables en `F3` y guardados con la
+  partida.
+- `Fácil`: los monstruos van al héroe más cercano y no hacen kiting.
+- `Normal`: prioridad por héroe frágil/lanzador; los monstruos con ataque a
+  distancia retroceden si el héroe se les pega y disparan desde la nueva
+  posición.
+- `Difícil`: además prioriza a quien lleva llaves/artefactos y, al retirarse,
+  evita casillas rodeadas de héroes.
+- La búsqueda de posición a distancia usa alcance, línea de visión y un BFS
+  limitado por el movimiento; el propio arquero no se bloquea su línea de tiro.
+- Tests en `tests/rules.rs`: objetivo fácil vs. normal y kiting normal vs. fácil.
 
 ## Sistema de efectos de misión
 
@@ -116,7 +127,7 @@ quedan son overrides deliberados documentados dentro de cada mapa con un bloque
 1. Aplicar el sistema de efectos a misiones concretas y validar cada campaña.
 2. Añadir edición de `[EFFECT]` al editor.
 3. Abordar UX: accesibilidad.
-4. Audio e IA a distancia con dificultad.
+4. Audio.
 5. Decidir el diseño del ala este sellada de `maps/tsqt/mision04.txt`.
 6. Mantener `cargo fmt`, `cargo clippy --all-targets -- -D warnings`,
    `cargo build --all-targets` y `cargo test` limpios antes de comitear.

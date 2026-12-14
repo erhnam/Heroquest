@@ -98,6 +98,9 @@ pub struct Board {
     /// La partida ya ha salido de la escalera (evita "escapar" sin jugar).
     #[serde(default)]
     pub mission_started: bool,
+    /// Tácticas de Zargon (fácil/normal/difícil). Se guarda con la partida.
+    #[serde(default)]
+    pub difficulty: crate::game::Difficulty,
     /// Banderas de misión activadas por la sección [EFFECT].
     #[serde(default)]
     pub effect_flags: HashSet<String>,
@@ -129,6 +132,7 @@ impl Board {
             mine_gold_taken: false,
             mine_gold_carrier: None,
             mission_started: false,
+            difficulty: crate::game::Difficulty::default(),
             effect_flags: HashSet::new(),
             fired_effects: HashSet::new(),
             searched_treasure: HashSet::new(),
@@ -628,23 +632,36 @@ impl Board {
     /// puerta cerrada, héroe y monstruo; tocar esquina o borde no bloquea.
     /// Los muebles no bloquean (REGLAS.md §3).
     pub fn line_of_sight(&self, from: Position, to: Position) -> bool {
-        self.los_internal(from, to, false)
+        self.los_internal(from, to, false, None)
+    }
+
+    /// Línea de visión ignorando la miniatura indicada. La usa la IA a
+    /// distancia para evaluar casillas de retirada sin que el propio arquero
+    /// tape su línea de tiro actual.
+    pub fn line_of_sight_ignoring(&self, from: Position, to: Position, ignore: EntityId) -> bool {
+        self.los_internal(from, to, false, Some(ignore))
     }
 
     /// Visión para descubrir el mapa (explorar): las miniaturas no tapan,
     /// solo paredes y puertas cerradas. Los hechizos y ataques sí usan
     /// `line_of_sight` (los monstruos bloquean).
     pub fn line_of_sight_sight(&self, from: Position, to: Position) -> bool {
-        self.los_internal(from, to, true)
+        self.los_internal(from, to, true, None)
     }
 
     /// Como `line_of_sight`, pero las miniaturas no bloquean: para determinar
     /// lo que se coloca al abrir una puerta (así lo dice el manual).
     pub fn line_of_sight_placing(&self, from: Position, to: Position) -> bool {
-        self.los_internal(from, to, true)
+        self.los_internal(from, to, true, None)
     }
 
-    fn los_internal(&self, from: Position, to: Position, placing: bool) -> bool {
+    fn los_internal(
+        &self,
+        from: Position,
+        to: Position,
+        placing: bool,
+        ignore: Option<EntityId>,
+    ) -> bool {
         if from == to {
             return true;
         }
@@ -690,7 +707,7 @@ impl Board {
             if !self.map.in_bounds(cx, cy) {
                 return false;
             }
-            if self.los_cell_blocked(cx, cy, placing, x0, y0, dx, dy) {
+            if self.los_cell_blocked(cx, cy, placing, x0, y0, dx, dy, ignore) {
                 return false;
             }
         }
@@ -709,13 +726,13 @@ impl Board {
         y0: f64,
         dx: f64,
         dy: f64,
+        ignore: Option<EntityId>,
     ) -> bool {
         let solid = self.blocks_los(x, y);
         let occupied = !placing
-            && self
-                .entities
-                .iter()
-                .any(|e| e.is_alive() && e.position.x == x && e.position.y == y);
+            && self.entities.iter().any(|e| {
+                e.is_alive() && e.position.x == x && e.position.y == y && Some(e.id) != ignore
+            });
         if !solid && !occupied {
             return false;
         }

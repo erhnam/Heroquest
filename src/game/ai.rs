@@ -120,6 +120,9 @@ impl Board {
         };
         // Prioridad: héroe frágil, lanzador, aislado y luego cercano.
         // Así Zargon remata heridos y presiona a magos antes que a tanques.
+        // En Fácil va solo al más cercano; en Difícil además persigue a quien
+        // lleva llaves/objetos de misión y evita quedar rodeado.
+        let difficulty = self.difficulty;
         let target = candidates
             .iter()
             .copied()
@@ -128,16 +131,20 @@ impl Board {
                     .position_of(*hero)
                     .map(|p| p.manhattan(&enemy_pos))
                     .unwrap_or(i32::MAX);
-                let (body, max_body, class) = self
+                if difficulty == crate::game::Difficulty::Easy {
+                    return (0, 0, 0, 0, d, hero.0);
+                }
+                let (body, max_body, class, carries_objective) = self
                     .entity(*hero)
                     .map(|e| {
                         (
                             e.vitality.body,
                             e.vitality.max_body,
                             e.identity.class.as_str(),
+                            !e.keys.is_empty() || !e.artifacts.is_empty(),
                         )
                     })
-                    .unwrap_or((99, 99, ""));
+                    .unwrap_or((99, 99, "", false));
                 let fragile = if body <= 2 {
                     0
                 } else if max_body > 0 && body * 3 <= max_body {
@@ -153,7 +160,12 @@ impl Board {
                 } else {
                     1
                 };
-                (fragile, caster, engaged(*hero), d, hero.0)
+                let carrier = if difficulty == crate::game::Difficulty::Hard && carries_objective {
+                    0
+                } else {
+                    1
+                };
+                (fragile, caster, carrier, engaged(*hero), d, hero.0)
             })
             .unwrap();
         let sees_target = visible_heroes.contains(&target);
@@ -170,6 +182,31 @@ impl Board {
         {
             events.extend(self.cast_terror(enemy_id, spell_index, spell_target, dice));
             attacked = true;
+        }
+
+        // Kiting: un monstruo con ataque a distancia intenta mantener la
+        // distancia y retroceder si el héroe se le pega. En Fácil no lo hace.
+        let ranged = self
+            .entity(enemy_id)
+            .is_some_and(|enemy| enemy.has_ranged_attack());
+        if sees_target && !attacked && ranged && difficulty != crate::game::Difficulty::Easy {
+            let too_close = self
+                .position_of(target)
+                .map(|target_pos| enemy_pos.manhattan(&target_pos) <= 1)
+                .unwrap_or(false);
+            if too_close && self.can_attack(enemy_id, target) {
+                if let Some(path) = self.ranged_path(enemy_id, target, movement, true) {
+                    self.move_enemy_along(enemy_id, &path, movement, target, &mut events);
+                }
+            } else if !self.can_attack(enemy_id, target)
+                && let Some(path) = self.ranged_path(enemy_id, target, movement, false)
+            {
+                self.move_enemy_along(enemy_id, &path, movement, target, &mut events);
+            }
+            if self.can_attack(enemy_id, target) {
+                events.extend(self.attack_action(enemy_id, target, None, dice));
+                attacked = true;
+            }
         }
 
         // Primero atacar si ya está en alcance (salvo bloqueo por sobrevivir).
@@ -429,6 +466,150 @@ impl Board {
                     open: true
                 })
         )
+    }
+
+    /// Camino para un atacante a distancia. Si `retreat` es true busca una
+    /// casilla más lejos del objetivo pero dentro de alcance y con línea de
+    /// visión; si es false, la más cercana alcanzable que permita disparar.
+    fn ranged_path(
+        &self,
+        enemy: EntityId,
+        target: EntityId,
+        max_steps: u32,
+        retreat: bool,
+    ) -> Option<Vec<Position>> {
+        let start = self.position_of(enemy)?;
+        let target_pos = self.position_of(target)?;
+        let entity = self.entity(enemy)?;
+        let range = entity.attack_range().max(1) as i32;
+        let min_range = entity
+            .weapon
+            .as_ref()
+            .map(|weapon| weapon.min_range as i32)
+            .unwrap_or(1);
+        let hard = self.difficulty == crate::game::Difficulty::Hard;
+        let width = self.map.width;
+        let height = self.map.height;
+        let mut visited = vec![vec![false; width]; height];
+        let mut parent: Vec<Vec<Option<Position>>> = vec![vec![None; width]; height];
+        let mut depth = vec![vec![u32::MAX; width]; height];
+        let mut queue = VecDeque::new();
+        queue.push_back(start);
+        visited[start.y as usize][start.x as usize] = true;
+        depth[start.y as usize][start.x as usize] = 0;
+        let mut candidates: Vec<(Position, u32, i32, i32)> = Vec::new();
+
+        while let Some(current) = queue.pop_front() {
+            let steps = depth[current.y as usize][current.x as usize];
+            if current != start {
+                let distance = current.manhattan(&target_pos);
+                let in_range = distance >= min_range && distance <= range;
+                if in_range && self.line_of_sight_ignoring(current, target_pos, enemy) {
+                    let nearby_heroes = if hard {
+                        self.living_heroes()
+                            .into_iter()
+                            .filter(|hero| {
+                                self.position_of(*hero)
+                                    .is_some_and(|pos| pos.is_orthogonal_adjacent(&current))
+                            })
+                            .count() as i32
+                    } else {
+                        0
+                    };
+                    if !retreat || distance > 1 {
+                        candidates.push((current, steps, distance, nearby_heroes));
+                    }
+                }
+            }
+            if steps >= max_steps {
+                continue;
+            }
+            for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                let next = current.offset(dx, dy);
+                if !self.map.in_bounds(next.x, next.y) || next == target_pos {
+                    continue;
+                }
+                let ux = next.x as usize;
+                let uy = next.y as usize;
+                if visited[uy][ux]
+                    || !self.monster_tile_walkable(next)
+                    || self.blocking_furniture_at(next.x, next.y).is_some()
+                    || self.map.edge_blocked(current.x, current.y, next.x, next.y)
+                {
+                    continue;
+                }
+                if let Some(entity) = self.entity_at(next.x, next.y)
+                    && entity.id != enemy
+                    && !self.tile_allows_sharing(next.x, next.y)
+                {
+                    continue;
+                }
+                visited[uy][ux] = true;
+                depth[uy][ux] = steps + 1;
+                parent[uy][ux] = Some(current);
+                queue.push_back(next);
+            }
+        }
+
+        if candidates.is_empty() {
+            return None;
+        }
+        if retreat {
+            // Menos héroes alrededor, luego más distancia y menos pasos.
+            candidates.sort_by_key(|(pos, steps, distance, nearby)| {
+                (*nearby, u32::MAX - *distance as u32, *steps, pos.y, pos.x)
+            });
+        } else {
+            // Lo antes posible, luego lo más lejos dentro del alcance.
+            candidates.sort_by_key(|(pos, steps, distance, nearby)| {
+                (*steps, u32::MAX - *distance as u32, *nearby, pos.y, pos.x)
+            });
+        }
+        let (mut cursor, ..) = candidates[0];
+        let mut path = vec![cursor];
+        while cursor != start {
+            let previous = parent[cursor.y as usize][cursor.x as usize]?;
+            path.push(previous);
+            cursor = previous;
+        }
+        path.reverse();
+        Some(path)
+    }
+
+    fn move_enemy_along(
+        &mut self,
+        enemy: EntityId,
+        path: &[Position],
+        movement: u32,
+        target: EntityId,
+        events: &mut Vec<Event>,
+    ) {
+        let mut current = self.position_of(enemy).unwrap_or(path[0]);
+        for next in path.iter().skip(1).copied().take(movement as usize) {
+            if !self.monster_can_enter(enemy, next, target)
+                || self.map.edge_blocked(current.x, current.y, next.x, next.y)
+            {
+                break;
+            }
+            let is_pit = matches!(
+                self.map.tile_at(next.x, next.y),
+                Some(Tile::Pit { active: true, .. })
+            );
+            if let Some(entity) = self.entity_mut(enemy) {
+                entity.position = next;
+                entity.in_pit = is_pit;
+            }
+            events.push(Event::MonsterMoved {
+                enemy,
+                name: self
+                    .entity(enemy)
+                    .map(|entity| entity.name().to_string())
+                    .unwrap_or_default(),
+                from: current,
+                to: next,
+            });
+            current = next;
+        }
     }
 
     fn monster_path(&self, enemy: EntityId, goal: EntityId) -> Option<Vec<Position>> {

@@ -1,6 +1,7 @@
 pub mod ai;
 pub mod board;
 pub mod combat;
+pub mod difficulty;
 pub mod dungeon;
 pub mod event;
 pub mod magic;
@@ -12,6 +13,7 @@ pub mod terror;
 pub mod treasure;
 
 pub use board::{Board, EffectContext};
+pub use difficulty::Difficulty;
 pub use dungeon::{DungeonCard, DungeonDeck, PendingEvent};
 pub use event::{Action, Direction, Event, EventTone};
 pub use profile::{ProfileData, ProfileSummary, list_profiles, load_profile, save_profile};

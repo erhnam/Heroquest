@@ -2303,9 +2303,9 @@ fn draw_dice_history(ui: &mut UiState) {
 }
 
 fn draw_options(game: &mut GameState, ui: &mut UiState) {
-    let area = super::menu::modal_frame("Opciones", 560.0, 300.0);
-    if ui.options_index > 2 {
-        ui.options_index = 2;
+    let area = super::menu::modal_frame("Opciones", 560.0, 340.0);
+    if ui.options_index > 3 {
+        ui.options_index = 3;
     }
     let labels = [
         format!(
@@ -2324,6 +2324,7 @@ fn draw_options(game: &mut GameState, ui: &mut UiState) {
                 "Normal"
             }
         ),
+        format!("Dificultad de Zargon: {}", game.board.difficulty.label()),
         format!(
             "Alto contraste: {}",
             if ui.high_contrast { "Sí" } else { "No" }
@@ -2364,7 +2365,7 @@ fn draw_options(game: &mut GameState, ui: &mut UiState) {
     if is_key_pressed(KeyCode::Up) && ui.options_index > 0 {
         ui.options_index -= 1;
     }
-    if is_key_pressed(KeyCode::Down) && ui.options_index < 2 {
+    if is_key_pressed(KeyCode::Down) && ui.options_index < 3 {
         ui.options_index += 1;
     }
     if is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::Space) {
@@ -2381,7 +2382,8 @@ fn toggle_option(game: &mut GameState, ui: &mut UiState, index: usize) {
         1 => {
             ui.enemy_anim_dur = if ui.enemy_anim_dur < 0.2 { 0.28 } else { 0.10 };
         }
-        2 => ui.high_contrast = !ui.high_contrast,
+        2 => game.board.difficulty = game.board.difficulty.next(),
+        3 => ui.high_contrast = !ui.high_contrast,
         _ => {}
     }
     super::settings::save(&super::settings::Settings {

@@ -333,6 +333,9 @@ Implementado en esta fase:
 - Inventario de grupo con arrastrar y soltar: destinos válidos en verde,
   restricciones de clase en rojo y el motivo bajo las pestañas; el motor valida
   con `transfer_check` antes de mover el objeto.
+- IA a distancia y dificultad: `Fácil`/`Normal`/`Difícil` en `F3`; kiting con
+  retroceso y disparo, prioridad de portadores de objetivos en Difícil y
+  búsqueda de posición con alcance y línea de visión.
 
 Pendiente inmediato:
 
@@ -340,7 +343,6 @@ Pendiente inmediato:
   aproximaciones (escolta, transformaciones, invocaciones, salas giratorias).
 - Añadir edición de `[EFFECT]` al editor.
 - Accesibilidad avanzada y audio.
-- IA a distancia con kiting y niveles de dificultad.
 
 ## 13. Recomendación
 

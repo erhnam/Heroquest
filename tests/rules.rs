@@ -3195,6 +3195,144 @@ fn enemy_prefers_caster_target_when_adjacent_to_both() {
     );
 }
 
+// §8: en Fácil Zargon va al más cercano, sin priorizar lanzadores.
+#[test]
+fn easy_difficulty_targets_nearest_hero_instead_of_caster() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 2, 1, 1, Human, Barbarian, broad_sword\n\
+         Hero, 1, 2, 1, Human, Mage, dagger\n\
+         Enemy, 1, 1, 1, Orc, Warrior, -",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    board.difficulty = rolegame::game::Difficulty::Easy;
+    board.update_visibility();
+    let enemy = board
+        .entities
+        .iter()
+        .find(|e| e.is_enemy())
+        .map(|e| e.id)
+        .unwrap();
+    if let Some(e) = board.entity_mut(enemy) {
+        e.active = true;
+    }
+    let barbarian = board
+        .entities
+        .iter()
+        .find(|e| e.identity.class == "Barbarian")
+        .map(|e| e.id)
+        .unwrap();
+    let mut dice = ScriptedDice::new(vec![DiceFace::Skull]).with_fallback_face(DiceFace::Skull);
+    let events = board.act_enemy(enemy, &mut dice);
+    assert!(
+        events.iter().any(|e| matches!(
+            e,
+            Event::AttackResolved { defender, .. } if *defender == barbarian
+        )),
+        "en Fácil debe atacar al Bárbaro cercano: {:?}",
+        events.iter().map(|e| e.text()).collect::<Vec<_>>()
+    );
+}
+
+// §8: un arquero mantiene la distancia (kiting) y retrocede si el héroe se le pega.
+#[test]
+fn ranged_enemy_retreats_then_shoots_on_normal() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #########\n\
+         #1111111#\n\
+         #########\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Enemy, 2, 1, 1, OrcArcher, Archer, -",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    board.update_visibility();
+    let enemy = board
+        .entities
+        .iter()
+        .find(|e| e.is_enemy())
+        .map(|e| e.id)
+        .unwrap();
+    if let Some(e) = board.entity_mut(enemy) {
+        e.active = true;
+    }
+    let mut dice = ScriptedDice::new(vec![DiceFace::Skull]).with_fallback_face(DiceFace::Skull);
+    let events = board.act_enemy(enemy, &mut dice);
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::MonsterMoved { .. })),
+        "el arquero debe retroceder: {:?}",
+        events.iter().map(|e| e.text()).collect::<Vec<_>>()
+    );
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::AttackResolved { .. })),
+        "tras retroceder debe disparar: {:?}",
+        events.iter().map(|e| e.text()).collect::<Vec<_>>()
+    );
+    let hero = hero_id(&board);
+    let distance = board
+        .position_of(enemy)
+        .unwrap()
+        .manhattan(&board.position_of(hero).unwrap());
+    assert!(
+        distance > 1,
+        "debe mantener la distancia, quedó a {distance}"
+    );
+}
+
+// §8: en Fácil el arquero no hace kiting y dispara desde donde está.
+#[test]
+fn ranged_enemy_does_not_kite_on_easy() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #########\n\
+         #1111111#\n\
+         #########\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Enemy, 2, 1, 1, OrcArcher, Archer, -",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    board.difficulty = rolegame::game::Difficulty::Easy;
+    board.update_visibility();
+    let enemy = board
+        .entities
+        .iter()
+        .find(|e| e.is_enemy())
+        .map(|e| e.id)
+        .unwrap();
+    if let Some(e) = board.entity_mut(enemy) {
+        e.active = true;
+    }
+    let start = board.position_of(enemy).unwrap();
+    let mut dice = ScriptedDice::new(vec![DiceFace::Skull]).with_fallback_face(DiceFace::Skull);
+    let events = board.act_enemy(enemy, &mut dice);
+    assert!(
+        !events
+            .iter()
+            .any(|e| matches!(e, Event::MonsterMoved { .. })),
+        "en Fácil no debe retroceder"
+    );
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::AttackResolved { .. }))
+    );
+    assert_eq!(board.position_of(enemy), Some(start));
+}
+
 // §5: puerta cerrada con llave; el objeto se obtiene al buscar tesoro.
 #[test]
 fn locked_door_needs_key() {
