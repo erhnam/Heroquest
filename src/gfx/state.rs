@@ -56,12 +56,21 @@ pub enum Modal {
         dest: usize,
         gold_step: u32,
         return_shop: bool,
+        drag: Option<GroupDrag>,
     },
     Help,
     Notice,
     /// Carta de evento de mazmorra que pide una decisión.
     EventChoice,
     GameOver,
+}
+
+/// Objeto que se está arrastrando en la ventana de grupo. `slot: None`
+/// representa oro.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GroupDrag {
+    pub from: usize,
+    pub slot: Option<crate::game::event::InventorySlot>,
 }
 
 /// Filtro de la ficha de personaje (equipo y mochila).

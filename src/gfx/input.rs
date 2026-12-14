@@ -137,6 +137,7 @@ pub fn poll(state: &mut UiState, game: &GameState, layout: &BoardLayout) -> Opti
                 dest: 1,
                 gold_step: 10,
                 return_shop: true,
+                drag: None,
             };
         } else {
             state.modal = Modal::Shop {
@@ -163,6 +164,7 @@ pub fn poll(state: &mut UiState, game: &GameState, layout: &BoardLayout) -> Opti
             dest: 1,
             gold_step: 10,
             return_shop: false,
+            drag: None,
         };
         return None;
     }

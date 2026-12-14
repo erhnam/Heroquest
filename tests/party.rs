@@ -87,6 +87,58 @@ fn heroes_can_exchange_gold_and_items() {
 }
 
 #[test]
+fn transfer_check_flags_class_restrictions_before_moving() {
+    let mut game = shop_game();
+    let heroes = game.board.living_heroes();
+    let mage = heroes
+        .iter()
+        .copied()
+        .find(|id| {
+            game.board
+                .entity(*id)
+                .is_some_and(|e| e.identity.class == "Mage")
+        })
+        .expect("el grupo base incluye un Mago");
+    let donor = heroes.iter().copied().find(|id| *id != mage).unwrap();
+    let (weapon_index, armor_index) = {
+        let entity = game.board.entity_mut(donor).unwrap();
+        entity.gold = 10;
+        entity.potions.push(healing_potion());
+        entity
+            .weapons
+            .push(rolegame::entity::shared::weapon::short_sword());
+        entity.armor_items.push("helmet".into());
+        (entity.weapons.len() - 1, entity.armor_items.len() - 1)
+    };
+    assert!(game.board.transfer_gold_check(donor, mage).is_ok());
+    assert!(
+        game.board
+            .transfer_check(donor, mage, InventorySlot::Potion(0))
+            .is_ok()
+    );
+    assert!(
+        game.board
+            .transfer_check(donor, mage, InventorySlot::Weapon(weapon_index))
+            .is_err()
+    );
+    assert!(
+        game.board
+            .transfer_check(donor, mage, InventorySlot::Armor(armor_index))
+            .is_err()
+    );
+    assert!(
+        game.board
+            .transfer_check(donor, donor, InventorySlot::Potion(0))
+            .is_err()
+    );
+    assert!(
+        game.board
+            .transfer_check(donor, mage, InventorySlot::Potion(9))
+            .is_err()
+    );
+}
+
+#[test]
 fn equipped_weapon_transfer_reequips_donor() {
     let mut game = shop_game();
     let heroes = game.board.living_heroes();

@@ -330,13 +330,16 @@ Implementado en esta fase:
   Los efectos no repetibles se guardan con la partida.
 - Filtros de mochila y tienda: pestañas por tipo de objeto con `F` o clic,
   manteniendo la selección, la compra y el equipo al cambiar de filtro.
+- Inventario de grupo con arrastrar y soltar: destinos válidos en verde,
+  restricciones de clase en rojo y el motivo bajo las pestañas; el motor valida
+  con `transfer_check` antes de mover el objeto.
 
 Pendiente inmediato:
 
 - Revisar y usar el sistema de efectos en las misiones que hoy documentan
   aproximaciones (escolta, transformaciones, invocaciones, salas giratorias).
 - Añadir edición de `[EFFECT]` al editor.
-- Inventario de grupo con arrastrar y soltar, accesibilidad avanzada y audio.
+- Accesibilidad avanzada y audio.
 - IA a distancia con kiting y niveles de dificultad.
 
 ## 13. Recomendación

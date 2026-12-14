@@ -1835,14 +1835,15 @@ fn toggle_prayer(ui: &mut UiState, i: usize) {
 /// pergaminos y artefactos entre los héroes. También se abre en la tienda.
 fn draw_group(game: &mut GameState, ui: &mut UiState) {
     use crate::game::event::InventorySlot;
-    let (mut hero, mut item, mut dest, mut gold_step, return_shop) = match ui.modal {
+    let (mut hero, mut item, mut dest, mut gold_step, return_shop, mut drag) = match ui.modal {
         Modal::Group {
             hero,
             item,
             dest,
             gold_step,
             return_shop,
-        } => (hero, item, dest, gold_step, return_shop),
+            drag,
+        } => (hero, item, dest, gold_step, return_shop, drag),
         _ => return,
     };
     let heroes = game.board.living_heroes();
@@ -1984,8 +1985,17 @@ fn draw_group(game: &mut GameState, ui: &mut UiState) {
     let mouse = mouse_position();
     let mp = vec2(mouse.0, mouse.1);
     let clicked = is_mouse_button_pressed(MouseButton::Left);
+    let released = is_mouse_button_released(MouseButton::Left);
+    let mut drag_hint: Option<String> = None;
+    let mut drop_handled = false;
     let mut y = area.y + 16.0;
-    super::menu::text("Héroe de origen (1-4)", area.x, y, 15.0, super::menu::GOLD);
+    super::menu::text(
+        "Arrastra un objeto a otro héroe (1-4 cambia el origen)",
+        area.x,
+        y,
+        15.0,
+        super::menu::GOLD,
+    );
     y += 10.0;
     let mut hx = area.x;
     for (i, id) in heroes.iter().enumerate() {
@@ -1994,29 +2004,46 @@ fn draw_group(game: &mut GameState, ui: &mut UiState) {
             let bw = measure_text(&label, None, 15, 1.0).width + 24.0;
             let r = Rect::new(hx, y, bw, 30.0);
             let hover = mp.x >= r.x && mp.x <= r.x + r.w && mp.y >= r.y && mp.y <= r.y + r.h;
+            let drop_check = drag.and_then(|drag| {
+                let from = heroes.get(drag.from).copied()?;
+                let to = heroes[i];
+                if from == to {
+                    Some(Err("No puedes entregarte a ti mismo.".to_string()))
+                } else if let Some(slot) = drag.slot {
+                    Some(game.board.transfer_check(from, to, slot))
+                } else {
+                    Some(game.board.transfer_gold_check(from, to))
+                }
+            });
+            if hover && let Some(check) = &drop_check {
+                drag_hint = Some(match check {
+                    Ok(()) => format!("Suelta para entregar a {}.", h.name()),
+                    Err(reason) => reason.clone(),
+                });
+            }
+            let border = if drop_check.is_some() {
+                match &drop_check {
+                    Some(Ok(())) => Color::new(0.35, 0.78, 0.40, 1.0),
+                    Some(Err(_)) => Color::new(0.85, 0.30, 0.30, 1.0),
+                    None => super::menu::EDGE,
+                }
+            } else if i == hero {
+                super::menu::GOLD
+            } else {
+                super::menu::EDGE
+            };
             draw_rectangle(
                 r.x,
                 r.y,
                 r.w,
                 r.h,
-                if i == hero {
+                if i == hero || hover {
                     super::menu::PANEL_HOVER
                 } else {
                     super::menu::PANEL
                 },
             );
-            draw_rectangle_lines(
-                r.x,
-                r.y,
-                r.w,
-                r.h,
-                1.0,
-                if i == hero {
-                    super::menu::GOLD
-                } else {
-                    super::menu::EDGE
-                },
-            );
+            draw_rectangle_lines(r.x, r.y, r.w, r.h, 1.5, border);
             super::menu::text(
                 &label,
                 r.x + 10.0,
@@ -2024,29 +2051,82 @@ fn draw_group(game: &mut GameState, ui: &mut UiState) {
                 15.0,
                 macroquad::prelude::WHITE,
             );
-            if hover && clicked {
+            if hover && clicked && drag.is_none() {
                 hero = i;
                 item = 0;
+            }
+            if hover
+                && released
+                && let Some(payload) = drag
+            {
+                drop_handled = true;
+                if let Some(from) = heroes.get(payload.from).copied() {
+                    if from == heroes[i] {
+                        ui.status = "Elige otro héroe como destinatario.".to_string();
+                    } else {
+                        let action = match payload.slot {
+                            Some(slot) => crate::Action::TransferItem {
+                                from,
+                                to: heroes[i],
+                                slot,
+                            },
+                            None => crate::Action::TransferGold {
+                                from,
+                                to: heroes[i],
+                                amount: gold_step,
+                            },
+                        };
+                        ui.push(action);
+                        dest = i;
+                        ui.status = format!(
+                            "{} entrega a {}.",
+                            game.board
+                                .entity(from)
+                                .map(|e| e.name().to_string())
+                                .unwrap_or_else(|| "El héroe".into()),
+                            h.name()
+                        );
+                    }
+                }
+                drag = None;
             }
             hx += bw + 8.0;
         }
     }
     y += 42.0;
-    let dest_name = game
-        .board
-        .entity(heroes[dest])
-        .map(|e| e.name().to_string())
-        .unwrap_or_default();
-    super::menu::text(
-        &format!(
-            "Entregar a: {dest_name}   (← → cambiar · Pasar {} de oro: {})",
-            "oro", gold_step
-        ),
-        area.x,
-        y,
-        16.0,
-        super::menu::GOLD,
-    );
+    if let Some(payload) = drag {
+        let from_name = heroes
+            .get(payload.from)
+            .and_then(|id| game.board.entity(*id))
+            .map(|e| e.name().to_string())
+            .unwrap_or_else(|| "el héroe".into());
+        super::menu::text(
+            &drag_hint
+                .clone()
+                .unwrap_or_else(|| format!("Arrastrando de {from_name} · suelta sobre un héroe")),
+            area.x,
+            y,
+            16.0,
+            if drag_hint.is_some() {
+                super::menu::GOLD
+            } else {
+                super::menu::MUTED
+            },
+        );
+    } else {
+        let dest_name = game
+            .board
+            .entity(heroes[dest])
+            .map(|e| e.name().to_string())
+            .unwrap_or_default();
+        super::menu::text(
+            &format!("Entregar a: {dest_name}   (← → cambiar · Pasar oro: {gold_step})"),
+            area.x,
+            y,
+            16.0,
+            super::menu::GOLD,
+        );
+    }
     y += 14.0;
 
     let row_h = 27.0;
@@ -2056,7 +2136,7 @@ fn draw_group(game: &mut GameState, ui: &mut UiState) {
     } else {
         item + 1 - visible
     };
-    for (i, (label, _)) in rows.iter().enumerate().skip(first).take(visible) {
+    for (i, (label, slot)) in rows.iter().enumerate().skip(first).take(visible) {
         let r = Rect::new(area.x, y + (i - first) as f32 * row_h, area.w, row_h);
         let hover = mp.x >= r.x && mp.x <= r.x + r.w && mp.y >= r.y && mp.y <= r.y + r.h;
         draw_rectangle(
@@ -2091,11 +2171,18 @@ fn draw_group(game: &mut GameState, ui: &mut UiState) {
         );
         if hover && clicked {
             item = i;
+            drag = Some(super::state::GroupDrag {
+                from: hero,
+                slot: *slot,
+            });
         }
+    }
+    if released && drag.is_some() && !drop_handled {
+        drag = None;
     }
     let footer = area.y + area.h - 64.0;
     super::menu::text_centered(
-        "↑ ↓ objeto · 1-4 origen · ← → destinatario · Enter pasar · +/- cantidad · P tienda · Esc cerrar",
+        "Arrastra un objeto a un héroe · ↑ ↓ objeto · ← → destinatario · Enter pasar · +/- cantidad · P tienda · Esc cerrar",
         area.x + area.w / 2.0,
         footer,
         13.0,
@@ -2135,6 +2222,7 @@ fn draw_group(game: &mut GameState, ui: &mut UiState) {
         dest,
         gold_step,
         return_shop,
+        drag,
     };
 }
 
@@ -2324,6 +2412,7 @@ fn draw_shop(game: &mut GameState, ui: &mut UiState) {
             dest: 1,
             gold_step: 10,
             return_shop: true,
+            drag: None,
         };
         return;
     }

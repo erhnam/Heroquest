@@ -4,22 +4,18 @@ Fecha: 2026-12-14
 
 ## Prioridades altas pendientes
 
-1. **Inventario de grupo con arrastrar y soltar**
-   - Transferir objetos y oro entre héroes con ratón.
-   - Resaltar destinatarios válidos y mostrar restricciones de clase.
-
-2. **Accesibilidad avanzada**
+1. **Accesibilidad avanzada**
    - Tamaño de fuente global.
    - Paletas para daltonismo.
    - Remapeo de teclas.
    - Velocidad de animaciones y reducción de movimiento.
 
-3. **Audio**
+2. **Audio**
    - Efectos de combate, movimiento, puertas, trampas y hechizos.
    - Ambiente y música.
    - Volumen y silencio persistente.
 
-4. **IA a distancia con dificultad**
+3. **IA a distancia con dificultad**
    - Kiting: monstruos con arma a distancia mantienen distancia.
    - Niveles fácil/normal/difícil.
    - Prioridad de objetivos ya implementada; ampliar a uso de cobertura y retirada.
@@ -34,6 +30,20 @@ Implementados en la interfaz gráfica:
 - Tienda: filtros de Todo, Armas, Armaduras, Pociones y Herramientas con `F` o
   clic. La selección se mantiene si el artículo sigue visible; si no, salta al
   primer artículo del filtro. Comprar y cambiar de héroe sigue funcionando.
+
+## Inventario de grupo con arrastrar y soltar
+
+Implementado en la ventana de grupo (`P` o `T` desde la tienda):
+
+- Arrastrar una fila de objeto (o de oro) y soltarla sobre la pestaña de otro
+  héroe ejecuta la transferencia.
+- Al arrastrar, las pestañas se marcan en verde si el destino es válido y en
+  rojo si la clase no permite el objeto; el motivo se muestra bajo las pestañas
+  (por ejemplo, «El Mago no puede llevar esa arma»).
+- El motor expone `Board::transfer_check` y `Board::transfer_gold_check`, que
+  son la misma validación que aplica la transferencia real.
+- Se corrigió la lista de armas vetadas al Mago para que coincida con los
+  nombres reales del catálogo (`Espada Corta`, `Espada Ancha`, `Espada Larga`).
 
 ## Sistema de efectos de misión
 
@@ -105,7 +115,7 @@ quedan son overrides deliberados documentados dentro de cada mapa con un bloque
 
 1. Aplicar el sistema de efectos a misiones concretas y validar cada campaña.
 2. Añadir edición de `[EFFECT]` al editor.
-3. Abordar UX: grupo con arrastrar y soltar y accesibilidad.
+3. Abordar UX: accesibilidad.
 4. Audio e IA a distancia con dificultad.
 5. Decidir el diseño del ala este sellada de `maps/tsqt/mision04.txt`.
 6. Mantener `cargo fmt`, `cargo clippy --all-targets -- -D warnings`,

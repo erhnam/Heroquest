@@ -11,6 +11,22 @@ use crate::map::{
 use crate::turn::HeroTurnState;
 use std::collections::HashSet;
 
+/// Armas que el Mago no puede recibir ni llevar.
+const MAGE_FORBIDDEN_WEAPONS: &[&str] = &[
+    "Espada Corta",
+    "Espada Ancha",
+    "Espada Larga",
+    "Hacha Enana",
+    "Hacha de Batalla",
+    "Estoque",
+    "Ballesta",
+    "Filo del Espíritu",
+    "Azote de Orcos",
+];
+
+/// Armaduras de metal que el Mago no puede llevar.
+const MAGE_FORBIDDEN_ARMOR: &[&str] = &["helmet", "shield", "mail", "plate"];
+
 /// Botín que deja un héroe muerto: oro, pociones y arma. Otro héroe puede
 /// recogerlo gratis con la acción Recoger (no consume acción).
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -2656,6 +2672,100 @@ impl Board {
         events
     }
 
+    /// Comprueba si un objeto puede pasar de un héroe a otro sin ejecutar la
+    /// transferencia. La usa la ventana de grupo para resaltar destinatarios.
+    pub fn transfer_check(
+        &self,
+        from: EntityId,
+        to: EntityId,
+        slot: crate::game::event::InventorySlot,
+    ) -> Result<(), String> {
+        use crate::game::event::InventorySlot;
+        if from == to {
+            return Err("Elige otro héroe como destinatario.".into());
+        }
+        if !self
+            .entity(from)
+            .is_some_and(|e| e.is_hero() && e.is_alive())
+            || !self.entity(to).is_some_and(|e| e.is_hero() && e.is_alive())
+        {
+            return Err("Solo los héroes vivos pueden intercambiar.".into());
+        }
+        let Some(source) = self.entity(from) else {
+            return Err("Héroe de origen no disponible.".into());
+        };
+        let target_is_mage = self.entity(to).is_some_and(crate::game::shop::is_mage);
+        match slot {
+            InventorySlot::Potion(i) => {
+                if i >= source.potions.len() {
+                    return Err("Esa poción ya no está.".into());
+                }
+            }
+            InventorySlot::Scroll(i) => {
+                if i >= source.scrolls.len() {
+                    return Err("Ese pergamino ya no está.".into());
+                }
+            }
+            InventorySlot::Weapon(i) => {
+                let weapon = if i < source.weapons.len() {
+                    source.weapons.get(i)
+                } else if i == source.weapons.len() {
+                    source.weapon.as_ref()
+                } else {
+                    None
+                };
+                let Some(weapon) = weapon else {
+                    return Err("Esa arma ya no está.".into());
+                };
+                if target_is_mage && MAGE_FORBIDDEN_WEAPONS.contains(&weapon.name.as_str()) {
+                    return Err("El Mago no puede llevar esa arma.".into());
+                }
+            }
+            InventorySlot::Armor(i) => {
+                let Some(piece) = source.armor_items.get(i) else {
+                    return Err("Esa armadura ya no está.".into());
+                };
+                if target_is_mage && MAGE_FORBIDDEN_ARMOR.contains(&piece.as_str()) {
+                    return Err("El Mago no puede llevar esa armadura.".into());
+                }
+            }
+            InventorySlot::Artifact(i) => {
+                if i >= source.artifacts.len() {
+                    return Err("Ese artefacto ya no está.".into());
+                }
+            }
+            InventorySlot::Tools => {
+                if !source.has_tools {
+                    return Err("No hay herramientas que entregar.".into());
+                }
+            }
+            InventorySlot::HolyWater => {
+                if source.holy_water == 0 {
+                    return Err("No hay Agua Bendita que entregar.".into());
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Comprueba si se puede pasar oro (para resaltar destinos al arrastrar).
+    pub fn transfer_gold_check(&self, from: EntityId, to: EntityId) -> Result<(), String> {
+        if from == to {
+            return Err("Elige otro héroe como destinatario.".into());
+        }
+        if !self
+            .entity(from)
+            .is_some_and(|e| e.is_hero() && e.is_alive())
+            || !self.entity(to).is_some_and(|e| e.is_hero() && e.is_alive())
+        {
+            return Err("Solo los héroes vivos pueden intercambiar.".into());
+        }
+        if self.entity(from).is_none_or(|e| e.gold == 0) {
+            return Err("El héroe de origen no tiene oro.".into());
+        }
+        Ok(())
+    }
+
     /// Pasa un objeto del inventario a otro héroe (no cuesta acción).
     pub fn transfer_item(
         &mut self,
@@ -2741,20 +2851,7 @@ impl Board {
                     return events;
                 };
                 item_name = weapon.name.clone();
-                if target_is_mage
-                    && matches!(
-                        weapon.name.as_str(),
-                        "Espada corta"
-                            | "Espada ancha"
-                            | "Espada larga"
-                            | "Hacha Enana"
-                            | "Hacha de Batalla"
-                            | "Estoque"
-                            | "Ballesta"
-                            | "Filo del Espíritu"
-                            | "Azote de Orcos"
-                    )
-                {
+                if target_is_mage && MAGE_FORBIDDEN_WEAPONS.contains(&weapon.name.as_str()) {
                     if let Some(entity) = self.entity_mut(from) {
                         entity.weapons.insert(i.min(entity.weapons.len()), weapon);
                     }
@@ -2803,9 +2900,7 @@ impl Board {
                     other => other,
                 };
                 item_name = display.to_string();
-                if target_is_mage
-                    && matches!(piece.as_str(), "helmet" | "shield" | "mail" | "plate")
-                {
+                if target_is_mage && MAGE_FORBIDDEN_ARMOR.contains(&piece.as_str()) {
                     if let Some(entity) = self.entity_mut(from) {
                         entity
                             .armor_items
