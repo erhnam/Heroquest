@@ -142,8 +142,9 @@ quedan son overrides deliberados documentados dentro de cada mapa con un bloque
 
 ## Siguiente pasada: checklist
 
-1. Seguir aplicando el sistema de efectos a misiones concretas (ya está en la
-   Misión 5 base: llave del trono y objetivo del Talismán).
+1. Seguir aplicando el sistema de efectos a misiones concretas (ya están la
+   Misión 5 base y TSQT 6: llave del trono, Talismán y mitades de la Llave de
+   Ónix).
 2. Añadir edición de `[EFFECT]` al editor.
 3. Ajustes finos de accesibilidad si aparece feedback de uso.
 4. Decidir el diseño del ala este sellada de `maps/tsqt/mision04.txt`.

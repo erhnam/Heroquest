@@ -327,7 +327,8 @@ Implementado en esta fase:
   `entrar_sala`, `buscar_tesoro` y `matar`; condiciones de llave, bandera, oro,
   monstruos y objetivo; acciones de mensaje, bandera, llave, oro, curación,
   apertura de puerta, invocación, objetivo, teletransporte y revelado de sala.
-  Los efectos no repetibles se guardan con la partida.
+  Los efectos no repetibles se guardan con la partida. Ya se usa en la Misión 5
+  base (Talismán y llave del trono) y en TSQT 6 (mitades de la Llave de Ónix).
 - Filtros de mochila y tienda: pestañas por tipo de objeto con `F` o clic,
   manteniendo la selección, la compra y el equipo al cambiar de filtro.
 - Inventario de grupo con arrastrar y soltar: destinos válidos en verde,
