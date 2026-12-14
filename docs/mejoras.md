@@ -336,13 +336,16 @@ Implementado en esta fase:
 - IA a distancia y dificultad: `Fácil`/`Normal`/`Difícil` en `F3`; kiting con
   retroceso y disparo, prioridad de portadores de objetivos en Difícil y
   búsqueda de posición con alcance y línea de visión.
+- Accesibilidad: tamaño de texto (Normal/Grande/Muy grande), paleta para
+  daltonismo, reducción de animaciones, alto contraste y esquema de movimiento
+  flechas/teclado numérico, persistidos en `settings.json`.
 
 Pendiente inmediato:
 
 - Revisar y usar el sistema de efectos en las misiones que hoy documentan
   aproximaciones (escolta, transformaciones, invocaciones, salas giratorias).
 - Añadir edición de `[EFFECT]` al editor.
-- Accesibilidad avanzada y audio.
+- Audio.
 
 ## 13. Recomendación
 

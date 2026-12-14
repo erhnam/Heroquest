@@ -176,6 +176,11 @@ fn apply_settings(ui: &mut UiState) {
     let settings = settings::load();
     ui.enemy_anim_dur = if settings.fast_zargon { 0.10 } else { 0.28 };
     ui.high_contrast = settings.high_contrast;
+    ui.font_scale = settings.font_scale.clamp(0.8, 1.6);
+    ui.colorblind = settings.colorblind;
+    ui.reduce_motion = settings.reduce_motion;
+    ui.control_scheme = settings.control_scheme;
+    menu::set_font_scale(ui.font_scale);
 }
 
 fn fresh_menu() -> menu::StartMenu {
@@ -191,6 +196,7 @@ fn fresh_menu() -> menu::StartMenu {
 /// lee el estado y se emiten `Action`s.
 pub async fn run() {
     let assets = assets::Assets::load().await;
+    menu::set_font_scale(settings::load().font_scale.clamp(0.8, 1.6));
     let missing = assets.missing();
     if !missing.is_empty() {
         eprintln!("PNG no encontrados (fallback a letras): {missing:?}");

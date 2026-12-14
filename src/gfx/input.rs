@@ -4,16 +4,43 @@ use macroquad::prelude::*;
 use macroquad::ui::root_ui;
 
 use super::map::{BoardLayout, pixel_to_cell};
-use super::state::{InputMode, Modal, UiState};
+use super::state::{ControlScheme, InputMode, Modal, UiState};
 
-fn dir_from_key(code: KeyCode) -> Option<Direction> {
+fn dir_from_key(code: KeyCode, scheme: ControlScheme) -> Option<Direction> {
+    let arrows = matches!(scheme, ControlScheme::Both | ControlScheme::Arrows);
+    let numpad = matches!(scheme, ControlScheme::Both | ControlScheme::Numpad);
     match code {
-        KeyCode::Up | KeyCode::W => Some(Direction::North),
-        KeyCode::Down | KeyCode::S => Some(Direction::South),
-        KeyCode::Right | KeyCode::D => Some(Direction::East),
-        KeyCode::Left | KeyCode::A => Some(Direction::West),
+        KeyCode::Up if arrows => Some(Direction::North),
+        KeyCode::Down if arrows => Some(Direction::South),
+        KeyCode::Right if arrows => Some(Direction::East),
+        KeyCode::Left if arrows => Some(Direction::West),
+        KeyCode::Kp8 if numpad => Some(Direction::North),
+        KeyCode::Kp2 if numpad => Some(Direction::South),
+        KeyCode::Kp6 if numpad => Some(Direction::East),
+        KeyCode::Kp4 if numpad => Some(Direction::West),
         _ => None,
     }
+}
+
+fn pressed_direction(scheme: ControlScheme) -> Option<Direction> {
+    [
+        KeyCode::Up,
+        KeyCode::Down,
+        KeyCode::Left,
+        KeyCode::Right,
+        KeyCode::Kp8,
+        KeyCode::Kp2,
+        KeyCode::Kp4,
+        KeyCode::Kp6,
+    ]
+    .into_iter()
+    .find_map(|code| {
+        if is_key_pressed(code) {
+            dir_from_key(code, scheme)
+        } else {
+            None
+        }
+    })
 }
 
 /// Traduce el frame actual a como mucho una Action. Los modales bloquean
@@ -49,30 +76,18 @@ pub fn poll(state: &mut UiState, game: &GameState, layout: &BoardLayout) -> Opti
         if is_key_pressed(KeyCode::Escape) {
             state.close_modal();
         }
-        // En modales de dirección, las flechas actúan directamente.
+        // En modales de dirección, las flechas (o el teclado numérico según
+        // el esquema) actúan directamente.
         match state.modal {
             Modal::Jump | Modal::Disarm | Modal::OpenDoor => {
-                for code in [
-                    KeyCode::Up,
-                    KeyCode::Down,
-                    KeyCode::Left,
-                    KeyCode::Right,
-                    KeyCode::W,
-                    KeyCode::A,
-                    KeyCode::S,
-                    KeyCode::D,
-                ] {
-                    if is_key_pressed(code)
-                        && let Some(dir) = dir_from_key(code)
-                    {
-                        let action = match state.modal {
-                            Modal::Jump => Action::Jump(dir),
-                            Modal::Disarm => Action::Disarm(dir),
-                            _ => Action::OpenDoor(dir),
-                        };
-                        state.close_modal();
-                        return Some(action);
-                    }
+                if let Some(dir) = pressed_direction(state.control_scheme) {
+                    let action = match state.modal {
+                        Modal::Jump => Action::Jump(dir),
+                        Modal::Disarm => Action::Disarm(dir),
+                        _ => Action::OpenDoor(dir),
+                    };
+                    state.close_modal();
+                    return Some(action);
                 }
                 // Click en casilla adyacente también vale como dirección.
                 if clicked && let Some(action) = click_as_direction(state, game) {
@@ -174,25 +189,19 @@ pub fn poll(state: &mut UiState, game: &GameState, layout: &BoardLayout) -> Opti
         return Some(action);
     }
 
-    // Flechas: mueven al héroe directamente (paso) y el cursor le sigue.
-    // Click en adyacente también mueve; click lejano solo inspecciona.
+    // Flechas o teclado numérico: mueven al héroe directamente (paso) y el
+    // cursor le sigue. Click en adyacente también mueve; click lejano solo
+    // inspecciona.
     let bw = game.board.map.width as i32;
     let bh = game.board.map.height as i32;
-    if is_key_pressed(KeyCode::Right) {
-        state.cursor.0 = (state.cursor.0 + 1).min(bw - 1);
-        return step_or_roll(state, game, Direction::East);
-    }
-    if is_key_pressed(KeyCode::Left) {
-        state.cursor.0 = (state.cursor.0 - 1).max(0);
-        return step_or_roll(state, game, Direction::West);
-    }
-    if is_key_pressed(KeyCode::Down) {
-        state.cursor.1 = (state.cursor.1 + 1).min(bh - 1);
-        return step_or_roll(state, game, Direction::South);
-    }
-    if is_key_pressed(KeyCode::Up) {
-        state.cursor.1 = (state.cursor.1 - 1).max(0);
-        return step_or_roll(state, game, Direction::North);
+    if let Some(dir) = pressed_direction(state.control_scheme) {
+        match dir {
+            Direction::East => state.cursor.0 = (state.cursor.0 + 1).min(bw - 1),
+            Direction::West => state.cursor.0 = (state.cursor.0 - 1).max(0),
+            Direction::South => state.cursor.1 = (state.cursor.1 + 1).min(bh - 1),
+            Direction::North => state.cursor.1 = (state.cursor.1 - 1).max(0),
+        }
+        return step_or_roll(state, game, dir);
     }
 
     // Acciones directas de héroe.

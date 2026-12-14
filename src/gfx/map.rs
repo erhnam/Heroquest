@@ -584,6 +584,8 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
                 let cy = layout.oy + (enemy.position.y as f32 + 0.5) * tile;
                 let ring = if ui.high_contrast {
                     Color::new(0.10, 1.0, 1.0, 1.0)
+                } else if ui.colorblind {
+                    Color::new(1.0, 0.55, 0.10, 1.0)
                 } else {
                     RED
                 };

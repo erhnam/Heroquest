@@ -503,6 +503,7 @@ fn draw_dice_tray(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
     let area = super::menu::modal_frame(&roll.title, w, h);
 
     let now = get_time();
+    let roll_duration = if ui.reduce_motion { 0.0 } else { 0.9 };
     let rolling = ui.dice_rolling;
     let landed = rolling && now >= ui.dice_land_at;
     let mouse = mouse_position();
@@ -621,12 +622,12 @@ fn draw_dice_tray(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
 
     if do_roll {
         ui.dice_rolling = true;
-        ui.dice_land_at = now + 0.9;
+        ui.dice_land_at = now + roll_duration;
     }
     if is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::Space) {
         if !ui.dice_rolling {
             ui.dice_rolling = true;
-            ui.dice_land_at = now + 0.9;
+            ui.dice_land_at = now + roll_duration;
         } else if now >= ui.dice_land_at {
             do_next = true;
         }
@@ -954,7 +955,11 @@ fn draw_character_sheet(game: &mut GameState, ui: &mut UiState, assets: &Assets)
             "Cuerpo",
             hero.vitality.body,
             hero.vitality.max_body,
-            Color::new(0.85, 0.25, 0.25, 1.0),
+            if ui.colorblind {
+                Color::new(0.95, 0.55, 0.10, 1.0)
+            } else {
+                Color::new(0.85, 0.25, 0.25, 1.0)
+            },
         ),
         (
             "Mente",
@@ -2023,8 +2028,20 @@ fn draw_group(game: &mut GameState, ui: &mut UiState) {
             }
             let border = if drop_check.is_some() {
                 match &drop_check {
-                    Some(Ok(())) => Color::new(0.35, 0.78, 0.40, 1.0),
-                    Some(Err(_)) => Color::new(0.85, 0.30, 0.30, 1.0),
+                    Some(Ok(())) => {
+                        if ui.colorblind {
+                            Color::new(0.25, 0.65, 1.0, 1.0)
+                        } else {
+                            Color::new(0.35, 0.78, 0.40, 1.0)
+                        }
+                    }
+                    Some(Err(_)) => {
+                        if ui.colorblind {
+                            Color::new(1.0, 0.55, 0.10, 1.0)
+                        } else {
+                            Color::new(0.85, 0.30, 0.30, 1.0)
+                        }
+                    }
                     None => super::menu::EDGE,
                 }
             } else if i == hero {
@@ -2303,9 +2320,9 @@ fn draw_dice_history(ui: &mut UiState) {
 }
 
 fn draw_options(game: &mut GameState, ui: &mut UiState) {
-    let area = super::menu::modal_frame("Opciones", 560.0, 340.0);
-    if ui.options_index > 3 {
-        ui.options_index = 3;
+    let area = super::menu::modal_frame("Opciones", 620.0, 480.0);
+    if ui.options_index > 7 {
+        ui.options_index = 7;
     }
     let labels = [
         format!(
@@ -2326,9 +2343,26 @@ fn draw_options(game: &mut GameState, ui: &mut UiState) {
         ),
         format!("Dificultad de Zargon: {}", game.board.difficulty.label()),
         format!(
+            "Tamaño del texto: {}",
+            match ui.font_scale {
+                s if s >= 1.25 => "Muy grande",
+                s if s >= 1.1 => "Grande",
+                _ => "Normal",
+            }
+        ),
+        format!(
+            "Paleta para daltonismo: {}",
+            if ui.colorblind { "Sí" } else { "No" }
+        ),
+        format!(
+            "Reducir animaciones: {}",
+            if ui.reduce_motion { "Sí" } else { "No" }
+        ),
+        format!(
             "Alto contraste: {}",
             if ui.high_contrast { "Sí" } else { "No" }
         ),
+        format!("Movimiento: {}", ui.control_scheme.label()),
     ];
     let mouse = mouse_position();
     let mp = vec2(mouse.0, mouse.1);
@@ -2365,7 +2399,7 @@ fn draw_options(game: &mut GameState, ui: &mut UiState) {
     if is_key_pressed(KeyCode::Up) && ui.options_index > 0 {
         ui.options_index -= 1;
     }
-    if is_key_pressed(KeyCode::Down) && ui.options_index < 3 {
+    if is_key_pressed(KeyCode::Down) && ui.options_index < 7 {
         ui.options_index += 1;
     }
     if is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::Space) {
@@ -2383,13 +2417,29 @@ fn toggle_option(game: &mut GameState, ui: &mut UiState, index: usize) {
             ui.enemy_anim_dur = if ui.enemy_anim_dur < 0.2 { 0.28 } else { 0.10 };
         }
         2 => game.board.difficulty = game.board.difficulty.next(),
-        3 => ui.high_contrast = !ui.high_contrast,
+        3 => {
+            ui.font_scale = match ui.font_scale {
+                s if s >= 1.25 => 1.0,
+                s if s >= 1.1 => 1.3,
+                _ => 1.15,
+            };
+            super::menu::set_font_scale(ui.font_scale);
+        }
+        4 => ui.colorblind = !ui.colorblind,
+        5 => ui.reduce_motion = !ui.reduce_motion,
+        6 => ui.high_contrast = !ui.high_contrast,
+        7 => ui.control_scheme = ui.control_scheme.next(),
         _ => {}
     }
+    let previous = super::settings::load();
     super::settings::save(&super::settings::Settings {
         fast_zargon: ui.enemy_anim_dur < 0.2,
         high_contrast: ui.high_contrast,
-        tutorial_seen: super::settings::load().tutorial_seen,
+        tutorial_seen: previous.tutorial_seen,
+        font_scale: ui.font_scale,
+        colorblind: ui.colorblind,
+        reduce_motion: ui.reduce_motion,
+        control_scheme: ui.control_scheme,
     });
 }
 

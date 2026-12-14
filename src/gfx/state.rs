@@ -65,6 +65,36 @@ pub enum Modal {
     GameOver,
 }
 
+/// Esquema de teclas para mover a los héroes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+pub enum ControlScheme {
+    /// Flechas y teclado numérico.
+    #[default]
+    Both,
+    /// Solo flechas.
+    Arrows,
+    /// Solo teclado numérico.
+    Numpad,
+}
+
+impl ControlScheme {
+    pub fn label(self) -> &'static str {
+        match self {
+            ControlScheme::Both => "Flechas + numérico",
+            ControlScheme::Arrows => "Solo flechas",
+            ControlScheme::Numpad => "Solo numérico",
+        }
+    }
+
+    pub fn next(self) -> Self {
+        match self {
+            ControlScheme::Both => ControlScheme::Arrows,
+            ControlScheme::Arrows => ControlScheme::Numpad,
+            ControlScheme::Numpad => ControlScheme::Both,
+        }
+    }
+}
+
 /// Objeto que se está arrastrando en la ventana de grupo. `slot: None`
 /// representa oro.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -275,6 +305,10 @@ pub struct UiState {
     /// Opciones de accesibilidad/velocidad.
     pub enemy_anim_dur: f32,
     pub high_contrast: bool,
+    pub font_scale: f32,
+    pub colorblind: bool,
+    pub reduce_motion: bool,
+    pub control_scheme: ControlScheme,
     pub options_index: usize,
     pub spell_fx: Vec<SpellFx>,
     /// No abrir la bandeja de dados antes de esta hora: deja ver el haz de
@@ -320,6 +354,10 @@ impl Default for UiState {
             mage_selection: Vec::new(),
             enemy_anim_dur: 0.28,
             high_contrast: false,
+            font_scale: 1.0,
+            colorblind: false,
+            reduce_motion: false,
+            control_scheme: ControlScheme::Both,
             options_index: 0,
             spell_fx: Vec::new(),
             dice_gate_until: 0.0,
@@ -367,7 +405,11 @@ impl UiState {
         if self.modal != Modal::None {
             return;
         }
-        let dur = self.enemy_anim_dur;
+        let dur = if self.reduce_motion {
+            0.0
+        } else {
+            self.enemy_anim_dur
+        };
         if self.enemy_anim.is_none()
             && let Some(step) = self.enemy_queue.pop_front()
         {
@@ -390,7 +432,11 @@ impl UiState {
             self.anims.push(Anim {
                 cell: anim.to,
                 ttl: 0.8,
-                color: Color::new(1.0, 0.25, 0.20, 1.0),
+                color: if self.colorblind {
+                    Color::new(1.0, 0.55, 0.10, 1.0)
+                } else {
+                    Color::new(1.0, 0.25, 0.20, 1.0)
+                },
             });
             self.enemy_anim = None;
             self.enemy_steps_done += 1;

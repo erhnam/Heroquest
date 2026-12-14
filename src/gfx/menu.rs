@@ -3,6 +3,7 @@
 
 use crate::entity::hero::HERO_ARCHETYPES;
 use macroquad::prelude::*;
+use std::sync::atomic::{AtomicU32, Ordering};
 
 use super::assets::{Assets, draw_fit, hero_icon};
 
@@ -13,17 +14,35 @@ pub const GOLD: Color = Color::new(0.95, 0.80, 0.35, 1.0);
 pub const MUTED: Color = Color::new(0.62, 0.60, 0.66, 1.0);
 pub const EDGE: Color = Color::new(0.36, 0.33, 0.42, 1.0);
 
+/// Escala global del texto de interfaz (1.0 = normal). Se guarda en las
+/// opciones de accesibilidad y se aplica a los helpers de texto.
+static FONT_SCALE: AtomicU32 = AtomicU32::new(0x3F80_0000); // f32 1.0
+
+pub fn set_font_scale(scale: f32) {
+    FONT_SCALE.store(scale.clamp(0.8, 1.6).to_bits(), Ordering::Relaxed);
+}
+
+pub fn font_scale() -> f32 {
+    f32::from_bits(FONT_SCALE.load(Ordering::Relaxed))
+}
+
+pub fn scaled(size: f32) -> f32 {
+    (size * font_scale()).max(1.0)
+}
+
 pub fn text(s: &str, x: f32, y: f32, size: f32, color: Color) {
-    draw_text(s, x, y, size, color);
+    draw_text(s, x, y, scaled(size), color);
 }
 
 pub fn text_centered(s: &str, cx: f32, y: f32, size: f32, color: Color) {
+    let size = scaled(size);
     let d = measure_text(s, None, size as u16, 1.0);
     draw_text(s, cx - d.width / 2.0, y, size, color);
 }
 
 /// Corta un texto a un ancho con puntos suspensivos.
 pub fn ellipsis(s: &str, max_w: f32, size: u16) -> String {
+    let size = scaled(size as f32).round() as u16;
     if measure_text(s, None, size, 1.0).width <= max_w {
         return s.to_string();
     }

@@ -4,13 +4,7 @@ Fecha: 2026-12-14
 
 ## Prioridades altas pendientes
 
-1. **Accesibilidad avanzada**
-   - Tamaño de fuente global.
-   - Paletas para daltonismo.
-   - Remapeo de teclas.
-   - Velocidad de animaciones y reducción de movimiento.
-
-2. **Audio**
+1. **Audio**
    - Efectos de combate, movimiento, puertas, trampas y hechizos.
    - Ambiente y música.
    - Volumen y silencio persistente.
@@ -55,6 +49,19 @@ Implementado en `src/game/ai.rs` y `src/game/difficulty.rs`:
 - La búsqueda de posición a distancia usa alcance, línea de visión y un BFS
   limitado por el movimiento; el propio arquero no se bloquea su línea de tiro.
 - Tests en `tests/rules.rs`: objetivo fácil vs. normal y kiting normal vs. fácil.
+
+## Accesibilidad
+
+Implementado en `F3` (se guarda en `settings.json`):
+
+- **Tamaño de texto**: Normal, Grande y Muy grande; se aplica a los textos de
+  interfaz y menús mediante `menu::set_font_scale`.
+- **Paleta para daltonismo**: los indicadores rojo/verde (salud, destino de
+  arrastre, destello de daño y anillo de ataque) pasan a naranja/azul.
+- **Reducir animaciones**: la bandeja de dados cae al instante y los monstruos
+  se desplazan sin deslizamiento.
+- **Movimiento**: Flechas + teclado numérico, solo flechas o solo numérico.
+- **Alto contraste** se mantiene como opción independiente.
 
 ## Sistema de efectos de misión
 
@@ -126,7 +133,7 @@ quedan son overrides deliberados documentados dentro de cada mapa con un bloque
 
 1. Aplicar el sistema de efectos a misiones concretas y validar cada campaña.
 2. Añadir edición de `[EFFECT]` al editor.
-3. Abordar UX: accesibilidad.
+3. Ajustes finos de accesibilidad si aparece feedback de uso.
 4. Audio.
 5. Decidir el diseño del ala este sellada de `maps/tsqt/mision04.txt`.
 6. Mantener `cargo fmt`, `cargo clippy --all-targets -- -D warnings`,
