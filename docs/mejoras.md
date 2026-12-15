@@ -367,3 +367,60 @@ El siguiente bloque de mayor valor es:
 
 Con eso el juego gana fidelidad, claridad y capacidad de crecer sin romper lo
 que ya funciona.
+
+## 14. Estudio comparativo: HeroCoop y app oficial (2026-12-15)
+
+Se revisaron la web pública de **HEROCoop** (`herocoop.es`), la ficha y notas
+de la **HeroQuest Companion App** oficial de Hasbro/Avalon Hill, y las notas de
+prensa de la futura *HeroQuest Digital Edition*. La conclusión es que nuestro
+motor ya cubre buena parte de lo importante (reglas, campañas, IA digital,
+editor, dados, guardado, accesibilidad); las mayores ideas que faltan están en
+**claridad de sesión**, **ayuda al jugador**, **control del ritmo** y
+**herramientas de autoría/comunidad**. Las ideas son inspiración de producto:
+no copiar assets, textos ni sonidos de esas aplicaciones.
+
+### 14.1 Qué hacen bien
+
+| Referencia | Ideas observadas |
+|---|---|
+| **App oficial (Digital Zargon)** | Zargon digital para jugar en solitario o hasta 4 héroes; mapa de misión en pantalla; peligros que se revelan al explorar; seguimiento de eventos y progreso; registro digital de Cuerpo/Mente; hechizos y artefactos que se lanzan/disparan en pantalla; narración de Mentor/Zargon y ambiente; tutorial guiado para nuevos jugadores; diario de misión con pistas («Revelar pistas») y repaso de lo que se perdió; opción de «muebles intangibles» como regla casera; guardado y reanudación por grupo. |
+| **HEROCoop** | Cooperativo 100 % contra Zargon; campañas oficiales, fan-made y mazmorras de la comunidad; **Dungeon Design Kit** para crear y publicar misiones; IA de monstruos ajustable y modo clásico/avanzado; estadísticas de monstruos visibles/ocultas y de jefes personalizables; **deshacer** instantáneo; dados y estados en pantalla; resumen de misión con exploración, pasos, bajas, trampas y puertas secretas; perfiles, oro, mercenarios y progreso de campaña; audio/ambiente y voces; traducción multiidioma; PDFs de reglas y questbooks. |
+| **HeroQuest Digital Edition (anuncio)** | Multijugador online de hasta 4 héroes + un Zargon humano opcional; editor de misiones con disparadores de enemigos, puertas secretas, textos y mods. |
+
+### 14.2 Matriz de oportunidades para nuestro juego
+
+| Idea | Referencia | Estado actual | Propuesta concreta | Prioridad / coste |
+|---|---|---|---|---|
+| **Resumen de misión** | HeroCoop (summary), app oficial (progreso) | Hay victoria/derrota, pero no resumen detallado ni historial | Pantalla/popup al terminar: rondas, pasos, % explorado, monstruos derrotados/restantes, trampas activadas/desactivadas/restantes, puertas secretas, oro ganado, héroes caídos, objetos conseguidos. Guardar cifras por perfil. | Alta / Bajo |
+| **Diario de misión con pistas** | App oficial (quest log + Reveal Quest Hints), HeroCoop (objetivos) | `F4` muestra briefing; el registro existe pero es efímero y mezclado | Renombrar/ampliar `F4` a pestañas **Objetivo · Pistas · Notas · Registro**: conservar introducción, notas de sala descubiertas, eventos clave y un botón «Pedir pista a Mentor» que muestre la siguiente pista contextual sin revelar la solución entera. | Alta / Medio |
+| **Deshacer (undo)** | HeroCoop (botón deshacer con snapshot) | No existe; un clic equivocado en movimiento/ataque no se puede revertir | Pila de 1–3 snapshots antes de cada acción/paso o del turno completo, con botón `Z`/`Ctrl+Z` y aviso de «deshacer último paso»; en modo estricto deshabilitado si ya se reveló información nueva de tiradas. | Alta / Medio |
+| **Tutorial contextual** | App oficial (guía de movimiento, acciones, búsqueda...) | Aviso inicial de bienvenida y ayuda `F1`; no hay pasos guiados | Primer turno de la primera misión: resaltar tirada de movimiento, movimiento, puerta, búsqueda, ataque y fin de turno según lo que falte; se puede desactivar en `F3`. Reutilizar el patrón de avisos existente. | Alta / Medio |
+| **Reglas caseras y opciones de tablero** | App oficial («intangible furniture»), HeroCoop (modo clásico/avanzado, ocultar stats) | `F3` tiene accesibilidad, dificultad y audio; faltan opciones de tablero | Añadir toggles persistentes: «Muebles atravesables», «Mostrar estadísticas de monstruos siempre», «Ocultar barra de vida enemiga», «Confirmar fin de turno con acciones disponibles», «Dificultad personalizada (stat mods de jefes)». | Alta / Bajo-Medio |
+| **Previsión de combate y movimiento** | HeroCoop (stats visibles, IA calculada) | Tooltip ya muestra vida/ataque/defensa y daño medio; no hay probabilidad ni rango de movimiento | Al mantener pulsado o seleccionar ataque: probabilidad de al menos 1 impacto, distribución de daño y probabilidad de matar; al seleccionar héroe: resaltar casillas alcanzables, línea de visión y casillas amenazadas por monstruos visibles. | Alta / Medio |
+| **Modo de dados manuales** | App oficial (dados físicos y entrada de resultados) | El motor tira automáticamente; `RollMove` ya acepta caras | Opción `F3`: permitir introducir caras de dados de movimiento/combate/defensa con clic o teclado (calavera, escudo blanco/negro), manteniendo el modo automático por defecto. | Media / Medio |
+| **Estadísticas de perfil y campaña** | HeroCoop (perfil/oro/mercenarios), app oficial (progreso) | Los perfiles guardan avance de misión y héroes; no hay panel de logros ni resumen acumulado | Añadir ficha de grupo/campaña: misiones completadas, mejor ronda, oro total, bajas, bestiario descubierto, misiones favoritas y logros sencillos. | Media / Medio |
+| **Presentación narrativa de sala** | App oficial (narración, atmósfera), HeroCoop (audio/ambiente) | Avisos y registro; sin transición de revelado ni ambiente por campaña | Al revelar sala: pausa breve, título de sala/nota pública, sonido de ambiente por tema (cripta, hielo, jungla, palacio) y foco suave; opcional en `F3` y compatible con «reducir animaciones». | Media / Medio |
+| **Más ayuda contextual en mapa** | App oficial (peligros al explorar), HeroCoop (barra de estado) | Hover de enemigo mejorado; estados solo en tooltip | Iconos/badges sobre tokens (dormido, aturdido, hipnotizado, foso, veneno), línea de tiempo de turnos y aviso antes de pisar una trampa ya descubierta. | Media / Bajo |
+| **Editor más completo** | HeroCoop (Dungeon Design Kit), Digital Edition (quest editor) | Editor propio con plantilla, validación y guardado; sin efectos ni deshacer | Añadir edición de `[EFFECT]`, deshacer/rehacer, validación en vivo visible, «probar misión» desde el editor, duplicar/exportar/importar misión y generador de código de compartición local. | Alta / Alto |
+| **Hot-seat cooperativo** | App oficial y HeroCoop (todos juegan héroes) | Un jugador controla a todos los héroes | Modo «un jugador por héroe» en la misma pantalla: pantalla de traspaso entre turnos, ocultar información privada y resumen de turno; base para futuro multijugador. | Media / Medio |
+| **Online/mods** | Digital Edition (4 héroes + Zargon), HeroCoop (comunidad) | No existe | Más adelante: estado autoritativo, semilla y eventos sincronizados, paquetes de misiones firmados/validados. No es la siguiente pasada. | Baja / Alto |
+
+### 14.3 Lo que ya tenemos y no hay que duplicar
+
+- Campañas oficiales, fan-made y editor de mapas; navegación por expansiones.
+- Motor de reglas con eventos, dados deterministas, IA de Zargon con dificultad.
+- Guardado/carga, perfiles de grupo, tienda e inventario de grupo.
+- Historial de dados (`F7`), accesibilidad, tamaño de texto, daltonismo, movimiento reducido y audio sintetizado opcional.
+- Ficha flotante de enemigo con Cuerpo, Mente, Ataque y Defensa.
+- Sistema declarativo `[EFFECT]`, puertas secretas ocultas, aliados y PNJ separados.
+
+### 14.4 Siguiente pasada recomendada (orden sugerido)
+
+1. **Resumen de misión** al ganar/perder (bajo coste, alto impacto emocional y de claridad).
+2. **Diario de misión + pista de Mentor** en `F4` (aprovecha `map.intro`, `room_notes`, `log` y `[EFFECT]`).
+3. **Undo de paso/acción** en la UI (la pureza de `GameState` lo hace viable con snapshots).
+4. **Opciones de reglas caseras** en `F3` y **previsión de combate** con probabilidades.
+5. **Editor: `[EFFECT]` + deshacer/rehacer + probar misión**.
+
+Con estas cinco se cubre lo más visible de HeroCoop y de la app oficial sin
+romper la arquitectura actual ni inventar reglas.

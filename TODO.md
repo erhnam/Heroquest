@@ -158,6 +158,20 @@ quedan son overrides deliberados documentados dentro de cada mapa con un bloque
   diagnósticos ignorados, no fallos).
 - La alineación de salas está comiteada por grupos.
 
+## Ideas del estudio HeroCoop / app oficial (ver `docs/mejoras.md` §14)
+
+Prioridad alta:
+
+1. Resumen de misión al terminar: rondas, pasos, % explorado, monstruos,
+   trampas, puertas secretas, oro, bajas y objetos.
+2. Diario de misión en `F4` (Objetivo / Pistas / Notas / Registro) con pista
+   contextual de Mentor.
+3. Deshacer (1-3 pasos) en la UI mediante snapshots del estado.
+4. Opciones de reglas caseras en `F3` (muebles atravesables, stats de
+   monstruos, confirmar fin de turno, etc.).
+5. Previsión de combate con probabilidades y resaltado de movimiento/amenaza.
+6. Editor: edición de `[EFFECT]`, deshacer/rehacer y «probar misión».
+
 ## Siguiente pasada: checklist
 
 1. Seguir aplicando el sistema de efectos a misiones concretas (ya están la
