@@ -582,7 +582,9 @@ Notas de comportamiento:
 - Los efectos no repetibles se guardan con la partida: al cargar no vuelven a
   dispararse.
 - El editor gráfico crea misiones desde cero y todavía no edita ni conserva
-  `[EFFECT]`; de momento conviene escribir esos bloques a mano.
+  `[EFFECT]`; el editor incluye un paso **Efectos** para añadir, borrar y
+  editar efectos (id, disparador, sala, mensaje, objetivo y repetir) y `F5`
+  guarda y prueba la misión directamente.
 
 ## 7. Extensiones: teletransporte y oro de la mina
 

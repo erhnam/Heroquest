@@ -1,5 +1,5 @@
 use crate::entity::hero::HERO_ARCHETYPES;
-use crate::map::{Tile, TrapType};
+use crate::map::{EffectAction, EffectCondition, EffectTrigger, MissionEffect, Tile, TrapType};
 use macroquad::prelude::*;
 
 /// Brocha de pintado.
@@ -205,10 +205,30 @@ pub enum EditorStep {
     Size,
     Paint,
     Entities,
+    Effects,
     Save,
 }
 
-type EditorHistory = (Vec<Tile>, Vec<crate::map::map::DoorEdge>, Vec<(i32, i32)>);
+#[derive(Clone)]
+struct EditorHistory {
+    tiles: Vec<Tile>,
+    doors: Vec<crate::map::map::DoorEdge>,
+    entries: Vec<(i32, i32)>,
+    teleports: Vec<(u8, i32, i32)>,
+    mine_gold: Option<(u32, u32)>,
+    heroes: Vec<EditorHero>,
+    monsters: Vec<EditorMonster>,
+    furniture: Vec<EditorFurniture>,
+    effects: Vec<MissionEffect>,
+    no_shop: bool,
+}
+
+#[derive(Clone)]
+struct EffectEdit {
+    /// 0 = id, 1 = mensaje.
+    field: u8,
+    buffer: String,
+}
 
 pub struct EditorState {
     pub width: usize,
@@ -233,6 +253,9 @@ pub struct EditorState {
     pub step: EditorStep,
     pub name: String,
     pub no_shop: bool,
+    pub effects: Vec<MissionEffect>,
+    pub effect_index: usize,
+    effect_edit: Option<EffectEdit>,
     pub status: String,
 }
 
@@ -267,6 +290,9 @@ impl EditorState {
             step: EditorStep::Size,
             name: "mision_custom".to_string(),
             no_shop: false,
+            effects: Vec::new(),
+            effect_index: 0,
+            effect_edit: None,
             status: "Flechas/IzqDer: tamaño. Enter: pintar.".to_string(),
         }
     }
@@ -333,6 +359,9 @@ impl EditorState {
         self.furniture.clear();
         self.entries.clear();
         self.no_shop = false;
+        self.effects.clear();
+        self.effect_index = 0;
+        self.effect_edit = None;
         self.undo.clear();
         self.redo.clear();
         self.status = "Tablero común cargado: borra las zonas que no uses.".to_string();
@@ -350,9 +379,40 @@ impl EditorState {
         self.idx(x, y).map(|i| self.tiles[i]).unwrap_or(Tile::Wall)
     }
 
+    fn snapshot(&self) -> EditorHistory {
+        EditorHistory {
+            tiles: self.tiles.clone(),
+            doors: self.doors.clone(),
+            entries: self.entries.clone(),
+            teleports: self.teleports.clone(),
+            mine_gold: self.mine_gold,
+            heroes: self.heroes.clone(),
+            monsters: self.monsters.clone(),
+            furniture: self.furniture.clone(),
+            effects: self.effects.clone(),
+            no_shop: self.no_shop,
+        }
+    }
+
+    fn restore(&mut self, h: EditorHistory) {
+        self.tiles = h.tiles;
+        self.doors = h.doors;
+        self.entries = h.entries;
+        self.teleports = h.teleports;
+        self.mine_gold = h.mine_gold;
+        self.heroes = h.heroes;
+        self.monsters = h.monsters;
+        self.furniture = h.furniture;
+        self.effects = h.effects;
+        self.no_shop = h.no_shop;
+        if self.effect_index >= self.effects.len() {
+            self.effect_index = self.effects.len().saturating_sub(1);
+        }
+        self.effect_edit = None;
+    }
+
     fn push_history(&mut self) {
-        self.undo
-            .push((self.tiles.clone(), self.doors.clone(), self.entries.clone()));
+        self.undo.push(self.snapshot());
         if self.undo.len() > 80 {
             self.undo.remove(0);
         }
@@ -360,23 +420,17 @@ impl EditorState {
     }
 
     fn undo(&mut self) {
-        if let Some((tiles, doors, entries)) = self.undo.pop() {
-            self.redo
-                .push((self.tiles.clone(), self.doors.clone(), self.entries.clone()));
-            self.tiles = tiles;
-            self.doors = doors;
-            self.entries = entries;
+        if let Some(h) = self.undo.pop() {
+            self.redo.push(self.snapshot());
+            self.restore(h);
             self.status = "Deshecho.".to_string();
         }
     }
 
     fn redo(&mut self) {
-        if let Some((tiles, doors, entries)) = self.redo.pop() {
-            self.undo
-                .push((self.tiles.clone(), self.doors.clone(), self.entries.clone()));
-            self.tiles = tiles;
-            self.doors = doors;
-            self.entries = entries;
+        if let Some(h) = self.redo.pop() {
+            self.undo.push(self.snapshot());
+            self.restore(h);
             self.status = "Rehecho.".to_string();
         }
     }
@@ -562,6 +616,57 @@ impl EditorState {
                         "Overlay, {}, {}, {}, {}, {}, {}, bloquea=no{}\n",
                         furniture.x, furniture.y, room, furniture.name, fw, fh, vision
                     ));
+                }
+            }
+        }
+        if !self.effects.is_empty() {
+            out.push_str("\n[EFFECT]\n");
+            for effect in &self.effects {
+                out.push_str(&format!("id = {}\n", effect.id));
+                let trigger = match effect.trigger {
+                    EffectTrigger::Start => "inicio",
+                    EffectTrigger::EnterRoom => "entrar_sala",
+                    EffectTrigger::SearchTreasure => "buscar_tesoro",
+                    EffectTrigger::Kill => "matar",
+                };
+                out.push_str(&format!("trigger = {trigger}\n"));
+                if let Some(room) = effect.room {
+                    out.push_str(&format!("sala = {room}\n"));
+                }
+                for req in &effect.requires {
+                    let text = match req {
+                        EffectCondition::HasKey(v) => format!("llave:{v}"),
+                        EffectCondition::HasFlag(v) => format!("flag:{v}"),
+                        EffectCondition::NotFlag(v) => format!("no_flag:{v}"),
+                        EffectCondition::Gold(n) => format!("oro:{n}"),
+                        EffectCondition::NoEnemies => "sin_monstruos".to_string(),
+                        EffectCondition::ObjectiveMet => "objetivo".to_string(),
+                        EffectCondition::EnemyName(v) => format!("enemigo:{v}"),
+                    };
+                    out.push_str(&format!("requiere = {text}\n"));
+                }
+                for act in &effect.actions {
+                    let text = match act {
+                        EffectAction::Message(v) => format!("mensaje:{v}"),
+                        EffectAction::SetFlag(v) => format!("flag:{v}"),
+                        EffectAction::ClearFlag(v) => format!("quitar_flag:{v}"),
+                        EffectAction::GiveKey(v) => format!("llave:{v}"),
+                        EffectAction::GiveGold(n) => format!("oro:{n}"),
+                        EffectAction::Heal(n) => format!("curar:{n}"),
+                        EffectAction::OpenDoor { x, y, dir } => {
+                            format!("abrir:{x},{y},{}", if *dir == 0 { "E" } else { "S" })
+                        }
+                        EffectAction::Spawn { race, x, y, room } => {
+                            format!("spawn:{race},{x},{y},{room}")
+                        }
+                        EffectAction::MarkObjective => "objetivo".to_string(),
+                        EffectAction::Teleport { x, y } => format!("teleport:{x},{y}"),
+                        EffectAction::RevealRoom(room) => format!("revelar:{room}"),
+                    };
+                    out.push_str(&format!("accion = {text}\n"));
+                }
+                if effect.repeat {
+                    out.push_str("repetir = si\n");
                 }
             }
         }
@@ -789,12 +894,13 @@ fn draw_panel(ed: &EditorState) {
         ui.label(
             None,
             &format!(
-                "Paso: {} (1 Tamaño, 2 Pintar, 3 Entidades, 4 Guardar)",
+                "Paso: {} (1 Tamaño, 2 Pintar, 3 Entidades, 4 Efectos, 5 Guardar)",
                 match ed.step {
                     EditorStep::Size => "1 Tamaño",
                     EditorStep::Paint => "2 Pintar",
                     EditorStep::Entities => "3 Entidades",
-                    EditorStep::Save => "4 Guardar",
+                    EditorStep::Effects => "4 Efectos",
+                    EditorStep::Save => "5 Guardar",
                 }
             ),
         );
@@ -846,14 +952,42 @@ fn draw_panel(ed: &EditorState) {
                     ),
                 );
                 ui.separator();
-                ui.label(None, "Esc: atrás. Enter: guardar.");
+                ui.label(None, "E: editor de efectos [EFFECT].");
+                ui.label(None, "Esc: atrás. Enter: efectos.");
+            }
+            EditorStep::Effects => {
+                ui.label(None, "A: añadir · Supr: borrar · ↑↓: elegir");
+                ui.label(None, "1: trigger · 2: sala · 3: id · 4: mensaje");
+                ui.label(None, "5: objetivo · 6: repetir · Enter: guardar");
+                ui.separator();
+                if ed.effects.is_empty() {
+                    ui.label(None, "(sin efectos)");
+                } else {
+                    for (i, effect) in ed.effects.iter().enumerate() {
+                        let mark = if i == ed.effect_index { ">" } else { " " };
+                        let trigger = match effect.trigger {
+                            EffectTrigger::Start => "inicio",
+                            EffectTrigger::EnterRoom => "entrar_sala",
+                            EffectTrigger::SearchTreasure => "buscar_tesoro",
+                            EffectTrigger::Kill => "matar",
+                        };
+                        let room = effect
+                            .room
+                            .map(|r| format!(" sala {r}"))
+                            .unwrap_or_default();
+                        ui.label(None, &format!("{mark} {} [{}{}]", effect.id, trigger, room));
+                    }
+                }
+                ui.separator();
+                ui.label(None, &ed.status);
+                ui.label(None, "F5: guardar y probar · Esc: atrás.");
             }
             EditorStep::Save => {
                 ui.label(None, &format!("Nombre: {}_", ed.name));
                 ui.label(None, "Escribe el nombre (Enter: guardar).");
                 ui.separator();
                 ui.label(None, &ed.status);
-                ui.label(None, "Enter: jugar | Esc: menú.");
+                ui.label(None, "Enter/F5: guardar y probar | Esc: menú.");
             }
         }
     });
@@ -876,6 +1010,22 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
     // Hover para pintar/colocar.
     let (mx, my) = mouse_position();
     let cell = pixel_to_cell_editor(ed, mx, my, panel_w);
+    let ctrl = is_key_down(KeyCode::LeftControl) || is_key_down(KeyCode::RightControl);
+    if ctrl && is_key_pressed(KeyCode::Z) {
+        ed.undo();
+        return EditorOutcome::Continue;
+    }
+    if ctrl && is_key_pressed(KeyCode::Y) {
+        ed.redo();
+        return EditorOutcome::Continue;
+    }
+    if is_key_pressed(KeyCode::F5) {
+        match ed.save() {
+            Ok(path) => return EditorOutcome::Play(path),
+            Err(err) => ed.status = err,
+        }
+        return EditorOutcome::Continue;
+    }
 
     match ed.step {
         EditorStep::Size => {
@@ -949,15 +1099,6 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
             }
         }
         EditorStep::Paint => {
-            let ctrl = is_key_down(KeyCode::LeftControl) || is_key_down(KeyCode::RightControl);
-            if ctrl && is_key_pressed(KeyCode::Z) {
-                ed.undo();
-                return EditorOutcome::Continue;
-            }
-            if ctrl && is_key_pressed(KeyCode::Y) {
-                ed.redo();
-                return EditorOutcome::Continue;
-            }
             for (brush, _, code) in Brush::ALL {
                 if is_key_pressed(*code) {
                     ed.brush = *brush;
@@ -1014,6 +1155,7 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                 }
             }
             if is_key_pressed(KeyCode::N) {
+                ed.push_history();
                 ed.no_shop = !ed.no_shop;
                 ed.status = if ed.no_shop {
                     "Misión sin tienda al terminar.".to_string()
@@ -1044,25 +1186,199 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
             if is_key_pressed(KeyCode::X) {
                 ed.tool = EntTool::Eraser;
             }
+            if is_key_pressed(KeyCode::E) {
+                ed.step = EditorStep::Effects;
+                ed.effect_edit = None;
+            }
             if is_key_pressed(KeyCode::Tab) {
                 cycle_tool(ed);
             }
             if is_mouse_button_pressed(MouseButton::Left)
                 && let Some((x, y)) = cell
             {
+                ed.push_history();
                 place_at(ed, x, y);
             }
             if is_mouse_button_pressed(MouseButton::Right)
                 && let Some((x, y)) = cell
             {
+                ed.push_history();
                 erase_at(ed, x, y);
+            }
+            if is_key_pressed(KeyCode::Enter) {
+                ed.step = EditorStep::Effects;
+                ed.effect_edit = None;
+                ed.status = "Efectos de misión: A añadir, 1-6 editar.".to_string();
+            }
+            if is_key_pressed(KeyCode::Escape) {
+                ed.step = EditorStep::Paint;
+            }
+        }
+        EditorStep::Effects => {
+            if !ed.effects.is_empty() {
+                if is_key_pressed(KeyCode::Up) {
+                    ed.effect_index = ed.effect_index.saturating_sub(1);
+                    ed.effect_edit = None;
+                }
+                if is_key_pressed(KeyCode::Down) && ed.effect_index + 1 < ed.effects.len() {
+                    ed.effect_index += 1;
+                    ed.effect_edit = None;
+                }
+            }
+            if let Some(mut edit) = ed.effect_edit.clone() {
+                if let Some(ch) = get_char_pressed()
+                    && !ch.is_control()
+                    && edit.buffer.chars().count() < 48
+                {
+                    edit.buffer.push(ch);
+                }
+                if is_key_pressed(KeyCode::Backspace) {
+                    edit.buffer.pop();
+                }
+                if is_key_pressed(KeyCode::Escape) {
+                    ed.effect_edit = None;
+                } else if is_key_pressed(KeyCode::Enter) {
+                    let text = edit.buffer.trim().to_string();
+                    let idx = ed.effect_index;
+                    if edit.field == 0 && !text.is_empty() {
+                        let duplicate = ed
+                            .effects
+                            .iter()
+                            .enumerate()
+                            .any(|(i, e)| i != idx && e.id == text);
+                        if duplicate {
+                            ed.status = "Id de efecto duplicado.".to_string();
+                        } else if let Some(effect) = ed.effects.get_mut(idx) {
+                            effect.id = text;
+                            ed.effect_edit = None;
+                            ed.status = "Efecto actualizado.".to_string();
+                        }
+                    } else if edit.field == 1
+                        && let Some(effect) = ed.effects.get_mut(idx)
+                    {
+                        let mut updated = false;
+                        for action in effect.actions.iter_mut() {
+                            if let EffectAction::Message(value) = action {
+                                *value = text.clone();
+                                updated = true;
+                                break;
+                            }
+                        }
+                        if !updated {
+                            effect.actions.push(EffectAction::Message(text));
+                        }
+                        ed.effect_edit = None;
+                        ed.status = "Mensaje actualizado.".to_string();
+                    }
+                } else {
+                    ed.effect_edit = Some(edit);
+                }
+                return EditorOutcome::Continue;
+            }
+            if is_key_pressed(KeyCode::A) {
+                ed.push_history();
+                let mut n = ed.effects.len() + 1;
+                let id = loop {
+                    let candidate = format!("efecto_{n}");
+                    if !ed.effects.iter().any(|e| e.id == candidate) {
+                        break candidate;
+                    }
+                    n += 1;
+                };
+                ed.effects.push(MissionEffect {
+                    id,
+                    trigger: EffectTrigger::SearchTreasure,
+                    room: None,
+                    requires: Vec::new(),
+                    actions: vec![EffectAction::Message("Nuevo efecto de misión.".to_string())],
+                    repeat: false,
+                });
+                ed.effect_index = ed.effects.len() - 1;
+                ed.status = "Efecto añadido.".to_string();
+            }
+            if (is_key_pressed(KeyCode::Delete) || is_key_pressed(KeyCode::X))
+                && !ed.effects.is_empty()
+            {
+                ed.push_history();
+                ed.effects.remove(ed.effect_index);
+                ed.effect_index = ed.effect_index.min(ed.effects.len().saturating_sub(1));
+                ed.status = "Efecto borrado.".to_string();
+            }
+            let idx = ed.effect_index;
+            if is_key_pressed(KeyCode::Key1) && ed.effects.get(idx).is_some() {
+                ed.push_history();
+                if let Some(effect) = ed.effects.get_mut(idx) {
+                    effect.trigger = match effect.trigger {
+                        EffectTrigger::Start => EffectTrigger::EnterRoom,
+                        EffectTrigger::EnterRoom => EffectTrigger::SearchTreasure,
+                        EffectTrigger::SearchTreasure => EffectTrigger::Kill,
+                        EffectTrigger::Kill => EffectTrigger::Start,
+                    };
+                }
+            }
+            if is_key_pressed(KeyCode::Key2) && ed.effects.get(idx).is_some() {
+                ed.push_history();
+                if let Some(effect) = ed.effects.get_mut(idx) {
+                    effect.room = match effect.room {
+                        None => Some(1),
+                        Some(r) if r < 26 => Some(r + 1),
+                        Some(_) => None,
+                    };
+                    if effect.trigger == EffectTrigger::Start {
+                        effect.room = None;
+                    }
+                }
+            }
+            if is_key_pressed(KeyCode::Key3)
+                && let Some(effect) = ed.effects.get(idx)
+            {
+                ed.effect_edit = Some(EffectEdit {
+                    field: 0,
+                    buffer: effect.id.clone(),
+                });
+            }
+            if is_key_pressed(KeyCode::Key4)
+                && let Some(effect) = ed.effects.get(idx)
+            {
+                let current = effect
+                    .actions
+                    .iter()
+                    .find_map(|a| match a {
+                        EffectAction::Message(m) => Some(m.clone()),
+                        _ => None,
+                    })
+                    .unwrap_or_default();
+                ed.effect_edit = Some(EffectEdit {
+                    field: 1,
+                    buffer: current,
+                });
+            }
+            if is_key_pressed(KeyCode::Key5) && ed.effects.get(idx).is_some() {
+                ed.push_history();
+                if let Some(effect) = ed.effects.get_mut(idx) {
+                    if let Some(pos) = effect
+                        .actions
+                        .iter()
+                        .position(|a| matches!(a, EffectAction::MarkObjective))
+                    {
+                        effect.actions.remove(pos);
+                    } else {
+                        effect.actions.push(EffectAction::MarkObjective);
+                    }
+                }
+            }
+            if is_key_pressed(KeyCode::Key6) && ed.effects.get(idx).is_some() {
+                ed.push_history();
+                if let Some(effect) = ed.effects.get_mut(idx) {
+                    effect.repeat = !effect.repeat;
+                }
             }
             if is_key_pressed(KeyCode::Enter) {
                 ed.step = EditorStep::Save;
                 ed.status = "Escribe el nombre y pulsa Enter para guardar.".to_string();
             }
             if is_key_pressed(KeyCode::Escape) {
-                ed.step = EditorStep::Paint;
+                ed.step = EditorStep::Entities;
             }
         }
         EditorStep::Save => {
