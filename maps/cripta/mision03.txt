@@ -78,6 +78,8 @@ Wandering, Abominación
 9, 14, E
 11, 7, E
 
+# Puerta añadida al separar la sala Q (26) / sala D (13) en el tablero común.
+4, 10, S
 [EXIT]
 # Salida al exterior por el extremo del corredor inferior derecho (flecha de
 # salida del plano).

@@ -36,9 +36,9 @@ Hero, 15, 9, 12, Elf, Elf, short_sword
 Hero, 16, 9, 12, Human, Mage, dagger
 
 # Enemigos
-Enemy, 3, 12, 13, Orc, Warrior, -
-Enemy, 4, 12, 13, TerrorWarrior, Minion, -
-Enemy, 4, 13, 13, Abomination, Warrior, -
+Enemy, 3, 12, 26, Orc, Warrior, -
+Enemy, 4, 12, 26, TerrorWarrior, Minion, -
+Enemy, 4, 13, 26, Abomination, Warrior, -
 Enemy, 2, 16, 21, Orc, Warrior, -
 Enemy, 3, 16, 21, Orc, Warrior, -
 Enemy, 3, 18, 21, Abomination, Warrior, -

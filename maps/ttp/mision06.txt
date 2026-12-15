@@ -44,10 +44,10 @@ Enemy, 11, 11, 12, Skeleton, Warrior, -
 Enemy, 1, 9, 0, Orc, Warrior, -
 Enemy, 1, 11, 0, Orc, Warrior, -
 # Salas inferiores 11-16
-Enemy, 2, 11, 13, Orc, Warrior, -
-Enemy, 4, 11, 13, Orc, Warrior, -
-Enemy, 3, 12, 13, Orc, Warrior, -
-Enemy, 3, 13, 13, Gargoyle, Minion, -
+Enemy, 2, 11, 26, Orc, Warrior, -
+Enemy, 4, 11, 26, Orc, Warrior, -
+Enemy, 3, 12, 26, Orc, Warrior, -
+Enemy, 3, 13, 26, Gargoyle, Minion, -
 Enemy, 4, 15, 21, Orc, Warrior, -
 Enemy, 6, 15, 13, Orc, Warrior, -
 Enemy, 8, 15, 13, Orc, Warrior, -
@@ -91,5 +91,7 @@ Wandering, Orco
 
 # Salida: la puerta principal del oeste (nota A). La Puerta Bruja se cierra
 # tras entrar el último héroe y solo queda este camino de salida.
+# Puerta añadida al separar la sala Q (26) / sala D (13) en el tablero común.
+5, 14, E
 [EXIT]
 1, 10

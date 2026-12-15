@@ -191,6 +191,8 @@ Wandering, Asesina
 15, 18, E
 
 # NOTA C/E y objetivo: cruzar los Portales Espejo concluye la misión.
+# Puerta añadida al separar la sala Q (26) / sala D (13) en el tablero común.
+9, 12, E
 [TUNNEL]
 10, 12, 17, 12
 

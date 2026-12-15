@@ -48,10 +48,10 @@ Enemy, 17, 5, 8, Skeleton, Warrior, -
 Enemy, 11, 6, 3, Skeleton, Warrior, -
 Enemy, 15, 6, 8, Skeleton, Warrior, -
 # Sala 4 (D): bandidos y guardianes
-Enemy, 2, 11, 13, Orc, Warrior, -
-Enemy, 4, 11, 13, Orc, Warrior, -
-Enemy, 3, 12, 13, Orc, Warrior, -
-Enemy, 5, 13, 13, Orc, Warrior, -
+Enemy, 2, 11, 26, Orc, Warrior, -
+Enemy, 4, 11, 26, Orc, Warrior, -
+Enemy, 3, 12, 26, Orc, Warrior, -
+Enemy, 5, 13, 26, Orc, Warrior, -
 Enemy, 7, 14, 13, Orc, Warrior, -
 Enemy, 8, 14, 13, Orc, Warrior, -
 Enemy, 7, 16, 13, Orc, Warrior, -
@@ -79,9 +79,9 @@ Treasure, 23, Cofre E, 220, Poción de Velocidad
 Wandering, Esqueleto
 
 [STAIRS]
-2, 13, 13
-3, 13, 13
-2, 14, 13
+2, 13, 26
+3, 13, 26
+2, 14, 26
 
 [DOORS]
 9, 8, E

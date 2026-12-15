@@ -445,7 +445,7 @@ fn m06_notas() {
         "nota A: Pergamino"
     );
     assert_eq!(
-        treasure(&map, 13, "Estante B").armor.as_deref(),
+        treasure(&map, 26, "Estante B").armor.as_deref(),
         Some("plate"),
         "nota B"
     );
@@ -477,7 +477,7 @@ fn m06_notas() {
 #[test]
 fn m07_notas() {
     let map = load(7);
-    assert_eq!(treasure(&map, 13, "Cofre A").gold, 500, "nota A");
+    assert_eq!(treasure(&map, 26, "Cofre A").gold, 500, "nota A");
     let potions = map
         .special_treasures
         .iter()
@@ -512,16 +512,16 @@ fn m08_notas() {
             .is_some(),
         "nota B"
     );
-    let cofre = furniture(&map, "Cofre", 13);
+    let cofre = furniture(&map, "Cofre", 26);
     let trap = cofre.trap.as_ref().expect("nota C: aguja envenenada");
     assert!(trap.name.to_lowercase().contains("aguja"));
     assert_eq!(trap.damage, 2);
-    let c = treasure(&map, 13, "Cofre C");
+    let c = treasure(&map, 26, "Cofre C");
     assert_eq!(c.gold, 200);
     assert_eq!(
         map.special_treasures
             .iter()
-            .filter(|t| t.room == 13 && t.potion.is_some())
+            .filter(|t| t.room == 26 && t.potion.is_some())
             .count(),
         2,
         "nota C: 2 Pociones"
@@ -615,7 +615,7 @@ fn m10_notas() {
         "nota J: 2 Pociones"
     );
     assert_eq!(
-        treasure(&map, 13, "Tumba K").artifact.as_deref(),
+        treasure(&map, 26, "Tumba K").artifact.as_deref(),
         Some("estrella"),
         "nota K: Llave de Cristal"
     );

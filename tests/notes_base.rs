@@ -91,11 +91,11 @@ fn m01_notas() {
 #[test]
 fn m02_notas() {
     let map = load(2);
-    let chest = furniture(&map, "Cofre", 13);
+    let chest = furniture(&map, "Cofre", 26);
     let trap = chest.trap.as_ref().expect("trampa del cofre A");
     assert_eq!(trap.name, "Aguja envenenada");
     assert_eq!(trap.damage, 1);
-    assert_eq!(treasure(&map, 13, "Cofre A").gold, 0);
+    assert_eq!(treasure(&map, 26, "Cofre A").gold, 0);
     let b = treasure(&map, 6, "Cofre B");
     assert_eq!(b.gold, 60);
     assert_eq!(b.potion.as_deref(), Some("Poción Curativa"));
@@ -118,7 +118,7 @@ fn m03_notas() {
         treasure(&map, 1, "Armería").weapon.as_deref(),
         Some("Bastón")
     );
-    let b = treasure(&map, 13, "Armario");
+    let b = treasure(&map, 26, "Armario");
     assert_eq!(b.gold, 24);
     assert_eq!(b.potion.as_deref(), Some("Poción Curativa"));
     let ulag = enemy(&map, "Ulag");
@@ -418,7 +418,7 @@ fn m12_notas() {
         "la Estrella está en la mano del Zombi de la sala 3"
     );
     assert_eq!(
-        treasure(&map, 13, "Báculo Mágico").weapon.as_deref(),
+        treasure(&map, 26, "Báculo Mágico").weapon.as_deref(),
         Some("Báculo Mágico")
     );
     let lord = enemy(&map, "El Señor de los Brujos");
@@ -448,7 +448,7 @@ fn m12_notas() {
     );
     assert_eq!(map.room_notes.len(), 1);
     let (room, text) = &map.room_notes[0];
-    assert_eq!(*room, 13, "la nota pública es de la tumba (sala 4)");
+    assert_eq!(*room, 26, "la nota pública es de la tumba (sala 26)");
     assert!(text.contains("Habéis quebrado el sello mágico"));
     assert!(text.contains("Solo el Filo del Espíritu puede dañarlo"));
 }
@@ -482,9 +482,9 @@ fn m13_notas() {
 #[test]
 fn m14_notas() {
     let map = load(14);
-    assert_eq!(furniture(&map, "Sarcofago", 13).name, "Sarcofago");
+    assert_eq!(furniture(&map, "Sarcofago", 26).name, "Sarcofago");
     assert!(
-        !map.special_treasures.iter().any(|t| t.room == 13),
+        !map.special_treasures.iter().any(|t| t.room == 26),
         "la tumba de la sala 10 está vacía"
     );
     let lord = enemy(&map, "El Señor de los Brujos");

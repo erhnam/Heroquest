@@ -95,6 +95,8 @@ Wandering, Orco
 22, 9, S
 
 # Salida: la escalera del área D que devuelve a la superficie.
+# Puerta añadida al separar la sala Q (26) / sala D (13) en el tablero común.
+9, 12, E
 [EXIT]
 21, 7
 

@@ -170,14 +170,14 @@ fn m01_nota_e() {
     let weapons: Vec<&str> = map
         .special_treasures
         .iter()
-        .filter(|t| t.room == 13)
+        .filter(|t| t.room == 26)
         .filter_map(|t| t.weapon.as_deref())
         .collect();
     assert_eq!(weapons, vec!["Bastón", "Ballesta"]);
     assert_eq!(
         map.special_treasures
             .iter()
-            .filter(|t| t.room == 13)
+            .filter(|t| t.room == 26)
             .count(),
         2,
         "no hay otros tesoros en la armería"
@@ -284,7 +284,7 @@ fn m01_notas_publicas_de_sala() {
     let rooms: Vec<u32> = map.room_notes.iter().map(|(r, _)| *r).collect();
     assert_eq!(
         rooms,
-        vec![14, 13, 12, 7, 16, 20],
+        vec![14, 26, 12, 7, 16, 20],
         "faltan notas públicas de sala"
     );
     let text = |room: u32| {
@@ -295,7 +295,7 @@ fn m01_notas_publicas_de_sala() {
             .unwrap_or_else(|| panic!("falta la nota de la sala {room}"))
     };
     assert!(text(14).contains("escapado de sus celdas"));
-    assert!(text(13).contains("armería de los Guardias"));
+    assert!(text(26).contains("armería de los Guardias"));
     assert!(text(12).contains("oficina del alcaide"));
     assert!(text(7).contains("Guerrero del Terror"));
     assert!(text(16).contains("prisión arcana"));

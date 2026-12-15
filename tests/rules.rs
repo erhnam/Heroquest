@@ -2855,7 +2855,7 @@ fn mission12_notes_b_d_e_are_present() {
     assert!(
         map.special_treasures
             .iter()
-            .any(|s| { s.room == 13 && s.weapon.as_deref() == Some("Báculo Mágico") })
+            .any(|s| { s.room == 26 && s.weapon.as_deref() == Some("Báculo Mágico") })
     );
     let lord = map
         .entity_placements

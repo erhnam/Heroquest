@@ -55,7 +55,7 @@ Hero, 17, 3, 8, Human, Mage, dagger
 Enemy, 15, 7, 12, Gargoyle, Minion, -, -, nombre=Gárgola de las armas, inerte=1
 Enemy, 8, 7, 5, Orc, Warrior, -
 Enemy, 7, 10, 5, Goblin, Minion, -
-Enemy, 9, 12, 18, Abomination, Warrior, -
+Enemy, 9, 12, 15, Abomination, Warrior, -
 Enemy, 16, 16, 20, Abomination, Warrior, -
 Enemy, 24, 12, 17, Goblin, Minion, -
 # Muebles
@@ -97,3 +97,4 @@ Wandering, Skeleton
 # Puertas de enlace para que todas las salas sean alcanzables desde la escalera (ajuste de muebles).
 10, 6, S
 11, 7, S
+9, 12, E

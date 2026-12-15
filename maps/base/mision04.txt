@@ -42,8 +42,8 @@ Enemy, 4, 17, 21, Orc, Warrior, -
 Enemy, 5, 17, 21, Orc, Warrior, -
 
 # Sala 4
-Enemy, 3, 11, 13, Orc, Warrior, -
-Enemy, 4, 11, 13, Orc, Warrior, -
+Enemy, 3, 11, 26, Orc, Warrior, -
+Enemy, 4, 11, 26, Orc, Warrior, -
 
 # Sala 5
 

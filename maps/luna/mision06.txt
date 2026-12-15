@@ -74,7 +74,7 @@ Enemy, 7, 9, 5, Gargoyle, Minion, -, -, nombre=Gárgola de la estatua
 # NOTA D: Momia que se convierte en polvo ante el Amuleto Lunar.
 Enemy, 2, 5, 4, Mummy, Warrior, -, -, nombre=Momia de la cámara
 # NOTA E: guardián del cofre.
-Enemy, 5, 14, 13, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
+Enemy, 5, 14, 26, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
 # NOTA F
 Enemy, 16, 9, 12, Sectario, Mage, -, -, ataque=2, defensa=2, cuerpo=1, mente=2, mov=7, nombre=Sectario del Terror, terror=Nube de Terror
 # NOTA G: seis Esqueletos que pueden lanzar Fuego de la Ira una vez.
@@ -177,6 +177,8 @@ Wandering, Espectro
 
 # NOTA C: la Trampilla que revela la estatua de la sala C conecta con la
 # sala B.
+# Puerta añadida al separar la sala Q (26) / sala D (13) en el tablero común.
+6, 13, S
 [TRAPDOOR]
 7, 10, 18, 2
 

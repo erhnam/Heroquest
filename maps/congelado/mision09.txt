@@ -53,9 +53,9 @@ Hero, 6, 7, 5, Elf, Elf, short_sword
 Hero, 7, 7, 5, Human, Mage, dagger
 # Sala 1 (A): Escalera de Caracol
 # Sala 2 (B): Habitación de la Niebla Viviente
-Enemy, 2, 11, 13, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Enemy, 3, 14, 13, Skeleton, Warrior, -
-Furniture, 2, 12, 13, Tumba, T, 3, 2, giro=0
+Enemy, 2, 11, 26, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 3, 14, 26, Skeleton, Warrior, -
+Furniture, 2, 12, 26, Tumba, T, 3, 2, giro=0
 # Sala 3 (D): Bóveda de Hielo con 400 monedas y 2 Pociones
 Enemy, 20, 15, 23, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 Enemy, 22, 16, 24, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
@@ -123,5 +123,6 @@ Enemy, 10, 17, 19, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3,
 16, 8, E
 
 # Nota C: los dos Túneles de Hielo de la Habitación C están enlazados.
+5, 13, E
 [TUNNEL]
 9, 13, 14, 13

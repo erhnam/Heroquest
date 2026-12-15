@@ -91,7 +91,7 @@ Enemy, 18, 10, 0, Assassin, Warrior, -, -, ataque=5, defensa=3, cuerpo=2, mente=
 Enemy, 21, 16, 23, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
 
 # Muebles
-Furniture, 2, 14, 13, Portal, P, 2, 2, giro=0
+Furniture, 2, 14, 26, Portal, P, 2, 2, giro=0
 Furniture, 6, 4, 5, Banco del alquimista, B, 3, 2, giro=0
 Furniture, 13, 14, 20, Prisión arcana, P, 3, 2, giro=0
 Furniture, 19, 13, 16, Mesa, T, 3, 2, giro=0

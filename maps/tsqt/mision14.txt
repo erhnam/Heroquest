@@ -81,3 +81,5 @@ Wandering, TerrorWarrior
 15, 6, S
 12, 13, S
 18, 14, E
+# Puerta añadida al separar la sala Q (26) / sala D (13) en el tablero común.
+6, 10, S

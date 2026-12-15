@@ -63,7 +63,7 @@ Enemy, 12, 12, 12, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, men
 
 # Muebles (sin tapar puertas)
 Furniture, 2, 2, 1, Cofre, C, 1, 1, giro=0
-Furniture, 2, 14, 13, Chimenea, H, 3, 1, giro=0
+Furniture, 2, 14, 26, Chimenea, H, 3, 1, giro=0
 Furniture, 10, 13, 19, Mesa, T, 3, 2, giro=0
 
 # NOTA E: cofre con 200 monedas y la Llave del Escondite (etiqueta).

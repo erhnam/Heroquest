@@ -54,11 +54,11 @@ Hero, 8, 7, 5, Elf, Elf, short_sword
 Hero, 9, 7, 5, Human, Mage, dagger
 # Sala 1 (G): escalera de regreso a la Misión 9
 # Sala 2 (K): Habitación del Tesoro del Gremlin de Hielo
-Enemy, 4, 12, 13, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 4, 12, 26, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 Enemy, 6, 12, 13, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 Enemy, 5, 15, 13, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Furniture, 4, 13, 13, Tumba, T, 3, 2, giro=0
-Artifact, 13, Tumba K, estrella
+Furniture, 4, 13, 26, Tumba, T, 3, 2, giro=0
+Artifact, 26, Tumba K, estrella
 # Sala 3 (J): Estantería con Pergamino y 2 Pociones
 Enemy, 11, 6, 3, Skeleton, Warrior, -
 Furniture, 11, 5, 3, Estante, E, 3, 1, giro=0
@@ -124,6 +124,8 @@ Wandering, PolarWarbear
 16, 10, E
 
 # Notas H/I/L: tres Túneles de Hielo enlazados.
+# Puerta añadida al separar la sala Q (26) / sala D (13) en el tablero común.
+6, 10, S
 [TUNNEL]
 10, 1, 14, 1
 17, 5, 18, 7

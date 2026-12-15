@@ -68,12 +68,12 @@ Enemy, 11, 7, 12, PolarWarbear, Warrior, -, -, ataque=4, defensa=3, cuerpo=6, me
 Enemy, 10, 9, 12, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 Enemy, 12, 9, 12, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 # Sala 5: trono y osos
-Enemy, 2, 13, 13, PolarWarbear, Warrior, -, -, ataque=4, defensa=3, cuerpo=6, mente=2, mov=6, nombre=Oso de Guerra Polar
-Enemy, 3, 13, 13, PolarWarbear, Warrior, -, -, ataque=4, defensa=3, cuerpo=6, mente=2, mov=6, nombre=Oso de Guerra Polar
+Enemy, 2, 13, 26, PolarWarbear, Warrior, -, -, ataque=4, defensa=3, cuerpo=6, mente=2, mov=6, nombre=Oso de Guerra Polar
+Enemy, 3, 13, 26, PolarWarbear, Warrior, -, -, ataque=4, defensa=3, cuerpo=6, mente=2, mov=6, nombre=Oso de Guerra Polar
 Enemy, 2, 15, 21, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 Enemy, 3, 15, 21, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 Enemy, 2, 17, 21, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Furniture, 4, 14, 13, Trono, R, 1, 1, giro=0
+Furniture, 4, 14, 26, Trono, R, 1, 1, giro=0
 # Sala 6 (B): el Ballestero malvado; mesa y cofre
 Enemy, 9, 12, 13, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 Enemy, 11, 12, 12, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo

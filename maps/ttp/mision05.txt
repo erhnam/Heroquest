@@ -27,8 +27,8 @@
 ############################
 [ENTITIES]
 # Héroes en la escalera de las cámaras
-Hero, 4, 14, 13, Human, Barbarian, broad_sword
-Hero, 5, 14, 13, Dwarf, Dwarf, short_sword
+Hero, 4, 14, 26, Human, Barbarian, broad_sword
+Hero, 5, 14, 26, Dwarf, Dwarf, short_sword
 Hero, 4, 15, 21, Elf, Elf, short_sword
 Hero, 5, 15, 21, Human, Mage, dagger
 # Sala 1 (B: cofre y librería)
@@ -71,8 +71,8 @@ Treasure, 13, Tomo azul del altar, 0, Gran poción curativa
 Wandering, Esqueleto
 
 [STAIRS]
-4, 14, 13
-5, 14, 13
+4, 14, 26
+5, 14, 26
 
 [DOORS]
 2, 18, S
@@ -91,5 +91,6 @@ Wandering, Esqueleto
 8, 14, S
 
 # Salida: las escaleras de la nota D, junto a la casilla de inicio.
+11, 13, S
 [EXIT]
 6, 14

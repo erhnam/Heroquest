@@ -57,7 +57,7 @@ Enemy, 1, 4, 0, Skeleton, Warrior, -
 Enemy, 2, 10, 0, Skeleton, Warrior, -
 Enemy, 1, 16, 0, Skeleton, Warrior, -
 # Muebles
-Furniture, 2, 12, 13, Sarcofago, C, 3, 2, giro=0
+Furniture, 2, 12, 26, Sarcofago, C, 3, 2, giro=0
 Furniture, 25, 4, 11, Trono, T, 1, 1, giro=90
 # Tesoros y errantes
 # A: la Tumba del Señor de los Brujos (sala 10) está vacía.

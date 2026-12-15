@@ -52,8 +52,8 @@ Enemy, 4, 8, 4, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mo
 Furniture, 3, 6, 4, Tumba, T, 3, 2, giro=0
 Artifact, 4, Tumba A, estrella
 # Sala 2 (B): la jaula del Gremlin de Hielo
-Furniture, 2, 14, 13, Prisión arcana, J, 3, 2, giro=0
-Enemy, 2, 13, 13, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo, inerte=1
+Furniture, 2, 14, 26, Prisión arcana, J, 3, 2, giro=0
+Enemy, 2, 13, 26, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo, inerte=1
 # Sala 3 (C): Estantería con un Pergamino
 Enemy, 8, 15, 13, Skeleton, Warrior, -
 Furniture, 8, 16, 13, Estante, E, 3, 1, giro=0

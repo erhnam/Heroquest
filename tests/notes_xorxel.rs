@@ -162,8 +162,8 @@ fn puertas_de_cada_sala() {
     let map = load();
 
     // Sala B (1): puerta este al pasillo y puerta sur hacia A.
-    assert_eq!(map.room_id_at(2, 11), 13, "sala B");
-    assert_eq!(map.room_id_at(5, 14), 13, "sala B");
+    assert_eq!(map.room_id_at(2, 11), 26, "sala B");
+    assert_eq!(map.room_id_at(5, 14), 26, "sala B");
     assert!(
         door_between(&map, 5, 12, 6, 12),
         "sala B: puerta este (5,12)-(6,12)"

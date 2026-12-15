@@ -393,13 +393,13 @@ fn m07_notas() {
 #[test]
 fn m08_notas() {
     let map = load(8);
-    let trap = furniture(&map, "Cofre", 13)
+    let trap = furniture(&map, "Cofre", 26)
         .trap
         .as_ref()
         .expect("gas mortífero");
     assert_eq!(trap.name, "Gas venenoso");
     assert_eq!(trap.damage, 2);
-    assert_eq!(treasure(&map, 13, "Cofre con gas").gold, 99);
+    assert_eq!(treasure(&map, 26, "Cofre con gas").gold, 99);
     assert_eq!(treasure(&map, 17, "Ídolo Dorado").gold, 400);
     assert_eq!(
         treasure(&map, 12, "Cráneo de Zafiros").artifact.as_deref(),
@@ -467,7 +467,7 @@ fn m10_notas() {
 #[test]
 fn m11_notas() {
     let map = load(11);
-    assert_eq!(treasure(&map, 13, "Estante de armas oxidadas").gold, 0);
+    assert_eq!(treasure(&map, 26, "Estante de armas oxidadas").gold, 0);
     assert!(enemy(&map, "Gárgola de la placa").dormant);
     assert_eq!(
         treasure(&map, 16, "Crisálida de la caverna")

@@ -50,8 +50,8 @@ Enemy, 13, 11, 12, Orc, Warrior, -
 Enemy, 14, 11, 12, Goblin, Minion, -
 Enemy, 13, 12, 12, Abomination, Warrior, -
 # Sala 4
-Enemy, 3, 12, 13, Goblin, Minion, -
-Enemy, 4, 13, 13, Goblin, Minion, -
+Enemy, 3, 12, 26, Goblin, Minion, -
+Enemy, 4, 13, 26, Goblin, Minion, -
 # Sala 7
 Enemy, 7, 16, 13, Orc, Warrior, -
 Enemy, 8, 17, 13, Orc, Warrior, -

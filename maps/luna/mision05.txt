@@ -175,5 +175,7 @@ Wandering, Guardia Mágico
 
 # NOTA C: texto público que Zargon lee en voz alta al entrar en la sala C
 # desde la sala E.
+# Puerta añadida al separar la sala Q (26) / sala D (13) en el tablero común.
+2, 10, S
 [ROOM_NOTE]
 12, El puesto de venta está en ruinas y parece que lleva así bastante tiempo.

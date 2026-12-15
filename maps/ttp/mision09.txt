@@ -38,7 +38,7 @@ Enemy, 18, 14, 20, Skeleton, Warrior, -, -, cuerpo=2
 Enemy, 11, 17, 19, Skeleton, Warrior, -, -, cuerpo=2
 # A: esqueletos de los grandes magos
 Enemy, 3, 7, 4, Skeleton, Warrior, -, -, cuerpo=2
-Enemy, 2, 12, 13, Skeleton, Warrior, -, -, cuerpo=2
+Enemy, 2, 12, 26, Skeleton, Warrior, -, -, cuerpo=2
 # Central C (altar y galería)
 Enemy, 13, 9, 12, Gargoyle, Minion, -
 Enemy, 13, 10, 12, Gargoyle, Minion, -
@@ -47,7 +47,7 @@ Enemy, 13, 11, 12, Gargoyle, Minion, -
 # Pasillos y salas laterales
 Enemy, 8, 5, 5, Orc, Warrior, -
 Enemy, 7, 6, 5, Zombie, Warrior, -
-Enemy, 3, 14, 13, Orc, Warrior, -
+Enemy, 3, 14, 26, Orc, Warrior, -
 Enemy, 9, 16, 13, Zombie, Warrior, -
 Enemy, 1, 17, 0, Orc, Warrior, -
 Enemy, 3, 18, 21, Orc, Warrior, -
@@ -69,7 +69,7 @@ Enemy, 11, 18, 19, ChaosSorcerer, Minion, -, -, 2, nombre=Hechicero del Terror, 
 # Nota E: el Hechicero del Terror está en la casilla X (11,18), conoce
 #   Tempestad y Miedo, y los monstruos se colocan en la sala C (7).
 # Muebles
-Furniture, 2, 11, 13, Estante, E, 3, 1, giro=0
+Furniture, 2, 11, 26, Estante, E, 3, 1, giro=0
 Furniture, 15, 9, 12, Altar, A, 2, 3, giro=0
 Furniture, 6, 17, 13, Banco del alquimista, L, 3, 2, giro=0
 Wandering, Orco
@@ -97,5 +97,6 @@ Wandering, Orco
 
 # Salida: la escalera de la Sala del Altar conduce al siguiente nivel.
 # Se marca la casilla interior contigua a la escalera.
+5, 14, E
 [EXIT]
 14, 12

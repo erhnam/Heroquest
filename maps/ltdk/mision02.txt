@@ -41,7 +41,7 @@ Enemy, 16, 8, 12, TerrorWarrior, Warrior, -
 Enemy, 11, 12, 12, TerrorWarrior, Warrior, -
 Enemy, 16, 12, 12, TerrorWarrior, Warrior, -
 # Sala 4 (nota B: monstruos buscando oro)
-Enemy, 3, 12, 13, Goblin, Minion, -
+Enemy, 3, 12, 26, Goblin, Minion, -
 # Sala 5
 # Sala 6
 Enemy, 23, 10, 0, Skeleton, Warrior, -

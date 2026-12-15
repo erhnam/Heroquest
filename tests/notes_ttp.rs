@@ -282,18 +282,18 @@ fn m08_notas_a_b_c_d_e_f_g() {
     }
     // B, C, E, F y G.
     assert_eq!(
-        treasure(&map, 13, "Elixir de Vida").potion.as_deref(),
+        treasure(&map, 26, "Elixir de Vida").potion.as_deref(),
         Some("Poción curativa")
     );
-    assert_eq!(treasure(&map, 13, "250 monedas").gold, 250);
+    assert_eq!(treasure(&map, 26, "250 monedas").gold, 250);
     assert_eq!(treasure(&map, 1, "300 monedas").gold, 300);
-    assert!(treasure(&map, 13, "Piel de Roca").scroll.is_some());
-    treasure(&map, 13, "Tumba de Telor");
+    assert!(treasure(&map, 26, "Piel de Roca").scroll.is_some());
+    treasure(&map, 26, "Tumba de Telor");
     assert!(
         map.furniture
             .iter()
-            .any(|f| f.room_id == 13 && f.name == "Tumba"),
-        "misión 8: la tumba de Telor debe estar en la sala 4"
+            .any(|f| f.room_id == 26 && f.name == "Tumba"),
+        "misión 8: la tumba de Telor debe estar en la sala 26"
     );
     // Entrada de la escalera secreta.
     assert!(map.stairs().contains(&(25, 10)));
@@ -495,8 +495,8 @@ fn ttp_sin_trampillas_ni_tuneles() {
 fn ttp_notas_publicas_de_sala() {
     let m8 = load(8);
     assert_eq!(m8.room_notes.len(), 1, "misión 8: una nota pública");
-    assert_room_note(&m8, 13, "Te doy la bienvenida");
-    assert_room_note(&m8, 13, "Salones de los Grandes Magos");
+    assert_room_note(&m8, 26, "Te doy la bienvenida");
+    assert_room_note(&m8, 26, "Salones de los Grandes Magos");
 
     let m11 = load(11);
     assert_eq!(m11.room_notes.len(), 1, "misión 11: una nota pública");

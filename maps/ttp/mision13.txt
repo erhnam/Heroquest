@@ -42,7 +42,7 @@ Enemy, 7, 15, 13, TerrorWarrior, Warrior, -
 Enemy, 7, 3, 9, Gargoyle, Minion, -
 Enemy, 11, 4, 3, Gargoyle, Minion, -
 Enemy, 4, 9, 4, Orc, Warrior, -
-Enemy, 3, 12, 13, Orc, Warrior, -
+Enemy, 3, 12, 26, Orc, Warrior, -
 Enemy, 11, 16, 19, Zombie, Warrior, -
 # Columna de la Llama en la cámara central
 Enemy, 13, 8, 12, Zombie, Warrior, -
@@ -95,3 +95,4 @@ Wandering, Orco, Momia, Esqueleto
 2, 9, S
 2, 14, S
 8, 14, S
+5, 14, E

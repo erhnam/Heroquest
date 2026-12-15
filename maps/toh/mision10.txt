@@ -53,7 +53,7 @@ Enemy, 13, 7, 3, Orc, Warrior, -
 Enemy, 18, 5, 7, Orc, Warrior, -
 Enemy, 21, 7, 6, Goblin, Minion, -
 Enemy, 24, 7, 10, Orc, Warrior, -
-Enemy, 4, 12, 13, Orc, Warrior, -
+Enemy, 4, 12, 26, Orc, Warrior, -
 Enemy, 6, 13, 13, Goblin, Minion, -
 Enemy, 10, 12, 12, OgreWarrior, Warrior, -
 Enemy, 13, 12, 12, Orc, Warrior, -
@@ -111,5 +111,7 @@ Wandering, Orc
 
 # Salida: puerta hacia la Ficha de la Superficie (letra C del plano), modelada
 # con las escaleras de la superficie en (21,15)-(22,15).
+# Puerta añadida al separar la sala Q (26) / sala D (13) en el tablero común.
+6, 10, S
 [EXIT]
 21, 15

@@ -67,15 +67,15 @@ Enemy, 26, 19, 0, Gargoyle, Minion, -
 # Muebles
 Furniture, 2, 2, 1, Mesa, T, 3, 2, giro=0
 Furniture, 6, 7, 5, Estante, E, 3, 1, giro=0
-Furniture, 3, 11, 13, Tumba, T, 3, 2, giro=0
+Furniture, 3, 11, 26, Tumba, T, 3, 2, giro=0
 Furniture, 6, 15, 13, Banco del alquimista, L, 3, 2, giro=0
 Furniture, 19, 18, 23, Cofre, C, 1, 1, giro=0
 # Tesoros de las notas B, C, E, F y G
-Treasure, 13, Elixir de Vida, 0, Poción curativa
-Treasure, 13, 250 monedas de oro, 250
+Treasure, 26, Elixir de Vida, 0, Poción curativa
+Treasure, 26, 250 monedas de oro, 250
 Treasure, 1, 300 monedas de oro, 300
-Scroll, 13, Pergamino de Piel de Roca, Piel de Roca
-Treasure, 13, Tumba de Telor, 0
+Scroll, 26, Pergamino de Piel de Roca, Piel de Roca
+Treasure, 26, Tumba de Telor, 0
 Wandering, Esqueleto
 
 [STAIRS]
@@ -105,9 +105,10 @@ Wandering, Esqueleto
 
 # Salida: la escalera secreta que lleva a los Salones de los Grandes Magos.
 # Se marca la casilla interior contigua a la escalera.
+6, 13, S
 [EXIT]
 24, 10
 
 # Texto público que se lee al revelar la tumba de Telor (nota G del libro).
 [ROOM_NOTE]
-13, El aire se enfría cuando el espíritu de Telor se eleva desde la efigie de piedra. El mago mira al portador: «Te doy la bienvenida, pariente mío». El rostro del espíritu se tensa en una mirada terrible: «¡No hay bienvenida para ti, Melar, espíritu del Terror! Hace mucho tiempo que renunciaste a la bondad que quedaba en ti. Ten cuidado: no dañes a este héroe». El espíritu se vuelve hacia todos los presentes: «Debéis viajar a los Salones de los Grandes Magos. Allí encontraréis la magia que necesitáis para arrancar a Melar de su santuario y salvar a vuestro compañero». El espíritu se desvanece en la piedra. El portador pierde 1 Punto de Mente.
+26, El aire se enfría cuando el espíritu de Telor se eleva desde la efigie de piedra. El mago mira al portador: «Te doy la bienvenida, pariente mío». El rostro del espíritu se tensa en una mirada terrible: «¡No hay bienvenida para ti, Melar, espíritu del Terror! Hace mucho tiempo que renunciaste a la bondad que quedaba en ti. Ten cuidado: no dañes a este héroe». El espíritu se vuelve hacia todos los presentes: «Debéis viajar a los Salones de los Grandes Magos. Allí encontraréis la magia que necesitáis para arrancar a Melar de su santuario y salvar a vuestro compañero». El espíritu se desvanece en la piedra. El portador pierde 1 Punto de Mente.

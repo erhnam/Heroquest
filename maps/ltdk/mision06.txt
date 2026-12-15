@@ -50,8 +50,8 @@ Enemy, 24, 9, 10, Mummy, Warrior, -
 Enemy, 15, 9, 12, Goblin, Minion, -
 Enemy, 15, 10, 12, Goblin, Minion, -
 # Salas 8 y 9
-Enemy, 3, 12, 13, Orc, Warrior, -
-Enemy, 4, 13, 13, Orc, Warrior, -
+Enemy, 3, 12, 26, Orc, Warrior, -
+Enemy, 4, 13, 26, Orc, Warrior, -
 Enemy, 9, 15, 13, Orc, Warrior, -
 Enemy, 8, 17, 13, Orc, Warrior, -
 # Pasillos

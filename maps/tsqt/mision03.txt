@@ -45,9 +45,9 @@ Enemy, 14, 9, 12, Orc, Warrior, -
 Enemy, 18, 12, 16, Orc, Warrior, -
 Enemy, 9, 13, 15, Goblin, Minion, -
 # Sala D: orcos y la momia escondida tras la estantería
-Enemy, 5, 13, 13, Orc, Warrior, -
-Enemy, 5, 12, 13, Orc, Warrior, -
-Enemy, 5, 14, 13, Mummy, Warrior, -
+Enemy, 5, 13, 26, Orc, Warrior, -
+Enemy, 5, 12, 26, Orc, Warrior, -
+Enemy, 5, 14, 26, Mummy, Warrior, -
 # Sala E: la tumba de Nelath y Kavra
 Enemy, 2, 17, 21, Orc, Warrior, -
 Enemy, 4, 16, 21, Orc, Warrior, -
@@ -66,7 +66,7 @@ Enemy, 22, 16, 23, Skeleton, Warrior, -
 Enemy, 22, 17, 23, Skeleton, Warrior, -
 Enemy, 22, 18, 23, Skeleton, Warrior, -
 # Muebles
-Furniture, 2, 11, 13, Potro, P, 2, 3, giro=90
+Furniture, 2, 11, 26, Potro, P, 2, 3, giro=90
 Furniture, 6, 14, 13, Estante de armas, E, 1, 3, giro=90
 Furniture, 3, 15, 21, Tumba real, T, 1, 3, giro=0
 Furniture, 21, 15, 23, Tumba real, T, 1, 3, giro=0

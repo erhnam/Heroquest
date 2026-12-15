@@ -147,9 +147,9 @@ Enemy, 7, 13, 14, Orc, Warrior, -
 Enemy, 8, 12, 15, Orc, Warrior, -
 Enemy, 9, 13, 15, Goblin, Minion, -
 # Sala 6 (E): armería secreta; primer Bastón, después Ballesta.
-Furniture, 2, 14, 13, Estante de armas, E, 3, 1, giro=0
-Weapon, 13, Estante de armas, Bastón
-Weapon, 13, Estante de armas, Ballesta
+Furniture, 2, 14, 26, Estante de armas, E, 3, 1, giro=0
+Weapon, 26, Estante de armas, Bastón
+Weapon, 26, Estante de armas, Ballesta
 # Sala 7 (F): oficina del alcaide; llave, dos pociones y estatua-gárgola.
 Furniture, 13, 8, 12, Estante, E, 3, 1, giro=0
 Furniture, 13, 9, 12, Mesa, T, 3, 2, giro=0
@@ -236,7 +236,7 @@ Wandering, Goblin
 
 [ROOM_NOTE]
 14, Estos Orcos y Goblins han escapado de sus celdas ¡y están armados! Cuidado, son enemigos peligrosos y miembros del ejército de Zargon.
-13, La armería de los Guardias. ¡La habéis encontrado antes que el enemigo!
+26, La armería de los Guardias. ¡La habéis encontrado antes que el enemigo!
 12, Esta es la oficina del alcaide. Ahí yace su cuerpo, muerta en la silla. ¿Quizás su llave sigue aquí?
 7, ¡Eh! Ese es un Guerrero del Terror, uno de los soldados altamente entrenados de Zargon. ¡Muchos héroes han caído bajo su espada!
 16, ¡Sir Ragnar y Skulmar! Han dañado las protecciones de la prisión arcana. No debéis permitir que las criaturas de la oscuridad contenidas escapen de esta habitación.

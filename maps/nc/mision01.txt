@@ -195,6 +195,8 @@ Wandering, Goblin
 9, 12, E
 21, 12, E
 
+# Puerta añadida al separar la sala Q (26) / sala D (13) en el tablero común.
+9, 10, S
 [ROOM_NOTE]
 1, Proceder con precaución. Noto algo extraño en esta habitación.
 9, Los orcos que se han unido a las filas de los viles ejércitos de Zargon se deleitan con la crueldad y la matanza. Nunca se debe subestimar a estos poderosos guerreros.

@@ -53,7 +53,7 @@ Furniture, 6, 3, 9, Cofre, C, 1, 1, giro=0
 Treasure, 9, Cofre B, 70
 # Sala 2 (D): cofre con trampa de aguja envenenada y 150 monedas
 Enemy, 3, 10, 13, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Enemy, 4, 12, 13, Skeleton, Warrior, -
+Enemy, 4, 12, 26, Skeleton, Warrior, -
 Furniture, 4, 10, 13, Cofre, C, 1, 1, false, Aguja envenenada:1, giro=0
 Treasure, 13, Cofre D, 150
 # Sala 3 (A): Estante de Armas con un Hacha
@@ -125,3 +125,5 @@ Wandering, Orco
 # Sin [EXIT]: la salida quedaría a un paso del inicio y permitiría ganar sin
 # rescatar a Gothar. El motor exige limpiar la misión y volver a la escalera
 # (kill_all + return_to_stairs).
+# Puerta añadida al separar la sala Q (26) / sala D (13) en el tablero común.
+6, 18, S

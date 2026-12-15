@@ -54,7 +54,7 @@ Enemy, 22, 13, 17, Orc, Warrior, -
 Enemy, 10, 10, 12, Goblin, Minion, -
 Enemy, 12, 12, 12, Orc, Warrior, -
 Enemy, 15, 11, 12, Goblin, Minion, -
-Enemy, 5, 11, 13, Orc, Warrior, -
+Enemy, 5, 11, 26, Orc, Warrior, -
 Enemy, 23, 2, 11, Orc, Warrior, -
 Enemy, 10, 2, 3, Goblin, Minion, -
 # Reina goblin Buubhealxea (nota E)
@@ -62,7 +62,7 @@ Enemy, 22, 12, 17, Goblin, Minion, -, -, ataque=3, defensa=3, cuerpo=3, mente=2,
 # Muebles y tesoros
 Furniture, 10, 4, 3, Banco del alquimista, D, 2, 3, giro=0
 Furniture, 10, 11, 12, Armario, C, 3, 1, giro=0
-Furniture, 3, 12, 13, Chimenea, B, 3, 1, giro=0
+Furniture, 3, 12, 26, Chimenea, B, 3, 1, giro=0
 Furniture, 23, 14, 17, Cofre, E, 1, 1, giro=0
 Treasure, 12, Armario del ratón, 0
 Treasure, 17, Cofre de la Reina, 400

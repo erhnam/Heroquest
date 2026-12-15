@@ -57,10 +57,10 @@ Treasure, 19, Cofre A, 120
 Weapon, 19, Cofre A, Espada larga
 Scroll, 19, Cofre A, Bola de Fuego
 # Sala 3 (B): Estante de Armas con una Coraza
-Enemy, 3, 11, 13, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Enemy, 5, 13, 13, Skeleton, Warrior, -
-Furniture, 2, 12, 13, Estante, E, 3, 1, giro=0
-Armor, 13, Estante B, plate
+Enemy, 3, 11, 26, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 5, 13, 26, Skeleton, Warrior, -
+Furniture, 2, 12, 26, Estante, E, 3, 1, giro=0
+Armor, 26, Estante B, plate
 # Sala 4 (D): Ballesta y Gema de 300
 Enemy, 18, 3, 7, Skeleton, Warrior, -
 Enemy, 20, 3, 7, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo

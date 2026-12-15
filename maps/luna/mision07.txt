@@ -192,6 +192,8 @@ Wandering, Asesina
 # Reino del Reflejo inferior (sala H), sin causar daño. En (16,10) el plano
 # marca el Portal Espejo; se sustituyó el foso de la digitalización por suelo
 # para que el enlace sea instantáneo y no dañe.
+# Puerta añadida al separar la sala Q (26) / sala D (13) en el tablero común.
+3, 10, S
 [TUNNEL]
 16, 10, 14, 16
 

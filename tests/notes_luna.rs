@@ -208,9 +208,9 @@ fn m04_notas() {
             .as_deref(),
         Some("bracers")
     );
-    assert_eq!(treasure(&map, 13, "Manto viejo con insignia").gold, 0);
+    assert_eq!(treasure(&map, 26, "Manto viejo con insignia").gold, 0);
     assert_eq!(treasure(&map, 3, "Amuleto en forma de estrella").gold, 0);
-    assert_eq!(furniture(&map, "Estante", 13).name, "Estante");
+    assert_eq!(furniture(&map, "Estante", 26).name, "Estante");
     assert!(
         map.doors.iter().filter(|d| d.secret).count() >= 2,
         "nota B: palanca y puertas secretas"

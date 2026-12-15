@@ -45,12 +45,12 @@ Enemy, 7, 9, 5, Orc, Warrior, -
 Enemy, 13, 11, 12, Zombie, Warrior, -
 Enemy, 16, 11, 12, Orc, Warrior, -
 # Salas 11-16 (C: armario)
-Enemy, 2, 12, 13, Skeleton, Warrior, -
+Enemy, 2, 12, 26, Skeleton, Warrior, -
 Enemy, 6, 12, 14, Zombie, Warrior, -
 Enemy, 7, 12, 14, Skeleton, Warrior, -
-Enemy, 4, 13, 13, Skeleton, Warrior, -
+Enemy, 4, 13, 26, Skeleton, Warrior, -
 Enemy, 7, 13, 14, Zombie, Warrior, -
-Enemy, 3, 14, 13, Skeleton, Warrior, -
+Enemy, 3, 14, 26, Skeleton, Warrior, -
 Enemy, 9, 16, 13, Mummy, Warrior, -
 Enemy, 14, 16, 0, Orc, Warrior, -
 Enemy, 14, 18, 0, Orc, Warrior, -
@@ -105,3 +105,4 @@ Wandering, Orco
 10, 13, S
 7, 2, S
 8, 14, S
+5, 14, E

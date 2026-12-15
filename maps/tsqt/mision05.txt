@@ -52,15 +52,15 @@ Enemy, 9, 9, 5, Abomination, Warrior, -
 # Pasillos
 Enemy, 3, 7, 4, Orc, Warrior, -
 Enemy, 4, 9, 4, Goblin, Minion, -
-Enemy, 9, 12, 18, Orc, Warrior, -
+Enemy, 9, 12, 15, Orc, Warrior, -
 Enemy, 8, 13, 18, Orc, Warrior, -
 Enemy, 24, 4, 11, Goblin, Minion, -
 Enemy, 23, 5, 11, Goblin, Minion, -
 # Sala D: el potro de tortura
-Enemy, 4, 11, 13, Orc, Warrior, -
-Enemy, 4, 12, 13, Orc, Warrior, -
-Enemy, 5, 12, 13, Goblin, Minion, -
-Enemy, 5, 13, 13, Orc, Warrior, -
+Enemy, 4, 11, 26, Orc, Warrior, -
+Enemy, 4, 12, 26, Orc, Warrior, -
+Enemy, 5, 12, 26, Goblin, Minion, -
+Enemy, 5, 13, 26, Orc, Warrior, -
 # Sala E: la salida secreta hacia la Misión 6
 Enemy, 19, 11, 16, Orc, Warrior, -
 Enemy, 20, 12, 16, Orc, Warrior, -
@@ -68,7 +68,7 @@ Enemy, 19, 13, 16, Goblin, Minion, -
 # Muebles
 Furniture, 6, 6, 5, Potro, P, 3, 2, giro=0
 Furniture, 6, 8, 5, Mesa, T, 3, 2, giro=0
-Furniture, 2, 12, 13, Potro, P, 2, 3, giro=90
+Furniture, 2, 12, 26, Potro, P, 2, 3, giro=90
 # Tesoros especiales: equipo del potro y escondite de Udren
 Weapon, 5, Hoja Fantasma, Daga
 Weapon, 5, Potro, Ballesta
@@ -107,5 +107,7 @@ Wandering, Orco
 
 # Salida: la casilla exterior de la puerta secreta del área E, que conduce a
 # la Misión 6.
+# Puerta añadida al separar la sala Q (26) / sala D (13) en el tablero común.
+10, 13, S
 [EXIT]
 19, 14

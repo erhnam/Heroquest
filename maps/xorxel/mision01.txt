@@ -86,10 +86,10 @@ Hero, 3, 19, 0, Elf, Elf, short_sword
 Hero, 3, 18, 21, Human, Mage, dagger
 
 # Sala 1 (B): esqueletos y zombis de la nota B.
-Enemy, 2, 11, 13, Skeleton, Warrior, -
-Enemy, 3, 11, 13, Zombie, Warrior, -
-Enemy, 4, 11, 13, Skeleton, Warrior, -
-Enemy, 5, 11, 13, Zombie, Warrior, -
+Enemy, 2, 11, 26, Skeleton, Warrior, -
+Enemy, 3, 11, 26, Zombie, Warrior, -
+Enemy, 4, 11, 26, Skeleton, Warrior, -
+Enemy, 5, 11, 26, Zombie, Warrior, -
 
 # Cámara superior y pasillos (nota A).
 Enemy, 10, 2, 3, Zombie, Warrior, -

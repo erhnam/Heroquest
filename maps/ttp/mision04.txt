@@ -44,7 +44,7 @@ Enemy, 15, 9, 12, Zombie, Warrior, -
 Enemy, 14, 10, 12, Gargoyle, Minion, -
 # Salas C, D y pasillos
 Enemy, 23, 12, 17, Orc, Warrior, -
-Enemy, 3, 13, 13, Gargoyle, Minion, -
+Enemy, 3, 13, 26, Gargoyle, Minion, -
 Enemy, 24, 13, 17, Orc, Warrior, -
 Enemy, 21, 15, 23, Orc, Warrior, -
 Enemy, 25, 15, 24, Skeleton, Warrior, -
@@ -77,8 +77,8 @@ Treasure, 12, Cofre G, 150
 Wandering, Orco
 
 [STAIRS]
-5, 13, 13
-5, 14, 13
+5, 13, 26
+5, 14, 26
 
 [DOORS]
 22, 1, S, secreta

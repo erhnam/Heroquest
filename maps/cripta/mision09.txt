@@ -45,7 +45,7 @@ Hero, 6, 16, 13, Elf, Elf, short_sword
 Hero, 9, 18, 13, Human, Mage, dagger
 # No-muertos del santuario
 Enemy, 6, 13, 13, Skeleton, Warrior, -
-Enemy, 3, 14, 13, Zombie, Warrior, -
+Enemy, 3, 14, 26, Zombie, Warrior, -
 Enemy, 8, 16, 13, Skeleton, Warrior, -
 Enemy, 13, 2, 9, Zombie, Warrior, -
 Enemy, 16, 7, 9, Skeleton, Warrior, -
@@ -83,3 +83,5 @@ Wandering, Guerrero del Terror
 1, 18, S
 13, 18, S
 6, 18, S
+# Puerta añadida al separar la sala Q (26) / sala D (13) en el tablero común.
+3, 10, S

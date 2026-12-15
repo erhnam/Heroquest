@@ -69,9 +69,9 @@ Enemy, 16, 9, 12, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, 
 Furniture, 14, 8, 12, Altar, A, 2, 3, giro=0
 Enemy, 13, 10, 12, ChaosSorcerer, Mage, -, -, ataque=4, defensa=3, cuerpo=4, mente=5, mov=8, nombre=Vilor, terror=Rayo Mortífero;Tormenta de Fuego;Dormir;Tempestad
 # Sala 5 (E): Tumba con el Anillo de Calidez
-Enemy, 3, 13, 13, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 3, 13, 26, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 Enemy, 4, 16, 21, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Furniture, 2, 14, 13, Tumba, T, 3, 2, giro=0
+Furniture, 2, 14, 26, Tumba, T, 3, 2, giro=0
 Artifact, 21, Tumba E, retorno
 # Sala 6 (F): dos Pociones Curativas
 Enemy, 8, 14, 13, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
@@ -127,6 +127,8 @@ Wandering, Momia
 5, 5, E
 
 # Salida: la puerta de salida de madera, en el extremo opuesto a la entrada.
+# Puerta añadida al separar la sala Q (26) / sala D (13) en el tablero común.
+7, 18, S
 [EXIT]
 26, 19
 

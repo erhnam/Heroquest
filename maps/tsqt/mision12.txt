@@ -40,7 +40,7 @@ Hero, 12, 11, 12, Human, Mage, dagger
 Enemy, 18, 5, 7, TerrorWarrior, Mage, -, -, nombre=Hechicero del Terror, terror=Miedo;Bola en Llamas
 Enemy, 21, 4, 7, Skeleton, Warrior, -
 # Sala D izquierda
-Enemy, 3, 11, 13, Orc, Warrior, -
+Enemy, 3, 11, 26, Orc, Warrior, -
 Enemy, 4, 10, 13, Skeleton, Warrior, -
 # Pasillos
 Enemy, 7, 3, 9, Goblin, Minion, -

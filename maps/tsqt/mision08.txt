@@ -44,11 +44,11 @@ Enemy, 22, 11, 17, Skeleton, Warrior, -
 # Sala B: la chimenea de llamas azules
 Enemy, 2, 16, 21, Skeleton, Warrior, -
 # Sala C: las pociones de restablecimiento
-Enemy, 5, 13, 13, Zombie, Warrior, -
+Enemy, 5, 13, 26, Zombie, Warrior, -
 # Pasillos
 Enemy, 12, 9, 12, Skeleton, Warrior, -
 Enemy, 20, 10, 16, Skeleton, Warrior, -
-Enemy, 4, 13, 13, Zombie, Warrior, -
+Enemy, 4, 13, 26, Zombie, Warrior, -
 Enemy, 12, 13, 0, Skeleton, Warrior, -
 # Muebles
 Furniture, 20, 2, 7, Mesa, T, 3, 2, giro=0
@@ -57,8 +57,8 @@ Furniture, 21, 10, 16, Estante de armas, E, 3, 1, giro=0
 Furniture, 2, 17, 21, Chimenea, H, 3, 1, giro=0
 # Tesoros especiales
 Weapon, 16, Estante de armas, Bastón
-Treasure, 13, Mesa de pociones, 0, Poción curativa
-Treasure, 13, Mesa de pociones, 0, Poción curativa
+Treasure, 26, Mesa de pociones, 0, Poción curativa
+Treasure, 26, Mesa de pociones, 0, Poción curativa
 Treasure, 7, Cofre del sabio, 100
 Wandering, Abominación
 
@@ -89,5 +89,7 @@ Wandering, Abominación
 21, 11, E
 
 # Salida: la puerta este del área D que muestra el mapa del sabio.
+# Puerta añadida al separar la sala Q (26) / sala D (13) en el tablero común.
+9, 12, E
 [EXIT]
 26, 2

@@ -121,5 +121,7 @@ Wandering, Momia
 
 # NOTA A: texto público que Zargon lee en voz alta al entrar en el pasillo A
 # (sala 5 del plano).
+# Puerta añadida al separar la sala Q (26) / sala D (13) en el tablero común.
+5, 14, E
 [ROOM_NOTE]
 13, Las paredes se estremecen y una fina capa de mampostería se desprende y deja al descubierto unas antiguas tumbas. ¡Unas Momias envueltas en pergaminos arcanos se abalanzan desde estas con los ojos ardientes de fuego del Terror!

@@ -55,7 +55,7 @@ Enemy, 18, 13, 16, OgreWarrior, Warrior, -
 Enemy, 13, 15, 20, ChaosSorcerer, Mage, -, ataque=3, defensa=4, mov=8, cuerpo=1, mente=5, nombre=Nexrael, terror=Rayo Mortífero
 Enemy, 14, 15, 20, Skeleton, Warrior, -
 Enemy, 14, 17, 20, Skeleton, Warrior, -
-Enemy, 5, 14, 13, Orc, Warrior, -
+Enemy, 5, 14, 26, Orc, Warrior, -
 Enemy, 7, 15, 13, Goblin, Minion, -
 Enemy, 4, 17, 21, Orc, Warrior, -
 Furniture, 3, 6, 4, Mesa, T, 3, 2, giro=0

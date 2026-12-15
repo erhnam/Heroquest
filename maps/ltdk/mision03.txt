@@ -65,9 +65,9 @@ Enemy, 24, 16, 24, Orc, Warrior, -
 Enemy, 23, 17, 24, Orc, Warrior, -
 Enemy, 22, 18, 24, Orc, Warrior, -
 # Sala 6
-Enemy, 2, 11, 13, Goblin, Minion, -
-Enemy, 5, 12, 13, Goblin, Minion, -
-Enemy, 2, 13, 13, Goblin, Minion, -
+Enemy, 2, 11, 26, Goblin, Minion, -
+Enemy, 5, 12, 26, Goblin, Minion, -
+Enemy, 2, 13, 26, Goblin, Minion, -
 # Sala 9
 Enemy, 20, 17, 23, Abomination, Warrior, -
 # Pasillos
@@ -78,7 +78,7 @@ Enemy, 4, 19, 0, Goblin, Minion, -
 
 # Muebles
 Furniture, 15, 5, 8, Mesa, T, 3, 2, giro=0
-Furniture, 3, 11, 13, Mesa, T, 2, 3, giro=90
+Furniture, 3, 11, 26, Mesa, T, 2, 3, giro=90
 Furniture, 19, 15, 23, Chimenea, H, 3, 1, giro=0
 
 Wandering, Orco

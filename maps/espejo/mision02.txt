@@ -36,7 +36,7 @@ Hero, 1, 1, 8, Dwarf, Dwarf, short_sword
 Hero, 2, 1, 8, Elf, Elf, short_sword
 Hero, 3, 1, 8, Human, Mage, dagger
 Enemy, 20, 2, 7, Orc, Warrior, -
-Enemy, 7, 3, 2, Skeleton, Warrior, -
+Enemy, 7, 3, 9, Skeleton, Warrior, -
 Enemy, 11, 3, 3, Zombie, Warrior, -
 Enemy, 21, 3, 7, Orc, Warrior, -
 Enemy, 6, 4, 9, Skeleton, Warrior, -

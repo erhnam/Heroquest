@@ -40,8 +40,8 @@ Enemy, 3, 3, 1, Skeleton, Warrior, -
 Enemy, 4, 3, 1, Skeleton, Warrior, -
 Enemy, 5, 3, 1, Skeleton, Warrior, -
 Enemy, 4, 7, 4, Zombie, Warrior, -
-Enemy, 5, 11, 13, Skeleton, Warrior, -
-Enemy, 4, 14, 13, Skeleton, Warrior, -
+Enemy, 5, 11, 26, Skeleton, Warrior, -
+Enemy, 4, 14, 26, Skeleton, Warrior, -
 Enemy, 4, 15, 21, Skeleton, Warrior, -
 Enemy, 3, 18, 21, Skeleton, Warrior, -
 Enemy, 7, 17, 13, Skeleton, Warrior, -

@@ -36,7 +36,7 @@ Hero, 15, 10, 12, Dwarf, Dwarf, short_sword
 Hero, 14, 11, 12, Elf, Elf, short_sword
 Hero, 15, 11, 12, Human, Mage, dagger
 # Sala A: la gárgola y la tumba
-Enemy, 8, 15, 22, Gargoyle, Minion, -, -, nombre=Gárgola de la Tierra, defensa=5, terror=Nube de Terror
+Enemy, 8, 15, 13, Gargoyle, Minion, -, -, nombre=Gárgola de la Tierra, defensa=5, terror=Nube de Terror
 Enemy, 8, 16, 13, Orc, Warrior, -, -, defensa=3
 # Sala B
 Enemy, 10, 4, 3, Orc, Warrior, -, -, defensa=3

@@ -44,13 +44,13 @@ Detrás del trono del caballero de la muerte había un pasaje secreto que revela
 Hero, 1, 10, 13, Human, Barbarian, broad_sword
 Hero, 2, 10, 13, Dwarf, Dwarf, short_sword
 Hero, 3, 10, 13, Elf, Elf, short_sword
-Hero, 2, 11, 13, Human, Mage, dagger
+Hero, 2, 11, 26, Human, Mage, dagger
 # No-muertos y guardianes de la cripta
 Enemy, 9, 2, 9, Zombie, Warrior, -
 Enemy, 8, 6, 5, Skeleton, Warrior, -
 Enemy, 14, 2, 6, Skeleton, Warrior, -
 Enemy, 18, 6, 6, Zombie, Warrior, -
-Enemy, 4, 12, 13, Skeleton, Warrior, -
+Enemy, 4, 12, 26, Skeleton, Warrior, -
 Enemy, 10, 16, 19, Zombie, Warrior, -
 Enemy, 12, 10, 12, Skeleton, Warrior, -
 Enemy, 16, 14, 20, Zombie, Warrior, -
@@ -83,6 +83,8 @@ Wandering, Guerrero del Terror
 3, 3, E
 10, 18, S
 
+# Puerta añadida al separar la sala Q (26) / sala D (13) en el tablero común.
+4, 10, S
 [EXIT]
 # Nota E: al salir por la puerta de la guarida se lee el epílogo. La salida es
 # la casilla exterior de la puerta (11,18 S).

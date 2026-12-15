@@ -45,7 +45,7 @@ Enemy, 17, 7, 8, Skeleton, Warrior, -
 Enemy, 15, 9, 12, Skeleton, Warrior, -
 Enemy, 21, 12, 16, Skeleton, Warrior, -
 Enemy, 23, 12, 17, Mummy, Warrior, -
-Enemy, 4, 13, 13, OgreWarrior, Warrior, -
+Enemy, 4, 13, 26, OgreWarrior, Warrior, -
 Enemy, 6, 13, 13, OgreWarrior, Warrior, -
 Enemy, 3, 15, 21, Orc, Warrior, -
 Enemy, 5, 16, 21, OgreWarrior, Warrior, -

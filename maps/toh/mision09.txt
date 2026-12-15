@@ -51,11 +51,11 @@ Enemy, 13, 8, 12, OgreWarrior, Warrior, -
 Enemy, 14, 9, 12, OgreWarrior, Warrior, -
 Enemy, 11, 13, 12, OgreWarrior, Warrior, -
 Enemy, 14, 13, 12, OgreWarrior, Warrior, -
-Enemy, 3, 12, 13, Orc, Warrior, -
-Enemy, 4, 13, 13, Orc, Warrior, -
+Enemy, 3, 12, 26, Orc, Warrior, -
+Enemy, 4, 13, 26, Orc, Warrior, -
 Enemy, 6, 12, 13, Orc, Warrior, -
 Enemy, 7, 13, 13, Orc, Warrior, -
-Enemy, 3, 14, 13, Orc, Warrior, -
+Enemy, 3, 14, 26, Orc, Warrior, -
 Enemy, 5, 15, 21, Orc, Warrior, -
 Enemy, 7, 16, 13, Orc, Warrior, -
 Enemy, 4, 17, 21, Orc, Warrior, -

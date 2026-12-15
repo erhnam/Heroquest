@@ -101,3 +101,5 @@ Wandering, Skeleton
 
 # Sin [EXIT]: la misión termina con la captura de todos los Héroes; el libro
 # indica expresamente que no hay forma de salir con éxito.
+# Puerta añadida al separar la sala Q (26) / sala D (13) en el tablero común.
+8, 18, S

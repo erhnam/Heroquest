@@ -36,7 +36,7 @@ Solo el Laboratorio del malvado Gran Alquimista ubicado en la frontera occidenta
 Hero, 1, 10, 0, Human, Barbarian, broad_sword
 Hero, 2, 10, 13, Dwarf, Dwarf, short_sword
 Hero, 3, 10, 13, Elf, Elf, short_sword
-Hero, 2, 11, 13, Human, Mage, dagger
+Hero, 2, 11, 26, Human, Mage, dagger
 Enemy, 20, 3, 7, Zombie, Warrior, -
 Enemy, 8, 6, 5, Skeleton, Warrior, -
 Enemy, 20, 6, 6, Zombie, Warrior, -
@@ -46,7 +46,7 @@ Enemy, 9, 10, 13, Skeleton, Warrior, -
 Enemy, 12, 10, 12, Zombie, Warrior, -
 Enemy, 6, 11, 14, Skeleton, Warrior, -
 Enemy, 12, 11, 12, Zombie, Warrior, -
-Enemy, 3, 12, 13, Skeleton, Warrior, -
+Enemy, 3, 12, 26, Skeleton, Warrior, -
 Enemy, 10, 12, 20, Zombie, Warrior, -
 Enemy, 11, 15, 19, Skeleton, Warrior, -
 Enemy, 7, 7, 5, ChaosSorcerer, Mage, -, ataque=3, defensa=3, cuerpo=4, mente=4, mov=8, nombre=Gran Alquimista, terror=Dormir;Miedo;Invocar Muertos Vivientes;Tempestad

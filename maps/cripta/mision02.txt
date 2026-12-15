@@ -46,8 +46,8 @@ Hero, 14, 15, 20, Human, Mage, dagger
 Enemy, 9, 3, 9, Goblin, Minion, -
 Enemy, 16, 9, 12, Orc, Warrior, -
 Enemy, 15, 10, 12, Orc, Warrior, -
-Enemy, 3, 12, 13, Goblin, Minion, -
-Enemy, 4, 13, 13, Orc, Warrior, -
+Enemy, 3, 12, 26, Goblin, Minion, -
+Enemy, 4, 13, 26, Orc, Warrior, -
 Enemy, 8, 17, 13, Orc, Warrior, -
 Enemy, 13, 17, 20, Goblin, Minion, -
 Enemy, 16, 15, 20, Orc, Warrior, -

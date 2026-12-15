@@ -80,9 +80,9 @@ Enemy, 13, 9, 12, Goblin, Minion, -
 Enemy, 13, 11, 12, Goblin, Minion, -
 Enemy, 15, 10, 12, Mummy, Warrior, -, -, ataque=3, defensa=3, cuerpo=4, mente=3, mov=0, nombre=Sarcófago de Kessandria, terror=Bola en Llamas;Rayo Mortífero;Dormir
 # Sala 4 (E): góblin de la puerta azul
-Enemy, 5, 12, 13, Goblin, Minion, -
+Enemy, 5, 12, 26, Goblin, Minion, -
 # Sala 5 (C izquierda): góblins de la estatua
-Enemy, 5, 14, 13, Goblin, Minion, -
+Enemy, 5, 14, 26, Goblin, Minion, -
 Enemy, 8, 14, 13, Goblin, Minion, -
 Enemy, 7, 16, 13, Goblin, Minion, -
 Enemy, 7, 18, 13, Goblin, Minion, -
@@ -139,6 +139,8 @@ Wandering, Goblin
 5, 15, E
 21, 15, E
 
+# Puerta añadida al separar la sala Q (26) / sala D (13) en el tablero común.
+9, 12, E
 [ROOM_NOTE]
 12, Ante vosotros se alza un sarcófago situado al fondo de la estancia, decorado con la cara de Kessandria, la Reina Bruja. Los bordes del sarcófago brillan: el ritual está en marcha y el amuleto está encima.
 17, Las notas del espía dicen: «El portal es un punto muerto. El punto muerto es un portal». La puerta está atascada y no puede abrirse.

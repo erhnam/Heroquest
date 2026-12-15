@@ -63,7 +63,7 @@ Enemy, 16, 10, 12, Skeleton, Warrior, -
 Enemy, 14, 11, 12, TerrorWarrior, Minion, -
 Enemy, 15, 11, 12, Skeleton, Warrior, -
 Enemy, 16, 11, 12, Skeleton, Warrior, -
-Enemy, 2, 12, 13, Zombie, Warrior, -
+Enemy, 2, 12, 26, Zombie, Warrior, -
 Enemy, 6, 12, 14, Zombie, Warrior, -
 Enemy, 14, 12, 12, Skeleton, Warrior, -
 Enemy, 15, 12, 12, Skeleton, Warrior, -

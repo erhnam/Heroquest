@@ -58,18 +58,18 @@ Hero, 3, 10, 0, Human, Mage, dagger
 # Aproximaciones de razas/objetos/mecánicas:
 #   Gruulob usa Goblin con overrides; el Cráneo de Zafiros se aproxima con el artefacto hechizos. La Forma de Demonio no se modela. El errante es Momia.
 # Enemigos
-Enemy, 3, 12, 13, Goblin, Minion, -
+Enemy, 3, 12, 26, Goblin, Minion, -
 Enemy, 23, 12, 17, Goblin, Minion, -
 Enemy, 23, 13, 17, GoblinArcher, Archer, -
 Enemy, 13, 11, 12, Goblin, Mage, -, -, ataque=3, defensa=4, cuerpo=4, mente=5, mov=6, nombre=Groolub, terror=Miedo;Tempestad;Invocar Orcos
 Enemy, 12, 10, 12, Goblin, Minion, -
 Enemy, 14, 12, 12, Goblin, Minion, -
 # Muebles
-Furniture, 4, 12, 13, Cofre, C, 1, 1, false, Gas venenoso:2, giro=0
+Furniture, 4, 12, 26, Cofre, C, 1, 1, false, Gas venenoso:2, giro=0
 Furniture, 20, 11, 16, Altar, A, 2, 3, giro=0
 Furniture, 11, 14, 13, Roca, R, 1, 1
 # Tesoros, objetos y monstruos errantes
-Treasure, 13, Cofre con gas, 99, Poción de curación
+Treasure, 26, Cofre con gas, 99, Poción de curación
 Treasure, 17, Ídolo Dorado, 400
 Artifact, 12, Cráneo de Zafiros, hechizos
 Treasure, 12, Poción de Sabiduría, 0, Poción de sabiduría ancestral
@@ -103,5 +103,10 @@ Wandering, Momia
 12, 13, S
 
 # La escalera conduce a la cavidad subterránea bajo el templo.
+# Puerta añadida al separar la sala Q (26) / sala D (13) en el tablero común.
+9, 12, E
+6, 10, S
+10, 13, S
+9, 13, E
 [EXIT]
 25, 1

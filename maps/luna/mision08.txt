@@ -159,5 +159,7 @@ Wandering, Guerrero del Terror
 19, 17, S
 
 # El pasaje hacia el Palacio Real sale por el borde oriental inferior.
+# Puerta añadida al separar la sala Q (26) / sala D (13) en el tablero común.
+4, 10, S
 [EXIT]
 26, 18

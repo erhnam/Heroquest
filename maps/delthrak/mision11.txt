@@ -63,7 +63,7 @@ Hero, 5, 19, 0, Human, Mage, dagger
 #   Los Guardianes del Estanque usan Abominación con overrides. La bendición del estanque no se modela. Los dos Zombis errantes usan Zombi.
 # Enemigos
 Enemy, 12, 7, 3, Gargoyle, Minion, -, -, nombre=Gárgola de la placa, inerte=1
-Enemy, 4, 13, 13, Abomination, Warrior, -
+Enemy, 4, 13, 26, Abomination, Warrior, -
 Enemy, 6, 15, 13, Abomination, Warrior, -
 Enemy, 19, 12, 16, Abomination, Warrior, -
 Enemy, 19, 14, 16, Goblin, Minion, -
@@ -72,12 +72,12 @@ Enemy, 25, 6, 10, Abomination, Warrior, -, -, ataque=5, defensa=4, cuerpo=3, men
 Enemy, 24, 8, 10, Abomination, Warrior, -, -, ataque=5, defensa=4, cuerpo=3, mente=0, mov=6, nombre=Guardián del Estanque
 Enemy, 13, 16, 19, Zombie, Warrior, -
 # Muebles
-Furniture, 3, 12, 13, Estante, E, 3, 1, giro=0
+Furniture, 3, 12, 26, Estante, E, 3, 1, giro=0
 Furniture, 18, 13, 16, Cofre, C, 1, 1, giro=0
 Furniture, 13, 17, 19, Roca, R, 1, 1
 Furniture, 26, 4, 10, Roca, R, 1, 1
 # Tesoros, objetos y monstruos errantes
-Treasure, 13, Estante de armas oxidadas, 0
+Treasure, 26, Estante de armas oxidadas, 0
 Treasure, 19, Historia tallada, 0
 Treasure, 16, Crisálida de la caverna, 0, Poción de sabiduría ancestral
 Wandering, Zombi
@@ -115,3 +115,5 @@ Wandering, Zombi
 18, 10, S
 12, 14, E
 14, 14, E
+# Puerta añadida al separar la sala Q (26) / sala D (13) en el tablero común.
+6, 10, S

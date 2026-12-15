@@ -77,7 +77,7 @@ Enemy, 13, 19, 0, Orc, Warrior, -
 #   Dominación (ya en terror=).
 # Muebles
 Furniture, 2, 6, 4, Banco del alquimista, L, 3, 2, giro=0
-Furniture, 2, 12, 13, Estante, E, 3, 1, giro=0
+Furniture, 2, 12, 26, Estante, E, 3, 1, giro=0
 Furniture, 13, 10, 12, Trono, T, 1, 1, giro=270
 # Tesoros de las notas D, E y F
 Treasure, 20, Dos Pociones Curativas, 0, Poción curativa
@@ -108,5 +108,6 @@ Wandering, Guerrero del Terror
 
 # Salida: la puerta este de los archivos, por la que se abandona la misión
 # una vez encontrado el mapa de la Tumba de Telor (nota F).
+5, 14, E
 [EXIT]
 26, 10

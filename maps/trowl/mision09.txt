@@ -60,20 +60,20 @@ Enemy, 6, 8, 5, Zombie, Warrior, -
 Enemy, 3, 9, 4, Skeleton, Warrior, -
 Enemy, 5, 9, 4, Skeleton, Warrior, -
 Enemy, 8, 10, 4, Skeleton, Warrior, -
-Enemy, 3, 11, 13, Skeleton, Warrior, -
-Enemy, 5, 11, 13, Skeleton, Warrior, -
+Enemy, 3, 11, 26, Skeleton, Warrior, -
+Enemy, 5, 11, 26, Skeleton, Warrior, -
 Enemy, 8, 11, 15, Zombie, Warrior, -
-Enemy, 3, 12, 13, Skeleton, Warrior, -
-Enemy, 5, 12, 13, Skeleton, Warrior, -
-Enemy, 3, 13, 13, Skeleton, Warrior, -
-Enemy, 5, 13, 13, Skeleton, Warrior, -
+Enemy, 3, 12, 26, Skeleton, Warrior, -
+Enemy, 5, 12, 26, Skeleton, Warrior, -
+Enemy, 3, 13, 26, Skeleton, Warrior, -
+Enemy, 5, 13, 26, Skeleton, Warrior, -
 Enemy, 1, 14, 4, Skeleton, Warrior, -
-Enemy, 4, 14, 13, Skeleton, Warrior, -
+Enemy, 4, 14, 26, Skeleton, Warrior, -
 Enemy, 1, 15, 0, Skeleton, Warrior, -
 Enemy, 1, 16, 0, Skeleton, Warrior, -
 Enemy, 8, 14, 13, Mummy, Warrior, -
 # Sala C: Kessandria, la Reina Bruja
-Enemy, 5, 14, 13, ChaosSorcerer, Mage, -, -, nombre=Kessandria, ataque=4, defensa=6, cuerpo=3, mente=4, mov=6, terror=Rayo Mortífero;Tempestad;Miedo;Dormir;Nube de Terror, huida=3:19
+Enemy, 5, 14, 26, ChaosSorcerer, Mage, -, -, nombre=Kessandria, ataque=4, defensa=6, cuerpo=3, mente=4, mov=6, terror=Rayo Mortífero;Tempestad;Miedo;Dormir;Nube de Terror, huida=3:19
 # Sala B (Guardia del Mal y estante de armas)
 Enemy, 20, 11, 16, TerrorWarrior, Minion, -, -, nombre=Guardia del Mal, ataque=4, defensa=6, cuerpo=3, mente=3, mov=8
 Enemy, 20, 16, 23, Mummy, Warrior, -

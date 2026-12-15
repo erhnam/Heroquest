@@ -60,7 +60,7 @@ Enemy, 24, 17, 24, Gargoyle, Minion, -
 # Muebles y tesoros
 Furniture, 22, 4, 11, Mesa, T, 3, 2, false, giro=0
 Furniture, 24, 16, 24, Cofre, C, 1, 1, false, Dardo envenenado:2, giro=180
-Furniture, 2, 13, 13, Armario, E, 3, 1, giro=0
+Furniture, 2, 13, 26, Armario, E, 3, 1, giro=0
 Treasure, 24, Cofre D, 0, Poción de velocidad
 Treasure, 24, Cofre D, 0, Poción de velocidad
 Treasure, 7, Tabernero asustado, 0

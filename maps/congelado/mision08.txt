@@ -62,11 +62,11 @@ Enemy, 23, 16, 24, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3,
 Furniture, 22, 15, 24, Estante, E, 3, 1, giro=0
 Scroll, 24, Estantería B, Bola de Fuego
 # Sala 4 (C): cofre con trampa de aguja envenenada, 200 monedas y 2 Pociones
-Enemy, 4, 12, 13, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 4, 12, 26, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 Enemy, 5, 15, 13, Skeleton, Warrior, -
-Furniture, 5, 12, 13, Cofre, C, 1, 1, false, Aguja envenenada:2, giro=0
-Treasure, 13, Cofre C, 200, Poción curativa
-Treasure, 13, Cofre C, 0, Poción curativa
+Furniture, 5, 12, 26, Cofre, C, 1, 1, false, Aguja envenenada:2, giro=0
+Treasure, 26, Cofre C, 200, Poción curativa
+Treasure, 26, Cofre C, 0, Poción curativa
 # Sala 5: cámara oeste
 Enemy, 2, 5, 4, Skeleton, Warrior, -
 Enemy, 4, 6, 4, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo

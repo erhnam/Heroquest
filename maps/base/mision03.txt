@@ -37,8 +37,8 @@ Enemy, 4, 2, 1, Abomination, Warrior, -
 # Sala 2 (1 abominación)
 Enemy, 5, 9, 4, Abomination, Warrior, -
 # Sala 3 (alacena: 1 orco y 2 goblins)
-Enemy, 3, 13, 13, Goblin, Minion, -
-Enemy, 4, 14, 13, Goblin, Minion, -
+Enemy, 3, 13, 26, Goblin, Minion, -
+Enemy, 4, 14, 26, Goblin, Minion, -
 # Sala 4 (Ulag y su guardia: Ulag + 2 orcos + 2 goblins + 1 guerrero del Terror)
 Enemy, 7, 15, 13, Orc, Warrior, -, -, 4, defensa=5, cuerpo=2, mente=3, mov=10, nombre=Ulag
 Enemy, 7, 16, 13, TerrorWarrior, Minion, -
@@ -62,13 +62,13 @@ Enemy, 6, 12, 14, Orc, Warrior, -
 Furniture, 2, 2, 1, Armero, A, 1, 3, giro=0
 Furniture, 2, 5, 4, Chimenea, H, 3, 1, giro=0
 Furniture, 7, 6, 5, Mesa, T, 2, 3, giro=0
-Furniture, 2, 11, 13, Armario, L, 1, 3, giro=0
+Furniture, 2, 11, 26, Armario, L, 1, 3, giro=0
 Furniture, 9, 11, 15, Cofre, C, 1, 1, giro=0
 Furniture, 8, 16, 13, Mesa, T, 2, 3, giro=0
 
 # Tesoro y arma especiales (primer registro de la sala)
 Weapon, 1, Armería, Bastón
-Treasure, 13, Armario, 24, Poción Curativa
+Treasure, 26, Armario, 24, Poción Curativa
 Wandering, Orco
 
 [STAIRS]

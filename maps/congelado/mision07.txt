@@ -44,10 +44,10 @@ Hero, 2, 1, 0, Dwarf, Dwarf, short_sword
 Hero, 1, 2, 0, Elf, Elf, short_sword
 Hero, 2, 2, 1, Human, Mage, dagger
 # Sala 1 (A): Bóveda de Hielo con 500 monedas
-Enemy, 3, 12, 13, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Enemy, 5, 14, 13, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Furniture, 3, 11, 13, Cofre, C, 1, 1, giro=0
-Treasure, 13, Cofre A, 500
+Enemy, 3, 12, 26, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 5, 14, 26, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Furniture, 3, 11, 26, Cofre, C, 1, 1, giro=0
+Treasure, 26, Cofre A, 500
 # Sala 2 (B): cofre con 2 Pociones Curativas
 Enemy, 9, 14, 13, Skeleton, Warrior, -
 Enemy, 11, 16, 19, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
@@ -118,6 +118,8 @@ Wandering, Yeti
 9, 9, E
 
 # Salida: la puerta de salida de madera, en el extremo opuesto a la entrada.
+# Puerta añadida al separar la sala Q (26) / sala D (13) en el tablero común.
+7, 3, E
 [EXIT]
 26, 19
 

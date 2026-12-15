@@ -59,7 +59,7 @@ Hero, 2, 2, 4, Human, Mage, dagger
 # Enemigos
 Enemy, 7, 6, 5, Skeleton, Warrior, -
 Enemy, 8, 9, 5, Skeleton, Warrior, -
-Enemy, 4, 14, 13, Zombie, Warrior, -
+Enemy, 4, 14, 26, Zombie, Warrior, -
 Enemy, 7, 17, 13, Zombie, Warrior, -
 Enemy, 20, 7, 6, Mummy, Warrior, -
 Enemy, 19, 12, 16, Abomination, Warrior, -
@@ -120,5 +120,6 @@ Wandering, Esqueleto
 14, 12, S
 
 # La escalera del Camposanto conduce al patio destrozado contiguo.
+1, 13, E
 [EXIT]
 11, 16

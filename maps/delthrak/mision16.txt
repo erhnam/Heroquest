@@ -85,3 +85,8 @@ Furniture, 10, 7, 12, Roca, R, 1, 1
 14, 14, E
 # Puertas de enlace para que todas las salas sean alcanzables desde la escalera.
 10, 8, E
+# Puerta añadida al separar la sala Q (26) / sala D (13) en el tablero común.
+9, 12, E
+11, 7, S
+12, 18, E
+9, 12, S

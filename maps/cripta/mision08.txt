@@ -48,7 +48,7 @@ Enemy, 5, 8, 4, Orc, Warrior, -
 Enemy, 10, 3, 3, Orc, Warrior, -
 Enemy, 16, 4, 8, Orc, Warrior, -
 Enemy, 17, 8, 8, Goblin, Minion, -
-Enemy, 5, 12, 13, Skeleton, Warrior, -
+Enemy, 5, 12, 26, Skeleton, Warrior, -
 Enemy, 8, 15, 13, Zombie, Warrior, -
 Enemy, 13, 11, 12, Orc, Warrior, -
 Enemy, 18, 14, 20, Goblin, Minion, -
@@ -77,6 +77,9 @@ Wandering, Momia
 21, 13, S, secreta
 1, 18, S
 
+# Puerta añadida al separar la sala Q (26) / sala D (13) en el tablero común.
+9, 12, E
+2, 10, S
 [EXIT]
 # Salida de la forja por el corredor del borde derecho (flecha de salida).
 26, 11

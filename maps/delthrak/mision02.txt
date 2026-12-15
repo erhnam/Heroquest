@@ -68,11 +68,11 @@ Enemy, 20, 11, 16, Orc, Warrior, -
 Enemy, 18, 16, 20, Abomination, Warrior, -
 Enemy, 17, 15, 20, Goblin, Minion, -
 Enemy, 8, 16, 13, Goblin, Minion, -
-Enemy, 3, 13, 13, Orc, Warrior, -
+Enemy, 3, 13, 26, Orc, Warrior, -
 # Muebles
 Furniture, 7, 15, 13, Cofre, C, 1, 1, giro=0
 Furniture, 18, 10, 16, Forja, F, 3, 1, giro=0
-Furniture, 3, 12, 13, Cofre, C, 1, 1, giro=0
+Furniture, 3, 12, 26, Cofre, C, 1, 1, giro=0
 Furniture, 8, 5, 5, Mesa, T, 3, 2, giro=0
 Furniture, 16, 14, 20, Roca, R, 1, 1
 # Tesoros, objetos y monstruos errantes
@@ -109,3 +109,4 @@ Wandering, Abominación
 21, 9, S
 21, 10, S
 12, 18, E
+5, 11, E

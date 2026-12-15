@@ -33,8 +33,8 @@
 # Héroes alineados fuera de la puerta oeste (flecha)
 Hero, 2, 10, 0, Human, Barbarian, broad_sword
 Hero, 3, 10, 0, Dwarf, Dwarf, short_sword
-Hero, 2, 11, 13, Elf, Elf, short_sword
-Hero, 3, 11, 13, Human, Mage, dagger
+Hero, 2, 11, 26, Elf, Elf, short_sword
+Hero, 3, 11, 26, Human, Mage, dagger
 # Sala A superior (A1): los goblins que piden ayuda
 Enemy, 7, 3, 9, Goblin, Minion, -
 Enemy, 6, 4, 9, Goblin, Minion, -

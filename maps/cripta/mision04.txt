@@ -80,6 +80,8 @@ Wandering, Zombie
 1, 18, S
 11, 7, S
 
+# Puerta añadida al separar la sala Q (26) / sala D (13) en el tablero común.
+4, 10, S
 [TRAPDOOR]
 # Nota A: la trampilla del centro de la sala lleva a la otra trampilla marcada
 # con la "B" en la habitación superior izquierda. Las dos casillas se modelan

@@ -112,3 +112,4 @@ Wandering, Zombi
 22, 18, S
 9, 11, S
 8, 14, S
+3, 10, S

@@ -283,7 +283,7 @@ fn m07_notas_a_b_c_d() {
     assert!(
         mummies
             .iter()
-            .any(|e| map.room_id_at(e.position.x, e.position.y) == 13)
+            .any(|e| map.room_id_at(e.position.x, e.position.y) == 26)
     );
 
     // C: pergaminos de Tempestad y Fuego de la Ira en el escritorio.
@@ -322,7 +322,7 @@ fn m08_notas_a_b_c_d() {
     );
 
     // C: dos pociones de restablecimiento.
-    let pociones = treasures(&map, 13)
+    let pociones = treasures(&map, 26)
         .iter()
         .filter(|t| t.potion.is_some())
         .count();

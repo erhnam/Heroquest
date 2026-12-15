@@ -66,8 +66,8 @@ Enemy, 20, 5, 7, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, m
 Enemy, 22, 6, 11, PolarWarbear, Warrior, -, -, ataque=4, defensa=3, cuerpo=6, mente=2, mov=6, nombre=Oso de Guerra Polar
 Furniture, 18, 6, 6, Mesa, M, 3, 2, giro=0
 # Sala 5: cueva inferior
-Enemy, 3, 13, 13, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
-Enemy, 5, 13, 13, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 3, 13, 26, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
+Enemy, 5, 13, 26, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 Enemy, 3, 15, 21, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 Enemy, 5, 15, 21, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 Enemy, 4, 17, 21, PolarWarbear, Warrior, -, -, ataque=4, defensa=3, cuerpo=6, mente=2, mov=6, nombre=Oso de Guerra Polar
@@ -115,5 +115,7 @@ Wandering, Goblin
 5, 4, S
 8, 4, S
 
+# Puerta añadida al separar la sala Q (26) / sala D (13) en el tablero común.
+6, 10, S
 [TUNNEL]
 10, 14, 22, 14

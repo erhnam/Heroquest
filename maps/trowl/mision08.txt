@@ -45,11 +45,11 @@ Enemy, 7, 4, 9, TerrorWarrior, Minion, -
 Enemy, 6, 5, 5, TerrorWarrior, Minion, -
 Enemy, 9, 5, 5, TerrorWarrior, Minion, -
 # Sala 1 (zombis y momias)
-Enemy, 2, 11, 13, Zombie, Warrior, -
-Enemy, 5, 11, 13, Mummy, Warrior, -
-Enemy, 2, 13, 13, Zombie, Warrior, -
-Enemy, 5, 13, 13, Mummy, Warrior, -
-Enemy, 2, 14, 13, Zombie, Warrior, -
+Enemy, 2, 11, 26, Zombie, Warrior, -
+Enemy, 5, 11, 26, Mummy, Warrior, -
+Enemy, 2, 13, 26, Zombie, Warrior, -
+Enemy, 5, 13, 26, Mummy, Warrior, -
+Enemy, 2, 14, 26, Zombie, Warrior, -
 # Salas 2 y 3
 Enemy, 6, 15, 13, Zombie, Warrior, -
 Enemy, 8, 15, 13, Zombie, Warrior, -
