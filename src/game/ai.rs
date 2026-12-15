@@ -82,6 +82,7 @@ impl Board {
             .entity(enemy_id)
             .map(|e| e.movement_points())
             .unwrap_or(0);
+        let mut remaining_movement = movement;
         // Héroes visibles (LOS).
         let visible_heroes: Vec<EntityId> = self
             .living_heroes()
@@ -171,6 +172,8 @@ impl Board {
         let sees_target = visible_heroes.contains(&target);
 
         let mut attacked = false;
+        let mut attacked_melee = false;
+        let mut moved_before_attack = false;
 
         // Hechizo de Terror en lugar de atacar (un solo uso por misión;
         // un monstruo que sobrevivió a un ataque tampoco puede lanzar).
@@ -195,13 +198,24 @@ impl Board {
                 .map(|target_pos| enemy_pos.manhattan(&target_pos) <= 1)
                 .unwrap_or(false);
             if too_close && self.can_attack(enemy_id, target) {
-                if let Some(path) = self.ranged_path(enemy_id, target, movement, true) {
-                    self.move_enemy_along(enemy_id, &path, movement, target, &mut events);
+                if let Some(path) = self.ranged_path(enemy_id, target, remaining_movement, true) {
+                    let used = self.move_enemy_along(
+                        enemy_id,
+                        &path,
+                        remaining_movement,
+                        target,
+                        &mut events,
+                    );
+                    remaining_movement = remaining_movement.saturating_sub(used);
+                    moved_before_attack |= used > 0;
                 }
             } else if !self.can_attack(enemy_id, target)
-                && let Some(path) = self.ranged_path(enemy_id, target, movement, false)
+                && let Some(path) = self.ranged_path(enemy_id, target, remaining_movement, false)
             {
-                self.move_enemy_along(enemy_id, &path, movement, target, &mut events);
+                let used =
+                    self.move_enemy_along(enemy_id, &path, remaining_movement, target, &mut events);
+                remaining_movement = remaining_movement.saturating_sub(used);
+                moved_before_attack |= used > 0;
             }
             if self.can_attack(enemy_id, target) {
                 events.extend(self.attack_action(enemy_id, target, None, dice));
@@ -210,24 +224,10 @@ impl Board {
         }
 
         // Primero atacar si ya está en alcance (salvo bloqueo por sobrevivir).
-        let mut attacked_from_spot = false;
         if sees_target && !attacked && self.can_attack(enemy_id, target) {
             events.extend(self.attack_action(enemy_id, target, None, dice));
             attacked = true;
-            attacked_from_spot = true;
-        }
-
-        // Cuerpo a cuerpo: si atacó desde su casilla y hay otro monstruo que
-        // puede relevarlo, se aparta después para dejar libre la casilla
-        // adyacente al héroe.
-        if attacked_from_spot
-            && !ranged
-            && self.entity(enemy_id).is_some_and(|enemy| enemy.is_alive())
-            && self.entity(target).is_some_and(|hero| hero.is_alive())
-            && self.another_monster_can_replace(enemy_id, target)
-            && let Some(path) = self.disengage_path(enemy_id, target, movement)
-        {
-            self.move_enemy_along(enemy_id, &path, movement, target, &mut events);
+            attacked_melee = true;
         }
 
         if !attacked {
@@ -249,6 +249,8 @@ impl Board {
                         e.position = next;
                         e.in_pit = is_pit;
                     }
+                    remaining_movement = remaining_movement.saturating_sub(1);
+                    moved_before_attack = true;
                     events.push(Event::MonsterMoved {
                         enemy: enemy_id,
                         name: self
@@ -262,8 +264,46 @@ impl Board {
 
                     if self.can_attack(enemy_id, target) {
                         events.extend(self.attack_action(enemy_id, target, None, dice));
+                        attacked = true;
+                        attacked_melee = true;
                         break;
                     }
+                }
+            }
+        }
+
+        // Después de atacar, si quedan movimientos libres:
+        // - un cuerpo a cuerpo se aparta para que otro monstruo (cuerpo a
+        //   cuerpo o un atacante a distancia que necesita línea de visión)
+        //   pueda aprovechar la casilla;
+        // - un atacante a distancia que quedó pegado al héroe se retira para
+        //   favorecer el kiting.
+        let enemy_alive = self.entity(enemy_id).is_some_and(|enemy| enemy.is_alive());
+        let target_alive = self.entity(target).is_some_and(|hero| hero.is_alive());
+        // REGLAS: un monstruo puede moverse y atacar, o atacar y moverse,
+        // pero no partir su movimiento alrededor del ataque. Solo puede
+        // apartarse después si atacó sin haberse movido antes y le quedan
+        // movimientos libres.
+        if !moved_before_attack && enemy_alive && target_alive && remaining_movement > 0 {
+            if attacked_melee
+                && (self.another_monster_can_replace(enemy_id, target)
+                    || self.ranged_ally_can_use_gap(enemy_id, target))
+                && let Some(path) = self.disengage_path(enemy_id, target, remaining_movement)
+            {
+                self.move_enemy_along(enemy_id, &path, remaining_movement, target, &mut events);
+            } else if attacked
+                && ranged
+                && difficulty != crate::game::Difficulty::Easy
+                && self.position_of(enemy_id).is_some_and(|pos| {
+                    self.position_of(target)
+                        .is_some_and(|hero| pos.manhattan(&hero) <= 1)
+                })
+            {
+                let path = self
+                    .ranged_path(enemy_id, target, remaining_movement, true)
+                    .or_else(|| self.disengage_path(enemy_id, target, remaining_movement));
+                if let Some(path) = path {
+                    self.move_enemy_along(enemy_id, &path, remaining_movement, target, &mut events);
                 }
             }
         }
@@ -697,8 +737,9 @@ impl Board {
         movement: u32,
         target: EntityId,
         events: &mut Vec<Event>,
-    ) {
+    ) -> u32 {
         let mut current = self.position_of(enemy).unwrap_or(path[0]);
+        let mut moved = 0;
         for next in path.iter().skip(1).copied().take(movement as usize) {
             if !self.monster_can_enter(enemy, next, target)
                 || self.map.edge_blocked(current.x, current.y, next.x, next.y)
@@ -722,8 +763,46 @@ impl Board {
                 from: current,
                 to: next,
             });
+            moved += 1;
             current = next;
         }
+        moved
+    }
+
+    /// ¿Este monstruo está tapando la línea de tiro de algún aliado a
+    /// distancia que, si se apartara, podría atacar al objetivo?
+    fn ranged_ally_can_use_gap(&self, enemy: EntityId, target: EntityId) -> bool {
+        let Some(target_pos) = self.position_of(target) else {
+            return false;
+        };
+        self.living_enemies().into_iter().any(|other| {
+            if other == enemy {
+                return false;
+            }
+            let Some(entity) = self.entity(other) else {
+                return false;
+            };
+            if !entity.active || entity.dormant || !entity.has_ranged_attack() {
+                return false;
+            }
+            if self.can_attack(other, target) {
+                return false;
+            }
+            let Some(pos) = self.position_of(other) else {
+                return false;
+            };
+            let distance = pos.manhattan(&target_pos) as u32;
+            let min_range = entity
+                .weapon
+                .as_ref()
+                .map(|weapon| weapon.min_range)
+                .unwrap_or(1);
+            if distance < min_range || distance > entity.attack_range() {
+                return false;
+            }
+            // Si el único bloqueo era este monstruo, al apartarse queda línea.
+            self.line_of_sight_ignoring(pos, target_pos, enemy)
+        })
     }
 
     fn monster_path(&self, enemy: EntityId, goal: EntityId) -> Option<Vec<Position>> {

@@ -3195,6 +3195,54 @@ fn enemy_prefers_caster_target_when_adjacent_to_both() {
     );
 }
 
+// §2: gastar los 8 pasos sin tirar y descubrir un monstruo a mitad de camino
+// no termina el turno: el héroe conserva su acción (poción, habilidad, ataque).
+#[test]
+fn hero_keeps_action_after_auto_eight_reveals_enemy() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #############\n\
+         #11112222222#\n\
+         #############\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Enemy, 11, 1, 2, Goblin, Minion, -\n\
+         [DOORS]\n\
+         4, 1, E",
+    )
+    .unwrap();
+    let dice = ScriptedDice::new(vec![DiceFace::Skull]).with_fallback_face(DiceFace::Skull);
+    let mut state = GameState::with_dice(map, Box::new(dice));
+    state.apply(Action::TakeEight);
+    for _ in 0..8 {
+        state.apply(Action::Step(Direction::East));
+    }
+    assert!(
+        state.board.has_visible_enemies(),
+        "el goblin ya está a la vista"
+    );
+    assert!(!state.turn.turn_over, "el turno sigue abierto");
+    assert!(
+        state.turn.can_take_action(),
+        "el héroe aún puede realizar su acción"
+    );
+    let hero = state.current_hero_id().unwrap();
+    state
+        .board
+        .entity_mut(hero)
+        .unwrap()
+        .potions
+        .push(rolegame::entity::shared::potion::healing_potion());
+    let events = state.apply(Action::DrinkPotion { potion: 0 });
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::PotionDrunk { .. }))
+    );
+    assert_eq!(state.phase, Phase::HeroTurn);
+    assert_eq!(state.current_hero_id(), Some(hero));
+}
+
 // §8: un monstruo cuerpo a cuerpo que ataca desde su casilla se aparta
 // después si otro monstruo puede ocupar su lugar junto al héroe.
 #[test]
@@ -3238,6 +3286,146 @@ fn melee_enemy_disengages_after_attack_to_let_ally_engage() {
         "debe dejar libre la casilla adyacente al héroe"
     );
     assert_eq!(b_pos, Position::new(2, 1), "el segundo orco ocupa su lugar");
+}
+
+// §8: sin movimientos libres, el monstruo no puede apartarse tras atacar.
+#[test]
+fn melee_enemy_without_movement_points_does_not_disengage() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Enemy, 2, 1, 1, Orc, Warrior, -\n\
+         Enemy, 3, 1, 1, Orc, Warrior, -",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    board.update_visibility();
+    let enemies: Vec<EntityId> = board
+        .entities
+        .iter()
+        .filter(|e| e.is_enemy())
+        .map(|e| e.id)
+        .collect();
+    for entity in board.entities.iter_mut().filter(|e| e.is_enemy()) {
+        entity.active = true;
+    }
+    board.entity_mut(enemies[0]).unwrap().fixed_movement = 0;
+    let mut dice = ScriptedDice::new(vec![]).with_fallback_face(DiceFace::Skull);
+    let events = board.act_enemy(enemies[0], &mut dice);
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::AttackResolved { .. }))
+    );
+    assert!(
+        !events
+            .iter()
+            .any(|e| matches!(e, Event::MonsterMoved { .. }))
+    );
+    assert_eq!(board.position_of(enemies[0]), Some(Position::new(2, 1)));
+}
+
+// §8: un monstruo cuerpo a cuerpo se aparta también para dejar línea de
+// tiro a un aliado que ataca a distancia.
+#[test]
+fn melee_enemy_disengages_to_clear_line_for_ranged_ally() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #########\n\
+         #1111111#\n\
+         #1111111#\n\
+         #########\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Enemy, 2, 1, 1, Orc, Warrior, -\n\
+         Enemy, 4, 1, 1, OrcArcher, Archer, -",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    board.update_visibility();
+    let enemies: Vec<EntityId> = board
+        .entities
+        .iter()
+        .filter(|e| e.is_enemy())
+        .map(|e| e.id)
+        .collect();
+    for entity in board.entities.iter_mut().filter(|e| e.is_enemy()) {
+        entity.active = true;
+    }
+    let mut dice = ScriptedDice::new(vec![]).with_fallback_face(DiceFace::Skull);
+    let events = board.act_enemy(enemies[0], &mut dice);
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::AttackResolved { .. }))
+    );
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::MonsterMoved { .. })),
+        "el orco debe apartarse para abrir la línea de tiro: {:?}",
+        events.iter().map(|e| e.text()).collect::<Vec<_>>()
+    );
+    let pos = board.position_of(enemies[0]).unwrap();
+    assert!(!pos.is_orthogonal_adjacent(&Position::new(1, 1)));
+    let events = board.act_enemy(enemies[1], &mut dice);
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::AttackResolved { .. })),
+        "el arquero debe poder disparar tras el relevo"
+    );
+}
+
+// §8: si el monstruo se movió antes de atacar, no puede volver a moverse
+// después (no se parte el movimiento alrededor de la acción).
+#[test]
+fn melee_enemy_that_moved_before_attacking_does_not_move_after() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Enemy, 3, 1, 1, Orc, Warrior, -\n\
+         Enemy, 4, 2, 1, Orc, Warrior, -",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    board.update_visibility();
+    let enemies: Vec<EntityId> = board
+        .entities
+        .iter()
+        .filter(|e| e.is_enemy())
+        .map(|e| e.id)
+        .collect();
+    for entity in board.entities.iter_mut().filter(|e| e.is_enemy()) {
+        entity.active = true;
+    }
+    let mut dice = ScriptedDice::new(vec![]).with_fallback_face(DiceFace::Skull);
+    let events = board.act_enemy(enemies[0], &mut dice);
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::AttackResolved { .. }))
+    );
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::MonsterMoved { .. }))
+    );
+    assert_eq!(
+        board.position_of(enemies[0]),
+        Some(Position::new(2, 1)),
+        "tras moverse y atacar debe quedarse en la casilla adyacente"
+    );
 }
 
 // §8: en Fácil Zargon va al más cercano, sin priorizar lanzadores.
