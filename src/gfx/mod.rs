@@ -281,11 +281,13 @@ fn start_frame(m: &mut menu::StartMenu, assets: &assets::Assets) -> Option<Scree
             confirm: None,
             rename: None,
         })),
-        StartChoice::Campaigns => Some(Screen::Campaigns(menu::CampaignPicker { index: 0 })),
-        StartChoice::Missions => Some(Screen::Missions(menu::MissionBrowser {
+        StartChoice::Campaigns => Some(Screen::Campaigns(menu::CampaignPicker {
             index: 0,
-            entries: menu::collect_entries(),
-            campaign: None,
+            for_missions: false,
+        })),
+        StartChoice::Missions => Some(Screen::Campaigns(menu::CampaignPicker {
+            index: 0,
+            for_missions: true,
         })),
         StartChoice::Load => match GameState::load_from("savegame.json") {
             Ok(mut game) => {
@@ -352,38 +354,59 @@ fn profiles_frame(p: &mut menu::ProfilePicker, assets: &assets::Assets) -> Optio
             p.index = 0;
             None
         }
-        ProfileChoice::NewGroup => Some(Screen::Campaigns(menu::CampaignPicker { index: 0 })),
+        ProfileChoice::NewGroup => Some(Screen::Campaigns(menu::CampaignPicker {
+            index: 0,
+            for_missions: false,
+        })),
         ProfileChoice::Back => Some(Screen::Menu(fresh_menu())),
     }
 }
 
 fn campaigns_frame(p: &mut menu::CampaignPicker, assets: &assets::Assets) -> Option<Screen> {
     use menu::CampaignChoice;
+    let for_missions = p.for_missions;
+    let origin = if for_missions {
+        menu::MissionOrigin::Standalone
+    } else {
+        menu::MissionOrigin::NewGame
+    };
     match menu::draw_campaigns(p, assets)? {
         CampaignChoice::Pick(campaign) => Some(Screen::Missions(menu::MissionBrowser {
             index: 0,
             entries: Vec::new(),
             campaign: Some(campaign),
+            origin,
         })),
         CampaignChoice::Back => Some(Screen::Menu(fresh_menu())),
     }
 }
 
 fn missions_frame(b: &mut menu::MissionBrowser, assets: &assets::Assets) -> Option<Screen> {
-    use menu::MissionChoice;
+    use menu::{MissionChoice, MissionOrigin};
+    let origin = b.origin;
     match menu::draw_missions(b, assets)? {
         MissionChoice::Pick(path) => {
-            let starter = match &b.campaign {
-                Some(key) => {
+            let starter = match (origin, &b.campaign) {
+                (MissionOrigin::Standalone, _) | (_, None) => Starter::Mission(path),
+                (_, Some(key)) => {
                     let missions = menu::campaign_missions(key);
                     let from = missions.iter().position(|p| *p == path).unwrap_or(0);
                     Starter::Missions { missions, from }
                 }
-                None => Starter::Mission(path),
             };
             Some(heroes_screen(starter))
         }
-        MissionChoice::Back => Some(Screen::Menu(fresh_menu())),
+        MissionChoice::Back => match origin {
+            MissionOrigin::Standalone => Some(Screen::Campaigns(menu::CampaignPicker {
+                index: 0,
+                for_missions: true,
+            })),
+            MissionOrigin::NewGame => Some(Screen::Campaigns(menu::CampaignPicker {
+                index: 0,
+                for_missions: false,
+            })),
+            MissionOrigin::InGame => Some(Screen::Menu(fresh_menu())),
+        },
     }
 }
 
@@ -848,6 +871,7 @@ fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen
             index: 0,
             entries: Vec::new(),
             campaign,
+            origin: menu::MissionOrigin::InGame,
         }));
     }
     let mut dirty = false;

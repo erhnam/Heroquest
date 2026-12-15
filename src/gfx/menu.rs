@@ -137,7 +137,7 @@ fn options(has_save: bool, has_profiles: bool) -> Vec<MenuOption> {
         },
         MenuOption {
             label: "Misiones",
-            hint: "Elige una misión concreta (sin perfil)",
+            hint: "Elige una expansión y una misión concreta (sin perfil)",
             choice: StartChoice::Missions,
         },
     ]);
@@ -380,6 +380,9 @@ pub fn draw_profiles(p: &mut ProfilePicker, assets: &Assets) -> Option<ProfileCh
 
 pub struct CampaignPicker {
     pub index: usize,
+    /// `true` cuando se llega desde «Misiones» (elección de misión suelta);
+    /// `false` desde «Nueva partida» (campaña con grupo nuevo).
+    pub for_missions: bool,
 }
 
 pub enum CampaignChoice {
@@ -501,14 +504,25 @@ pub fn campaign_missions(key: &str) -> Vec<String> {
 pub fn draw_campaigns(p: &mut CampaignPicker, _assets: &Assets) -> Option<CampaignChoice> {
     let (w, h) = (screen_width(), screen_height());
     draw_rectangle(0.0, 0.0, w, h, BG);
-    title("CAMPAÑAS", w / 2.0, 70.0, 44.0);
-    text_centered(
-        "Elige una campaña y después la misión por la que empezar",
-        w / 2.0,
-        100.0,
-        17.0,
-        MUTED,
-    );
+    if p.for_missions {
+        title("CAMPAÑAS Y EXPANSIONES", w / 2.0, 70.0, 44.0);
+        text_centered(
+            "Elige una expansión y después la misión que quieres jugar",
+            w / 2.0,
+            100.0,
+            17.0,
+            MUTED,
+        );
+    } else {
+        title("CAMPAÑAS", w / 2.0, 70.0, 44.0);
+        text_centered(
+            "Elige una campaña y después la misión por la que empezar",
+            w / 2.0,
+            100.0,
+            17.0,
+            MUTED,
+        );
+    }
     let campaigns = discover_campaigns();
     if p.index >= campaigns.len() {
         p.index = 0;
@@ -926,11 +940,23 @@ pub fn collect_entries() -> Vec<MapEntry> {
     out
 }
 
+/// Desde dónde se abrió el navegador de misiones.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum MissionOrigin {
+    /// «Nueva partida»: empieza una campaña con grupo nuevo.
+    NewGame,
+    /// «Misiones»: juega una misión concreta sin perfil.
+    Standalone,
+    /// F6 durante una partida.
+    InGame,
+}
+
 pub struct MissionBrowser {
     pub index: usize,
     pub entries: Vec<MapEntry>,
     /// Clave de la campaña a mostrar; vacío = todas.
     pub campaign: Option<String>,
+    pub origin: MissionOrigin,
 }
 
 pub enum MissionChoice {
@@ -944,7 +970,12 @@ pub fn draw_missions(b: &mut MissionBrowser, assets: &Assets) -> Option<MissionC
     let (head, sub, group) = match &b.campaign {
         Some(key) => (
             crate::game::profile::campaign_label(key).to_uppercase(),
-            "Elige la misión por la que empezar".to_string(),
+            match b.origin {
+                MissionOrigin::Standalone => {
+                    "Elige la misión que quieres jugar (sin perfil)".to_string()
+                }
+                _ => "Elige la misión por la que empezar".to_string(),
+            },
             crate::game::profile::campaign_label(key),
         ),
         None => (
