@@ -395,14 +395,22 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
                 }
                 if let Some(i) = map.door_between(x, y, nx, ny) {
                     let d = &map.doors[i];
+                    // Una puerta secreta sin descubrir debe verse exactamente
+                    // como un muro normal: ni más ancha ni con contorno.
+                    if d.secret && !d.open {
+                        if dir == 0 {
+                            draw_rectangle(px + tile - wall_w / 2.0, py, wall_w, tile, wall_col);
+                        } else {
+                            draw_rectangle(px, py + tile - wall_w / 2.0, tile, wall_w, wall_col);
+                        }
+                        continue;
+                    }
                     let (dx, dy, dw, dh) = if dir == 0 {
                         (px + tile - wall_w, py + 2.0, wall_w * 2.0, tile - 4.0)
                     } else {
                         (px + 2.0, py + tile - wall_w, tile - 4.0, wall_w * 2.0)
                     };
-                    let color = if d.secret && !d.open {
-                        wall_col
-                    } else if d.open {
+                    let color = if d.open {
                         Color::new(0.55, 0.45, 0.30, 0.9)
                     } else {
                         Color::new(0.72, 0.55, 0.25, 1.0)
