@@ -823,7 +823,25 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
     }
 }
 
-/// Pequeña ficha flotante con los dados del combate y el alcance.
+/// Estados visibles de una entidad para la ficha flotante.
+fn entity_status_text(entity: &Entity) -> String {
+    let mut parts = Vec::new();
+    if entity.sleeping {
+        parts.push("Dormido");
+    }
+    if entity.hypnotized {
+        parts.push("Hipnotizado");
+    }
+    if entity.stunned_turns > 0 {
+        parts.push("Aturdido");
+    }
+    if entity.in_pit {
+        parts.push("En el foso");
+    }
+    parts.join(" · ")
+}
+
+/// Pequeña ficha flotante con vida, ataque, defensa y alcance.
 fn draw_combat_tooltip(game: &GameState, ui: &UiState, layout: &BoardLayout) {
     let Some((hx, hy)) = ui.hover else {
         return;
@@ -844,37 +862,64 @@ fn draw_combat_tooltip(game: &GameState, ui: &UiState, layout: &BoardLayout) {
     let lines = if is_npc {
         vec![enemy.name().to_string(), "PNJ · no combatiente".to_string()]
     } else if is_ally {
-        vec![
-            enemy.name().to_string(),
-            format!(
-                "Aliado · Defensa {}D · Cuerpo {}/{}",
-                enemy.defense_dice(),
-                enemy.vitality.body,
-                enemy.vitality.max_body
-            ),
-        ]
-    } else {
-        let Some(hero) = game.current_hero() else {
-            return;
-        };
-        let attack = hero.attack_dice();
-        let defense = enemy.defense_dice();
-        let reachable = game.valid_attack_targets().contains(&enemy.id);
-        let blunt = hero.weapon.as_ref().is_some_and(|w| w.blunt);
-        let expected = (attack as f32 / 3.0 - defense as f32 / 3.0).max(0.0);
         let mut lines = vec![
             enemy.name().to_string(),
-            format!("Ataque {attack}D  ·  Defensa {defense}D"),
+            format!(
+                "Cuerpo {}/{} · Mente {}/{}",
+                enemy.vitality.body,
+                enemy.vitality.max_body,
+                enemy.vitality.mind,
+                enemy.vitality.max_mind
+            ),
+            format!(
+                "Ataque {}D · Defensa {}D",
+                enemy.attack_dice(),
+                enemy.defense_dice()
+            ),
         ];
-        if reachable {
-            lines.push(format!("Daño medio ≈ {expected:.1}"));
-        } else {
-            lines.push("Fuera de alcance".to_string());
+        let status = entity_status_text(enemy);
+        if !status.is_empty() {
+            lines.push(status);
         }
-        if blunt {
-            lines.push("Contundente: escudos; puede aturdir".to_string());
-            if enemy.stun_immune {
-                lines.push("Inmune al aturdimiento".to_string());
+        lines
+    } else {
+        let mut lines = vec![
+            enemy.name().to_string(),
+            format!(
+                "Cuerpo {}/{} · Mente {}/{}",
+                enemy.vitality.body,
+                enemy.vitality.max_body,
+                enemy.vitality.mind,
+                enemy.vitality.max_mind
+            ),
+            format!(
+                "Ataque {}D · Defensa {}D",
+                enemy.attack_dice(),
+                enemy.defense_dice()
+            ),
+        ];
+        let status = entity_status_text(enemy);
+        if !status.is_empty() {
+            lines.push(status);
+        }
+        if let Some(hero) = game.current_hero() {
+            let attack = hero.attack_dice();
+            let defense = enemy.defense_dice();
+            let reachable = game.valid_attack_targets().contains(&enemy.id);
+            let blunt = hero.weapon.as_ref().is_some_and(|w| w.blunt);
+            let expected = (attack as f32 / 3.0 - defense as f32 / 3.0).max(0.0);
+            if reachable {
+                lines.push(format!(
+                    "Tu héroe: Ataque {attack}D · Daño medio ≈ {expected:.1}"
+                ));
+            } else {
+                lines.push(format!("Tu héroe: Ataque {attack}D · Fuera de alcance"));
+            }
+            if blunt {
+                lines.push("Contundente: escudos; puede aturdir".to_string());
+                if enemy.stun_immune {
+                    lines.push("Inmune al aturdimiento".to_string());
+                }
             }
         }
         lines
@@ -882,7 +927,7 @@ fn draw_combat_tooltip(game: &GameState, ui: &UiState, layout: &BoardLayout) {
     let tile = layout.tile;
     let px = layout.ox + hx as f32 * tile;
     let py = layout.oy + hy as f32 * tile;
-    let bw = 270.0_f32.min(screen_width() - 20.0);
+    let bw = 320.0_f32.min(screen_width() - 20.0);
     let bh = 14.0 + lines.len() as f32 * 18.0;
     let mut bx = px + tile + 8.0;
     if bx + bw > screen_width() - 8.0 {

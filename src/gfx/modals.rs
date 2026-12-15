@@ -289,6 +289,7 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
                 "Flechas: mover al héroe · clic adyacente: mover".to_string(),
                 "Arrastra al héroe para trazar el camino numerado".to_string(),
                 "Clic en monstruo: atacar · C: hechizos y pergaminos".to_string(),
+                "Pasa el ratón sobre un enemigo: Cuerpo, Ataque y Defensa".to_string(),
                 "H: habilidades · M: dados de movimiento · E: personaje".to_string(),
                 "+/-: ajustar dados · S: buscar · T: tesoro".to_string(),
                 "U: puertas secretas · R: trampas · G: recoger".to_string(),

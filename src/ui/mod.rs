@@ -1580,10 +1580,12 @@ impl App {
                 if let Some(enemy) = self.game.board.entity(id) {
                     lines.push(Line::styled(
                         format!(
-                            "  {} ({}/{}){}",
+                            "  {} ({}/{}) At {}D Def {}D{}",
                             enemy.name(),
                             enemy.vitality.body,
                             enemy.vitality.max_body,
+                            enemy.attack_dice(),
+                            enemy.defense_dice(),
                             if enemy.in_pit { " [foso]" } else { "" }
                         ),
                         Style::default().fg(Color::LightRed),
