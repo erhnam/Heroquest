@@ -780,12 +780,16 @@ impl GameState {
                     .move_step(hero_id, dir, &mut self.turn, &mut *self.dice);
                 let crossed =
                     crate::game::teleport::crossed_door(&moved, &self.board.map).is_some();
+                let hero_moved = moved.iter().any(|e| matches!(e, Event::Moved { .. }));
                 events.extend(moved);
                 if crossed {
                     self.teleport_after_door(hero_id, &mut events);
                 }
                 if let Some(event) = self.board.claim_mine_gold(hero_id) {
                     events.push(event);
+                }
+                if hero_moved {
+                    self.apply_grasping_roots(hero_id, &mut events);
                 }
             }
             crate::game::Action::Move { dir, steps } => {
@@ -795,12 +799,16 @@ impl GameState {
                         .move_steps(hero_id, dir, steps, &mut self.turn, &mut *self.dice);
                 let crossed =
                     crate::game::teleport::crossed_door(&moved, &self.board.map).is_some();
+                let hero_moved = moved.iter().any(|e| matches!(e, Event::Moved { .. }));
                 events.extend(moved);
                 if crossed {
                     self.teleport_after_door(hero_id, &mut events);
                 }
                 if let Some(event) = self.board.claim_mine_gold(hero_id) {
                     events.push(event);
+                }
+                if hero_moved {
+                    self.apply_grasping_roots(hero_id, &mut events);
                 }
             }
             crate::game::Action::Jump(dir) => {
@@ -1023,6 +1031,49 @@ impl GameState {
         }
     }
 
+    /// Delthrak: si un Héroe termina un paso adyacente a un monstruo con
+    /// Raíces Apresadoras (sin muro/puerta cerrada entre ambos), su
+    /// movimiento termina de inmediato (puede seguir actuando).
+    fn apply_grasping_roots(&mut self, hero: EntityId, events: &mut Vec<Event>) {
+        let Some(hero_pos) = self.board.position_of(hero) else {
+            return;
+        };
+        let rooted = self.board.entities.iter().any(|enemy| {
+            if !(enemy.is_enemy() && enemy.is_alive() && enemy.abilities.grasping_roots) {
+                return false;
+            }
+            let ep = enemy.position;
+            let dx = (ep.x - hero_pos.x).abs();
+            let dy = (ep.y - hero_pos.y).abs();
+            if dx.max(dy) > 1 || (dx == 0 && dy == 0) {
+                return false;
+            }
+            if dx == 1 && dy == 0 {
+                !self
+                    .board
+                    .map
+                    .edge_blocked(hero_pos.x, hero_pos.y, ep.x, ep.y)
+            } else {
+                self.board.line_of_sight(hero_pos, ep)
+            }
+        });
+        if rooted && self.turn.movement_remaining > 0 {
+            self.turn.movement_remaining = 0;
+            self.turn.pending_move = None;
+            if self.turn.action_taken {
+                self.turn.turn_over = true;
+            }
+            let name = self
+                .board
+                .entity(hero)
+                .map(|e| e.name().to_string())
+                .unwrap_or_default();
+            events.push(Event::Info(format!(
+                "Las raíces apresadoras detienen el movimiento de {name}."
+            )));
+        }
+    }
+
     fn finish_hero_turn(&mut self, events: &mut Vec<Event>) {
         // Detener el Tiempo: el héroe repite turno (consume la marca).
         if let Some(id) = self.active_hero {
@@ -1070,6 +1121,7 @@ impl GameState {
             if let Some(entity) = self.board.entity_mut(id) {
                 entity.poisoned = false;
             }
+            events.extend(self.board.spawn_engendros());
         }
         self.active_hero = None;
         self.hero_cursor += 1;

@@ -373,6 +373,12 @@ impl Entity {
         if self.position == target.position {
             return false;
         }
+        if self.abilities.large
+            && (self.position.x - target.position.x).abs() <= 1
+            && (self.position.y - target.position.y).abs() <= 1
+        {
+            return true;
+        }
         let diagonal_allowed = self.abilities.can_attack_diagonal
             || self
                 .weapon

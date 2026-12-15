@@ -159,6 +159,84 @@ impl Board {
         id
     }
 
+    /// Delthrak: al final del turno de un Héroe, cada monstruo activo con
+    /// Engendrar crea un Engendro en una casilla libre adyacente si queda
+    /// sitio (límite de seguridad de 12 Engendros vivos).
+    pub fn spawn_engendros(&mut self) -> Vec<Event> {
+        let mut events = Vec::new();
+        let living_engendros = self
+            .entities
+            .iter()
+            .filter(|e| e.is_enemy() && e.is_alive() && e.identity.name == "Engendro")
+            .count();
+        let mut slots = 12usize.saturating_sub(living_engendros);
+        if slots == 0 {
+            return events;
+        }
+        let spawners: Vec<(EntityId, Position)> = self
+            .entities
+            .iter()
+            .filter(|e| e.is_enemy() && e.is_alive() && e.active && e.abilities.spawner)
+            .map(|e| (e.id, e.position))
+            .collect();
+        for (caster, pos) in spawners {
+            if slots == 0 {
+                break;
+            }
+            let mut dest = None;
+            for (dx, dy) in [
+                (1, 0),
+                (-1, 0),
+                (0, 1),
+                (0, -1),
+                (1, 1),
+                (1, -1),
+                (-1, 1),
+                (-1, -1),
+            ] {
+                let candidate = pos.offset(dx, dy);
+                if self.map.is_walkable(candidate.x, candidate.y)
+                    && self.entity_at(candidate.x, candidate.y).is_none()
+                    && self
+                        .blocking_furniture_at(candidate.x, candidate.y)
+                        .is_none()
+                    && !matches!(
+                        self.map.tile_at(candidate.x, candidate.y),
+                        Some(Tile::Wall | Tile::Blocked)
+                    )
+                {
+                    dest = Some(candidate);
+                    break;
+                }
+            }
+            let Some(dest) = dest else { continue };
+            let room = self.map.room_id_at(dest.x, dest.y);
+            let mut engendro =
+                crate::entity::enemy::new_enemy("Abomination", "Minion", None, dest, room);
+            engendro.identity.name = "Engendro".to_string();
+            engendro.identity.race = "Engendro".to_string();
+            engendro.combat.attack = 0;
+            engendro.combat.defense = 0;
+            engendro.vitality = crate::entity::shared::Vitality::new(1, 0);
+            engendro.fixed_movement = 3;
+            engendro.abilities.agile = true;
+            engendro.abilities.poisonous = true;
+            engendro.active = true;
+            let id = self.add_entity(engendro);
+            let name = self
+                .entity(id)
+                .map(|e| e.name().to_string())
+                .unwrap_or_default();
+            events.push(Event::MonstersSummoned {
+                caster,
+                name,
+                count: 1,
+            });
+            slots = slots.saturating_sub(1);
+        }
+        events
+    }
+
     pub fn add_entity(&mut self, mut entity: Entity) -> EntityId {
         entity.id = self.alloc_id();
         let id = entity.id;
@@ -3812,6 +3890,31 @@ impl Board {
         }
         if mine_lost {
             self.mine_gold_carrier = None;
+        }
+        // Delthrak: el Vástago Putrefacto puede sacrificar un Zarcillo vivo
+        // para conservar 1 Punto Corporal al llegar a 0.
+        let dying_vastago = self
+            .entities
+            .iter()
+            .find(|e| {
+                !e.is_alive() && e.is_enemy() && e.identity.name.to_lowercase().contains("vástago")
+            })
+            .map(|e| e.id);
+        if let Some(vastago) = dying_vastago {
+            let zarcillo = self
+                .entities
+                .iter()
+                .find(|e| e.is_alive() && e.identity.name.eq_ignore_ascii_case("Zarzillo"))
+                .map(|e| e.id);
+            if let Some(zarcillo_id) = zarcillo {
+                self.entities.retain(|e| e.id != zarcillo_id);
+                if let Some(v) = self.entity_mut(vastago) {
+                    v.vitality.body = 1;
+                }
+                events.push(Event::Info(
+                    "¡El Vástago Putrefacto sacrifica un Zarzillo y conserva 1 PC!".into(),
+                ));
+            }
         }
         let dead: Vec<EntityId> = self
             .entities
