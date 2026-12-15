@@ -1533,8 +1533,9 @@ impl Map {
         (ra != 0) || (rb != 0)
     }
 
-    /// Como `is_walkable`, pero considera las puertas cerradas/secretas como
-    /// transitorias (se abren al andar). Útil para previsualizar movimiento.
+    /// Como `is_walkable`, pero considera las puertas cerradas (y las secretas
+    /// ya descubiertas) como transitorias (se abren al andar). Útil para
+    /// previsualizar movimiento. Una secreta oculta no cuenta: es un muro.
     pub fn is_walkable_or_door(&self, x: i32, y: i32) -> bool {
         matches!(
             self.tile_at(x, y),
@@ -1543,7 +1544,10 @@ impl Map {
                 | Some(Tile::Pit { .. })
                 | Some(Tile::Stairs)
                 | Some(Tile::Door { .. })
-                | Some(Tile::SecretDoor { .. })
+                | Some(Tile::SecretDoor {
+                    discovered: true,
+                    ..
+                })
         )
     }
 

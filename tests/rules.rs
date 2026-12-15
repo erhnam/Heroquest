@@ -1387,6 +1387,146 @@ fn explored_stretch_shows_doors_but_not_secrets() {
     );
 }
 
+// Puerta secreta de borde oculta: no se delata al abrir/mover, no aparece en
+// la previsualización de movimiento y, tras buscarla, se abre como una normal.
+#[test]
+fn hidden_edge_secret_door_blocks_and_does_not_leak_until_searched() {
+    let map = Map::parse(
+        "[TILES]\n\
+         ########\n\
+         #......#\n\
+         ########\n\
+         [ENTITIES]\n\
+         Hero, 3, 1, 0, Human, Barbarian, broad_sword\n\
+         [DOORS]\n\
+         3, 1, E, secreta",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    assert!(board.map.doors[0].secret);
+    assert!(
+        !board.reachable_cells(hero, 4).contains(&(4, 1)),
+        "la secreta oculta no debe previsualizarse como paso"
+    );
+    let mut turn = turn_with(6);
+    let mut dice = ScriptedDice::new(vec![]);
+    let open_events = board.open_door(hero, Direction::East);
+    assert!(open_events.iter().any(|e| matches!(
+        e,
+        Event::Blocked { reason, .. } if reason == "No hay una puerta cerrada en esa dirección."
+    )));
+    let move_events = board.move_step(hero, Direction::East, &mut turn, &mut dice);
+    assert!(move_events.iter().any(|e| matches!(
+        e,
+        Event::Blocked { reason, .. } if reason == "Hay un muro."
+    )));
+    assert_eq!(board.entity(hero).unwrap().position, Position::new(3, 1));
+    assert!(!board.map.doors[0].open);
+
+    let mut turn = turn_with(6);
+    let found = board.search_secret_doors(hero, &mut turn);
+    assert!(
+        found
+            .iter()
+            .any(|e| matches!(e, Event::SecretDoorDiscovered { .. }))
+    );
+    assert!(!board.map.doors[0].secret);
+
+    let mut turn = turn_with(6);
+    let moved = board.move_step(hero, Direction::East, &mut turn, &mut dice);
+    assert!(moved.iter().any(|e| matches!(e, Event::DoorOpened { .. })));
+    assert!(board.map.doors[0].open);
+    assert_eq!(board.entity(hero).unwrap().position, Position::new(4, 1));
+}
+
+// Puerta secreta de casilla oculta: tampoco se muestra al previsualizar y
+// bloquea igual que un muro; al descubrirla se abre y se atraviesa.
+#[test]
+fn hidden_tile_secret_door_behaves_like_wall_until_searched() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #1S111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    assert!(
+        !board.reachable_cells(hero, 4).contains(&(2, 1)),
+        "la casilla secreta oculta no debe previsualizarse"
+    );
+    let mut turn = turn_with(6);
+    let mut dice = ScriptedDice::new(vec![]);
+    let open_events = board.open_door(hero, Direction::East);
+    assert!(open_events.iter().any(|e| matches!(
+        e,
+        Event::Blocked { reason, .. } if reason == "No hay una puerta cerrada en esa dirección."
+    )));
+    let blocked = board.move_step(hero, Direction::East, &mut turn, &mut dice);
+    assert!(blocked.iter().any(|e| matches!(
+        e,
+        Event::Blocked { reason, .. } if reason == "Hay un muro o una casilla bloqueada."
+    )));
+    assert_eq!(board.entity(hero).unwrap().position, Position::new(1, 1));
+
+    let mut turn = turn_with(6);
+    let found = board.search_secret_doors(hero, &mut turn);
+    assert!(
+        found
+            .iter()
+            .any(|e| matches!(e, Event::SecretDoorDiscovered { .. }))
+    );
+    let open = board.move_step(hero, Direction::East, &mut turn, &mut dice);
+    assert!(open.iter().any(|e| matches!(e, Event::DoorOpened { .. })));
+    assert_eq!(board.entity(hero).unwrap().position, Position::new(1, 1));
+    let enter = board.move_step(hero, Direction::East, &mut turn, &mut dice);
+    assert!(enter.iter().any(|e| matches!(e, Event::Moved { .. })));
+    assert_eq!(board.entity(hero).unwrap().position, Position::new(2, 1));
+}
+
+// El Hada y el truco de revelado F2 también descubren puertas secretas de
+// borde, no solo las de casilla.
+#[test]
+fn fairy_and_debug_reveal_discover_edge_secret_doors() {
+    let make_map = || {
+        Map::parse(
+            "[TILES]\n\
+             ########\n\
+             #......#\n\
+             ########\n\
+             [ENTITIES]\n\
+             Hero, 2, 1, 0, Human, Druid, staff\n\
+             [DOORS]\n\
+             3, 1, E, secreta",
+        )
+        .unwrap()
+    };
+    let mut board = Board::new(make_map());
+    let hero = hero_id(&board);
+    let hada = rolegame::entity::shared::spell::by_name("Hada").unwrap();
+    if let Some(entity) = board.entity_mut(hero) {
+        entity.spells.clear();
+        entity.spell_used.clear();
+        entity.spells.push(hada);
+        entity.spell_used.push(false);
+    }
+    let mut turn = turn_with(6);
+    let mut dice = ScriptedDice::new(vec![]);
+    board.cast_spell(hero, 0, Some(hero), Some(&mut turn), &mut dice);
+    assert!(
+        !board.map.doors[0].secret,
+        "el Hada revela la secreta visible"
+    );
+
+    let mut board = Board::new(make_map());
+    board.debug_reveal_all();
+    assert!(!board.map.doors[0].secret, "F2 revela todas las secretas");
+}
+
 // La sala vecina tras la esquina del muro no se filtra: con puerta cerrada
 // el interior queda oculto hasta abrirla.
 #[test]

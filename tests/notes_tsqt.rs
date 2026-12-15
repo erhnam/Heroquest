@@ -375,6 +375,12 @@ fn m10_notas_a_c() {
             .any(|s| s.name == "Nube de Terror")
     );
 
+    // No hay puertas secretas en esta misión; no debe quedar ninguna entre muros.
+    assert!(
+        !map.doors.iter().any(|d| d.secret),
+        "la Torre de la Tierra no tiene puertas secretas"
+    );
+
     // C: 100 monedas y la Armadura de Borin en el cofre grande.
     let c = treasures(&map, 7);
     assert!(c.iter().any(|t| t.gold == 100));

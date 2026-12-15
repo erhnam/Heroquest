@@ -1120,7 +1120,13 @@ impl GameState {
                 }
             }
             DungeonCard::CollapsedWall => {
-                if let Some(door) = self.board.map.doors.iter_mut().find(|d| !d.open) {
+                if let Some(door) = self
+                    .board
+                    .map
+                    .doors
+                    .iter_mut()
+                    .find(|d| !d.open && !d.secret)
+                {
                     door.open = true;
                     out.push(format!(
                         "¡La pared cae y deja un paso en ({},{})!",

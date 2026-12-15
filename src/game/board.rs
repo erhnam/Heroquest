@@ -280,6 +280,8 @@ impl Board {
                 if let Some(index) = self.map.door_between(*x, *y, nx, ny)
                     && !self.map.doors[index].open
                 {
+                    // Si un efecto abre una secreta, también la revela.
+                    self.map.doors[index].secret = false;
                     self.map.doors[index].open = true;
                     events.push(Event::Info(format!(
                         "Una puerta se abre entre ({x},{y}) y ({nx},{ny})."
@@ -1058,6 +1060,9 @@ impl Board {
                 enemy.active = true;
             }
         }
+        for door in self.map.doors.iter_mut() {
+            door.secret = false;
+        }
         for tile in self.map.tiles.iter_mut() {
             match tile {
                 Tile::SecretDoor { discovered, .. } => *discovered = true,
@@ -1147,10 +1152,11 @@ impl Board {
         if let Some(i) = self.map.door_between(pos.x, pos.y, target.x, target.y) {
             let secret = self.map.doors[i].secret;
             if secret && !self.map.doors[i].open {
+                // Una secreta sin descubrir no se distingue de un muro.
                 events.push(Event::Blocked {
                     hero: by,
                     name,
-                    reason: "Hay un muro; quizá una puerta secreta sin descubrir.".into(),
+                    reason: "No hay una puerta cerrada en esa dirección.".into(),
                 });
                 return events;
             }
@@ -1249,7 +1255,7 @@ impl Board {
                 events.push(Event::Blocked {
                     hero: by,
                     name,
-                    reason: "No ves ninguna puerta en esa dirección.".into(),
+                    reason: "No hay una puerta cerrada en esa dirección.".into(),
                 });
             }
             _ => {
@@ -1356,10 +1362,11 @@ impl Board {
                 let is_secret = self.map.doors[i].secret;
                 let open = self.map.doors[i].open;
                 if is_secret && !open {
+                    // Igual que un muro: no debe delatar la puerta oculta.
                     events.push(Event::Blocked {
                         hero,
                         name,
-                        reason: "Hay un muro; quizá una puerta secreta sin descubrir.".into(),
+                        reason: "Hay un muro.".into(),
                     });
                     return events;
                 }
@@ -1437,12 +1444,15 @@ impl Board {
             Tile::SecretDoor {
                 discovered: false, ..
             } => {
-                events.push(Event::Blocked {
-                    hero,
-                    name,
-                    reason: "Hay un muro; quizá una puerta secreta sin descubrir.".into(),
-                });
-                return events;
+                if !phase_walls {
+                    events.push(Event::Blocked {
+                        hero,
+                        name,
+                        reason: "Hay un muro o una casilla bloqueada.".into(),
+                    });
+                    return events;
+                }
+                // A Través de la Roca: se comporta como el muro que aparenta.
             }
             Tile::SecretDoor {
                 discovered: true,
@@ -2012,6 +2022,12 @@ impl Board {
                 self.map.tile_at(landing.x, landing.y),
                 Some(Tile::Trap { active: true, .. }) | Some(Tile::Pit { active: true, .. })
             )
+            || self
+                .map
+                .edge_blocked(from.x, from.y, trap_pos.x, trap_pos.y)
+            || self
+                .map
+                .edge_blocked(trap_pos.x, trap_pos.y, landing.x, landing.y)
         {
             events.push(Event::Blocked {
                 hero,
@@ -4249,10 +4265,13 @@ impl Board {
                 if self.blocking_furniture_at(nx, ny).is_some() {
                     continue;
                 }
-                // Puerta de borde: se puede abrir gratis. Muro: no.
-                if self.map.door_between(x, y, nx, ny).is_none()
-                    && self.map.edge_blocked(x, y, nx, ny)
-                {
+                // Puerta de borde: se puede abrir gratis. Muro: no. Una
+                // secreta sin descubrir sigue siendo un muro.
+                if let Some(i) = self.map.door_between(x, y, nx, ny) {
+                    if self.map.doors[i].secret && !self.map.doors[i].open {
+                        continue;
+                    }
+                } else if self.map.edge_blocked(x, y, nx, ny) {
                     continue;
                 }
                 if let Some(occupant) = self.entity_at(nx, ny)

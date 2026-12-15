@@ -290,6 +290,11 @@ fn m03_notas() {
 fn m04_notas() {
     let map = load(4);
     assert_eq!(treasure(&map, 3, "Cofre del área A").gold, 500);
+    assert!(
+        map.door_between(8, 10, 8, 11)
+            .is_some_and(|i| map.doors[i].secret),
+        "nota B: falta la puerta secreta fortificada del área B"
+    );
     assert_eq!(treasure(&map, 15, "Cofre del área B").gold, 300);
     assert_eq!(
         treasure(&map, 15, "Cofre del área B").potion.as_deref(),

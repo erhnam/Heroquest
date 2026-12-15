@@ -426,6 +426,24 @@ impl Board {
                             found += 1;
                         }
                     }
+                    // Puertas secretas de borde visibles desde alguna de sus
+                    // dos casillas: pasan a ser puertas normales cerradas.
+                    let mut revealed_doors = Vec::new();
+                    for (i, door) in self.map.doors.iter().enumerate() {
+                        if !door.secret {
+                            continue;
+                        }
+                        let (nx, ny) = crate::map::Map::edge_neighbor(door.x, door.y, door.dir);
+                        if self.map.is_visible(door.x, door.y) || self.map.is_visible(nx, ny) {
+                            revealed_doors.push(i);
+                        }
+                    }
+                    for i in revealed_doors {
+                        if let Some(door) = self.map.doors.get_mut(i) {
+                            door.secret = false;
+                            found += 1;
+                        }
+                    }
                     text = format!("el Hada revela {found} trampas y puertas");
                 }
             }
@@ -1079,7 +1097,13 @@ impl Board {
                     match self.map.tile_at(pos.x, pos.y) {
                         Some(crate::map::Tile::Wall)
                         | Some(crate::map::Tile::Door { open: false })
-                        | Some(crate::map::Tile::SecretDoor { .. }) => break,
+                        | Some(crate::map::Tile::SecretDoor {
+                            discovered: false, ..
+                        })
+                        | Some(crate::map::Tile::SecretDoor {
+                            discovered: true,
+                            open: false,
+                        }) => break,
                         _ => {}
                     }
                     if let Some(victim) = self.entity_at(pos.x, pos.y).map(|e| e.id)

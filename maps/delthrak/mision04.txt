@@ -116,7 +116,8 @@ Wandering, Goblin
 6, 4, S
 11, 7, S
 2, 9, S
-8, 10, S
+# Nota B: la puerta secreta fortificada del área B.
+8, 10, S, secreta
 
 # NOTA E: tras recuperar la Tiara, los héroes escapan por la Puerta de Salida;
 # la escalera del área de salida es la casilla [EXIT].

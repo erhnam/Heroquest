@@ -76,7 +76,7 @@ Enemy, 26, 19, 0, Orc, Warrior, -
 #   mecánico).
 # Nota G: el pergamino de Rayo Mortífero está en la sala 3. El motor no admite
 #   hechizos de Terror en Scroll, así que se adapta a Bola de Fuego (2 daño).
-#   La puerta secreta es 22,14 E y el director de juego puede abrirla al leer
+#   La puerta secreta es 22,14 S y el director de juego puede abrirla al leer
 #   el pergamino.
 # Muebles
 Furniture, 19, 12, 16, Mesa, T, 3, 2, giro=0

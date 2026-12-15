@@ -72,7 +72,7 @@ Wandering, Abominación
 1, 1, S
 14, 6, E
 10, 7, E
-12, 7, S, secreta
+12, 7, S
 19, 7, E
 12, 10, E
 9, 14, E

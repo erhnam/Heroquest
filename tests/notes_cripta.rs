@@ -173,7 +173,15 @@ fn m03_notas() {
         .filter(|p| p.entity.is_enemy() && p.entity.identity.race == "Zombie")
         .count();
     assert!(zombies >= 3, "nota B: faltan zombis del pasaje");
-    assert!(map.doors.iter().any(|d| d.secret), "nota B: puerta secreta");
+    assert!(
+        map.door_between(12, 7, 12, 8)
+            .is_some_and(|i| !map.doors[i].secret),
+        "nota B: la puerta secreta ya está descubierta y se modela como normal"
+    );
+    assert!(
+        !map.doors.iter().any(|d| d.secret),
+        "nota B: no debe quedar ninguna puerta secreta oculta"
+    );
 
     let bruja = enemy(&map, "Bruja del pantano");
     assert_eq!(bruja.identity.race, "ChaosSorcerer");
