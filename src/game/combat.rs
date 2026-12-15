@@ -36,6 +36,11 @@ impl Board {
         if !a.can_attack_melee(t) {
             return false;
         }
+        if a.position.is_diagonal(&t.position) {
+            // Ataque diagonal: exige línea de visión (esquinas de pared).
+            // `edge_blocked` solo tiene sentido entre casillas ortogonales.
+            return self.line_of_sight(a.position, t.position);
+        }
         // Un muro de borde, cambio de sala sin puerta o puerta cerrada
         // bloquea también el ataque cuerpo a cuerpo ortogonal.
         if self
@@ -43,10 +48,6 @@ impl Board {
             .edge_blocked(a.position.x, a.position.y, t.position.x, t.position.y)
         {
             return false;
-        }
-        if a.position.is_diagonal(&t.position) {
-            // Ataque diagonal: exige línea de visión (esquinas de pared).
-            return self.line_of_sight(a.position, t.position);
         }
         true
     }
