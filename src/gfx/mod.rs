@@ -283,10 +283,14 @@ fn start_frame(m: &mut menu::StartMenu, assets: &assets::Assets) -> Option<Scree
         })),
         StartChoice::Campaigns => Some(Screen::Campaigns(menu::CampaignPicker {
             index: 0,
+            scroll: 0,
+            dragging_scroll: false,
             for_missions: false,
         })),
         StartChoice::Missions => Some(Screen::Campaigns(menu::CampaignPicker {
             index: 0,
+            scroll: 0,
+            dragging_scroll: false,
             for_missions: true,
         })),
         StartChoice::Load => match GameState::load_from("savegame.json") {
@@ -356,6 +360,8 @@ fn profiles_frame(p: &mut menu::ProfilePicker, assets: &assets::Assets) -> Optio
         }
         ProfileChoice::NewGroup => Some(Screen::Campaigns(menu::CampaignPicker {
             index: 0,
+            scroll: 0,
+            dragging_scroll: false,
             for_missions: false,
         })),
         ProfileChoice::Back => Some(Screen::Menu(fresh_menu())),
@@ -373,6 +379,8 @@ fn campaigns_frame(p: &mut menu::CampaignPicker, assets: &assets::Assets) -> Opt
     match menu::draw_campaigns(p, assets)? {
         CampaignChoice::Pick(campaign) => Some(Screen::Missions(menu::MissionBrowser {
             index: 0,
+            scroll: 0,
+            dragging_scroll: false,
             entries: Vec::new(),
             campaign: Some(campaign),
             origin,
@@ -399,10 +407,14 @@ fn missions_frame(b: &mut menu::MissionBrowser, assets: &assets::Assets) -> Opti
         MissionChoice::Back => match origin {
             MissionOrigin::Standalone => Some(Screen::Campaigns(menu::CampaignPicker {
                 index: 0,
+                scroll: 0,
+                dragging_scroll: false,
                 for_missions: true,
             })),
             MissionOrigin::NewGame => Some(Screen::Campaigns(menu::CampaignPicker {
                 index: 0,
+                scroll: 0,
+                dragging_scroll: false,
                 for_missions: false,
             })),
             MissionOrigin::InGame => Some(Screen::Menu(fresh_menu())),
@@ -869,6 +881,8 @@ fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen
         };
         return Some(Screen::Missions(menu::MissionBrowser {
             index: 0,
+            scroll: 0,
+            dragging_scroll: false,
             entries: Vec::new(),
             campaign,
             origin: menu::MissionOrigin::InGame,

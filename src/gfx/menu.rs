@@ -62,6 +62,86 @@ fn point_in(r: Rect, p: Vec2) -> bool {
     p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h
 }
 
+/// Desplaza una lista con rueda o arrastrando la barra vertical.
+fn scroll_list(
+    scroll: &mut usize,
+    dragging: &mut bool,
+    total: usize,
+    visible: usize,
+    track: Rect,
+    mp: Vec2,
+    clicked: bool,
+) {
+    if visible == 0 || total <= visible {
+        *scroll = 0;
+        *dragging = false;
+        return;
+    }
+    let max_scroll = total - visible;
+    let wheel = mouse_wheel().1;
+    if wheel > 0.01 {
+        *scroll = scroll.saturating_sub(1);
+    } else if wheel < -0.01 {
+        *scroll = (*scroll + 1).min(max_scroll);
+    }
+    if clicked && point_in(track, mp) {
+        *dragging = true;
+    }
+    if !is_mouse_button_down(MouseButton::Left) {
+        *dragging = false;
+    }
+    if *dragging {
+        let t = ((mp.y - track.y) / track.h.max(1.0)).clamp(0.0, 1.0);
+        *scroll = (t * max_scroll as f32).round() as usize;
+    }
+    *scroll = (*scroll).min(max_scroll);
+}
+
+/// Dibuja la barra vertical de una lista desplazable.
+fn draw_scrollbar(scroll: usize, total: usize, visible: usize, track: Rect) {
+    if total <= visible || visible == 0 {
+        return;
+    }
+    draw_rectangle(
+        track.x,
+        track.y,
+        track.w,
+        track.h,
+        Color::new(0.08, 0.07, 0.11, 0.85),
+    );
+    draw_rectangle_lines(track.x, track.y, track.w, track.h, 1.0, EDGE);
+    let max_scroll = total - visible;
+    let thumb_h = (track.h * visible as f32 / total as f32)
+        .max(28.0)
+        .min(track.h);
+    let thumb_y = if max_scroll == 0 {
+        track.y
+    } else {
+        track.y + (scroll.min(max_scroll) as f32 / max_scroll as f32) * (track.h - thumb_h)
+    };
+    draw_rectangle(track.x + 1.0, thumb_y, track.w - 2.0, thumb_h, GOLD);
+    draw_rectangle_lines(
+        track.x + 1.0,
+        thumb_y,
+        track.w - 2.0,
+        thumb_h,
+        1.0,
+        Color::new(1.0, 0.92, 0.65, 1.0),
+    );
+}
+
+/// Mantiene visible la fila seleccionada con teclado.
+fn ensure_visible(index: usize, scroll: &mut usize, visible: usize) {
+    if visible == 0 {
+        return;
+    }
+    if index < *scroll {
+        *scroll = index;
+    } else if index >= *scroll + visible {
+        *scroll = index + 1 - visible;
+    }
+}
+
 /// Panel con hover/selección, reutilizable por otros modales.
 pub fn panel_public(r: Rect, hovered: bool, selected: bool) {
     panel(r, hovered, selected);
@@ -380,6 +460,10 @@ pub fn draw_profiles(p: &mut ProfilePicker, assets: &Assets) -> Option<ProfileCh
 
 pub struct CampaignPicker {
     pub index: usize,
+    /// Primera fila visible de la lista (scroll).
+    pub scroll: usize,
+    /// Arrastrando la barra de scroll con el ratón.
+    pub dragging_scroll: bool,
     /// `true` cuando se llega desde «Misiones» (elección de misión suelta);
     /// `false` desde «Nueva partida» (campaña con grupo nuevo).
     pub for_missions: bool,
@@ -531,19 +615,39 @@ pub fn draw_campaigns(p: &mut CampaignPicker, _assets: &Assets) -> Option<Campai
     let card_h = 58.0;
     let gap = 10.0;
     let total = campaigns.len() as f32 * (card_h + gap) - gap;
-    let y0 = ((h - total) * 0.5 + 20.0).max(120.0);
+    let top = 116.0;
+    let bottom = (h - 48.0).max(top + card_h);
+    let view_h = (bottom - top).max(card_h);
+    let visible = (((view_h + gap) / (card_h + gap)).floor() as usize).max(1);
+    let list_h = visible as f32 * (card_h + gap) - gap;
+    let y0 = if campaigns.len() <= visible {
+        ((h - total) * 0.5 + 20.0).clamp(top, (bottom - total).max(top))
+    } else {
+        top
+    };
+    let list_x = (w - card_w) / 2.0;
+    let track = Rect::new(list_x + card_w + 8.0, y0, 10.0, list_h.min(view_h));
     let mouse = mouse_position();
     let mp = vec2(mouse.0, mouse.1);
     let clicked = is_mouse_button_pressed(MouseButton::Left);
+    let over_scroll = point_in(track, mp);
+    scroll_list(
+        &mut p.scroll,
+        &mut p.dragging_scroll,
+        campaigns.len(),
+        visible,
+        track,
+        mp,
+        clicked,
+    );
     let mut chosen = None;
-    for (i, campaign) in campaigns.iter().enumerate() {
-        let r = Rect::new(
-            (w - card_w) / 2.0,
-            y0 + i as f32 * (card_h + gap),
-            card_w,
-            card_h,
-        );
-        let hovered = point_in(r, mp);
+    for slot in 0..visible {
+        let i = p.scroll + slot;
+        let Some(campaign) = campaigns.get(i) else {
+            break;
+        };
+        let r = Rect::new(list_x, y0 + slot as f32 * (card_h + gap), card_w, card_h);
+        let hovered = point_in(r, mp) && !over_scroll && !p.dragging_scroll;
         panel(r, hovered, i == p.index);
         text(
             &format!("{}", i + 1),
@@ -558,18 +662,41 @@ pub fn draw_campaigns(p: &mut CampaignPicker, _assets: &Assets) -> Option<Campai
             chosen = Some(CampaignChoice::Pick(campaign.key.clone()));
         }
     }
+    draw_scrollbar(p.scroll, campaigns.len(), visible, track);
     text_centered(
-        "↑ ↓ elegir   ·   1-6 directo   ·   Enter aceptar   ·   Esc volver",
+        "↑ ↓ elegir   ·   rueda/barra para desplazar   ·   1-6 directo   ·   Enter aceptar   ·   Esc volver",
         w / 2.0,
         h - 18.0,
         15.0,
         MUTED,
     );
+    let mut moved_index = false;
     if is_key_pressed(KeyCode::Up) && p.index > 0 {
         p.index -= 1;
+        moved_index = true;
     }
     if is_key_pressed(KeyCode::Down) && p.index + 1 < campaigns.len() {
         p.index += 1;
+        moved_index = true;
+    }
+    if is_key_pressed(KeyCode::PageUp) {
+        p.index = p.index.saturating_sub(visible);
+        moved_index = true;
+    }
+    if is_key_pressed(KeyCode::PageDown) {
+        p.index = (p.index + visible).min(campaigns.len().saturating_sub(1));
+        moved_index = true;
+    }
+    if is_key_pressed(KeyCode::Home) {
+        p.index = 0;
+        moved_index = true;
+    }
+    if is_key_pressed(KeyCode::End) {
+        p.index = campaigns.len().saturating_sub(1);
+        moved_index = true;
+    }
+    if moved_index {
+        ensure_visible(p.index, &mut p.scroll, visible);
     }
     for (i, code) in [
         KeyCode::Key1,
@@ -953,6 +1080,10 @@ pub enum MissionOrigin {
 
 pub struct MissionBrowser {
     pub index: usize,
+    /// Primera fila visible de la lista (scroll).
+    pub scroll: usize,
+    /// Arrastrando la barra de scroll con el ratón.
+    pub dragging_scroll: bool,
     pub entries: Vec<MapEntry>,
     /// Clave de la campaña a mostrar; vacío = todas.
     pub campaign: Option<String>,
@@ -1009,22 +1140,35 @@ pub fn draw_missions(b: &mut MissionBrowser, assets: &Assets) -> Option<MissionC
     let list_x = if narrow { 40.0 } else { (w - list_w) * 0.42 };
     let top = 130.0;
     let row_h = 46.0;
-    let visible = ((h - top - 80.0) / row_h) as usize;
-    let scroll = b.index.saturating_sub(visible.saturating_sub(1));
+    let visible = (((h - top - 78.0) / row_h).floor() as usize).max(1);
+    let list_h = visible as f32 * row_h - 6.0;
+    let track = Rect::new(list_x + list_w + 4.0, top, 10.0, list_h);
     let mouse = mouse_position();
     let mp = vec2(mouse.0, mouse.1);
     let clicked = is_mouse_button_pressed(MouseButton::Left);
+    let over_scroll = point_in(track, mp);
+    scroll_list(
+        &mut b.scroll,
+        &mut b.dragging_scroll,
+        b.entries.len(),
+        visible,
+        track,
+        mp,
+        clicked,
+    );
     let mut chosen = None;
     let mut last_group = String::new();
     for slot in 0..visible {
-        let i = scroll + slot;
-        let Some(entry) = b.entries.get(i) else { break };
+        let i = b.scroll + slot;
+        let Some(entry) = b.entries.get(i) else {
+            break;
+        };
         let r = Rect::new(list_x, top + slot as f32 * row_h, list_w, row_h - 6.0);
         if entry.group != last_group {
             text(&entry.group, r.x, r.y - 6.0, 14.0, GOLD);
             last_group = entry.group.clone();
         }
-        let hovered = point_in(r, mp);
+        let hovered = point_in(r, mp) && !over_scroll && !b.dragging_scroll;
         panel(r, hovered, i == b.index);
         let label = if entry.num > 0 {
             format!("{:02} - {}", entry.num, entry.title)
@@ -1044,6 +1188,7 @@ pub fn draw_missions(b: &mut MissionBrowser, assets: &Assets) -> Option<MissionC
             chosen = Some(MissionChoice::Pick(entry.path.clone()));
         }
     }
+    draw_scrollbar(b.scroll, b.entries.len(), visible, track);
 
     // Ficha de la misión seleccionada (solo si el ancho lo permite).
     if let Some(entry) = b.entries.get(b.index).filter(|_| !narrow) {
@@ -1082,17 +1227,41 @@ pub fn draw_missions(b: &mut MissionBrowser, assets: &Assets) -> Option<MissionC
     }
 
     text_centered(
-        "↑ ↓ elegir   ·   Enter jugar   ·   Esc volver",
+        "↑ ↓ elegir   ·   rueda/barra para desplazar   ·   Enter jugar   ·   Esc volver",
         w / 2.0,
         h - 28.0,
         18.0,
         MUTED,
     );
+    let mut moved_index = false;
     if is_key_pressed(KeyCode::Up) && b.index > 0 {
         b.index -= 1;
+        moved_index = true;
     }
     if is_key_pressed(KeyCode::Down) && b.index + 1 < b.entries.len() {
         b.index += 1;
+        moved_index = true;
+    }
+    if is_key_pressed(KeyCode::PageUp) {
+        b.index = b.index.saturating_sub(visible);
+        moved_index = true;
+    }
+    if is_key_pressed(KeyCode::PageDown) {
+        b.index = (b.index + visible).min(b.entries.len().saturating_sub(1));
+        moved_index = true;
+    }
+    if is_key_pressed(KeyCode::Home) {
+        b.index = 0;
+        moved_index = true;
+    }
+    if is_key_pressed(KeyCode::End) {
+        b.index = b.entries.len().saturating_sub(1);
+        moved_index = true;
+    }
+    if b.entries.len() <= visible {
+        b.scroll = 0;
+    } else if moved_index {
+        ensure_visible(b.index, &mut b.scroll, visible);
     }
     if (is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::Space))
         && let Some(e) = b.entries.get(b.index)
