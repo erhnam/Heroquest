@@ -21,6 +21,6 @@ pub use shop::{ShopEffect, ShopItem};
 pub use state::{
     BASE_CAMPAIGN, CAMPAIGN, LTDK_CAMPAIGN, TROWL_CAMPAIGN, TSQT_CAMPAIGN, TTP_CAMPAIGN,
 };
-pub use state::{CastKind, GameState, LogEntry, Phase, SaveData};
+pub use state::{CastKind, GameState, LogEntry, MissionStats, MissionSummary, Phase, SaveData};
 pub use terror::{TerrorEffect, TerrorSpell};
 pub use treasure::{TreasureCard, TreasureDeck};

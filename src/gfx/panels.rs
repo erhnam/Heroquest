@@ -116,6 +116,12 @@ pub fn push_notices(ui: &mut UiState, game: &GameState, events: &[Event]) {
             }
             _ => continue,
         };
+        if matches!(
+            event,
+            Event::RoomRevealed { .. } | Event::SearchResult(_) | Event::DungeonEventCard { .. }
+        ) {
+            ui.add_journal_note(line.clone());
+        }
         if !ui.notices.contains(&line) {
             ui.notices.push_back(line);
         }

@@ -47,8 +47,10 @@ pub enum Modal {
     Options,
     /// Elegir un objeto de la mochila para tirarlo.
     DropItem,
-    /// Briefing público de la misión (objetivo + introducción).
-    Briefing,
+    /// Diario de misión: objetivo, pistas, notas y registro (F4).
+    Journal,
+    /// Resumen al completar una misión antes de pasar a la tienda.
+    MissionSummary,
     /// Ventana de grupo: intercambio de oro y objetos entre héroes.
     Group {
         hero: usize,
@@ -261,11 +263,25 @@ pub fn ease_in_out(k: f32) -> f32 {
     k * k * (3.0 - 2.0 * k)
 }
 
+/// Instantánea para deshacer la última acción del jugador (Z).
+pub struct UndoEntry {
+    pub data: crate::game::SaveData,
+    pub log_view: Vec<String>,
+}
+
 pub struct UiState {
     pub cursor: (i32, i32),
     pub hover: Option<(i32, i32)>,
     /// Entidad cuya ficha queda fijada al hacer clic (inspección).
     pub inspect: Option<crate::entity::EntityId>,
+    /// Pila de acciones deshacibles (última al final).
+    pub undo_stack: Vec<UndoEntry>,
+    /// Pestaña del diario (0 Objetivo, 1 Pistas, 2 Notas, 3 Registro).
+    pub journal_tab: usize,
+    /// Pistas de Mentor reveladas en la misión actual.
+    pub hints_revealed: usize,
+    /// Notas largas descubiertas en la misión (búsquedas, notas de sala).
+    pub journal_notes: Vec<String>,
     pub mode: InputMode,
     pub modal: Modal,
     pub pending: VecDeque<Action>,
@@ -305,6 +321,8 @@ pub struct UiState {
     pub want_menu: bool,
     /// El jugador pidió abandonar la misión y volver al listado de misiones.
     pub want_missions: bool,
+    /// El jugador pulsó deshacer; lo aplica game_frame.
+    pub want_undo: bool,
     /// Fila seleccionada en el modal de lista actual.
     pub modal_index: usize,
     /// Primera fila visible del modal de lista.
@@ -349,6 +367,10 @@ impl Default for UiState {
             cursor: (0, 0),
             hover: None,
             inspect: None,
+            undo_stack: Vec::new(),
+            journal_tab: 0,
+            hints_revealed: 0,
+            journal_notes: Vec::new(),
             mode: InputMode::Move,
             modal: Modal::None,
             pending: VecDeque::new(),
@@ -359,6 +381,7 @@ impl Default for UiState {
             dead_ghosts: Vec::new(),
             want_menu: false,
             want_missions: false,
+            want_undo: false,
             last_mission: None,
             enemy_steps_done: 0,
             debug_revealed: false,
@@ -412,6 +435,18 @@ impl UiState {
         self.pending_drag.clear();
         self.modal_index = 0;
         self.modal_scroll = 0;
+    }
+
+    /// Añade una nota al diario de misión (sin duplicados).
+    pub fn add_journal_note(&mut self, text: String) {
+        let text = text.trim().to_string();
+        if text.is_empty() || self.journal_notes.contains(&text) {
+            return;
+        }
+        self.journal_notes.push(text);
+        if self.journal_notes.len() > 60 {
+            self.journal_notes.remove(0);
+        }
     }
 
     /// Hay deslizamientos enemigos por ver (bloquean el input).

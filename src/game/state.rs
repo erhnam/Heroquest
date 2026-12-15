@@ -174,6 +174,96 @@ pub struct LogEntry {
     pub tone: EventTone,
 }
 
+/// Contadores de la misión actual para la pantalla de resumen.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+pub struct MissionStats {
+    #[serde(default)]
+    pub steps: u32,
+    #[serde(default)]
+    pub monsters_killed: u32,
+    #[serde(default)]
+    pub traps_triggered: u32,
+    #[serde(default)]
+    pub traps_disarmed: u32,
+    #[serde(default)]
+    pub secret_doors_found: u32,
+    #[serde(default)]
+    pub gold_found: u32,
+    #[serde(default)]
+    pub objects_found: u32,
+    #[serde(default)]
+    pub damage_dealt: u32,
+    #[serde(default)]
+    pub damage_taken: u32,
+    #[serde(default)]
+    pub heroes_lost: u32,
+}
+
+impl MissionStats {
+    pub fn record(&mut self, event: &Event) {
+        match event {
+            Event::Moved { .. } => self.steps += 1,
+            Event::EnemyDied { .. } => self.monsters_killed += 1,
+            Event::TrapTriggered { dodged, damage, .. } => {
+                self.traps_triggered += 1;
+                if !*dodged {
+                    self.damage_taken += u32::from(*damage);
+                }
+            }
+            Event::TrapDisarmed { .. } => self.traps_disarmed += 1,
+            Event::TrapDisarmFailed { damage, .. } => {
+                self.damage_taken += u32::from(*damage);
+            }
+            Event::SecretDoorDiscovered { .. } => self.secret_doors_found += 1,
+            Event::GoldFound { amount, .. } => self.gold_found += *amount,
+            Event::LootTaken { gold, potions, .. } => {
+                self.gold_found += *gold;
+                self.objects_found += potions.len() as u32;
+            }
+            Event::PotionFound { .. }
+            | Event::ScrollFound { .. }
+            | Event::WeaponFound { .. }
+            | Event::ArmorFound { .. }
+            | Event::ArtifactFound { .. } => self.objects_found += 1,
+            Event::HazardDrawn { damage, .. } => self.damage_taken += u32::from(*damage),
+            Event::AttackResolved {
+                defender_is_hero,
+                damage,
+                ..
+            } => {
+                if *defender_is_hero {
+                    self.damage_taken += u32::from(*damage);
+                } else {
+                    self.damage_dealt += u32::from(*damage);
+                }
+            }
+            Event::HeroDied { .. } => self.heroes_lost += 1,
+            _ => {}
+        }
+    }
+}
+
+/// Datos agregados que se muestran al terminar una misión.
+#[derive(Debug, Clone)]
+pub struct MissionSummary {
+    pub mission: String,
+    pub rounds: u32,
+    pub explored_percent: u32,
+    pub steps: u32,
+    pub monsters_killed: u32,
+    pub monsters_remaining: u32,
+    pub traps_triggered: u32,
+    pub traps_disarmed: u32,
+    pub traps_remaining: u32,
+    pub secret_doors_found: u32,
+    pub gold_found: u32,
+    pub objects_found: u32,
+    pub damage_dealt: u32,
+    pub damage_taken: u32,
+    pub heroes_alive: u32,
+    pub heroes_lost: u32,
+}
+
 pub struct GameState {
     pub board: Board,
     pub dice: Box<dyn Dice>,
@@ -185,6 +275,8 @@ pub struct GameState {
     pub round: u32,
     pub log: Vec<LogEntry>,
     pub events: Vec<Event>,
+    /// Contadores de la misión actual (resumen de fin de misión).
+    pub stats: MissionStats,
     pub mission_index: usize,
     pub missions: Vec<String>,
     pub deck: TreasureDeck,
@@ -199,6 +291,9 @@ pub struct GameState {
     pub defer_enemy_phase: bool,
     /// Hay una fase de Zargon esperando a que la UI la ejecute.
     pending_enemy_phase: bool,
+    /// Evita contar en la misión nueva los eventos de la anterior tras un
+    /// avance automático [NO_SHOP].
+    suppress_stats_once: bool,
 }
 
 /// Partida guardada en disco (JSON). Los dados no se serializan: al cargar
@@ -223,9 +318,11 @@ pub struct SaveData {
     #[serde(default)]
     pub shop_phase: bool,
     pub log: Vec<LogEntry>,
+    #[serde(default)]
+    pub stats: MissionStats,
 }
 
-pub const SAVE_VERSION: u32 = 3;
+pub const SAVE_VERSION: u32 = 4;
 
 impl GameState {
     pub fn new() -> Result<Self, String> {
@@ -403,6 +500,7 @@ impl GameState {
             round: 1,
             log: Vec::new(),
             events: Vec::new(),
+            stats: MissionStats::default(),
             mission_index,
             missions,
             deck,
@@ -411,6 +509,7 @@ impl GameState {
             shop_hero: None,
             defer_enemy_phase: false,
             pending_enemy_phase: false,
+            suppress_stats_once: false,
         };
         let mut events = state
             .board
@@ -1236,6 +1335,7 @@ impl GameState {
             if let Err(err) = self.next_mission() {
                 events.push(Event::Info(format!("No se pudo avanzar: {err}")));
             }
+            self.suppress_stats_once = true;
             return;
         } else {
             self.phase = Phase::Shop;
@@ -1442,6 +1542,7 @@ impl GameState {
         self.board = board;
         self.deck = deck;
         self.mission_index = next_index;
+        self.stats = MissionStats::default();
         self.hero_order = self.board.heroes_in_order();
         self.hero_cursor = 0;
         self.active_hero = None;
@@ -1483,6 +1584,7 @@ impl GameState {
             pending_event: self.pending_event.clone(),
             shop_phase: self.phase == Phase::Shop,
             log: self.log.clone(),
+            stats: self.stats.clone(),
         })
     }
 
@@ -1525,6 +1627,7 @@ impl GameState {
             round: data.round,
             log: data.log.clone(),
             events: Vec::new(),
+            stats: data.stats,
             mission_index: data.mission_index,
             missions: data.missions,
             deck: data.deck,
@@ -1533,6 +1636,7 @@ impl GameState {
             shop_hero: None,
             defer_enemy_phase: false,
             pending_enemy_phase: false,
+            suppress_stats_once: false,
         };
         // Recalcula la fase según el estado cargado.
         if state.board.living_heroes().is_empty() {
@@ -1816,6 +1920,112 @@ impl GameState {
     /// Pasos disponibles para previsualizar el movimiento. Incluye el 8
     /// automático cuando aún no se ha tirado y no hay monstruos visibles.
     /// Objetivo legible de la misión según sus banderas de mapa.
+    /// Pistas contextuales de Mentor para el diario de misión (F4).
+    pub fn mentor_hints(&self) -> Vec<String> {
+        let mut hints: Vec<String> = Vec::new();
+        match self.phase {
+            Phase::Victory => {
+                hints.push("¡Misión completada! Puedes volver al menú o repetirla.".to_string());
+            }
+            Phase::Defeat => {
+                hints.push("La misión ha fallado. Pulsa R para intentarlo de nuevo o Q para volver al menú.".to_string());
+            }
+            Phase::Shop => {
+                hints.push(
+                    "Aprovecha la Armería y el Alquimista antes de partir: pulsa N para continuar."
+                        .to_string(),
+                );
+            }
+            _ => {}
+        }
+        if self.board.objective_met {
+            hints.push(
+                "El objetivo de la misión está cumplido. Vuelve a la Escalera o a la salida."
+                    .to_string(),
+            );
+        } else if let Some(hero) = self.current_hero() {
+            if hero.vitality.body <= 2 && !hero.potions.is_empty() {
+                hints.push(
+                    "Tu héroe está muy herido y lleva pociones: pulsa V para beber una antes de arriesgarte."
+                        .to_string(),
+                );
+            }
+            if !self.board.visible_enemies(hero.id).is_empty() {
+                hints.push(
+                    "Hay enemigos a la vista. Pulsa A y haz clic en un enemigo al alcance; también puedes consultar su ficha con un clic normal.".to_string(),
+                );
+            }
+            if !self.turn.action_taken && !self.turn.turn_over {
+                hints.push(
+                    "Aún puedes realizar una acción: atacar, buscar, abrir una puerta o lanzar un hechizo."
+                        .to_string(),
+                );
+            }
+            if self.turn.pending_move.is_some() && self.turn.movement_remaining == 0 {
+                hints.push(
+                    "Puedes tirar los dados de movimiento con M para seguir avanzando este turno."
+                        .to_string(),
+                );
+            }
+        }
+        if self
+            .board
+            .map
+            .tiles
+            .iter()
+            .any(|t| matches!(t, crate::map::Tile::Trap { active: true, .. }))
+        {
+            hints.push(
+                "Las trampas pueden estar ocultas: acércate con cuidado y usa Buscar trampas (R)."
+                    .to_string(),
+            );
+        }
+        if self.board.map.doors.iter().any(|door| door.secret)
+            || self.board.map.tiles.iter().any(|t| {
+                matches!(
+                    t,
+                    crate::map::Tile::SecretDoor {
+                        discovered: false,
+                        ..
+                    }
+                )
+            })
+        {
+            hints.push(
+                "Algunos muros esconden puertas secretas. Prueba Buscar puertas secretas (U) junto a paredes sospechosas."
+                    .to_string(),
+            );
+        }
+        let undiscovered_rooms = self
+            .board
+            .map
+            .active_rooms
+            .iter()
+            .enumerate()
+            .skip(1)
+            .filter(|(_, active)| !**active)
+            .count();
+        if undiscovered_rooms > 0 {
+            hints.push(
+                "Quedan salas por descubrir: explora pasillos y abre las puertas que encuentres."
+                    .to_string(),
+            );
+        }
+        if self.current_hero().is_some_and(|h| h.has_tools) {
+            hints.push(
+                "Con el Conjunto de Herramientas puedes desactivar trampas acercándote y usando Desactivar (J)."
+                    .to_string(),
+            );
+        }
+        if !self.current_hero().is_some_and(|h| h.has_tools) {
+            hints.push(
+                "Recuerda: el Enano puede desactivar trampas sin Conjunto de Herramientas."
+                    .to_string(),
+            );
+        }
+        hints
+    }
+
     pub fn objective_text(&self) -> &str {
         if let Some(objective) = self.board.map.objective.as_deref() {
             return objective;
@@ -2066,7 +2276,64 @@ impl GameState {
         }
     }
 
+    /// Resumen agregado de la misión actual para la pantalla de fin de misión.
+    pub fn mission_summary(&self) -> MissionSummary {
+        let map = &self.board.map;
+        let mut walkable = 0u32;
+        let mut seen = 0u32;
+        for y in 0..map.height {
+            for x in 0..map.width {
+                if matches!(
+                    map.tile_at(x as i32, y as i32),
+                    Some(crate::map::Tile::Wall) | Some(crate::map::Tile::Blocked)
+                ) {
+                    continue;
+                }
+                walkable += 1;
+                if map.visible[y][x] {
+                    seen += 1;
+                }
+            }
+        }
+        let explored_percent = (seen * 100).checked_div(walkable).unwrap_or(100).min(100);
+        let traps_remaining = map
+            .tiles
+            .iter()
+            .filter(|tile| matches!(tile, crate::map::Tile::Trap { active: true, .. }))
+            .count() as u32
+            + map
+                .furniture
+                .iter()
+                .filter(|furniture| furniture.trap.as_ref().is_some_and(|trap| trap.active))
+                .count() as u32;
+        MissionSummary {
+            mission: self.mission_name(),
+            rounds: self.round,
+            explored_percent,
+            steps: self.stats.steps,
+            monsters_killed: self.stats.monsters_killed,
+            monsters_remaining: self.board.living_enemies().len() as u32,
+            traps_triggered: self.stats.traps_triggered,
+            traps_disarmed: self.stats.traps_disarmed,
+            traps_remaining,
+            secret_doors_found: self.stats.secret_doors_found,
+            gold_found: self.stats.gold_found,
+            objects_found: self.stats.objects_found,
+            damage_dealt: self.stats.damage_dealt,
+            damage_taken: self.stats.damage_taken,
+            heroes_alive: self.board.living_heroes().len() as u32,
+            heroes_lost: self.stats.heroes_lost,
+        }
+    }
+
     fn commit(&mut self, events: Vec<Event>) {
+        if self.suppress_stats_once {
+            self.suppress_stats_once = false;
+        } else {
+            for event in &events {
+                self.stats.record(event);
+            }
+        }
         for event in &events {
             self.log.push(LogEntry {
                 text: event.text(),

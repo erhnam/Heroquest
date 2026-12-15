@@ -120,6 +120,18 @@ pub fn poll(state: &mut UiState, game: &GameState, layout: &BoardLayout) -> Opti
     if is_key_pressed(KeyCode::Q) {
         std::process::exit(0);
     }
+    if is_key_pressed(KeyCode::Z)
+        && matches!(game.phase, Phase::HeroTurn)
+        && state.modal == Modal::None
+        && state.dice_queue.is_empty()
+        && state.pending.is_empty()
+        && !state.enemy_busy()
+        && !state.hero_busy()
+        && !game.has_pending_enemy_phase()
+    {
+        state.want_undo = true;
+        return None;
+    }
     if is_key_pressed(KeyCode::F10) {
         state.want_menu = true;
         return None;
@@ -138,7 +150,8 @@ pub fn poll(state: &mut UiState, game: &GameState, layout: &BoardLayout) -> Opti
         return None;
     }
     if is_key_pressed(KeyCode::F4) {
-        state.modal = Modal::Briefing;
+        state.modal = Modal::Journal;
+        state.journal_tab = 0;
         return None;
     }
     if is_key_pressed(KeyCode::F7) {

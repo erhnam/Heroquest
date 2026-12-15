@@ -273,15 +273,11 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
         Modal::DropItem => {
             draw_drop_item(game, ui);
         }
-        Modal::Briefing => {
-            let mut lines = vec![format!("Objetivo: {}", game.objective_text())];
-            if let Some(intro) = game.board.map.intro.clone() {
-                lines.push(String::new());
-                lines.extend(intro.lines().map(|l| l.to_string()));
-            }
-            if super::menu::message_modal("Briefing de la misión", &lines, "Cerrar (Esc)") {
-                ui.close_modal();
-            }
+        Modal::Journal => {
+            draw_journal(game, ui);
+        }
+        Modal::MissionSummary => {
+            draw_mission_summary_modal(game, ui);
         }
         Modal::Help => {
             let lines: Vec<String> = vec![
@@ -295,7 +291,7 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
                 "+/-: ajustar dados · S: buscar · T: tesoro".to_string(),
                 "U: puertas secretas · R: trampas · G: recoger".to_string(),
                 "V: poción · B: agua bendita · P: grupo · D/J/O + flecha".to_string(),
-                "E: personaje · P: grupo · F3: opciones · F4: briefing · F7: dados · F6: misiones · F10: menú"
+                "E: personaje · P: grupo · F3: opciones · F4: diario · F7: dados · F6: misiones · F10: menú"
                     .to_string(),
                 "El turno empieza sin tirar movimiento: anda el mínimo gratis o pulsa M."
                     .to_string(),
@@ -462,11 +458,11 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
                 Phase::Defeat => ("Derrota", "Todos los héroes han caído."),
                 _ => ("Fin", "Partida terminada."),
             };
-            let lines = vec![
-                body.to_string(),
-                "Pulsa R para empezar de nuevo.".to_string(),
-                "Pulsa Q para volver al menú.".to_string(),
-            ];
+            let mut lines = vec![body.to_string(), String::new()];
+            lines.extend(summary_lines(game));
+            lines.push(String::new());
+            lines.push("Pulsa R para empezar de nuevo.".to_string());
+            lines.push("Pulsa Q para volver al menú.".to_string());
             let _ = super::menu::message_modal(title, &lines, "Nueva partida (R)");
         }
     }
@@ -2858,4 +2854,340 @@ fn shop_visible_indices(
         .filter(|(_, item)| shop_matches(filter, item))
         .map(|(index, _)| index)
         .collect()
+}
+
+/// Líneas del resumen de misión (compartidas por victoria intermedia y final).
+fn summary_lines(game: &GameState) -> Vec<String> {
+    let s = game.mission_summary();
+    let title = game
+        .missions
+        .get(game.mission_index)
+        .map(|path| super::menu::map_title(path))
+        .unwrap_or_else(|| game.mission_name());
+    vec![
+        format!("Misión: {title}"),
+        format!(
+            "Rondas: {} · Explorado: {}% · Pasos: {}",
+            s.rounds, s.explored_percent, s.steps
+        ),
+        format!(
+            "Monstruos: {} derrotados · {} restantes",
+            s.monsters_killed, s.monsters_remaining
+        ),
+        format!(
+            "Trampas: {} activadas · {} desactivadas · {} restantes",
+            s.traps_triggered, s.traps_disarmed, s.traps_remaining
+        ),
+        format!("Puertas secretas encontradas: {}", s.secret_doors_found),
+        format!(
+            "Daño infligido: {} · Daño recibido: {}",
+            s.damage_dealt, s.damage_taken
+        ),
+        format!(
+            "Oro encontrado: {} · Objetos: {}",
+            s.gold_found, s.objects_found
+        ),
+        format!(
+            "Héroes en pie: {} · Héroes caídos: {}",
+            s.heroes_alive, s.heroes_lost
+        ),
+    ]
+}
+
+fn draw_mission_summary_modal(game: &GameState, ui: &mut UiState) {
+    let mut lines = vec!["¡Misión completada!".to_string(), String::new()];
+    lines.extend(summary_lines(game));
+    lines.push(String::new());
+    lines.push("La Armería y el Alquimista os esperan.".to_string());
+    if super::menu::message_modal("Resumen de misión", &lines, "Ir a la tienda (Enter)") {
+        ui.modal = Modal::Shop {
+            item: 0,
+            hero_pos: 0,
+            filter: crate::gfx::state::ShopFilter::All,
+        };
+    }
+}
+
+/// Diario de misión (F4): objetivo, pistas de Mentor, notas y registro.
+fn draw_journal(game: &GameState, ui: &mut UiState) {
+    let width = (screen_width() - 60.0).min(820.0);
+    let height = (screen_height() - 80.0).clamp(340.0, 680.0);
+    let area = super::menu::modal_frame("Diario de misión (F4)", width, height);
+    let tabs = ["1 Objetivo", "2 Pistas", "3 Notas", "4 Registro"];
+    ui.journal_tab = ui.journal_tab.min(tabs.len() - 1);
+    let tab_w = area.w / tabs.len() as f32;
+    let mouse = mouse_position();
+    let mp = vec2(mouse.0, mouse.1);
+    let clicked = is_mouse_button_pressed(MouseButton::Left);
+    for (i, label) in tabs.iter().enumerate() {
+        let r = Rect::new(area.x + i as f32 * tab_w, area.y, tab_w - 4.0, 32.0);
+        let hover = mp.x >= r.x && mp.x <= r.x + r.w && mp.y >= r.y && mp.y <= r.y + r.h;
+        let selected = i == ui.journal_tab;
+        draw_rectangle(
+            r.x,
+            r.y,
+            r.w,
+            r.h,
+            if selected {
+                Color::new(0.25, 0.21, 0.31, 1.0)
+            } else if hover {
+                super::menu::PANEL_HOVER
+            } else {
+                super::menu::PANEL
+            },
+        );
+        draw_rectangle_lines(
+            r.x,
+            r.y,
+            r.w,
+            r.h,
+            1.0,
+            if selected {
+                super::menu::GOLD
+            } else {
+                super::menu::EDGE
+            },
+        );
+        super::menu::text_centered(
+            label,
+            r.x + r.w / 2.0,
+            r.y + 22.0,
+            16.0,
+            if selected { super::menu::GOLD } else { WHITE },
+        );
+        if (hover && clicked)
+            || is_key_pressed(match i {
+                0 => KeyCode::Key1,
+                1 => KeyCode::Key2,
+                2 => KeyCode::Key3,
+                _ => KeyCode::Key4,
+            })
+        {
+            ui.journal_tab = i;
+        }
+    }
+    if is_key_pressed(KeyCode::Left) || is_key_pressed(KeyCode::Q) {
+        ui.journal_tab = ui.journal_tab.saturating_sub(1);
+    }
+    if is_key_pressed(KeyCode::Right) || is_key_pressed(KeyCode::E) {
+        ui.journal_tab = (ui.journal_tab + 1).min(tabs.len() - 1);
+    }
+    if is_key_pressed(KeyCode::Tab) {
+        ui.journal_tab = (ui.journal_tab + 1) % tabs.len();
+    }
+    let content = Rect::new(area.x, area.y + 42.0, area.w, area.h - 86.0);
+    let mut y = content.y + 8.0;
+    let bottom = content.y + content.h;
+    match ui.journal_tab {
+        0 => {
+            let title = game
+                .missions
+                .get(game.mission_index)
+                .map(|path| super::menu::map_title(path))
+                .unwrap_or_else(|| game.mission_name());
+            journal_block(
+                &mut y,
+                bottom,
+                content.x + 4.0,
+                content.w - 8.0,
+                &format!("Misión: {title}"),
+                super::menu::GOLD,
+                20.0,
+            );
+            journal_block(
+                &mut y,
+                bottom,
+                content.x + 4.0,
+                content.w - 8.0,
+                &format!("Ronda {} · {}", game.round, game.phase_text()),
+                super::menu::MUTED,
+                15.0,
+            );
+            y += 6.0;
+            journal_block(
+                &mut y,
+                bottom,
+                content.x + 4.0,
+                content.w - 8.0,
+                "Objetivo",
+                super::menu::GOLD,
+                18.0,
+            );
+            journal_block(
+                &mut y,
+                bottom,
+                content.x + 4.0,
+                content.w - 8.0,
+                game.objective_text(),
+                WHITE,
+                17.0,
+            );
+            y += 10.0;
+            if let Some(intro) = game.board.map.intro.as_deref() {
+                journal_block(
+                    &mut y,
+                    bottom,
+                    content.x + 4.0,
+                    content.w - 8.0,
+                    "Introducción",
+                    super::menu::GOLD,
+                    18.0,
+                );
+                journal_block(
+                    &mut y,
+                    bottom,
+                    content.x + 4.0,
+                    content.w - 8.0,
+                    intro,
+                    WHITE,
+                    15.0,
+                );
+            }
+        }
+        1 => {
+            let hints = game.mentor_hints();
+            if hints.is_empty() {
+                journal_block(
+                    &mut y,
+                    bottom,
+                    content.x + 4.0,
+                    content.w - 8.0,
+                    "No hay pistas disponibles ahora mismo.",
+                    super::menu::MUTED,
+                    17.0,
+                );
+            } else {
+                let revealed = ui.hints_revealed.max(1).min(hints.len());
+                for (i, hint) in hints.iter().take(revealed).enumerate() {
+                    journal_block(
+                        &mut y,
+                        bottom,
+                        content.x + 4.0,
+                        content.w - 8.0,
+                        &format!("{}. {hint}", i + 1),
+                        WHITE,
+                        17.0,
+                    );
+                    y += 4.0;
+                }
+                let btn = Rect::new(content.x + content.w - 230.0, bottom - 38.0, 226.0, 34.0);
+                let hover = point_in(btn, mp);
+                super::menu::panel_public(btn, hover, false);
+                let all = revealed >= hints.len();
+                super::menu::text_centered(
+                    if all {
+                        "Todas las pistas reveladas"
+                    } else {
+                        "Pedir pista a Mentor (P)"
+                    },
+                    btn.x + btn.w / 2.0,
+                    btn.y + 23.0,
+                    15.0,
+                    if all {
+                        super::menu::MUTED
+                    } else {
+                        super::menu::GOLD
+                    },
+                );
+                if !all && ((hover && clicked) || is_key_pressed(KeyCode::P)) {
+                    ui.hints_revealed = revealed + 1;
+                }
+            }
+        }
+        2 => {
+            let mut notes = ui.journal_notes.clone();
+            for (room, text) in &game.board.map.room_notes {
+                if game
+                    .board
+                    .map
+                    .active_rooms
+                    .get(*room as usize)
+                    .copied()
+                    .unwrap_or(false)
+                    && !notes.contains(text)
+                {
+                    notes.push(text.clone());
+                }
+            }
+            if notes.is_empty() {
+                journal_block(
+                    &mut y,
+                    bottom,
+                    content.x + 4.0,
+                    content.w - 8.0,
+                    "Aún no has descubierto notas ni pistas escritas.",
+                    super::menu::MUTED,
+                    17.0,
+                );
+            } else {
+                for note in notes.iter().rev().take(8).rev() {
+                    journal_block(
+                        &mut y,
+                        bottom,
+                        content.x + 4.0,
+                        content.w - 8.0,
+                        &format!("• {note}"),
+                        WHITE,
+                        16.0,
+                    );
+                    y += 6.0;
+                }
+            }
+        }
+        _ => {
+            let lines: Vec<String> = ui.log_view.iter().rev().take(22).cloned().collect();
+            if lines.is_empty() {
+                journal_block(
+                    &mut y,
+                    bottom,
+                    content.x + 4.0,
+                    content.w - 8.0,
+                    "El registro está vacío.",
+                    super::menu::MUTED,
+                    17.0,
+                );
+            } else {
+                for line in lines.into_iter().rev() {
+                    journal_block(
+                        &mut y,
+                        bottom,
+                        content.x + 4.0,
+                        content.w - 8.0,
+                        &line,
+                        WHITE,
+                        15.0,
+                    );
+                }
+            }
+        }
+    }
+    super::menu::text_centered(
+        "← → / 1-4 pestaña · P pedir pista · Esc cerrar",
+        area.x + area.w / 2.0,
+        area.y + area.h - 10.0,
+        14.0,
+        super::menu::MUTED,
+    );
+}
+
+fn point_in(r: Rect, p: Vec2) -> bool {
+    p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h
+}
+
+fn journal_block(
+    y: &mut f32,
+    bottom: f32,
+    x: f32,
+    max_w: f32,
+    text: &str,
+    color: Color,
+    size: f32,
+) {
+    for line in super::menu::wrap_all(text, max_w, size as u16) {
+        if *y > bottom {
+            break;
+        }
+        super::menu::text(&line, x, *y, size, color);
+        *y += 22.0;
+    }
 }

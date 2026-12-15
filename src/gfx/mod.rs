@@ -920,6 +920,10 @@ fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen
     if ui.last_mission != Some(game.mission_index) {
         ui.last_mission = Some(game.mission_index);
         dirty = true;
+        ui.undo_stack.clear();
+        ui.journal_notes.clear();
+        ui.hints_revealed = 0;
+        ui.journal_tab = 0;
         if let Some(intro) = game.board.map.intro.clone() {
             ui.notices.push_back(intro);
             ui.modal = Modal::Notice;
@@ -955,6 +959,10 @@ fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen
                 screen.ui.enemy_anim = None;
                 screen.ui.hero_queue.clear();
                 screen.ui.hero_anim = None;
+                screen.ui.undo_stack.clear();
+                screen.ui.journal_notes.clear();
+                screen.ui.hints_revealed = 0;
+                screen.ui.journal_tab = 0;
                 screen.ui.status = "Partida cargada.".to_string();
             }
             Err(err) => screen.ui.status = format!("No se pudo cargar: {err}"),
@@ -982,10 +990,56 @@ fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen
         }
     }
 
+    // Deshacer la última acción del jugador mediante una instantánea.
+    if ui.want_undo {
+        ui.want_undo = false;
+        if let Some(entry) = ui.undo_stack.pop() {
+            match GameState::from_save_data(entry.data) {
+                Ok(mut restored) => {
+                    restored.set_defer_enemy_phase(true);
+                    *game = restored;
+                    ui.log_view = entry.log_view;
+                    ui.close_modal();
+                    ui.dice_queue.clear();
+                    ui.pending_commit.clear();
+                    ui.dead_ghosts.clear();
+                    ui.enemy_queue.clear();
+                    ui.enemy_anim = None;
+                    ui.hero_queue.clear();
+                    ui.hero_anim = None;
+                    ui.pending.clear();
+                    ui.move_tray = None;
+                    ui.notices.clear();
+                    ui.spell_fx.clear();
+                    ui.pending_drag.clear();
+                    ui.drag_path.clear();
+                    ui.inspect = None;
+                    ui.last_mission = Some(game.mission_index);
+                    ui.status = "Acción deshecha.".to_string();
+                    dirty = true;
+                }
+                Err(err) => ui.status = format!("No se pudo deshacer: {err}"),
+            }
+        } else {
+            ui.status = "No hay nada que deshacer.".to_string();
+        }
+    }
+
     // 2. Motor puro. Los eventos con tiradas van a la bandeja de dados y su
     // registro/flash se difiere hasta verlos caer. Los pasos enemigos se
     // encolan para animarlos uno por vez.
     for action in pending {
+        if matches!(game.phase, Phase::HeroTurn)
+            && let Ok(data) = game.snapshot()
+        {
+            ui.undo_stack.push(state::UndoEntry {
+                data,
+                log_view: ui.log_view.clone(),
+            });
+            if ui.undo_stack.len() > 20 {
+                ui.undo_stack.remove(0);
+            }
+        }
         resolve_batch(game, ui, Some(action));
         dirty = true;
     }
