@@ -66,6 +66,9 @@ pub fn music_enabled() -> bool {
 /// Carga los sonidos sintetizados. Si el backend de audio falla, el juego
 /// sigue funcionando en silencio.
 pub async fn init() {
+    if !cfg!(feature = "audio") {
+        return;
+    }
     let mut sounds = HashMap::new();
     for (kind, samples) in [
         (SoundKind::Move, step_sound()),
@@ -98,6 +101,9 @@ pub async fn init() {
 }
 
 fn restart_music() {
+    if !cfg!(feature = "audio") {
+        return;
+    }
     AUDIO.with(|slot| {
         let borrow = slot.borrow();
         let Some(audio) = borrow.as_ref() else {
@@ -125,7 +131,7 @@ fn restart_music() {
 }
 
 fn play(kind: SoundKind) {
-    if muted() {
+    if !cfg!(feature = "audio") || muted() {
         return;
     }
     let volume = volume();

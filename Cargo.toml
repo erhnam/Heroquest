@@ -4,6 +4,11 @@ version = "0.1.0"
 edition = "2024"
 default-run = "gfx"
 
+[features]
+default = []
+# Audio opcional (efectos y música sintetizados). Desactivado hasta la fase de audio.
+audio = ["macroquad/audio"]
+
 [dependencies]
 rand = "0.9.2"
 ratatui = "0.30.2"
