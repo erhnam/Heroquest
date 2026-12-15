@@ -105,6 +105,7 @@ pub fn poll(state: &mut UiState, game: &GameState, layout: &BoardLayout) -> Opti
 
     if is_key_pressed(KeyCode::Escape) {
         state.mode = InputMode::Move;
+        state.inspect = None;
         return None;
     }
 
@@ -209,9 +210,11 @@ pub fn poll(state: &mut UiState, game: &GameState, layout: &BoardLayout) -> Opti
         return Some(Action::EndTurn);
     }
     if is_key_pressed(KeyCode::A) {
-        // Atacar es directo: se arma el modo y se pulsa sobre el monstruo.
+        // Atacar: se arma el modo y se pulsa sobre el monstruo. Un clic
+        // normal en modo Mover solo consulta la ficha del enemigo.
         state.mode = InputMode::Attack;
         state.modal = Modal::None;
+        state.status = "Atacar: haz clic en un enemigo al alcance.".to_string();
         return None;
     }
     if is_key_pressed(KeyCode::C) {
@@ -308,6 +311,7 @@ fn drag_poll(state: &mut UiState, game: &GameState, clicked: bool) {
     let here = (hero.position.x, hero.position.y);
     if clicked && state.hover == Some(here) {
         state.drag_path = vec![here];
+        state.inspect = None;
         return;
     }
     if state.drag_path.is_empty() {
@@ -454,12 +458,31 @@ fn click_action(state: &mut UiState, game: &GameState) -> Option<Action> {
     };
     match state.mode {
         InputMode::Move => {
-            // Clic directo en un monstruo válido = atacar (sin botón).
+            // Clic en un enemigo/aliado/PNJ visible = fijar su ficha. No es
+            // un ataque: para atacar hay que pulsar A y hacer clic en el
+            // objetivo (así se puede consultar sin gastar la acción).
             if let Some(entity) = game.board.entity_at(cx, cy)
-                && game.valid_attack_targets().contains(&entity.id)
+                && game.board.map.is_visible(cx, cy)
+                && (entity.is_ally() || entity.is_npc() || (entity.is_enemy() && entity.active))
             {
-                return Some(Action::Attack(entity.id));
+                if state.inspect == Some(entity.id) {
+                    state.inspect = None;
+                    state.status = "Ficha cerrada.".to_string();
+                } else {
+                    state.inspect = Some(entity.id);
+                    let can_attack = game.valid_attack_targets().contains(&entity.id);
+                    state.status = if can_attack {
+                        format!(
+                            "Ficha de {}. Pulsa A y haz clic para atacar.",
+                            entity.name()
+                        )
+                    } else {
+                        format!("Ficha de {}.", entity.name())
+                    };
+                }
+                return None;
             }
+            state.inspect = None;
             // Click en adyacente = paso; en otra parte = mover cursor.
             if let Some(dir) = dir {
                 state.cursor = (cx, cy);

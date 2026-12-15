@@ -62,7 +62,7 @@ impl GameScreen {
         let mut settings = settings::load();
         if !settings.tutorial_seen {
             ui.notices.push_back(
-                "BIENVENIDO A HEROQUEST\n\nFlechas: mover. M: tirar movimiento. A: atacar. C: magia. H: habilidades. S: buscar. G: recoger. E: personaje. P: grupo. F1: ayuda. F2: depuración y registro.\n\nEl turno empieza sin tirar: puedes andar el mínimo gratis o pulsar M para tirar."
+                "BIENVENIDO A HEROQUEST\n\nFlechas: mover. M: tirar movimiento. Clic en enemigo: ver su ficha. A y clic: atacar. C: magia. H: habilidades. S: buscar. G: recoger. E: personaje. P: grupo. F1: ayuda. F2: depuración y registro.\n\nEl turno empieza sin tirar: puedes andar el mínimo gratis o pulsar M para tirar."
                     .to_string(),
             );
             ui.modal = Modal::Notice;
@@ -75,7 +75,7 @@ impl GameScreen {
         }
         ui.last_mission = Some(game.mission_index);
         ui.status = format!(
-            "Turno de {}. Clic en monstruo: atacar. Arrastra al héroe para mover.",
+            "Turno de {}. Clic en enemigo: ver ficha. A y clic: atacar. Arrastra al héroe para mover.",
             game.current_hero()
                 .map(|h| h.name().to_string())
                 .unwrap_or_default()

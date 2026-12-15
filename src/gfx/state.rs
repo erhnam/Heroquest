@@ -264,6 +264,8 @@ pub fn ease_in_out(k: f32) -> f32 {
 pub struct UiState {
     pub cursor: (i32, i32),
     pub hover: Option<(i32, i32)>,
+    /// Entidad cuya ficha queda fijada al hacer clic (inspección).
+    pub inspect: Option<crate::entity::EntityId>,
     pub mode: InputMode,
     pub modal: Modal,
     pub pending: VecDeque<Action>,
@@ -346,6 +348,7 @@ impl Default for UiState {
         Self {
             cursor: (0, 0),
             hover: None,
+            inspect: None,
             mode: InputMode::Move,
             modal: Modal::None,
             pending: VecDeque::new(),

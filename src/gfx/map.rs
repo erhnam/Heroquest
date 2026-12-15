@@ -672,6 +672,18 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
         draw_entity(entity, layout, game, ui, assets);
     }
 
+    // Marco dorado de la ficha fijada (clic en un enemigo/aliado/PNJ).
+    if let Some(id) = ui.inspect
+        && let Some(entity) = game.board.entity(id)
+        && entity.is_alive()
+        && map.is_visible(entity.position.x, entity.position.y)
+        && (!entity.is_enemy() || entity.active)
+    {
+        let px = layout.ox + entity.position.x as f32 * tile;
+        let py = layout.oy + entity.position.y as f32 * tile;
+        draw_rectangle_lines(px + 1.0, py + 1.0, tile - 2.0, tile - 2.0, 3.0, GOLD);
+    }
+
     // Marca de salida de misión: solo para el mentor (F2). A los jugadores
     // les basta la escalera o la casilla de salida; no se les revela.
     if ui.debug_coords
@@ -842,21 +854,30 @@ fn entity_status_text(entity: &Entity) -> String {
 }
 
 /// Pequeña ficha flotante con vida, ataque, defensa y alcance.
+/// Si hay una ficha fijada con clic, se mantiene aunque el ratón se aparte.
 fn draw_combat_tooltip(game: &GameState, ui: &UiState, layout: &BoardLayout) {
-    let Some((hx, hy)) = ui.hover else {
-        return;
+    let eligible = |entity: &Entity, x: i32, y: i32| {
+        let is_enemy = entity.is_enemy() && entity.active;
+        let is_ally = entity.is_ally();
+        let is_npc = entity.is_npc();
+        entity.is_alive() && (is_enemy || is_ally || is_npc) && game.board.map.is_visible(x, y)
     };
-    let Some(enemy) = game.board.entity_at(hx, hy) else {
+    let hovered = ui.hover.and_then(|(x, y)| {
+        let entity = game.board.entity_at(x, y)?;
+        eligible(entity, x, y).then_some((entity, x, y, false))
+    });
+    let pinned = ui.inspect.and_then(|id| {
+        let entity = game.board.entity(id)?;
+        let (x, y) = (entity.position.x, entity.position.y);
+        eligible(entity, x, y).then_some((entity, x, y, true))
+    });
+    let Some((enemy, hx, hy, pinned)) = hovered.or(pinned) else {
         return;
     };
     let is_enemy = enemy.is_enemy() && enemy.active;
     let is_ally = enemy.is_ally();
     let is_npc = enemy.is_npc();
-    if (!is_enemy && !is_ally && !is_npc) || !enemy.is_alive() {
-        return;
-    }
-    let visible = game.board.map.is_visible(hx, hy);
-    if !visible {
+    if !is_enemy && !is_ally && !is_npc {
         return;
     }
     let lines = if is_npc {
@@ -938,7 +959,18 @@ fn draw_combat_tooltip(game: &GameState, ui: &UiState, layout: &BoardLayout) {
         by = (screen_height() - bh - 8.0).max(8.0);
     }
     draw_rectangle(bx, by, bw, bh, Color::new(0.09, 0.08, 0.12, 0.96));
-    draw_rectangle_lines(bx, by, bw, bh, 1.5, Color::new(0.95, 0.80, 0.35, 0.9));
+    draw_rectangle_lines(
+        bx,
+        by,
+        bw,
+        bh,
+        if pinned { 2.5 } else { 1.5 },
+        if pinned {
+            Color::new(1.0, 0.88, 0.45, 1.0)
+        } else {
+            Color::new(0.95, 0.80, 0.35, 0.9)
+        },
+    );
     let mut ty = by + 18.0;
     for (i, line) in lines.iter().enumerate() {
         let color = if i == 0 {
@@ -946,7 +978,12 @@ fn draw_combat_tooltip(game: &GameState, ui: &UiState, layout: &BoardLayout) {
         } else {
             Color::new(0.92, 0.90, 0.86, 1.0)
         };
-        draw_text(line, bx + 10.0, ty, 15.0, color);
+        let shown = if i == 0 && pinned {
+            format!("{line} · fijado")
+        } else {
+            line.clone()
+        };
+        draw_text(&shown, bx + 10.0, ty, 15.0, color);
         ty += 18.0;
     }
 }
