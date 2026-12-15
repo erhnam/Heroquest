@@ -1067,6 +1067,9 @@ impl GameState {
                     name: entity.name().to_string(),
                 });
             }
+            if let Some(entity) = self.board.entity_mut(id) {
+                entity.poisoned = false;
+            }
         }
         self.active_hero = None;
         self.hero_cursor += 1;
@@ -1166,6 +1169,7 @@ impl GameState {
         entity.fog = false;
         entity.phase_walls = false;
         let name = entity.name().to_string();
+        let poisoned = entity.poisoned;
         // Movimiento: Coraza = 1 dado; Velocidad/Ráfaga = doble.
         let dice_count = if entity.unconscious() || entity.has_plate() {
             1
@@ -1186,6 +1190,14 @@ impl GameState {
         if !(dice_count == 2 && no_foes) {
             self.turn.movement_total = dice_count;
             self.turn.movement_remaining = dice_count;
+        }
+        if poisoned {
+            self.turn.pending_move = None;
+            self.turn.movement_total = 0;
+            self.turn.movement_remaining = 0;
+            events.push(Event::Info(format!(
+                "{name} está paralizado por veneno: no puede moverse este turno (sí actuar)."
+            )));
         }
         if entity.stunned_turns > 0 {
             if let Some(entity) = self.board.entity_mut(id) {
@@ -1525,6 +1537,7 @@ impl GameState {
             entity.in_pit = false;
             entity.stunned_turns = 0;
             entity.sleeping = false;
+            entity.poisoned = false;
             entity.dominated = false;
             entity.feared = false;
             entity.cowering = false;

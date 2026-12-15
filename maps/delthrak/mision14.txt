@@ -52,11 +52,11 @@ Hero, 9, 14, 13, Human, Mage, dagger
 # Aproximaciones de razas/objetos/mecánicas:
 #   El Vástago y los Zarzillos usan Abominación con overrides; la inmunidad a Dormir ya está cubierta por las reglas de no-muertos donde aplica.
 # Enemigos
-Enemy, 14, 10, 12, Abomination, Warrior, -, -, ataque=5, defensa=5, cuerpo=12, mente=0, mov=0, nombre=Vástago Putrefacto, terror=Tempestad
-Enemy, 12, 9, 12, Abomination, Warrior, -, -, ataque=3, defensa=2, cuerpo=2, mente=0, mov=6, nombre=Zarzillo
-Enemy, 16, 9, 12, Abomination, Warrior, -, -, ataque=3, defensa=2, cuerpo=2, mente=0, mov=6, nombre=Zarzillo
-Enemy, 12, 13, 12, Abomination, Warrior, -, -, ataque=3, defensa=2, cuerpo=2, mente=0, mov=6, nombre=Zarzillo
-Enemy, 16, 13, 12, Abomination, Warrior, -, -, ataque=3, defensa=2, cuerpo=2, mente=0, mov=6, nombre=Zarzillo
+Enemy, 14, 10, 12, Abomination, Warrior, -, -, ataque=5, defensa=5, cuerpo=12, mente=0, mov=0, nombre=Vástago Putrefacto, terror=Tempestad, venenoso=1, raices=1, grande=1
+Enemy, 12, 9, 12, Abomination, Warrior, -, -, ataque=3, defensa=2, cuerpo=2, mente=0, mov=6, nombre=Zarzillo, venenoso=1, raices=1
+Enemy, 16, 9, 12, Abomination, Warrior, -, -, ataque=3, defensa=2, cuerpo=2, mente=0, mov=6, nombre=Zarzillo, venenoso=1, raices=1
+Enemy, 12, 13, 12, Abomination, Warrior, -, -, ataque=3, defensa=2, cuerpo=2, mente=0, mov=6, nombre=Zarzillo, venenoso=1, raices=1
+Enemy, 16, 13, 12, Abomination, Warrior, -, -, ataque=3, defensa=2, cuerpo=2, mente=0, mov=6, nombre=Zarzillo, venenoso=1, raices=1
 # Muebles
 Furniture, 11, 7, 12, Tumba real, T, 1, 3, giro=0
 # Tesoros, objetos y monstruos errantes

@@ -1310,6 +1310,7 @@ impl Board {
         }
         let name = actor.name().to_string();
         let can_pass_through = actor.abilities.can_pass_through_monsters;
+        let ignores_furniture = actor.abilities.agile || actor.spider_steps;
         let phase_walls = actor.phase_walls;
         let fog = actor.fog;
         let in_trapdoor = actor.in_trapdoor;
@@ -1477,7 +1478,7 @@ impl Board {
         // Los muebles bloquean siempre. Se puede pasar por encima de otros
         // héroes, pero no terminar en su casilla (salvo foso o escalera). Los
         // monstruos bloquean el paso, salvo Niebla o habilidad de expansión.
-        if self.blocking_furniture_at(to.x, to.y).is_some() {
+        if !ignores_furniture && self.blocking_furniture_at(to.x, to.y).is_some() {
             events.push(Event::Blocked {
                 hero,
                 name,
@@ -1486,7 +1487,12 @@ impl Board {
             return events;
         }
         let occupant = self.entity_at(to.x, to.y).filter(|e| e.id != hero);
-        if self.is_tile_occupied(to.x, to.y, Some(hero)) && !self.tile_allows_sharing(to.x, to.y) {
+        let occupied = if ignores_furniture {
+            occupant.is_some() && !self.tile_allows_sharing(to.x, to.y)
+        } else {
+            self.is_tile_occupied(to.x, to.y, Some(hero)) && !self.tile_allows_sharing(to.x, to.y)
+        };
+        if occupied {
             let pass_hero = occupant.is_some_and(|e| e.is_alive() && e.is_hero());
             let pass_monster =
                 (can_pass_through || fog) && occupant.is_some_and(|e| e.is_alive() && e.is_enemy());

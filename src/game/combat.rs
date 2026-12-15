@@ -224,6 +224,22 @@ impl Board {
                         entity.opportunity_used = true;
                     }
                 }
+                if self
+                    .entity(attacker)
+                    .is_some_and(|e| e.abilities.cunning_strategist)
+                    && self.entity(target).is_some_and(|t| t.is_hero())
+                    && let Some(tpos) = self.position_of(target)
+                {
+                    let flanked = self.living_enemies().into_iter().any(|other| {
+                        other != attacker
+                            && self.position_of(other).is_some_and(|pos| {
+                                pos.is_orthogonal_adjacent(&tpos) || pos.is_diagonal(&tpos)
+                            })
+                    });
+                    if flanked {
+                        dice_count = dice_count.saturating_add(1);
+                    }
+                }
                 dice_count
             };
             let (defense_dice, defender_is_hero, defender_name, defender_asleep) = {
@@ -309,6 +325,25 @@ impl Board {
             }
             if let Some(defender) = self.entity_mut(target) {
                 defender.take_damage(damage);
+            }
+            if damage > 0
+                && !parried
+                && defender_is_hero
+                && self.entity(attacker).is_some_and(|e| e.abilities.poisonous)
+            {
+                let roll = dice.d6();
+                if roll < 5 {
+                    if let Some(defender) = self.entity_mut(target) {
+                        defender.poisoned = true;
+                    }
+                    events.push(Event::Info(format!(
+                        "¡{defender_name} queda paralizado por el veneno! (dado rojo {roll}; 5-6 lo resiste)"
+                    )));
+                } else {
+                    events.push(Event::Info(format!(
+                        "{defender_name} resiste el veneno (dado rojo {roll})."
+                    )));
+                }
             }
             // El contraataque responde con 3 dados al atacante.
             if countering {

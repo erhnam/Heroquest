@@ -30,6 +30,26 @@ pub struct Abilities {
     /// Inmune solo a los hechizos de fuego (Balur).
     #[serde(default)]
     pub fire_immune: bool,
+    /// Delthrak: Ágil (ignora muebles/héroes/terreno al moverse y puede
+    /// partir su movimiento alrededor de la acción).
+    #[serde(default)]
+    pub agile: bool,
+    /// Delthrak: Estratega Astuto (mueve antes y después de actuar; +1 dado
+    /// si el objetivo está junto a otro monstruo).
+    #[serde(default)]
+    pub cunning_strategist: bool,
+    /// Delthrak: Venenoso (paraliza a un héroe herido).
+    #[serde(default)]
+    pub poisonous: bool,
+    /// Delthrak: Engendrar (invoca Engendros al final del turno del héroe).
+    #[serde(default)]
+    pub spawner: bool,
+    /// Delthrak: Raíces Apresadoras (detiene el movimiento adyacente).
+    #[serde(default)]
+    pub grasping_roots: bool,
+    /// Delthrak: Monstruo grande (2 casillas / alcance en las 10 vecinas).
+    #[serde(default)]
+    pub large: bool,
 }
 
 impl Abilities {
@@ -48,6 +68,12 @@ impl Abilities {
             range: 1,
             magic_resistant: false,
             fire_immune: false,
+            agile: false,
+            cunning_strategist: false,
+            poisonous: false,
+            spawner: false,
+            grasping_roots: false,
+            large: false,
         }
     }
 
@@ -66,6 +92,12 @@ impl Abilities {
             range: 1,
             magic_resistant: false,
             fire_immune: false,
+            agile: false,
+            cunning_strategist: false,
+            poisonous: false,
+            spawner: false,
+            grasping_roots: false,
+            large: false,
         }
     }
 }

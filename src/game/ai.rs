@@ -283,7 +283,14 @@ impl Board {
         // pero no partir su movimiento alrededor del ataque. Solo puede
         // apartarse después si atacó sin haberse movido antes y le quedan
         // movimientos libres. Si se movió para llegar al héroe, se queda.
-        if !moved_before_attack && enemy_alive && target_alive && remaining_movement > 0 {
+        let split_mover = self
+            .entity(enemy_id)
+            .is_some_and(|e| e.abilities.agile || e.abilities.cunning_strategist);
+        if (split_mover || !moved_before_attack)
+            && enemy_alive
+            && target_alive
+            && remaining_movement > 0
+        {
             if attacked_melee
                 && !ranged
                 && let Some(path) = self.disengage_path(enemy_id, target, remaining_movement)

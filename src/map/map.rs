@@ -987,6 +987,12 @@ impl Map {
                     only_spirit_blade,
                     is_ally,
                     is_npc,
+                    agile,
+                    strategist,
+                    poisonous,
+                    spawner,
+                    roots,
+                    large,
                 } => {
                     let mut entity = crate::entity::enemy::new_enemy(
                         &race,
@@ -1038,6 +1044,24 @@ impl Map {
                     }
                     if only_spirit_blade.unwrap_or(false) {
                         entity.only_spirit_blade = true;
+                    }
+                    if agile.unwrap_or(false) {
+                        entity.abilities.agile = true;
+                    }
+                    if strategist.unwrap_or(false) {
+                        entity.abilities.cunning_strategist = true;
+                    }
+                    if poisonous.unwrap_or(false) {
+                        entity.abilities.poisonous = true;
+                    }
+                    if spawner.unwrap_or(false) {
+                        entity.abilities.spawner = true;
+                    }
+                    if roots.unwrap_or(false) {
+                        entity.abilities.grasping_roots = true;
+                    }
+                    if large.unwrap_or(false) {
+                        entity.abilities.large = true;
                     }
                     if is_ally {
                         entity.entity_type = EntityType::Ally;
@@ -1879,6 +1903,12 @@ enum EntityKind {
         is_ally: bool,
         /// Línea `Npc`: PNJ no combatiente.
         is_npc: bool,
+        agile: Option<bool>,
+        strategist: Option<bool>,
+        poisonous: Option<bool>,
+        spawner: Option<bool>,
+        roots: Option<bool>,
+        large: Option<bool>,
     },
     Furniture {
         x: i32,
@@ -1943,6 +1973,12 @@ fn parse_entity_line(
             let mut ov_dormant = None;
             let mut ov_loot_weapon = None;
             let mut ov_only_spirit_blade = None;
+            let mut ov_agile = None;
+            let mut ov_strategist = None;
+            let mut ov_poisonous = None;
+            let mut ov_spawner = None;
+            let mut ov_roots = None;
+            let mut ov_large = None;
             for part in parts.iter().skip(6) {
                 let part = part.trim();
                 if let Some((key, value)) = part.split_once('=') {
@@ -2001,6 +2037,14 @@ fn parse_entity_line(
                         "solo_filo" | "solo_espiritu" | "solo_espíritu" => {
                             ov_only_spirit_blade = Some(parse_bool(value)?);
                         }
+                        "agil" | "ágil" | "agile" => ov_agile = Some(parse_bool(value)?),
+                        "estratega" | "cunning" | "astuto" => {
+                            ov_strategist = Some(parse_bool(value)?)
+                        }
+                        "venenoso" | "poisonous" => ov_poisonous = Some(parse_bool(value)?),
+                        "engendrar" | "spawner" => ov_spawner = Some(parse_bool(value)?),
+                        "raices" | "raíces" | "roots" => ov_roots = Some(parse_bool(value)?),
+                        "grande" | "large" => ov_large = Some(parse_bool(value)?),
                         other => return Err(format!("Override desconocido: '{other}'")),
                     }
                 } else {
@@ -2063,6 +2107,12 @@ fn parse_entity_line(
                     only_spirit_blade: ov_only_spirit_blade,
                     is_ally,
                     is_npc,
+                    agile: ov_agile,
+                    strategist: ov_strategist,
+                    poisonous: ov_poisonous,
+                    spawner: ov_spawner,
+                    roots: ov_roots,
+                    large: ov_large,
                 })
             }
         }

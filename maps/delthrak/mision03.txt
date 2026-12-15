@@ -58,7 +58,7 @@ Enemy, 23, 7, 10, GoblinArcher, Archer, -
 Enemy, 21, 9, 6, Orc, Warrior, -
 Enemy, 16, 10, 12, Skeleton, Warrior, -
 Enemy, 11, 16, 19, Goblin, Minion, -
-Enemy, 22, 16, 24, Abomination, Warrior, -, -, ataque=5, defensa=4, cuerpo=4, mente=4, mov=6, nombre=Tejemuerte la Araña Reina, terror=Tempestad
+Enemy, 22, 16, 24, Abomination, Warrior, -, -, ataque=5, defensa=4, cuerpo=4, mente=4, mov=6, nombre=Tejemuerte la Araña Reina, terror=Tempestad, agil=1, venenoso=1, engendrar=1
 Enemy, 21, 17, 23, Abomination, Warrior, -
 Enemy, 23, 17, 24, Abomination, Warrior, -
 # Muebles
