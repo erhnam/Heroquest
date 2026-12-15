@@ -210,9 +210,24 @@ impl Board {
         }
 
         // Primero atacar si ya está en alcance (salvo bloqueo por sobrevivir).
+        let mut attacked_from_spot = false;
         if sees_target && !attacked && self.can_attack(enemy_id, target) {
             events.extend(self.attack_action(enemy_id, target, None, dice));
             attacked = true;
+            attacked_from_spot = true;
+        }
+
+        // Cuerpo a cuerpo: si atacó desde su casilla y hay otro monstruo que
+        // puede relevarlo, se aparta después para dejar libre la casilla
+        // adyacente al héroe.
+        if attacked_from_spot
+            && !ranged
+            && self.entity(enemy_id).is_some_and(|enemy| enemy.is_alive())
+            && self.entity(target).is_some_and(|hero| hero.is_alive())
+            && self.another_monster_can_replace(enemy_id, target)
+            && let Some(path) = self.disengage_path(enemy_id, target, movement)
+        {
+            self.move_enemy_along(enemy_id, &path, movement, target, &mut events);
         }
 
         if !attacked {
@@ -466,6 +481,105 @@ impl Board {
                     open: true
                 })
         )
+    }
+
+    /// ¿Hay otro monstruo cuerpo a cuerpo que podría avanzar hasta la casilla
+    /// del atacante si este se aparta?
+    fn another_monster_can_replace(&self, enemy: EntityId, target: EntityId) -> bool {
+        let Some(target_pos) = self.position_of(target) else {
+            return false;
+        };
+        self.living_enemies().into_iter().any(|other| {
+            if other == enemy {
+                return false;
+            }
+            let Some(entity) = self.entity(other) else {
+                return false;
+            };
+            if !entity.active || entity.dormant || entity.has_ranged_attack() {
+                return false;
+            }
+            let Some(pos) = self.position_of(other) else {
+                return false;
+            };
+            if pos.is_orthogonal_adjacent(&target_pos) {
+                return false;
+            }
+            pos.manhattan(&target_pos) <= entity.movement_points() as i32 + 1
+        })
+    }
+
+    /// Busca una casilla libre alcanzable que no sea ortogonalmente adyacente
+    /// al héroe, para apartarse tras atacar y dejar paso a otro monstruo.
+    fn disengage_path(
+        &self,
+        enemy: EntityId,
+        target: EntityId,
+        max_steps: u32,
+    ) -> Option<Vec<Position>> {
+        let start = self.position_of(enemy)?;
+        let target_pos = self.position_of(target)?;
+        let width = self.map.width;
+        let height = self.map.height;
+        let mut visited = vec![vec![false; width]; height];
+        let mut parent: Vec<Vec<Option<Position>>> = vec![vec![None; width]; height];
+        let mut depth = vec![vec![u32::MAX; width]; height];
+        let mut queue = VecDeque::new();
+        queue.push_back(start);
+        visited[start.y as usize][start.x as usize] = true;
+        depth[start.y as usize][start.x as usize] = 0;
+        let mut candidates: Vec<(Position, u32, usize)> = Vec::new();
+
+        while let Some(current) = queue.pop_front() {
+            let steps = depth[current.y as usize][current.x as usize];
+            if current != start && !current.is_orthogonal_adjacent(&target_pos) {
+                let nearby_heroes = self
+                    .living_heroes()
+                    .into_iter()
+                    .filter(|hero| {
+                        self.position_of(*hero)
+                            .is_some_and(|pos| pos.is_orthogonal_adjacent(&current))
+                    })
+                    .count();
+                candidates.push((current, steps, nearby_heroes));
+            }
+            if steps >= max_steps {
+                continue;
+            }
+            for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                let next = current.offset(dx, dy);
+                if !self.map.in_bounds(next.x, next.y) || next == target_pos {
+                    continue;
+                }
+                let ux = next.x as usize;
+                let uy = next.y as usize;
+                if visited[uy][ux]
+                    || !self.monster_tile_walkable(next)
+                    || self.blocking_furniture_at(next.x, next.y).is_some()
+                    || self.map.edge_blocked(current.x, current.y, next.x, next.y)
+                    || !self.monster_can_enter(enemy, next, target)
+                {
+                    continue;
+                }
+                visited[uy][ux] = true;
+                depth[uy][ux] = steps + 1;
+                parent[uy][ux] = Some(current);
+                queue.push_back(next);
+            }
+        }
+        if candidates.is_empty() {
+            return None;
+        }
+        candidates.sort_by_key(|(pos, steps, nearby)| (*steps, *nearby, pos.y, pos.x));
+        let (mut cursor, ..) = candidates[0];
+        let mut path = vec![cursor];
+        while cursor != start {
+            let previous = parent[cursor.y as usize][cursor.x as usize]?;
+            path.push(previous);
+            cursor = previous;
+        }
+        path.reverse();
+        Some(path)
     }
 
     /// Camino para un atacante a distancia. Si `retreat` es true busca una

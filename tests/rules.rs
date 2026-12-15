@@ -3195,6 +3195,51 @@ fn enemy_prefers_caster_target_when_adjacent_to_both() {
     );
 }
 
+// §8: un monstruo cuerpo a cuerpo que ataca desde su casilla se aparta
+// después si otro monstruo puede ocupar su lugar junto al héroe.
+#[test]
+fn melee_enemy_disengages_after_attack_to_let_ally_engage() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Enemy, 2, 1, 1, Orc, Warrior, -\n\
+         Enemy, 3, 1, 1, Orc, Warrior, -",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    board.update_visibility();
+    for entity in board.entities.iter_mut().filter(|e| e.is_enemy()) {
+        entity.active = true;
+    }
+    let hero = hero_id(&board);
+    let enemies: Vec<EntityId> = board
+        .entities
+        .iter()
+        .filter(|e| e.is_enemy())
+        .map(|e| e.id)
+        .collect();
+    let mut dice = ScriptedDice::new(vec![]).with_fallback_face(DiceFace::Skull);
+    let events = board.enemy_turn(&mut dice);
+    let attacks = events
+        .iter()
+        .filter(|e| matches!(e, Event::AttackResolved { defender, .. } if *defender == hero))
+        .count();
+    assert_eq!(attacks, 2, "los dos orcos deben atacar al héroe");
+    let a_pos = board.position_of(enemies[0]).unwrap();
+    let b_pos = board.position_of(enemies[1]).unwrap();
+    assert_ne!(a_pos, Position::new(2, 1), "el primer orco debe apartarse");
+    assert!(
+        !a_pos.is_orthogonal_adjacent(&Position::new(1, 1)),
+        "debe dejar libre la casilla adyacente al héroe"
+    );
+    assert_eq!(b_pos, Position::new(2, 1), "el segundo orco ocupa su lugar");
+}
+
 // §8: en Fácil Zargon va al más cercano, sin priorizar lanzadores.
 #[test]
 fn easy_difficulty_targets_nearest_hero_instead_of_caster() {

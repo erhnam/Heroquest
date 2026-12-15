@@ -255,6 +255,12 @@ pub struct SpellFx {
     pub dur: f32,
 }
 
+/// Suavizado de entrada y salida para deslizamientos de movimiento.
+pub fn ease_in_out(k: f32) -> f32 {
+    let k = k.clamp(0.0, 1.0);
+    k * k * (3.0 - 2.0 * k)
+}
+
 pub struct UiState {
     pub cursor: (i32, i32),
     pub hover: Option<(i32, i32)>,
@@ -276,6 +282,10 @@ pub struct UiState {
     pub enemy_queue: VecDeque<EnemyStep>,
     /// Deslizamiento enemigo en curso.
     pub enemy_anim: Option<EnemyAnim>,
+    /// Pasos de héroes por animar (uno por vez, con deslizamiento).
+    pub hero_queue: VecDeque<EnemyStep>,
+    /// Deslizamiento de héroe en curso.
+    pub hero_anim: Option<EnemyAnim>,
     /// Avisos importantes pendientes de aceptar con OK.
     pub notices: VecDeque<String>,
     /// Enemigos derrotados que siguen dibujados hasta ver la tirada:
@@ -370,6 +380,8 @@ impl Default for UiState {
             pending_drag: Vec::new(),
             enemy_queue: VecDeque::new(),
             enemy_anim: None,
+            hero_queue: VecDeque::new(),
+            hero_anim: None,
             drag_path: Vec::new(),
             move_tray: None,
             dice_queue: VecDeque::new(),
@@ -404,6 +416,44 @@ impl UiState {
         self.enemy_anim.is_some() || !self.enemy_queue.is_empty()
     }
 
+    /// Hay deslizamientos de héroes por ver.
+    pub fn hero_busy(&self) -> bool {
+        self.hero_anim.is_some() || !self.hero_queue.is_empty()
+    }
+
+    /// Avanza la cola de pasos de héroes con la misma cadencia que Zargon.
+    pub fn tick_hero(&mut self, now: f64) {
+        let dur = if self.reduce_motion {
+            0.0
+        } else {
+            (self.enemy_anim_dur * 0.40).clamp(0.07, 0.12)
+        };
+        if let Some(anim) = self.hero_anim
+            && (now - anim.t0) as f32 >= anim.dur
+        {
+            self.anims.push(Anim {
+                cell: anim.to,
+                ttl: 0.35,
+                color: Color::new(0.45, 0.80, 1.0, 0.85),
+            });
+            self.hero_anim = None;
+        }
+        if self.hero_anim.is_none() {
+            while let Some(step) = self.hero_queue.pop_front() {
+                if step.from != step.to {
+                    self.hero_anim = Some(EnemyAnim {
+                        id: step.id,
+                        from: step.from,
+                        to: step.to,
+                        t0: now,
+                        dur,
+                    });
+                    break;
+                }
+            }
+        }
+    }
+
     /// Avanza la cola de monstruos: uno se desliza cada 0,28 s y al llegar
     /// deja un destello rojo.
     pub fn tick_enemy(&mut self, now: f64) {
@@ -416,22 +466,6 @@ impl UiState {
         } else {
             self.enemy_anim_dur
         };
-        if self.enemy_anim.is_none()
-            && let Some(step) = self.enemy_queue.pop_front()
-        {
-            if step.from == step.to {
-                self.enemy_steps_done += 1;
-            }
-            if step.from != step.to {
-                self.enemy_anim = Some(EnemyAnim {
-                    id: step.id,
-                    from: step.from,
-                    to: step.to,
-                    t0: now,
-                    dur,
-                });
-            }
-        }
         if let Some(anim) = self.enemy_anim
             && (now - anim.t0) as f32 >= anim.dur
         {
@@ -446,6 +480,22 @@ impl UiState {
             });
             self.enemy_anim = None;
             self.enemy_steps_done += 1;
+        }
+        if self.enemy_anim.is_none() {
+            while let Some(step) = self.enemy_queue.pop_front() {
+                if step.from == step.to {
+                    self.enemy_steps_done += 1;
+                    continue;
+                }
+                self.enemy_anim = Some(EnemyAnim {
+                    id: step.id,
+                    from: step.from,
+                    to: step.to,
+                    t0: now,
+                    dur,
+                });
+                break;
+            }
         }
     }
 

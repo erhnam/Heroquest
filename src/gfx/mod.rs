@@ -726,6 +726,17 @@ fn resolve_batch(game: &mut GameState, ui: &mut UiState, action: Option<crate::A
             });
         }
     }
+    // Pasos de héroes: se animan en cola para que un arrastre largo se vea
+    // casilla a casilla en vez de saltar de golpe al destino final.
+    for event in &events {
+        if let Event::Moved { hero, from, to, .. } = event {
+            ui.hero_queue.push_back(state::EnemyStep {
+                id: *hero,
+                from: (from.x, from.y),
+                to: (to.x, to.y),
+            });
+        }
+    }
     let mut rolls = dice_rolls_for(&events);
     // Un enemigo muerto por un hechizo también debe seguir dibujado mientras
     // el haz llega, aunque la tirada no se muestre.
@@ -810,6 +821,8 @@ fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen
             screen.ui.dead_ghosts.clear();
             screen.ui.enemy_queue.clear();
             screen.ui.enemy_anim = None;
+            screen.ui.hero_queue.clear();
+            screen.ui.hero_anim = None;
             screen.ui.pending.clear();
             screen.ui.move_tray = None;
             screen.ui.notices.clear();
@@ -902,6 +915,8 @@ fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen
                 screen.ui.close_modal();
                 screen.ui.enemy_queue.clear();
                 screen.ui.enemy_anim = None;
+                screen.ui.hero_queue.clear();
+                screen.ui.hero_anim = None;
                 screen.ui.status = "Partida cargada.".to_string();
             }
             Err(err) => screen.ui.status = format!("No se pudo cargar: {err}"),
@@ -918,6 +933,7 @@ fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen
     if ui.modal != Modal::Dice
         && ui.dice_queue.is_empty()
         && !ui.enemy_busy()
+        && !ui.hero_busy()
         && !game.has_pending_enemy_phase()
     {
         if let Some(action) = input::poll(ui, game, &layout) {
@@ -944,6 +960,7 @@ fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen
         && ui.dice_queue.is_empty()
         && ui.spell_fx.is_empty()
         && !ui.enemy_busy()
+        && !ui.hero_busy()
     {
         resolve_batch(game, ui, None);
         dirty = true;
@@ -962,6 +979,7 @@ fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen
         && ui.dice_queue.is_empty()
         && ui.notices.is_empty()
         && !ui.enemy_busy()
+        && !ui.hero_busy()
         && !game.has_pending_enemy_phase()
     {
         toolbar::request_move_roll(game, ui);
@@ -979,6 +997,7 @@ fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen
         ui.modal = Modal::Dice;
     }
     ui.tick_anims(get_frame_time());
+    ui.tick_hero(get_time());
     ui.tick_enemy(get_time());
     // Los enemigos caídos por un hechizo siguen visibles hasta que el haz
     // termina; luego desaparecen.

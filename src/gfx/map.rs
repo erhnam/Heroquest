@@ -898,17 +898,29 @@ fn draw_entity(
     let tile = layout.tile;
     let mut px = layout.ox + entity.position.x as f32 * tile;
     let mut py = layout.oy + entity.position.y as f32 * tile;
-    // Deslizamiento enemigo: se dibuja entre casillas mientras dura.
-    if let Some(anim) = ui.enemy_anim
+    // Deslizamiento de héroe o monstruo entre dos casillas mientras dura.
+    let slide = if entity.is_hero() {
+        ui.hero_anim
+    } else {
+        ui.enemy_anim
+    };
+    if let Some(anim) = slide
         && anim.id == entity.id
     {
-        let k = ((get_time() - anim.t0) as f32 / anim.dur).clamp(0.0, 1.0);
+        let raw = if anim.dur <= 0.0 {
+            1.0
+        } else {
+            ((get_time() - anim.t0) as f32 / anim.dur).clamp(0.0, 1.0)
+        };
+        let k = super::state::ease_in_out(raw);
         let fx = layout.ox + anim.from.0 as f32 * tile;
         let fy = layout.oy + anim.from.1 as f32 * tile;
         let tx = layout.ox + anim.to.0 as f32 * tile;
         let ty = layout.oy + anim.to.1 as f32 * tile;
         px = fx + (tx - fx) * k;
         py = fy + (ty - fy) * k;
+        // Pequeño arco durante el paso para que el movimiento se lea mejor.
+        py -= (std::f32::consts::PI * raw).sin() * tile * 0.05;
     }
     let cx = px + tile / 2.0;
     let cy = py + tile / 2.0;
