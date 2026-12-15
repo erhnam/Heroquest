@@ -60,6 +60,18 @@ Implementado en `src/game/ai.rs` y `src/game/difficulty.rs`:
 - La búsqueda de posición a distancia usa alcance, línea de visión y un BFS
   limitado por el movimiento; el propio arquero no se bloquea su línea de tiro.
 - Tests en `tests/rules.rs`: objetivo fácil vs. normal y kiting normal vs. fácil.
+- Relevo cuerpo a cuerpo: si un monstruo ataca desde su casilla y otro monstruo
+  cuerpo a cuerpo puede llegar a esa casilla, se aparta después del ataque
+  para dejar libre la adyacente al héroe. Si no hay relevo, mantiene el bloqueo.
+
+## Animaciones de movimiento
+
+- Deslizamiento con suavizado entrada/salida y pequeño arco de paso para héroes
+  y monstruos.
+- Los héroes ahora también se animan casilla a casilla (antes saltaban al
+  destino). Un arrastre largo se ve en cola, sin saltos entre pasos.
+- Las colas de enemigos y héroes encadenan el siguiente paso en el mismo tick
+  al terminar el actual, evitando el parpadeo de un frame en el destino.
 
 ## Accesibilidad
 

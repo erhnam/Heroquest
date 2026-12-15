@@ -335,8 +335,11 @@ Implementado en esta fase:
   restricciones de clase en rojo y el motivo bajo las pestañas; el motor valida
   con `transfer_check` antes de mover el objeto.
 - IA a distancia y dificultad: `Fácil`/`Normal`/`Difícil` en `F3`; kiting con
-  retroceso y disparo, prioridad de portadores de objetivos en Difícil y
-  búsqueda de posición con alcance y línea de visión.
+  retroceso y disparo, prioridad de portadores de objetivos en Difícil,
+  búsqueda de posición con alcance y línea de visión y relevo tras atacar
+  cuando otro monstruo puede ocupar la casilla junto al héroe.
+- Animaciones de movimiento: deslizamiento suavizado con arco de paso para
+  héroes y monstruos, cola de pasos de héroe y encadenado sin parpadeos.
 - Accesibilidad: tamaño de texto (Normal/Grande/Muy grande), paleta para
   daltonismo, reducción de animaciones, alto contraste y esquema de movimiento
   flechas/teclado numérico, persistidos en `settings.json`.
