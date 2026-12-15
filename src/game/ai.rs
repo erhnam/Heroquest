@@ -273,9 +273,8 @@ impl Board {
         }
 
         // Después de atacar, si quedan movimientos libres:
-        // - un cuerpo a cuerpo se aparta para que otro monstruo (cuerpo a
-        //   cuerpo o un atacante a distancia que necesita línea de visión)
-        //   pueda aprovechar la casilla;
+        // - un cuerpo a cuerpo que atacó desde su casilla (sin moverse antes
+        //   para llegar al héroe) puede apartarse después;
         // - un atacante a distancia que quedó pegado al héroe se retira para
         //   favorecer el kiting.
         let enemy_alive = self.entity(enemy_id).is_some_and(|enemy| enemy.is_alive());
@@ -283,11 +282,10 @@ impl Board {
         // REGLAS: un monstruo puede moverse y atacar, o atacar y moverse,
         // pero no partir su movimiento alrededor del ataque. Solo puede
         // apartarse después si atacó sin haberse movido antes y le quedan
-        // movimientos libres.
+        // movimientos libres. Si se movió para llegar al héroe, se queda.
         if !moved_before_attack && enemy_alive && target_alive && remaining_movement > 0 {
             if attacked_melee
-                && (self.another_monster_can_replace(enemy_id, target)
-                    || self.ranged_ally_can_use_gap(enemy_id, target))
+                && !ranged
                 && let Some(path) = self.disengage_path(enemy_id, target, remaining_movement)
             {
                 self.move_enemy_along(enemy_id, &path, remaining_movement, target, &mut events);
@@ -525,6 +523,7 @@ impl Board {
 
     /// ¿Hay otro monstruo cuerpo a cuerpo que podría avanzar hasta la casilla
     /// del atacante si este se aparta?
+    #[allow(dead_code)]
     fn another_monster_can_replace(&self, enemy: EntityId, target: EntityId) -> bool {
         let Some(target_pos) = self.position_of(target) else {
             return false;
@@ -771,6 +770,7 @@ impl Board {
 
     /// ¿Este monstruo está tapando la línea de tiro de algún aliado a
     /// distancia que, si se apartara, podría atacar al objetivo?
+    #[allow(dead_code)]
     fn ranged_ally_can_use_gap(&self, enemy: EntityId, target: EntityId) -> bool {
         let Some(target_pos) = self.position_of(target) else {
             return false;

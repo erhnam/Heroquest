@@ -3430,6 +3430,44 @@ fn melee_cannot_attack_through_wall_or_closed_door() {
     );
 }
 
+// §8: si el monstruo ya estaba junto al héroe y ataca sin moverse antes,
+// puede apartarse después aprovechando su movimiento libre.
+#[test]
+fn melee_enemy_that_attacked_without_moving_can_disengage() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Enemy, 2, 1, 1, Orc, Warrior, -",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    board.update_visibility();
+    let enemy = enemy_id(&board);
+    if let Some(e) = board.entity_mut(enemy) {
+        e.active = true;
+    }
+    let mut dice = ScriptedDice::new(vec![]).with_fallback_face(DiceFace::Skull);
+    let events = board.act_enemy(enemy, &mut dice);
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::AttackResolved { .. }))
+    );
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::MonsterMoved { .. })),
+        "si no se movió antes de atacar, puede apartarse después"
+    );
+    let pos = board.position_of(enemy).unwrap();
+    assert!(!pos.is_orthogonal_adjacent(&Position::new(1, 1)));
+}
+
 // §8: un monstruo cuerpo a cuerpo que ataca desde su casilla se aparta
 // después si otro monstruo puede ocupar su lugar junto al héroe.
 #[test]
