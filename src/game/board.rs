@@ -101,6 +101,9 @@ pub struct Board {
     /// Tácticas de Zargon (fácil/normal/difícil). Se guarda con la partida.
     #[serde(default)]
     pub difficulty: crate::game::Difficulty,
+    /// Regla casera: los héroes y monstruos pueden atravesar muebles.
+    #[serde(default)]
+    pub intangible_furniture: bool,
     /// Banderas de misión activadas por la sección [EFFECT].
     #[serde(default)]
     pub effect_flags: HashSet<String>,
@@ -133,6 +136,7 @@ impl Board {
             mine_gold_carrier: None,
             mission_started: false,
             difficulty: crate::game::Difficulty::default(),
+            intangible_furniture: false,
             effect_flags: HashSet::new(),
             fired_effects: HashSet::new(),
             searched_treasure: HashSet::new(),
@@ -417,6 +421,9 @@ impl Board {
     /// Solo los objetos que bloquean el paso. Las superposiciones (lava,
     /// agua, niebla...) se dibujan pero no impiden moverse.
     pub fn blocking_furniture_at(&self, x: i32, y: i32) -> Option<&crate::map::Furniture> {
+        if self.intangible_furniture {
+            return None;
+        }
         self.map
             .furniture
             .iter()

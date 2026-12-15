@@ -928,10 +928,38 @@ fn draw_combat_tooltip(game: &GameState, ui: &UiState, layout: &BoardLayout) {
             let defense = enemy.defense_dice();
             let reachable = game.valid_attack_targets().contains(&enemy.id);
             let blunt = hero.weapon.as_ref().is_some_and(|w| w.blunt);
-            let expected = (attack as f32 / 3.0 - defense as f32 / 3.0).max(0.0);
             if reachable {
+                let effective_defense = if enemy.sleeping || enemy.hypnotized {
+                    0
+                } else {
+                    defense
+                };
+                let dist = crate::game::combat::damage_distribution(
+                    attack,
+                    effective_defense,
+                    enemy.is_hero() || enemy.is_ally(),
+                    blunt,
+                );
+                let hit_chance: f32 = dist.iter().skip(1).sum();
+                let mean: f32 = dist
+                    .iter()
+                    .enumerate()
+                    .map(|(damage, p)| damage as f32 * p)
+                    .sum();
+                let body = enemy.vitality.body as usize;
+                let kill_chance: f32 = if body <= 1 {
+                    hit_chance
+                } else {
+                    dist.iter().skip(body).sum()
+                };
                 lines.push(format!(
-                    "Tu héroe: Ataque {attack}D · Daño medio ≈ {expected:.1}"
+                    "Tu héroe: Ataque {attack}D vs Defensa {effective_defense}D"
+                ));
+                lines.push(format!(
+                    "Herir {:.0}% · Daño medio {:.1} · Matar {:.0}%",
+                    hit_chance * 100.0,
+                    mean,
+                    kill_chance * 100.0
                 ));
             } else {
                 lines.push(format!("Tu héroe: Ataque {attack}D · Fuera de alcance"));

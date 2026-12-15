@@ -550,3 +550,41 @@ fn large_race(race: &str) -> bool {
                 | "fimir"
         )
 }
+
+/// Distribución de daño (índice = daño 0..=dados de ataque) para una tirada
+/// de ataque contra defensa. Los dados de combate tienen 3 calaveras de 6;
+/// el arma contundente usa escudos blancos (2 de 6) como impactos. La defensa
+/// bloquea con escudos blancos (héroe/aliado, 2 de 6) o negros (monstruo, 1 de 6).
+pub fn damage_distribution(
+    attack_dice: u8,
+    defense_dice: u8,
+    defender_is_hero: bool,
+    blunt: bool,
+) -> Vec<f32> {
+    fn binomial(n: u8, favorable: u32, sides: u32) -> Vec<f64> {
+        let p = f64::from(favorable) / f64::from(sides);
+        let q = 1.0 - p;
+        let n = n as usize;
+        (0..=n)
+            .map(|k| {
+                let mut c = 1.0_f64;
+                for i in 0..k {
+                    c = c * (n - i) as f64 / (i + 1) as f64;
+                }
+                c * p.powi(k as i32) * q.powi((n - k) as i32)
+            })
+            .collect()
+    }
+    let hits = binomial(attack_dice, if blunt { 2 } else { 3 }, 6);
+    let blocks = binomial(defense_dice, if defender_is_hero { 2 } else { 1 }, 6);
+    let mut out = vec![0.0_f64; attack_dice as usize + 1];
+    for (h, ph) in hits.iter().enumerate() {
+        for (b, pb) in blocks.iter().enumerate() {
+            let damage = h.saturating_sub(b);
+            if damage < out.len() {
+                out[damage] += ph * pb;
+            }
+        }
+    }
+    out.into_iter().map(|p| p as f32).collect()
+}

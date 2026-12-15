@@ -2319,8 +2319,8 @@ fn draw_dice_history(ui: &mut UiState) {
 
 fn draw_options(game: &mut GameState, ui: &mut UiState) {
     let area = super::menu::modal_frame("Opciones", 620.0, 580.0);
-    if ui.options_index > 10 {
-        ui.options_index = 10;
+    if ui.options_index > 11 {
+        ui.options_index = 11;
     }
     let labels = [
         format!(
@@ -2364,6 +2364,10 @@ fn draw_options(game: &mut GameState, ui: &mut UiState) {
         format!("Volumen: {}%", (ui.volume * 100.0).round() as u32),
         format!("Silencio: {}", if ui.muted { "Sí" } else { "No" }),
         format!("Música de fondo: {}", if ui.music { "Sí" } else { "No" }),
+        format!(
+            "Muebles atravesables: {}",
+            if ui.intangible_furniture { "Sí" } else { "No" }
+        ),
     ];
     let mouse = mouse_position();
     let mp = vec2(mouse.0, mouse.1);
@@ -2400,7 +2404,7 @@ fn draw_options(game: &mut GameState, ui: &mut UiState) {
     if is_key_pressed(KeyCode::Up) && ui.options_index > 0 {
         ui.options_index -= 1;
     }
-    if is_key_pressed(KeyCode::Down) && ui.options_index < 10 {
+    if is_key_pressed(KeyCode::Down) && ui.options_index < 11 {
         ui.options_index += 1;
     }
     if is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::Space) {
@@ -2448,6 +2452,10 @@ fn toggle_option(game: &mut GameState, ui: &mut UiState, index: usize) {
             ui.music = !ui.music;
             super::audio::set_music_enabled(ui.music);
         }
+        11 => {
+            ui.intangible_furniture = !ui.intangible_furniture;
+            game.board.intangible_furniture = ui.intangible_furniture;
+        }
         _ => {}
     }
     let previous = super::settings::load();
@@ -2462,6 +2470,7 @@ fn toggle_option(game: &mut GameState, ui: &mut UiState, index: usize) {
         volume: ui.volume,
         muted: ui.muted,
         music: ui.music,
+        intangible_furniture: ui.intangible_furniture,
     });
 }
 

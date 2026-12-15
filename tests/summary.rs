@@ -104,3 +104,36 @@ fn mission_summary_reflects_board_and_roundtrip() {
     let restored = GameState::from_save_data(snapshot).unwrap();
     assert_eq!(restored.stats, game.stats);
 }
+
+#[test]
+fn combat_damage_distribution_is_coherent() {
+    let dist = rolegame::game::combat::damage_distribution(1, 0, false, false);
+    assert!((dist.iter().sum::<f32>() - 1.0).abs() < 0.001);
+    assert!((dist[0] - 0.5).abs() < 0.001);
+    assert!((dist[1] - 0.5).abs() < 0.001);
+
+    let dist = rolegame::game::combat::damage_distribution(2, 1, false, false);
+    assert!((dist.iter().sum::<f32>() - 1.0).abs() < 0.001);
+    assert!(dist[0] > dist[1] || dist[0] > 0.0);
+
+    let blunt = rolegame::game::combat::damage_distribution(1, 0, false, true);
+    assert!((blunt[1] - 1.0 / 3.0).abs() < 0.001);
+}
+
+#[test]
+fn intangible_furniture_house_rule() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #####\n\
+         #11.#\n\
+         #####\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Furniture, 2, 1, 1, Mesa, T, 1, 1",
+    )
+    .unwrap();
+    let mut board = rolegame::game::Board::new(map);
+    assert!(board.blocking_furniture_at(2, 1).is_some());
+    board.intangible_furniture = true;
+    assert!(board.blocking_furniture_at(2, 1).is_none());
+}

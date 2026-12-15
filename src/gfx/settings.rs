@@ -25,6 +25,9 @@ pub struct Settings {
     pub muted: bool,
     #[serde(default = "default_true")]
     pub music: bool,
+    /// Regla casera: muebles atravesables (como en la app oficial).
+    #[serde(default)]
+    pub intangible_furniture: bool,
 }
 
 fn default_true() -> bool {
@@ -52,6 +55,7 @@ impl Default for Settings {
             volume: 0.6,
             muted: false,
             music: true,
+            intangible_furniture: false,
         }
     }
 }

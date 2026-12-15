@@ -184,6 +184,7 @@ fn apply_settings(ui: &mut UiState) {
     ui.volume = settings.volume.clamp(0.0, 1.0);
     ui.muted = settings.muted;
     ui.music = settings.music;
+    ui.intangible_furniture = settings.intangible_furniture;
     audio::set_volume(ui.volume);
     audio::set_muted(ui.muted);
     audio::set_music_enabled(ui.music);
@@ -891,6 +892,7 @@ fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen
     let mut dirty = false;
     let game = &mut screen.game;
     let ui = &mut screen.ui;
+    game.board.intangible_furniture = ui.intangible_furniture;
     // Carta de evento pendiente de decisión.
     if matches!(game.phase, Phase::EventChoice) && ui.modal == Modal::None {
         ui.modal = Modal::EventChoice;
@@ -1014,6 +1016,7 @@ fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen
                     ui.pending_drag.clear();
                     ui.drag_path.clear();
                     ui.inspect = None;
+                    game.board.intangible_furniture = ui.intangible_furniture;
                     ui.last_mission = Some(game.mission_index);
                     ui.status = "Acción deshecha.".to_string();
                     dirty = true;

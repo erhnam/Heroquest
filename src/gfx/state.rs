@@ -342,6 +342,8 @@ pub struct UiState {
     pub volume: f32,
     pub muted: bool,
     pub music: bool,
+    /// Regla casera: permitir atravesar muebles.
+    pub intangible_furniture: bool,
     pub options_index: usize,
     pub spell_fx: Vec<SpellFx>,
     /// No abrir la bandeja de dados antes de esta hora: deja ver el haz de
@@ -400,6 +402,7 @@ impl Default for UiState {
             volume: 0.6,
             muted: false,
             music: true,
+            intangible_furniture: false,
             options_index: 0,
             spell_fx: Vec::new(),
             dice_gate_until: 0.0,
