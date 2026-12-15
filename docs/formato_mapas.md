@@ -235,6 +235,18 @@ Hero, 4, 15, 8, Human, Mage, dagger
 - Los héroes deben empezar sobre una casilla de suelo o escalera, nunca sobre
   un muro o `X`.
 
+### 3.1.1 Aliados y PNJ (`Ally`)
+
+```text
+Ally, x, y, sala, raza, clase, arma[, hechizos][, overrides...]
+```
+
+Los `Ally` no son enemigos: no actúan en el turno de Zargon, no se cuentan en
+`kill_all`, no son objetivos válidos de los héroes y no atacan. Usan la misma
+sintaxis de overrides que `Enemy`. Sir Ragnar (misión 2 base) se representa con
+la figura del Hechicero del Terror (`ChaosSorcerer`), con 2 PC, 2 dados de
+defensa y ataque 0.
+
 ### 3.2 Monstruos
 
 ```text

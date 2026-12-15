@@ -31,12 +31,13 @@ Hero, 11, 8, 12, Human, Barbarian, broad_sword
 Hero, 11, 9, 12, Dwarf, Dwarf, short_sword
 Hero, 12, 8, 12, Elf, Elf, short_sword
 Hero, 12, 9, 12, Human, Mage, dagger
-# Sir Ragnar en la celda (sala 2). Regla especial: al encontrarle suena la
-# alarma y se colocan todos los monstruos y puertas abiertas; el motor ya
-# coloca todo desde el inicio. La escolta con 1 dado rojo, las 2 PC y los
-# 2 dados de defensa se aproximan con esta línea (sin ataque); la recompensa
-# y la condición de muerte no se modelan.
-Enemy, 6, 12, 14, ChaosSorcerer, Minion, -, -, 0, defensa=2, cuerpo=2, mente=0, nombre=Sir Ragnar
+# Sir Ragnar en la celda (sala 2). Es un aliado, no un enemigo: usa la figura
+# del Hechicero del Terror/Chaos Sorcerer (la miniatura oficial sirve para
+# representar personajes buenos o malos). Tiene 2 PC y 2 dados de defensa y no
+# ataca. La alarma al encontrarle ya se aproxima colocando todo desde el
+# inicio; la escolta con 1 dado rojo, la recompensa de 240 oro y la condición
+# de muerte quedan pendientes de modelar.
+Ally, 6, 12, 14, ChaosSorcerer, Ally, -, -, ataque=0, defensa=2, cuerpo=2, mente=0, nombre=Sir Ragnar
 # Sala 5 (vigilantes del norte: 3 orcos y 1 goblin)
 Enemy, 16, 4, 8, Orc, Warrior, -
 Enemy, 20, 4, 7, Orc, Warrior, -

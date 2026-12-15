@@ -3557,7 +3557,7 @@ impl Board {
         {
             let attack_dice = attacker.attack_dice();
             let defense_dice = defender.defense_dice();
-            let defender_is_hero = defender.is_hero();
+            let defender_is_hero = defender.is_hero() || defender.is_ally();
             let defender_name = defender.name().to_string();
             let attack_faces = crate::dice::roll_attack_faces(dice, attack_dice);
             let attack_hits = attack_faces.iter().filter(|f| f.is_skull()).count() as u8;
@@ -3808,22 +3808,34 @@ impl Board {
             .collect();
         let mut killed_enemies: Vec<(String, String, u32)> = Vec::new();
         for id in dead {
-            let (is_hero, name, race, pos, room, gold, potions, weapon, loot_gold, loot_weapon) =
-                match self.entity(id) {
-                    Some(entity) => (
-                        entity.is_hero(),
-                        entity.name().to_string(),
-                        entity.identity.race.clone(),
-                        entity.position,
-                        self.map.room_id_at(entity.position.x, entity.position.y),
-                        entity.gold,
-                        entity.potions.clone(),
-                        entity.weapon.clone(),
-                        entity.loot_gold,
-                        entity.loot_weapon.clone(),
-                    ),
-                    None => continue,
-                };
+            let (
+                is_hero,
+                is_ally,
+                name,
+                race,
+                pos,
+                room,
+                gold,
+                potions,
+                weapon,
+                loot_gold,
+                loot_weapon,
+            ) = match self.entity(id) {
+                Some(entity) => (
+                    entity.is_hero(),
+                    entity.is_ally(),
+                    entity.name().to_string(),
+                    entity.identity.race.clone(),
+                    entity.position,
+                    self.map.room_id_at(entity.position.x, entity.position.y),
+                    entity.gold,
+                    entity.potions.clone(),
+                    entity.weapon.clone(),
+                    entity.loot_gold,
+                    entity.loot_weapon.clone(),
+                ),
+                None => continue,
+            };
             if is_hero {
                 events.push(Event::HeroDied {
                     hero: id,
@@ -3863,6 +3875,8 @@ impl Board {
                         )));
                     }
                 }
+            } else if is_ally {
+                events.push(Event::Info(format!("{name} ha caído.")));
             } else {
                 killed_enemies.push((name.clone(), race, room));
                 events.push(Event::EnemyDied { enemy: id, name });
@@ -4369,7 +4383,7 @@ impl Board {
             return 0;
         };
         let count = defender.defense_dice();
-        roll_defense(dice, count, defender.is_hero())
+        roll_defense(dice, count, defender.is_hero() || defender.is_ally())
     }
 
     pub fn tile_name(&self, x: i32, y: i32) -> &'static str {

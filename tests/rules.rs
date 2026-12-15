@@ -3383,6 +3383,53 @@ fn hero_keeps_action_after_auto_eight_reveals_enemy() {
     assert_eq!(state.current_hero_id(), Some(hero));
 }
 
+// §3: un ataque cuerpo a cuerpo no atraviesa muros de borde ni puertas
+// cerradas, aunque las dos casillas sean ortogonalmente adyacentes.
+#[test]
+fn melee_cannot_attack_through_wall_or_closed_door() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #1122.#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 2, 1, 1, Human, Barbarian, broad_sword\n\
+         Enemy, 3, 1, 2, Goblin, Minion, -\n\
+         [DOORS]\n\
+         2, 1, E",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    board.update_visibility();
+    let hero = hero_id(&board);
+    let enemy = enemy_id(&board);
+    if let Some(entity) = board.entity_mut(enemy) {
+        entity.active = true;
+    }
+    assert!(
+        !board.can_attack(hero, enemy),
+        "el héroe no puede atacar a través de la puerta cerrada"
+    );
+    assert!(
+        !board.can_attack(enemy, hero),
+        "el monstruo no puede atacar a través de la puerta cerrada"
+    );
+    let mut dice = ScriptedDice::new(vec![]).with_fallback_face(DiceFace::Skull);
+    let events = board.act_enemy(enemy, &mut dice);
+    assert!(
+        !events
+            .iter()
+            .any(|event| matches!(event, Event::AttackResolved { .. })),
+        "el monstruo no debe atacar desde detrás de la puerta"
+    );
+
+    board.map.doors[0].open = true;
+    assert!(
+        board.can_attack(hero, enemy),
+        "con la puerta abierta sí pueden atacarse"
+    );
+}
+
 // §8: un monstruo cuerpo a cuerpo que ataca desde su casilla se aparta
 // después si otro monstruo puede ocupar su lugar junto al héroe.
 #[test]

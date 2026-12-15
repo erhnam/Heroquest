@@ -1170,6 +1170,7 @@ impl App {
         let mut hero_here: Option<&Entity> = None;
         let mut other_hero: Option<&Entity> = None;
         let mut enemy: Option<&Entity> = None;
+        let mut ally: Option<&Entity> = None;
         for entity in &self.game.board.entities {
             if entity.position.x != x || entity.position.y != y || !entity.is_alive() {
                 continue;
@@ -1186,6 +1187,9 @@ impl App {
                     if entity.active {
                         enemy = Some(entity);
                     }
+                }
+                EntityType::Ally => {
+                    ally = Some(entity);
                 }
             }
         }
@@ -1207,6 +1211,14 @@ impl App {
         }
         if let Some(enemy) = enemy {
             return (enemy_symbol(enemy), enemy_style(enemy));
+        }
+        if let Some(ally) = ally {
+            return (
+                enemy_symbol(ally),
+                Style::default()
+                    .fg(Color::Cyan)
+                    .add_modifier(Modifier::BOLD),
+            );
         }
         if let Some(furniture) = self.game.board.furniture_at(x, y) {
             let mut style = Style::default().fg(Color::Yellow);

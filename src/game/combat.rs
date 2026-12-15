@@ -17,6 +17,10 @@ impl Board {
         if a.hypnotized {
             return false;
         }
+        // Los aliados/PNJ no atacan; tampoco son objetivo de los héroes.
+        if a.is_ally() || (t.is_ally() && a.is_hero()) {
+            return false;
+        }
         // Un héroe dominado ataca a otros héroes como un monstruo.
         if a.entity_type == t.entity_type && !a.dominated {
             return false;
@@ -30,6 +34,14 @@ impl Board {
                 && self.line_of_sight(a.position, t.position);
         }
         if !a.can_attack_melee(t) {
+            return false;
+        }
+        // Un muro de borde, cambio de sala sin puerta o puerta cerrada
+        // bloquea también el ataque cuerpo a cuerpo ortogonal.
+        if self
+            .map
+            .edge_blocked(a.position.x, a.position.y, t.position.x, t.position.y)
+        {
             return false;
         }
         if a.position.is_diagonal(&t.position) {
@@ -52,6 +64,9 @@ impl Board {
         let Some(attacker_entity) = self.entity(attacker) else {
             return events;
         };
+        if attacker_entity.is_ally() {
+            return events;
+        }
         let attacker_name = attacker_entity.name().to_string();
         let attacker_is_hero = attacker_entity.is_hero();
         // Hipnotizado: no puede atacar.
@@ -210,7 +225,7 @@ impl Board {
                 let defender = self.entity(target).unwrap();
                 (
                     defender.defense_dice(),
-                    defender.is_hero(),
+                    defender.is_hero() || defender.is_ally(),
                     defender.name().to_string(),
                     defender.sleeping || defender.hypnotized,
                 )
@@ -360,7 +375,7 @@ impl Board {
                 let defender = self.entity(target).unwrap();
                 (
                     defender.defense_dice(),
-                    defender.is_hero(),
+                    defender.is_hero() || defender.is_ally(),
                     defender.name().to_string(),
                 )
             };

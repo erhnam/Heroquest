@@ -831,36 +831,51 @@ fn draw_combat_tooltip(game: &GameState, ui: &UiState, layout: &BoardLayout) {
     let Some(enemy) = game.board.entity_at(hx, hy) else {
         return;
     };
-    if !enemy.is_enemy() || !enemy.is_alive() || !enemy.active {
+    let is_enemy = enemy.is_enemy() && enemy.active;
+    let is_ally = enemy.is_ally();
+    if (!is_enemy && !is_ally) || !enemy.is_alive() {
         return;
     }
-    let Some(hero) = game.current_hero() else {
-        return;
-    };
     let visible = game.board.map.is_visible(hx, hy);
     if !visible {
         return;
     }
-    let attack = hero.attack_dice();
-    let defense = enemy.defense_dice();
-    let reachable = game.valid_attack_targets().contains(&enemy.id);
-    let blunt = hero.weapon.as_ref().is_some_and(|w| w.blunt);
-    let expected = (attack as f32 / 3.0 - defense as f32 / 3.0).max(0.0);
-    let mut lines = vec![
-        enemy.name().to_string(),
-        format!("Ataque {attack}D  ·  Defensa {defense}D"),
-    ];
-    if reachable {
-        lines.push(format!("Daño medio ≈ {expected:.1}"));
+    let lines = if is_ally {
+        vec![
+            enemy.name().to_string(),
+            format!(
+                "Aliado · Defensa {}D · Cuerpo {}/{}",
+                enemy.defense_dice(),
+                enemy.vitality.body,
+                enemy.vitality.max_body
+            ),
+        ]
     } else {
-        lines.push("Fuera de alcance".to_string());
-    }
-    if blunt {
-        lines.push("Contundente: escudos; puede aturdir".to_string());
-        if enemy.stun_immune {
-            lines.push("Inmune al aturdimiento".to_string());
+        let Some(hero) = game.current_hero() else {
+            return;
+        };
+        let attack = hero.attack_dice();
+        let defense = enemy.defense_dice();
+        let reachable = game.valid_attack_targets().contains(&enemy.id);
+        let blunt = hero.weapon.as_ref().is_some_and(|w| w.blunt);
+        let expected = (attack as f32 / 3.0 - defense as f32 / 3.0).max(0.0);
+        let mut lines = vec![
+            enemy.name().to_string(),
+            format!("Ataque {attack}D  ·  Defensa {defense}D"),
+        ];
+        if reachable {
+            lines.push(format!("Daño medio ≈ {expected:.1}"));
+        } else {
+            lines.push("Fuera de alcance".to_string());
         }
-    }
+        if blunt {
+            lines.push("Contundente: escudos; puede aturdir".to_string());
+            if enemy.stun_immune {
+                lines.push("Inmune al aturdimiento".to_string());
+            }
+        }
+        lines
+    };
     let tile = layout.tile;
     let px = layout.ox + hx as f32 * tile;
     let py = layout.oy + hy as f32 * tile;
@@ -926,22 +941,31 @@ fn draw_entity(
     let cy = py + tile / 2.0;
     // Monstruos: PNG de images/Monsters si existe; si no, Token de su
     // letra; si tampoco, círculo + letra como antes.
-    if entity.entity_type == EntityType::Enemy {
+    let ally = entity.is_ally();
+    if entity.is_enemy() || ally {
         let key = crate::entity::enemy::normalize_race(&entity.identity.race);
         if let Some(path) = monster_icon(&key)
             && draw_icon(assets, path, px, py, tile)
         {
-            draw_enemy_overlays(entity, px, py, tile);
+            if ally {
+                draw_ally_overlays(entity, cx, cy, tile);
+            } else {
+                draw_enemy_overlays(entity, px, py, tile);
+            }
             return;
         }
         let initial = enemy_letter(entity);
         if let Some(token) = initial.chars().next().and_then(token_icon)
             && draw_icon(assets, token, px, py, tile)
         {
-            draw_enemy_overlays(entity, px, py, tile);
+            if ally {
+                draw_ally_overlays(entity, cx, cy, tile);
+            } else {
+                draw_enemy_overlays(entity, px, py, tile);
+            }
             return;
         }
-        draw_circle(cx, cy, tile * 0.35, RED);
+        draw_circle(cx, cy, tile * 0.35, if ally { SKYBLUE } else { RED });
         if entity.in_pit {
             draw_circle_lines(cx, cy, tile * 0.28, 2.0, SKYBLUE);
         }
@@ -958,7 +982,10 @@ fn draw_entity(
             tile * 0.38,
             WHITE,
         );
-        draw_hp_bar(entity, px, py, tile, ORANGE);
+        draw_hp_bar(entity, px, py, tile, if ally { LIME } else { ORANGE });
+        if ally {
+            draw_circle_lines(cx, cy, tile * 0.44, 2.0, SKYBLUE);
+        }
         return;
     }
     // Héroes: PNG de images/Heroes por clase; si no hay (Berserker),
@@ -1015,6 +1042,21 @@ fn draw_hero_overlays(
     }
     // Barra de vida mínima.
     draw_hp_bar(entity, px, py, tile, LIME);
+}
+
+/// Aliados: anillo azul y barra verde para distinguirlos de los enemigos.
+fn draw_ally_overlays(entity: &Entity, cx: f32, cy: f32, tile: f32) {
+    if entity.in_pit {
+        draw_circle_lines(cx, cy, tile * 0.28, 2.0, SKYBLUE);
+    }
+    if entity.sleeping {
+        draw_text("z", cx + tile * 0.12, cy - tile * 0.12, tile * 0.35, WHITE);
+    }
+    if entity.stunned_turns > 0 {
+        draw_stun_icon(cx - tile * 0.5, cy - tile * 0.5, tile);
+    }
+    draw_hp_bar(entity, cx - tile / 2.0, cy - tile / 2.0, tile, LIME);
+    draw_circle_lines(cx, cy, tile * 0.44, 2.0, SKYBLUE);
 }
 
 /// Anillos de foso/sueño + barra de vida sobre el PNG del monstruo.

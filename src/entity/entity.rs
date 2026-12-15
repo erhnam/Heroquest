@@ -17,6 +17,9 @@ impl EntityId {
 pub enum EntityType {
     Hero,
     Enemy,
+    /// Personaje aliado o PNJ rescatable (p. ej. Sir Ragnar). No es objetivo
+    /// de Zargon ni cuenta como monstruo.
+    Ally,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -178,6 +181,10 @@ impl Entity {
         self.entity_type == EntityType::Enemy
     }
 
+    pub fn is_ally(&self) -> bool {
+        self.entity_type == EntityType::Ally
+    }
+
     pub fn is_alive(&self) -> bool {
         self.vitality.body > 0
     }
@@ -209,7 +216,7 @@ impl Entity {
     }
 
     pub fn attack_dice(&self) -> u8 {
-        if self.carrying_mine_gold {
+        if self.is_ally() || self.carrying_mine_gold {
             return 0;
         }
         if self.unconscious() {

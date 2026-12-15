@@ -985,6 +985,7 @@ impl Map {
                     dormant,
                     loot_weapon,
                     only_spirit_blade,
+                    is_ally,
                 } => {
                     let mut entity = crate::entity::enemy::new_enemy(
                         &race,
@@ -1036,6 +1037,15 @@ impl Map {
                     }
                     if only_spirit_blade.unwrap_or(false) {
                         entity.only_spirit_blade = true;
+                    }
+                    if is_ally {
+                        entity.entity_type = EntityType::Ally;
+                        entity.combat.attack = attack.unwrap_or(0);
+                        entity.fixed_movement = movement_override.unwrap_or(0);
+                        entity.terror_spells.clear();
+                        entity.terror_used.clear();
+                        entity.spells.clear();
+                        entity.spell_used.clear();
                     }
                     entity_placements.push(EntityPlacement {
                         entity,
@@ -1849,6 +1859,8 @@ enum EntityKind {
         loot_weapon: Option<crate::entity::Weapon>,
         /// Solo el Filo del Espíritu le daña.
         only_spirit_blade: Option<bool>,
+        /// Línea `Ally`: personaje no enemigo.
+        is_ally: bool,
     },
     Furniture {
         x: i32,
@@ -1878,10 +1890,10 @@ fn parse_entity_line(
     }
 
     match parts[0] {
-        "Hero" | "Enemy" => {
+        "Hero" | "Enemy" | "Ally" | "Aliado" => {
             if parts.len() < 6 {
                 return Err(format!(
-                    "Línea '{}' inválida: Hero/Enemy requiere tipo,x,y,sala,raza,clase[,arma[,hechizos]]",
+                    "Línea '{}' inválida: Hero/Enemy/Ally requiere tipo,x,y,sala,raza,clase[,arma[,hechizos]]",
                     line
                 ));
             }
@@ -1997,6 +2009,7 @@ fn parse_entity_line(
 
             validate_entity_placement(x, y, room, tiles, room_ids, width, height, parts[0])?;
 
+            let is_ally = matches!(parts[0].to_ascii_lowercase().as_str(), "ally" | "aliado");
             if parts[0] == "Hero" {
                 Ok(EntityKind::Hero {
                     x,
@@ -2028,6 +2041,7 @@ fn parse_entity_line(
                     dormant: ov_dormant,
                     loot_weapon: ov_loot_weapon,
                     only_spirit_blade: ov_only_spirit_blade,
+                    is_ally,
                 })
             }
         }

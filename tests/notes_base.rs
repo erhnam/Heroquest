@@ -106,6 +106,31 @@ fn m02_notas() {
         !map.is_stairs(13, 8),
         "la salida no debe estar en la escalera"
     );
+    let ragnar = map
+        .entity_placements
+        .iter()
+        .map(|p| &p.entity)
+        .find(|e| e.name() == "Sir Ragnar")
+        .expect("falta Sir Ragnar");
+    assert_eq!(
+        ragnar.entity_type,
+        rolegame::entity::EntityType::Ally,
+        "Sir Ragnar es un aliado, no un enemigo"
+    );
+    assert_eq!(
+        ragnar.identity.race, "ChaosSorcerer",
+        "usa la figura del Hechicero del Terror"
+    );
+    assert_eq!(
+        (
+            ragnar.vitality.body,
+            ragnar.vitality.max_body,
+            ragnar.combat.defense,
+            ragnar.combat.attack
+        ),
+        (2, 2, 2, 0),
+        "2 PC, 2 dados de defensa y sin ataque"
+    );
     assert!(map.room_notes.is_empty());
 }
 
