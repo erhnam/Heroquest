@@ -9,7 +9,9 @@ editor y pulido.
 
 ## Audio
 
-Implementado con efectos sintetizados en memoria (sin assets externos):
+Implementado con efectos sintetizados en memoria, pero **desactivado por
+defecto** tras la feature de Cargo `audio` hasta la fase de audio (así no
+aparece el aviso de macroquad sobre audio desactivado). Con `audio` activada:
 
 - Pasos, puertas, ataques, trampas, hechizos, oro, victoria y derrota.
 - Se elige un solo sonido por lote de eventos, con prioridad para victoria,
@@ -60,9 +62,13 @@ Implementado en `src/game/ai.rs` y `src/game/difficulty.rs`:
 - La búsqueda de posición a distancia usa alcance, línea de visión y un BFS
   limitado por el movimiento; el propio arquero no se bloquea su línea de tiro.
 - Tests en `tests/rules.rs`: objetivo fácil vs. normal y kiting normal vs. fácil.
-- Relevo cuerpo a cuerpo: si un monstruo ataca desde su casilla y otro monstruo
-  cuerpo a cuerpo puede llegar a esa casilla, se aparta después del ataque
-  para dejar libre la adyacente al héroe. Si no hay relevo, mantiene el bloqueo.
+- Relevo cuerpo a cuerpo: si un monstruo ataca desde su casilla (sin moverse
+  antes) y le quedan movimientos libres, se aparta después del ataque para dejar
+  libre la adyacente al héroe cuando otro monstruo cuerpo a cuerpo puede relevarlo
+  o un aliado a distancia necesita esa línea de tiro. No parte el movimiento
+  alrededor del ataque (REGLAS.md) y si no hay relevo mantiene el bloqueo.
+- Un atacante a distancia que acaba pegado al héroe también favorece retirarse
+  después de atacar si le quedan movimientos y no se movió antes.
 
 ## Animaciones de movimiento
 

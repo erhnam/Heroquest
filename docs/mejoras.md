@@ -337,7 +337,9 @@ Implementado en esta fase:
 - IA a distancia y dificultad: `Fácil`/`Normal`/`Difícil` en `F3`; kiting con
   retroceso y disparo, prioridad de portadores de objetivos en Difícil,
   búsqueda de posición con alcance y línea de visión y relevo tras atacar
-  cuando otro monstruo puede ocupar la casilla junto al héroe.
+  cuando otro monstruo (cuerpo a cuerpo o a distancia con línea de tiro) puede
+  aprovechar la casilla junto al héroe, sin partir el movimiento alrededor de
+  la acción y solo con movimientos libres.
 - Animaciones de movimiento: deslizamiento suavizado con arco de paso para
   héroes y monstruos, cola de pasos de héroe y encadenado sin parpadeos.
 - Accesibilidad: tamaño de texto (Normal/Grande/Muy grande), paleta para
