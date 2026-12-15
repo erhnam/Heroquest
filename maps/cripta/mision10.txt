@@ -5,7 +5,7 @@
 # B: puerta bloqueada que no se puede abrir: no se coloca puerta.
 # C: puerta secreta que oculta la guarida del dragón.
 # La guarida: la oscuridad mágica (-2/-1 dados al atacar) no está modelada;
-#    se documenta. Venim, dragón 9/6/6/5/4, se representa con Gárgola (alada)
+#    se documenta. Venim, dragón 9/6/6/5/4, con Vuelo dracónico, se representa con Gárgola (alada)
 #    y overrides; sus hechizos son Nube de Terror, Miedo, Dominación, Dormir y
 #    respirar ácido (Tormenta de Fuego con daño de ácido, aproximada).
 # D: los cofres suman 1.200 monedas de oro (tres cofres de 400).
@@ -58,7 +58,7 @@ Enemy, 14, 17, 12, Skeleton, Warrior, -
 Enemy, 22, 10, 6, Zombie, Warrior, -
 Enemy, 26, 16, 0, Skeleton, Warrior, -
 # Venim, el dragón (nota C). Sin raza Dragón: Gárgola alada con overrides.
-Enemy, 10, 4, 3, Gargoyle, Minion, -, -, ataque=6, defensa=6, cuerpo=5, mente=4, mov=9, nombre=Venim, terror=Nube de Terror;Miedo;Dominación;Dormir;Tormenta de Fuego
+Enemy, 10, 4, 3, Gargoyle, Minion, -, -, ataque=6, defensa=6, cuerpo=5, mente=4, mov=9, nombre=Venim, terror=Nube de Terror;Miedo;Dominación;Dormir;Tormenta de Fuego, vuelo=1
 # Muebles y tesoros
 Furniture, 12, 16, 19, Cofre, D, 1, 1, giro=0
 Furniture, 13, 16, 12, Cofre, D, 1, 1, giro=0

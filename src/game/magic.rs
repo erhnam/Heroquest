@@ -110,6 +110,24 @@ impl Board {
         let target_resistant = target_entity.abilities.magic_resistant;
         let target_fire_immune = target_entity.abilities.fire_immune;
         let target_only_spirit = target_entity.only_spirit_blade;
+        let target_counter = target_entity.abilities.counter_spell && target_entity.is_enemy();
+        if target_counter && caster_is_hero && !target_only_spirit {
+            if let Some(entity) = self.entity_mut(target_id) {
+                entity.abilities.counter_spell = false;
+            }
+            if let Some(turn) = turn {
+                turn.take_action();
+            }
+            events.push(Event::SpellCast {
+                caster,
+                caster_name,
+                spell: spell.name,
+                target_name: Some(target_name),
+                target_pos: Some(target_pos),
+                text: "¡Contrahechizo! El hechizo queda cancelado".into(),
+            });
+            return events;
+        }
         if target_only_spirit {
             // Ningún hechizo afecta al Señor de los Brujos.
             if caster_is_hero && let Some(turn) = turn {

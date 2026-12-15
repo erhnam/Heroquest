@@ -1387,8 +1387,10 @@ impl Board {
             return events;
         }
         let name = actor.name().to_string();
-        let can_pass_through = actor.abilities.can_pass_through_monsters;
-        let ignores_furniture = actor.abilities.agile || actor.spider_steps;
+        let can_pass_through =
+            actor.abilities.can_pass_through_monsters || actor.abilities.dragon_flight;
+        let flies = actor.abilities.dragon_flight;
+        let ignores_furniture = actor.abilities.agile || flies || actor.spider_steps;
         let phase_walls = actor.phase_walls;
         let fog = actor.fog;
         let in_trapdoor = actor.in_trapdoor;
@@ -1596,7 +1598,7 @@ impl Board {
         match tile {
             Tile::Trap {
                 kind, active: true, ..
-            } => {
+            } if !flies => {
                 // Al pisarla se identifica: ahora sí se sabe de cuál se trata.
                 if let Some(Tile::Trap {
                     discovered,
@@ -3891,6 +3893,48 @@ impl Board {
         if mine_lost {
             self.mine_gold_carrier = None;
         }
+        // Delthrak: Gretzl la Oradora se transforma en Araña Demoníaca y
+        // después en Simia Demoníaca al ser derrotada, conservando la casilla.
+        let gretzl_next = self
+            .entities
+            .iter()
+            .find(|e| {
+                !e.is_alive()
+                    && e.is_enemy()
+                    && matches!(
+                        e.identity.name.as_str(),
+                        "Gretzl la Oradora" | "Gretzl la Araña Demoníaca"
+                    )
+            })
+            .map(|e| (e.id, e.identity.name.clone()));
+        if let Some((id, form)) = gretzl_next {
+            let (name, body, mind, attack, defense, movimento, agile, poisonous) =
+                if form == "Gretzl la Oradora" {
+                    ("Gretzl la Araña Demoníaca", 4, 3, 5, 4, 8, true, true)
+                } else {
+                    ("Gretzl la Simia Demoníaca", 6, 1, 6, 2, 8, true, false)
+                };
+            if let Some(e) = self.entity_mut(id) {
+                e.identity.name = name.to_string();
+                e.identity.race = "Abomination".to_string();
+                e.vitality.body = body;
+                e.vitality.max_body = body;
+                e.vitality.mind = mind;
+                e.vitality.max_mind = mind;
+                e.combat.attack = attack;
+                e.combat.defense = defense;
+                e.fixed_movement = movimento;
+                e.abilities.agile = agile;
+                e.abilities.poisonous = poisonous;
+                e.abilities.cunning_strategist = false;
+                e.dark_wings = false;
+                e.abilities.counter_spell = false;
+                e.terror_spells.clear();
+                e.terror_used.clear();
+            }
+            events.push(Event::Info(format!("¡Gretzl se transforma en {name}!")));
+        }
+
         // Delthrak: el Vástago Putrefacto puede sacrificar un Zarcillo vivo
         // para conservar 1 Punto Corporal al llegar a 0.
         let dying_vastago = self

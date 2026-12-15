@@ -58,13 +58,13 @@ Hero, 14, 2, 1, Dwarf, Dwarf, short_sword
 Hero, 13, 3, 1, Elf, Elf, short_sword
 Hero, 14, 3, 1, Human, Mage, dagger
 # NOTAS oficiales (resumen fiel del libreto):
-#   Gretzl la Oradora 6/4/3/5/6; al caer pasa a Araña Demoníaca 6/5/4/4/3 y luego a Simia Demoníaca 8/6/2/6/1 (solo se modela la primera forma).
+#   Gretzl la Oradora 6/4/3/5/6; al caer pasa a Araña Demoníaca 6/5/4/4/3 y luego a Simia Demoníaca 8/6/2/6/1.
 #   Terror: Agarre Trepador, Canalizar el Terror y Miedo. Alas de Demonio y Contrahechizo no se modelan.
 #   La Fisura está bloqueada por fuego arcano; arrojar la Tiara de la Gema la sella (Conclusión A).
 # Aproximaciones de razas/objetos/mecánicas:
-#   Solo se modela la primera forma de Gretzl (Hechicero del Caos con overrides). Las transformaciones y habilidades Alas de Demonio/Contrahechizo no se modelan.
+#   Gretzl se transforma al caer en Araña Demoníaca y luego en Simia Demoníaca; Alas de Demonio anula el primer daño y Contrahechizo cancela el primer hechizo de Héroe.
 # Enemigos
-Enemy, 13, 11, 12, ChaosSorcerer, Mage, -, -, ataque=4, defensa=3, cuerpo=5, mente=6, mov=6, nombre=Gretzl la Oradora, terror=Miedo;Tempestad
+Enemy, 13, 11, 12, ChaosSorcerer, Mage, -, -, ataque=4, defensa=3, cuerpo=5, mente=6, mov=6, nombre=Gretzl la Oradora, terror=Miedo;Tempestad, alas=1, contrahechizo=1
 Enemy, 11, 9, 12, Abomination, Warrior, -
 Enemy, 15, 9, 12, Abomination, Warrior, -
 Enemy, 12, 13, 12, Abomination, Warrior, -

@@ -993,6 +993,9 @@ impl Map {
                     spawner,
                     roots,
                     large,
+                    alas,
+                    counter,
+                    flight,
                 } => {
                     let mut entity = crate::entity::enemy::new_enemy(
                         &race,
@@ -1062,6 +1065,19 @@ impl Map {
                     }
                     if large.unwrap_or(false) {
                         entity.abilities.large = true;
+                    }
+                    if alas.unwrap_or(false) {
+                        entity.dark_wings = true;
+                    }
+                    if counter.unwrap_or(false) {
+                        entity.abilities.counter_spell = true;
+                    }
+                    if flight.unwrap_or(false) {
+                        entity.abilities.dragon_flight = true;
+                        entity.abilities.agile = true;
+                        entity.abilities.can_cross_pits = true;
+                        entity.abilities.can_pass_through_monsters = true;
+                        entity.abilities.triggers_traps = false;
                     }
                     if is_ally {
                         entity.entity_type = EntityType::Ally;
@@ -1909,6 +1925,9 @@ enum EntityKind {
         spawner: Option<bool>,
         roots: Option<bool>,
         large: Option<bool>,
+        alas: Option<bool>,
+        counter: Option<bool>,
+        flight: Option<bool>,
     },
     Furniture {
         x: i32,
@@ -1979,6 +1998,9 @@ fn parse_entity_line(
             let mut ov_spawner = None;
             let mut ov_roots = None;
             let mut ov_large = None;
+            let mut ov_alas = None;
+            let mut ov_counter = None;
+            let mut ov_flight = None;
             for part in parts.iter().skip(6) {
                 let part = part.trim();
                 if let Some((key, value)) = part.split_once('=') {
@@ -2045,6 +2067,11 @@ fn parse_entity_line(
                         "engendrar" | "spawner" => ov_spawner = Some(parse_bool(value)?),
                         "raices" | "raíces" | "roots" => ov_roots = Some(parse_bool(value)?),
                         "grande" | "large" => ov_large = Some(parse_bool(value)?),
+                        "alas" | "alas_demonio" => ov_alas = Some(parse_bool(value)?),
+                        "contrahechizo" | "counter_spell" => ov_counter = Some(parse_bool(value)?),
+                        "vuelo" | "vuelo_draconico" | "vuelo_dracónico" | "flight" => {
+                            ov_flight = Some(parse_bool(value)?)
+                        }
                         other => return Err(format!("Override desconocido: '{other}'")),
                     }
                 } else {
@@ -2113,6 +2140,9 @@ fn parse_entity_line(
                     spawner: ov_spawner,
                     roots: ov_roots,
                     large: ov_large,
+                    alas: ov_alas,
+                    counter: ov_counter,
+                    flight: ov_flight,
                 })
             }
         }

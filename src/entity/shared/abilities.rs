@@ -50,6 +50,12 @@ pub struct Abilities {
     /// Delthrak: Monstruo grande (2 casillas / alcance en las 10 vecinas).
     #[serde(default)]
     pub large: bool,
+    /// Delthrak: Contrahechizo (cancela un hechizo de Héroe una vez).
+    #[serde(default)]
+    pub counter_spell: bool,
+    /// Vuelo dracónico: puede atravesar fosos, trampas, muebles y figuras.
+    #[serde(default)]
+    pub dragon_flight: bool,
 }
 
 impl Abilities {
@@ -74,6 +80,8 @@ impl Abilities {
             spawner: false,
             grasping_roots: false,
             large: false,
+            counter_spell: false,
+            dragon_flight: false,
         }
     }
 
@@ -98,6 +106,8 @@ impl Abilities {
             spawner: false,
             grasping_roots: false,
             large: false,
+            counter_spell: false,
+            dragon_flight: false,
         }
     }
 }
