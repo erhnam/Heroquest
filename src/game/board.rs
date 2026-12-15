@@ -3811,6 +3811,7 @@ impl Board {
             let (
                 is_hero,
                 is_ally,
+                is_npc,
                 name,
                 race,
                 pos,
@@ -3823,7 +3824,8 @@ impl Board {
             ) = match self.entity(id) {
                 Some(entity) => (
                     entity.is_hero(),
-                    entity.is_ally(),
+                    entity.is_ally() || entity.is_npc(),
+                    entity.is_npc(),
                     entity.name().to_string(),
                     entity.identity.race.clone(),
                     entity.position,
@@ -3876,7 +3878,11 @@ impl Board {
                     }
                 }
             } else if is_ally {
-                events.push(Event::Info(format!("{name} ha caído.")));
+                if is_npc {
+                    events.push(Event::Info(format!("{name} ya no está en el tablero.")));
+                } else {
+                    events.push(Event::Info(format!("{name} ha caído.")));
+                }
             } else {
                 killed_enemies.push((name.clone(), race, room));
                 events.push(Event::EnemyDied { enemy: id, name });

@@ -148,6 +148,22 @@ fn m02_notas() {
         Some("Ballesta"),
         "nota X: ballesta de la cárcel"
     );
+    let vander = map
+        .entity_placements
+        .iter()
+        .map(|p| &p.entity)
+        .find(|e| e.name() == "Vander")
+        .expect("falta Vander en la celda");
+    assert!(
+        vander.is_ally(),
+        "Vander es un aliado rescatable, no un enemigo"
+    );
+    assert_eq!(vander.identity.race, "ChaosSorcerer");
+    assert_eq!(
+        stats(vander),
+        (1, 0, 2, 2, 0),
+        "Vander: 2 defensa, 2 cuerpo, sin ataque"
+    );
     assert_eq!(map.wandering, vec!["Orco".to_string()]);
     assert_eq!(
         map.exit,

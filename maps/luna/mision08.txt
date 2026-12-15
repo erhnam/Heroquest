@@ -57,11 +57,10 @@ Hero, 1, 10, 0, Dwarf, Dwarf, short_sword
 Hero, 2, 10, 0, Elf, Elf, short_sword
 Hero, 3, 10, 0, Human, Mage, dagger
 
-# NOTA A: Forastero encapuchado (no combatiente).
-Treasure, 4, Forastero encapuchado, 0
-# NOTA B: soldado Leal de Elethorn.
-Enemy, 6, 2, 9, ElfWarrior, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2, mov=6, nombre=Soldado Leal de Elethorn
-Treasure, 9, Soldado Leal de Elethorn, 0
+# NOTA A: Forastero encapuchado (PNJ no combatiente).
+Npc, 3, 6, 4, Human, Npc, -, -, nombre=Forastero encapuchado
+# NOTA B: soldado Leal de Elethorn (mercenario élfico aliado de los héroes).
+Ally, 6, 2, 9, ElfWarrior, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2, mov=6, nombre=Soldado Leal de Elethorn
 # NOTA C: tras vencer a los muertos vivientes aparece el Escudo del Alba.
 Enemy, 22, 6, 10, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
 Enemy, 23, 7, 10, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
@@ -70,8 +69,8 @@ Armor, 10, Escudo del Alba, shield
 Enemy, 10, 9, 12, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
 Enemy, 11, 10, 12, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
 Enemy, 10, 11, 12, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
-# NOTA E: mercader Zerse.
-Treasure, 12, Mercader Zerse, 0
+# NOTA E: mercader Zerse (PNJ no combatiente).
+Npc, 15, 11, 12, Human, Npc, -, -, nombre=Mercader Zerse
 # NOTA F: puerta que los monstruos intentan romper.
 Enemy, 19, 14, 16, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
 Enemy, 21, 15, 23, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Guardia Mágico
@@ -86,7 +85,7 @@ Furniture, 14, 9, 12, Banco del alquimista, B, 3, 2, giro=0
 Furniture, 22, 13, 17, Estante, E, 3, 1, giro=0
 
 # NOTA A: el Forastero vende Fichas de Reputación; sin efecto mecánico.
-# NOTA B: desbloquea un Mercenario Élfico; sin efecto mecánico.
+# NOTA B: el Soldado Leal es el Mercenario Élfico aliado (Ally), no un enemigo.
 # NOTA E: Zerse da acceso al Mercado Negro; sin tienda en el motor.
 Wandering, Guerrero del Terror
 

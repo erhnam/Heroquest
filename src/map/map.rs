@@ -986,6 +986,7 @@ impl Map {
                     loot_weapon,
                     only_spirit_blade,
                     is_ally,
+                    is_npc,
                 } => {
                     let mut entity = crate::entity::enemy::new_enemy(
                         &race,
@@ -1042,6 +1043,21 @@ impl Map {
                         entity.entity_type = EntityType::Ally;
                         entity.combat.attack = attack.unwrap_or(0);
                         entity.fixed_movement = movement_override.unwrap_or(0);
+                        entity.terror_spells.clear();
+                        entity.terror_used.clear();
+                        entity.spells.clear();
+                        entity.spell_used.clear();
+                    }
+                    if is_npc {
+                        entity.entity_type = EntityType::Npc;
+                        entity.combat.attack = 0;
+                        entity.combat.defense = defense_override.unwrap_or(0);
+                        entity.vitality.body = body_override.unwrap_or(1);
+                        entity.vitality.max_body = entity.vitality.body;
+                        entity.vitality.mind = mind_override.unwrap_or(0);
+                        entity.vitality.max_mind = entity.vitality.mind;
+                        entity.fixed_movement = 0;
+                        entity.dormant = false;
                         entity.terror_spells.clear();
                         entity.terror_used.clear();
                         entity.spells.clear();
@@ -1859,8 +1875,10 @@ enum EntityKind {
         loot_weapon: Option<crate::entity::Weapon>,
         /// Solo el Filo del Espíritu le daña.
         only_spirit_blade: Option<bool>,
-        /// Línea `Ally`: personaje no enemigo.
+        /// Línea `Ally`: aliado combatiente/rescatable.
         is_ally: bool,
+        /// Línea `Npc`: PNJ no combatiente.
+        is_npc: bool,
     },
     Furniture {
         x: i32,
@@ -1890,10 +1908,10 @@ fn parse_entity_line(
     }
 
     match parts[0] {
-        "Hero" | "Enemy" | "Ally" | "Aliado" => {
+        "Hero" | "Enemy" | "Ally" | "Aliado" | "Npc" | "NPC" | "PNJ" | "npc" | "pnj" => {
             if parts.len() < 6 {
                 return Err(format!(
-                    "Línea '{}' inválida: Hero/Enemy/Ally requiere tipo,x,y,sala,raza,clase[,arma[,hechizos]]",
+                    "Línea '{}' inválida: Hero/Enemy/Ally/Npc requiere tipo,x,y,sala,raza,clase[,arma[,hechizos]]",
                     line
                 ));
             }
@@ -2009,8 +2027,10 @@ fn parse_entity_line(
 
             validate_entity_placement(x, y, room, tiles, room_ids, width, height, parts[0])?;
 
-            let is_ally = matches!(parts[0].to_ascii_lowercase().as_str(), "ally" | "aliado");
-            if parts[0] == "Hero" {
+            let kind_lower = parts[0].to_ascii_lowercase();
+            let is_ally = matches!(kind_lower.as_str(), "ally" | "aliado");
+            let is_npc = matches!(kind_lower.as_str(), "npc" | "pnj");
+            if kind_lower == "hero" {
                 Ok(EntityKind::Hero {
                     x,
                     y,
@@ -2042,6 +2062,7 @@ fn parse_entity_line(
                     loot_weapon: ov_loot_weapon,
                     only_spirit_blade: ov_only_spirit_blade,
                     is_ally,
+                    is_npc,
                 })
             }
         }

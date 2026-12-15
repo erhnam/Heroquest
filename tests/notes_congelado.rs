@@ -325,9 +325,21 @@ fn m03_notas() {
     assert!(trap.name.to_lowercase().contains("aguja"));
     assert_eq!(trap.damage, 1);
     assert_eq!(treasure(&map, 13, "Cofre D").gold, 150, "nota D");
-    let gothar = enemy(&map, "Gothar");
+    let gothar = map
+        .entity_placements
+        .iter()
+        .map(|p| &p.entity)
+        .find(|e| e.name() == "Gothar")
+        .expect("falta Gothar");
+    assert!(
+        gothar.is_ally(),
+        "Gothar es un aliado controlado, no un enemigo"
+    );
     assert_eq!(stats(gothar), (6, 1, 2, 2, 4), "nota E");
-    assert!(gothar.dormant, "Gothar empieza cautivo");
+    assert!(
+        !gothar.dormant,
+        "Gothar ya no se modela como estatua/enemigo inerte"
+    );
     let terrors = map
         .entity_placements
         .iter()

@@ -3817,3 +3817,55 @@ fn searching_treasure_grants_key_item() {
         "la búsqueda debe entregar la llave"
     );
 }
+
+// Clasificación de entidades no enemigas: los PNJ son informantes/neutrales
+// y los aliados combatientes o rescatables no cuentan como monstruos.
+#[test]
+fn ncps_and_allies_are_not_enemy_targets() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11222#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Enemy, 2, 1, 1, Goblin, Minion, -\n\
+         Ally, 4, 1, 2, ElfWarrior, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2, mov=6, nombre=Mercenario\n\
+         Npc, 5, 1, 2, Human, Npc, -, -, nombre=Informante\n\
+         [DOORS]\n\
+         2, 1, E",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    board.update_visibility();
+    let hero = hero_id(&board);
+    let enemy = enemy_id(&board);
+    let ally = board
+        .entities
+        .iter()
+        .find(|e| e.is_ally())
+        .expect("falta el aliado")
+        .id;
+    let npc = board
+        .entities
+        .iter()
+        .find(|e| e.is_npc())
+        .expect("falta el PNJ")
+        .id;
+    assert!(!board.entity(ally).unwrap().is_enemy());
+    assert!(!board.entity(npc).unwrap().is_enemy());
+    assert!(!board.living_enemies().contains(&ally));
+    assert!(!board.living_enemies().contains(&npc));
+    assert_eq!(board.entity(ally).unwrap().attack_dice(), 4);
+    assert_eq!(board.entity(npc).unwrap().attack_dice(), 0);
+    assert_eq!(board.entity(npc).unwrap().defense_dice(), 0);
+    // El PNJ no puede ser atacado por nadie y el héroe tampoco ataca aliados.
+    assert!(!board.can_attack(hero, npc));
+    assert!(!board.can_attack(enemy, npc));
+    assert!(!board.can_attack(hero, ally));
+    // Los aliados no actúan en el turno de Zargon.
+    let mut dice = ScriptedDice::new(vec![]).with_fallback_face(DiceFace::Skull);
+    let before = board.position_of(ally);
+    let _ = board.enemy_turn(&mut dice);
+    assert_eq!(board.position_of(ally), before);
+}

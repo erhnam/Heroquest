@@ -55,6 +55,8 @@ Furniture, 15, 14, 20, Altar, B, 2, 3
 Furniture, 19, 15, 23, Prisión arcana, C, 3, 2
 Furniture, 19, 17, 23, Cofre, H, 1, 1, false, Aguja envenenada:3
 Furniture, 13, 14, 4, Rastrillo, G, 1, 1
+# Princesa Millandriell, cautiva tras el Rastrillo (PNJ)
+Npc, 14, 14, 4, Elf, Npc, -, -, nombre=Princesa Millandriell
 Treasure, 23, Cofre H, 800
 Treasure, 16, Espejo J, 0, Poción de velocidad
 Weapon, 16, Arco Élfico de la Venganza, bow
@@ -64,7 +66,7 @@ Wandering, TerrorWarrior, TerrorWarrior
 11, 1, 0
 
 # Esta es la segunda mitad de la Misión Doble 9-10. Los PC y PM no se restauran al entrar.
-# NOTA G: la Princesa Millandriell está en esta sala; el primer héroe que entre recibe su ficha. El Rastrillo se abre con la Llave de Cobre o forzándolo. No hay ficha de NPC de la Princesa en el motor: se juega en mesa.
+# NOTA G: la Princesa Millandriell está en esta sala (PNJ Npc); el primer héroe que entre recibe su ficha. El Rastrillo se abre con la Llave de Cobre o forzándolo.
 # NOTA H: el primer héroe que busque Tesoros encuentra un Gran Rubí de 800 Monedas de Oro en el cofre.
 # NOTA I: el cofre tiene una aguja envenenada (3 PC) y una Poción de Velocidad; se modela con Poción de velocidad.
 # NOTA J: el espejo de esta habitación contiene el Arco Élfico de la Venganza; un héroe con Lunarium adyacente puede cogerlo. Se modela como Weapon bow.

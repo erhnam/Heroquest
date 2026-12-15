@@ -50,6 +50,8 @@ Enemy, 3, 12, 26, Skeleton, Warrior, -
 Enemy, 10, 12, 20, Zombie, Warrior, -
 Enemy, 11, 15, 19, Skeleton, Warrior, -
 Enemy, 7, 7, 5, ChaosSorcerer, Mage, -, ataque=3, defensa=3, cuerpo=4, mente=4, mov=8, nombre=Gran Alquimista, terror=Dormir;Miedo;Invocar Muertos Vivientes;Tempestad
+# Prospector, PNJ rescatable tras el Rastrillo
+Npc, 14, 3, 0, Elf, Npc, -, -, nombre=Prospector
 Furniture, 7, 8, 5, Banco del alquimista, A, 3, 2
 Furniture, 14, 2, 5, Rastrillo, D, 1, 1
 Furniture, 16, 10, 12, Cofre, B, 1, 1, false, Dardo envenenado:2
@@ -64,7 +66,7 @@ Wandering, Zombie, Zombie, Zombie
 # NOTA A: el Gran Alquimista está en la casilla ALQ.
 # NOTA B: el cofre B tiene una trampa de dardo envenenado, una Llave de Cobre y las Botas Élficas (se modelan como bracers, único id de botas/brazaletes disponible).
 # NOTA C: el cofre C tiene 2 Pociones Curativas y 750 Monedas de Oro.
-# NOTA D: el Prospector está tras un Rastrillo; se necesita la Llave de Cobre. Si muere, los monstruos lo llevan a D.
+# NOTA D: el Prospector está tras un Rastrillo (PNJ Npc); se necesita la Llave de Cobre. Si muere, los monstruos lo llevan a D.
 # El Frasco de Lunarium se documenta como objeto de misión; el motor no tiene id propio.
 
 [DOORS]

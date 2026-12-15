@@ -56,7 +56,9 @@ Enemy, 9, 12, 15, Orc, Warrior, -
 Enemy, 8, 13, 18, Orc, Warrior, -
 Enemy, 24, 4, 11, Goblin, Minion, -
 Enemy, 23, 5, 11, Goblin, Minion, -
-# Sala D: el potro de tortura
+# Sala D: el potro de tortura. Udren es una aliada orca (tipo héroe cuando la
+# identifican; antes lucha con los goblins); falta ficha de estadísticas y la
+# acción de identificarla, así que no se inventa una entidad.
 Enemy, 4, 11, 26, Orc, Warrior, -
 Enemy, 4, 12, 26, Orc, Warrior, -
 Enemy, 5, 12, 26, Goblin, Minion, -

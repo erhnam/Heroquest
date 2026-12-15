@@ -235,17 +235,28 @@ Hero, 4, 15, 8, Human, Mage, dagger
 - Los héroes deben empezar sobre una casilla de suelo o escalera, nunca sobre
   un muro o `X`.
 
-### 3.1.1 Aliados y PNJ (`Ally`)
+### 3.1.1 Aliados (`Ally`) y PNJ (`Npc`)
 
 ```text
-Ally, x, y, sala, raza, clase, arma[, hechizos][, overrides...]
+Ally, x, y, sala, raza, clase[, arma[, hechizos]][, overrides...]
+Npc,  x, y, sala, raza, clase[, arma[, hechizos]][, overrides...]
 ```
 
-Los `Ally` no son enemigos: no actúan en el turno de Zargon, no se cuentan en
-`kill_all`, no son objetivos válidos de los héroes y no atacan. Usan la misma
-sintaxis de overrides que `Enemy`. Sir Ragnar (misión 2 base) se representa con
-la figura del Hechicero del Terror (`ChaosSorcerer`), con 2 PC, 2 dados de
-defensa y ataque 0.
+- `Ally`: personaje aliado combatiente o rescatable (Sir Ragnar en la misión 2
+  base, Gothar, Vander, Alegraíz, el mercenario/Soldado Leal…). No cuenta como
+  monstruo para `kill_all`, no es objetivo de los héroes y no actúa en el turno
+  de Zargon. Conserva las estadísticas indicadas con los overrides (`ataque`,
+  `defensa`, `cuerpo`, `mente`, `mov`, `nombre`); si no se indica `ataque`, es 0.
+  Sir Ragnar usa la figura del Hechicero del Terror (`ChaosSorcerer`), con 2 PC,
+  2 dados de defensa y ataque 0.
+- `Npc`: PNJ no combatiente (informantes, mercaderes, proyecciones, cautivos
+  sin ficha de combate). Se dibuja con anillo dorado, no ataca, no puede ser
+  atacado por héroes ni monstruos, no actúa en el turno de Zargon y no cuenta
+  como enemigo. Acepta los alias `NPC` y `PNJ`. Ejemplos:
+  `Npc, 3, 6, 4, Human, Npc, -, -, nombre=Forastero encapuchado`.
+- Un personaje que es enemigo de verdad (p. ej. Sir Ragnar traidor en *La Luna
+  del Terror* o Gruzbella en su torneo) sigue siendo `Enemy`; no lo conviertas
+  en `Ally`/`Npc` solo porque tenga nombre propio.
 
 ### 3.2 Monstruos
 
@@ -885,7 +896,7 @@ ancho y el tablero se numera desde `(0,0)` arriba-izquierda.
 | `[MISSION]` | texto libre | Introducción que se muestra al empezar. |
 | `[OBJECTIVE]` / `[OBJETIVO]` | texto libre | Objetivo siempre visible. |
 | `[TILES]` | filas ASCII | Geometría. Obligatoria. |
-| `[ENTITIES]` | líneas `Hero`, `Enemy`, `Furniture`, tesoros, `Wandering` | Todo lo que se coloca encima del tablero. |
+| `[ENTITIES]` | líneas `Hero`, `Enemy`, `Ally`, `Npc`, `Furniture`, tesoros, `Wandering` | Todo lo que se coloca encima del tablero. |
 | `[DOORS]` | `x, y, E\|S[, secreta]` | Puertas en bordes entre casillas. |
 | `[LOCK]` | `x, y, E\|S, objeto` | Puertas cerradas con llave. |
 | `[EFFECT]` | bloques `clave = valor` | Efectos declarativos de misión. |

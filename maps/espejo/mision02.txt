@@ -48,6 +48,9 @@ Enemy, 22, 6, 10, Orc, Warrior, -
 Enemy, 24, 6, 10, Skeleton, Warrior, -
 Enemy, 15, 7, 2, Zombie, Warrior, -
 Enemy, 16, 7, 2, Orc, Warrior, -
+# Los dos palaciegos elfos rescatados (PNJ)
+Npc, 6, 2, 9, Elf, Npc, -, -, nombre=Palaciego de la Reina
+Npc, 7, 2, 9, Elf, Npc, -, -, nombre=Palaciego de la Reina
 Furniture, 8, 3, 9, Cofre, A, 1, 1
 Furniture, 10, 3, 3, Cofre, B, 1, 1
 Furniture, 11, 2, 3, Biblioteca, C, 3, 1
@@ -64,7 +67,7 @@ Wandering, Orc, Orc
 # NOTA A: el cofre A contiene 300 Monedas de Oro.
 # NOTA B: el cofre B contiene un Yelmo Protector (id helmet).
 # NOTA C: la Biblioteca C esconde una Poción Curativa.
-# NOTA D: tras vencer al monstruo, los dos palaciegos se dirigen a la Escalera de Caracol; el cofre D tiene 200 Monedas de Oro. Los palaciegos no tienen ficha de NPC en el motor: se juegan en mesa.
+# NOTA D: tras vencer al monstruo, los dos palaciegos se dirigen a la Escalera de Caracol; el cofre D tiene 200 Monedas de Oro. Los palaciegos son PNJ (Npc), no enemigos.
 # Recompensa final: 150 Monedas de Oro.
 
 [DOORS]

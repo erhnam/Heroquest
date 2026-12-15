@@ -1171,6 +1171,7 @@ impl App {
         let mut other_hero: Option<&Entity> = None;
         let mut enemy: Option<&Entity> = None;
         let mut ally: Option<&Entity> = None;
+        let mut npc: Option<&Entity> = None;
         for entity in &self.game.board.entities {
             if entity.position.x != x || entity.position.y != y || !entity.is_alive() {
                 continue;
@@ -1190,6 +1191,9 @@ impl App {
                 }
                 EntityType::Ally => {
                     ally = Some(entity);
+                }
+                EntityType::Npc => {
+                    npc = Some(entity);
                 }
             }
         }
@@ -1217,6 +1221,24 @@ impl App {
                 enemy_symbol(ally),
                 Style::default()
                     .fg(Color::Cyan)
+                    .add_modifier(Modifier::BOLD),
+            );
+        }
+        if let Some(npc) = npc {
+            let symbol = enemy_symbol(npc);
+            let symbol = if symbol == '?' {
+                npc.name()
+                    .chars()
+                    .next()
+                    .map(|c| c.to_ascii_lowercase())
+                    .unwrap_or('?')
+            } else {
+                symbol
+            };
+            return (
+                symbol,
+                Style::default()
+                    .fg(Color::LightYellow)
                     .add_modifier(Modifier::BOLD),
             );
         }

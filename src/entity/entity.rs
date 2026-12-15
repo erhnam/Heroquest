@@ -17,9 +17,13 @@ impl EntityId {
 pub enum EntityType {
     Hero,
     Enemy,
-    /// Personaje aliado o PNJ rescatable (p. ej. Sir Ragnar). No es objetivo
-    /// de Zargon ni cuenta como monstruo.
+    /// Aliado combatiente o rescatable (p. ej. Sir Ragnar, Gothar o el
+    /// mercenario élfico). No es objetivo de los héroes ni cuenta como
+    /// monstruo, pero sí tiene estadísticas de combate/defensa.
     Ally,
+    /// PNJ no combatiente (informantes, mercaderes, proyecciones, cautivos
+    /// sin ficha de combate). No ataca ni puede ser atacado.
+    Npc,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -185,6 +189,10 @@ impl Entity {
         self.entity_type == EntityType::Ally
     }
 
+    pub fn is_npc(&self) -> bool {
+        self.entity_type == EntityType::Npc
+    }
+
     pub fn is_alive(&self) -> bool {
         self.vitality.body > 0
     }
@@ -216,7 +224,7 @@ impl Entity {
     }
 
     pub fn attack_dice(&self) -> u8 {
-        if self.is_ally() || self.carrying_mine_gold {
+        if self.is_npc() || self.carrying_mine_gold {
             return 0;
         }
         if self.unconscious() {
@@ -252,9 +260,14 @@ impl Entity {
         let pit_penalty = i32::from(self.in_pit);
         if self.feared || self.cowering {
             // Miedo: solo puede utilizar 1 Dado de Combate para atacar.
-            return 1;
+            return if self.is_ally() && base == 0 { 0 } else { 1 };
         }
-        (i32::from(base) + bonus + rage + unarmed + form - pit_penalty).max(1) as u8
+        let total = i32::from(base) + bonus + rage + unarmed + form - pit_penalty;
+        if self.is_ally() {
+            // Un aliado sin ataque (p. ej. Sir Ragnar) no pasa a 1 dado.
+            return total.max(0) as u8;
+        }
+        total.max(1) as u8
     }
 
     /// Dados de defensa efectivos. Expuesto (Fustigar): sin defensa.
@@ -263,7 +276,7 @@ impl Entity {
     /// también suman aquí.
     pub fn defense_dice(&self) -> u8 {
         // Hipnotizado: no puede defenderse. Tampoco quien lleva el oro de la mina.
-        if self.hypnotized || self.carrying_mine_gold {
+        if self.is_npc() || self.hypnotized || self.carrying_mine_gold {
             return 0;
         }
         if self.unconscious() {

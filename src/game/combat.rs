@@ -17,7 +17,11 @@ impl Board {
         if a.hypnotized {
             return false;
         }
-        // Los aliados/PNJ no atacan; tampoco son objetivo de los héroes.
+        // Los PNJ no combaten en ningún sentido.
+        if a.is_npc() || t.is_npc() {
+            return false;
+        }
+        // Los aliados no atacan; tampoco son objetivo de los héroes.
         if a.is_ally() || (t.is_ally() && a.is_hero()) {
             return false;
         }
@@ -65,7 +69,7 @@ impl Board {
         let Some(attacker_entity) = self.entity(attacker) else {
             return events;
         };
-        if attacker_entity.is_ally() {
+        if attacker_entity.is_ally() || attacker_entity.is_npc() {
             return events;
         }
         let attacker_name = attacker_entity.name().to_string();

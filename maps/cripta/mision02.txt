@@ -6,7 +6,9 @@
 # D: el primer héroe que busque tesoro encuentra dos pociones curativas.
 # E: anillo en la chimenea con un uso de Fuego de la Ira. El catálogo del motor
 #    llama al hechizo "Fuego de la Ira"; se modela como pergamino.
-# X: cárcel con Vander y una ballesta. Vander (NPC) no está modelado.
+# X: cárcel con Vander y una ballesta. Vander es un aliado rescatable
+#    (sin ataque, 2 dados de defensa, 2 Cuerpo, movimiento 1; miniatura de
+#    Hechicero del Terror, como indica el libro).
 # Errante: Orco.
 # Misión 2 - La Fuga (La Cripta de la Oscuridad Perpetua)
 [MISSION]
@@ -53,6 +55,8 @@ Enemy, 13, 17, 20, Goblin, Minion, -
 Enemy, 16, 15, 20, Orc, Warrior, -
 Enemy, 20, 1, 0, Orc, Warrior, -
 Enemy, 26, 9, 0, Goblin, Minion, -
+# Vander, erudito elfo herido (aliado rescatable, no enemigo)
+Ally, 8, 15, 13, ChaosSorcerer, Ally, -, -, ataque=0, defensa=2, cuerpo=2, mente=0, mov=1, nombre=Vander
 # Muebles y tesoros
 Furniture, 6, 3, 9, Armario, B, 3, 1, giro=0
 Furniture, 13, 9, 12, Armero, C, 3, 1, giro=0

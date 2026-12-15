@@ -53,7 +53,7 @@ Hero, 5, 10, 0, Human, Mage, dagger
 #   C. 300 oro, Elixir de Pasos de Araña, cota de malla y espada larga.
 #   D. Tharn, Explorador Enano rescatado: entrega los Brazales de la Naturaleza y ofrece ir al Puesto de Durlan (M2) o investigar la plaga (M3).
 # Aproximaciones de razas/objetos/mecánicas:
-#   Tharn y el Explorador Enano no se modelan como aliados. El Engendro errante se aproxima con Abominación. La elección de camino (M2 o M3) no se modela: la campaña sigue el orden de misión.
+#   Tharn es un PNJ rescatado (Npc, no combatiente). El Engendro errante se aproxima con Abominación. La elección de camino (M2 o M3) no se modela: la campaña sigue el orden de misión.
 # Enemigos
 Enemy, 7, 11, 15, Skeleton, Warrior, -
 Enemy, 9, 13, 15, Skeleton, Warrior, -
@@ -67,6 +67,8 @@ Enemy, 19, 4, 7, Goblin, Minion, -
 Enemy, 21, 5, 7, Zombie, Warrior, -
 Enemy, 20, 15, 23, Skeleton, Warrior, -
 Enemy, 22, 17, 24, Orc, Warrior, -
+# Tharn, explorador enano rescatado (PNJ)
+Npc, 22, 5, 10, Dwarf, Npc, -, -, nombre=Tharn
 # Muebles
 Furniture, 8, 12, 15, Roca, R, 1, 1
 Furniture, 9, 12, 15, Cofre, C, 1, 1, giro=0

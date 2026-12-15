@@ -31,7 +31,8 @@
 #::::::::::::::::::::::::::#
 ############################
 [ENTITIES]
-# Héroes en la puerta de entrada superior
+# Héroes en la puerta de entrada superior. Udren es una aliada de tipo héroe
+# que debe sobrevivir; sin ficha de estadísticas en las fuentes, no se coloca.
 Hero, 20, 1, 0, Human, Barbarian, broad_sword
 Hero, 21, 1, 0, Dwarf, Dwarf, short_sword
 Hero, 20, 2, 7, Elf, Elf, short_sword

@@ -1,9 +1,9 @@
 # Misión 3 - El Rescate
 # NOTAS (p. 19): A Hacha en el Estante de Armas; B 70 monedas; C Yelmo en el
 # cofre; D cofre con Aguja Envenenada (1 PC) y 150 monedas; E Gothar
-# 6/1/2/2/4 atado al potro por dos Guerreros del Terror. Gothar se modela con
-# inerte=1 (cautivo invulnerable); liberarlo y escoltarlo a la escalera no se
-# automatiza.
+# 6/1/2/2/4 atado al potro por dos Guerreros del Terror. Gothar es un aliado
+# controlado por el Bárbaro (Ally), no un enemigo; liberarlo y escoltarlo a la
+# escalera no se automatiza.
 [MISSION]
 "Los secuaces del Horror Congelado han capturado a Gothar, el Gran Anciano de la tribu bárbara. Lo han llevado a una fortaleza del Terror cerca de la Montaña de Hielo. Gothar posee una gran sabiduría, pero es viejo y frágil. No puede sobrevivir mucho tiempo en las crueles manos de las criaturas del Terror. Tu última prueba en solitario es entrar en la fortaleza, encontrar a Gothar y rescatarlo. Comienza en la escalera de caracol y vuelve a ella para terminar tu Misión".
 
@@ -65,7 +65,7 @@ Weapon, 5, Estante A, Hacha de Batalla
 Enemy, 16, 8, 12, TerrorWarrior, Warrior, -
 Enemy, 17, 11, 12, TerrorWarrior, Warrior, -
 Furniture, 14, 9, 12, Potro, P, 3, 2, giro=0
-Enemy, 13, 12, 12, Abomination, Warrior, -, -, ataque=1, defensa=2, cuerpo=2, mente=4, mov=6, nombre=Gothar, inerte=1
+Ally, 13, 12, 12, Barbarian, Ally, -, -, ataque=1, defensa=2, cuerpo=2, mente=4, mov=6, nombre=Gothar
 # Sala 5 (C): cofre con un Yelmo
 Enemy, 11, 15, 19, Skeleton, Warrior, -
 Enemy, 12, 17, 19, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo

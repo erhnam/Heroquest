@@ -46,11 +46,11 @@ Hero, 17, 2, 8, Dwarf, Dwarf, short_sword
 Hero, 16, 3, 8, Elf, Elf, short_sword
 Hero, 17, 3, 8, Human, Mage, dagger
 # NOTAS oficiales (resumen fiel del libreto):
-#   A. Alegraíz (aliado NPC, no modelado). Columnas inestables: trampa de escombros (no modelada).
+#   A. Alegraíz (aliado 8/0/3/2/1, controlado por un Héroe). Columnas inestables: trampa de escombros (no modelada).
 #   B. Solo armas oxidadas; al buscar, la estatua se convierte en Gárgola.
 #   C. Tharn: elegir Cámaras de Kadum-Thrak (M6) o ayudar a Alegraíz (M7).
 # Aproximaciones de razas/objetos/mecánicas:
-#   Alegraíz y Tharn son PNJ/aliados no modelados. La Gárgola usa su ficha oficial.
+#   Alegraíz es un Ally combatible/rescatable; Tharn es un PNJ (Npc). La Gárgola usa su ficha oficial.
 # Enemigos
 Enemy, 15, 7, 12, Gargoyle, Minion, -, -, nombre=Gárgola de las armas, inerte=1
 Enemy, 8, 7, 5, Orc, Warrior, -
@@ -58,6 +58,9 @@ Enemy, 7, 10, 5, Goblin, Minion, -
 Enemy, 9, 12, 15, Abomination, Warrior, -
 Enemy, 16, 16, 20, Abomination, Warrior, -
 Enemy, 24, 12, 17, Goblin, Minion, -
+# Alegraíz (aliado vegetal) y Tharn (PNJ)
+Ally, 8, 6, 5, Plant, Ally, -, -, ataque=0, defensa=3, cuerpo=2, mente=1, mov=8, nombre=Alegraíz
+Npc, 13, 9, 12, Dwarf, Npc, -, -, nombre=Tharn
 # Muebles
 Furniture, 15, 8, 12, Cofre, C, 1, 1, false, Gárgola:0, giro=0
 Furniture, 8, 8, 5, Mesa, T, 3, 2, giro=0

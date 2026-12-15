@@ -299,6 +299,12 @@ fn m02_notas() {
         map.exit, None,
         "sin [EXIT]: la escalera junto al inicio permitiría volver sin los palaciegos"
     );
+    let palaciegos = map
+        .entity_placements
+        .iter()
+        .filter(|p| p.entity.is_npc() && p.declared_room == 9)
+        .count();
+    assert_eq!(palaciegos, 2, "nota D: dos palaciegos PNJ");
     assert_eq!(map.wandering.len(), 2, "nota final: 2 Orcos errantes");
 }
 
@@ -374,6 +380,13 @@ fn m05_notas() {
         treasure(&map, 12, "Poción curativa").potion.as_deref(),
         Some("Poción curativa")
     );
+    let prospector = map
+        .entity_placements
+        .iter()
+        .map(|p| &p.entity)
+        .find(|e| e.name() == "Prospector")
+        .expect("falta el Prospector");
+    assert!(prospector.is_npc(), "el Prospector es un PNJ rescatable");
     assert_eq!(map.wandering, vec!["Zombie"; 3]);
     assert!(furniture(&map, "Cofre", 12).trap.is_some(), "nota B: dardo");
     assert_eq!(map.exit, Some((12, 1)), "salida por la puerta de madera");
@@ -496,6 +509,16 @@ fn m10_notas() {
     assert!(count_pits(&map) >= 1, "nota K: trampilla como foso");
     assert_eq!(map.exit, None, "derrotar a Sinestra es el objetivo");
     assert_eq!(map.room_notes.len(), 1, "nota G: la celda de la Princesa");
+    let princesa = map
+        .entity_placements
+        .iter()
+        .map(|p| &p.entity)
+        .find(|e| e.name() == "Princesa Millandriell")
+        .expect("falta la Princesa Millandriell");
+    assert!(
+        princesa.is_npc(),
+        "la Princesa es un PNJ rescatable, no un enemigo"
+    );
     assert_eq!(map.room_notes[0].0, 4, "nota G: sala del Rastrillo");
 }
 

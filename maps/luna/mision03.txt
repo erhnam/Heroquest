@@ -43,8 +43,9 @@
 #    da 200 monedas, una Bomba de Humo, una Espada Larga, una Ballesta y dos
 #    Pociones al azar.
 # D. Un héroe disfrazado puede eliminar a un enemigo adyacente una vez.
-# Las tres puertas X ocultan a los informantes; se necesitan tres éxitos en
-# Dados de Combate para abrir la correcta. Esa pesquisa no se automatiza.
+# Las tres puertas X ocultan a informantes (PNJ, no enemigos); se necesitan
+# tres éxitos en Dados de Combate para abrir la correcta. Esa pesquisa no se
+# automatiza y por eso no se colocan entidades Npc fijas (la puerta es aleatoria).
 # El monstruo errante es Espectro si hay disfraz y Guardia Mágico si no.
 # NOTA A: héroes en la Escalera (sala A); puertas de la habitación abiertas.
 Hero, 16, 18, 20, Human, Barbarian, broad_sword

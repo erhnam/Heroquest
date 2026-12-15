@@ -62,13 +62,13 @@ Hero, 3, 17, 21, Dwarf, Dwarf, short_sword
 Hero, 2, 16, 21, Elf, Elf, short_sword
 Hero, 3, 16, 21, Human, Mage, dagger
 
-# NOTA A: proyección de Mentor (sin combate).
-Treasure, 21, Proyección de Mentor, 0
+# NOTA A: proyección de Mentor (PNJ sin combate).
+Npc, 4, 16, 21, Human, Npc, -, -, nombre=Proyección de Mentor
 # NOTA B: dos Pociones al azar en el Banco del Alquimista.
 Treasure, 5, Poción al azar (primera), 0, Poción curativa
 Treasure, 5, Poción al azar (segunda), 0, Poción curativa
-# NOTA C: la Reina Terrellia en la Prisión Arcana.
-Treasure, 20, Reina Terrellia, 0
+# NOTA C: la Reina Terrellia, cautiva en la Prisión Arcana (PNJ sin combate).
+Npc, 16, 16, 20, Elf, Npc, -, -, nombre=Reina Terrellia
 # NOTA D: 1989 monedas y tres Pociones al azar.
 Treasure, 23, Tesoro del Palacio, 1989
 Treasure, 23, Poción al azar (primera), 0, Poción curativa

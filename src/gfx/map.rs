@@ -833,14 +833,17 @@ fn draw_combat_tooltip(game: &GameState, ui: &UiState, layout: &BoardLayout) {
     };
     let is_enemy = enemy.is_enemy() && enemy.active;
     let is_ally = enemy.is_ally();
-    if (!is_enemy && !is_ally) || !enemy.is_alive() {
+    let is_npc = enemy.is_npc();
+    if (!is_enemy && !is_ally && !is_npc) || !enemy.is_alive() {
         return;
     }
     let visible = game.board.map.is_visible(hx, hy);
     if !visible {
         return;
     }
-    let lines = if is_ally {
+    let lines = if is_npc {
+        vec![enemy.name().to_string(), "PNJ · no combatiente".to_string()]
+    } else if is_ally {
         vec![
             enemy.name().to_string(),
             format!(
@@ -942,30 +945,50 @@ fn draw_entity(
     // Monstruos: PNG de images/Monsters si existe; si no, Token de su
     // letra; si tampoco, círculo + letra como antes.
     let ally = entity.is_ally();
-    if entity.is_enemy() || ally {
+    let npc = entity.is_npc();
+    if entity.is_enemy() || ally || npc {
         let key = crate::entity::enemy::normalize_race(&entity.identity.race);
         if let Some(path) = monster_icon(&key)
             && draw_icon(assets, path, px, py, tile)
         {
-            if ally {
+            if npc {
+                draw_npc_overlays(cx, cy, tile);
+            } else if ally {
                 draw_ally_overlays(entity, cx, cy, tile);
             } else {
                 draw_enemy_overlays(entity, px, py, tile);
             }
             return;
         }
-        let initial = enemy_letter(entity);
+        let initial = if npc || ally {
+            entity.name().chars().next().unwrap_or('?').to_string()
+        } else {
+            enemy_letter(entity)
+        };
         if let Some(token) = initial.chars().next().and_then(token_icon)
             && draw_icon(assets, token, px, py, tile)
         {
-            if ally {
+            if npc {
+                draw_npc_overlays(cx, cy, tile);
+            } else if ally {
                 draw_ally_overlays(entity, cx, cy, tile);
             } else {
                 draw_enemy_overlays(entity, px, py, tile);
             }
             return;
         }
-        draw_circle(cx, cy, tile * 0.35, if ally { SKYBLUE } else { RED });
+        draw_circle(
+            cx,
+            cy,
+            tile * 0.35,
+            if npc {
+                GOLD
+            } else if ally {
+                SKYBLUE
+            } else {
+                RED
+            },
+        );
         if entity.in_pit {
             draw_circle_lines(cx, cy, tile * 0.28, 2.0, SKYBLUE);
         }
@@ -982,8 +1005,12 @@ fn draw_entity(
             tile * 0.38,
             WHITE,
         );
-        draw_hp_bar(entity, px, py, tile, if ally { LIME } else { ORANGE });
-        if ally {
+        if !npc {
+            draw_hp_bar(entity, px, py, tile, if ally { LIME } else { ORANGE });
+        }
+        if npc {
+            draw_npc_overlays(cx, cy, tile);
+        } else if ally {
             draw_circle_lines(cx, cy, tile * 0.44, 2.0, SKYBLUE);
         }
         return;
@@ -1042,6 +1069,11 @@ fn draw_hero_overlays(
     }
     // Barra de vida mínima.
     draw_hp_bar(entity, px, py, tile, LIME);
+}
+
+/// PNJ no combatientes: anillo dorado y sin barra de vida.
+fn draw_npc_overlays(cx: f32, cy: f32, tile: f32) {
+    draw_circle_lines(cx, cy, tile * 0.42, 2.0, GOLD);
 }
 
 /// Aliados: anillo azul y barra verde para distinguirlos de los enemigos.

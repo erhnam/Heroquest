@@ -219,6 +219,13 @@ fn m01_notas() {
             .as_deref(),
         Some("bracers")
     );
+    let tharn = map
+        .entity_placements
+        .iter()
+        .map(|p| &p.entity)
+        .find(|e| e.name() == "Tharn")
+        .expect("falta Tharn");
+    assert!(tharn.is_npc(), "Tharn es un PNJ rescatado, no un enemigo");
     assert!(map.stairs().len() >= 4, "escalera de salida");
     assert_eq!(map.wandering, vec!["Abominación".to_string()]);
 }
@@ -341,6 +348,21 @@ fn m05_notas() {
         .as_ref()
         .expect("trampa de la gárgola");
     assert!(trap.name.to_lowercase().contains("gárgola"));
+    let alegraiz = map
+        .entity_placements
+        .iter()
+        .map(|p| &p.entity)
+        .find(|e| e.name() == "Alegraíz")
+        .expect("falta Alegraíz");
+    assert!(alegraiz.is_ally(), "Alegraíz es un aliado, no un enemigo");
+    assert_eq!(stats(alegraiz), (8, 0, 3, 2, 1));
+    let tharn = map
+        .entity_placements
+        .iter()
+        .map(|p| &p.entity)
+        .find(|e| e.name() == "Tharn")
+        .expect("falta Tharn");
+    assert!(tharn.is_npc(), "Tharn es un PNJ");
     assert_eq!(map.wandering, vec!["Skeleton".to_string()]);
 }
 

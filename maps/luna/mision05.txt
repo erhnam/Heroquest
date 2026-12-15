@@ -56,7 +56,8 @@ Hero, 21, 18, 23, Dwarf, Dwarf, short_sword
 Hero, 20, 17, 23, Elf, Elf, short_sword
 Hero, 21, 17, 23, Human, Mage, dagger
 
-# Sala B (prueba de lealtad de los Elfos)
+# Sala B (prueba de lealtad de los Elfos; son enemigos hasta que se supera
+# la prueba con reputación, comportamiento que no se automatiza)
 Enemy, 13, 10, 12, ElfWarrior, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2, mov=6, nombre=Guerrero Élfico
 Enemy, 15, 11, 12, ElfWarrior, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2, mov=6, nombre=Guerrero Élfico
 # Sala C (mercader atacado)

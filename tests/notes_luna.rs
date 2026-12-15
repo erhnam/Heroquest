@@ -6,7 +6,7 @@
 //! el formato no puede representar quedan documentadas en los propios mapas
 //! (`maps/luna/misionNN.txt`) y no se comprueban aquí.
 
-use rolegame::entity::Entity;
+use rolegame::entity::{Entity, EntityType};
 use rolegame::map::{Map, Tile, TrapType, validate_map};
 
 fn load(n: u32) -> Map {
@@ -337,7 +337,33 @@ fn m08_notas() {
         treasure(&map, 10, "Escudo del Alba").armor.as_deref(),
         Some("shield")
     );
-    assert_eq!(treasure(&map, 4, "Forastero encapuchado").gold, 0);
+    let forastero = map
+        .entity_placements
+        .iter()
+        .map(|p| &p.entity)
+        .find(|e| e.name() == "Forastero encapuchado")
+        .expect("falta el PNJ Forastero encapuchado");
+    assert_eq!(forastero.entity_type, EntityType::Npc);
+    assert!(!forastero.is_enemy());
+    let zerse = map
+        .entity_placements
+        .iter()
+        .map(|p| &p.entity)
+        .find(|e| e.name() == "Mercader Zerse")
+        .expect("falta el PNJ Mercader Zerse");
+    assert_eq!(zerse.entity_type, EntityType::Npc);
+    let soldado = map
+        .entity_placements
+        .iter()
+        .map(|p| &p.entity)
+        .find(|e| e.name() == "Soldado Leal de Elethorn")
+        .expect("falta el Soldado Leal de Elethorn");
+    assert_eq!(
+        soldado.entity_type,
+        EntityType::Ally,
+        "el Soldado Leal es un mercenario aliado, no un enemigo"
+    );
+    assert_eq!(stats(soldado), (6, 4, 3, 3, 2));
     let specters = map
         .entity_placements
         .iter()
@@ -390,7 +416,20 @@ fn m09_notas() {
 #[test]
 fn m10_notas() {
     let map = load(10);
-    assert_eq!(treasure(&map, 21, "Proyección de Mentor").gold, 0);
+    let proyeccion = map
+        .entity_placements
+        .iter()
+        .map(|p| &p.entity)
+        .find(|e| e.name() == "Proyección de Mentor")
+        .expect("falta la proyección de Mentor");
+    assert_eq!(proyeccion.entity_type, EntityType::Npc);
+    let reina = map
+        .entity_placements
+        .iter()
+        .map(|p| &p.entity)
+        .find(|e| e.name() == "Reina Terrellia")
+        .expect("falta la Reina Terrellia");
+    assert_eq!(reina.entity_type, EntityType::Npc);
     assert_eq!(treasure(&map, 23, "Tesoro del Palacio").gold, 1989);
     let potions = map
         .special_treasures

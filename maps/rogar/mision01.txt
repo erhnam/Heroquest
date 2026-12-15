@@ -39,8 +39,9 @@
 #   de 26x19 casillas jugables (28x21 con borde) duplicando filas de las salas
 #   grandes. Se conservan la topología y las puertas; algún mueble se desplaza
 #   como máximo una casilla para no solaparse ni tapar un paso.
-# - Mentor es un PNJ acompañante: el formato no tiene entidades neutrales, así
-#   que no se coloca. La casilla A (12,10) queda libre y documentada.
+# - Mentor es un PNJ acompañante (Npc) atravesable y no combatiente; el
+#   formato ya tiene Npc, pero falta modelar que los héroes compartan su
+#   casilla, así que no se coloca. La casilla A (12,10) queda libre y documentada.
 # - El veneno de los Goblins de Natchga no tiene mecánica propia: se usan
 #   Goblins normales con nombre propio (sin alterar sus estadísticas).
 # - Los tres cofres D reparten un artefacto aleatorio de un solo uso. El motor
