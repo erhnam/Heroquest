@@ -79,11 +79,12 @@ pub fn poll(state: &mut UiState, game: &GameState, layout: &BoardLayout) -> Opti
         // En modales de dirección, las flechas (o el teclado numérico según
         // el esquema) actúan directamente.
         match state.modal {
-            Modal::Jump | Modal::Disarm | Modal::OpenDoor => {
+            Modal::Jump | Modal::Disarm | Modal::OpenDoor | Modal::CutVines => {
                 if let Some(dir) = pressed_direction(state.control_scheme) {
                     let action = match state.modal {
                         Modal::Jump => Action::Jump(dir),
                         Modal::Disarm => Action::Disarm(dir),
+                        Modal::CutVines => Action::CutVines(dir),
                         _ => Action::OpenDoor(dir),
                     };
                     state.close_modal();
@@ -291,6 +292,15 @@ pub fn poll(state: &mut UiState, game: &GameState, layout: &BoardLayout) -> Opti
         state.modal = Modal::Disarm;
         return None;
     }
+    if is_key_pressed(KeyCode::X) {
+        let tangled = game.current_hero().is_some_and(|h| h.tangled);
+        if tangled {
+            return Some(Action::BreakFree);
+        }
+        state.mode = InputMode::CutVines;
+        state.modal = Modal::CutVines;
+        return None;
+    }
     if is_key_pressed(KeyCode::J) {
         state.mode = InputMode::Jump;
         state.modal = Modal::Jump;
@@ -452,6 +462,7 @@ fn click_as_direction(state: &UiState, game: &GameState) -> Option<Action> {
     Some(match state.modal {
         Modal::Jump => Action::Jump(dir),
         Modal::Disarm => Action::Disarm(dir),
+        Modal::CutVines => Action::CutVines(dir),
         _ => Action::OpenDoor(dir),
     })
 }
@@ -552,7 +563,7 @@ fn click_action(state: &mut UiState, game: &GameState) -> Option<Action> {
             state.status = "Objetivo no válido.".to_string();
             None
         }
-        InputMode::Disarm | InputMode::OpenDoor | InputMode::Jump => {
+        InputMode::Disarm | InputMode::OpenDoor | InputMode::Jump | InputMode::CutVines => {
             // Estos modos usan modal + flechas; el click solo mueve el cursor.
             state.cursor = (cx, cy);
             None

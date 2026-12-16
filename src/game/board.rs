@@ -237,6 +237,61 @@ impl Board {
         events
     }
 
+    /// Delthrak: Trampa de Silencio de Tejemuerte. Al terminar el turno de un
+    /// Héroe, cada monstruo con esta habilidad que pueda actuar y lo vea
+    /// puede lanzarle Canalizar el Terror sin gastar acción.
+    pub fn silencing_snare(&mut self, hero: EntityId, dice: &mut dyn Dice) -> Vec<Event> {
+        let mut events = Vec::new();
+        let Some(hero_pos) = self.position_of(hero).filter(|_| {
+            self.entity(hero)
+                .is_some_and(|e| e.is_hero() && e.is_alive())
+        }) else {
+            return events;
+        };
+        let casters: Vec<EntityId> = self
+            .entities
+            .iter()
+            .filter(|e| {
+                e.is_enemy()
+                    && e.is_alive()
+                    && e.active
+                    && !e.dormant
+                    && e.abilities.silencing_snare
+                    && e.stunned_turns == 0
+                    && !e.sleeping
+                    && !e.hypnotized
+                    && !e.dominated
+                    && e.terror_spells
+                        .iter()
+                        .any(|sp| sp.effect == crate::game::TerrorEffect::ChannelDread)
+                    && self.can_see(e.id, hero)
+            })
+            .map(|e| e.id)
+            .collect();
+        for caster in casters {
+            // Si el héroe ya murió o quedó fuera de visión, no lanza.
+            if !self.entity(hero).is_some_and(|e| e.is_alive()) || !self.can_see(caster, hero) {
+                continue;
+            }
+            let spell_index = self.entity(caster).and_then(|e| {
+                e.terror_spells
+                    .iter()
+                    .position(|sp| sp.effect == crate::game::TerrorEffect::ChannelDread)
+            });
+            if let Some(index) = spell_index {
+                if let Some(entity) = self.entity_mut(caster)
+                    && let Some(spell) = entity.terror_spells.get_mut(index)
+                {
+                    // La Trampa de Silencio no consume el uso normal del hechizo.
+                    spell.at_will = true;
+                }
+                events.extend(self.cast_terror(caster, index, Some(hero), dice));
+            }
+        }
+        let _ = hero_pos;
+        events
+    }
+
     pub fn add_entity(&mut self, mut entity: Entity) -> EntityId {
         entity.id = self.alloc_id();
         let id = entity.id;
@@ -512,6 +567,36 @@ impl Board {
         self.entities
             .iter()
             .find(|e| e.is_alive() && e.position.x == x && e.position.y == y)
+    }
+
+    /// ¿Hay un Núcleo de Cristal (furnitura o entidad) adyacente a `pos`?
+    /// Delthrak: Canalizar el Terror suma +1 si el lanzador está junto a él.
+    pub fn adjacent_crystal_core(&self, pos: Position) -> bool {
+        let is_core_name = |name: &str| {
+            let n = name.to_ascii_lowercase();
+            n.contains("núcleo de cristal") || n.contains("nucleo de cristal")
+        };
+        let neighbors = [
+            (1, 0),
+            (-1, 0),
+            (0, 1),
+            (0, -1),
+            (1, 1),
+            (1, -1),
+            (-1, 1),
+            (-1, -1),
+        ];
+        neighbors.iter().any(|(dx, dy)| {
+            let nx = pos.x + dx;
+            let ny = pos.y + dy;
+            self.entities.iter().any(|e| {
+                e.is_alive() && e.position.x == nx && e.position.y == ny && is_core_name(e.name())
+            }) || self
+                .map
+                .furniture
+                .iter()
+                .any(|f| is_core_name(&f.name) && f.covers(nx, ny))
+        })
     }
 
     pub fn is_tile_occupied(&self, x: i32, y: i32, ignore: Option<EntityId>) -> bool {
@@ -1369,6 +1454,15 @@ impl Board {
         if !actor.is_alive() || !actor.is_hero() {
             return events;
         }
+        if actor.tangled {
+            events.push(Event::Blocked {
+                hero,
+                name: actor.name().to_string(),
+                reason: "Estás atrapado por enredaderas: destruye las enredaderas para moverte."
+                    .into(),
+            });
+            return events;
+        }
         // Recuperación: si el héroe comparte ilegalmente su casilla (p. ej.
         // terminó de pasar sobre otro héroe), puede apartarse a una casilla
         // libre adyacente aunque no le quede movimiento.
@@ -1783,6 +1877,39 @@ impl Board {
     ) -> Vec<Event> {
         let mut events = Vec::new();
         match kind {
+            TrapType::Vine => {
+                let face = dice.face();
+                let skull = face.is_skull();
+                if let Some(entity) = self.entity_mut(hero) {
+                    entity.position = pos;
+                    entity.in_pit = false;
+                    if skull {
+                        entity.take_damage(1);
+                        entity.tangled = true;
+                    }
+                }
+                // La trampa permanece en el tablero hasta que se destruya la
+                // enredadera (acción del héroe atrapado o de uno adyacente).
+                turn.consume_step();
+                if skull {
+                    turn.end_turn();
+                }
+                events.push(Event::TrapTriggered {
+                    hero,
+                    name: name.to_string(),
+                    pos,
+                    kind,
+                    damage: u8::from(skull),
+                    dodged: !skull,
+                    faces: vec![face],
+                });
+                if skull {
+                    events.push(Event::Info(
+                        "¡Las enredaderas atrapan al héroe! Turno terminado.".into(),
+                    ));
+                }
+                self.finish_must_leave_step(hero, turn, &mut events);
+            }
             TrapType::Spear => {
                 let face = dice.face();
                 let skull = face.is_skull();
@@ -2055,6 +2182,15 @@ impl Board {
         let Some(actor) = self.entity(hero) else {
             return events;
         };
+        if actor.tangled {
+            events.push(Event::Blocked {
+                hero,
+                name: actor.name().to_string(),
+                reason: "Estás atrapado por enredaderas: destruye las enredaderas para moverte."
+                    .into(),
+            });
+            return events;
+        }
         if !turn.can_move() {
             events.push(Event::Blocked {
                 hero,
@@ -2166,6 +2302,14 @@ impl Board {
                 entity.in_pit = trap_is_pit;
             }
             let damage = match kind {
+                TrapType::Vine => {
+                    if let Some(entity) = self.entity_mut(hero) {
+                        entity.in_pit = false;
+                        entity.take_damage(1);
+                        entity.tangled = true;
+                    }
+                    1
+                }
                 TrapType::Spear => {
                     let is_pit = matches!(
                         self.map.tile_at(trap_pos.x, trap_pos.y),
@@ -2287,6 +2431,161 @@ impl Board {
                 .into_iter()
                 .map(|room| Event::RoomRevealed { room }),
         );
+        events
+    }
+
+    /// Delthrak: un héroe enredado (por Agarre Trepador o Trampa de
+    /// Enredadera) gasta su acción en liberarse.
+    pub fn break_free(&mut self, hero: EntityId, turn: &mut HeroTurnState) -> Vec<Event> {
+        let mut events = Vec::new();
+        let Some(actor) = self.entity(hero) else {
+            return events;
+        };
+        let name = actor.name().to_string();
+        if !actor.is_alive() || !actor.is_hero() {
+            return events;
+        }
+        if !turn.can_take_action() {
+            events.push(Event::Blocked {
+                hero,
+                name,
+                reason: "Ya has realizado tu acción.".into(),
+            });
+            return events;
+        }
+        if !actor.tangled {
+            events.push(Event::Blocked {
+                hero,
+                name,
+                reason: "No estás atrapado por enredaderas.".into(),
+            });
+            return events;
+        }
+        let pos = actor.position;
+        if let Some(entity) = self.entity_mut(hero) {
+            entity.tangled = false;
+        }
+        let mut removed_tile = false;
+        if let Some(tile) = self.map.tile_at_mut(pos.x, pos.y)
+            && matches!(
+                tile,
+                Tile::Trap {
+                    kind: TrapType::Vine,
+                    active: true,
+                    ..
+                }
+            )
+        {
+            *tile = Tile::Floor;
+            removed_tile = true;
+        }
+        turn.take_action();
+        events.push(Event::Info(format!(
+            "{name} destruye las enredaderas y queda libre."
+        )));
+        if removed_tile {
+            events.push(Event::TrapDisarmed {
+                hero,
+                name,
+                pos,
+                kind: TrapType::Vine,
+                face: crate::dice::DiceFace::WhiteShield,
+            });
+        }
+        events
+    }
+
+    /// Delthrak: destruir enredaderas de una casilla adyacente (o liberar a
+    /// un héroe enredado en ella) con una acción.
+    pub fn cut_vines(
+        &mut self,
+        hero: EntityId,
+        dir: crate::game::Direction,
+        turn: &mut HeroTurnState,
+    ) -> Vec<Event> {
+        let mut events = Vec::new();
+        let Some(actor) = self.entity(hero) else {
+            return events;
+        };
+        let name = actor.name().to_string();
+        if !actor.is_alive() || !actor.is_hero() {
+            return events;
+        }
+        if !turn.can_take_action() {
+            events.push(Event::Blocked {
+                hero,
+                name,
+                reason: "Ya has realizado tu acción.".into(),
+            });
+            return events;
+        }
+        let (dx, dy) = dir.delta();
+        let pos = actor.position.offset(dx, dy);
+        let vine_trap = matches!(
+            self.map.tile_at(pos.x, pos.y),
+            Some(Tile::Trap {
+                kind: TrapType::Vine,
+                active: true,
+                ..
+            })
+        );
+        let trapped_hero = self
+            .entities
+            .iter()
+            .any(|e| e.is_hero() && e.is_alive() && e.position == pos && e.tangled);
+        if !vine_trap && !trapped_hero {
+            events.push(Event::Blocked {
+                hero,
+                name,
+                reason: "No hay enredaderas que destruir en esa casilla.".into(),
+            });
+            return events;
+        }
+        if self
+            .map
+            .edge_blocked(actor.position.x, actor.position.y, pos.x, pos.y)
+        {
+            events.push(Event::Blocked {
+                hero,
+                name,
+                reason: "Las paredes bloquean el paso a las enredaderas.".into(),
+            });
+            return events;
+        }
+        if vine_trap && let Some(tile) = self.map.tile_at_mut(pos.x, pos.y) {
+            *tile = Tile::Floor;
+        }
+        let trapped: Vec<EntityId> = self
+            .entities
+            .iter()
+            .filter(|e| e.is_hero() && e.is_alive() && e.position == pos && e.tangled)
+            .map(|e| e.id)
+            .collect();
+        let target_name = trapped
+            .first()
+            .and_then(|id| self.entity(*id))
+            .map(|e| e.name().to_string())
+            .unwrap_or_default();
+        for id in &trapped {
+            if let Some(entity) = self.entity_mut(*id) {
+                entity.tangled = false;
+            }
+        }
+        turn.take_action();
+        events.push(Event::Info(if target_name.is_empty() {
+            format!("{name} destruye las enredaderas.")
+        } else {
+            format!("{name} destruye las enredaderas y libera a {target_name}.")
+        }));
+        if vine_trap {
+            events.push(Event::TrapDisarmed {
+                hero,
+                name,
+                pos,
+                kind: TrapType::Vine,
+                face: crate::dice::DiceFace::WhiteShield,
+            });
+        }
         events
     }
 
@@ -2464,6 +2763,13 @@ impl Board {
             });
         } else {
             let damage = match kind {
+                TrapType::Vine => {
+                    if let Some(entity) = self.entity_mut(hero) {
+                        entity.take_damage(1);
+                        entity.tangled = true;
+                    }
+                    1
+                }
                 TrapType::Spear => {
                     let is_pit = matches!(self.map.tile_at(pos.x, pos.y), Some(Tile::Pit { .. }));
                     if is_pit {
@@ -3933,6 +4239,36 @@ impl Board {
                 e.terror_used.clear();
             }
             events.push(Event::Info(format!("¡Gretzl se transforma en {name}!")));
+        }
+
+        // Delthrak: Gruulob pasa a su Forma de Demonio al caer.
+        let gruulob = self
+            .entities
+            .iter()
+            .find(|e| {
+                !e.is_alive() && e.is_enemy() && {
+                    let n = e.identity.name.to_ascii_lowercase();
+                    (n.contains("gruulob") || n.contains("groolub")) && !n.contains("demonio")
+                }
+            })
+            .map(|e| e.id);
+        if let Some(id) = gruulob {
+            if let Some(e) = self.entity_mut(id) {
+                e.identity.name = "Gruulob, Forma de Demonio".to_string();
+                e.vitality.body = 3;
+                e.vitality.max_body = 3;
+                e.vitality.mind = 4;
+                e.vitality.max_mind = 4;
+                e.combat.attack = 4;
+                e.combat.defense = 5;
+                e.fixed_movement = 6;
+                e.active = true;
+                e.dormant = false;
+                e.stun_immune = true;
+            }
+            events.push(Event::Info(
+                "¡Gruulob adopta su Forma de Demonio y continúa el combate!".into(),
+            ));
         }
 
         // Delthrak: el Vástago Putrefacto puede sacrificar un Zarcillo vivo

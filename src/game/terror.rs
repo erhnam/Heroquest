@@ -30,6 +30,13 @@ pub enum TerrorEffect {
     Fear,
     /// Tormenta de Fuego: 3 de daño en la habitación (save 2 rojos).
     Firestorm,
+    /// Canalizar el Terror (Delthrak / Luna del Terror): 1 dado rojo;
+    /// +1 por cada monstruo adyacente capaz de lanzarlo (y +1 junto al
+    /// Núcleo de Cristal); 1-3 resiste, 4-5 1 PC, 6+ 2 PC.
+    ChannelDread,
+    /// Agarre Trepador (Delthrak): enreda a un Héroe; no puede moverse
+    /// hasta que él mismo u otro Héroe adyacente destruya las enredaderas.
+    CreepingGrasp,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -37,6 +44,9 @@ pub struct TerrorSpell {
     pub name: String,
     pub description: String,
     pub effect: TerrorEffect,
+    /// Se puede lanzar "a voluntad" (sin consumir el uso por misión).
+    #[serde(default)]
+    pub at_will: bool,
 }
 
 impl TerrorSpell {
@@ -49,11 +59,18 @@ impl TerrorSpell {
             name: name.into(),
             description: description.into(),
             effect,
+            at_will: false,
         }
+    }
+
+    pub fn at_will(mut self) -> Self {
+        self.at_will = true;
+        self
     }
 }
 
-/// Los 12 Hechizos de Terror oficiales.
+/// Los 12 Hechizos de Terror oficiales más los dos de Delthrak
+/// (Canalizar el Terror y Agarre Trepador).
 pub fn catalog() -> Vec<TerrorSpell> {
     vec![
         TerrorSpell::new(
@@ -116,14 +133,51 @@ pub fn catalog() -> Vec<TerrorSpell> {
             "3 de daño en la habitación (save 2 rojos). No en pasillos.",
             TerrorEffect::Firestorm,
         ),
+        TerrorSpell::new(
+            "Canalizar el Terror",
+            "Tira 1 Dado Rojo; +1 por cada Monstruo adyacente capaz de lanzarlo. 1-3 resiste, 4-5 pierde 1 PC, 6+ pierde 2 PC.",
+            TerrorEffect::ChannelDread,
+        ),
+        TerrorSpell::new(
+            "Agarre Trepador",
+            "Enreda a un Héroe: no puede moverse hasta que él u otro Héroe adyacente destruya las enredaderas con una acción.",
+            TerrorEffect::CreepingGrasp,
+        ),
     ]
 }
 
 pub fn by_name(name: &str) -> Option<TerrorSpell> {
     let needle = name.trim().to_lowercase();
-    catalog()
-        .into_iter()
-        .find(|spell| spell.name.to_lowercase() == needle)
+    // Delthrak renombra el hechizo básico «Bola en Llamas» como
+    // «Bola de Fuego»: mismo efecto exacto.
+    if needle == "bola de fuego" || needle == "ball of flame" {
+        let mut spell = catalog()
+            .into_iter()
+            .find(|spell| spell.effect == TerrorEffect::Fireball)?;
+        spell.name = "Bola de Fuego".to_string();
+        return Some(spell);
+    }
+    let normalized = match needle.as_str() {
+        "channel dread" => "canalizar el terror",
+        "creeping grasp" | "grasping vines" => "agarre trepador",
+        "summon orcs" => "invocar orcos",
+        "fear" => "miedo",
+        "lightning bolt" => "rayo mortífero",
+        "summon undead" => "invocar muertos vivientes",
+        "sleep" => "dormir",
+        "tempest" => "tempestad",
+        "firestorm" => "tormenta de fuego",
+        "dominate" => "dominación",
+        "escape" => "huída fugaz",
+        "terror cloud" => "nube de terror",
+        "oxidize" => "oxidación",
+        other => other,
+    };
+    catalog().into_iter().find(|spell| {
+        spell.name.to_lowercase() == normalized
+            || spell.name.to_lowercase() == needle
+            || spell.name.to_lowercase().replace('í', "i") == normalized.replace('í', "i")
+    })
 }
 
 /// Hechizos iniciales del Hechicero del Caos (provisional: 3 de misión).

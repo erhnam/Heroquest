@@ -96,6 +96,7 @@ pub fn tile_icon(kind: TileIcon) -> &'static str {
             crate::map::TrapType::Acid => "images/Traps/Acid_Pit.png",
             crate::map::TrapType::Pit => "images/Traps/PitTrap.png",
             crate::map::TrapType::MovingBlock => "images/Traps/FallingRock.png",
+            crate::map::TrapType::Vine => "images/Traps/Vine_trap.png",
         },
         TileIcon::Pit => "images/Traps/PitTrap.png",
         TileIcon::Undiscovered => "images/Traps/undiscovered.png",
@@ -387,6 +388,7 @@ impl Assets {
             crate::map::TrapType::Acid,
             crate::map::TrapType::Pit,
             crate::map::TrapType::MovingBlock,
+            crate::map::TrapType::Vine,
         ] {
             let p = tile_icon(TileIcon::Trap(kind));
             if !paths.contains(&p) {

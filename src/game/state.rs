@@ -996,6 +996,12 @@ impl GameState {
                         .disarm(hero_id, dir, &mut self.turn, &mut *self.dice),
                 );
             }
+            crate::game::Action::BreakFree => {
+                events.extend(self.board.break_free(hero_id, &mut self.turn));
+            }
+            crate::game::Action::CutVines(dir) => {
+                events.extend(self.board.cut_vines(hero_id, dir, &mut self.turn));
+            }
         }
 
         events.extend(self.board.remove_dead(&mut *self.dice));
@@ -1121,6 +1127,8 @@ impl GameState {
             if let Some(entity) = self.board.entity_mut(id) {
                 entity.poisoned = false;
             }
+            // Delthrak: Trampa de Silencio de Tejemuerte al acabar el turno.
+            events.extend(self.board.silencing_snare(id, &mut *self.dice));
             events.extend(self.board.spawn_engendros());
         }
         self.active_hero = None;

@@ -161,6 +161,17 @@ impl Board {
             let attack_dice = {
                 let valour = self.entity(attacker).map(|e| e.valour).unwrap_or(0);
                 let mut dice_count = self.entity(attacker).map(|e| e.attack_dice()).unwrap_or(1);
+                // Enemigos con ataque a distancia (Delthrak): contra un objetivo
+                // adyacente tiran solo 1 Dado de Ataque.
+                if !attacker_is_hero
+                    && self.entity(attacker).is_some_and(|e| e.has_ranged_attack())
+                    && self.position_of(attacker).is_some_and(|a| {
+                        self.position_of(target)
+                            .is_some_and(|t| a.is_orthogonal_adjacent(&t))
+                    })
+                {
+                    dice_count = 1;
+                }
                 // Furia de Sigmar: +1 dado, +1 extra contra no-muertos.
                 if self.entity(attacker).is_some_and(|e| e.furia_sigmar) {
                     dice_count = dice_count.saturating_add(1);

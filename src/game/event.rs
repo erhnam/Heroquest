@@ -97,6 +97,12 @@ pub enum Action {
     /// Mover 8 sin tirar (regla de la mesa, sin monstruos a la vista).
     TakeEight,
     Disarm(Direction),
+    /// Delthrak: el héroe enredado emplea su acción en liberarse/romper las
+    /// enredaderas de su propia casilla.
+    BreakFree,
+    /// Delthrak: destruir las enredaderas de una casilla adyacente (o liberar
+    /// a un héroe enredado adyacente) con una acción.
+    CutVines(Direction),
     /// Resolver una carta de evento de mazmorra que pide decisión.
     ResolveEvent {
         choice: usize,
@@ -862,5 +868,6 @@ pub fn trap_name(kind: TrapType) -> &'static str {
         TrapType::Acid => "ácido",
         TrapType::Pit => "foso",
         TrapType::MovingBlock => "bloque movedizo especial",
+        TrapType::Vine => "enredadera",
     }
 }

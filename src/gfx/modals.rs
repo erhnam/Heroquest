@@ -159,10 +159,11 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
                 },
             );
         }
-        Modal::Jump | Modal::Disarm | Modal::OpenDoor => {
+        Modal::Jump | Modal::Disarm | Modal::OpenDoor | Modal::CutVines => {
             let title = match ui.modal {
                 Modal::Jump => "Saltar: elige dirección (flechas)",
                 Modal::Disarm => "Desactivar: elige dirección (flechas)",
+                Modal::CutVines => "Cortar enredaderas: elige dirección (flechas)",
                 _ => "Abrir puerta: elige dirección (flechas)",
             };
             super::menu::message_modal("Dirección", &[title.to_string()], "Cancelar (Esc)");
@@ -290,7 +291,7 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
                 "H: habilidades · M: dados de movimiento · E: personaje".to_string(),
                 "+/-: ajustar dados · S: buscar · T: tesoro".to_string(),
                 "U: puertas secretas · R: trampas · G: recoger".to_string(),
-                "V: poción · B: agua bendita · P: grupo · D/J/O + flecha".to_string(),
+                "V: poción · B: agua bendita · P: grupo · D/J/O/X + flecha".to_string(),
                 "E: personaje · P: grupo · F3: opciones · F4: diario · F7: dados · F6: misiones · F10: menú"
                     .to_string(),
                 "El turno empieza sin tirar movimiento: anda el mínimo gratis o pulsa M."

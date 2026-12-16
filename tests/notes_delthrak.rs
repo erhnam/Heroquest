@@ -325,7 +325,12 @@ fn m04_notas() {
         .iter()
         .map(|s| s.name.as_str())
         .collect();
-    for spell in ["Rayo Mortífero", "Invocar Muertos Vivientes", "Miedo"] {
+    for spell in [
+        "Agarre Trepador",
+        "Rayo Mortífero",
+        "Invocar Muertos Vivientes",
+        "Miedo",
+    ] {
         assert!(spells.contains(&spell), "falta {spell}");
     }
     assert_eq!(treasure(&map, 12, "Elixir de Voldrung").gold, 0);
@@ -432,7 +437,7 @@ fn m08_notas() {
         treasure(&map, 12, "Cráneo de Zafiros").artifact.as_deref(),
         Some("hechizos")
     );
-    let groolub = enemy(&map, "Groolub");
+    let groolub = enemy(&map, "Gruulob");
     assert_eq!(groolub.identity.race, "Goblin");
     assert_eq!(stats(groolub), (6, 3, 4, 4, 5));
     assert!(
@@ -457,7 +462,7 @@ fn m09_notas() {
         .iter()
         .map(|s| s.name.as_str())
         .collect();
-    for spell in ["Tempestad", "Miedo", "Bola en Llamas"] {
+    for spell in ["Canalizar el Terror", "Agarre Trepador", "Bola de Fuego"] {
         assert!(spells.contains(&spell), "falta {spell}");
     }
     assert_eq!(

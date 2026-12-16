@@ -55,7 +55,7 @@ Hero, 14, 19, 0, Human, Mage, dagger
 # Aproximaciones de razas/objetos/mecánicas:
 #   Bakabri usa Goblin con overrides. El errante Guerrero del Terror usa su ficha oficial.
 # Enemigos
-Enemy, 13, 9, 12, Goblin, Mage, -, -, ataque=3, defensa=4, cuerpo=4, mente=5, mov=8, nombre=Bakabri el Cruel, terror=Miedo;Tempestad;Rayo Mortífero
+Enemy, 13, 9, 12, Goblin, Mage, -, -, ataque=3, defensa=4, cuerpo=4, mente=5, mov=8, nombre=Bakabri el Cruel, terror=Agarre Trepador;Canalizar el Terror;Rayo Mortífero, distancia=1
 Enemy, 19, 12, 16, Orc, Warrior, -
 Enemy, 21, 13, 16, Orc, Warrior, -
 Enemy, 22, 11, 17, Goblin, Minion, -

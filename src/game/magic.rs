@@ -109,6 +109,8 @@ impl Board {
         let target_is_hero = target_entity.is_hero();
         let target_resistant = target_entity.abilities.magic_resistant;
         let target_fire_immune = target_entity.abilities.fire_immune;
+        let target_mind_immune = target_entity.abilities.sleep_immune
+            || (target_entity.is_enemy() && target_entity.vitality.mind == 0);
         let target_only_spirit = target_entity.only_spirit_blade;
         let target_counter = target_entity.abilities.counter_spell && target_entity.is_enemy();
         if target_counter && caster_is_hero && !target_only_spirit {
@@ -250,6 +252,8 @@ impl Board {
             SpellEffect::Stun => {
                 if !target_is_enemy {
                     valid_target = false;
+                } else if target_mind_immune {
+                    text = "el objetivo es inmune a perder el turno".into();
                 } else if let Some(entity) = self.entity_mut(target_id) {
                     entity.stunned_turns = entity.stunned_turns.saturating_add(1);
                     text = "pierde su siguiente turno".into();
@@ -280,6 +284,8 @@ impl Board {
             SpellEffect::Cower => {
                 if !target_is_enemy {
                     valid_target = false;
+                } else if target_mind_immune {
+                    text = "el objetivo es inmune al miedo".into();
                 } else if let Some(entity) = self.entity_mut(target_id) {
                     entity.cowering = true;
                     text = "atacará con 1 dado".into();
@@ -988,7 +994,7 @@ impl Board {
             .entity(caster)
             .and_then(|e| e.terror_used.get(spell_index).copied())
             .unwrap_or(true);
-        if already_used {
+        if already_used && !spell.at_will {
             return events;
         }
 
@@ -1002,6 +1008,8 @@ impl Board {
                 | crate::game::TerrorEffect::Fireball
                 | crate::game::TerrorEffect::Fear
                 | crate::game::TerrorEffect::Dominate
+                | crate::game::TerrorEffect::ChannelDread
+                | crate::game::TerrorEffect::CreepingGrasp
         );
         let target_id = if targeted {
             match target {
@@ -1032,6 +1040,33 @@ impl Board {
             .map(|e| e.name().to_string())
             .unwrap_or_default();
         let target_pos = self.entity(target_id).map(|e| e.position);
+        // Delthrak: inmunidad a hechizos que hagan dormir o perder el turno.
+        if matches!(
+            spell.effect,
+            crate::game::TerrorEffect::Tempest
+                | crate::game::TerrorEffect::Sleep
+                | crate::game::TerrorEffect::Fear
+                | crate::game::TerrorEffect::Dominate
+        ) && self
+            .entity(target_id)
+            .is_some_and(|e| e.abilities.sleep_immune)
+        {
+            if !spell.at_will
+                && let Some(entity) = self.entity_mut(caster)
+                && let Some(used) = entity.terror_used.get_mut(spell_index)
+            {
+                *used = true;
+            }
+            events.push(Event::SpellCast {
+                caster,
+                caster_name,
+                spell: spell.name,
+                target_name: Some(target_name),
+                target_pos,
+                text: "el objetivo es inmune a ese hechizo".into(),
+            });
+            return events;
+        }
         let mut text = String::new();
 
         match spell.effect {
@@ -1184,6 +1219,69 @@ impl Board {
                 }
                 text = format!("{total} de daño en la habitación");
             }
+            crate::game::TerrorEffect::ChannelDread => {
+                let roll = dice.d6();
+                let mut bonus = 0u8;
+                if let Some(caster_pos) = self.position_of(caster) {
+                    let allies = self
+                        .entities
+                        .iter()
+                        .filter(|e| {
+                            e.id != caster
+                                && e.is_enemy()
+                                && e.is_alive()
+                                && e.terror_spells
+                                    .iter()
+                                    .any(|sp| sp.effect == crate::game::TerrorEffect::ChannelDread)
+                                && e.position.is_orthogonal_adjacent(&caster_pos)
+                        })
+                        .count() as u8;
+                    bonus += allies;
+                    if self.adjacent_crystal_core(caster_pos) {
+                        bonus += 1;
+                    }
+                }
+                let total = roll.saturating_add(bonus);
+                let damage = if total <= 3 {
+                    0
+                } else if total <= 5 {
+                    1
+                } else {
+                    2
+                };
+                if damage > 0
+                    && let Some(entity) = self.entity_mut(target_id)
+                {
+                    entity.take_damage(damage);
+                }
+                text = format!(
+                    "Canaliza el Terror: dado rojo {roll}{}{} -> {}",
+                    if bonus > 0 {
+                        format!(" +{bonus}")
+                    } else {
+                        String::new()
+                    },
+                    if total <= 3 {
+                        " (resiste)"
+                    } else if total <= 5 {
+                        " (1 PC)"
+                    } else {
+                        " (2 PC)"
+                    },
+                    if damage == 0 {
+                        "sin daño".to_string()
+                    } else {
+                        format!("{damage} de daño")
+                    }
+                );
+            }
+            crate::game::TerrorEffect::CreepingGrasp => {
+                if let Some(entity) = self.entity_mut(target_id) {
+                    entity.tangled = true;
+                }
+                text = "queda enredado por las enredaderas (no puede moverse hasta destruirlas)"
+                    .into();
+            }
             crate::game::TerrorEffect::SummonUndead => {
                 let roll = dice.d6();
                 let kinds: Vec<&str> = if roll <= 2 {
@@ -1210,9 +1308,22 @@ impl Board {
                 } else {
                     6
                 };
-                let kinds = vec!["Orc"; n as usize];
+                // Gruulob invoca la misma cantidad de Goblins en lugar de Orcos.
+                let summon_kind = if self
+                    .entity(caster)
+                    .is_some_and(|e| e.abilities.summon_goblins)
+                {
+                    "Goblin"
+                } else {
+                    "Orc"
+                };
+                let kinds = vec![summon_kind; n as usize];
                 let count = self.summon_around(caster, &kinds);
-                text = format!("invoca {count} orcos");
+                text = if summon_kind == "Goblin" {
+                    format!("invoca {count} goblins")
+                } else {
+                    format!("invoca {count} orcos")
+                };
                 events.push(Event::MonstersSummoned {
                     caster,
                     name: caster_name.clone(),
@@ -1234,7 +1345,8 @@ impl Board {
             }
         }
 
-        if self.entity(caster).is_some()
+        if !spell.at_will
+            && self.entity(caster).is_some()
             && let Some(entity) = self.entity_mut(caster)
             && let Some(used) = entity.terror_used.get_mut(spell_index)
         {

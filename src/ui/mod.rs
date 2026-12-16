@@ -333,6 +333,7 @@ enum Mode {
     Jump,
     Disarm,
     OpenDoor,
+    CutVines,
     Shop {
         item: usize,
         hero_pos: usize,
@@ -600,7 +601,7 @@ impl App {
                 }
                 _ => {}
             },
-            Mode::Jump | Mode::Disarm | Mode::OpenDoor => {
+            Mode::Jump | Mode::Disarm | Mode::OpenDoor | Mode::CutVines => {
                 if key.code == KeyCode::Esc {
                     self.mode = Mode::Normal;
                     return;
@@ -611,6 +612,7 @@ impl App {
                         Mode::Jump => Action::Jump(dir),
                         Mode::Disarm => Action::Disarm(dir),
                         Mode::OpenDoor => Action::OpenDoor(dir),
+                        Mode::CutVines => Action::CutVines(dir),
                         _ => unreachable!(),
                     };
                     self.dispatch(action);
@@ -723,6 +725,14 @@ impl App {
             KeyCode::Char('t') => self.dispatch(Action::PickUp),
             KeyCode::Char('s') => self.mode = Mode::Search { index: 0 },
             KeyCode::Char('d') => self.mode = Mode::Disarm,
+            KeyCode::Char('x') => {
+                let tangled = self.game.current_hero().is_some_and(|h| h.tangled);
+                if tangled {
+                    self.dispatch(Action::BreakFree);
+                } else {
+                    self.mode = Mode::CutVines;
+                }
+            }
             KeyCode::Char('j') => self.mode = Mode::Jump,
             KeyCode::Char('o') => self.mode = Mode::OpenDoor,
             KeyCode::Char(' ') | KeyCode::Enter => {
@@ -1030,11 +1040,12 @@ impl App {
             Mode::Shop { item, hero_pos } => {
                 self.draw_shop(frame, area, *item, *hero_pos);
             }
-            Mode::Jump | Mode::Disarm | Mode::OpenDoor => {
+            Mode::Jump | Mode::Disarm | Mode::OpenDoor | Mode::CutVines => {
                 let title = match self.mode {
                     Mode::Jump => "Saltar trampa",
                     Mode::Disarm => "Desactivar trampa",
-                    _ => "Abrir puerta",
+                    Mode::OpenDoor => "Abrir puerta",
+                    _ => "Cortar enredaderas",
                 };
                 let lines = vec![
                     Line::styled(title, Style::default().add_modifier(Modifier::BOLD)),
@@ -1062,6 +1073,7 @@ impl App {
                     Line::from("1/2 ............ sin monstruos: tirar / mover 8 (+/- dados)"),
                     Line::from("u .............. agua bendita (mata no-muertos)"),
                     Line::from("d .............. desactivar trampa adyacente"),
+                    Line::from("x .............. liberarse/cortar enredaderas"),
                     Line::from("j .............. saltar trampa adyacente"),
                     Line::from("o .............. abrir puerta adyacente (gratis)"),
                     Line::from("Espacio/Enter .. terminar turno"),
@@ -1296,6 +1308,7 @@ impl App {
                             TrapType::Acid => '~',
                             TrapType::Pit => 'O',
                             TrapType::MovingBlock => '%',
+                            TrapType::Vine => 'v',
                         };
                         let color = if matches!(kind, TrapType::Acid) {
                             Color::Blue
@@ -1682,6 +1695,7 @@ impl App {
             Mode::Jump => "Flechas: saltar en esa dirección | Esc: cancelar",
             Mode::Disarm => "Flechas: desactivar en esa dirección | Esc: cancelar",
             Mode::OpenDoor => "Flechas: abrir puerta en esa dirección | Esc: cancelar",
+            Mode::CutVines => "Flechas: cortar enredaderas en esa dirección | Esc: cancelar",
             Mode::Help => "Pulsa cualquier tecla para volver",
             Mode::GameOver => "r: nueva partida | q: salir",
         };

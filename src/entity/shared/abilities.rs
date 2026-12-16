@@ -56,6 +56,20 @@ pub struct Abilities {
     /// Vuelo dracónico: puede atravesar fosos, trampas, muebles y figuras.
     #[serde(default)]
     pub dragon_flight: bool,
+    /// Delthrak: Invocar Orcos invoca la misma cantidad de Goblins (Gruulob).
+    #[serde(default)]
+    pub summon_goblins: bool,
+    /// Delthrak: inmune a hechizos que hagan dormir o perder el turno.
+    #[serde(default)]
+    pub sleep_immune: bool,
+    /// Delthrak: ataque de barrido (Vástago Putrefacto): golpea a todos los
+    /// héroes adyacentes y diagonales.
+    #[serde(default)]
+    pub sweep: bool,
+    /// Delthrak: Trampa de Silencio (Tejemuerte): Canalizar el Terror al final
+    /// del turno de un Héroe en su línea de visión, sin gastar acción.
+    #[serde(default)]
+    pub silencing_snare: bool,
 }
 
 impl Abilities {
@@ -82,6 +96,10 @@ impl Abilities {
             large: false,
             counter_spell: false,
             dragon_flight: false,
+            summon_goblins: false,
+            sleep_immune: false,
+            sweep: false,
+            silencing_snare: false,
         }
     }
 
@@ -108,6 +126,10 @@ impl Abilities {
             large: false,
             counter_spell: false,
             dragon_flight: false,
+            summon_goblins: false,
+            sleep_immune: false,
+            sweep: false,
+            silencing_snare: false,
         }
     }
 }

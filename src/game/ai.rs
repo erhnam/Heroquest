@@ -218,14 +218,14 @@ impl Board {
                 moved_before_attack |= used > 0;
             }
             if self.can_attack(enemy_id, target) {
-                events.extend(self.attack_action(enemy_id, target, None, dice));
+                events.extend(self.enemy_attack_action(enemy_id, target, dice));
                 attacked = true;
             }
         }
 
         // Primero atacar si ya está en alcance (salvo bloqueo por sobrevivir).
         if sees_target && !attacked && self.can_attack(enemy_id, target) {
-            events.extend(self.attack_action(enemy_id, target, None, dice));
+            events.extend(self.enemy_attack_action(enemy_id, target, dice));
             attacked = true;
             attacked_melee = true;
         }
@@ -263,7 +263,7 @@ impl Board {
                     current = next;
 
                     if self.can_attack(enemy_id, target) {
-                        events.extend(self.attack_action(enemy_id, target, None, dice));
+                        events.extend(self.enemy_attack_action(enemy_id, target, dice));
                         attacked = true;
                         attacked_melee = true;
                         break;
@@ -331,6 +331,42 @@ impl Board {
             events.push(Event::Info(format!(
                 "{name} se detiene junto a {target_name}, pero no puede atacar desde esa casilla."
             )));
+        }
+        events
+    }
+
+    /// Ataque de un monstruo. Si tiene Barrido (Vástago Putrefacto), golpea
+    /// con su ataque a todos los héroes adyacentes y diagonales a la vez.
+    fn enemy_attack_action(
+        &mut self,
+        enemy: EntityId,
+        target: EntityId,
+        dice: &mut dyn Dice,
+    ) -> Vec<Event> {
+        let sweep = self
+            .entity(enemy)
+            .is_some_and(|e| e.is_alive() && e.abilities.sweep);
+        if !sweep {
+            return self.attack_action(enemy, target, None, dice);
+        }
+        let Some(pos) = self.position_of(enemy) else {
+            return Vec::new();
+        };
+        let targets: Vec<EntityId> = self
+            .living_heroes()
+            .into_iter()
+            .filter(|id| {
+                let Some(hpos) = self.position_of(*id) else {
+                    return false;
+                };
+                let dx = (hpos.x - pos.x).abs();
+                let dy = (hpos.y - pos.y).abs();
+                dx.max(dy) == 1 && self.can_attack(enemy, *id)
+            })
+            .collect();
+        let mut events = Vec::new();
+        for victim in targets {
+            events.extend(self.attack_action(enemy, victim, None, dice));
         }
         events
     }
@@ -428,9 +464,20 @@ impl Board {
                         }
                     }
                 }
-                E::Tempest | E::Sleep | E::Fear | E::Oxidize | E::Dominate | E::TerrorCloud => {
+                E::Tempest
+                | E::Sleep
+                | E::Fear
+                | E::Oxidize
+                | E::Dominate
+                | E::TerrorCloud
+                | E::CreepingGrasp => {
                     if control.is_none() {
                         control = Some(index);
+                    }
+                }
+                E::ChannelDread => {
+                    if damage.is_none() {
+                        damage = Some(index);
                     }
                 }
                 E::SummonUndead | E::SummonOrcs => {

@@ -19,6 +19,8 @@ pub enum TrapType {
     Pit,
     /// Bloque movedizo especial de la misión 13: no bloquea; tirada roja.
     MovingBlock,
+    /// Delthrak: Trampa de Enredadera; con calavera atrapa al héroe.
+    Vine,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -996,6 +998,13 @@ impl Map {
                     alas,
                     counter,
                     flight,
+                    summon_goblins,
+                    sleep_immune,
+                    sweep,
+                    silencing_snare,
+                    ranged,
+                    range,
+                    diagonal,
                 } => {
                     let mut entity = crate::entity::enemy::new_enemy(
                         &race,
@@ -1078,6 +1087,30 @@ impl Map {
                         entity.abilities.can_cross_pits = true;
                         entity.abilities.can_pass_through_monsters = true;
                         entity.abilities.triggers_traps = false;
+                    }
+                    if summon_goblins.unwrap_or(false) {
+                        entity.abilities.summon_goblins = true;
+                    }
+                    if sleep_immune.unwrap_or(false) {
+                        entity.abilities.sleep_immune = true;
+                    }
+                    if sweep.unwrap_or(false) {
+                        entity.abilities.sweep = true;
+                    }
+                    if silencing_snare.unwrap_or(false) {
+                        entity.abilities.silencing_snare = true;
+                    }
+                    if ranged.unwrap_or(false) {
+                        entity.abilities.ranged = true;
+                        if range.is_none() {
+                            entity.abilities.range = 99;
+                        }
+                    }
+                    if let Some(range) = range {
+                        entity.abilities.range = range;
+                    }
+                    if diagonal.unwrap_or(false) {
+                        entity.abilities.can_attack_diagonal = true;
                     }
                     if is_ally {
                         entity.entity_type = EntityType::Ally;
@@ -1780,6 +1813,15 @@ fn parse_tiles(lines: &[String]) -> Result<ParsedTiles, String> {
                     },
                     0,
                 ),
+                'v' => (
+                    Tile::Trap {
+                        kind: TrapType::Vine,
+                        discovered: false,
+                        active: true,
+                        identified: false,
+                    },
+                    0,
+                ),
                 '^' => (
                     Tile::Trap {
                         kind: TrapType::Spear,
@@ -1928,6 +1970,13 @@ enum EntityKind {
         alas: Option<bool>,
         counter: Option<bool>,
         flight: Option<bool>,
+        summon_goblins: Option<bool>,
+        sleep_immune: Option<bool>,
+        sweep: Option<bool>,
+        silencing_snare: Option<bool>,
+        ranged: Option<bool>,
+        range: Option<u32>,
+        diagonal: Option<bool>,
     },
     Furniture {
         x: i32,
@@ -2001,6 +2050,13 @@ fn parse_entity_line(
             let mut ov_alas = None;
             let mut ov_counter = None;
             let mut ov_flight = None;
+            let mut ov_summon_goblins = None;
+            let mut ov_sleep_immune = None;
+            let mut ov_sweep = None;
+            let mut ov_silencing_snare = None;
+            let mut ov_ranged = None;
+            let mut ov_range = None;
+            let mut ov_diagonal = None;
             for part in parts.iter().skip(6) {
                 let part = part.trim();
                 if let Some((key, value)) = part.split_once('=') {
@@ -2071,6 +2127,27 @@ fn parse_entity_line(
                         "contrahechizo" | "counter_spell" => ov_counter = Some(parse_bool(value)?),
                         "vuelo" | "vuelo_draconico" | "vuelo_dracónico" | "flight" => {
                             ov_flight = Some(parse_bool(value)?)
+                        }
+                        "invoca_goblins" | "goblins" | "summon_goblins" => {
+                            ov_summon_goblins = Some(parse_bool(value)?)
+                        }
+                        "inmune_sueno" | "inmune_sueño" | "sleep_immune" => {
+                            ov_sleep_immune = Some(parse_bool(value)?)
+                        }
+                        "barrido" | "sweep" => ov_sweep = Some(parse_bool(value)?),
+                        "trampa_silencio" | "silencing_snare" => {
+                            ov_silencing_snare = Some(parse_bool(value)?)
+                        }
+                        "distancia" | "ranged" => ov_ranged = Some(parse_bool(value)?),
+                        "rango" | "range" | "alcance" => {
+                            ov_range = Some(
+                                value
+                                    .parse::<u32>()
+                                    .map_err(|_| format!("Rango inválido: '{value}'"))?,
+                            )
+                        }
+                        "diagonal" | "diag" | "ataca_diagonal" => {
+                            ov_diagonal = Some(parse_bool(value)?)
                         }
                         other => return Err(format!("Override desconocido: '{other}'")),
                     }
@@ -2143,6 +2220,13 @@ fn parse_entity_line(
                     alas: ov_alas,
                     counter: ov_counter,
                     flight: ov_flight,
+                    summon_goblins: ov_summon_goblins,
+                    sleep_immune: ov_sleep_immune,
+                    sweep: ov_sweep,
+                    silencing_snare: ov_silencing_snare,
+                    ranged: ov_ranged,
+                    range: ov_range,
+                    diagonal: ov_diagonal,
                 })
             }
         }
@@ -2420,12 +2504,31 @@ fn parse_spells(value: &str) -> Result<Vec<spell::Spell>, String> {
 fn parse_terror_spells(value: &str) -> Result<Vec<crate::game::TerrorSpell>, String> {
     let mut result = Vec::new();
     for raw in value.split([';', '|']) {
-        let name = raw.trim();
+        let mut name = raw.trim();
         if name.is_empty() {
             continue;
         }
-        let spell = crate::game::terror::by_name(name)
+        let mut at_will = false;
+        for marker in ["(voluntad)", "(a voluntad)", "[voluntad]"] {
+            if let Some(stripped) = name
+                .to_ascii_lowercase()
+                .strip_suffix(marker)
+                .map(str::to_string)
+            {
+                name = &raw.trim()[..stripped.len()];
+                at_will = true;
+                break;
+            }
+        }
+        while let Some(stripped) = name.strip_suffix(['*', '!']) {
+            at_will = true;
+            name = stripped.trim_end();
+        }
+        let mut spell = crate::game::terror::by_name(name)
             .ok_or_else(|| format!("Hechizo de Terror desconocido: '{}'", name))?;
+        if at_will {
+            spell.at_will = true;
+        }
         result.push(spell);
     }
     Ok(result)

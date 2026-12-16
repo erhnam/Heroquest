@@ -497,6 +497,7 @@ impl EditorState {
                 TrapType::Acid => '~',
                 TrapType::Pit => 'P',
                 TrapType::MovingBlock => '%',
+                TrapType::Vine => 'v',
             },
             Tile::Pit { .. } => 'P',
             Tile::Stairs => '<',

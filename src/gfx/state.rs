@@ -30,6 +30,7 @@ pub enum Modal {
     Jump,
     Disarm,
     OpenDoor,
+    CutVines,
     /// Sin monstruos a la vista: tirar los dados o mover 8 sin tirar.
     MoveChoice,
     Shop {
@@ -194,6 +195,7 @@ pub enum InputMode {
     Disarm,
     OpenDoor,
     Jump,
+    CutVines,
 }
 
 /// Un lanzamiento pendiente de ver en la bandeja de dados.

@@ -140,6 +140,7 @@ fn glyph_for_tile(map: &crate::map::Map, x: i32, y: i32) -> Option<(&'static str
                 TrapType::Acid => "~",
                 TrapType::Pit => "O",
                 TrapType::MovingBlock => "%",
+                TrapType::Vine => "v",
             };
             Some((symbol, WHITE))
         }

@@ -510,7 +510,9 @@ impl Entity {
         self.terror_spells
             .iter()
             .enumerate()
-            .filter(|(i, _)| !self.terror_used.get(*i).copied().unwrap_or(true))
+            .filter(|(i, spell)| {
+                spell.at_will || !self.terror_used.get(*i).copied().unwrap_or(true)
+            })
             .collect()
     }
 
