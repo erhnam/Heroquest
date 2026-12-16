@@ -667,6 +667,7 @@ impl EditorState {
                         EffectAction::Teleport { x, y } => format!("teleport:{x},{y}"),
                         EffectAction::RevealRoom(room) => format!("revelar:{room}"),
                         EffectAction::WakeEnemy(name) => format!("despertar:{name}"),
+                        EffectAction::GiveArtifact(id) => format!("artefacto:{id}"),
                     };
                     out.push_str(&format!("accion = {text}\n"));
                 }

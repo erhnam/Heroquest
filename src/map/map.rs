@@ -289,6 +289,8 @@ pub enum EffectAction {
     RevealRoom(u32),
     /// Despierta a un monstruo inerte/dormido cuyo nombre coincida.
     WakeEnemy(String),
+    /// Entrega un artefacto (por id) al Héroe que dispara.
+    GiveArtifact(String),
 }
 
 /// Efecto declarativo de una misión (sección `[EFFECT]`).
@@ -1129,6 +1131,8 @@ impl Map {
                     wake_on_hit,
                     mind_attack,
                     terror_charges,
+                    rescue_flag,
+                    avoid_key,
                 } => {
                     let mut entity = crate::entity::enemy::new_enemy(
                         &race,
@@ -1247,6 +1251,12 @@ impl Map {
                     }
                     if let Some(charges) = terror_charges {
                         entity.terror_charges = vec![charges; entity.terror_spells.len()];
+                    }
+                    if let Some(flag) = rescue_flag {
+                        entity.rescue_flag = Some(flag);
+                    }
+                    if let Some(key) = avoid_key {
+                        entity.avoid_key = Some(key);
                     }
                     if is_ally {
                         entity.entity_type = EntityType::Ally;
@@ -2256,6 +2266,8 @@ enum EntityKind {
         wake_on_hit: Option<bool>,
         mind_attack: Option<bool>,
         terror_charges: Option<u8>,
+        rescue_flag: Option<String>,
+        avoid_key: Option<String>,
     },
     Furniture {
         x: i32,
@@ -2340,6 +2352,8 @@ fn parse_entity_line(
             let mut ov_wake_on_hit = None;
             let mut ov_mind_attack = None;
             let mut ov_terror_charges = None;
+            let mut ov_rescue_flag = None;
+            let mut ov_avoid_key = None;
             for part in parts.iter().skip(6) {
                 let part = part.trim();
                 if let Some((key, value)) = part.split_once('=') {
@@ -2438,6 +2452,15 @@ fn parse_entity_line(
                         "ataque_mental" | "mind_attack" => {
                             ov_mind_attack = Some(parse_bool(value)?)
                         }
+                        "evita_llave" | "avoid_key" => {
+                            ov_avoid_key = Some(value.to_string());
+                        }
+                        "rescatar" | "rescate" | "rescue" => {
+                            if value.is_empty() {
+                                return Err("Bandera de rescate vacía".into());
+                            }
+                            ov_rescue_flag = Some(value.to_string());
+                        }
                         "cargas_terror" | "terror_charges" => {
                             ov_terror_charges =
                                 Some(value.parse::<u8>().map_err(|_| {
@@ -2529,6 +2552,8 @@ fn parse_entity_line(
                     wake_on_hit: ov_wake_on_hit,
                     mind_attack: ov_mind_attack,
                     terror_charges: ov_terror_charges,
+                    rescue_flag: ov_rescue_flag,
+                    avoid_key: ov_avoid_key,
                 })
             }
         }
@@ -3007,6 +3032,7 @@ fn parse_effect_action(value: &str) -> Result<EffectAction, String> {
             })?))
         }
         "despertar" | "wake" | "wake_enemy" => Ok(EffectAction::WakeEnemy(rest.to_string())),
+        "artefacto" | "artifact" | "reliquia" => Ok(EffectAction::GiveArtifact(rest.to_string())),
         _ => Err(format!("Acción de efecto desconocida: '{value}'")),
     }
 }

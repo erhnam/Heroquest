@@ -445,15 +445,20 @@ fn m07_notas() {
         treasure(&map, 5, "Raptor liberado").potion.as_deref(),
         Some("Elixir de pasos de araña")
     );
-    assert_eq!(
-        treasure(&map, 5, "Brazalete Raptoguardián")
-            .artifact
-            .as_deref(),
-        Some("brazalete_raptor")
+    assert!(
+        map.effects.iter().any(|e| e.id == "premio_raptor"
+            && e.actions.iter().any(|a| matches!(
+                a,
+                rolegame::map::EffectAction::GiveArtifact(id) if id == "brazalete_raptor"
+            ))),
+        "el Brazalete Raptoguardián se entrega al liberar al Raptor"
     );
     let cadmila = enemy(&map, "Cadmila la Serpiente");
     assert_eq!(stats(cadmila), (8, 4, 3, 6, 3));
-    assert_eq!(enemy(&map, "Simio Gigante").identity.race, "GiantApe");
+    assert!(
+        map.effects.iter().any(|e| e.id == "simio_emboscada"),
+        "el Simio Gigante aparece al final del turno en la zona C"
+    );
     assert_eq!(
         map.wandering,
         vec!["Raptor".to_string(), "Raptor".to_string()]

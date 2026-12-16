@@ -300,6 +300,8 @@ pub fn new_hero(
         pool_bonus_mind: false,
         pool_bonus_body: false,
         owned_by: None,
+        rescue_flag: None,
+        avoid_key: None,
         raptor_called: false,
         raptor_disabled_missions: 0,
         attack_blocked: false,

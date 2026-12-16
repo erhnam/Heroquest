@@ -103,8 +103,20 @@ Wandering, TerrorWarrior
 12, 12, S
 21, 3, E
 
-# Salida: puerta de madera del borde inferior. El libro exige dejar la cámara
-# central sin monstruos durante un turno completo antes de escapar; el motor
-# no modela esa condición, así que [EXIT] permite salir al llegar.
+# Salida: puerta de madera del borde inferior. Exige dejar la cámara central
+# (sala 12) sin monstruos al terminar un turno de Héroe (efecto camara_limpia).
 [EXIT]
-13, 18
+13, 18, requiere=objetivo
+
+[EFFECT]
+id = camara_limpia
+trigger = fin_turno
+sala = 12
+requiere = sin_monstruos
+accion = flag:camara_limpia
+accion = mensaje:La cámara central queda limpia de monstruos. ¡Ya podéis escapar por la puerta de madera!
+accion = objetivo
+
+[OBJECTIVE]
+Limpia la cámara central y mantenla sin monstruos al terminar un turno para poder escapar.
+

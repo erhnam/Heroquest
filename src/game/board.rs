@@ -597,6 +597,36 @@ impl Board {
                     events.push(Event::RoomRevealed { room: *room });
                 }
             }
+            EffectAction::GiveArtifact(artifact) => {
+                let hero_name = context
+                    .hero
+                    .and_then(|id| self.entity(id))
+                    .map(|e| e.name().to_string());
+                let mut given = None;
+                if let Some(hero) = context.hero
+                    && let Some(entity) = self.entity_mut(hero)
+                    && !entity.artifacts.iter().any(|a| a == artifact)
+                {
+                    entity.artifacts.push(artifact.clone());
+                    entity.apply_item_body_bonus(artifact, true);
+                    given = Some(hero);
+                }
+                if let Some(hero) = given {
+                    let display = match artifact.as_str() {
+                        "brazalete_raptor" => "Brazalete Raptoguardián",
+                        "anillo_fortaleza" => "Anillo de Fortaleza",
+                        "craneo_zafiros" => "Cráneo de Zafiros",
+                        "estrella" => "Estrella de Occidente",
+                        "hechizos" => "Anillo de Hechizos",
+                        other => other,
+                    };
+                    events.push(Event::ArtifactFound {
+                        hero,
+                        name: hero_name.unwrap_or_else(|| "El Héroe".into()),
+                        artifact: display.to_string(),
+                    });
+                }
+            }
             EffectAction::WakeEnemy(wanted) => {
                 let needle = wanted.to_ascii_lowercase();
                 let ids: Vec<EntityId> = self
@@ -5639,6 +5669,43 @@ impl Board {
             let p = Position::new(*x, *y);
             p == pos || p.is_orthogonal_adjacent(&pos)
         })
+    }
+
+    /// Libera a los PNJ rescatables que estén junto al Héroe indicado.
+    pub fn check_npc_rescues(&mut self, hero: EntityId, events: &mut Vec<Event>) {
+        let Some(pos) = self.position_of(hero) else {
+            return;
+        };
+        if !self
+            .entity(hero)
+            .is_some_and(|e| e.is_hero() && e.is_alive())
+        {
+            return;
+        }
+        let rescued: Vec<(EntityId, String, String)> = self
+            .entities
+            .iter()
+            .filter(|e| {
+                e.is_npc()
+                    && e.is_alive()
+                    && e.rescue_flag.is_some()
+                    && pos.is_orthogonal_adjacent(&e.position)
+            })
+            .map(|e| {
+                (
+                    e.id,
+                    e.rescue_flag.clone().unwrap_or_default(),
+                    e.name().to_string(),
+                )
+            })
+            .collect();
+        for (id, flag, name) in rescued {
+            self.effect_flags.insert(flag);
+            self.entities.retain(|e| e.id != id);
+            events.push(Event::Info(format!(
+                "¡{name} ha sido liberado y se marcha con un gesto de agradecimiento!"
+            )));
+        }
     }
 
     /// Delthrak: acción de objetivo especial (sellar la fisura en M12/M16 o

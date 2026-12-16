@@ -199,6 +199,12 @@ pub struct Entity {
     /// Delthrak: dueño de un aliado animal (Raptor del Brazalete).
     #[serde(default)]
     pub owned_by: Option<EntityId>,
+    /// PNJ rescatable: al acercarse un Héroe se libera y activa esta bandera.
+    #[serde(default)]
+    pub rescue_flag: Option<String>,
+    /// Monstruo que no ataca a Héroes que lleven esta llave/objeto.
+    #[serde(default)]
+    pub avoid_key: Option<String>,
     /// Delthrak: Brazalete Raptoguardián ya usado esta misión.
     #[serde(default)]
     pub raptor_called: bool,

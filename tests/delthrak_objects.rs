@@ -873,3 +873,53 @@ fn delthrak_treasure_deck_has_two_extra_cards() {
     let state = GameState::single_mission_with_heroes("maps/delthrak/mision01.txt", &[]).unwrap();
     assert_eq!(state.deck.remaining(), 27);
 }
+
+#[test]
+fn m07_raptor_rescue_and_artifact_reward() {
+    use rolegame::game::EffectContext;
+    use rolegame::map::EffectTrigger;
+
+    let mut board = Board::new(Map::load("maps/delthrak/mision07.txt").unwrap());
+    let hero = hero_id(&board);
+    let raptor = board
+        .entities
+        .iter()
+        .find(|e| e.name() == "Raptor atrapado")
+        .expect("falta el Raptor atrapado")
+        .id;
+    let rpos = board.entity(raptor).unwrap().position;
+    // Colocamos al Héroe en una casilla ortogonalmente adyacente al Raptor.
+    let adjacent = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+        .into_iter()
+        .map(|(dx, dy)| Position::new(rpos.x + dx, rpos.y + dy))
+        .find(|p| board.map.is_walkable(p.x, p.y) && board.entity_at(p.x, p.y).is_none())
+        .unwrap();
+    board.entity_mut(hero).unwrap().position = adjacent;
+    let mut events = Vec::new();
+    board.check_npc_rescues(hero, &mut events);
+    assert!(board.has_effect_flag("raptor_liberado"));
+    assert!(!events.is_empty());
+    assert!(!board.entities.iter().any(|e| e.name() == "Raptor atrapado"));
+    // Al caer Cadmila, el Raptor liberado entrega el Brazalete.
+    let events = board.fire_effects(
+        EffectTrigger::Kill,
+        EffectContext {
+            hero: Some(hero),
+            dead_enemy_name: Some("Cadmila"),
+            ..Default::default()
+        },
+    );
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::ArtifactFound { .. }))
+    );
+    assert!(
+        board
+            .entity(hero)
+            .unwrap()
+            .artifacts
+            .iter()
+            .any(|a| a == "brazalete_raptor")
+    );
+}

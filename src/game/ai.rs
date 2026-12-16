@@ -149,16 +149,33 @@ impl Board {
         // Objetivo: héroes a la vista; si no hay, el más cercano que esté
         // en una zona ya descubierta (pasillo o sala colocada). Se reparte:
         // primero los que tienen menos enemigos encima, luego el más cerca.
+        let avoid_key = self.entity(enemy_id).and_then(|e| e.avoid_key.clone());
+        let allowed_target = |board: &Board, hero: EntityId| -> bool {
+            match &avoid_key {
+                Some(key) => board.entity(hero).is_some_and(|e| {
+                    !e.keys.iter().any(|k| k.eq_ignore_ascii_case(key))
+                        && !e.artifacts.iter().any(|k| k.eq_ignore_ascii_case(key))
+                        && !e.armor_items.iter().any(|k| k.eq_ignore_ascii_case(key))
+                }),
+                None => true,
+            }
+        };
         let candidates: Vec<EntityId> = if visible_heroes.is_empty() {
             self.living_heroes()
                 .into_iter()
                 .filter(|hero| {
-                    self.position_of(*hero)
-                        .is_some_and(|p| self.map.is_visible(p.x, p.y))
+                    allowed_target(self, *hero)
+                        && self
+                            .position_of(*hero)
+                            .is_some_and(|p| self.map.is_visible(p.x, p.y))
                 })
                 .collect()
         } else {
-            visible_heroes.clone()
+            visible_heroes
+                .clone()
+                .into_iter()
+                .filter(|hero| allowed_target(self, *hero))
+                .collect()
         };
         if candidates.is_empty() {
             return events;

@@ -1185,6 +1185,9 @@ impl GameState {
             }
         }
 
+        if let Some(hero_id) = self.active_hero {
+            self.board.check_npc_rescues(hero_id, &mut events);
+        }
         let sacrificed: Vec<String> = self
             .board
             .entities
