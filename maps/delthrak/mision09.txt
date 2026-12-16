@@ -55,7 +55,7 @@ Hero, 18, 17, 20, Human, Mage, dagger
 #   E. Biblioteca derruida: 850 oro y dos Pociones de Curación.
 #   F. Libro de lore que conduce a la Misión 10.
 # Aproximaciones de razas/objetos/mecánicas:
-#   Las Momias Arcanas usan su propia ficha (6/4/4/4/0) con Canalizar el Terror, Agarre Trepador y Bola de Fuego. El libro de lore y el paso narrativo a la Misión 10 no se modelan.
+#   Las Momias Arcanas usan su propia ficha (6/4/4/4/0) con Canalizar el Terror, Agarre Trepador y Bola de Fuego. El libro de lore está en la librería de la sala 3 y, al hallarlo, marca el objetivo y abre el paso a la Misión 10.
 # Enemigos
 Enemy, 19, 9, 6, ArcaneMummy, Minion, -
 Enemy, 22, 10, 6, ArcaneMummy, Minion, -
@@ -78,6 +78,7 @@ Treasure, 12, Cofre de la necrópolis, 250, Poción de curación
 Treasure, 19, Pergamino de la cripta, 0
 Treasure, 13, Biblioteca derruida, 850, Poción de curación
 Treasure, 13, Segunda poción de la biblioteca, 0, Poción de curación
+Treasure, 3, Libro de la Necrópolis, 0
 Wandering, ArcaneMummy
 
 [STAIRS]
@@ -125,3 +126,16 @@ Wandering, ArcaneMummy
 5, 14, E
 [ROOM_NOTE]
 13, Las paredes se estremecen y una fina capa de mampostería se desprende y deja al descubierto unas antiguas tumbas. ¡Unas Momias envueltas en pergaminos arcanos se abalanzan desde estas con los ojos ardientes de fuego del Terror!
+[EFFECT]
+id = libro_necroplis
+trigger = buscar_tesoro
+sala = 3
+accion = llave:Libro de la Necrópolis
+accion = mensaje:¡Descubrís un libro encuadernado en cuero cuyas páginas ilustran la jungla y una choza misteriosa! El tomo os guía hacia vuestro próximo destino.
+accion = flag:libro_encontrado
+accion = objetivo
+
+[OBJECTIVE]
+Desciende la necrópolis, derrota a las Momias Arcanas y halla el libro que guía hacia la Misión 10.
+
+[OBJETIVO_FINAL]

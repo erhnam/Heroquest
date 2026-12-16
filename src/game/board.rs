@@ -162,19 +162,11 @@ impl Board {
     }
 
     /// Delthrak: al final del turno de un Héroe, cada monstruo activo con
-    /// Engendrar crea un Engendro en una casilla libre adyacente si queda
-    /// sitio (límite de seguridad de 12 Engendros vivos).
+    /// Engendrar elige entre crear un Engendro en una casilla libre adyacente
+    /// o mover a todos los Engendros activos de su tipo (hasta 3 casillas);
+    /// si alcanzan a un Héroe se adhieren a su carta.
     pub fn spawn_engendros(&mut self) -> Vec<Event> {
         let mut events = Vec::new();
-        let living_engendros = self
-            .entities
-            .iter()
-            .filter(|e| e.is_enemy() && e.is_alive() && e.identity.name == "Engendro")
-            .count();
-        let mut slots = 12usize.saturating_sub(living_engendros);
-        if slots == 0 {
-            return events;
-        }
         let spawners: Vec<(EntityId, Position)> = self
             .entities
             .iter()
@@ -182,34 +174,62 @@ impl Board {
             .map(|e| (e.id, e.position))
             .collect();
         for (caster, pos) in spawners {
-            if slots == 0 {
-                break;
-            }
-            let mut dest = None;
-            for (dx, dy) in [
-                (1, 0),
-                (-1, 0),
-                (0, 1),
-                (0, -1),
-                (1, 1),
-                (1, -1),
-                (-1, 1),
-                (-1, -1),
-            ] {
-                let candidate = pos.offset(dx, dy);
-                if self.map.is_walkable(candidate.x, candidate.y)
-                    && self.entity_at(candidate.x, candidate.y).is_none()
-                    && self
-                        .blocking_furniture_at(candidate.x, candidate.y)
-                        .is_none()
-                    && !matches!(
-                        self.map.tile_at(candidate.x, candidate.y),
-                        Some(Tile::Wall | Tile::Blocked)
-                    )
-                {
-                    dest = Some(candidate);
-                    break;
+            let living_engendros: Vec<EntityId> = self
+                .entities
+                .iter()
+                .filter(|e| {
+                    e.is_enemy()
+                        && e.is_alive()
+                        && crate::entity::enemy::normalize_race(&e.identity.race) == "engendro"
+                })
+                .map(|e| e.id)
+                .collect();
+            let slots = 12usize.saturating_sub(living_engendros.len());
+            let dest = if slots > 0 {
+                let mut found = None;
+                for (dx, dy) in [
+                    (1, 0),
+                    (-1, 0),
+                    (0, 1),
+                    (0, -1),
+                    (1, 1),
+                    (1, -1),
+                    (-1, 1),
+                    (-1, -1),
+                ] {
+                    let candidate = pos.offset(dx, dy);
+                    if self.map.is_walkable(candidate.x, candidate.y)
+                        && self.entity_at(candidate.x, candidate.y).is_none()
+                        && self
+                            .blocking_furniture_at(candidate.x, candidate.y)
+                            .is_none()
+                        && !matches!(
+                            self.map.tile_at(candidate.x, candidate.y),
+                            Some(Tile::Wall | Tile::Blocked)
+                        )
+                    {
+                        found = Some(candidate);
+                        break;
+                    }
                 }
+                found
+            } else {
+                None
+            };
+            let near_hero = living_engendros.iter().any(|id| {
+                self.position_of(*id).is_some_and(|ep| {
+                    self.living_heroes().iter().any(|h| {
+                        self.position_of(*h)
+                            .is_some_and(|hp| (hp.x - ep.x).abs() + (hp.y - ep.y).abs() <= 3)
+                    })
+                })
+            });
+            let choose_move = !living_engendros.is_empty() && (dest.is_none() || near_hero);
+            if choose_move {
+                for id in living_engendros {
+                    events.extend(self.act_spawnling(id));
+                }
+                continue;
             }
             let Some(dest) = dest else { continue };
             let room = self.map.room_id_at(dest.x, dest.y);
@@ -235,7 +255,6 @@ impl Board {
                 name,
                 count: 1,
             });
-            slots = slots.saturating_sub(1);
         }
         events
     }
@@ -1682,6 +1701,42 @@ impl Board {
             return events;
         }
 
+        // Delthrak (M16): un Héroe con la Tiara de la Gema y el Cráneo de
+        // Zafiros puede entrar en la fisura y sacrificarse; al hacerlo sella
+        // el desgarro y todos los monstruos caen.
+        let rift_here = self.map.rift.as_ref().is_some_and(|rift| {
+            rift.spawn && rift.cells.iter().any(|(x, y)| *x == to.x && *y == to.y)
+        });
+        if rift_here
+            && self.hero_has_quest_item(hero, "Tiara de la Gema")
+            && self.hero_has_quest_item(hero, "Cráneo de Zafiros")
+        {
+            self.take_quest_item(hero, "Tiara de la Gema");
+            self.take_quest_item(hero, "Cráneo de Zafiros");
+            if let Some(entity) = self.entity_mut(hero) {
+                entity.position = to;
+                entity.vitality.body = 0;
+                entity.vitality.mind = 0;
+                entity.sacrificed = true;
+            }
+            let enemies: Vec<EntityId> = self
+                .entities
+                .iter()
+                .filter(|e| e.is_enemy() && e.is_alive())
+                .map(|e| e.id)
+                .collect();
+            for id in enemies {
+                if let Some(entity) = self.entity_mut(id) {
+                    entity.vitality.body = 0;
+                }
+            }
+            self.objective_met = true;
+            turn.end_turn();
+            events.push(Event::Info(format!(
+                "¡{name} entra en la Fisura de la Realidad con la Tiara y el Cráneo: el desgarro se sella y {name} se pierde para siempre!"
+            )));
+            return events;
+        }
         // Solo una puerta mágica por turno (misión 10).
         if turn.door_crossed && self.map.door_between(from.x, from.y, to.x, to.y).is_some() {
             events.push(Event::Blocked {
@@ -2963,7 +3018,10 @@ impl Board {
                 });
             }
             if let Some(potion_name) = furniture.potion_on_destroy.clone()
-                && let Some(potion) = crate::entity::shared::potion::by_name(&potion_name)
+                && let Some(potion) = crate::entity::shared::potion::by_name_for(
+                    &potion_name,
+                    self.map.delthrak_potions,
+                )
             {
                 if let Some(entity) = self.entity_mut(hero) {
                     entity.potions.push(potion);
@@ -3066,7 +3124,8 @@ impl Board {
             entity.gold += special.gold;
         }
         if let Some(potion) = special.potion.clone()
-            && let Some(p) = crate::entity::shared::potion::by_name(&potion)
+            && let Some(p) =
+                crate::entity::shared::potion::by_name_for(&potion, self.map.delthrak_potions)
             && let Some(entity) = self.entity_mut(hero)
         {
             entity.potions.push(p);
@@ -4570,7 +4629,10 @@ impl Board {
                 }
                 let mut extra = String::new();
                 if let Some(potion_name) = special.potion.clone()
-                    && let Some(potion) = crate::entity::shared::potion::by_name(&potion_name)
+                    && let Some(potion) = crate::entity::shared::potion::by_name_for(
+                        &potion_name,
+                        self.map.delthrak_potions,
+                    )
                 {
                     if let Some(entity) = self.entity_mut(hero) {
                         entity.potions.push(potion.clone());
@@ -5251,11 +5313,12 @@ impl Board {
                 None => continue,
             };
             if is_hero {
+                let sacrificed = self.entity(id).is_some_and(|e| e.sacrificed);
                 events.push(Event::HeroDied {
                     hero: id,
                     name: name.clone(),
                 });
-                let has_loot = gold > 0 || !potions.is_empty() || weapon.is_some();
+                let has_loot = !sacrificed && (gold > 0 || !potions.is_empty() || weapon.is_some());
                 if has_loot {
                     let companion_near = self.entities.iter().any(|e| {
                         e.is_alive()
@@ -6086,6 +6149,9 @@ impl Board {
     }
 
     pub fn check_objective(&mut self) -> Option<Event> {
+        if self.map.objective_ends && self.objective_met {
+            return Some(Event::Victory);
+        }
         if self.map.rift.is_some() || self.map.heart.is_some() {
             return self.objective_met.then_some(Event::Victory);
         }

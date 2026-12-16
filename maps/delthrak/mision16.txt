@@ -54,10 +54,10 @@ Hero, 14, 16, 19, Dwarf, Dwarf, short_sword
 Hero, 13, 17, 19, Elf, Elf, short_sword
 Hero, 14, 17, 19, Human, Mage, dagger
 # NOTAS oficiales (resumen fiel del libreto):
-#   La Fisura de la Realidad crea un monstruo al final de cada turno de Zargon (no modelado).
-#   Un Héroe con la Tiara de la Gema y el Cráneo de Zafiros puede arrojarlos juntos al desgarro para sellarlo (Conclusión C). Los aliados de Alegraíz no se modelan.
+#   La Fisura de la Realidad crea un monstruo (Raptor, Calavera de la Maldición, Zombi o Esqueleto) al final de cada turno de Zargon en una casilla libre a 5 casillas o menos.
+#   Un Héroe con la Tiara de la Gema y el Cráneo de Zafiros puede arrojarlos juntos al desgarro con K (acción) o entrar en la fisura para sellarlo sacrificándose (el Héroe se pierde para siempre). Al sellarla, todos los monstruos caen.
 # Aproximaciones de razas/objetos/mecánicas:
-#   Los refuerzos de la Fisura y los aliados de Alegraíz no se modelan; se dejan monstruos de las razas oficiales de la tabla.
+#   Los refuerzos de la Fisura usan las razas oficiales de la tabla; los aliados de Alegraíz de la lectura del libreto no tienen ficha propia en las fuentes y no se añaden.
 # Enemigos
 Enemy, 11, 8, 12, Skeleton, Warrior, -
 Enemy, 16, 11, 12, Zombie, Warrior, -

@@ -125,6 +125,21 @@ impl TreasureDeck {
         Self { cards }
     }
 
+    /// Delthrak: añade las dos cartas de tesoro de la expansión (Antigua
+    /// Reliquia Enana, 50 oro; Corazón Esmeralda de Delthrak, 75 oro).
+    pub fn delthrak() -> Self {
+        let mut deck = Self::full();
+        deck.cards.push(TreasureCard::Gold {
+            amount: 50,
+            label: "Antigua Reliquia Enana".into(),
+        });
+        deck.cards.push(TreasureCard::Gold {
+            amount: 75,
+            label: "Corazón Esmeralda de Delthrak".into(),
+        });
+        deck
+    }
+
     /// Mazo barajado con los dados inyectados (determinista en tests).
     pub fn shuffled(dice: &mut dyn Dice) -> Self {
         let mut deck = Self::full();

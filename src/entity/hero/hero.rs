@@ -303,6 +303,7 @@ pub fn new_hero(
         raptor_called: false,
         raptor_disabled_missions: 0,
         attack_blocked: false,
+        sacrificed: false,
         gold: 0,
         potions: Vec::new(),
         scrolls: Vec::new(),

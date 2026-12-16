@@ -331,6 +331,11 @@ pub struct GameState {
     pub completed_missions: Vec<String>,
     /// Elección de camino pendiente (Delthrak).
     pub mission_choice: Option<MissionChoice>,
+    /// Héroes perdidos para siempre en la campaña (sacrificados en la fisura
+    /// de la Misión 16 de Delthrak). Se guardan por clase.
+    pub lost_heroes: Vec<String>,
+    /// Héroes que aún deben elegir su poción de la Conclusión C.
+    pub pending_reward_potions: Vec<EntityId>,
 }
 
 /// Partida guardada en disco (JSON). Los dados no se serializan: al cargar
@@ -363,11 +368,50 @@ pub struct SaveData {
     /// Elección de camino pendiente (Delthrak).
     #[serde(default)]
     pub mission_choice: Option<MissionChoice>,
+    /// Héroes perdidos para siempre (sacrificados en Delthrak M16).
+    #[serde(default)]
+    pub lost_heroes: Vec<String>,
+    /// Héroes pendientes de elegir su poción de la Conclusión C.
+    #[serde(default)]
+    pub pending_reward_potions: Vec<EntityId>,
 }
 
 pub const SAVE_VERSION: u32 = 4;
 
 impl GameState {
+    pub(crate) fn is_delthrak_path(path: &str) -> bool {
+        path.replace('\\', "/").contains("maps/delthrak/")
+    }
+
+    fn deck_for_mission(path: &str) -> TreasureDeck {
+        if Self::is_delthrak_path(path) {
+            TreasureDeck::delthrak()
+        } else {
+            TreasureDeck::full()
+        }
+    }
+
+    /// Pociones que pueden elegirse como premio de la Conclusión C (todas
+    /// las de la tienda del alquimista).
+    pub fn reward_potion_choices() -> Vec<crate::entity::shared::Potion> {
+        crate::game::shop::catalog()
+            .into_iter()
+            .filter_map(|item| match item.effect {
+                crate::game::ShopEffect::Potion(potion) => Some(potion),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// Héroe que debe elegir su poción de premio, si queda alguno.
+    pub fn pending_reward_potion_hero(&self) -> Option<EntityId> {
+        self.pending_reward_potions.iter().copied().find(|id| {
+            self.board
+                .entity(*id)
+                .is_some_and(|e| e.is_alive() && e.is_hero())
+        })
+    }
+
     pub fn new() -> Result<Self, String> {
         let missions: Vec<String> = CAMPAIGN.iter().map(|s| s.to_string()).collect();
         let map = Map::load(&missions[0])?;
@@ -406,7 +450,7 @@ impl GameState {
         let mut map = Map::load(path)?;
         apply_hero_selection(&mut map, classes)?;
         let mut dice = RandomDice::new();
-        let mut deck = TreasureDeck::full();
+        let mut deck = Self::deck_for_mission(path);
         deck.shuffle(&mut dice);
         let custom = Self::load_custom_deck(&mut dice);
         Ok(Self::with_missions(
@@ -512,7 +556,8 @@ impl GameState {
         let mut map = Map::load(&missions[start])?;
         apply_hero_selection(&mut map, classes)?;
         let mut dice = RandomDice::new();
-        let mut deck = TreasureDeck::full();
+        let first_path = missions.first().map(String::as_str).unwrap_or("");
+        let mut deck = Self::deck_for_mission(first_path);
         deck.shuffle(&mut dice);
         let custom = Self::load_custom_deck(&mut dice);
         Ok(Self::with_missions(
@@ -565,6 +610,8 @@ impl GameState {
             suppress_stats_once: false,
             completed_missions: Vec::new(),
             mission_choice: None,
+            lost_heroes: Vec::new(),
+            pending_reward_potions: Vec::new(),
         };
         let start_hero = state.board.living_heroes().first().copied();
         let mut events = state.board.fire_effects(
@@ -725,6 +772,11 @@ impl GameState {
                 return self.events.clone();
             }
             _ => {}
+        }
+        if let crate::game::Action::ChooseRewardPotion { potion } = &action {
+            events.extend(self.choose_reward_potion(potion));
+            self.commit(events);
+            return self.events.clone();
         }
         if self.phase == Phase::Shop {
             events.push(Event::Info(
@@ -1121,8 +1173,29 @@ impl GameState {
             crate::game::Action::UseObjective => {
                 events.extend(self.board.use_objective(hero_id, &mut self.turn));
             }
+            crate::game::Action::ChooseRewardPotion { .. } => {
+                events.push(Event::Info(
+                    "Las pociones de premio solo se eligen al terminar la campaña.".into(),
+                ));
+            }
         }
 
+        let sacrificed: Vec<String> = self
+            .board
+            .entities
+            .iter()
+            .filter(|e| e.is_hero() && e.sacrificed)
+            .map(|e| e.identity.class.clone())
+            .collect();
+        for class in sacrificed {
+            if !self
+                .lost_heroes
+                .iter()
+                .any(|c| c.eq_ignore_ascii_case(&class))
+            {
+                self.lost_heroes.push(class);
+            }
+        }
         events.extend(self.board.remove_dead(&mut *self.dice));
         self.process_room_effects(&mut events);
         self.check_end(&mut events);
@@ -1551,6 +1624,12 @@ impl GameState {
 
     pub(crate) fn check_end(&mut self, events: &mut Vec<Event>) {
         if self.board.living_heroes().is_empty() {
+            // Delthrak M16: un Héroe puede sacrificarse entrando en la fisura
+            // con ambas reliquias; la misión se gana aunque sea el último.
+            if self.board.objective_met && self.board.map.rift.is_some() {
+                self.mission_victory(events);
+                return;
+            }
             if self.phase != Phase::Defeat {
                 self.phase = Phase::Defeat;
                 events.push(Event::Defeat);
@@ -1594,6 +1673,37 @@ impl GameState {
                     "Conclusión C: los Enanos recompensan al grupo con 1.400 monedas de oro."
                         .into(),
                 ));
+                // Cinturón del Poder para un héroe que aún no lo tenga.
+                let living = self.board.living_heroes();
+                let holder = living
+                    .iter()
+                    .copied()
+                    .find(|id| {
+                        self.board
+                            .entity(*id)
+                            .is_some_and(|e| !e.armor_items.iter().any(|a| a == "girdle"))
+                    })
+                    .or_else(|| living.first().copied());
+                if let Some(id) = holder
+                    && let Some(entity) = self.board.entity_mut(id)
+                    && !entity.armor_items.iter().any(|a| a == "girdle")
+                {
+                    entity.armor_items.push("girdle".to_string());
+                    let name = entity.name().to_string();
+                    events.push(Event::ArmorFound {
+                        hero: id,
+                        name,
+                        armor: "Cinturón del Poder".into(),
+                    });
+                }
+                // Cada héroe vivo elige una poción de la tienda del alquimista.
+                if !living.is_empty() {
+                    self.pending_reward_potions = living;
+                    events.push(Event::Info(
+                        "Conclusión C: cada Héroe elige una poción de la tienda del alquimista."
+                            .into(),
+                    ));
+                }
             } else if Self::delthrak_mission_number(&current) == Some(12) {
                 if let Some(hero) = self.board.living_heroes().first().copied()
                     && let Some(entity) = self.board.entity_mut(hero)
@@ -1667,6 +1777,53 @@ impl GameState {
         if let Some(event) = self.board.confiscate_mine_gold() {
             events.push(event);
         }
+    }
+
+    /// Entrega la poción elegida al siguiente Héroe pendiente de la
+    /// Conclusión C (Delthrak M16).
+    pub fn choose_reward_potion(&mut self, potion_name: &str) -> Vec<Event> {
+        let mut events = Vec::new();
+        // Descartar héroes que ya no estén vivos.
+        while let Some(first) = self.pending_reward_potions.first().copied() {
+            if self
+                .board
+                .entity(first)
+                .is_some_and(|e| e.is_alive() && e.is_hero())
+            {
+                break;
+            }
+            self.pending_reward_potions.remove(0);
+        }
+        let Some(hero) = self.pending_reward_potions.first().copied() else {
+            events.push(Event::Info(
+                "No queda ninguna poción de premio por elegir.".into(),
+            ));
+            return events;
+        };
+        let Some(potion) = Self::reward_potion_choices().into_iter().find(|p| {
+            p.name.eq_ignore_ascii_case(potion_name)
+                || p.name.eq_ignore_ascii_case(potion_name.trim())
+        }) else {
+            events.push(Event::Info(format!(
+                "La poción '{potion_name}' no está en la tienda del alquimista."
+            )));
+            return events;
+        };
+        self.pending_reward_potions.remove(0);
+        let name = self
+            .board
+            .entity(hero)
+            .map(|e| e.name().to_string())
+            .unwrap_or_else(|| "El Héroe".into());
+        if let Some(entity) = self.board.entity_mut(hero) {
+            entity.potions.push(potion.clone());
+        }
+        events.push(Event::PotionFound {
+            hero,
+            name,
+            potion: potion.name.clone(),
+        });
+        events
     }
 
     /// Oro total del grupo: al comprar se une el de todos los héroes.
@@ -2017,6 +2174,15 @@ impl GameState {
             );
         }
         let mut board = Board::new(map);
+        if !self.lost_heroes.is_empty() {
+            board.entities.retain(|e| {
+                !(e.is_hero()
+                    && self
+                        .lost_heroes
+                        .iter()
+                        .any(|c| c.eq_ignore_ascii_case(&e.identity.class)))
+            });
+        }
         for entity in board.entities.iter_mut().filter(|e| e.is_hero()) {
             if let Some((
                 gold,
@@ -2109,7 +2275,7 @@ impl GameState {
             entity.bear_form = false;
             entity.dark_wings = false;
         }
-        let mut deck = TreasureDeck::full();
+        let mut deck = Self::deck_for_mission(path);
         deck.shuffle(&mut *self.dice);
         self.board = board;
         self.deck = deck;
@@ -2171,6 +2337,8 @@ impl GameState {
             stats: self.stats.clone(),
             completed_missions: self.completed_missions.clone(),
             mission_choice: self.mission_choice.clone(),
+            lost_heroes: self.lost_heroes.clone(),
+            pending_reward_potions: self.pending_reward_potions.clone(),
         })
     }
 
@@ -2225,6 +2393,8 @@ impl GameState {
             suppress_stats_once: false,
             completed_missions: data.completed_missions,
             mission_choice: data.mission_choice.clone(),
+            lost_heroes: data.lost_heroes,
+            pending_reward_potions: data.pending_reward_potions,
         };
         // Recalcula la fase según el estado cargado.
         if state.board.living_heroes().is_empty() {

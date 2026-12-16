@@ -67,6 +67,8 @@ pub enum Modal {
     EventChoice,
     /// Delthrak: elección de siguiente camino de campaña.
     MissionChoice,
+    /// Delthrak (Conclusión C): elegir poción de premio.
+    RewardPotion,
     GameOver,
 }
 

@@ -205,6 +205,10 @@ pub struct Entity {
     /// Un monstruo que sobrevive a un ataque no puede atacar en el siguiente
     /// turno de Zargon.
     pub attack_blocked: bool,
+    /// Delthrak (M16): el Héroe se ha sacrificado entrando en la fisura y
+    /// queda perdido para siempre en la campaña.
+    #[serde(default)]
+    pub sacrificed: bool,
 }
 
 impl Entity {

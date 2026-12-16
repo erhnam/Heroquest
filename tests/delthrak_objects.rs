@@ -658,3 +658,218 @@ fn delthrak_campaign_offers_branches_and_no_restore_chain() {
     let hero = state.board.entity(new_hero).unwrap();
     assert_eq!(hero.vitality.body, 2);
 }
+
+#[test]
+fn tharn_rescue_and_necroplis_book_end_mission() {
+    use rolegame::game::EffectContext;
+    use rolegame::map::EffectTrigger;
+
+    // M1: entrar en la sala de Tharn (sin monstruos) marca el objetivo y
+    // termina la misión (OBJETIVO_FINAL).
+    let map = Map::load("maps/delthrak/mision01.txt").unwrap();
+    assert!(map.objective_ends);
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    let events = board.fire_effects(
+        EffectTrigger::EnterRoom,
+        EffectContext {
+            hero: Some(hero),
+            room: Some(10),
+            ..Default::default()
+        },
+    );
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::Info(t) if t.contains("Tharn")))
+    );
+    assert!(board.objective_met);
+    assert!(matches!(board.check_objective(), Some(Event::Victory)));
+
+    // M9: buscar en la librería de la sala 3 halla el libro y cierra la misión.
+    let map = Map::load("maps/delthrak/mision09.txt").unwrap();
+    assert!(map.objective_ends);
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    let events = board.fire_effects(
+        EffectTrigger::SearchTreasure,
+        EffectContext {
+            hero: Some(hero),
+            room: Some(3),
+            ..Default::default()
+        },
+    );
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::Info(t) if t.contains("libro")))
+    );
+    assert!(
+        board
+            .entity(hero)
+            .unwrap()
+            .keys
+            .iter()
+            .any(|k| k == "Libro de la Necrópolis")
+    );
+    assert!(matches!(board.check_objective(), Some(Event::Victory)));
+}
+
+#[test]
+fn path_relics_are_granted_at_mission_start() {
+    use rolegame::game::EffectContext;
+    use rolegame::map::EffectTrigger;
+
+    let cases: &[(u32, &[&str])] = &[
+        (11, &["Mapa gastado"]),
+        (12, &["Tiara de la Gema"]),
+        (13, &["Lirio Abisal"]),
+        (14, &["Lirio Abisal"]),
+        (15, &["Mapa gastado", "Lirio Abisal"]),
+        (16, &["Tiara de la Gema", "Cráneo de Zafiros"]),
+    ];
+    for (n, expected) in cases {
+        let map = Map::load(&format!("maps/delthrak/mision{n:02}.txt")).unwrap();
+        let mut board = Board::new(map);
+        let hero = hero_id(&board);
+        board.fire_effects(
+            EffectTrigger::Start,
+            EffectContext {
+                hero: Some(hero),
+                ..Default::default()
+            },
+        );
+        for item in *expected {
+            assert!(
+                board.entity(hero).unwrap().keys.iter().any(|k| k == item),
+                "M{n}: falta {item}"
+            );
+        }
+    }
+}
+
+#[test]
+fn spawn_ability_creates_or_moves_all_spawnlings() {
+    let map = Map::parse(
+        "[TILES]\n\
+         ##########\n\
+         #11111111#\n\
+         #11111111#\n\
+         ##########\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Enemy, 8, 1, 1, Blightcrawler, Minion, -\n",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let spawner = enemy_named(&board, "Araña de la Maldición");
+    board.entity_mut(spawner).unwrap().active = true;
+    let events = board.spawn_engendros();
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::MonstersSummoned { .. }))
+    );
+    assert!(
+        board
+            .entities
+            .iter()
+            .any(|e| e.is_enemy() && e.identity.race == "Engendro")
+    );
+
+    // Con un Engendro a 3 casillas del Héroe, elige mover a todos y se adhiere.
+    let map = Map::parse(
+        "[TILES]\n\
+         ##########\n\
+         #11111111#\n\
+         #11111111#\n\
+         ##########\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Enemy, 8, 1, 1, Blightcrawler, Minion, -\n\
+         Enemy, 4, 1, 1, Engendro, Minion, -\n",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let spawner = enemy_named(&board, "Araña de la Maldición");
+    board.entity_mut(spawner).unwrap().active = true;
+    board.spawn_engendros();
+    let hero = hero_id(&board);
+    assert_eq!(board.entity(hero).unwrap().spawnlings, 1);
+    assert!(
+        !board
+            .entities
+            .iter()
+            .any(|e| e.is_enemy() && e.identity.race == "Engendro")
+    );
+}
+
+#[test]
+fn m16_sacrifice_seals_rift_and_grants_conclusion_c() {
+    use rolegame::game::Phase;
+    let missions: Vec<String> = (1..=16)
+        .map(|n| format!("maps/delthrak/mision{n:02}.txt"))
+        .collect();
+    let classes = vec![];
+    let mut state = GameState::from_missions(missions, 15, &classes).unwrap();
+    let hero = hero_id(&state.board);
+    let hero_class = state.board.entity(hero).unwrap().identity.class.clone();
+    state.board.entity_mut(hero).unwrap().position = Position::new(12, 9);
+    state.turn = turn_with(4);
+    // Las llaves de la Tiara y el Cráneo las da el efecto de inicio.
+    let events = state.apply(Action::Step(Direction::East));
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::Info(t) if t.contains("se pierde para siempre")))
+    );
+    assert!(state.lost_heroes.contains(&hero_class));
+    assert!(state.board.objective_met);
+    assert_eq!(state.phase, Phase::Victory);
+    assert_eq!(state.pending_reward_potions.len(), 3);
+    let living: Vec<_> = state.board.living_heroes();
+    assert!(
+        living
+            .iter()
+            .any(|id| state.board.entity(*id).unwrap().gold == 1400)
+    );
+    assert!(living.iter().any(|id| {
+        state
+            .board
+            .entity(*id)
+            .unwrap()
+            .armor_items
+            .iter()
+            .any(|a| a == "girdle")
+    }));
+    // Cada héroe vivo elige una poción distinta de la tienda del alquimista.
+    let choices = GameState::reward_potion_choices();
+    assert!(
+        choices
+            .iter()
+            .any(|p| p.name == "Poción de curación (Delthrak)")
+    );
+    for _ in 0..3 {
+        let ev = state.apply(Action::ChooseRewardPotion {
+            potion: "Poción de curación (Delthrak)".into(),
+        });
+        assert!(ev.iter().any(|e| matches!(e, Event::PotionFound { .. })));
+    }
+    assert!(state.pending_reward_potions.is_empty());
+    let total_potions: usize = state
+        .board
+        .living_heroes()
+        .iter()
+        .map(|id| state.board.entity(*id).unwrap().potions.len())
+        .sum();
+    assert_eq!(total_potions, 3);
+}
+
+#[test]
+fn delthrak_treasure_deck_has_two_extra_cards() {
+    use rolegame::game::TreasureDeck;
+    assert_eq!(TreasureDeck::full().remaining(), 25);
+    assert_eq!(TreasureDeck::delthrak().remaining(), 27);
+    let state = GameState::single_mission_with_heroes("maps/delthrak/mision01.txt", &[]).unwrap();
+    assert_eq!(state.deck.remaining(), 27);
+}

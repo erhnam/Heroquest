@@ -327,6 +327,10 @@ pub struct Map {
     /// Objetivo concreto de la misión (sección [OBJECTIVE]).
     #[serde(default)]
     pub objective: Option<String>,
+    /// La misión termina en cuanto se marca el objetivo (sección
+    /// [OBJETIVO_FINAL] / [OBJECTIVE_ENDS]), sin volver a la escalera.
+    #[serde(default)]
+    pub objective_ends: bool,
     /// Casillas numeradas de teletransporte (sección [TELEPORT]).
     #[serde(default)]
     pub teleport_cells: Vec<TeleportCell>,
@@ -366,6 +370,9 @@ pub struct Map {
     /// Delthrak: fisura planar (sección [RIFT]).
     #[serde(default)]
     pub rift: Option<RiftSpec>,
+    /// Delthrak: en esta campaña "Poción de curación" es la de 1 Dado Rojo.
+    #[serde(default)]
+    pub delthrak_potions: bool,
     /// Delthrak: corazón del Vástago Putrefacto (sección [HEART]).
     #[serde(default)]
     pub heart: Option<(i32, i32)>,
@@ -443,7 +450,9 @@ impl Map {
     /// localizar la plantilla. Es lo que usa el editor al guardar.
     pub fn parse_with_base(content: &str, mission_path: &str) -> Result<Self, String> {
         let content = Self::apply_base(content, mission_path)?;
-        Self::parse(&content)
+        let mut map = Self::parse(&content)?;
+        map.delthrak_potions = mission_path.replace('\\', "/").contains("maps/delthrak/");
+        Ok(map)
     }
 
     /// Si el mapa declara `[BASE] ruta`, carga la plantilla común y fusiona
@@ -610,6 +619,7 @@ impl Map {
         let mut rift_lines: Vec<String> = Vec::new();
         let mut heart_lines: Vec<String> = Vec::new();
         let mut no_shop = false;
+        let mut objective_ends = false;
         let edge_walls = content
             .lines()
             .any(|l| l.trim().eq_ignore_ascii_case("[DOORS]"));
@@ -704,6 +714,13 @@ impl Map {
             if line.eq_ignore_ascii_case("[NO_SHOP]") {
                 no_shop = true;
                 section = "NO_SHOP".into();
+                continue;
+            }
+            if line.eq_ignore_ascii_case("[OBJECTIVE_ENDS]")
+                || line.eq_ignore_ascii_case("[OBJETIVO_FINAL]")
+            {
+                objective_ends = true;
+                section = "OBJECTIVE_ENDS".into();
                 continue;
             }
             match section.as_str() {
@@ -1639,6 +1656,7 @@ impl Map {
             edge_walls,
             intro,
             objective: (!objective_lines.is_empty()).then(|| objective_lines.join(" ")),
+            objective_ends,
             teleport_cells,
             mine_gold,
             trapdoors,
@@ -1653,6 +1671,7 @@ impl Map {
             effects,
             rift,
             heart,
+            delthrak_potions: false,
         })
     }
 

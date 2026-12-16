@@ -55,7 +55,7 @@ Hero, 2, 2, 4, Human, Mage, dagger
 #   D. Crisálidas: cuatro Engendros de Araña y un Elixir de Vida (se destruyen con acción adyacente).
 #   E. Cofre con vapor venenoso (1 PC): 125 oro y Poción de Sabiduría Ancestral.
 # Aproximaciones de razas/objetos/mecánicas:
-#   El agua se modela como Agua de curación; el Elixir de Vida restaura por completo. El errante es una Calavera de la Maldición.
+#   El agua se modela como Agua de curación; el Elixir de Vida devuelve la vida a un Héroe caído con todos sus PC y PM. El errante es una Calavera de la Maldición.
 # Enemigos
 Enemy, 7, 6, 5, Skeleton, Warrior, -
 Enemy, 8, 9, 5, Skeleton, Warrior, -
@@ -126,3 +126,7 @@ Furniture, 21, 11, 16, Crisálida, 1, 1, pocion=Elixir de Vida
 1, 13, E
 [EXIT]
 11, 16
+[EFFECT]
+id = lirio_abisal
+trigger = inicio
+accion = llave:Lirio Abisal

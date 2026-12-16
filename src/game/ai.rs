@@ -84,7 +84,9 @@ impl Board {
             .entity(enemy_id)
             .is_some_and(|e| crate::entity::enemy::normalize_race(&e.identity.race) == "engendro");
         if is_spawnling {
-            return self.act_spawnling(enemy_id);
+            // Los Engendros no tienen turno propio: se mueven con la acción
+            // especial Engendrar de un monstruo con esa habilidad.
+            return events;
         }
         let enemy_pos = self.position_of(enemy_id).unwrap_or(Position::new(0, 0));
         let movement = self
@@ -596,7 +598,7 @@ impl Board {
     }
 
     /// Movimiento y adhesión de un Engendro (Spawnling) de Delthrak.
-    fn act_spawnling(&mut self, enemy: EntityId) -> Vec<Event> {
+    pub(crate) fn act_spawnling(&mut self, enemy: EntityId) -> Vec<Event> {
         let mut events = Vec::new();
         let Some(start) = self.position_of(enemy) else {
             return events;

@@ -561,6 +561,34 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
                 ui.push(crate::Action::ResolveMissionChoice { choice: i });
             }
         }
+        Modal::RewardPotion => {
+            if let Some(hero_id) = game.pending_reward_potion_hero() {
+                let hero_name = game
+                    .board
+                    .entity(hero_id)
+                    .map(|e| e.name().to_string())
+                    .unwrap_or_else(|| "Héroe".into());
+                let choices = GameState::reward_potion_choices();
+                let names: Vec<String> = choices
+                    .iter()
+                    .map(|p| format!("{} — {}", p.name, p.effect_text()))
+                    .collect();
+                modal_list(
+                    ui,
+                    &format!("Conclusión C: elige una poción para {hero_name}"),
+                    &names,
+                    |ui, i| {
+                        if let Some(p) = choices.get(i) {
+                            ui.push(crate::Action::ChooseRewardPotion {
+                                potion: p.name.clone(),
+                            });
+                        }
+                    },
+                );
+            } else {
+                ui.modal = Modal::GameOver;
+            }
+        }
         Modal::GameOver => {
             let (title, body) = match game.phase {
                 Phase::Victory => ("Victoria", "¡Campaña completada!"),

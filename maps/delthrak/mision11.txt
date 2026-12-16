@@ -58,7 +58,7 @@ Hero, 5, 19, 0, Human, Mage, dagger
 #   B. Placa "Hincaos de rodillas": Gárgola si no se busca Trampas.
 #   C. Historia tallada sobre las aguas brillantes (ambientación).
 #   D. Crisálidas: Engendro de Araña y Poción de Sabiduría Ancestral (se destruyen con acción adyacente).
-#   E. Esqueletos brillantes: Guardianes del Estanque 6/5/4/3/0. La bendición del estanque no se modela.
+#   E. Esqueletos brillantes: Guardianes del Estanque 6/5/4/3/0. La bendición del estanque se modela con la acción Beber del Estanque Sagrado.
 # Aproximaciones de razas/objetos/mecánicas:
 #   Los Guardianes del Estanque usan su ficha propia (6/5/4/3/0). El estanque sagrado permite beber con acción. Los dos Zombis errantes usan Zombi.
 # Enemigos
@@ -122,3 +122,7 @@ Overlay, 22, 8, 10, Estanque sagrado, 2, 1
 14, 14, E
 # Puerta añadida al separar la sala Q (26) / sala D (13) en el tablero común.
 6, 10, S
+[EFFECT]
+id = mapa_gastado
+trigger = inicio
+accion = llave:Mapa gastado

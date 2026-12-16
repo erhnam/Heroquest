@@ -53,7 +53,7 @@ Hero, 5, 10, 0, Human, Mage, dagger
 #   C. 300 oro, Elixir de Pasos de Araña, cota de malla y espada larga.
 #   D. Tharn, Explorador Enano rescatado: entrega los Brazales de la Naturaleza y ofrece ir al Puesto de Durlan (M2) o investigar la plaga (M3).
 # Aproximaciones de razas/objetos/mecánicas:
-#   Tharn es un PNJ rescatado (Npc, no combatiente). El errante es un Engendro (ficha sobre la carta del héroe tirada al sacar el errante). La elección de camino (M2 o M3) no se modela: la campaña sigue el orden de misión.
+#   Tharn es un PNJ rescatado (Npc, no combatiente). El errante es un Engendro (ficha sobre la carta del héroe tirada al sacar el errante). Entrar en la sala de Tharn lo rescata y marca el objetivo; la elección de camino (M2 o M3) se resuelve con la campaña ramificada.
 # Enemigos
 Enemy, 7, 11, 15, Skeleton, Warrior, -
 Enemy, 9, 13, 15, Skeleton, Warrior, -
@@ -111,3 +111,16 @@ Wandering, Engendro
 21, 5, E
 12, 7, S
 10, 10, E
+[EFFECT]
+id = rescate_tharn
+trigger = entrar_sala
+sala = 10
+requiere = sin_monstruos
+accion = mensaje:¡Habéis encontrado a Tharn! El explorador enano os agradece el rescate y os ofrece dos caminos.
+accion = flag:tharn_rescatado
+accion = objetivo
+
+[OBJECTIVE]
+Encuentra y rescata a Tharn para completar la misión.
+
+[OBJETIVO_FINAL]

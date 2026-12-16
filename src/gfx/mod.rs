@@ -814,7 +814,11 @@ fn resolve_batch(game: &mut GameState, ui: &mut UiState, action: Option<crate::A
                 filter: crate::gfx::state::ShopFilter::All,
             };
         } else if matches!(game.phase, Phase::Victory | Phase::Defeat) {
-            ui.modal = Modal::GameOver;
+            ui.modal = if game.pending_reward_potion_hero().is_some() {
+                Modal::RewardPotion
+            } else {
+                Modal::GameOver
+            };
         } else if !ui.notices.is_empty() {
             ui.modal = Modal::Notice;
         } else if matches!(game.phase, Phase::EventChoice) {
@@ -943,15 +947,22 @@ fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen
     let layout = map::layout_for(game.board.map.width, game.board.map.height, side_panel);
 
     if matches!(game.phase, Phase::Victory | Phase::Defeat) {
-        ui.modal = Modal::GameOver;
-        if is_key_pressed(KeyCode::R) {
-            if let Ok(fresh) = screen.restart() {
-                *screen = fresh;
+        if game.phase == Phase::Victory && game.pending_reward_potion_hero().is_some() {
+            if ui.modal == Modal::None {
+                ui.modal = Modal::RewardPotion;
+                ui.modal_index = 0;
             }
-            return None;
-        }
-        if is_key_pressed(KeyCode::Q) {
-            return Some(Screen::Menu(fresh_menu()));
+        } else {
+            ui.modal = Modal::GameOver;
+            if is_key_pressed(KeyCode::R) {
+                if let Ok(fresh) = screen.restart() {
+                    *screen = fresh;
+                }
+                return None;
+            }
+            if is_key_pressed(KeyCode::Q) {
+                return Some(Screen::Menu(fresh_menu()));
+            }
         }
     }
     if ui.want_menu {

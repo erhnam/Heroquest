@@ -343,6 +343,9 @@ enum Mode {
         options: Vec<String>,
         index: usize,
     },
+    RewardPotion {
+        index: usize,
+    },
     GameOver,
 }
 
@@ -411,7 +414,11 @@ impl App {
     }
 
     fn handle_key(&mut self, key: KeyEvent) {
-        if self.game.is_finished() {
+        if self.game.phase == Phase::Victory && self.game.pending_reward_potion_hero().is_some() {
+            if !matches!(self.mode, Mode::RewardPotion { .. }) {
+                self.mode = Mode::RewardPotion { index: 0 };
+            }
+        } else if self.game.is_finished() {
             self.mode = Mode::GameOver;
         } else if self.game.phase == Phase::Shop && !matches!(self.mode, Mode::Shop { .. }) {
             self.mode = Mode::Shop {
@@ -699,6 +706,30 @@ impl App {
                 let (item, hero_pos) = (*item, *hero_pos);
                 self.handle_shop(key, item, hero_pos);
             }
+            Mode::RewardPotion { index } => {
+                let choices = GameState::reward_potion_choices();
+                let count = choices.len();
+                match key.code {
+                    KeyCode::Up | KeyCode::Char('k') => *index = index.saturating_sub(1),
+                    KeyCode::Down | KeyCode::Char('j') => {
+                        if *index + 1 < count {
+                            *index += 1;
+                        }
+                    }
+                    KeyCode::Enter if count > 0 => {
+                        let potion = choices[(*index).min(count - 1)].name.clone();
+                        self.dispatch(Action::ChooseRewardPotion { potion });
+                    }
+                    KeyCode::Char(c) if c.is_ascii_digit() => {
+                        let n = c.to_digit(10).unwrap_or(0) as usize;
+                        if n >= 1 && n <= count {
+                            let potion = choices[n - 1].name.clone();
+                            self.dispatch(Action::ChooseRewardPotion { potion });
+                        }
+                    }
+                    _ => {}
+                }
+            }
             Mode::GameOver => match key.code {
                 KeyCode::Char('q') => self.quit = true,
                 KeyCode::Char('r') => self.restart(),
@@ -969,7 +1000,9 @@ impl App {
         if let Some(event) = events.last() {
             self.status = event.text();
         }
-        if self.game.is_finished() {
+        if self.game.phase == Phase::Victory && self.game.pending_reward_potion_hero().is_some() {
+            self.mode = Mode::RewardPotion { index: 0 };
+        } else if self.game.is_finished() {
             self.mode = Mode::GameOver;
         } else if self.game.phase == Phase::Shop {
             self.mode = Mode::Shop {
@@ -1223,6 +1256,46 @@ impl App {
                     ),
                 ];
                 self.draw_modal(frame, area, "Ayuda", lines, 60, 70);
+            }
+            Mode::RewardPotion { index } => {
+                let hero_id = self.game.pending_reward_potion_hero();
+                let hero_name = hero_id
+                    .and_then(|id| self.game.board.entity(id))
+                    .map(|e| e.name().to_string())
+                    .unwrap_or_else(|| "Héroe".into());
+                let choices = GameState::reward_potion_choices();
+                let mut lines = vec![
+                    Line::styled(
+                        format!("Conclusión C: elige una poción para {hero_name}"),
+                        Style::default().add_modifier(Modifier::BOLD),
+                    ),
+                    Line::from(""),
+                ];
+                for (i, potion) in choices.iter().enumerate() {
+                    let marker = if i == *index { "> " } else { "  " };
+                    let style = if i == *index {
+                        Style::default()
+                            .fg(Color::Yellow)
+                            .add_modifier(Modifier::BOLD)
+                    } else {
+                        Style::default()
+                    };
+                    lines.push(Line::styled(
+                        format!(
+                            "{marker}{}) {} — {}",
+                            i + 1,
+                            potion.name,
+                            potion.effect_text()
+                        ),
+                        style,
+                    ));
+                }
+                lines.push(Line::from(""));
+                lines.push(Line::styled(
+                    "Arriba/Abajo: elegir | Enter: confirmar | 1-9: elegir",
+                    Style::default().fg(Color::DarkGray),
+                ));
+                self.draw_modal(frame, area, "Poción de premio", lines, 66, 40);
             }
             Mode::GameOver => {
                 let (title, body, color) = match self.game.phase {
@@ -1835,6 +1908,9 @@ impl App {
             Mode::Help => "Pulsa cualquier tecla para volver",
             Mode::MissionChoice { .. } => {
                 "Arriba/Abajo: elegir camino | Enter: confirmar | 1-9: elegir"
+            }
+            Mode::RewardPotion { .. } => {
+                "Arriba/Abajo: elegir poción | Enter: confirmar | 1-9: elegir"
             }
             Mode::GameOver => "r: nueva partida | q: salir",
         };

@@ -121,6 +121,11 @@ pub enum Action {
     ResolveMissionChoice {
         choice: usize,
     },
+    /// Delthrak (Conclusión C): elegir la poción de premio para el héroe
+    /// pendiente de la tienda del alquimista.
+    ChooseRewardPotion {
+        potion: String,
+    },
     /// Pasar oro entre héroes (gratis; también entre misiones).
     TransferGold {
         from: crate::entity::EntityId,

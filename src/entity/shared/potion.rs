@@ -193,11 +193,28 @@ pub fn snake_potion() -> Potion {
 /// Poción de Curación de Delthrak (500): 1 dado rojo.
 pub fn delthrak_healing_potion() -> Potion {
     Potion::new(
-        "Poción de curación",
+        "Poción de curación (Delthrak)",
         "Restaura 1 Dado Rojo. No supera tu máximo.",
         500,
         PotionEffect::RestoreRedDie,
     )
+}
+
+/// Resuelve un nombre de poción teniendo en cuenta que en Delthrak la
+/// "Poción de curación" es la de 1 Dado Rojo (500), mientras que en el
+/// resto de campañas es la de 2 PC (200).
+pub fn by_name_for(name: &str, delthrak: bool) -> Option<Potion> {
+    let lower = name.trim().to_lowercase();
+    if delthrak && matches!(lower.as_str(), "pocion de curacion" | "poción de curación") {
+        return Some(delthrak_healing_potion());
+    }
+    if matches!(
+        lower.as_str(),
+        "pocion de curacion (delthrak)" | "poción de curación (delthrak)"
+    ) {
+        return Some(delthrak_healing_potion());
+    }
+    by_name(name)
 }
 
 /// Armería: doble de dados el próximo movimiento.
@@ -220,7 +237,7 @@ pub fn by_name(name: &str) -> Option<Potion> {
         | "greater healing"
         | "pocion de curacion mayor"
         | "poción de curación mayor" => Some(shop_greater_healing_potion()),
-        "pocion de curacion" | "poción de curación" => Some(delthrak_healing_potion()),
+        "pocion de curacion" | "poción de curación" => Some(shop_healing_potion()),
         "pocion heroica" | "poción heroica" | "heroic" => Some(heroic_potion()),
         "pocion de defensa" | "poción de defensa" => Some(defense_potion()),
         "pocion de fuerza" | "poción de fuerza" => Some(strength_potion()),

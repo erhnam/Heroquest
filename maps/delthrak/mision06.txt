@@ -112,6 +112,6 @@ Furniture, 24, 6, 10, Crisálida, 1, 1, oro=100
 7, 13, E
 
 # NOTA F: la Puerta de Salida del área F es el objetivo; se marca su umbral
-# como [EXIT] (la llave no se exige en el motor).
+# como [EXIT] y exige llevar la Llave de las cámaras.
 [EXIT]
 20, 18, requiere=llave:Llave de las cámaras

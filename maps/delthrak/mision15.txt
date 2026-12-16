@@ -99,3 +99,8 @@ Overlay, 14, 7, 0, Puente de cuerda, 1, 1
 # La escalera al otro lado del Puente es la salida de la misión.
 [EXIT]
 13, 2
+[EFFECT]
+id = reliquias_camino_c
+trigger = inicio
+accion = llave:Mapa gastado
+accion = llave:Lirio Abisal

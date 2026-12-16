@@ -48,9 +48,9 @@ Hero, 14, 1, 0, Dwarf, Dwarf, short_sword
 Hero, 13, 2, 0, Elf, Elf, short_sword
 Hero, 14, 2, 0, Human, Mage, dagger
 # NOTAS oficiales (resumen fiel del libreto):
-#   A. La Bruja Fatídica (PNJ Npc) ofrece tres cartas: cerrar el desgarro (M11), neutralizar la plaga (M13) o ambas (M15, solo tras M7). La elección de camino no se modela; la choza está rodeada de trampas.
+#   A. La Bruja Fatídica (PNJ Npc) ofrece tres cartas: cerrar el desgarro (M11), neutralizar la plaga (M13) o ambas (M15, solo tras M7). La elección de camino se modela con la campaña ramificada; la choza está rodeada de trampas.
 # Aproximaciones de razas/objetos/mecánicas:
-#   La Bruja Fatídica es una PNJ sin ficha de combate (Npc). Las tres cartas y el cambio de camino no se modelan.
+#   La Bruja Fatídica es una PNJ sin ficha de combate (Npc). Las tres cartas y el cambio de camino se eligen al completar la misión (Camino A, B o C).
 # Enemigos
 Enemy, 16, 3, 8, Abomination, Warrior, -
 Enemy, 11, 9, 12, Goblin, Minion, -
