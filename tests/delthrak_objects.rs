@@ -1,0 +1,660 @@
+//! Terrenos, objetos, trampas, artefactos y objetivos de Delthrak.
+
+use rolegame::dice::{DiceFace, ScriptedDice};
+use rolegame::entity::{EntityId, Position};
+use rolegame::game::{Action, Board, Direction, Event, GameState};
+use rolegame::map::{Furniture, Map, Tile};
+use rolegame::turn::HeroTurnState;
+
+fn turn_with(movement: u8) -> HeroTurnState {
+    HeroTurnState {
+        movement_total: movement,
+        movement_remaining: movement,
+        moved: false,
+        action_taken: false,
+        turn_over: false,
+        must_leave: false,
+        door_crossed: false,
+        pending_move: None,
+    }
+}
+
+fn hero_id(board: &Board) -> EntityId {
+    board.entities.iter().find(|e| e.is_hero()).unwrap().id
+}
+
+fn enemy_named(board: &Board, name: &str) -> EntityId {
+    board.entities.iter().find(|e| e.name() == name).unwrap().id
+}
+
+fn room_map(objects: &str, entities: &str) -> Map {
+    Map::parse(&format!(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #11111#\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 2, 1, 1, Human, Barbarian, broad_sword\n\
+         {entities}\n\
+         [OBJECTS]\n\
+         {objects}\n"
+    ))
+    .unwrap()
+}
+
+#[test]
+fn hindering_terrain_costs_two_movement_and_agile_ignores() {
+    let map = room_map("Overlay, 3, 1, 1, Arena, 1, 1", "");
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    let mut dice = ScriptedDice::new(vec![]);
+    let mut turn = turn_with(1);
+    let events = board.move_step(hero, Direction::East, &mut turn, &mut dice);
+    assert!(events.iter().any(|e| matches!(e, Event::Blocked { .. })));
+    assert_eq!(board.entity(hero).unwrap().position.x, 2);
+
+    let mut turn = turn_with(3);
+    board.move_step(hero, Direction::East, &mut turn, &mut dice);
+    assert_eq!(board.entity(hero).unwrap().position.x, 3);
+    assert_eq!(turn.movement_remaining, 1);
+
+    // Ágil (o Brazales de la Naturaleza) no sufre el coste extra.
+    let map = room_map("Overlay, 3, 1, 1, Jungla, 1, 1", "");
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    board.entity_mut(hero).unwrap().abilities.agile = true;
+    let mut turn = turn_with(2);
+    board.move_step(hero, Direction::East, &mut turn, &mut dice);
+    assert_eq!(board.entity(hero).unwrap().position.x, 3);
+    assert_eq!(turn.movement_remaining, 1);
+}
+
+#[test]
+fn water_forbids_ending_turn_and_pool_search_heals_one() {
+    let map = room_map("Overlay, 3, 1, 1, Estanque, 1, 1", "");
+    let game_map = map.clone();
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    let mut dice = ScriptedDice::new(vec![]);
+
+    // No se puede entrar si no queda movimiento para salir.
+    let mut turn = turn_with(1);
+    let events = board.move_step(hero, Direction::East, &mut turn, &mut dice);
+    assert!(events.iter().any(|e| matches!(e, Event::Blocked { .. })));
+    let mut turn = turn_with(2);
+    board.move_step(hero, Direction::East, &mut turn, &mut dice);
+    assert_eq!(board.entity(hero).unwrap().position.x, 3);
+    assert!(board.no_end_turn_at(hero));
+
+    // No se puede terminar el turno sobre el agua.
+    let mut game = GameState::with_dice(
+        game_map,
+        Box::new(ScriptedDice::new(vec![]).with_fallback_d6(1)),
+    );
+    let h = hero_id(&game.board);
+    game.board.entity_mut(h).unwrap().position = Position::new(3, 1);
+    let events = game.apply(Action::EndTurn);
+    assert!(events.iter().any(|e| matches!(e, Event::Blocked { .. })));
+
+    // Buscar tesoro en la sala del estanque permite curar 1 PC en vez de carta.
+    let map = room_map("Overlay, 3, 1, 1, Estanque, 1, 1", "");
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    board.entity_mut(hero).unwrap().vitality.body = 5;
+    let mut turn = turn_with(4);
+    let events = board.search_treasure_pool(hero, &mut turn);
+    assert!(events.iter().any(|e| matches!(e, Event::SearchResult(_))));
+    assert_eq!(board.entity(hero).unwrap().vitality.body, 6);
+    assert!(turn.action_taken);
+}
+
+#[test]
+fn bonfire_damages_on_skull_and_cannot_end_turn_inside() {
+    let map = room_map("Overlay, 3, 1, 1, Fogata, 1, 1", "");
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    let before = board.entity(hero).unwrap().vitality.body;
+    let mut dice = ScriptedDice::new(vec![DiceFace::Skull]);
+    let mut turn = turn_with(3);
+    board.move_step(hero, Direction::East, &mut turn, &mut dice);
+    assert_eq!(board.entity(hero).unwrap().vitality.body, before - 1);
+    assert!(board.no_end_turn_at(hero));
+
+    let map = room_map("Overlay, 3, 1, 1, Fogata, 1, 1", "");
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    let before = board.entity(hero).unwrap().vitality.body;
+    let mut dice = ScriptedDice::new(vec![DiceFace::WhiteShield]);
+    let mut turn = turn_with(3);
+    board.move_step(hero, Direction::East, &mut turn, &mut dice);
+    assert_eq!(board.entity(hero).unwrap().vitality.body, before);
+}
+
+#[test]
+fn sacred_pool_blessing_and_second_drink_penalty() {
+    let map = || room_map("Overlay, 2, 2, 1, Estanque sagrado, 2, 1", "");
+    let mut board = Board::new(map());
+    let hero = hero_id(&board);
+    board.entity_mut(hero).unwrap().vitality.body = 2;
+    let mut dice = ScriptedDice::new(vec![]).with_d6([1]);
+    let mut turn = turn_with(4);
+    board.drink_pool(hero, &mut turn, &mut dice);
+    assert_eq!(
+        board.entity(hero).unwrap().vitality.body,
+        board.entity(hero).unwrap().vitality.max_body
+    );
+
+    let mut board = Board::new(map());
+    let hero = hero_id(&board);
+    let max_mind = board.entity(hero).unwrap().vitality.max_mind;
+    let mut dice = ScriptedDice::new(vec![]).with_d6([5, 6]);
+    let mut turn = turn_with(4);
+    board.drink_pool(hero, &mut turn, &mut dice);
+    assert_eq!(board.entity(hero).unwrap().vitality.max_mind, max_mind + 1);
+    let body_before = board.entity(hero).unwrap().vitality.body;
+    let mut turn = turn_with(4);
+    board.drink_pool(hero, &mut turn, &mut dice);
+    assert_eq!(board.entity(hero).unwrap().vitality.max_mind, max_mind);
+    assert_eq!(board.entity(hero).unwrap().vitality.body, body_before - 3);
+}
+
+#[test]
+fn unstable_column_collapse_applies_falling_block() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 2, 1, 1, Human, Barbarian, broad_sword\n\
+         [OBJECTS]\n\
+         Furniture, 3, 2, 1, Columna inestable, 1, 1, bloquea=si, vision=si\n",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    let before = board.entity(hero).unwrap().vitality.body;
+    let mut dice = ScriptedDice::new(vec![
+        DiceFace::Skull,
+        DiceFace::Skull,
+        DiceFace::WhiteShield,
+    ])
+    .with_d6([1]);
+    let mut turn = turn_with(4);
+    board.move_step(hero, Direction::South, &mut turn, &mut dice);
+    assert_eq!(board.entity(hero).unwrap().vitality.body, before - 2);
+    assert!(matches!(board.map.tile_at(2, 2), Some(Tile::Blocked)));
+    assert!(turn.must_leave);
+    assert!(
+        !board
+            .map
+            .furniture
+            .iter()
+            .any(|f| f.name.to_lowercase().contains("columna"))
+    );
+}
+
+#[test]
+fn rotating_blades_use_red_die_per_mind_point() {
+    let map = || room_map("Overlay, 3, 1, 1, Cuchillas giratorias, 1, 1", "");
+    let mut board = Board::new(map());
+    let hero = hero_id(&board);
+    let before = board.entity(hero).unwrap().vitality.body;
+    let mut dice = ScriptedDice::new(vec![]).with_d6([1, 2]);
+    let mut turn = turn_with(4);
+    board.move_step(hero, Direction::East, &mut turn, &mut dice);
+    assert_eq!(board.entity(hero).unwrap().vitality.body, before - 1);
+    assert!(turn.turn_over);
+
+    let mut board = Board::new(map());
+    let hero = hero_id(&board);
+    let before = board.entity(hero).unwrap().vitality.body;
+    let mut dice = ScriptedDice::new(vec![]).with_d6([6, 1]);
+    let mut turn = turn_with(4);
+    board.move_step(hero, Direction::East, &mut turn, &mut dice);
+    assert_eq!(board.entity(hero).unwrap().vitality.body, before);
+    assert!(!turn.turn_over);
+}
+
+#[test]
+fn rope_bridge_slips_and_spider_steps_ignores_it() {
+    let map = || room_map("Overlay, 3, 1, 1, Puente de cuerda, 1, 1", "");
+    let mut board = Board::new(map());
+    let hero = hero_id(&board);
+    let mut dice = ScriptedDice::new(vec![]).with_d6([1]);
+    let mut turn = turn_with(4);
+    board.move_step(hero, Direction::East, &mut turn, &mut dice);
+    assert!(board.entity(hero).unwrap().off_balance);
+    assert_eq!(board.entity(hero).unwrap().defense_dice(), 0);
+    assert!(turn.turn_over);
+    board.entity_mut(hero).unwrap().start_turn_effects();
+    assert!(!board.entity(hero).unwrap().off_balance);
+
+    let mut board = Board::new(map());
+    let hero = hero_id(&board);
+    board.entity_mut(hero).unwrap().spider_steps = true;
+    let mut dice = ScriptedDice::new(vec![]).with_d6([1]);
+    let mut turn = turn_with(4);
+    board.move_step(hero, Direction::East, &mut turn, &mut dice);
+    assert!(!board.entity(hero).unwrap().off_balance);
+    assert!(!turn.turn_over);
+}
+
+#[test]
+fn cursed_statue_damages_on_end_turn() {
+    let map = room_map(
+        "Furniture, 4, 2, 1, Estatua maldita, 1, 1, bloquea=si, vision=si",
+        "",
+    );
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    let before = board.entity(hero).unwrap().vitality.body;
+    let mut dice = ScriptedDice::new(vec![]).with_d6([2]);
+    let events = board.end_turn_hazards(hero, &mut dice);
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::HazardDrawn { .. }))
+    );
+    assert_eq!(board.entity(hero).unwrap().vitality.body, before - 1);
+}
+
+#[test]
+fn crystal_core_reanimates_fallen_goblins() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Enemy, 3, 1, 1, Goblin, Minion, -\n\
+         Enemy, 5, 2, 1, CrystalCore, Minion, -\n",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let goblin = board
+        .entities
+        .iter()
+        .find(|e| e.is_enemy() && e.identity.race == "Goblin")
+        .unwrap()
+        .id;
+    board.entity_mut(goblin).unwrap().vitality.body = 0;
+    let mut dice = ScriptedDice::new(vec![]);
+    let events = board.remove_dead(&mut dice);
+    assert!(events.iter().any(|e| matches!(e, Event::Info(_))));
+    let raised = board.entity(goblin).unwrap();
+    assert!(raised.is_alive());
+    assert_eq!(raised.name(), "Calavera de la Maldición");
+    assert_eq!(raised.vitality.body, 2);
+    assert!(raised.abilities.grasping_roots);
+}
+
+#[test]
+fn cocoon_rewards_spawnlings_and_ends_turn() {
+    let map = room_map(
+        "Furniture, 3, 1, 1, Crisálida, 1, 1, bloquea=si, vision=si, engendros=1, fin_turno=si, oro=25, pocion=Poción de curación",
+        "",
+    );
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    let mut dice = ScriptedDice::new(vec![]);
+    let mut turn = turn_with(4);
+    let events = board.cut_vines(hero, Direction::East, &mut turn, &mut dice);
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::GoldFound { amount: 25, .. }))
+    );
+    assert_eq!(board.entity(hero).unwrap().spawnlings, 1);
+    assert_eq!(board.entity(hero).unwrap().gold, 25);
+    assert_eq!(board.entity(hero).unwrap().potions.len(), 1);
+    assert!(turn.turn_over);
+    assert!(
+        !board
+            .map
+            .furniture
+            .iter()
+            .any(|f: &Furniture| f.name.contains("Crisálida"))
+    );
+}
+
+#[test]
+fn tiara_wild_bracers_girdle_ring_and_sapphire_skull() {
+    // Tiara de la Gema: +1 defensa, +1 PC máximo y no se combina con Casco.
+    // Construimos un tablero con tesoro especial en sala 1.
+    let map = Map::parse(
+        "[TILES]\n\
+         #####\n\
+         #111#\n\
+         #111#\n\
+         #####\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Armor, 1, Tiara de la Gema, tiara_gema\n",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    let before_max = board.entity(hero).unwrap().vitality.max_body;
+    let before_def = board.entity(hero).unwrap().defense_dice();
+    let mut turn = turn_with(4);
+    let mut dice = ScriptedDice::new(vec![]);
+    let mut deck = rolegame::game::TreasureDeck::full();
+    let events = board.search_treasure(hero, &mut turn, &mut dice, &mut deck);
+    assert!(events.iter().any(|e| matches!(e, Event::ArmorFound { .. })));
+    assert_eq!(
+        board.entity(hero).unwrap().vitality.max_body,
+        before_max + 1
+    );
+    assert_eq!(board.entity(hero).unwrap().defense_dice(), before_def + 1);
+
+    // Conflicto Tiara/Casco.
+    let t = rolegame::entity::Entity {
+        armor_items: vec!["helmet".into()],
+        ..board.entity(hero).unwrap().clone()
+    };
+    assert!(rolegame::game::shop::armor_conflict(&t, "tiara_gema").is_some());
+
+    // Brazales de la Naturaleza: +1 defensa, +2 movimiento e ignoran terreno.
+    let mut hero_entity = board.entity(hero).unwrap().clone();
+    hero_entity.armor_items.push("wild_bracers".into());
+    assert_eq!(hero_entity.movement_roll_bonus(), 2);
+    assert!(hero_entity.ignores_wild_terrain());
+    assert_eq!(hero_entity.armor_bonus(), 2);
+
+    // Cinturón del Poder: +1 ataque con arma cuerpo a cuerpo (no a distancia).
+    let mut belt = board.entity(hero).unwrap().clone();
+    belt.weapon = Some(rolegame::entity::shared::weapon::short_sword());
+    belt.combat.attack = 2;
+    let without = belt.attack_dice();
+    belt.armor_items.push("girdle".into());
+    assert_eq!(belt.attack_dice(), without + 1);
+    belt.weapon = Some(rolegame::entity::shared::weapon::bow());
+    assert_eq!(belt.attack_dice(), 2);
+
+    // Anillo de Fortaleza: +1 PC máximo.
+    let mut ring = board.entity(hero).unwrap().clone();
+    let max = ring.vitality.max_body;
+    ring.artifacts.push("anillo_fortaleza".into());
+    ring.apply_item_body_bonus("anillo_fortaleza", true);
+    assert_eq!(ring.vitality.max_body, max + 1);
+
+    // Cráneo de Zafiros: ataque a distancia de 2 dados.
+    let map = Map::parse(
+        "[TILES]\n\
+         ########\n\
+         #111111#\n\
+         #111111#\n\
+         ########\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Mage, dagger\n\
+         Enemy, 5, 1, 1, Goblin, Minion, -\n",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    let enemy = enemy_named(&board, "Goblin");
+    board
+        .entity_mut(hero)
+        .unwrap()
+        .artifacts
+        .push("craneo_zafiros".into());
+    let mut turn = turn_with(4);
+    let mut dice = ScriptedDice::new(vec![
+        DiceFace::Skull,
+        DiceFace::Skull,
+        DiceFace::BlackShield,
+    ])
+    .with_fallback_d6(1);
+    let events = board.attack_action(hero, enemy, Some(&mut turn), &mut dice);
+    let dice_count = events.iter().find_map(|e| match e {
+        Event::AttackResolved { attack_dice, .. } => Some(*attack_dice),
+        _ => None,
+    });
+    assert_eq!(dice_count, Some(2));
+}
+
+#[test]
+fn wandering_spawnling_and_end_turn_damage() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #####\n\
+         #111#\n\
+         #111#\n\
+         #####\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Wandering, Engendro\n",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    let mut dice = ScriptedDice::new(vec![]);
+    board.spawn_wandering_monster(hero, &mut dice);
+    assert_eq!(board.entity(hero).unwrap().spawnlings, 1);
+    let before = board.entity(hero).unwrap().vitality.body;
+    let mut game = GameState::with_dice(
+        Map::parse(
+            "[TILES]\n\
+             #####\n\
+             #111#\n\
+             #111#\n\
+             #####\n\
+             [ENTITIES]\n\
+             Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+             Wandering, Engendro\n",
+        )
+        .unwrap(),
+        Box::new(ScriptedDice::new(vec![])),
+    );
+    let h = hero_id(&game.board);
+    game.board.entity_mut(h).unwrap().spawnlings = 1;
+    game.board.entity_mut(h).unwrap().vitality.body = before;
+    let mut turn = turn_with(4);
+    turn.turn_over = true;
+    game.turn = turn;
+    let _ = game.apply(Action::EndTurn);
+    // El daño de Engendros se aplica al terminar el turno (antes o después de avanzar).
+    assert!(game.board.entity(h).unwrap().vitality.body < before);
+}
+
+#[test]
+fn gruulob_transforms_and_vastago_spawns_tendrils() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #11111#\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Enemy, 5, 3, 1, Goblin, Minion, -, -, cuerpo=1, nombre=Gruulob\n",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let gruulob = enemy_named(&board, "Gruulob");
+    board.entity_mut(gruulob).unwrap().vitality.body = 0;
+    let mut dice = ScriptedDice::new(vec![]);
+    board.remove_dead(&mut dice);
+    assert!(board.entity(gruulob).unwrap().is_alive());
+    assert!(
+        board
+            .entity(gruulob)
+            .unwrap()
+            .name()
+            .contains("Forma de Demonio")
+    );
+    assert_eq!(board.entity(gruulob).unwrap().vitality.body, 3);
+
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #11111#\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 2, 2, 1, Human, Barbarian, broad_sword\n\
+         Enemy, 4, 2, 1, Abomination, Minion, -, -, ataque=5, defensa=5, cuerpo=12, mente=0, mov=0, nombre=Vástago Putrefacto, terror=Canalizar el Terror*, barrido=1, inmune_sueno=1\n",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let vastago = enemy_named(&board, "Vástago Putrefacto");
+    board.entity_mut(vastago).unwrap().active = true;
+    let mut dice = ScriptedDice::new(vec![]).with_d6([6, 6]);
+    board.act_enemy(vastago, &mut dice);
+    assert!(board.entities.iter().any(|e| e.name() == "Zarzillo"));
+}
+
+#[test]
+fn rift_and_heart_objectives_work() {
+    // M12: derrotar a los enemigos, quitar el bloqueo y sellar con la Tiara.
+    let mut map = Map::load("maps/delthrak/mision12.txt").unwrap();
+    // Aseguramos que el inicio añade la Tiara como llave al primer héroe.
+    let mut board = Board::new(map.clone());
+    let hero = hero_id(&board);
+    // Dar la reliquia por si el efecto de inicio no se ejecutó en Board::new.
+    board
+        .entity_mut(hero)
+        .unwrap()
+        .keys
+        .push("Tiara de la Gema".into());
+    for e in board.entities.iter_mut() {
+        if e.is_enemy() {
+            e.vitality.body = 0;
+        }
+    }
+    let mut dice = ScriptedDice::new(vec![]);
+    // Gretzl tiene tres formas: hay que derrotarlas todas.
+    for _ in 0..4 {
+        for e in board.entities.iter_mut() {
+            if e.is_enemy() {
+                e.vitality.body = 0;
+            }
+        }
+        board.remove_dead(&mut dice);
+        if board.living_enemies().is_empty() {
+            break;
+        }
+    }
+    assert!(matches!(board.map.tile_at(13, 9), Some(Tile::Floor)));
+    board.entity_mut(hero).unwrap().position = Position::new(13, 9);
+    let mut turn = turn_with(4);
+    board.use_objective(hero, &mut turn);
+    assert!(board.objective_met);
+
+    // M14: tocar el corazón con el Lirio Abisal tras derrotar al Vástago.
+    map = Map::load("maps/delthrak/mision14.txt").unwrap();
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    board
+        .entity_mut(hero)
+        .unwrap()
+        .keys
+        .push("Lirio Abisal".into());
+    for e in board.entities.iter_mut() {
+        if e.is_enemy() {
+            e.vitality.body = 0;
+        }
+    }
+    let mut dice = ScriptedDice::new(vec![]);
+    board.remove_dead(&mut dice);
+    board.entity_mut(hero).unwrap().position = Position::new(14, 11);
+    let mut turn = turn_with(4);
+    board.use_objective(hero, &mut turn);
+    assert!(board.objective_met);
+
+    // M16: la fisura crea monstruos y se sella con Tiara + Cráneo.
+    let map = Map::load("maps/delthrak/mision16.txt").unwrap();
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    let mut dice = ScriptedDice::new(vec![]).with_d6([1]);
+    let events = board.rift_spawn(&mut dice);
+    assert!(!events.is_empty());
+    board
+        .entity_mut(hero)
+        .unwrap()
+        .keys
+        .push("Tiara de la Gema".into());
+    board
+        .entity_mut(hero)
+        .unwrap()
+        .keys
+        .push("Cráneo de Zafiros".into());
+    board.entity_mut(hero).unwrap().position = Position::new(13, 9);
+    let mut turn = turn_with(4);
+    board.use_objective(hero, &mut turn);
+    assert!(board.objective_met);
+    assert!(
+        board
+            .entities
+            .iter()
+            .filter(|e| e.is_enemy())
+            .all(|e| !e.is_alive())
+    );
+}
+
+#[test]
+fn delthrak_campaign_offers_branches_and_no_restore_chain() {
+    let missions: Vec<String> = (1..=16)
+        .map(|n| format!("maps/delthrak/mision{n:02}.txt"))
+        .collect();
+    let classes = vec![];
+    let mut state = GameState::from_missions(missions, 0, &classes).unwrap();
+    // M1 -> M2 o M3
+    assert!(state.next_mission().unwrap());
+    assert_eq!(state.phase, rolegame::game::Phase::MissionChoice);
+    let ev = state.apply(Action::ResolveMissionChoice { choice: 0 });
+    assert!(
+        ev.iter()
+            .any(|e| matches!(e, Event::Info(t) if t.contains("Camino elegido")))
+    );
+    assert!(state.missions[state.mission_index].ends_with("mision02.txt"));
+
+    // M10 tras M7: ofrece los tres caminos (A, B y C).
+    let missions: Vec<String> = (1..=16)
+        .map(|n| format!("maps/delthrak/mision{n:02}.txt"))
+        .collect();
+    let mut state = GameState::from_missions(missions, 9, &classes).unwrap();
+    state
+        .completed_missions
+        .push("maps/delthrak/mision07.txt".into());
+    let opts = state.next_mission_options();
+    assert_eq!(opts.len(), 3);
+    assert!(opts.iter().any(|o| o.path.ends_with("mision15.txt")));
+    state.completed_missions.clear();
+    assert_eq!(state.next_mission_options().len(), 2);
+
+    // M11 -> M12 sin restauración ni tienda.
+    let missions: Vec<String> = (1..=16)
+        .map(|n| format!("maps/delthrak/mision{n:02}.txt"))
+        .collect();
+    let mut state = GameState::from_missions(missions, 10, &classes).unwrap();
+    let h = hero_id(&state.board);
+    state.board.entity_mut(h).unwrap().vitality.body = 2;
+    for e in state.board.entities.iter_mut() {
+        if e.is_enemy() {
+            e.vitality.body = 0;
+        }
+    }
+    state.board.objective_met = true;
+    let stairs = state.board.map.stairs()[0];
+    state.board.entity_mut(h).unwrap().position = Position::new(stairs.0, stairs.1);
+    let _ = state.apply(Action::SearchTraps);
+    assert!(state.missions[state.mission_index].ends_with("mision12.txt"));
+    let new_hero = state
+        .board
+        .entities
+        .iter()
+        .find(|e| e.is_hero())
+        .map(|e| e.id)
+        .unwrap();
+    let hero = state.board.entity(new_hero).unwrap();
+    assert_eq!(hero.vitality.body, 2);
+}

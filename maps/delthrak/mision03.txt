@@ -58,7 +58,7 @@ Enemy, 23, 7, 10, GoblinArcher, Archer, -
 Enemy, 21, 9, 6, Orc, Warrior, -
 Enemy, 16, 10, 12, Skeleton, Warrior, -
 Enemy, 11, 16, 19, Goblin, Minion, -
-Enemy, 22, 16, 24, Abomination, Warrior, -, -, ataque=5, defensa=4, cuerpo=4, mente=4, mov=6, nombre=Tejemuerte la Araña Reina, terror=Canalizar el Terror*, trampa_silencio=1, agil=1, venenoso=1, engendrar=1
+Enemy, 22, 16, 24, Blightcrawler, Minion, -, -, ataque=5, defensa=4, cuerpo=4, mente=4, mov=6, nombre=Tejemuerte la Araña Reina, terror=Canalizar el Terror*, trampa_silencio=1
 Enemy, 21, 17, 23, Abomination, Warrior, -
 Enemy, 23, 17, 24, Abomination, Warrior, -
 # Muebles
@@ -68,12 +68,14 @@ Furniture, 23, 15, 24, Cofre, C, 1, 1, giro=0
 # Tesoros, objetos y monstruos errantes
 Weapon, 10, Espada Larga de la Fortuna, Espada Larga
 Treasure, 10, Alternativa de la tumba, 250
-Treasure, 5, Crisálida 1, 0, Poción de curación
-Treasure, 5, Crisálida 2, 200
-Treasure, 5, Crisálida 3, 0, Elixir de pasos de araña
 Treasure, 24, Guarida de Tejemuerte, 300, Elixir de pasos de araña
 Treasure, 24, Poción de la Reina, 0, Poción de curación
-Wandering, Abominación
+Wandering, Engendro
+
+[OBJECTS]
+Furniture, 6, 7, 5, Crisálida, 1, 1, pocion=Poción de curación
+Furniture, 6, 8, 5, Crisálida, 1, 1, oro=200
+Furniture, 8, 8, 5, Crisálida, 1, 1, engendros=1, fin_turno=si
 
 [STAIRS]
 11, 16, 19

@@ -339,7 +339,41 @@ enum Mode {
         hero_pos: usize,
     },
     Help,
+    MissionChoice {
+        options: Vec<String>,
+        index: usize,
+    },
     GameOver,
+}
+
+fn search_options(game: &GameState) -> Vec<(String, Action)> {
+    let mut out = vec![
+        ("1) Buscar tesoro".to_string(), Action::SearchTreasure),
+        (
+            "2) Buscar puertas secretas".to_string(),
+            Action::SearchSecretDoors,
+        ),
+        ("3) Buscar trampas".to_string(), Action::SearchTraps),
+    ];
+    let Some(hero) = game.current_hero() else {
+        return out;
+    };
+    let room = game.board.map.room_id_at(hero.position.x, hero.position.y);
+    if game.board.room_has_pool(room) && hero.vitality.body < hero.vitality.max_body {
+        out.push((
+            "4) Estanque: recuperar 1 PC (en vez de tesoro)".to_string(),
+            Action::SearchTreasurePool,
+        ));
+    }
+    if let Some(id) = game.current_hero_id()
+        && game.board.hero_adjacent_to_sacred_pool(id)
+    {
+        out.push((
+            "5) Beber del Estanque Sagrado".to_string(),
+            Action::DrinkPool,
+        ));
+    }
+    out
 }
 
 impl App {
@@ -383,6 +417,14 @@ impl App {
             self.mode = Mode::Shop {
                 item: 0,
                 hero_pos: 0,
+            };
+        } else if self.game.phase == Phase::MissionChoice
+            && !matches!(self.mode, Mode::MissionChoice { .. })
+            && let Some(choice) = self.game.mission_choice.clone()
+        {
+            self.mode = Mode::MissionChoice {
+                options: choice.options.into_iter().map(|o| o.label).collect(),
+                index: 0,
             };
         }
         match &mut self.mode {
@@ -570,37 +612,71 @@ impl App {
                     _ => {}
                 }
             }
-            Mode::Search { index } => match key.code {
-                KeyCode::Esc => self.mode = Mode::Normal,
-                KeyCode::Up | KeyCode::Char('k') => *index = index.saturating_sub(1),
-                KeyCode::Down | KeyCode::Char('j') => {
-                    if *index < 2 {
-                        *index += 1;
+            Mode::Search { index } => {
+                let options = search_options(&self.game);
+                match key.code {
+                    KeyCode::Esc => self.mode = Mode::Normal,
+                    KeyCode::Up | KeyCode::Char('k') => *index = index.saturating_sub(1),
+                    KeyCode::Down | KeyCode::Char('j') => {
+                        if *index + 1 < options.len() {
+                            *index += 1;
+                        }
                     }
+                    KeyCode::Char('1') if !options.is_empty() => {
+                        self.mode = Mode::Normal;
+                        self.dispatch(options[0].1.clone());
+                    }
+                    KeyCode::Char('2') if options.len() > 1 => {
+                        self.mode = Mode::Normal;
+                        self.dispatch(options[1].1.clone());
+                    }
+                    KeyCode::Char('3') if options.len() > 2 => {
+                        self.mode = Mode::Normal;
+                        self.dispatch(options[2].1.clone());
+                    }
+                    KeyCode::Char('4') if options.len() > 3 => {
+                        self.mode = Mode::Normal;
+                        self.dispatch(options[3].1.clone());
+                    }
+                    KeyCode::Char('5') if options.len() > 4 => {
+                        self.mode = Mode::Normal;
+                        self.dispatch(options[4].1.clone());
+                    }
+                    KeyCode::Enter if !options.is_empty() => {
+                        let action = options
+                            .get((*index).min(options.len() - 1))
+                            .map(|(_, a)| a.clone())
+                            .unwrap();
+                        self.mode = Mode::Normal;
+                        self.dispatch(action);
+                    }
+                    _ => {}
                 }
-                KeyCode::Char('1') => {
-                    self.mode = Mode::Normal;
-                    self.dispatch(Action::SearchTreasure);
+            }
+            Mode::MissionChoice { options, index } => {
+                let count = options.len();
+                match key.code {
+                    KeyCode::Up | KeyCode::Char('k') => *index = index.saturating_sub(1),
+                    KeyCode::Down | KeyCode::Char('j') => {
+                        if *index + 1 < count {
+                            *index += 1;
+                        }
+                    }
+                    KeyCode::Enter if count > 0 => {
+                        let choice = (*index).min(count - 1);
+                        self.mode = Mode::Normal;
+                        self.dispatch(Action::ResolveMissionChoice { choice });
+                    }
+                    KeyCode::Char(c) if c.is_ascii_digit() => {
+                        let n = c.to_digit(10).unwrap_or(0) as usize;
+                        if n >= 1 && n <= count {
+                            self.mode = Mode::Normal;
+                            self.dispatch(Action::ResolveMissionChoice { choice: n - 1 });
+                        }
+                    }
+                    _ => {}
                 }
-                KeyCode::Char('2') => {
-                    self.mode = Mode::Normal;
-                    self.dispatch(Action::SearchSecretDoors);
-                }
-                KeyCode::Char('3') => {
-                    self.mode = Mode::Normal;
-                    self.dispatch(Action::SearchTraps);
-                }
-                KeyCode::Enter => {
-                    let action = match *index {
-                        0 => Action::SearchTreasure,
-                        1 => Action::SearchSecretDoors,
-                        _ => Action::SearchTraps,
-                    };
-                    self.mode = Mode::Normal;
-                    self.dispatch(action);
-                }
-                _ => {}
-            },
+            }
             Mode::Jump | Mode::Disarm | Mode::OpenDoor | Mode::CutVines => {
                 if key.code == KeyCode::Esc {
                     self.mode = Mode::Normal;
@@ -671,8 +747,20 @@ impl App {
             KeyCode::Char('n') | KeyCode::Char('N') => {
                 match self.game.next_mission() {
                     Ok(true) => {
-                        self.status = "Comienza la siguiente misión.".into();
-                        self.mode = Mode::Normal;
+                        if self.game.phase == Phase::MissionChoice {
+                            if let Some(choice) = self.game.mission_choice.clone() {
+                                self.status = "Elige el siguiente camino.".into();
+                                self.mode = Mode::MissionChoice {
+                                    options: choice.options.into_iter().map(|o| o.label).collect(),
+                                    index: 0,
+                                };
+                            } else {
+                                self.mode = Mode::Normal;
+                            }
+                        } else {
+                            self.status = "Comienza la siguiente misión.".into();
+                            self.mode = Mode::Normal;
+                        }
                     }
                     Ok(false) => {
                         self.status = "No hay más misiones.".into();
@@ -720,9 +808,27 @@ impl App {
             KeyCode::Char('a') => self.start_attack(),
             KeyCode::Char('c') => self.start_spells(),
             KeyCode::Char('h') => self.start_abilities(),
+            KeyCode::Char('y') => {
+                let retorno = self
+                    .game
+                    .current_hero()
+                    .is_some_and(|h| h.artifacts.iter().any(|a| a == "retorno"));
+                let raptor = self
+                    .game
+                    .current_hero()
+                    .is_some_and(|h| h.artifacts.iter().any(|a| a == "brazalete_raptor"));
+                if retorno {
+                    self.dispatch(Action::UseRingOfReturn);
+                } else if raptor {
+                    self.dispatch(Action::SummonRaptor);
+                } else {
+                    self.status = "No llevas un artefacto activable.".into();
+                }
+            }
             KeyCode::Char('p') => self.start_potions(),
             KeyCode::Char('u') => self.start_holy_water(),
             KeyCode::Char('t') => self.dispatch(Action::PickUp),
+            KeyCode::Char('k') => self.dispatch(Action::UseObjective),
             KeyCode::Char('s') => self.mode = Mode::Search { index: 0 },
             KeyCode::Char('d') => self.mode = Mode::Disarm,
             KeyCode::Char('x') => {
@@ -870,6 +976,13 @@ impl App {
                 item: 0,
                 hero_pos: 0,
             };
+        } else if self.game.phase == Phase::MissionChoice
+            && let Some(choice) = self.game.mission_choice.clone()
+        {
+            self.mode = Mode::MissionChoice {
+                options: choice.options.into_iter().map(|o| o.label).collect(),
+                index: 0,
+            };
         }
     }
 
@@ -994,11 +1107,7 @@ impl App {
                 );
             }
             Mode::Search { index } => {
-                let options = [
-                    "1) Buscar tesoro",
-                    "2) Buscar puertas secretas",
-                    "3) Buscar trampas",
-                ];
+                let options = search_options(&self.game);
                 let mut lines = vec![
                     Line::styled(
                         "Elige una búsqueda (consume tu acción)",
@@ -1006,7 +1115,7 @@ impl App {
                     ),
                     Line::from(""),
                 ];
-                for (i, option) in options.iter().enumerate() {
+                for (i, (option, _)) in options.iter().enumerate() {
                     let marker = if i == *index { "> " } else { "  " };
                     let style = if i == *index {
                         Style::default()
@@ -1057,6 +1166,32 @@ impl App {
                     Line::styled("Esc: cancelar", Style::default().fg(Color::DarkGray)),
                 ];
                 self.draw_modal(frame, area, "Dirección", lines, 50, 30);
+            }
+            Mode::MissionChoice { options, index } => {
+                let mut lines = vec![
+                    Line::styled(
+                        "Elige el siguiente camino de la campaña",
+                        Style::default().add_modifier(Modifier::BOLD),
+                    ),
+                    Line::from(""),
+                ];
+                for (i, option) in options.iter().enumerate() {
+                    let marker = if i == *index { "> " } else { "  " };
+                    let style = if i == *index {
+                        Style::default()
+                            .fg(Color::Yellow)
+                            .add_modifier(Modifier::BOLD)
+                    } else {
+                        Style::default()
+                    };
+                    lines.push(Line::styled(format!("{marker}{}) {option}", i + 1), style));
+                }
+                lines.push(Line::from(""));
+                lines.push(Line::styled(
+                    "Arriba/Abajo: elegir | Enter: confirmar | 1-9: elegir",
+                    Style::default().fg(Color::DarkGray),
+                ));
+                self.draw_modal(frame, area, "Camino de campaña", lines, 64, 40);
             }
             Mode::Help => {
                 let lines = vec![
@@ -1141,6 +1276,7 @@ impl App {
                     Phase::EnemyTurn => Color::LightRed,
                     Phase::Shop => Color::Yellow,
                     Phase::EventChoice => Color::Magenta,
+                    Phase::MissionChoice => Color::Magenta,
                     Phase::Victory => Color::Green,
                     Phase::Defeat => Color::Red,
                 }),
@@ -1697,6 +1833,9 @@ impl App {
             Mode::OpenDoor => "Flechas: abrir puerta en esa dirección | Esc: cancelar",
             Mode::CutVines => "Flechas: cortar enredaderas en esa dirección | Esc: cancelar",
             Mode::Help => "Pulsa cualquier tecla para volver",
+            Mode::MissionChoice { .. } => {
+                "Arriba/Abajo: elegir camino | Enter: confirmar | 1-9: elegir"
+            }
             Mode::GameOver => "r: nueva partida | q: salir",
         };
         let lines = vec![

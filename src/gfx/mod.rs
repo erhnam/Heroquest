@@ -820,6 +820,9 @@ fn resolve_batch(game: &mut GameState, ui: &mut UiState, action: Option<crate::A
         } else if matches!(game.phase, Phase::EventChoice) {
             ui.modal = Modal::EventChoice;
             ui.modal_index = 0;
+        } else if matches!(game.phase, Phase::MissionChoice) {
+            ui.modal = Modal::MissionChoice;
+            ui.modal_index = 0;
         }
     }
 }
@@ -896,6 +899,10 @@ fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen
     // Carta de evento pendiente de decisión.
     if matches!(game.phase, Phase::EventChoice) && ui.modal == Modal::None {
         ui.modal = Modal::EventChoice;
+        ui.modal_index = 0;
+    }
+    if matches!(game.phase, Phase::MissionChoice) && ui.modal == Modal::None {
+        ui.modal = Modal::MissionChoice;
         ui.modal_index = 0;
     }
     // Al empezar la misión, el Elfo y el Sacerdote Guerrero eligen magia.

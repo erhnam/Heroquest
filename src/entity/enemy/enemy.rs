@@ -176,6 +176,111 @@ pub fn stats_for(race: &str) -> MonsterStats {
             body: 3,
             mind: 1,
         },
+        // Delthrak: tabla "Monstruos de la jungla" (docs/fuentes/nuevos-heroes-delthrak.md).
+        "blightcrawler" => MonsterStats {
+            name: "Araña de la Maldición",
+            movement: 7,
+            attack: 4,
+            defense: 4,
+            body: 3,
+            mind: 4,
+        },
+        "blightweaver" => MonsterStats {
+            name: "Sectario de la Maldición",
+            movement: 7,
+            attack: 2,
+            defense: 2,
+            body: 1,
+            mind: 2,
+        },
+        "giantape" => MonsterStats {
+            name: "Simio Gigante",
+            movement: 8,
+            attack: 4,
+            defense: 3,
+            body: 7,
+            mind: 5,
+        },
+        "raptor" => MonsterStats {
+            name: "Raptor",
+            movement: 8,
+            attack: 3,
+            defense: 2,
+            body: 2,
+            mind: 3,
+        },
+        "serpent" => MonsterStats {
+            name: "Serpiente",
+            movement: 8,
+            attack: 4,
+            defense: 3,
+            body: 6,
+            mind: 3,
+        },
+        "skullblight" => MonsterStats {
+            name: "Calavera de la Maldición",
+            movement: 6,
+            attack: 3,
+            defense: 2,
+            body: 2,
+            mind: 0,
+        },
+        "engendro" => MonsterStats {
+            name: "Engendro",
+            movement: 3,
+            attack: 0,
+            defense: 0,
+            body: 1,
+            mind: 0,
+        },
+        "stonesentry" => MonsterStats {
+            name: "Centinela de Piedra",
+            movement: 6,
+            attack: 3,
+            defense: 2,
+            body: 2,
+            mind: 0,
+        },
+        "forgeheart" => MonsterStats {
+            name: "Gólem Corazón de Forja",
+            movement: 8,
+            attack: 5,
+            defense: 5,
+            body: 5,
+            mind: 0,
+        },
+        "arcanemummy" => MonsterStats {
+            name: "Momia Arcana",
+            movement: 6,
+            attack: 4,
+            defense: 4,
+            body: 4,
+            mind: 0,
+        },
+        "reservoirguardian" => MonsterStats {
+            name: "Guardián del Estanque",
+            movement: 6,
+            attack: 5,
+            defense: 4,
+            body: 3,
+            mind: 0,
+        },
+        "tendril" => MonsterStats {
+            name: "Zarzillo",
+            movement: 6,
+            attack: 3,
+            defense: 2,
+            body: 2,
+            mind: 0,
+        },
+        "crystalcore" => MonsterStats {
+            name: "Núcleo de cristal",
+            movement: 0,
+            attack: 0,
+            defense: 0,
+            body: 6,
+            mind: 0,
+        },
         _ => MonsterStats {
             name: "Monstruo",
             movement: 6,
@@ -214,6 +319,33 @@ pub fn normalize_race(race: &str) -> String {
         "skeletonarcher" | "esqueletoarquero" => "skeletonarcher".into(),
         "ogremercenary" | "ogromercenario" => "ogremercenary".into(),
         "polarwarbear" | "osopolar" | "osopolardeguerra" => "polarwarbear".into(),
+        "blightcrawler"
+        | "arañadelamaldicion"
+        | "arañadelamaldición"
+        | "aranadelamaldicion"
+        | "aranadelamaldición"
+        | "spider"
+        | "giantspider" => "blightcrawler".into(),
+        "blightweaver" | "sectariodelamaldicion" | "sectariodelamaldición" => {
+            "blightweaver".into()
+        }
+        "giantape" | "simiogigante" | "ape" => "giantape".into(),
+        "raptor" => "raptor".into(),
+        "serpent" | "serpiente" | "giantserpent" => "serpent".into(),
+        "skullblight" | "calaveradelamaldicion" | "calaveradelamaldición" => "skullblight".into(),
+        "engendro" | "spawnling" => "engendro".into(),
+        "stonesentry" | "centineladepiedra" | "sentineladepiedra" => "stonesentry".into(),
+        "forgeheart"
+        | "golemcorazonddeforja"
+        | "golemcorazónddeforja"
+        | "golemcorazondforja"
+        | "golemcorazóndforja" => "forgeheart".into(),
+        "arcanemummy" | "momiaarcana" | "momiasarcanas" => "arcanemummy".into(),
+        "reservoirguardian" | "guardiandelestanque" | "guardiándelestanque" => {
+            "reservoirguardian".into()
+        }
+        "tendril" | "zarzillo" | "zarcillo" => "tendril".into(),
+        "crystalcore" | "nucleodecristal" | "núcleodecristal" => "crystalcore".into(),
         other => other.to_string(),
     }
 }
@@ -242,6 +374,38 @@ pub fn abilities_for(race: &str, class: &str) -> Abilities {
             abilities.ranged = true;
             abilities.range = 6;
         }
+        "blightcrawler" => {
+            abilities.spawner = true;
+            abilities.agile = true;
+            abilities.poisonous = true;
+        }
+        "blightweaver" => {
+            // Conoce Canalizar el Terror y Agarre Trepador (se cargan abajo).
+        }
+        "giantape" => abilities.agile = true,
+        "raptor" => abilities.cunning_strategist = true,
+        "serpent" => {
+            abilities.spawner = true;
+            abilities.poisonous = true;
+        }
+        "skullblight" => abilities.grasping_roots = true,
+        "engendro" => {
+            abilities.agile = true;
+            abilities.poisonous = true;
+            abilities.small = true;
+        }
+        "stonesentry" => {
+            abilities.ranged = true;
+            abilities.range = 99;
+        }
+        "forgeheart" => {
+            abilities.forge_breath = true;
+        }
+        "tendril" => {
+            abilities.poisonous = true;
+            abilities.grasping_roots = true;
+            abilities.can_attack_diagonal = true;
+        }
         _ => {}
     }
     if matches!(
@@ -269,6 +433,18 @@ pub fn starting_terror_spells(race: &str, class: &str) -> Vec<crate::game::Terro
         )
     {
         return terror::gargoyle_spells();
+    }
+    if key == "blightweaver" {
+        return ["Canalizar el Terror", "Agarre Trepador"]
+            .into_iter()
+            .filter_map(terror::by_name)
+            .collect();
+    }
+    if key == "arcanemummy" {
+        return ["Canalizar el Terror", "Agarre Trepador", "Bola de Fuego"]
+            .into_iter()
+            .filter_map(terror::by_name)
+            .collect();
     }
     Vec::new()
 }
@@ -318,6 +494,16 @@ pub fn new_enemy(
         dormant: false,
         only_spirit_blade: false,
         stunned_turns: 0,
+        breath_used: false,
+        spawnlings: 0,
+        rope_rolled: false,
+        off_balance: false,
+        pool_used: false,
+        pool_bonus_mind: false,
+        pool_bonus_body: false,
+        owned_by: None,
+        raptor_called: false,
+        raptor_disabled_missions: 0,
         attack_blocked: false,
         gold: 0,
         potions: Vec::new(),

@@ -79,6 +79,21 @@ pub struct Furniture {
     /// Giro manual en cuartos de vuelta (0-3). Si falta, se deduce del arte.
     #[serde(default)]
     pub rotation: Option<u8>,
+    /// Delthrak: fichas de Engendro que entrega una crisálida al destruirla.
+    #[serde(default)]
+    pub spawnlings_on_destroy: u8,
+    /// Oro que entrega una crisálida al destruirla.
+    #[serde(default)]
+    pub gold_on_destroy: u32,
+    /// Poción que entrega una crisálida al destruirla.
+    #[serde(default)]
+    pub potion_on_destroy: Option<String>,
+    /// Monstruo que aparece junto al Héroe al destruir una crisálida (y ataca).
+    #[serde(default)]
+    pub monster_on_destroy: Option<String>,
+    /// Termina el turno del Héroe al destruir la crisálida.
+    #[serde(default)]
+    pub end_turn_on_destroy: bool,
 }
 
 fn default_true() -> bool {
@@ -167,7 +182,7 @@ pub struct SpecialTreasure {
     pub artifact: Option<String>,
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ExitRequirement {
     /// La salida gana en cuanto todos los héroes vivos están en ella.
     #[default]
@@ -176,6 +191,21 @@ pub enum ExitRequirement {
     KillAll,
     /// La salida solo cuenta si el objetivo de la misión está cumplido.
     Objective,
+    /// La salida exige que algún Héroe vivo lleve el objeto/llave indicado.
+    Item(String),
+}
+
+/// Delthrak: fisura planar (M12/M16). Las casillas `Tile::Blocked` del mapa
+/// forman la fisura; `spawn` crea monstruos al final del turno de Zargon y
+/// `clear_on_clear` retira las casillas bloqueadas al derrotar a los enemigos.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct RiftSpec {
+    #[serde(default)]
+    pub cells: Vec<(i32, i32)>,
+    #[serde(default)]
+    pub spawn: bool,
+    #[serde(default)]
+    pub clear_on_clear: bool,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -333,6 +363,12 @@ pub struct Map {
     /// Efectos declarativos de misión (sección [EFFECT]).
     #[serde(default)]
     pub effects: Vec<MissionEffect>,
+    /// Delthrak: fisura planar (sección [RIFT]).
+    #[serde(default)]
+    pub rift: Option<RiftSpec>,
+    /// Delthrak: corazón del Vástago Putrefacto (sección [HEART]).
+    #[serde(default)]
+    pub heart: Option<(i32, i32)>,
 }
 
 /// Oro maldito que se coge al entrar en una sala (Misión 10).
@@ -571,6 +607,8 @@ impl Map {
         let mut effect_lines: Vec<String> = Vec::new();
         let mut mission_lines: Vec<String> = Vec::new();
         let mut objective_lines: Vec<String> = Vec::new();
+        let mut rift_lines: Vec<String> = Vec::new();
+        let mut heart_lines: Vec<String> = Vec::new();
         let mut no_shop = false;
         let edge_walls = content
             .lines()
@@ -652,6 +690,17 @@ impl Map {
                 section = "OBJECTIVE".into();
                 continue;
             }
+            if line.eq_ignore_ascii_case("[RIFT]") || line.eq_ignore_ascii_case("[FISURA]") {
+                section = "RIFT".into();
+                continue;
+            }
+            if line.eq_ignore_ascii_case("[HEART]")
+                || line.eq_ignore_ascii_case("[CORAZON]")
+                || line.eq_ignore_ascii_case("[CORAZÓN]")
+            {
+                section = "HEART".into();
+                continue;
+            }
             if line.eq_ignore_ascii_case("[NO_SHOP]") {
                 no_shop = true;
                 section = "NO_SHOP".into();
@@ -731,6 +780,16 @@ impl Map {
                 "EFFECT" => {
                     if !line.starts_with('#') {
                         effect_lines.push(line.to_string());
+                    }
+                }
+                "RIFT" => {
+                    if !line.starts_with('#') {
+                        rift_lines.push(line.to_string());
+                    }
+                }
+                "HEART" => {
+                    if !line.starts_with('#') {
+                        heart_lines.push(line.to_string());
                     }
                 }
                 _ => {
@@ -865,7 +924,15 @@ impl Map {
                     .parse()
                     .map_err(|_| format!("Sala inválida: '{}'", parts[1]))?;
                 let artifact = parts[3].to_ascii_lowercase();
-                if artifact != "retorno" && artifact != "estrella" && artifact != "hechizos" {
+                if !matches!(
+                    artifact.as_str(),
+                    "retorno"
+                        | "estrella"
+                        | "hechizos"
+                        | "anillo_fortaleza"
+                        | "craneo_zafiros"
+                        | "brazalete_raptor"
+                ) {
                     return Err(format!("Artefacto desconocido: '{}'", parts[3]));
                 }
                 special_treasures.push(SpecialTreasure {
@@ -1002,6 +1069,7 @@ impl Map {
                     sleep_immune,
                     sweep,
                     silencing_snare,
+                    forge_breath,
                     ranged,
                     range,
                     diagonal,
@@ -1100,6 +1168,9 @@ impl Map {
                     if silencing_snare.unwrap_or(false) {
                         entity.abilities.silencing_snare = true;
                     }
+                    if forge_breath.unwrap_or(false) {
+                        entity.abilities.forge_breath = true;
+                    }
                     if ranged.unwrap_or(false) {
                         entity.abilities.ranged = true;
                         if range.is_none() {
@@ -1166,6 +1237,11 @@ impl Map {
                         room_id: room,
                         trap,
                         rotation,
+                        spawnlings_on_destroy: 0,
+                        gold_on_destroy: 0,
+                        potion_on_destroy: None,
+                        monster_on_destroy: None,
+                        end_turn_on_destroy: false,
                     });
                 }
             }
@@ -1458,17 +1534,21 @@ impl Map {
             let req = parts
                 .get(2)
                 .map(|v| {
-                    let v = v
-                        .trim()
-                        .strip_prefix("requiere=")
-                        .unwrap_or(v)
-                        .trim()
-                        .to_ascii_lowercase();
-                    match v.as_str() {
+                    let raw = v.trim().strip_prefix("requiere=").unwrap_or(v).trim();
+                    let lower = raw.to_ascii_lowercase();
+                    match lower.as_str() {
                         "libre" | "free" | "" => ExitRequirement::Free,
                         "kill_all" | "matar_todo" | "matartodo" => ExitRequirement::KillAll,
                         "objetivo" | "objective" => ExitRequirement::Objective,
-                        _ => ExitRequirement::Free,
+                        _ => {
+                            if let Some(rest) =
+                                raw.split_once(':').map(|(_, r)| r.trim().to_string())
+                            {
+                                ExitRequirement::Item(rest)
+                            } else {
+                                ExitRequirement::Item(raw.to_string())
+                            }
+                        }
                     }
                 })
                 .unwrap_or_default();
@@ -1498,6 +1578,50 @@ impl Map {
             let text = mission_lines.join("\n").trim().to_string();
             if text.is_empty() { None } else { Some(text) }
         };
+        let rift = if rift_lines.is_empty() {
+            None
+        } else {
+            let mut spawn = false;
+            let mut clear_on_clear = false;
+            for line in &rift_lines {
+                if let Some((k, v)) = line.split_once('=') {
+                    match k.trim().to_ascii_lowercase().as_str() {
+                        "spawn" | "invocar" => {
+                            spawn = matches!(
+                                v.trim().to_ascii_lowercase().as_str(),
+                                "1" | "si" | "sí" | "true" | "yes"
+                            );
+                        }
+                        "clear" | "limpiar" | "retirar" => {
+                            clear_on_clear = matches!(
+                                v.trim().to_ascii_lowercase().as_str(),
+                                "1" | "si" | "sí" | "true" | "yes"
+                            );
+                        }
+                        _ => {}
+                    }
+                }
+            }
+            let cells: Vec<(i32, i32)> = tiles
+                .iter()
+                .enumerate()
+                .filter(|(_, t)| matches!(t, Tile::Blocked))
+                .map(|(i, _)| ((i % width) as i32, (i / width) as i32))
+                .collect();
+            Some(RiftSpec {
+                cells,
+                spawn,
+                clear_on_clear,
+            })
+        };
+        let heart = heart_lines.first().and_then(|line| {
+            let parts: Vec<&str> = line.split(',').map(str::trim).collect();
+            if parts.len() >= 2 {
+                Some((parts[0].parse::<i32>().ok()?, parts[1].parse::<i32>().ok()?))
+            } else {
+                None
+            }
+        });
 
         Ok(Self {
             width,
@@ -1527,6 +1651,8 @@ impl Map {
             labels,
             no_shop,
             effects,
+            rift,
+            heart,
         })
     }
 
@@ -1974,6 +2100,7 @@ enum EntityKind {
         sleep_immune: Option<bool>,
         sweep: Option<bool>,
         silencing_snare: Option<bool>,
+        forge_breath: Option<bool>,
         ranged: Option<bool>,
         range: Option<u32>,
         diagonal: Option<bool>,
@@ -2054,6 +2181,7 @@ fn parse_entity_line(
             let mut ov_sleep_immune = None;
             let mut ov_sweep = None;
             let mut ov_silencing_snare = None;
+            let mut ov_forge_breath = None;
             let mut ov_ranged = None;
             let mut ov_range = None;
             let mut ov_diagonal = None;
@@ -2137,6 +2265,9 @@ fn parse_entity_line(
                         "barrido" | "sweep" => ov_sweep = Some(parse_bool(value)?),
                         "trampa_silencio" | "silencing_snare" => {
                             ov_silencing_snare = Some(parse_bool(value)?)
+                        }
+                        "aliento" | "forge_breath" | "aliento_creacion" => {
+                            ov_forge_breath = Some(parse_bool(value)?)
                         }
                         "distancia" | "ranged" => ov_ranged = Some(parse_bool(value)?),
                         "rango" | "range" | "alcance" => {
@@ -2224,6 +2355,7 @@ fn parse_entity_line(
                     sleep_immune: ov_sleep_immune,
                     sweep: ov_sweep,
                     silencing_snare: ov_silencing_snare,
+                    forge_breath: ov_forge_breath,
                     ranged: ov_ranged,
                     range: ov_range,
                     diagonal: ov_diagonal,
@@ -2338,6 +2470,11 @@ fn inferred_blocks_vision(name: &str) -> bool {
         || n.contains("aparador")
         || n.contains("columna")
         || n.contains("estatua")
+        || n.contains("crisalida")
+        || n.contains("crisálida")
+        || n.contains("capullo")
+        || n.contains("nucleo de cristal")
+        || n.contains("núcleo de cristal")
         || n.contains("chimenea")
         || n.contains("forja")
         || n.contains("trono grande")
@@ -2392,6 +2529,11 @@ fn parse_object_line(
     let mut blocks_vision = inferred_blocks_vision(&name);
     let mut rotation: Option<u8> = None;
     let mut trap: Option<FurnitureTrap> = None;
+    let mut spawnlings_on_destroy: u8 = 0;
+    let mut gold_on_destroy: u32 = 0;
+    let mut potion_on_destroy: Option<String> = None;
+    let mut monster_on_destroy: Option<String> = None;
+    let mut end_turn_on_destroy = false;
     for option in &parts[7..] {
         if option.is_empty() {
             continue;
@@ -2427,6 +2569,31 @@ fn parse_object_line(
             "trampa" => {
                 trap = parse_furniture_trap(value)?;
             }
+            "engendros" | "spawnlings" => {
+                spawnlings_on_destroy = value
+                    .parse()
+                    .map_err(|_| format!("Engendros inválidos: '{option}'"))?;
+            }
+            "oro" | "gold" => {
+                gold_on_destroy = value
+                    .parse()
+                    .map_err(|_| format!("Oro inválido: '{option}'"))?;
+            }
+            "pocion" | "poción" | "potion" => {
+                if crate::entity::shared::potion::by_name(value).is_none() {
+                    return Err(format!("Poción desconocida: '{value}'"));
+                }
+                potion_on_destroy = Some(value.to_string());
+            }
+            "spawn" | "monstruo" => {
+                monster_on_destroy = Some(value.to_string());
+            }
+            "fin_turno" | "end_turn" => {
+                end_turn_on_destroy = matches!(
+                    value.to_lowercase().as_str(),
+                    "si" | "sí" | "true" | "1" | "yes"
+                );
+            }
             _ => return Err(format!("Opción de objeto desconocida: '{}'", option)),
         }
     }
@@ -2448,6 +2615,11 @@ fn parse_object_line(
         room_id: room,
         trap,
         rotation,
+        spawnlings_on_destroy,
+        gold_on_destroy,
+        potion_on_destroy,
+        monster_on_destroy,
+        end_turn_on_destroy,
     })
 }
 

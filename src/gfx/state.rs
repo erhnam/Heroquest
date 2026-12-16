@@ -65,6 +65,8 @@ pub enum Modal {
     Notice,
     /// Carta de evento de mazmorra que pide una decisión.
     EventChoice,
+    /// Delthrak: elección de siguiente camino de campaña.
+    MissionChoice,
     GameOver,
 }
 

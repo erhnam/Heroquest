@@ -13,16 +13,17 @@ impl Board {
         if !a.is_alive() || !t.is_alive() {
             return false;
         }
-        // Hipnotizado: no puede atacar.
-        if a.hypnotized {
+        // Hipnotizado o sin ataque (p. ej. Núcleo de cristal): no ataca.
+        if a.hypnotized || (a.is_enemy() && a.attack_dice() == 0) {
             return false;
         }
         // Los PNJ no combaten en ningún sentido.
         if a.is_npc() || t.is_npc() {
             return false;
         }
-        // Los aliados no atacan; tampoco son objetivo de los héroes.
-        if a.is_ally() || (t.is_ally() && a.is_hero()) {
+        // Los aliados animales pueden atacar monstruos, pero no son objetivo
+        // de héroes ni de monstruos por ahora.
+        if (a.is_ally() && !t.is_enemy()) || t.is_ally() {
             return false;
         }
         // Un héroe dominado ataca a otros héroes como un monstruo.
@@ -69,7 +70,7 @@ impl Board {
         let Some(attacker_entity) = self.entity(attacker) else {
             return events;
         };
-        if attacker_entity.is_ally() || attacker_entity.is_npc() {
+        if attacker_entity.is_npc() {
             return events;
         }
         let attacker_name = attacker_entity.name().to_string();
@@ -161,6 +162,18 @@ impl Board {
             let attack_dice = {
                 let valour = self.entity(attacker).map(|e| e.valour).unwrap_or(0);
                 let mut dice_count = self.entity(attacker).map(|e| e.attack_dice()).unwrap_or(1);
+                // Cráneo de Zafiros: 2 dados contra cualquier monstruo en la
+                // línea de visión (a distancia).
+                if self
+                    .entity(attacker)
+                    .is_some_and(|e| e.is_hero() && e.has_artifact("craneo_zafiros"))
+                    && self
+                        .position_of(attacker)
+                        .zip(self.position_of(target))
+                        .is_some_and(|(a, t)| a != t && !a.is_orthogonal_adjacent(&t))
+                {
+                    dice_count = dice_count.max(2);
+                }
                 // Enemigos con ataque a distancia (Delthrak): contra un objetivo
                 // adyacente tiran solo 1 Dado de Ataque.
                 if !attacker_is_hero

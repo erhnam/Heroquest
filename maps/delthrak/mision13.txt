@@ -52,10 +52,10 @@ Hero, 2, 2, 4, Human, Mage, dagger
 #   A. 300 oro, dos frascos de Agua Bendita y una Poción de Curación.
 #   B. 300 oro y Poción de Curación en un libro de alquimia hueco.
 #   C. Tres pozos-tumba con 250 oro cada uno.
-#   D. Crisálidas: cuatro Engendros de Araña y un Elixir de Vida.
+#   D. Crisálidas: cuatro Engendros de Araña y un Elixir de Vida (se destruyen con acción adyacente).
 #   E. Cofre con vapor venenoso (1 PC): 125 oro y Poción de Sabiduría Ancestral.
 # Aproximaciones de razas/objetos/mecánicas:
-#   El Agua Bendita se aproxima con Poción de Curación y el Elixir de Vida con Poción de curación mayor. El errante Calavera usa Esqueleto.
+#   El agua se modela como Agua de curación; el Elixir de Vida restaura por completo. El errante es una Calavera de la Maldición.
 # Enemigos
 Enemy, 7, 6, 5, Skeleton, Warrior, -
 Enemy, 8, 9, 5, Skeleton, Warrior, -
@@ -83,9 +83,12 @@ Treasure, 13, Libro de alquimia hueco, 300, Poción de curación
 Treasure, 6, Pozo 1, 250
 Treasure, 6, Pozo 2, 250
 Treasure, 6, Pozo 3, 250
-Treasure, 16, Crisálidas del Camposanto, 0, Poción de curación mayor
 Treasure, 19, Cofre con vapor venenoso, 125, Poción de sabiduría ancestral
-Wandering, Esqueleto
+Wandering, Skullblight
+
+[OBJECTS]
+Furniture, 20, 11, 16, Crisálida, 1, 1, engendros=4, fin_turno=si
+Furniture, 21, 11, 16, Crisálida, 1, 1, pocion=Elixir de Vida
 
 [STAIRS]
 11, 16, 19

@@ -142,22 +142,37 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
             holy_water_modal(game, ui);
         }
         Modal::Search => {
-            modal_list(
-                ui,
-                "Buscar (consume acción)",
-                &[
-                    "Tesoro".to_string(),
+            let mut options: Vec<(String, crate::Action)> = vec![
+                ("Tesoro".to_string(), crate::Action::SearchTreasure),
+                (
                     "Puertas secretas".to_string(),
-                    "Trampas".to_string(),
-                ],
-                |ui, i| {
-                    ui.push(match i {
-                        0 => crate::Action::SearchTreasure,
-                        1 => crate::Action::SearchSecretDoors,
-                        _ => crate::Action::SearchTraps,
-                    });
-                },
-            );
+                    crate::Action::SearchSecretDoors,
+                ),
+                ("Trampas".to_string(), crate::Action::SearchTraps),
+            ];
+            if let Some(hero) = game.current_hero() {
+                let room = game.board.map.room_id_at(hero.position.x, hero.position.y);
+                if game.board.room_has_pool(room) && hero.vitality.body < hero.vitality.max_body {
+                    options.push((
+                        "Estanque: recuperar 1 PC (en vez de tesoro)".to_string(),
+                        crate::Action::SearchTreasurePool,
+                    ));
+                }
+                if let Some(id) = game.current_hero_id()
+                    && game.board.hero_adjacent_to_sacred_pool(id)
+                {
+                    options.push((
+                        "Beber del Estanque Sagrado".to_string(),
+                        crate::Action::DrinkPool,
+                    ));
+                }
+            }
+            let names: Vec<String> = options.iter().map(|(label, _)| label.clone()).collect();
+            modal_list(ui, "Buscar (consume acción)", &names, |ui, i| {
+                if let Some((_, action)) = options.get(i) {
+                    ui.push(action.clone());
+                }
+            });
         }
         Modal::Jump | Modal::Disarm | Modal::OpenDoor | Modal::CutVines => {
             let title = match ui.modal {
@@ -453,6 +468,99 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
                 ui.push(crate::Action::ResolveEvent { choice: i });
             }
         }
+        Modal::MissionChoice => {
+            let options: Vec<String> = game
+                .mission_choice
+                .as_ref()
+                .map(|c| c.options.iter().map(|o| o.label.clone()).collect())
+                .unwrap_or_default();
+            let width = (screen_width() - 40.0).min(720.0);
+            let rows = options.len().max(1);
+            let h = (rows as f32 * 50.0 + 160.0).clamp(200.0, screen_height() - 70.0);
+            let area = super::menu::modal_frame("Elige el siguiente camino", width, h);
+            let mouse = mouse_position();
+            let mp = vec2(mouse.0, mouse.1);
+            let clicked = is_mouse_button_pressed(MouseButton::Left);
+            let inside =
+                |r: Rect| mp.x >= r.x && mp.x <= r.x + r.w && mp.y >= r.y && mp.y <= r.y + r.h;
+            let mut y = area.y + 18.0;
+            let mut picked: Option<usize> = None;
+            for (i, option) in options.iter().enumerate() {
+                let r = Rect::new(area.x, y, area.w, 42.0);
+                let hover = inside(r);
+                let selected = i == ui.modal_index;
+                draw_rectangle(
+                    r.x,
+                    r.y,
+                    r.w,
+                    r.h,
+                    if hover {
+                        super::menu::PANEL_HOVER
+                    } else if selected {
+                        Color::new(0.18, 0.16, 0.24, 1.0)
+                    } else {
+                        super::menu::PANEL
+                    },
+                );
+                draw_rectangle_lines(
+                    r.x,
+                    r.y,
+                    r.w,
+                    r.h,
+                    1.0,
+                    if selected || hover {
+                        super::menu::GOLD
+                    } else {
+                        super::menu::EDGE
+                    },
+                );
+                super::menu::text(
+                    &format!("{}. {option}", i + 1),
+                    r.x + 14.0,
+                    r.y + 27.0,
+                    18.0,
+                    WHITE,
+                );
+                if hover && clicked {
+                    picked = Some(i);
+                }
+                y += 50.0;
+            }
+            if ui.modal_index >= rows {
+                ui.modal_index = 0;
+            }
+            if is_key_pressed(KeyCode::Up) && ui.modal_index > 0 {
+                ui.modal_index -= 1;
+            }
+            if is_key_pressed(KeyCode::Down) && ui.modal_index + 1 < rows {
+                ui.modal_index += 1;
+            }
+            for (i, code) in [
+                KeyCode::Key1,
+                KeyCode::Key2,
+                KeyCode::Key3,
+                KeyCode::Key4,
+                KeyCode::Key5,
+                KeyCode::Key6,
+                KeyCode::Key7,
+                KeyCode::Key8,
+                KeyCode::Key9,
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                if i < rows && is_key_pressed(code) {
+                    picked = Some(i);
+                }
+            }
+            if is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::Space) {
+                picked = Some(ui.modal_index.min(rows - 1));
+            }
+            if let Some(i) = picked {
+                ui.close_modal();
+                ui.push(crate::Action::ResolveMissionChoice { choice: i });
+            }
+        }
         Modal::GameOver => {
             let (title, body) = match game.phase {
                 Phase::Victory => ("Victoria", "¡Campaña completada!"),
@@ -663,6 +771,9 @@ fn draw_dice_tray(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
                 ui.modal = Modal::Notice;
             } else if matches!(game.phase, crate::game::Phase::EventChoice) {
                 ui.modal = Modal::EventChoice;
+                ui.modal_index = 0;
+            } else if matches!(game.phase, crate::game::Phase::MissionChoice) {
+                ui.modal = Modal::MissionChoice;
                 ui.modal_index = 0;
             }
         }

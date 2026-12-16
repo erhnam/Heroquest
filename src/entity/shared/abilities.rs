@@ -70,6 +70,12 @@ pub struct Abilities {
     /// del turno de un Héroe en su línea de visión, sin gastar acción.
     #[serde(default)]
     pub silencing_snare: bool,
+    /// Delthrak: Aliento de Creación (Gólem Corazón de Forja), una vez/misión.
+    #[serde(default)]
+    pub forge_breath: bool,
+    /// Delthrak: Engendro (ficha pequeña): no bloquea la línea de visión.
+    #[serde(default)]
+    pub small: bool,
 }
 
 impl Abilities {
@@ -100,6 +106,8 @@ impl Abilities {
             sleep_immune: false,
             sweep: false,
             silencing_snare: false,
+            forge_breath: false,
+            small: false,
         }
     }
 
@@ -130,6 +138,8 @@ impl Abilities {
             sleep_immune: false,
             sweep: false,
             silencing_snare: false,
+            forge_breath: false,
+            small: false,
         }
     }
 }

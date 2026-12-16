@@ -19,7 +19,8 @@ pub use event::{Action, Direction, Event, EventTone};
 pub use profile::{ProfileData, ProfileSummary, list_profiles, load_profile, save_profile};
 pub use shop::{ShopEffect, ShopItem};
 pub use state::{
-    BASE_CAMPAIGN, CAMPAIGN, LTDK_CAMPAIGN, TROWL_CAMPAIGN, TSQT_CAMPAIGN, TTP_CAMPAIGN,
+    BASE_CAMPAIGN, CAMPAIGN, DELTHRAK_CAMPAIGN, LTDK_CAMPAIGN, TROWL_CAMPAIGN, TSQT_CAMPAIGN,
+    TTP_CAMPAIGN,
 };
 pub use state::{CastKind, GameState, LogEntry, MissionStats, MissionSummary, Phase, SaveData};
 pub use terror::{TerrorEffect, TerrorSpell};

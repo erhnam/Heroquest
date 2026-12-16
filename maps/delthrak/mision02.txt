@@ -58,7 +58,7 @@ Hero, 14, 19, 0, Human, Mage, dagger
 #   C. Forja del herrero: Hacha de Batalla y Ballesta.
 #   D. Poción de Curación y Poción de Sangre de Serpiente.
 # Aproximaciones de razas/objetos/mecánicas:
-#   El Anillo de Fortaleza se aproxima con un escudo (shield). El Engendro errante se aproxima con Abominación.
+#   El Anillo de Fortaleza otorga +1 PC. El errante es un Engendro.
 # Enemigos
 Enemy, 7, 5, 5, Orc, Warrior, -
 Enemy, 8, 11, 13, Goblin, Minion, -
@@ -77,12 +77,12 @@ Furniture, 8, 5, 5, Mesa, T, 3, 2, giro=0
 Furniture, 16, 14, 20, Roca, R, 1, 1
 # Tesoros, objetos y monstruos errantes
 Armor, 13, Escudo de la Enana, shield
-Armor, 13, Anillo de Fortaleza, shield
+Artifact, 13, Anillo de Fortaleza, anillo_fortaleza
 Weapon, 16, Hacha de Batalla del herrero, Hacha de Batalla
 Weapon, 16, Ballesta del herrero, Ballesta
 Treasure, 13, Poción de Curación, 0, Poción de curación
 Treasure, 13, Poción de Sangre de Serpiente, 0, Poción de sangre de serpiente
-Wandering, Abominación
+Wandering, Engendro
 
 [STAIRS]
 13, 18, 0

@@ -243,6 +243,38 @@ pub fn catalog() -> Vec<ShopItem> {
             false,
             ShopEffect::Potion(potion::magic_potion()),
         ),
+        item(
+            "potion_wisdom",
+            "Poción de la Sabiduría Ancestral",
+            "Recupera cualquier hechizo o habilidad usado. Solo una por misión.",
+            400,
+            false,
+            ShopEffect::Potion(potion::wisdom_potion()),
+        ),
+        item(
+            "elixir_spider",
+            "Elixir de Pasos de Araña",
+            "Ignora fosos, Terrenos Peligrosos, muebles y monstruos hasta sufrir daño.",
+            100,
+            false,
+            ShopEffect::Potion(potion::spider_potion()),
+        ),
+        item(
+            "potion_snake",
+            "Poción de Sangre de Serpiente",
+            "Cura la parálisis causada por criaturas venenosas.",
+            50,
+            false,
+            ShopEffect::Potion(potion::snake_potion()),
+        ),
+        item(
+            "potion_heal_delthrak",
+            "Poción de curación (Delthrak)",
+            "Tira 1 Dado Rojo y recupera ese número de PC (hasta el máximo).",
+            500,
+            false,
+            ShopEffect::Potion(potion::delthrak_healing_potion()),
+        ),
     ]
 }
 
@@ -263,6 +295,24 @@ pub fn armor_item(id: &str) -> Option<ShopItem> {
             "borin",
             "Armadura de Borin",
             "+2 dados de defensa; no ralentiza. No puede usarla el Mago.",
+            true,
+        ),
+        "wild_bracers" => (
+            "wild_bracers",
+            "Brazales de la Naturaleza",
+            "+1 defensa; ignora muebles y Terrenos Peligrosos; +2 casillas de movimiento.",
+            false,
+        ),
+        "tiara_gema" => (
+            "tiara_gema",
+            "Tiara de la Gema",
+            "+1 defensa y +1 PC máximo. No se combina con el Casco.",
+            false,
+        ),
+        "girdle" => (
+            "girdle",
+            "Cinturón del Poder",
+            "+1 dado de ataque con armas de corta distancia. No puede usarlo el Mago.",
             true,
         ),
         _ => return None,
@@ -307,6 +357,24 @@ pub fn is_upgrade(current: &Option<Weapon>, candidate: &Weapon) -> bool {
 pub(crate) fn is_mage(entity: &crate::entity::Entity) -> bool {
     // La Bruja cuenta como Mago a efectos de equipo (reverso oficial).
     matches!(entity.identity.class.as_str(), "Mage" | "Warlock")
+}
+
+/// Incompatibilidades entre piezas de armadura/objetos (p. ej. Tiara de la
+/// Gema y Casco en Delthrak).
+pub fn armor_conflict(entity: &crate::entity::Entity, armor_id: &str) -> Option<String> {
+    if armor_id == "tiara_gema" && entity.armor_items.iter().any(|i| i == "helmet") {
+        return Some(format!(
+            "{} lleva Casco: no puede combinar con la Tiara de la Gema.",
+            entity.name()
+        ));
+    }
+    if armor_id == "helmet" && entity.armor_items.iter().any(|i| i == "tiara_gema") {
+        return Some(format!(
+            "{} lleva Tiara de la Gema: no puede combinar con el Casco.",
+            entity.name()
+        ));
+    }
+    None
 }
 
 /// Restricciones de equipo por clase (textos en docs/fuentes):
@@ -395,6 +463,9 @@ pub fn apply_purchase(
             if entity.armor_items.iter().any(|p| p == piece) {
                 return Err(format!("{} ya lleva {}.", entity.name(), item.name));
             }
+            if let Some(reason) = armor_conflict(entity, piece) {
+                return Err(reason);
+            }
             if *piece == "shield" {
                 let weapon_name = entity
                     .weapon
@@ -407,6 +478,7 @@ pub fn apply_purchase(
             }
             entity.gold -= item.price;
             entity.armor_items.push(piece.to_string());
+            entity.apply_item_body_bonus(piece, true);
             Ok(format!(
                 "{} compra {} ({} de oro, defensa +{}).",
                 entity.name(),

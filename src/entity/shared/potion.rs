@@ -26,6 +26,8 @@ pub enum PotionEffect {
     SpiderSteps,
     /// Sangre de Serpiente: cura la parálisis del veneno.
     SnakeBlood,
+    /// Elixir de Vida: revive a un Héroe caído con todos sus PC y PM.
+    Revive,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -65,6 +67,7 @@ impl Potion {
             PotionEffect::Wisdom => "recupera todo (1/misión)".into(),
             PotionEffect::SpiderSteps => "ignora peligros".into(),
             PotionEffect::SnakeBlood => "cura veneno".into(),
+            PotionEffect::Revive => "revive a un Héroe caído".into(),
         }
     }
 
@@ -217,7 +220,7 @@ pub fn by_name(name: &str) -> Option<Potion> {
         | "greater healing"
         | "pocion de curacion mayor"
         | "poción de curación mayor" => Some(shop_greater_healing_potion()),
-        "pocion de curacion" | "poción de curación" => Some(shop_healing_potion()),
+        "pocion de curacion" | "poción de curación" => Some(delthrak_healing_potion()),
         "pocion heroica" | "poción heroica" | "heroic" => Some(heroic_potion()),
         "pocion de defensa" | "poción de defensa" => Some(defense_potion()),
         "pocion de fuerza" | "poción de fuerza" => Some(strength_potion()),
@@ -249,9 +252,9 @@ pub fn by_name(name: &str) -> Option<Potion> {
         )),
         "elixir de vida" => Some(Potion::new(
             "Elixir de Vida",
-            "Restaura por completo (aproximado).",
+            "Devuelve la vida a un Héroe caído con todos sus Puntos Corporales y Mentales.",
             0,
-            PotionEffect::FullRestore,
+            PotionEffect::Revive,
         )),
         "pocion de calidez" | "poción de calidez" => Some(Potion::new(
             "Poción de Calidez",

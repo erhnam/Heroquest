@@ -217,7 +217,7 @@ fn m01_notas() {
         treasure(&map, 10, "Brazales de la Naturaleza")
             .armor
             .as_deref(),
-        Some("bracers")
+        Some("wild_bracers")
     );
     let tharn = map
         .entity_placements
@@ -227,7 +227,7 @@ fn m01_notas() {
         .expect("falta Tharn");
     assert!(tharn.is_npc(), "Tharn es un PNJ rescatado, no un enemigo");
     assert!(map.stairs().len() >= 4, "escalera de salida");
-    assert_eq!(map.wandering, vec!["Abominación".to_string()]);
+    assert_eq!(map.wandering, vec!["Engendro".to_string()]);
 }
 
 // 2. B escudo + Anillo de Fortaleza; C forja con Hacha de Batalla y Ballesta;
@@ -240,8 +240,10 @@ fn m02_notas() {
         Some("shield")
     );
     assert_eq!(
-        treasure(&map, 13, "Anillo de Fortaleza").armor.as_deref(),
-        Some("shield")
+        treasure(&map, 13, "Anillo de Fortaleza")
+            .artifact
+            .as_deref(),
+        Some("anillo_fortaleza")
     );
     assert_eq!(
         treasure(&map, 16, "Hacha de Batalla del herrero")
@@ -264,7 +266,7 @@ fn m02_notas() {
         Some("Poción de sangre de serpiente")
     );
     assert_eq!(furniture(&map, "Forja", 16).name, "Forja");
-    assert_eq!(map.wandering, vec!["Abominación".to_string()]);
+    assert_eq!(map.wandering, vec!["Engendro".to_string()]);
 }
 
 // 3. B Espada Larga de la Fortuna o 250 oro; C tres crisálidas; D Tejemuerte
@@ -280,15 +282,30 @@ fn m03_notas() {
     );
     assert_eq!(treasure(&map, 10, "Alternativa de la tumba").gold, 250);
     let crisalidas = map
-        .special_treasures
+        .furniture
         .iter()
-        .filter(|t| t.room == 5 && t.label.starts_with("Crisálida"))
+        .filter(|f| f.room_id == 5 && f.name.to_lowercase().contains("crisálida"))
         .count();
     assert_eq!(crisalidas, 3, "nota C: tres crisálidas");
+    assert!(
+        map.furniture
+            .iter()
+            .any(|f| f.room_id == 5 && f.spawnlings_on_destroy == 1)
+    );
+    assert!(
+        map.furniture
+            .iter()
+            .any(|f| f.room_id == 5 && f.gold_on_destroy == 200)
+    );
+    assert!(
+        map.furniture
+            .iter()
+            .any(|f| f.room_id == 5 && f.potion_on_destroy.is_some())
+    );
     let reina = enemy(&map, "Tejemuerte la Araña Reina");
     assert_eq!(stats(reina), (6, 5, 4, 4, 4));
     assert_eq!(treasure(&map, 24, "Guarida de Tejemuerte").gold, 300);
-    assert_eq!(map.wandering, vec!["Abominación".to_string()]);
+    assert_eq!(map.wandering, vec!["Engendro".to_string()]);
 }
 
 // 4. A 500 oro; B 300 oro + 2 pociones; C Voldrung y sus tesoros; D 125 oro;
@@ -315,8 +332,8 @@ fn m04_notas() {
     );
     assert_eq!(treasure(&map, 1, "Base de la estatua").gold, 125);
     assert_eq!(
-        treasure(&map, 4, "Tiara de la Gema").artifact.as_deref(),
-        Some("estrella")
+        treasure(&map, 4, "Tiara de la Gema").armor.as_deref(),
+        Some("tiara_gema")
     );
     let voldrung = enemy(&map, "Voldrung");
     assert_eq!(voldrung.identity.race, "TerrorWarrior");
@@ -334,7 +351,10 @@ fn m04_notas() {
         assert!(spells.contains(&spell), "falta {spell}");
     }
     assert_eq!(treasure(&map, 12, "Elixir de Voldrung").gold, 0);
-    assert_eq!(map.wandering, vec!["Goblin".to_string()]);
+    assert_eq!(
+        map.wandering,
+        vec!["Goblin".to_string(), "Goblin".to_string()]
+    );
     assert_exit(&map, 21, 16);
     assert_room_note(&map, 4, "El núcleo de cristal vibra");
     assert_no_links(&map, 4);
@@ -368,7 +388,7 @@ fn m05_notas() {
         .find(|e| e.name() == "Tharn")
         .expect("falta Tharn");
     assert!(tharn.is_npc(), "Tharn es un PNJ");
-    assert_eq!(map.wandering, vec!["Skeleton".to_string()]);
+    assert_eq!(map.wandering, vec!["Skullblight".to_string()]);
 }
 
 // 6. A Gólem 8/5/5/5/0 y Centinelas 6/3/2/2/0; B Armadura de Borin; C 100
@@ -384,14 +404,31 @@ fn m06_notas() {
         treasure(&map, 17, "Armadura de Borin").armor.as_deref(),
         Some("borin")
     );
-    assert_eq!(treasure(&map, 10, "Crisálida de las cámaras").gold, 100);
+    assert!(
+        map.furniture
+            .iter()
+            .any(|f| f.room_id == 10 && f.gold_on_destroy == 100)
+    );
+    assert!(
+        map.furniture
+            .iter()
+            .any(|f| f.room_id == 10 && f.spawnlings_on_destroy == 1)
+    );
+    assert!(
+        map.furniture
+            .iter()
+            .any(|f| f.room_id == 10 && f.monster_on_destroy.is_some())
+    );
     assert_eq!(treasure(&map, 23, "Llave de las cámaras").gold, 0);
     assert_eq!(treasure(&map, 13, "Provisiones del área E").gold, 375);
     assert_eq!(
         treasure(&map, 13, "Cinturón del Poder").armor.as_deref(),
-        Some("bracers")
+        Some("girdle")
     );
-    assert_eq!(map.wandering, vec!["Gargoyle".to_string()]);
+    assert_eq!(
+        map.wandering,
+        vec!["StoneSentry".to_string(), "StoneSentry".to_string()]
+    );
     assert_exit(&map, 20, 18);
     assert_no_links(&map, 6);
     assert!(map.room_notes.is_empty(), "las notas son privadas");
@@ -410,14 +447,17 @@ fn m07_notas() {
     );
     assert_eq!(
         treasure(&map, 5, "Brazalete Raptoguardián")
-            .armor
+            .artifact
             .as_deref(),
-        Some("bracers")
+        Some("brazalete_raptor")
     );
     let cadmila = enemy(&map, "Cadmila la Serpiente");
     assert_eq!(stats(cadmila), (8, 4, 3, 6, 3));
-    assert_eq!(enemy(&map, "Simio Gigante").identity.race, "OgreChampion");
-    assert_eq!(map.wandering, vec!["Goblin".to_string()]);
+    assert_eq!(enemy(&map, "Simio Gigante").identity.race, "GiantApe");
+    assert_eq!(
+        map.wandering,
+        vec!["Raptor".to_string(), "Raptor".to_string()]
+    );
 }
 
 // 8. A cofre con gas (99 + poción); B Ídolo 400; C Groolub 6/3/4/4/5 y
@@ -435,13 +475,15 @@ fn m08_notas() {
     assert_eq!(treasure(&map, 17, "Ídolo Dorado").gold, 400);
     assert_eq!(
         treasure(&map, 12, "Cráneo de Zafiros").artifact.as_deref(),
-        Some("hechizos")
+        Some("craneo_zafiros")
     );
     let groolub = enemy(&map, "Gruulob");
     assert_eq!(groolub.identity.race, "Goblin");
     assert_eq!(stats(groolub), (6, 3, 4, 4, 5));
     assert!(
-        count_traps(&map, TrapType::SwingingBlade) >= 1,
+        map.furniture
+            .iter()
+            .any(|f| f.name.to_lowercase().contains("cuchillas")),
         "nota D: cuchillas giratorias"
     );
     assert_eq!(map.wandering, vec!["Momia".to_string()]);
@@ -475,7 +517,7 @@ fn m09_notas() {
         treasure(&map, 13, "Segunda poción de la biblioteca").gold,
         0
     );
-    assert_eq!(map.wandering, vec!["Momia".to_string()]);
+    assert_eq!(map.wandering, vec!["ArcaneMummy".to_string()]);
     assert_room_note(&map, 13, "Las paredes se estremecen");
     assert_room_note(&map, 13, "Momias envueltas en pergaminos arcanos");
     assert_no_links(&map, 9);
@@ -491,7 +533,10 @@ fn m10_notas() {
         count_traps(&map, TrapType::Spear) >= 2,
         "la choza está rodeada de trampas"
     );
-    assert_eq!(map.wandering, vec!["Abominación".to_string()]);
+    assert_eq!(
+        map.wandering,
+        vec!["Abomination".to_string(), "Abomination".to_string()]
+    );
 }
 
 // 11. A armas oxidadas; B placa y gárgola; C historia; D crisálida con
@@ -501,11 +546,23 @@ fn m11_notas() {
     let map = load(11);
     assert_eq!(treasure(&map, 26, "Estante de armas oxidadas").gold, 0);
     assert!(enemy(&map, "Gárgola de la placa").dormant);
+    let cocoons: Vec<_> = map
+        .furniture
+        .iter()
+        .filter(|f| f.room_id == 16 && f.name.to_lowercase().contains("crisálida"))
+        .collect();
+    assert_eq!(cocoons.len(), 3);
+    assert!(
+        cocoons
+            .iter()
+            .any(|f| f.potion_on_destroy.as_deref() == Some("Poción de sabiduría ancestral"))
+    );
     assert_eq!(
-        treasure(&map, 16, "Crisálida de la caverna")
-            .potion
-            .as_deref(),
-        Some("Poción de sabiduría ancestral")
+        cocoons
+            .iter()
+            .filter(|f| f.spawnlings_on_destroy == 1)
+            .count(),
+        2
     );
     let guardianes: Vec<&Entity> = map
         .entity_placements
@@ -515,7 +572,10 @@ fn m11_notas() {
         .collect();
     assert_eq!(guardianes.len(), 3, "tres guardianes");
     assert!(guardianes.iter().all(|e| stats(e) == (6, 5, 4, 3, 0)));
-    assert_eq!(map.wandering, vec!["Zombi".to_string()]);
+    assert_eq!(
+        map.wandering,
+        vec!["Zombie".to_string(), "Zombie".to_string()]
+    );
 }
 
 // 12. Gretzl 6/4/3/5/6 y su desgarro bloqueado; la Tiara lo sella.
@@ -548,11 +608,16 @@ fn m13_notas() {
     for pozo in ["Pozo 1", "Pozo 2", "Pozo 3"] {
         assert_eq!(treasure(&map, 6, pozo).gold, 250);
     }
-    assert_eq!(
-        treasure(&map, 16, "Crisálidas del Camposanto")
-            .potion
-            .as_deref(),
-        Some("Poción de curación mayor")
+    let cocoons: Vec<_> = map
+        .furniture
+        .iter()
+        .filter(|f| f.room_id == 16 && f.name.to_lowercase().contains("crisálida"))
+        .collect();
+    assert!(cocoons.iter().any(|f| f.spawnlings_on_destroy == 4));
+    assert!(
+        cocoons
+            .iter()
+            .any(|f| f.potion_on_destroy.as_deref() == Some("Elixir de Vida"))
     );
     assert_eq!(treasure(&map, 19, "Cofre con vapor venenoso").gold, 125);
     let trap = furniture(&map, "Cofre", 19)
@@ -560,7 +625,7 @@ fn m13_notas() {
         .as_ref()
         .expect("vapor venenoso");
     assert_eq!(trap.damage, 1);
-    assert_eq!(map.wandering, vec!["Esqueleto".to_string()]);
+    assert_eq!(map.wandering, vec!["Skullblight".to_string()]);
     assert_exit(&map, 11, 16);
     assert_no_links(&map, 13);
     assert!(map.room_notes.is_empty(), "las notas son privadas");

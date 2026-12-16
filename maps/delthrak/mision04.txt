@@ -55,7 +55,7 @@ Hero, 3, 3, 1, Human, Mage, dagger
 #   D. Estatua maldita: Dado Rojo al terminar el turno; 125 oro escondidos en la base.
 #   E. Núcleo de cristal: los Goblins derrotados se alzan como Calaveras mientras no se destruya. Tiara de la Gema; salida hacia la Misión 5.
 # Aproximaciones de razas/objetos/mecánicas:
-#   Voldrung usa las estadísticas oficiales del Guerrero del Terror. La reanimación de Goblins no se modela. Los dos Goblins errantes usan Goblin. La puerta del área A y la puerta secreta fortificada se abren al caminar (no se exige Genio ni tirada de dados), y la salida narrativa a la Misión 5 no se modela.
+#   Voldrung usa las estadísticas oficiales del Guerrero del Terror. La reanimación de Goblins junto al Núcleo de cristal está implementada (Calavera de la Maldición). Los dos Goblins errantes usan Goblin. La estatua maldita aplica su tirada al final del turno. La puerta del área A y la puerta secreta fortificada se abren al caminar, y la salida narrativa a la Misión 5 no se modela.
 # Enemigos
 Enemy, 5, 4, 1, Goblin, Minion, -
 Enemy, 6, 5, 5, Goblin, Minion, -
@@ -69,7 +69,9 @@ Enemy, 11, 10, 12, Skeleton, Warrior, -
 Enemy, 8, 13, 15, Goblin, Minion, -
 Enemy, 19, 16, 23, Orc, Warrior, -
 Enemy, 22, 17, 24, Abomination, Warrior, -
+Enemy, 3, 5, 4, CrystalCore, Minion, -
 # Muebles
+Furniture, 4, 4, 1, Estatua maldita, E, 1, 1, true, giro=0
 Furniture, 12, 3, 3, Cofre, C, 1, 1, giro=0
 Furniture, 7, 12, 13, Cofre, C, 1, 1, giro=0
 Furniture, 4, 3, 1, Roca, R, 1, 1
@@ -81,8 +83,8 @@ Treasure, 15, Segunda poción del cofre B, 0, Poción de curación
 Treasure, 12, Elixir de Voldrung, 0, Elixir de pasos de araña
 Treasure, 12, Sangre de Voldrung, 0, Poción de sangre de serpiente
 Treasure, 1, Base de la estatua, 125
-Artifact, 4, Tiara de la Gema, estrella
-Wandering, Goblin
+Armor, 4, Tiara de la Gema, tiara_gema
+Wandering, Goblin, Goblin
 
 [STAIRS]
 21, 16, 23
@@ -124,7 +126,7 @@ Wandering, Goblin
 # Puerta añadida al separar la sala Q (26) / sala D (13) en el tablero común.
 6, 10, S
 [EXIT]
-21, 16
+21, 16, requiere=objeto:tiara_gema
 
 # NOTA E: texto público que se lee al revelar el área del núcleo de cristal.
 [ROOM_NOTE]

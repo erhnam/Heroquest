@@ -99,3 +99,15 @@ Enemy, 16, 12, 12, Gargoyle, Minion, -
 9, 12, E
 9, 12, S
 13, 16, S
+
+[RIFT]
+spawn=0
+clear=1
+
+[EFFECT]
+id = reliquia_tiara
+trigger = inicio
+accion = llave:Tiara de la Gema
+
+[OBJECTIVE]
+Derrota a Gretzl la Oradora y arroja la Tiara de la Gema a la fisura planar para sellarla.

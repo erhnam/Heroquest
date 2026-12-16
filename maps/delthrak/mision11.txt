@@ -57,19 +57,19 @@ Hero, 5, 19, 0, Human, Mage, dagger
 #   A. Estante con armas oxidadas por el paso del tiempo.
 #   B. Placa "Hincaos de rodillas": Gárgola si no se busca Trampas.
 #   C. Historia tallada sobre las aguas brillantes (ambientación).
-#   D. Crisálidas: Engendro de Araña y Poción de Sabiduría Ancestral.
+#   D. Crisálidas: Engendro de Araña y Poción de Sabiduría Ancestral (se destruyen con acción adyacente).
 #   E. Esqueletos brillantes: Guardianes del Estanque 6/5/4/3/0. La bendición del estanque no se modela.
 # Aproximaciones de razas/objetos/mecánicas:
-#   Los Guardianes del Estanque usan Abominación con overrides. La bendición del estanque no se modela. Los dos Zombis errantes usan Zombi.
+#   Los Guardianes del Estanque usan su ficha propia (6/5/4/3/0). El estanque sagrado permite beber con acción. Los dos Zombis errantes usan Zombi.
 # Enemigos
 Enemy, 12, 7, 3, Gargoyle, Minion, -, -, nombre=Gárgola de la placa, inerte=1
 Enemy, 4, 13, 26, Abomination, Warrior, -
 Enemy, 6, 15, 13, Abomination, Warrior, -
 Enemy, 19, 12, 16, Abomination, Warrior, -
 Enemy, 19, 14, 16, Goblin, Minion, -
-Enemy, 24, 5, 11, Abomination, Warrior, -, -, ataque=5, defensa=4, cuerpo=3, mente=0, mov=6, nombre=Guardián del Estanque
-Enemy, 25, 6, 10, Abomination, Warrior, -, -, ataque=5, defensa=4, cuerpo=3, mente=0, mov=6, nombre=Guardián del Estanque
-Enemy, 24, 8, 10, Abomination, Warrior, -, -, ataque=5, defensa=4, cuerpo=3, mente=0, mov=6, nombre=Guardián del Estanque
+Enemy, 24, 5, 11, ReservoirGuardian, Minion, -
+Enemy, 25, 6, 10, ReservoirGuardian, Minion, -
+Enemy, 24, 8, 10, ReservoirGuardian, Minion, -
 Enemy, 13, 16, 19, Zombie, Warrior, -
 # Muebles
 Furniture, 3, 12, 26, Estante, E, 3, 1, giro=0
@@ -79,8 +79,13 @@ Furniture, 26, 4, 10, Roca, R, 1, 1
 # Tesoros, objetos y monstruos errantes
 Treasure, 26, Estante de armas oxidadas, 0
 Treasure, 19, Historia tallada, 0
-Treasure, 16, Crisálida de la caverna, 0, Poción de sabiduría ancestral
-Wandering, Zombi
+Wandering, Zombie, Zombie
+
+[OBJECTS]
+Furniture, 22, 16, 16, Crisálida, 1, 1, engendros=1, fin_turno=si
+Furniture, 22, 17, 16, Crisálida, 1, 1, pocion=Poción de sabiduría ancestral
+Furniture, 22, 18, 16, Crisálida, 1, 1, engendros=1, fin_turno=si
+Overlay, 22, 8, 10, Estanque sagrado, 2, 1
 
 [STAIRS]
 24, 3, 11

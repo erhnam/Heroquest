@@ -54,14 +54,14 @@ Hero, 16, 3, 8, Human, Mage, dagger
 #   E. Dos Pociones de Curación, 375 oro y el Cinturón del Poder.
 #   F. La puerta de salida exige la llave de las cámaras.
 # Aproximaciones de razas/objetos/mecánicas:
-#   Gólem Corazón de Forja y Centinelas de Piedra usan Gargoyle con overrides. El Cinturón del Poder se aproxima con bracers. El errante Centinela usa Gargoyle. La puerta F con llave no se modela (se abre al caminar) y el Engendro de cada crisálida no se instancia: solo se guarda su tesoro.
+#   Gólem Corazón de Forja (8/5/5/5/0, Aliento de Creación) y Centinelas de Piedra (6/3/2/2/0, a distancia) usan sus razas propias. El Cinturón del Poder otorga +1 dado con armas de corta distancia. La puerta F con llave se abre al portar la Llave de las cámaras. Las crisálidas guardan sus tesoros y engendros.
 # Enemigos
-Enemy, 10, 6, 3, Skeleton, Warrior, -
-Enemy, 15, 12, 12, Skeleton, Warrior, -
-Enemy, 14, 8, 12, Gargoyle, Warrior, -, -, ataque=3, defensa=2, cuerpo=2, mente=0, mov=6, nombre=Centinela de Piedra
-Enemy, 12, 10, 12, Gargoyle, Warrior, -, -, ataque=5, defensa=5, cuerpo=5, mente=0, mov=8, nombre=Gólem Corazón de Forja
-Enemy, 22, 11, 17, Skeleton, Warrior, -
-Enemy, 21, 7, 6, Skeleton, Warrior, -
+Enemy, 10, 6, 3, StoneSentry, Minion, -
+Enemy, 15, 12, 12, StoneSentry, Minion, -
+Enemy, 14, 8, 12, StoneSentry, Minion, -
+Enemy, 12, 10, 12, ForgeHeart, Minion, -
+Enemy, 22, 11, 17, StoneSentry, Minion, -
+Enemy, 21, 7, 6, StoneSentry, Minion, -
 Enemy, 19, 16, 23, Zombie, Warrior, -
 Enemy, 7, 16, 13, Orc, Warrior, -
 # Muebles
@@ -73,12 +73,15 @@ Furniture, 7, 15, 13, Cofre, C, 1, 1, giro=0
 # Tesoros, objetos y monstruos errantes
 Armor, 17, Armadura de Borin, borin
 Treasure, 17, Alternativa de la armadura, 550
-Treasure, 10, Crisálida de las cámaras, 100
 Treasure, 23, Llave de las cámaras, 0
 Treasure, 13, Provisiones del área E, 375, Poción de curación
 Treasure, 13, Segunda poción del área E, 0, Poción de curación
-Armor, 13, Cinturón del Poder, bracers
-Wandering, Gargoyle
+Armor, 13, Cinturón del Poder, girdle
+Wandering, StoneSentry, StoneSentry
+
+[OBJECTS]
+Furniture, 25, 9, 10, Crisálida, 1, 1, engendros=1, fin_turno=si, spawn=Blightcrawler
+Furniture, 24, 6, 10, Crisálida, 1, 1, oro=100
 
 [STAIRS]
 15, 2, 8
@@ -111,4 +114,4 @@ Wandering, Gargoyle
 # NOTA F: la Puerta de Salida del área F es el objetivo; se marca su umbral
 # como [EXIT] (la llave no se exige en el motor).
 [EXIT]
-20, 18
+20, 18, requiere=llave:Llave de las cámaras

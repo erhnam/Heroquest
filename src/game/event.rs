@@ -76,6 +76,8 @@ pub enum Action {
     },
     /// Usar el Anillo del Retorno (devuelve a los héroes visibles al inicio).
     UseRingOfReturn,
+    /// Delthrak: usar el Brazalete Raptoguardián para invocar al aliado Raptor.
+    SummonRaptor,
     /// Recoger el botín de la casilla (gratis, no consume acción).
     PickUp,
     /// Agua Bendita: en lugar de atacar, mata a un Muerto Viviente adyacente.
@@ -103,8 +105,20 @@ pub enum Action {
     /// Delthrak: destruir las enredaderas de una casilla adyacente (o liberar
     /// a un héroe enredado adyacente) con una acción.
     CutVines(Direction),
+    /// Delthrak: beber del Estanque Sagrado (acción, adyacente).
+    DrinkPool,
+    /// Delthrak: buscar Tesoro en una sala con Estanque de Agua optando por
+    /// recuperar 1 PC en lugar de robar carta.
+    SearchTreasurePool,
+    /// Delthrak: activar el objetivo especial de la misión (sellar la fisura
+    /// o tocar el corazón del Vástago).
+    UseObjective,
     /// Resolver una carta de evento de mazmorra que pide decisión.
     ResolveEvent {
+        choice: usize,
+    },
+    /// Delthrak: elegir el siguiente camino de la campaña ramificada.
+    ResolveMissionChoice {
         choice: usize,
     },
     /// Pasar oro entre héroes (gratis; también entre misiones).

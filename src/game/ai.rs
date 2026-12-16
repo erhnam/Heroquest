@@ -77,6 +77,15 @@ impl Board {
             }
         }
 
+        // Delthrak: los Engendros son fichas pequeñas sin ataque que avanzan
+        // hacia el Héroe más cercano y, al alcanzar su casilla, se adhieren a
+        // su carta (1 PC al final de cada turno del Héroe).
+        let is_spawnling = self
+            .entity(enemy_id)
+            .is_some_and(|e| crate::entity::enemy::normalize_race(&e.identity.race) == "engendro");
+        if is_spawnling {
+            return self.act_spawnling(enemy_id);
+        }
         let enemy_pos = self.position_of(enemy_id).unwrap_or(Position::new(0, 0));
         let movement = self
             .entity(enemy_id)
@@ -172,6 +181,61 @@ impl Board {
         let sees_target = visible_heroes.contains(&target);
 
         let mut attacked = false;
+        // Delthrak: Aliento de Creación del Gólem Corazón de Forja, una vez
+        // por misión como acción: 2 PC a todos los Héroes de la misma sala o
+        // pasillo, con tirada de 2 Dados Rojos para reducir 1 por cada 5-6.
+        let enemy_room = self.map.room_id_at(enemy_pos.x, enemy_pos.y);
+        let can_breath = self
+            .entity(enemy_id)
+            .is_some_and(|e| e.is_alive() && e.abilities.forge_breath && !e.breath_used);
+        if can_breath {
+            let victims: Vec<EntityId> = self
+                .living_heroes()
+                .into_iter()
+                .filter(|id| {
+                    self.position_of(*id)
+                        .is_some_and(|p| self.map.room_id_at(p.x, p.y) == enemy_room)
+                })
+                .collect();
+            if !victims.is_empty() {
+                if let Some(e) = self.entity_mut(enemy_id) {
+                    e.breath_used = true;
+                }
+                let mut text = String::new();
+                for id in victims {
+                    let faces = [dice.d6(), dice.d6()];
+                    let reduction = faces.iter().filter(|v| **v >= 5).count() as u8;
+                    let damage = 2u8.saturating_sub(reduction);
+                    if damage > 0
+                        && let Some(hero) = self.entity_mut(id)
+                    {
+                        hero.take_damage(damage);
+                    }
+                    if let Some(hero) = self.entity(id) {
+                        text = format!(
+                            "{}: {} PC (dados rojos {} y {})",
+                            hero.name(),
+                            damage,
+                            faces[0],
+                            faces[1]
+                        );
+                    }
+                }
+                events.push(Event::SpellCast {
+                    caster: enemy_id,
+                    caster_name: self
+                        .entity(enemy_id)
+                        .map(|e| e.name().to_string())
+                        .unwrap_or_default(),
+                    spell: "Aliento de Creación".into(),
+                    target_name: None,
+                    target_pos: None,
+                    text,
+                });
+                attacked = true;
+            }
+        }
+
         let mut attacked_melee = false;
         let mut moved_before_attack = false;
 
@@ -204,6 +268,7 @@ impl Board {
                         &path,
                         remaining_movement,
                         target,
+                        dice,
                         &mut events,
                     );
                     remaining_movement = remaining_movement.saturating_sub(used);
@@ -212,8 +277,14 @@ impl Board {
             } else if !self.can_attack(enemy_id, target)
                 && let Some(path) = self.ranged_path(enemy_id, target, remaining_movement, false)
             {
-                let used =
-                    self.move_enemy_along(enemy_id, &path, remaining_movement, target, &mut events);
+                let used = self.move_enemy_along(
+                    enemy_id,
+                    &path,
+                    remaining_movement,
+                    target,
+                    dice,
+                    &mut events,
+                );
                 remaining_movement = remaining_movement.saturating_sub(used);
                 moved_before_attack |= used > 0;
             }
@@ -234,7 +305,18 @@ impl Board {
             let path = self.monster_path(enemy_id, target);
             if let Some(path) = path {
                 let mut current = enemy_pos;
-                for next in path.into_iter().skip(1).take(movement as usize) {
+                let agile = self
+                    .entity(enemy_id)
+                    .is_some_and(|e| e.abilities.agile || e.abilities.dragon_flight);
+                for next in path.into_iter().skip(1) {
+                    let cost = if self.hindering_at(next.x, next.y) && !agile {
+                        2
+                    } else {
+                        1
+                    };
+                    if remaining_movement < cost {
+                        break;
+                    }
                     if !self.monster_can_enter(enemy_id, next, target)
                         || self.map.edge_blocked(current.x, current.y, next.x, next.y)
                     {
@@ -249,7 +331,15 @@ impl Board {
                         e.position = next;
                         e.in_pit = is_pit;
                     }
-                    remaining_movement = remaining_movement.saturating_sub(1);
+                    if self.bonfire_at(next.x, next.y) {
+                        let face = dice.face();
+                        if face.is_skull()
+                            && let Some(e) = self.entity_mut(enemy_id)
+                        {
+                            e.take_damage(1);
+                        }
+                    }
+                    remaining_movement = remaining_movement.saturating_sub(cost);
                     moved_before_attack = true;
                     events.push(Event::MonsterMoved {
                         enemy: enemy_id,
@@ -295,7 +385,14 @@ impl Board {
                 && !ranged
                 && let Some(path) = self.disengage_path(enemy_id, target, remaining_movement)
             {
-                self.move_enemy_along(enemy_id, &path, remaining_movement, target, &mut events);
+                self.move_enemy_along(
+                    enemy_id,
+                    &path,
+                    remaining_movement,
+                    target,
+                    dice,
+                    &mut events,
+                );
             } else if attacked
                 && ranged
                 && difficulty != crate::game::Difficulty::Easy
@@ -308,7 +405,14 @@ impl Board {
                     .ranged_path(enemy_id, target, remaining_movement, true)
                     .or_else(|| self.disengage_path(enemy_id, target, remaining_movement));
                 if let Some(path) = path {
-                    self.move_enemy_along(enemy_id, &path, remaining_movement, target, &mut events);
+                    self.move_enemy_along(
+                        enemy_id,
+                        &path,
+                        remaining_movement,
+                        target,
+                        dice,
+                        &mut events,
+                    );
                 }
             }
         }
@@ -331,6 +435,279 @@ impl Board {
             events.push(Event::Info(format!(
                 "{name} se detiene junto a {target_name}, pero no puede atacar desde esa casilla."
             )));
+        }
+        // Delthrak: el Vástago Putrefacto crea un Zarzillo al final de su turno
+        // en la casilla desocupada más próxima.
+        let vastago = self.entity(enemy_id).is_some_and(|e| {
+            e.is_alive() && {
+                let n = e.name().to_ascii_lowercase();
+                n.contains("vástago") || n.contains("vastago")
+            }
+        });
+        if vastago && let Some(origin) = self.position_of(enemy_id) {
+            let mut spot = None;
+            'rings: for radius in 1i32..=6 {
+                for dy in -radius..=radius {
+                    for dx in -radius..=radius {
+                        if dx.abs().max(dy.abs()) != radius {
+                            continue;
+                        }
+                        let p = origin.offset(dx, dy);
+                        if self.map.in_bounds(p.x, p.y)
+                            && self.map.is_walkable(p.x, p.y)
+                            && self.blocking_furniture_at(p.x, p.y).is_none()
+                            && !self.is_tile_occupied(p.x, p.y, None)
+                        {
+                            spot = Some(p);
+                            break 'rings;
+                        }
+                    }
+                }
+            }
+            if let Some(spot) = spot {
+                let room = self.map.room_id_at(spot.x, spot.y);
+                let mut tendril =
+                    crate::entity::enemy::new_enemy("Tendril", "Minion", None, spot, room);
+                tendril.identity.name = "Zarzillo".to_string();
+                tendril.active = true;
+                let id = self.add_entity(tendril);
+                let _ = id;
+                events.push(Event::Info(format!(
+                    "¡El Vástago Putrefacto engendra un Zarzillo en ({},{})!",
+                    spot.x, spot.y
+                )));
+            }
+        }
+        events
+    }
+
+    /// Turno automático de un aliado animal: avanza hacia el monstruo más
+    /// cercano y ataca si puede.
+    pub fn act_ally(&mut self, ally: EntityId, dice: &mut dyn Dice) -> Vec<Event> {
+        let mut events = Vec::new();
+        let Some(start) = self.position_of(ally) else {
+            return events;
+        };
+        let Some(movement) = self.entity(ally).map(|e| e.movement_points()) else {
+            return events;
+        };
+        let Some(target) = self.living_enemies().into_iter().min_by_key(|enemy| {
+            self.position_of(*enemy)
+                .map(|p| p.manhattan(&start))
+                .unwrap_or(i32::MAX)
+        }) else {
+            return events;
+        };
+        if self.can_attack(ally, target) {
+            return self.attack_action(ally, target, None, dice);
+        }
+        // BFS hasta una casilla adyacente al objetivo.
+        let goal = self.position_of(target);
+        let Some(goal_pos) = goal else {
+            return events;
+        };
+        let width = self.map.width;
+        let height = self.map.height;
+        let mut parent: Vec<Vec<Option<Position>>> = vec![vec![None; width]; height];
+        let mut visited = vec![vec![false; width]; height];
+        use std::collections::VecDeque;
+        let mut queue = VecDeque::new();
+        queue.push_back(start);
+        visited[start.y as usize][start.x as usize] = true;
+        let mut dest = None;
+        while let Some(current) = queue.pop_front() {
+            if current.is_orthogonal_adjacent(&goal_pos) {
+                dest = Some(current);
+                break;
+            }
+            if current == goal_pos {
+                continue;
+            }
+            for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                let next = current.offset(dx, dy);
+                if !self.map.in_bounds(next.x, next.y) {
+                    continue;
+                }
+                let ux = next.x as usize;
+                let uy = next.y as usize;
+                if visited[uy][ux] {
+                    continue;
+                }
+                if self.map.edge_blocked(current.x, current.y, next.x, next.y) {
+                    continue;
+                }
+                if self.blocking_furniture_at(next.x, next.y).is_some() {
+                    continue;
+                }
+                if !matches!(
+                    self.map.tile_at(next.x, next.y),
+                    Some(Tile::Floor)
+                        | Some(Tile::Trap { .. })
+                        | Some(Tile::Pit { .. })
+                        | Some(Tile::Stairs)
+                        | Some(Tile::Door { open: true })
+                        | Some(Tile::SecretDoor {
+                            discovered: true,
+                            open: true
+                        })
+                ) {
+                    continue;
+                }
+                if let Some(occ) = self.entity_at(next.x, next.y)
+                    && occ.id != ally
+                    && occ.id != target
+                {
+                    continue;
+                }
+                visited[uy][ux] = true;
+                parent[uy][ux] = Some(current);
+                queue.push_back(next);
+            }
+        }
+        let Some(dest) = dest else {
+            return events;
+        };
+        let mut path = vec![dest];
+        let mut cursor = dest;
+        while cursor != start {
+            let Some(prev) = parent[cursor.y as usize][cursor.x as usize] else {
+                break;
+            };
+            path.push(prev);
+            cursor = prev;
+        }
+        path.reverse();
+        let mut current = start;
+        for next in path.into_iter().skip(1).take(movement as usize) {
+            if let Some(entity) = self.entity_mut(ally) {
+                entity.position = next;
+            }
+            events.push(Event::Info(format!(
+                "El Raptor se mueve a ({},{}).",
+                next.x, next.y
+            )));
+            let _ = current;
+            current = next;
+        }
+        if self.can_attack(ally, target) {
+            events.extend(self.attack_action(ally, target, None, dice));
+        }
+        events
+    }
+
+    /// Movimiento y adhesión de un Engendro (Spawnling) de Delthrak.
+    fn act_spawnling(&mut self, enemy: EntityId) -> Vec<Event> {
+        let mut events = Vec::new();
+        let Some(start) = self.position_of(enemy) else {
+            return events;
+        };
+        let movement = self
+            .entity(enemy)
+            .map(|e| e.movement_points() as usize)
+            .unwrap_or(0);
+        let width = self.map.width;
+        let height = self.map.height;
+        let mut parent: Vec<Vec<Option<Position>>> = vec![vec![None; width]; height];
+        let mut visited = vec![vec![false; width]; height];
+        use std::collections::VecDeque;
+        let mut queue = VecDeque::new();
+        queue.push_back(start);
+        visited[start.y as usize][start.x as usize] = true;
+        let mut goal: Option<Position> = None;
+        'bfs: while let Some(current) = queue.pop_front() {
+            for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                let next = current.offset(dx, dy);
+                if !self.map.in_bounds(next.x, next.y) {
+                    continue;
+                }
+                let ux = next.x as usize;
+                let uy = next.y as usize;
+                if visited[uy][ux] {
+                    continue;
+                }
+                if self.map.edge_blocked(current.x, current.y, next.x, next.y) {
+                    continue;
+                }
+                if self.blocking_furniture_at(next.x, next.y).is_some() {
+                    continue;
+                }
+                if !matches!(
+                    self.map.tile_at(next.x, next.y),
+                    Some(Tile::Floor)
+                        | Some(Tile::Trap { .. })
+                        | Some(Tile::Pit { .. })
+                        | Some(Tile::Stairs)
+                        | Some(Tile::Door { open: true })
+                        | Some(Tile::SecretDoor {
+                            discovered: true,
+                            open: true
+                        })
+                ) {
+                    continue;
+                }
+                if let Some(entity) = self.entity_at(next.x, next.y)
+                    && entity.id != enemy
+                {
+                    if entity.is_hero() && entity.is_alive() {
+                        visited[uy][ux] = true;
+                        parent[uy][ux] = Some(current);
+                        goal = Some(next);
+                        break 'bfs;
+                    }
+                    continue;
+                }
+                visited[uy][ux] = true;
+                parent[uy][ux] = Some(current);
+                queue.push_back(next);
+            }
+        }
+        let Some(goal_pos) = goal else {
+            return events;
+        };
+        let mut path = vec![goal_pos];
+        let mut cursor = goal_pos;
+        while cursor != start {
+            let Some(prev) = parent[cursor.y as usize][cursor.x as usize] else {
+                break;
+            };
+            path.push(prev);
+            cursor = prev;
+        }
+        path.reverse();
+        let name = self
+            .entity(enemy)
+            .map(|e| e.name().to_string())
+            .unwrap_or_default();
+        let mut current = start;
+        for next in path.into_iter().skip(1).take(movement) {
+            if let Some(hero_id) = self
+                .entity_at(next.x, next.y)
+                .filter(|e| e.is_hero() && e.is_alive())
+                .map(|e| e.id)
+            {
+                if let Some(hero) = self.entity_mut(hero_id) {
+                    hero.spawnlings = hero.spawnlings.saturating_add(1);
+                }
+                let hero_name = self
+                    .entity(hero_id)
+                    .map(|e| e.name().to_string())
+                    .unwrap_or_default();
+                events.push(Event::Info(format!(
+                    "¡Un {name} se adhiere a la carta de {hero_name}!"
+                )));
+                self.entities.retain(|e| e.id != enemy);
+                return events;
+            }
+            if let Some(entity) = self.entity_mut(enemy) {
+                entity.position = next;
+            }
+            events.push(Event::MonsterMoved {
+                enemy,
+                name: name.clone(),
+                from: current,
+                to: next,
+            });
+            current = next;
         }
         events
     }
@@ -789,11 +1166,23 @@ impl Board {
         path: &[Position],
         movement: u32,
         target: EntityId,
+        dice: &mut dyn Dice,
         events: &mut Vec<Event>,
     ) -> u32 {
         let mut current = self.position_of(enemy).unwrap_or(path[0]);
-        let mut moved = 0;
-        for next in path.iter().skip(1).copied().take(movement as usize) {
+        let mut spent = 0u32;
+        let agile = self
+            .entity(enemy)
+            .is_some_and(|e| e.abilities.agile || e.abilities.dragon_flight);
+        for next in path.iter().skip(1).copied() {
+            let cost = if self.hindering_at(next.x, next.y) && !agile {
+                2
+            } else {
+                1
+            };
+            if spent + cost > movement {
+                break;
+            }
             if !self.monster_can_enter(enemy, next, target)
                 || self.map.edge_blocked(current.x, current.y, next.x, next.y)
             {
@@ -807,6 +1196,14 @@ impl Board {
                 entity.position = next;
                 entity.in_pit = is_pit;
             }
+            if self.bonfire_at(next.x, next.y) {
+                let face = dice.face();
+                if face.is_skull()
+                    && let Some(entity) = self.entity_mut(enemy)
+                {
+                    entity.take_damage(1);
+                }
+            }
             events.push(Event::MonsterMoved {
                 enemy,
                 name: self
@@ -816,10 +1213,10 @@ impl Board {
                 from: current,
                 to: next,
             });
-            moved += 1;
+            spent += cost;
             current = next;
         }
-        moved
+        spent
     }
 
     /// ¿Este monstruo está tapando la línea de tiro de algún aliado a

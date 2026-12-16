@@ -65,7 +65,7 @@ Furniture, 12, 16, 19, Mesa, T, 3, 2, giro=0
 Furniture, 23, 7, 10, Roca, R, 1, 1
 Furniture, 23, 16, 24, Roca, R, 1, 1
 # Tesoros, objetos y monstruos errantes
-Wandering, Abominación
+Wandering, Abomination, Abomination
 
 [DOORS]
 14, 4, E

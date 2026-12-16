@@ -95,6 +95,26 @@ pub const TSQT_CAMPAIGN: &[&str] = &[
     "maps/tsqt/mision14.txt",
 ];
 
+/// Campaña de Las Junglas de Delthrak (16 misiones con ramas).
+pub const DELTHRAK_CAMPAIGN: &[&str] = &[
+    "maps/delthrak/mision01.txt",
+    "maps/delthrak/mision02.txt",
+    "maps/delthrak/mision03.txt",
+    "maps/delthrak/mision04.txt",
+    "maps/delthrak/mision05.txt",
+    "maps/delthrak/mision06.txt",
+    "maps/delthrak/mision07.txt",
+    "maps/delthrak/mision08.txt",
+    "maps/delthrak/mision09.txt",
+    "maps/delthrak/mision10.txt",
+    "maps/delthrak/mision11.txt",
+    "maps/delthrak/mision12.txt",
+    "maps/delthrak/mision13.txt",
+    "maps/delthrak/mision14.txt",
+    "maps/delthrak/mision15.txt",
+    "maps/delthrak/mision16.txt",
+];
+
 /// Entrada del menú de lanzamiento: hechizo propio o pergamino de un uso.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CastKind {
@@ -164,8 +184,21 @@ pub enum Phase {
     Shop,
     /// Carta de evento de mazmorra esperando una decisión del jugador.
     EventChoice,
+    /// Delthrak: elección de la siguiente misión/camino de campaña.
+    MissionChoice,
     Victory,
     Defeat,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct MissionOption {
+    pub label: String,
+    pub path: String,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct MissionChoice {
+    pub options: Vec<MissionOption>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -294,6 +327,10 @@ pub struct GameState {
     /// Evita contar en la misión nueva los eventos de la anterior tras un
     /// avance automático [NO_SHOP].
     suppress_stats_once: bool,
+    /// Misiones completadas (ramas de Delthrak).
+    pub completed_missions: Vec<String>,
+    /// Elección de camino pendiente (Delthrak).
+    pub mission_choice: Option<MissionChoice>,
 }
 
 /// Partida guardada en disco (JSON). Los dados no se serializan: al cargar
@@ -320,6 +357,12 @@ pub struct SaveData {
     pub log: Vec<LogEntry>,
     #[serde(default)]
     pub stats: MissionStats,
+    /// Misiones completadas por esta partida (para ramas de Delthrak).
+    #[serde(default)]
+    pub completed_missions: Vec<String>,
+    /// Elección de camino pendiente (Delthrak).
+    #[serde(default)]
+    pub mission_choice: Option<MissionChoice>,
 }
 
 pub const SAVE_VERSION: u32 = 4;
@@ -435,6 +478,16 @@ impl GameState {
         Self::campaign_from_start(TSQT_CAMPAIGN, start, classes)
     }
 
+    /// Campaña de Las Junglas de Delthrak con héroes elegidos.
+    pub fn delthrak_campaign_with_heroes(classes: &[String]) -> Result<Self, String> {
+        Self::campaign_from(DELTHRAK_CAMPAIGN, classes)
+    }
+
+    /// Campaña de Las Junglas de Delthrak desde una misión concreta.
+    pub fn delthrak_campaign_from(start: usize, classes: &[String]) -> Result<Self, String> {
+        Self::campaign_from_start(DELTHRAK_CAMPAIGN, start, classes)
+    }
+
     /// Campaña corta empezando por la misión `start` (0 = la primera).
     pub fn campaign_from_index(start: usize, classes: &[String]) -> Result<Self, String> {
         Self::campaign_from_start(CAMPAIGN, start, classes)
@@ -510,10 +563,17 @@ impl GameState {
             defer_enemy_phase: false,
             pending_enemy_phase: false,
             suppress_stats_once: false,
+            completed_missions: Vec::new(),
+            mission_choice: None,
         };
-        let mut events = state
-            .board
-            .fire_effects(EffectTrigger::Start, EffectContext::default());
+        let start_hero = state.board.living_heroes().first().copied();
+        let mut events = state.board.fire_effects(
+            EffectTrigger::Start,
+            EffectContext {
+                hero: start_hero,
+                ..Default::default()
+            },
+        );
         state.process_room_effects(&mut events);
         state.start_or_enemy(&mut events);
         state.commit(events);
@@ -673,6 +733,18 @@ impl GameState {
             self.commit(events);
             return self.events.clone();
         }
+        if self.phase == Phase::MissionChoice {
+            match action {
+                crate::game::Action::ResolveMissionChoice { choice } => {
+                    self.resolve_mission_choice(choice, &mut events);
+                }
+                _ => events.push(Event::Info(
+                    "Elige el próximo camino de la campaña para continuar.".into(),
+                )),
+            }
+            self.commit(events);
+            return self.events.clone();
+        }
         if self.phase == Phase::EventChoice {
             match action {
                 crate::game::Action::ResolveEvent { choice } => {
@@ -736,6 +808,11 @@ impl GameState {
                     "No hay ninguna carta de evento pendiente.".into(),
                 ));
             }
+            crate::game::Action::ResolveMissionChoice { .. } => {
+                events.push(Event::Info(
+                    "No hay ninguna elección de camino pendiente.".into(),
+                ));
+            }
             crate::game::Action::EndTurn => {
                 // Terminar sin haber elegido movimiento lo pierde.
                 self.turn.pending_move = None;
@@ -748,6 +825,19 @@ impl GameState {
                             .map(|e| e.name().to_string())
                             .unwrap_or_default(),
                         reason: "Estás entre escombros: sal a una casilla libre.".into(),
+                    });
+                    self.commit(events);
+                    return self.events.clone();
+                }
+                if self.board.no_end_turn_at(hero_id) {
+                    events.push(Event::Blocked {
+                        hero: hero_id,
+                        name: self
+                            .board
+                            .entity(hero_id)
+                            .map(|e| e.name().to_string())
+                            .unwrap_or_default(),
+                        reason: "No puedes terminar el turno sobre el estanque o la fogata: muévete a una casilla adyacente.".into(),
                     });
                     self.commit(events);
                     return self.events.clone();
@@ -876,6 +966,9 @@ impl GameState {
             crate::game::Action::UseRingOfReturn => {
                 events.extend(self.board.use_ring_of_return(hero_id, &mut self.turn));
             }
+            crate::game::Action::SummonRaptor => {
+                events.extend(self.board.summon_raptor(hero_id, &mut self.turn));
+            }
             crate::game::Action::PickUp => {
                 // Con el oro de la mina, G lo suelta (y desaparece).
                 if let Some(event) = self.board.drop_mine_gold(hero_id) {
@@ -911,11 +1004,16 @@ impl GameState {
                         .turn
                         .movement_total
                         .saturating_sub(self.turn.movement_remaining);
+                    let bonus = self
+                        .board
+                        .entity(hero_id)
+                        .map(|e| e.movement_roll_bonus())
+                        .unwrap_or(0);
                     let (turn, move_faces) = if !faces.is_empty()
                         && faces.len() <= 8
                         && faces.iter().all(|&d| (1..=6).contains(&d))
                     {
-                        let total: u8 = faces.iter().sum();
+                        let total: u8 = faces.iter().sum::<u8>().saturating_add(bonus);
                         (
                             HeroTurnState {
                                 movement_total: total,
@@ -932,6 +1030,7 @@ impl GameState {
                     } else {
                         let (mut turn, move_faces) =
                             HeroTurnState::begin_with_faces(&mut *self.dice, dice_count);
+                        turn.movement_total = turn.movement_total.saturating_add(bonus);
                         turn.action_taken = acted;
                         turn.movement_remaining = turn.movement_total.saturating_sub(used);
                         turn.moved = used > 0;
@@ -972,13 +1071,18 @@ impl GameState {
                     matches!(self.turn.pending_move, Some(2)) && !self.board.has_visible_enemies();
                 if ok {
                     self.turn.pending_move = None;
-                    self.turn.movement_total = 8;
-                    self.turn.movement_remaining = 8;
+                    let total = self
+                        .board
+                        .entity(hero_id)
+                        .map(|e| 8u8.saturating_add(e.movement_roll_bonus()))
+                        .unwrap_or(8);
+                    self.turn.movement_total = total;
+                    self.turn.movement_remaining = total;
                     if let Some(entity) = self.board.entity(hero_id) {
                         events.push(Event::TurnStarted {
                             hero: hero_id,
                             name: entity.name().to_string(),
-                            movement: 8,
+                            movement: total,
                             move_faces: Vec::new(),
                         });
                     }
@@ -1000,13 +1104,45 @@ impl GameState {
                 events.extend(self.board.break_free(hero_id, &mut self.turn));
             }
             crate::game::Action::CutVines(dir) => {
-                events.extend(self.board.cut_vines(hero_id, dir, &mut self.turn));
+                events.extend(
+                    self.board
+                        .cut_vines(hero_id, dir, &mut self.turn, &mut *self.dice),
+                );
+            }
+            crate::game::Action::DrinkPool => {
+                events.extend(
+                    self.board
+                        .drink_pool(hero_id, &mut self.turn, &mut *self.dice),
+                );
+            }
+            crate::game::Action::SearchTreasurePool => {
+                events.extend(self.board.search_treasure_pool(hero_id, &mut self.turn));
+            }
+            crate::game::Action::UseObjective => {
+                events.extend(self.board.use_objective(hero_id, &mut self.turn));
             }
         }
 
         events.extend(self.board.remove_dead(&mut *self.dice));
         self.process_room_effects(&mut events);
         self.check_end(&mut events);
+        if !self.is_finished()
+            && self.phase == Phase::HeroTurn
+            && self.turn.turn_over
+            && self.board.no_end_turn_at(hero_id)
+            && self.board.entity(hero_id).is_some_and(|e| e.is_alive())
+        {
+            self.turn.turn_over = false;
+            events.push(Event::Blocked {
+                hero: hero_id,
+                name: self
+                    .board
+                    .entity(hero_id)
+                    .map(|e| e.name().to_string())
+                    .unwrap_or_default(),
+                reason: "No puedes terminar el turno sobre el estanque o la fogata: muévete a una casilla adyacente.".into(),
+            });
+        }
         if !self.is_finished() && self.phase == Phase::HeroTurn && self.turn.turn_over {
             self.finish_hero_turn(&mut events);
         }
@@ -1024,13 +1160,18 @@ impl GameState {
         };
         if n == 2 && !self.board.has_visible_enemies() {
             self.turn.pending_move = None;
-            self.turn.movement_total = 8;
-            self.turn.movement_remaining = 8;
+            let total = self
+                .board
+                .entity(hero_id)
+                .map(|e| 8u8.saturating_add(e.movement_roll_bonus()))
+                .unwrap_or(8);
+            self.turn.movement_total = total;
+            self.turn.movement_remaining = total;
             if let Some(entity) = self.board.entity(hero_id) {
                 events.push(Event::TurnStarted {
                     hero: hero_id,
                     name: entity.name().to_string(),
-                    movement: 8,
+                    movement: total,
                     move_faces: Vec::new(),
                 });
             }
@@ -1124,12 +1265,46 @@ impl GameState {
                     name: entity.name().to_string(),
                 });
             }
+            // Delthrak: Engendros adheridos a la carta del Héroe.
+            let spawnling_damage = self.board.entity(id).map(|e| e.spawnlings).unwrap_or(0);
+            if spawnling_damage > 0 && self.board.entity(id).is_some_and(|e| e.is_alive()) {
+                let name = self
+                    .board
+                    .entity(id)
+                    .map(|e| e.name().to_string())
+                    .unwrap_or_default();
+                if let Some(entity) = self.board.entity_mut(id) {
+                    entity.take_damage(spawnling_damage);
+                }
+                events.push(Event::HazardDrawn {
+                    hero: id,
+                    name,
+                    hazard: "Engendros adheridos".into(),
+                    damage: spawnling_damage,
+                });
+                events.extend(self.board.remove_dead(&mut *self.dice));
+                self.check_end(events);
+                if self.is_finished() {
+                    return;
+                }
+            }
+            // Delthrak: Estatua maldita (M4): al terminar el turno en su sala.
+            events.extend(self.board.end_turn_hazards(id, &mut *self.dice));
+            if !self.board.entity(id).is_some_and(|e| e.is_alive()) {
+                events.extend(self.board.remove_dead(&mut *self.dice));
+                self.check_end(events);
+                if self.is_finished() {
+                    return;
+                }
+            }
             if let Some(entity) = self.board.entity_mut(id) {
                 entity.poisoned = false;
             }
             // Delthrak: Trampa de Silencio de Tejemuerte al acabar el turno.
             events.extend(self.board.silencing_snare(id, &mut *self.dice));
             events.extend(self.board.spawn_engendros());
+            // Delthrak: el aliado animal (Raptor) actúa tras su Héroe.
+            events.extend(self.board.ally_followers_turn(id, &mut *self.dice));
         }
         self.active_hero = None;
         self.hero_cursor += 1;
@@ -1300,6 +1475,7 @@ impl GameState {
         self.phase = Phase::EnemyTurn;
         events.extend(self.board.enemy_turn(&mut *self.dice));
         events.extend(self.board.remove_dead(&mut *self.dice));
+        events.extend(self.board.rift_spawn(&mut *self.dice));
         self.process_room_effects(events);
         for entity in self.board.entities.iter_mut() {
             entity.end_round_effects();
@@ -1394,30 +1570,100 @@ impl GameState {
 
     /// Cierra la misión con victoria (y pasa a la tienda o a la campaña).
     fn mission_victory(&mut self, events: &mut Vec<Event>) {
-        // Última misión: campaña ganada. Si no, a la tienda.
-        if self.mission_index + 1 >= self.missions.len() {
+        let current = self
+            .missions
+            .get(self.mission_index)
+            .cloned()
+            .unwrap_or_default();
+        if !self.completed_missions.contains(&current) {
+            self.completed_missions.push(current.clone());
+        }
+        let options = self.next_mission_options();
+        if options.is_empty() {
+            // Última misión del camino: campaña ganada.
             self.phase = Phase::Victory;
             events.push(Event::Victory);
-        } else if self.board.map.no_shop {
+            if Self::delthrak_mission_number(&current) == Some(16) {
+                // Conclusión C: 1.400 oro para el grupo.
+                if let Some(hero) = self.board.living_heroes().first().copied()
+                    && let Some(entity) = self.board.entity_mut(hero)
+                {
+                    entity.gold += 1400;
+                }
+                events.push(Event::Info(
+                    "Conclusión C: los Enanos recompensan al grupo con 1.400 monedas de oro."
+                        .into(),
+                ));
+            } else if Self::delthrak_mission_number(&current) == Some(12) {
+                if let Some(hero) = self.board.living_heroes().first().copied()
+                    && let Some(entity) = self.board.entity_mut(hero)
+                {
+                    entity.gold += 1200;
+                }
+                events.push(Event::Info(
+                    "Conclusión A: los Héroes reciben 1.200 monedas de oro.".into(),
+                ));
+            } else if Self::delthrak_mission_number(&current) == Some(14) {
+                if let Some(hero) = self.board.living_heroes().first().copied()
+                    && let Some(entity) = self.board.entity_mut(hero)
+                {
+                    entity.gold += 800;
+                }
+                events.push(Event::Info(
+                    "Conclusión B: los Enanos recompensan al grupo con 800 monedas de oro.".into(),
+                ));
+            }
+            return;
+        }
+        if options.len() == 1 && Self::is_no_restore_transition(&current, &options[0].path) {
+            // Delthrak: sin tienda y sin restauración entre 11→12, 13→14 y 15→16.
+            events.push(Event::Victory);
+            events.push(Event::Info(
+                "¡Misión completada! No hay tienda ni restauración antes de la siguiente misión."
+                    .into(),
+            ));
+            let option = options[0].clone();
+            let next_index = self
+                .missions
+                .iter()
+                .position(|p| p == &option.path)
+                .or_else(|| {
+                    Self::delthrak_mission_number(&option.path)
+                        .map(|n| (n as usize).saturating_sub(1))
+                })
+                .unwrap_or(self.mission_index + 1);
+            match self.enter_mission(&option.path, false, next_index) {
+                Ok(new_events) => events.extend(new_events),
+                Err(err) => events.push(Event::Info(format!("No se pudo avanzar: {err}"))),
+            }
+            return;
+        }
+        if self.board.map.no_shop {
             // [NO_SHOP]: se pasa directamente a la siguiente misión.
             events.push(Event::Victory);
             events.push(Event::Info(
                 "¡Misión completada! Esta misión no permite comprar: pasáis directamente a la siguiente.".into(),
             ));
-            if let Err(err) = self.next_mission() {
-                events.push(Event::Info(format!("No se pudo avanzar: {err}")));
+            let option = options[0].clone();
+            let next_index = self
+                .missions
+                .iter()
+                .position(|p| p == &option.path)
+                .unwrap_or(self.mission_index + 1);
+            match self.enter_mission(&option.path, true, next_index) {
+                Ok(new_events) => events.extend(new_events),
+                Err(err) => events.push(Event::Info(format!("No se pudo avanzar: {err}"))),
             }
             self.suppress_stats_once = true;
             return;
-        } else {
-            self.phase = Phase::Shop;
-            self.active_hero = None;
-            self.shop_hero = self.board.living_heroes().first().copied();
-            events.push(Event::Victory);
-            events.push(Event::Info(
-                "¡Misión completada! Hora de visitar la Armería.".into(),
-            ));
         }
+        self.phase = Phase::Shop;
+        self.active_hero = None;
+        self.shop_hero = self.board.living_heroes().first().copied();
+        events.push(Event::Victory);
+        events.push(Event::Info(
+            "¡Misión completada! Hora de visitar la Armería.".into(),
+        ));
         if let Some(event) = self.board.confiscate_mine_gold() {
             events.push(event);
         }
@@ -1533,23 +1779,214 @@ impl GameState {
         events
     }
 
+    /// Número de misión de Delthrak a partir de su ruta (`.../misionNN.txt`).
+    fn delthrak_mission_number(path: &str) -> Option<u8> {
+        let normalized = path.replace('\\', "/");
+        if !normalized.split('/').any(|part| part == "delthrak") {
+            return None;
+        }
+        let stem = normalized
+            .rsplit('/')
+            .next()
+            .unwrap_or("")
+            .trim_end_matches(".txt");
+        let digits: String = stem
+            .chars()
+            .rev()
+            .take_while(|c| c.is_ascii_digit())
+            .collect::<String>()
+            .chars()
+            .rev()
+            .collect();
+        digits.parse().ok()
+    }
+
+    fn delthrak_path_like(current: &str, number: u8) -> String {
+        let normalized = current.replace('\\', "/");
+        if let Some(idx) = normalized.rfind('/') {
+            format!("{}mision{number:02}.txt", &normalized[..=idx])
+        } else {
+            format!("maps/delthrak/mision{number:02}.txt")
+        }
+    }
+
+    fn is_no_restore_transition(current: &str, next: &str) -> bool {
+        matches!(
+            (
+                Self::delthrak_mission_number(current),
+                Self::delthrak_mission_number(next)
+            ),
+            (Some(11), Some(12)) | (Some(13), Some(14)) | (Some(15), Some(16))
+        )
+    }
+
+    fn mission_option_for(&self, current: &str, number: u8, label: &str) -> MissionOption {
+        let path = self
+            .missions
+            .iter()
+            .find(|p| Self::delthrak_mission_number(p) == Some(number))
+            .cloned()
+            .unwrap_or_else(|| Self::delthrak_path_like(current, number));
+        MissionOption {
+            label: label.to_string(),
+            path,
+        }
+    }
+
+    /// Opciones de la siguiente misión para la campaña actual.
+    pub fn next_mission_options(&self) -> Vec<MissionOption> {
+        let current = self
+            .missions
+            .get(self.mission_index)
+            .cloned()
+            .unwrap_or_default();
+        if let Some(n) = Self::delthrak_mission_number(&current) {
+            let op = |num: u8, label: &str| self.mission_option_for(&current, num, label);
+            return match n {
+                1 => vec![
+                    op(2, "Ir al Puesto de Vigilancia de Durlan (M2)"),
+                    op(3, "Investigar la maldición (M3)"),
+                ],
+                2 | 3 => vec![op(4, "Los Túmulos de la Maldición (M4)")],
+                4 => vec![op(5, "¡Rescatad a Alegraíz! (M5)")],
+                5 => vec![
+                    op(6, "Aceptar el pedido de Tharn: Cámaras de Kadum-Thrak (M6)"),
+                    op(7, "Ayudar a Alegraíz: Una Morada en Peligro (M7)"),
+                ],
+                6 | 7 => vec![op(8, "El Templo en Ruinas (M8)")],
+                8 => vec![op(9, "La Necrópolis (M9)")],
+                9 => vec![op(10, "La Bruja Fatídica (M10)")],
+                10 => {
+                    let mut options = vec![
+                        op(11, "Camino A: cerrar el desgarro (M11)"),
+                        op(13, "Camino B: neutralizar la plaga (M13)"),
+                    ];
+                    let m7_done = self
+                        .completed_missions
+                        .iter()
+                        .any(|p| Self::delthrak_mission_number(p) == Some(7));
+                    if m7_done {
+                        options.push(op(15, "Camino C: ambas cosas (M15)"));
+                    }
+                    options
+                }
+                11 => vec![op(12, "El Desgarro de la Maldición (M12)")],
+                12 => Vec::new(),
+                13 => vec![op(14, "El Vástago Putrefacto (M14)")],
+                14 => Vec::new(),
+                15 => vec![op(16, "La Coronación (M16)")],
+                16 => Vec::new(),
+                _ => Vec::new(),
+            };
+        }
+        if self.mission_index + 1 < self.missions.len() {
+            vec![MissionOption {
+                label: format!("Misión {}", self.mission_index + 2),
+                path: self.missions[self.mission_index + 1].clone(),
+            }]
+        } else {
+            Vec::new()
+        }
+    }
+
+    fn resolve_mission_choice(&mut self, choice: usize, events: &mut Vec<Event>) {
+        let Some(pending) = self.mission_choice.clone() else {
+            events.push(Event::Info(
+                "No hay ninguna elección de camino pendiente.".into(),
+            ));
+            return;
+        };
+        let Some(option) = pending.options.get(choice).cloned() else {
+            events.push(Event::Info("Esa opción de camino no existe.".into()));
+            return;
+        };
+        let current = self
+            .missions
+            .get(self.mission_index)
+            .cloned()
+            .unwrap_or_default();
+        let restore = !Self::is_no_restore_transition(&current, &option.path);
+        let next_index = self
+            .missions
+            .iter()
+            .position(|p| p == &option.path)
+            .or_else(|| {
+                Self::delthrak_mission_number(&option.path).map(|n| (n as usize).saturating_sub(1))
+            })
+            .unwrap_or(self.mission_index + 1);
+        self.mission_choice = None;
+        match self.enter_mission(&option.path, restore, next_index) {
+            Ok(new_events) => {
+                events.push(Event::Info(format!("Camino elegido: {}.", option.label)));
+                if !restore {
+                    events.push(Event::Info(
+                        "Cuerpo, mente, hechizos y habilidades no se restablecen.".into(),
+                    ));
+                }
+                events.extend(new_events);
+            }
+            Err(err) => {
+                self.mission_choice = Some(pending);
+                events.push(Event::Info(format!("No se pudo cargar la misión: {err}")));
+            }
+        }
+    }
+
     /// Avanza a la siguiente misión llevando oro, equipo y pociones.
-    /// Devuelve `Ok(true)` si queda campaña por jugar.
+    /// Si hay una bifurcación (Delthrak) abre `Phase::MissionChoice`.
     pub fn next_mission(&mut self) -> Result<bool, String> {
-        if self.mission_index + 1 >= self.missions.len() {
+        let options = self.next_mission_options();
+        if options.is_empty() {
             return Ok(false);
         }
-        let next_index = self.mission_index + 1;
-        let path = self.missions[next_index].clone();
-        let map = Map::load(&path)?;
+        if options.len() > 1 {
+            self.mission_choice = Some(MissionChoice { options });
+            self.phase = Phase::MissionChoice;
+            return Ok(true);
+        }
+        let option = options[0].clone();
+        let current = self
+            .missions
+            .get(self.mission_index)
+            .cloned()
+            .unwrap_or_default();
+        let restore = !Self::is_no_restore_transition(&current, &option.path);
+        let next_index = self
+            .missions
+            .iter()
+            .position(|p| p == &option.path)
+            .or_else(|| {
+                Self::delthrak_mission_number(&option.path).map(|n| (n as usize).saturating_sub(1))
+            })
+            .unwrap_or(self.mission_index + 1);
+        let events = self.enter_mission(&option.path, restore, next_index)?;
+        self.commit(events);
+        Ok(true)
+    }
+
+    fn enter_mission(
+        &mut self,
+        path: &str,
+        restore: bool,
+        next_index: usize,
+    ) -> Result<Vec<Event>, String> {
+        let map = Map::load(path)?;
         // Conserva las pertenencias de los héroes supervivientes, por clase.
         type Carried = (
             u32,
             Vec<crate::entity::shared::Potion>,
             Option<crate::entity::shared::Weapon>,
             Vec<String>,
+            Vec<String>,
             bool,
             u32,
+            bool,
+            u8,
+            u8,
+            u8,
+            Vec<bool>,
+            bool,
+            bool,
         );
         let mut carried: std::collections::HashMap<String, Carried> =
             std::collections::HashMap::new();
@@ -1566,15 +2003,37 @@ impl GameState {
                     entity.potions.clone(),
                     entity.weapon.clone(),
                     entity.armor_items.clone(),
+                    entity.artifacts.clone(),
                     entity.has_tools,
                     entity.holy_water,
+                    entity.raptor_called,
+                    entity.raptor_disabled_missions,
+                    entity.vitality.body,
+                    entity.vitality.mind,
+                    entity.spell_used.clone(),
+                    entity.pool_bonus_mind,
+                    entity.pool_bonus_body,
                 ),
             );
         }
         let mut board = Board::new(map);
         for entity in board.entities.iter_mut().filter(|e| e.is_hero()) {
-            if let Some((gold, potions, weapon, armor, tools, holy)) =
-                carried.remove(&entity.identity.class)
+            if let Some((
+                gold,
+                potions,
+                weapon,
+                armor,
+                artifacts,
+                tools,
+                holy,
+                raptor_called,
+                raptor_disabled,
+                old_body,
+                old_mind,
+                old_spell_used,
+                pool_mind,
+                pool_body,
+            )) = carried.remove(&entity.identity.class)
             {
                 entity.gold = gold;
                 entity.potions = potions;
@@ -1583,14 +2042,50 @@ impl GameState {
                     entity.combat.attack = weapon.attack_dice;
                 }
                 entity.armor_items = armor;
+                for piece in entity.armor_items.clone() {
+                    entity.apply_item_body_bonus(&piece, true);
+                }
+                entity.artifacts = artifacts;
+                for artifact in entity.artifacts.clone() {
+                    entity.apply_item_body_bonus(&artifact, true);
+                }
+                if pool_mind {
+                    entity.vitality.max_mind = entity.vitality.max_mind.saturating_add(1);
+                    entity.vitality.mind = entity.vitality.mind.saturating_add(1);
+                    entity.pool_bonus_mind = true;
+                }
+                if pool_body {
+                    entity.vitality.max_body = entity.vitality.max_body.saturating_add(1);
+                    entity.vitality.body = entity.vitality.body.saturating_add(1);
+                    entity.pool_bonus_body = true;
+                }
                 entity.has_tools = entity.has_tools || tools;
                 entity.holy_water = holy;
+                entity.raptor_called = false;
+                entity.raptor_disabled_missions = if raptor_disabled > 0 {
+                    raptor_disabled.saturating_sub(1)
+                } else {
+                    0
+                };
+                let _ = raptor_called;
+                if restore {
+                    entity.vitality.body = entity.vitality.max_body;
+                    entity.vitality.mind = entity.vitality.max_mind;
+                    entity.spell_used = vec![false; entity.spells.len()];
+                    entity.terror_used = vec![false; entity.terror_spells.len()];
+                    entity.wisdom_used = false;
+                    entity.pool_used = false;
+                } else {
+                    // Delthrak: entre 11→12, 13→14 y 15→16 no se restablecen
+                    // Cuerpo, Mente, hechizos ni habilidades.
+                    entity.vitality.body = old_body.min(entity.vitality.max_body);
+                    entity.vitality.mind = old_mind.min(entity.vitality.max_mind);
+                    entity.spell_used = (0..entity.spells.len())
+                        .map(|i| old_spell_used.get(i).copied().unwrap_or(false))
+                        .collect();
+                    entity.pool_used = false;
+                }
             }
-            // Entre misiones se restauran cuerpo y mente y se recuperan hechizos.
-            entity.vitality.body = entity.vitality.max_body;
-            entity.vitality.mind = entity.vitality.max_mind;
-            entity.spell_used = vec![false; entity.spells.len()];
-            entity.terror_used = vec![false; entity.terror_spells.len()];
             entity
                 .modifiers
                 .retain(|m| matches!(m.duration, crate::entity::shared::Duration::Permanent));
@@ -1598,6 +2093,10 @@ impl GameState {
             entity.stunned_turns = 0;
             entity.sleeping = false;
             entity.poisoned = false;
+            entity.tangled = false;
+            entity.spawnlings = 0;
+            entity.rope_rolled = false;
+            entity.off_balance = false;
             entity.dominated = false;
             entity.feared = false;
             entity.cowering = false;
@@ -1623,21 +2122,33 @@ impl GameState {
         self.round = 1;
         self.phase = Phase::HeroTurn;
         self.pending_event = None;
+        self.mission_choice = None;
         self.shop_hero = None;
         let mut events = Vec::new();
-        events.push(Event::Info(format!(
-            "Comienza la misión {}/{}. Cuerpo y mente restaurados.",
-            self.mission_index + 1,
-            self.missions.len()
-        )));
-        events.extend(
-            self.board
-                .fire_effects(EffectTrigger::Start, EffectContext::default()),
-        );
+        events.push(Event::Info(if restore {
+            format!(
+                "Comienza la misión {}/{}. Cuerpo y mente restaurados.",
+                self.mission_index + 1,
+                self.missions.len()
+            )
+        } else {
+            format!(
+                "Comienza la misión {}/{} sin restablecer cuerpo, mente ni hechizos.",
+                self.mission_index + 1,
+                self.missions.len()
+            )
+        }));
+        let start_hero = self.board.living_heroes().first().copied();
+        events.extend(self.board.fire_effects(
+            EffectTrigger::Start,
+            EffectContext {
+                hero: start_hero,
+                ..Default::default()
+            },
+        ));
         self.process_room_effects(&mut events);
         self.start_or_enemy(&mut events);
-        self.commit(events);
-        Ok(true)
+        Ok(events)
     }
 
     /// Instantánea completa de la partida (para guardados y perfiles).
@@ -1658,6 +2169,8 @@ impl GameState {
             shop_phase: self.phase == Phase::Shop,
             log: self.log.clone(),
             stats: self.stats.clone(),
+            completed_missions: self.completed_missions.clone(),
+            mission_choice: self.mission_choice.clone(),
         })
     }
 
@@ -1710,6 +2223,8 @@ impl GameState {
             defer_enemy_phase: false,
             pending_enemy_phase: false,
             suppress_stats_once: false,
+            completed_missions: data.completed_missions,
+            mission_choice: data.mission_choice.clone(),
         };
         // Recalcula la fase según el estado cargado.
         if state.board.living_heroes().is_empty() {
@@ -1718,6 +2233,8 @@ impl GameState {
             state.phase = Phase::Shop;
             state.active_hero = None;
             state.shop_hero = state.board.living_heroes().first().copied();
+        } else if state.mission_choice.is_some() {
+            state.phase = Phase::MissionChoice;
         } else if state
             .pending_event
             .as_ref()
@@ -2344,6 +2861,7 @@ impl GameState {
             Phase::EnemyTurn => "Turno de Zargon".into(),
             Phase::Shop => "Entre misiones: la tienda".into(),
             Phase::EventChoice => "Evento de mazmorra: elige una opción".into(),
+            Phase::MissionChoice => "Elige el siguiente camino de la campaña".into(),
             Phase::Victory => "¡Campaña completada!".into(),
             Phase::Defeat => "Misión fallida".into(),
         }

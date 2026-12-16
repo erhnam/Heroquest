@@ -50,7 +50,7 @@ Hero, 14, 19, 0, Human, Mage, dagger
 # NOTAS oficiales (resumen fiel del libreto):
 #   A. Cofre con baba corrosiva (2 PC): 200 oro y dos Pociones de Curación.
 #   B. Cofre de la Gárgola: 200 oro, Elixir de Pasos de Araña y dos Pociones de Curación.
-#   C. Puente de cuerda sobre el abismo (representado por pasillo estrecho; tirada de equilibrio no modelada).
+#   C. Puente de cuerda sobre el abismo: Dado Rojo una vez por turno; 1-2 resbala y termina el turno sin defenderse hasta su próximo turno; 3-6 continúa. Elixir de Pasos de Araña lo ignora.
 #   Bakabri el Cruel 8/3/4/4/5; terror: Agarre Trepador, Canalizar el Terror y Rayo Mortífero; dispara a distancia.
 # Aproximaciones de razas/objetos/mecánicas:
 #   Bakabri usa Goblin con overrides. El errante Guerrero del Terror usa su ficha oficial.
@@ -70,6 +70,11 @@ Treasure, 16, Segunda poción del Cofre A, 0, Poción de curación
 Treasure, 23, Cofre de la Gárgola, 200, Elixir de pasos de araña
 Treasure, 23, Segunda poción del Cofre de la Gárgola, 0, Poción de curación
 Wandering, Guerrero del Terror
+
+[OBJECTS]
+Overlay, 13, 6, 0, Puente de cuerda, 2, 1
+Overlay, 14, 5, 0, Puente de cuerda, 1, 1
+Overlay, 14, 7, 0, Puente de cuerda, 1, 1
 
 [STAIRS]
 13, 2, 3

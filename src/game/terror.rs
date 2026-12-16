@@ -199,5 +199,9 @@ pub fn alchemist_stock() -> Vec<Potion> {
         crate::entity::shared::potion::shop_healing_potion(),
         crate::entity::shared::potion::shop_greater_healing_potion(),
         crate::entity::shared::potion::magic_potion(),
+        crate::entity::shared::potion::wisdom_potion(),
+        crate::entity::shared::potion::spider_potion(),
+        crate::entity::shared::potion::snake_potion(),
+        crate::entity::shared::potion::delthrak_healing_potion(),
     ]
 }

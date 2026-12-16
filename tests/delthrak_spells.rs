@@ -136,7 +136,7 @@ fn creeping_grasp_blocks_movement_until_freed() {
     other_turn.pending_move = None;
     other_turn.movement_total = 4;
     other_turn.movement_remaining = 4;
-    let events = board.cut_vines(other, Direction::North, &mut other_turn);
+    let events = board.cut_vines(other, Direction::North, &mut other_turn, &mut dice);
     assert!(!board.entity(hero).unwrap().tangled, "{events:?}");
     assert!(other_turn.action_taken);
 

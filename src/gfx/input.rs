@@ -266,17 +266,26 @@ pub fn poll(state: &mut UiState, game: &GameState, layout: &BoardLayout) -> Opti
         return None;
     }
     if is_key_pressed(KeyCode::Y) {
-        let has = game
+        let retorno = game
             .current_hero()
             .is_some_and(|h| h.artifacts.iter().any(|a| a == "retorno"));
-        if has {
+        if retorno {
             return Some(Action::UseRingOfReturn);
         }
-        state.status = "No llevas el Anillo del Retorno.".to_string();
+        let raptor = game
+            .current_hero()
+            .is_some_and(|h| h.artifacts.iter().any(|a| a == "brazalete_raptor"));
+        if raptor {
+            return Some(Action::SummonRaptor);
+        }
+        state.status = "No llevas un artefacto activable (Y).".to_string();
         return None;
     }
     if is_key_pressed(KeyCode::G) {
         return Some(Action::PickUp);
+    }
+    if is_key_pressed(KeyCode::K) {
+        return Some(Action::UseObjective);
     }
     if is_key_pressed(KeyCode::T) {
         return Some(Action::SearchTreasure);

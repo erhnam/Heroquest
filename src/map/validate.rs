@@ -42,8 +42,10 @@ pub fn validate_map(map: &Map) -> Vec<String> {
         }
         for y in y0..=y1 {
             for x in x0..=x1 {
-                furniture_cells.insert((x, y));
-                if talleres.contains(&(x, y)) {
+                if furniture.blocks_movement {
+                    furniture_cells.insert((x, y));
+                }
+                if furniture.blocks_movement && talleres.contains(&(x, y)) {
                     errors.push(format!(
                         "El mueble '{}' tapa la escalera ({},{}).",
                         furniture.name, x, y
@@ -174,6 +176,9 @@ fn walkable_for_connectivity(tile: Option<&Tile>) -> bool {
 fn furniture_set(map: &Map) -> HashSet<(i32, i32)> {
     let mut out = HashSet::new();
     for f in &map.furniture {
+        if !f.blocks_movement {
+            continue;
+        }
         for y in f.y..f.y + f.height as i32 {
             for x in f.x..f.x + f.width as i32 {
                 out.insert((x, y));
@@ -407,6 +412,9 @@ pub fn validate_reachability(map: &Map) -> Vec<String> {
     let talleres: Vec<(i32, i32)> = map.stairs();
     let mut furniture_cells: HashSet<(i32, i32)> = HashSet::new();
     for furniture in &map.furniture {
+        if !furniture.blocks_movement {
+            continue;
+        }
         for y in furniture.y..furniture.y + furniture.height as i32 {
             for x in furniture.x..furniture.x + furniture.width as i32 {
                 furniture_cells.insert((x, y));

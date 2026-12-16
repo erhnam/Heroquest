@@ -68,6 +68,12 @@ pub fn monster_icon(normalized_race: &str) -> Option<&'static str> {
         "elvishwarrior" | "elvenwarrior" => "images/Monsters/Elvish_warrior.png",
         "ogreshaman" | "orcshaman" => "images/Monsters/Orc_Shaman.png",
         "ape" | "giantape" => "images/Monsters/Giant_Ape.png",
+        // Delthrak (nombres normalizados por enemy::normalize_race).
+        "blightcrawler" => "images/Monsters/Giant_Spider.png",
+        "blightweaver" => "images/Monsters/Dread_Cultist.png",
+        "skullblight" => "images/Monsters/Skullblight.png",
+        "crystalcore" => "images/Items/Cristal_Core.png",
+        "engendro" => "images/Monsters/Spider.png",
         _ => return None,
     })
 }
@@ -234,7 +240,10 @@ pub fn furniture_icon(name: &str) -> Option<&'static str> {
         }
         "trono" => "images/Furniture/Throne.png",
         "trono grande" => "images/Furniture/Throne_Large.png",
-        "chimenea" | "hoguera" | "fogata" => "images/Furniture/Fireplace.png",
+        "chimenea" | "hoguera" => "images/Furniture/Fireplace.png",
+        "fogata" | "bonfire" => "images/Items/Bonfire.png",
+        "arena" => "images/Items/jungle_bones.png",
+        "jungla" | "terreno peligroso" | "terreno_peligroso" => "images/Items/jungle_magic.png",
         "armario" | "aparador" => "images/Furniture/Cupboard.png",
         "estante" | "estanteria" | "estantería" | "libreria" | "librería" | "biblioteca" => {
             "images/Furniture/Bookcase.png"
@@ -251,7 +260,7 @@ pub fn furniture_icon(name: &str) -> Option<&'static str> {
         "estatua" => "images/Items/Statue.png",
         "estatua del anciano" | "estatua anciano" => "images/Items/Statue_oldman.png",
         "pozo" => "images/Items/Water_well.png",
-        "telarana" | "telaraña" | "red" => "images/Items/Web.png",
+        "telarana" | "telaraña" | "red" => "images/Items/jungle_web.png",
         "capullo" | "crisalida" | "crisálida" => "images/Items/Cocoon.png",
         "escombros" => "images/Items/rubble_1x1.png",
         "portal" => "images/Items/Portal.png",

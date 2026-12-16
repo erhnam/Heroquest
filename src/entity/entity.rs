@@ -171,6 +171,37 @@ pub struct Entity {
     pub only_spirit_blade: bool,
     /// Turnos que el monstruo pierde (hechizos).
     pub stunned_turns: u8,
+    /// Delthrak: Aliento de Creación ya usado esta misión.
+    #[serde(default)]
+    pub breath_used: bool,
+    /// Delthrak: fichas de Engendro adheridas a la carta del Héroe.
+    #[serde(default)]
+    pub spawnlings: u8,
+    /// Delthrak: ya hizo la tirada del Puente de Cuerda este turno.
+    #[serde(default)]
+    pub rope_rolled: bool,
+    /// Delthrak: resbaló en el Puente de Cuerda (no se defiende hasta su
+    /// siguiente turno).
+    #[serde(default)]
+    pub off_balance: bool,
+    /// Delthrak: ya bebió del Estanque Sagrado en esta misión.
+    #[serde(default)]
+    pub pool_used: bool,
+    /// Delthrak: bendición activa del estanque (+1 Mente máxima).
+    #[serde(default)]
+    pub pool_bonus_mind: bool,
+    /// Delthrak: bendición activa del estanque (+1 Cuerpo máximo).
+    #[serde(default)]
+    pub pool_bonus_body: bool,
+    /// Delthrak: dueño de un aliado animal (Raptor del Brazalete).
+    #[serde(default)]
+    pub owned_by: Option<EntityId>,
+    /// Delthrak: Brazalete Raptoguardián ya usado esta misión.
+    #[serde(default)]
+    pub raptor_called: bool,
+    /// Delthrak: misiones que faltan para reactivar el Brazalete Raptoguardián.
+    #[serde(default)]
+    pub raptor_disabled_missions: u8,
     /// Un monstruo que sobrevive a un ataque no puede atacar en el siguiente
     /// turno de Zargon.
     pub attack_blocked: bool,
@@ -257,15 +288,23 @@ impl Entity {
             0
         };
         let form = i32::from(self.demon_form) + i32::from(self.bear_form);
+        let girdle = i32::from(
+            self.armor_items.iter().any(|i| i == "girdle")
+                && self.weapon.as_ref().is_some_and(|w| !w.is_ranged()),
+        );
         let pit_penalty = i32::from(self.in_pit);
         if self.feared || self.cowering {
             // Miedo: solo puede utilizar 1 Dado de Combate para atacar.
             return if self.is_ally() && base == 0 { 0 } else { 1 };
         }
-        let total = i32::from(base) + bonus + rage + unarmed + form - pit_penalty;
+        let total = i32::from(base) + bonus + rage + unarmed + form + girdle - pit_penalty;
         if self.is_ally() {
             // Un aliado sin ataque (p. ej. Sir Ragnar) no pasa a 1 dado.
             return total.max(0) as u8;
+        }
+        if self.is_enemy() && base == 0 && self.weapon.is_none() {
+            // Criaturas sin ataque (Engendro: 0 dados de Ataque).
+            return 0;
         }
         total.max(1) as u8
     }
@@ -275,8 +314,9 @@ impl Entity {
     /// El Bardo ligero (+1 sin escudo ni armadura metálica) y la Forma de Oso
     /// también suman aquí.
     pub fn defense_dice(&self) -> u8 {
-        // Hipnotizado: no puede defenderse. Tampoco quien lleva el oro de la mina.
-        if self.is_npc() || self.hypnotized || self.carrying_mine_gold {
+        // Hipnotizado / desequilibrado: no puede defenderse. Tampoco quien
+        // lleva el oro de la mina.
+        if self.is_npc() || self.hypnotized || self.carrying_mine_gold || self.off_balance {
             return 0;
         }
         if self.unconscious() {
@@ -302,6 +342,10 @@ impl Entity {
             }
         }
         let pit_penalty = i32::from(self.in_pit);
+        if self.is_enemy() && self.combat.defense == 0 && bonus == 0 && self.armor_items.is_empty()
+        {
+            return 0;
+        }
         (i32::from(self.combat.defense) + bonus - pit_penalty).max(1) as u8
     }
 
@@ -314,18 +358,69 @@ impl Entity {
         let weapon_name = self.weapon.as_ref().map(|w| w.name.as_str()).unwrap_or("");
         let shield_blocked = matches!(weapon_name, "Bastón" | "Hacha de Batalla");
         let mut bonus = 0u8;
+        let has_tiara = self.armor_items.iter().any(|i| i == "tiara_gema");
         for item in &self.armor_items {
             match item.as_str() {
-                "helmet" if !is_mage => bonus += 1,
+                "helmet" if !is_mage && !has_tiara => bonus += 1,
                 "shield" if !is_mage && !shield_blocked => bonus += 1,
                 "mail" if !is_mage => bonus += 1,
-                "bracers" => bonus += 1,
+                "bracers" | "wild_bracers" | "tiara_gema" => bonus += 1,
                 "plate" if !is_mage => bonus += 2,
                 "borin" if !is_mage => bonus += 2,
                 _ => {}
             }
         }
         bonus
+    }
+
+    pub fn has_armor_item(&self, id: &str) -> bool {
+        self.armor_items.iter().any(|i| i == id)
+    }
+
+    pub fn has_artifact(&self, id: &str) -> bool {
+        self.artifacts.iter().any(|a| a == id)
+    }
+
+    /// Bonificación de Puntos Corporales máximos que otorgan ciertos objetos
+    /// (Anillo de Fortaleza y Tiara de la Gema en Delthrak).
+    pub fn item_body_bonus(item: &str) -> u8 {
+        match item {
+            "tiara_gema" | "anillo_fortaleza" => 1,
+            _ => 0,
+        }
+    }
+
+    /// Aplica (o revierte) el bonus de Puntos Corporales de un objeto.
+    pub fn apply_item_body_bonus(&mut self, item: &str, add: bool) {
+        let bonus = Self::item_body_bonus(item);
+        if bonus == 0 {
+            return;
+        }
+        if add {
+            self.vitality.max_body = self.vitality.max_body.saturating_add(bonus);
+            self.vitality.body = self
+                .vitality
+                .body
+                .saturating_add(bonus)
+                .min(self.vitality.max_body);
+        } else {
+            self.vitality.max_body = self.vitality.max_body.saturating_sub(bonus).max(1);
+            self.vitality.body = self.vitality.body.min(self.vitality.max_body);
+        }
+    }
+
+    /// Bonificación de movimiento de los Brazales de la Naturaleza (+2).
+    pub fn movement_roll_bonus(&self) -> u8 {
+        if self.armor_items.iter().any(|i| i == "wild_bracers") {
+            2
+        } else {
+            0
+        }
+    }
+
+    /// Los Brazales de la Naturaleza permiten ignorar muebles/peligros.
+    pub fn ignores_wild_terrain(&self) -> bool {
+        self.armor_items.iter().any(|i| i == "wild_bracers")
     }
 
     /// ¿Lleva la Coraza puesta? (movimiento con 1 solo dado rojo).
@@ -355,6 +450,7 @@ impl Entity {
     pub fn has_ranged_attack(&self) -> bool {
         if self.is_hero() {
             self.weapon.as_ref().is_some_and(|w| w.is_ranged())
+                || self.artifacts.iter().any(|a| a == "craneo_zafiros")
         } else {
             self.abilities.ranged
         }
@@ -362,6 +458,9 @@ impl Entity {
 
     pub fn attack_range(&self) -> u32 {
         if self.is_hero() {
+            if self.artifacts.iter().any(|a| a == "craneo_zafiros") {
+                return 99;
+            }
             self.weapon.as_ref().map(|w| w.range).unwrap_or(1)
         } else {
             self.abilities.range.max(1)
@@ -405,6 +504,13 @@ impl Entity {
             // (sin restricción: el Mago puede beber pociones)
         }
         if index >= self.potions.len() {
+            return None;
+        }
+        if matches!(
+            self.potions[index].effect,
+            crate::entity::shared::PotionEffect::Wisdom
+        ) && self.wisdom_used
+        {
             return None;
         }
         let potion = self.potions.remove(index);
@@ -458,9 +564,6 @@ impl Entity {
                 format!("recupera {restored} hechizos")
             }
             crate::entity::shared::PotionEffect::Wisdom => {
-                if self.wisdom_used {
-                    return None;
-                }
                 self.wisdom_used = true;
                 let mut restored = 0;
                 for used in self.spell_used.iter_mut() {
@@ -478,6 +581,12 @@ impl Entity {
             crate::entity::shared::PotionEffect::SnakeBlood => {
                 self.poisoned = false;
                 "cura la parálisis del veneno".into()
+            }
+            crate::entity::shared::PotionEffect::Revive => {
+                let missing = self.vitality.max_body.saturating_sub(self.vitality.body);
+                self.vitality.body = self.vitality.max_body;
+                self.vitality.mind = self.vitality.max_mind;
+                format!("restaura {missing} Puntos Corporales y toda la Mente")
             }
         };
         Some((potion.name, text))
@@ -583,6 +692,8 @@ impl Entity {
         // Habilidades de la Pícara: una vez por turno.
         self.opportunity_used = false;
         self.offhand_used = false;
+        self.rope_rolled = false;
+        self.off_balance = false;
     }
 
     /// Al terminar la ronda: limpia efectos de ronda.
