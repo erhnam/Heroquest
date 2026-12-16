@@ -146,8 +146,11 @@ pub struct Entity {
     pub spider_steps: bool,
     /// Envenenado: sin moverse este turno (termina al final del turno).
     pub poisoned: bool,
-    /// Hechizos de Terror (Zargon). Un solo uso por misión.
+    /// Hechizos de Terror (Zargon). Un solo uso por misión salvo cargas.
     pub terror_spells: Vec<crate::game::TerrorSpell>,
+    /// Cargas por hechizo de Terror (vacío = 1 uso por hechizo).
+    #[serde(default)]
+    pub terror_charges: Vec<u8>,
     pub terror_used: Vec<bool>,
     /// Lleva las 5.000 monedas malditas de la mina (Misión 10): no puede
     /// atacar ni defenderse, y si las suelta desaparecen.
@@ -624,7 +627,12 @@ impl Entity {
             .iter()
             .enumerate()
             .filter(|(i, spell)| {
-                spell.at_will || !self.terror_used.get(*i).copied().unwrap_or(true)
+                spell.at_will
+                    || if let Some(remaining) = self.terror_charges.get(*i) {
+                        *remaining > 0
+                    } else {
+                        !self.terror_used.get(*i).copied().unwrap_or(true)
+                    }
             })
             .collect()
     }

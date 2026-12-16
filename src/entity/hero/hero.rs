@@ -349,6 +349,7 @@ pub fn new_hero(
         mirror_image: false,
         terror_spells: Vec::new(),
         terror_used: Vec::new(),
+        terror_charges: Vec::new(),
     }
 }
 

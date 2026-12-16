@@ -1,0 +1,360 @@
+//! Mecánicas generales de expansiones: puertas, efectos, refuerzos,
+//! hechizos mentales y guardias que despiertan al ser atacados.
+
+use rolegame::dice::{DiceFace, ScriptedDice};
+use rolegame::entity::{EntityId, Position};
+use rolegame::game::{Action, Board, Direction, Event, GameState};
+use rolegame::map::{EffectTrigger, Map};
+use rolegame::turn::HeroTurnState;
+
+fn turn_with(movement: u8) -> HeroTurnState {
+    HeroTurnState {
+        movement_total: movement,
+        movement_remaining: movement,
+        moved: false,
+        action_taken: false,
+        turn_over: false,
+        must_leave: false,
+        door_crossed: false,
+        pending_move: None,
+    }
+}
+
+fn hero_id(board: &Board) -> EntityId {
+    board.entities.iter().find(|e| e.is_hero()).unwrap().id
+}
+
+#[test]
+fn doors_can_be_declared_open_and_special_locks_roll() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 2, 1, 1, Human, Barbarian, broad_sword\n\
+         [DOORS]\n\
+         3, 1, S, abierta\n\
+         2, 1, S\n\
+         [LOCK]\n\
+         2, 1, S, fortificado\n",
+    )
+    .unwrap();
+    assert!(map.doors[0].open);
+    assert!(!map.doors[1].open);
+
+    // Puerta fortificada: 1+1 = 2 < Cuerpo inicial 7 => se abre.
+    let mut board = Board::new(map.clone());
+    let hero = hero_id(&board);
+    let mut dice = ScriptedDice::new(vec![]).with_d6([1, 1]);
+    let mut turn = turn_with(4);
+    let events = board.open_door_with_dice(hero, Direction::South, &mut dice, &mut turn);
+    assert!(events.iter().any(|e| matches!(e, Event::DoorOpened { .. })));
+    assert!(board.map.doors[1].open);
+
+    // 6+6 = 12 no es menor que 7 => no cede.
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    let mut dice = ScriptedDice::new(vec![]).with_d6([6, 6]);
+    let mut turn = turn_with(4);
+    let events = board.open_door_with_dice(hero, Direction::South, &mut dice, &mut turn);
+    assert!(events.iter().any(|e| matches!(e, Event::Blocked { .. })));
+    assert!(!board.map.doors[1].open);
+
+    // Puerta Oriental: 2+2 = 4 <= Mente 4 pasa; 6+6 falla y termina el turno.
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 2, 1, 1, Human, Mage, dagger\n\
+         [DOORS]\n\
+         2, 1, S\n\
+         [LOCK]\n\
+         2, 1, S, puerta_oriental\n",
+    )
+    .unwrap();
+    let mut board = Board::new(map.clone());
+    let hero = hero_id(&board);
+    let mut dice = ScriptedDice::new(vec![]).with_d6([2, 2]);
+    let mut turn = turn_with(4);
+    board.open_door_with_dice(hero, Direction::South, &mut dice, &mut turn);
+    assert!(board.map.doors[0].open);
+
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    let mut dice = ScriptedDice::new(vec![]).with_d6([6, 6]);
+    let mut turn = turn_with(4);
+    let events = board.open_door_with_dice(hero, Direction::South, &mut dice, &mut turn);
+    assert!(events.iter().any(|e| matches!(e, Event::Info(_))));
+    assert!(turn.turn_over);
+    assert!(!board.map.doors[0].open);
+}
+
+#[test]
+fn search_traps_and_end_turn_effects_fire() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         [EFFECT]\n\
+         id = trampas\n\
+         trigger = buscar_trampas\n\
+         sala = 1\n\
+         accion = flag:trampas_buscadas\n\
+         id = fin\n\
+         trigger = fin_turno\n\
+         sala = 1\n\
+         accion = flag:turno_terminado\n",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    let mut turn = turn_with(4);
+    board.search_traps(hero, &mut turn);
+    assert!(board.has_effect_flag("trampas_buscadas"));
+
+    let mut game = GameState::with_dice(
+        Map::parse(
+            "[TILES]\n\
+             #######\n\
+             #11111#\n\
+             #11111#\n\
+             #######\n\
+             [ENTITIES]\n\
+             Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+             Enemy, 5, 2, 1, Orc, Warrior, -\n\
+             [EFFECT]\n\
+             id = fin\n\
+             trigger = fin_turno\n\
+             sala = 1\n\
+             accion = flag:turno_terminado\n",
+        )
+        .unwrap(),
+        Box::new(ScriptedDice::new(vec![])),
+    );
+    let _ = game.apply(Action::EndTurn);
+    assert!(game.board.has_effect_flag("turno_terminado"));
+}
+
+#[test]
+fn reinforcements_appear_on_configured_cells() {
+    let map = Map::parse(
+        "[TILES]\n\
+         ########\n\
+         #111111#\n\
+         #111111#\n\
+         ########\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         [REFUERZOS]\n\
+         celdas = 4,1; 4,2\n\
+         razas = Skeleton; Zombie\n\
+         por_turno = 2\n\
+         dado_rojo = no\n",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let mut dice = ScriptedDice::new(vec![]).with_d6([1, 2]);
+    let events = board.apply_reinforcements(&mut dice);
+    assert_eq!(
+        events
+            .iter()
+            .filter(|e| matches!(e, Event::Info(t) if t.contains("Refuerzos")))
+            .count(),
+        2
+    );
+    assert!(board.entity_at(4, 1).is_some());
+    assert!(board.entity_at(4, 2).is_some());
+}
+
+#[test]
+fn mind_burst_damages_mind_points() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Enemy, 4, 1, 1, ChaosSorcerer, Mage, -, -, mente=4, terror=Explosión Mental\n",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    let caster = board.entities.iter().find(|e| e.is_enemy()).unwrap().id;
+    board.entity_mut(caster).unwrap().active = true;
+    let before = board.entity(hero).unwrap().vitality.mind;
+    // Atacante 4 dados (3 calaveras), defensor 4 dados (1 calavera) => 2 PM.
+    let mut dice = ScriptedDice::new(vec![
+        DiceFace::Skull,
+        DiceFace::Skull,
+        DiceFace::Skull,
+        DiceFace::WhiteShield,
+        DiceFace::Skull,
+        DiceFace::WhiteShield,
+        DiceFace::WhiteShield,
+        DiceFace::WhiteShield,
+    ]);
+    let events = board.cast_terror(caster, 0, Some(hero), &mut dice);
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::Info(_) | Event::SpellCast { .. }))
+    );
+    assert_eq!(board.entity(hero).unwrap().vitality.mind, before - 2);
+}
+
+#[test]
+fn borokk_mind_attack_and_wake_on_hit_guards() {
+    // Borokk ataca la mente con 2 dados: cada calavera quita 1 PM.
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Enemy, 3, 1, 1, ChaosSorcerer, Mage, -, -, nombre=Borokk, ataque_mental=1\n",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    let caster = board.entities.iter().find(|e| e.is_enemy()).unwrap().id;
+    board.entity_mut(caster).unwrap().active = true;
+    let before = board.entity(hero).unwrap().vitality.mind;
+    let mut dice = ScriptedDice::new(vec![DiceFace::Skull, DiceFace::Skull]);
+    board.act_enemy(caster, &mut dice);
+    assert_eq!(board.entity(hero).unwrap().vitality.mind, before - 2);
+
+    // Guardias que despiertan al ser atacados: no actúan hasta el ataque.
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Enemy, 3, 1, 1, Skeleton, Warrior, -, -, nombre=Guardián, despierta_al_atacar=1\n\
+         Enemy, 4, 1, 1, Skeleton, Warrior, -, -, nombre=Guardián, despierta_al_atacar=1\n",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    let guards: Vec<EntityId> = board
+        .entities
+        .iter()
+        .filter(|e| e.is_enemy())
+        .map(|e| e.id)
+        .collect();
+    for g in &guards {
+        board.entity_mut(*g).unwrap().active = true;
+    }
+    // Antes de ser atacados no se mueven.
+    let mut dice = ScriptedDice::new(vec![DiceFace::WhiteShield]);
+    board.act_enemy(guards[0], &mut dice);
+    assert_eq!(
+        board.entity(guards[0]).unwrap().position,
+        Position::new(3, 1)
+    );
+    // Atacar a uno despierta a todos.
+    let mut turn = turn_with(4);
+    board.entity_mut(hero).unwrap().position = Position::new(2, 1);
+    let mut dice = ScriptedDice::new(vec![DiceFace::Skull]).with_fallback_d6(1);
+    let events = board.attack_action(hero, guards[0], Some(&mut turn), &mut dice);
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::Info(t) if t.contains("despiertan")))
+    );
+    assert!(!board.entity(guards[0]).unwrap().abilities.wake_on_hit);
+    assert!(!board.entity(guards[1]).unwrap().abilities.wake_on_hit);
+}
+
+#[test]
+fn delthrak_plaque_lever_and_fortified_door_maps() {
+    // M11: buscar trampas descubre la placa; sin buscarla, la gárgola despierta.
+    let map = Map::load("maps/delthrak/mision11.txt").unwrap();
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    let gargola = board
+        .entities
+        .iter()
+        .find(|e| e.name().contains("Gárgola de la placa"))
+        .unwrap()
+        .id;
+    assert_eq!(
+        board.map.room_id_at(
+            board.entity(gargola).unwrap().position.x,
+            board.entity(gargola).unwrap().position.y
+        ),
+        3
+    );
+    board.fire_effects(
+        EffectTrigger::EndTurn,
+        rolegame::game::EffectContext {
+            hero: Some(hero),
+            room: Some(3),
+            ..Default::default()
+        },
+    );
+    assert!(!board.entity(gargola).unwrap().dormant);
+
+    // Con la placa buscada, el efecto de fin de turno no despierta otra gárgola.
+    let mut board = Board::new(Map::load("maps/delthrak/mision11.txt").unwrap());
+    board.fire_effects(
+        EffectTrigger::SearchTraps,
+        rolegame::game::EffectContext {
+            hero: Some(hero),
+            room: Some(3),
+            ..Default::default()
+        },
+    );
+    assert!(board.has_effect_flag("placa_buscada"));
+    board.fire_effects(
+        EffectTrigger::EndTurn,
+        rolegame::game::EffectContext {
+            hero: Some(hero),
+            room: Some(3),
+            ..Default::default()
+        },
+    );
+    let gargola2 = board
+        .entities
+        .iter()
+        .find(|e| e.name().contains("Gárgola de la placa"))
+        .unwrap();
+    assert!(gargola2.dormant);
+
+    // M8: la palanca de la escalera desactiva las cuchillas.
+    let mut board = Board::new(Map::load("maps/delthrak/mision08.txt").unwrap());
+    let hero = hero_id(&board);
+    assert!(board.rotating_blades_at(16, 6));
+    board.fire_effects(
+        EffectTrigger::EndTurn,
+        rolegame::game::EffectContext {
+            hero: Some(hero),
+            room: Some(11),
+            ..Default::default()
+        },
+    );
+    assert!(!board.rotating_blades_at(16, 6));
+
+    // M4: la puerta secreta fortificada del área B exige tirada.
+    let map = Map::load("maps/delthrak/mision04.txt").unwrap();
+    assert!(
+        map.locks
+            .iter()
+            .any(|l| l.item.eq_ignore_ascii_case("fortificado"))
+    );
+}

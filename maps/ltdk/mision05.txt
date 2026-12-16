@@ -37,14 +37,14 @@ Enemy, 4, 8, 4, Orc, Warrior, -
 # Sala 2
 # (vacía)
 # Sala 3: un Zombi y cuatro esqueletos de los antiguos reyes enanos
-# (6/3/4/2/0). La regla de no moverse hasta ser atacados no se modela (nota B).
+# (6/3/4/2/0). No actúan hasta que uno de ellos es atacado (wake_on_hit).
 Enemy, 10, 8, 0, Zombie, Warrior, -
-Enemy, 17, 8, 0, Skeleton, Warrior, -, -, 3, defensa=4, cuerpo=2, mente=0, mov=6, nombre=Esqueleto del Antiguo Rey
-Enemy, 10, 12, 0, Skeleton, Warrior, -, -, 3, defensa=4, cuerpo=2, mente=0, mov=6, nombre=Esqueleto del Antiguo Rey
-Enemy, 17, 12, 0, Skeleton, Warrior, -, -, 3, defensa=4, cuerpo=2, mente=0, mov=6, nombre=Esqueleto del Antiguo Rey
-Enemy, 17, 10, 0, Skeleton, Warrior, -, -, 3, defensa=4, cuerpo=2, mente=0, mov=6, nombre=Esqueleto del Antiguo Rey
-# Nota A: los refuerzos por la Puerta de Hierro (1 dado rojo por turno)
-# no se modelan; la tabla errante ya aporta Abominaciones.
+Enemy, 17, 8, 0, Skeleton, Warrior, -, -, 3, defensa=4, cuerpo=2, mente=0, mov=6, nombre=Esqueleto del Antiguo Rey, despierta_al_atacar=1
+Enemy, 10, 12, 0, Skeleton, Warrior, -, -, 3, defensa=4, cuerpo=2, mente=0, mov=6, nombre=Esqueleto del Antiguo Rey, despierta_al_atacar=1
+Enemy, 17, 12, 0, Skeleton, Warrior, -, -, 3, defensa=4, cuerpo=2, mente=0, mov=6, nombre=Esqueleto del Antiguo Rey, despierta_al_atacar=1
+Enemy, 17, 10, 0, Skeleton, Warrior, -, -, 3, defensa=4, cuerpo=2, mente=0, mov=6, nombre=Esqueleto del Antiguo Rey, despierta_al_atacar=1
+# Nota A: los refuerzos por la Puerta de Hierro aparecen al inicio de cada
+# turno de Zargon (1 dado rojo por turno) en las casillas configuradas.
 # Pasillos
 Enemy, 1, 10, 0, Orc, Warrior, -
 # Muebles
@@ -81,3 +81,9 @@ Wandering, Abominación
 
 [LABEL]
 25, 19, A
+
+[REFUERZOS]
+celdas = 26,2; 26,3; 26,4; 26,5; 26,6; 26,7
+razas = Orco; Goblin; Abominación; Zombi; Esqueleto; Momia
+por_turno = 1
+dado_rojo = si

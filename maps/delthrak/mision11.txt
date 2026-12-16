@@ -55,7 +55,7 @@ Hero, 4, 19, 0, Elf, Elf, short_sword
 Hero, 5, 19, 0, Human, Mage, dagger
 # NOTAS oficiales (resumen fiel del libreto):
 #   A. Estante con armas oxidadas por el paso del tiempo.
-#   B. Placa "Hincaos de rodillas": Gárgola si no se busca Trampas.
+#   B. Placa "Hincaos de rodillas": buscar trampas en la sala descubre la placa y permite evitar a la Gárgola; si un Héroe termina su turno allí sin buscarla, la estatua despierta y ataca.
 #   C. Historia tallada sobre las aguas brillantes (ambientación).
 #   D. Crisálidas: Engendro de Araña y Poción de Sabiduría Ancestral (se destruyen con acción adyacente).
 #   E. Esqueletos brillantes: Guardianes del Estanque 6/5/4/3/0. La bendición del estanque se modela con la acción Beber del Estanque Sagrado.
@@ -126,3 +126,17 @@ Overlay, 22, 8, 10, Estanque sagrado, 2, 1
 id = mapa_gastado
 trigger = inicio
 accion = llave:Mapa gastado
+[EFFECT]
+id = placa_hincaos
+trigger = buscar_trampas
+sala = 3
+accion = flag:placa_buscada
+accion = mensaje:Descubrís una placa grabada: «Hincaos de rodillas». Arrodillarse ante ella aplaca a la estatua.
+
+[EFFECT]
+id = placa_gargola
+trigger = fin_turno
+sala = 3
+requiere = no_flag:placa_buscada
+accion = despertar:Gárgola de la placa
+accion = mensaje:No habéis buscado la placa ni os habéis arrodillado: ¡la estatua cobra vida!

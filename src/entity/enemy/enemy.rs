@@ -551,5 +551,6 @@ pub fn new_enemy(
         mirror_image: false,
         terror_spells: terror_spells.clone(),
         terror_used: vec![false; terror_spells.len()],
+        terror_charges: Vec::new(),
     }
 }

@@ -228,6 +228,12 @@ pub enum EffectTrigger {
     SearchTreasure,
     /// Al morir un monstruo.
     Kill,
+    /// Al registrar trampas con una acción (Buscar trampas).
+    SearchTraps,
+    /// Al terminar el turno de un Héroe.
+    EndTurn,
+    /// Al empezar cada turno de Zargon (una vez por ronda).
+    ZargonTurn,
 }
 
 /// Condición que debe cumplirse para que un efecto se dispare. Se evalúan
@@ -281,6 +287,8 @@ pub enum EffectAction {
     Teleport { x: i32, y: i32 },
     /// Revela una sala entera (y dispara sus efectos de entrada).
     RevealRoom(u32),
+    /// Despierta a un monstruo inerte/dormido cuyo nombre coincida.
+    WakeEnemy(String),
 }
 
 /// Efecto declarativo de una misión (sección `[EFFECT]`).
@@ -298,6 +306,19 @@ pub struct MissionEffect {
     /// Si es `true`, el efecto puede dispararse más de una vez.
     #[serde(default)]
     pub repeat: bool,
+}
+
+/// Refuerzos que aparecen al principio de cada turno de Zargon.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct ReinforcementSpec {
+    /// Casillas donde pueden aparecer (se usa la primera libre).
+    pub cells: Vec<(i32, i32)>,
+    /// Razas candidatas (se eligen al azar con el dado).
+    pub races: Vec<String>,
+    /// Cuántos aparecen por turno (si `roll_red`, se ignora y tira 1 dado rojo).
+    pub per_turn: u8,
+    /// Tira 1 dado rojo para determinar cuántos aparecen.
+    pub roll_red: bool,
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -364,6 +385,9 @@ pub struct Map {
     /// La misión marca [NO_SHOP]: no se abre la tienda al terminarla.
     #[serde(default)]
     pub no_shop: bool,
+    /// Refuerzos al inicio de cada turno de Zargon (sección [REFUERZOS]).
+    #[serde(default)]
+    pub reinforcements: Vec<ReinforcementSpec>,
     /// Efectos declarativos de misión (sección [EFFECT]).
     #[serde(default)]
     pub effects: Vec<MissionEffect>,
@@ -620,6 +644,7 @@ impl Map {
         let mut heart_lines: Vec<String> = Vec::new();
         let mut no_shop = false;
         let mut objective_ends = false;
+        let mut reinforcement_lines: Vec<String> = Vec::new();
         let edge_walls = content
             .lines()
             .any(|l| l.trim().eq_ignore_ascii_case("[DOORS]"));
@@ -723,6 +748,12 @@ impl Map {
                 section = "OBJECTIVE_ENDS".into();
                 continue;
             }
+            if line.eq_ignore_ascii_case("[REFUERZOS]")
+                || line.eq_ignore_ascii_case("[REINFORCEMENTS]")
+            {
+                section = "REINFORCEMENTS".into();
+                continue;
+            }
             match section.as_str() {
                 "TILES" => tile_lines.push(line.to_string()),
                 "ENTITIES" => {
@@ -807,6 +838,11 @@ impl Map {
                 "HEART" => {
                     if !line.starts_with('#') {
                         heart_lines.push(line.to_string());
+                    }
+                }
+                "REINFORCEMENTS" => {
+                    if !line.starts_with('#') {
+                        reinforcement_lines.push(line.to_string());
                     }
                 }
                 _ => {
@@ -1090,6 +1126,9 @@ impl Map {
                     ranged,
                     range,
                     diagonal,
+                    wake_on_hit,
+                    mind_attack,
+                    terror_charges,
                 } => {
                     let mut entity = crate::entity::enemy::new_enemy(
                         &race,
@@ -1199,6 +1238,15 @@ impl Map {
                     }
                     if diagonal.unwrap_or(false) {
                         entity.abilities.can_attack_diagonal = true;
+                    }
+                    if wake_on_hit.unwrap_or(false) {
+                        entity.abilities.wake_on_hit = true;
+                    }
+                    if mind_attack.unwrap_or(false) {
+                        entity.abilities.mind_attack = true;
+                    }
+                    if let Some(charges) = terror_charges {
+                        entity.terror_charges = vec![charges; entity.terror_spells.len()];
                     }
                     if is_ally {
                         entity.entity_type = EntityType::Ally;
@@ -1398,7 +1446,9 @@ impl Map {
         for line in &door_lines {
             let parts: Vec<&str> = line.split(',').map(str::trim).collect();
             if parts.len() < 3 {
-                return Err(format!("Puerta inválida: '{line}' (x, y, E|S[, secreta])"));
+                return Err(format!(
+                    "Puerta inválida: '{line}' (x, y, E|S[, secreta][, abierta])"
+                ));
             }
             let x: i32 = parts[0]
                 .parse()
@@ -1411,9 +1461,19 @@ impl Map {
                 "S" | "SUR" => 1u8,
                 _ => return Err(format!("Lado de puerta inválido en '{line}'")),
             };
-            let secret = parts
-                .get(3)
-                .is_some_and(|s| s.eq_ignore_ascii_case("secreta"));
+            let mut secret = false;
+            let mut open = false;
+            for flag in parts.iter().skip(3) {
+                match flag.trim().to_ascii_lowercase().as_str() {
+                    "secreta" | "secret" => secret = true,
+                    "abierta" | "abierto" | "open" => open = true,
+                    other => {
+                        return Err(format!(
+                            "Atributo de puerta desconocido '{other}' en '{line}' (secreta|abierta)"
+                        ));
+                    }
+                }
+            }
             if x < 0 || y < 0 || x as usize >= width || y as usize >= height {
                 return Err(format!("Puerta fuera del mapa en '{line}'"));
             }
@@ -1421,7 +1481,7 @@ impl Map {
                 x,
                 y,
                 dir,
-                open: false,
+                open,
                 secret,
             });
         }
@@ -1639,6 +1699,75 @@ impl Map {
                 None
             }
         });
+        let mut reinforcements = Vec::new();
+        if !reinforcement_lines.is_empty() {
+            let mut cells: Vec<(i32, i32)> = Vec::new();
+            let mut races: Vec<String> = Vec::new();
+            let mut per_turn = 1u8;
+            let mut roll_red = false;
+            for line in &reinforcement_lines {
+                let Some((key, value)) = line.split_once('=') else {
+                    return Err(format!("Refuerzo inválido: '{line}' (clave = valor)"));
+                };
+                let key = key.trim().to_ascii_lowercase();
+                let value = value.trim();
+                match key.as_str() {
+                    "celdas" | "casillas" | "cells" => {
+                        for raw in value.split(';') {
+                            let raw = raw.trim();
+                            if raw.is_empty() {
+                                continue;
+                            }
+                            let parts: Vec<&str> = raw.split(',').map(str::trim).collect();
+                            if parts.len() < 2 {
+                                return Err(format!("Casilla de refuerzo inválida: '{raw}'"));
+                            }
+                            let x: i32 = parts[0]
+                                .parse()
+                                .map_err(|_| format!("x inválida en refuerzo: '{raw}'"))?;
+                            let y: i32 = parts[1]
+                                .parse()
+                                .map_err(|_| format!("y inválida en refuerzo: '{raw}'"))?;
+                            if x < 0 || y < 0 || x as usize >= width || y as usize >= height {
+                                return Err(format!("Casilla de refuerzo fuera del mapa: '{raw}'"));
+                            }
+                            if matches!(
+                                tiles[y as usize * width + x as usize],
+                                Tile::Wall | Tile::Blocked
+                            ) {
+                                return Err(format!("Casilla de refuerzo sobre muro: '{raw}'"));
+                            }
+                            cells.push((x, y));
+                        }
+                    }
+                    "razas" | "razas_monstruo" | "races" => {
+                        for raw in value.split(';') {
+                            let raw = raw.trim();
+                            if !raw.is_empty() {
+                                races.push(raw.to_string());
+                            }
+                        }
+                    }
+                    "por_turno" | "per_turn" => {
+                        per_turn = value
+                            .parse()
+                            .map_err(|_| format!("por_turno inválido: '{value}'"))?;
+                    }
+                    "dado_rojo" | "roll_red" => {
+                        roll_red = parse_bool(value)?;
+                    }
+                    other => return Err(format!("Clave de refuerzo desconocida: '{other}'")),
+                }
+            }
+            if !cells.is_empty() && !races.is_empty() {
+                reinforcements.push(ReinforcementSpec {
+                    cells,
+                    races,
+                    per_turn,
+                    roll_red,
+                });
+            }
+        }
 
         Ok(Self {
             width,
@@ -1671,6 +1800,7 @@ impl Map {
             effects,
             rift,
             heart,
+            reinforcements,
             delthrak_potions: false,
         })
     }
@@ -2123,6 +2253,9 @@ enum EntityKind {
         ranged: Option<bool>,
         range: Option<u32>,
         diagonal: Option<bool>,
+        wake_on_hit: Option<bool>,
+        mind_attack: Option<bool>,
+        terror_charges: Option<u8>,
     },
     Furniture {
         x: i32,
@@ -2204,6 +2337,9 @@ fn parse_entity_line(
             let mut ov_ranged = None;
             let mut ov_range = None;
             let mut ov_diagonal = None;
+            let mut ov_wake_on_hit = None;
+            let mut ov_mind_attack = None;
+            let mut ov_terror_charges = None;
             for part in parts.iter().skip(6) {
                 let part = part.trim();
                 if let Some((key, value)) = part.split_once('=') {
@@ -2296,6 +2432,18 @@ fn parse_entity_line(
                                     .map_err(|_| format!("Rango inválido: '{value}'"))?,
                             )
                         }
+                        "despierta_al_atacar" | "wake_on_hit" | "guardia" => {
+                            ov_wake_on_hit = Some(parse_bool(value)?)
+                        }
+                        "ataque_mental" | "mind_attack" => {
+                            ov_mind_attack = Some(parse_bool(value)?)
+                        }
+                        "cargas_terror" | "terror_charges" => {
+                            ov_terror_charges =
+                                Some(value.parse::<u8>().map_err(|_| {
+                                    format!("Cargas de Terror inválidas: '{value}'")
+                                })?)
+                        }
                         "diagonal" | "diag" | "ataca_diagonal" => {
                             ov_diagonal = Some(parse_bool(value)?)
                         }
@@ -2378,6 +2526,9 @@ fn parse_entity_line(
                     ranged: ov_ranged,
                     range: ov_range,
                     diagonal: ov_diagonal,
+                    wake_on_hit: ov_wake_on_hit,
+                    mind_attack: ov_mind_attack,
+                    terror_charges: ov_terror_charges,
                 })
             }
         }
@@ -2739,8 +2890,11 @@ fn parse_effect_trigger(value: &str) -> Result<EffectTrigger, String> {
         "entrar_sala" | "entrar" | "enter_room" => Ok(EffectTrigger::EnterRoom),
         "buscar_tesoro" | "registrar" | "search_treasure" => Ok(EffectTrigger::SearchTreasure),
         "matar" | "muerte" | "kill" => Ok(EffectTrigger::Kill),
+        "buscar_trampas" | "search_traps" => Ok(EffectTrigger::SearchTraps),
+        "fin_turno" | "end_turn" => Ok(EffectTrigger::EndTurn),
+        "turno_zargon" | "zargon_turn" | "enemy_turn" => Ok(EffectTrigger::ZargonTurn),
         other => Err(format!(
-            "Disparador de efecto desconocido: '{other}' (inicio, entrar_sala, buscar_tesoro, matar)"
+            "Disparador de efecto desconocido: '{other}' (inicio, entrar_sala, buscar_tesoro, matar, buscar_trampas, fin_turno, turno_zargon)"
         )),
     }
 }
@@ -2852,6 +3006,7 @@ fn parse_effect_action(value: &str) -> Result<EffectAction, String> {
                 format!("Sala inválida en acción: '{value}'")
             })?))
         }
+        "despertar" | "wake" | "wake_enemy" => Ok(EffectAction::WakeEnemy(rest.to_string())),
         _ => Err(format!("Acción de efecto desconocida: '{value}'")),
     }
 }

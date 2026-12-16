@@ -37,6 +37,15 @@ pub enum TerrorEffect {
     /// Agarre Trepador (Delthrak): enreda a un Héroe; no puede moverse
     /// hasta que él mismo u otro Héroe adyacente destruya las enredaderas.
     CreepingGrasp,
+    /// Explosión Mental (Horda del Ogro): ambos tiran dados de Mente; quien
+    /// saque más calaveras inflige la diferencia en Puntos Mentales.
+    MindBurst,
+    /// Parálisis Mental (Horda del Ogro): tirada enfrentada de Mente; cada
+    /// calavera de ventaja congela al defensor un turno.
+    MindLock,
+    /// Subyugación (Horda del Ogro / Dominar): tirada de Mente; con 2 o más
+    /// calaveras del atacante el defensor queda bajo control.
+    Subjugate,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -143,6 +152,21 @@ pub fn catalog() -> Vec<TerrorSpell> {
             "Enreda a un Héroe: no puede moverse hasta que él u otro Héroe adyacente destruya las enredaderas con una acción.",
             TerrorEffect::CreepingGrasp,
         ),
+        TerrorSpell::new(
+            "Explosión Mental",
+            "Atacante y defensor tiran dados de Combate iguales a su Mente; quien saque más calaveras inflige la diferencia en Puntos Mentales.",
+            TerrorEffect::MindBurst,
+        ),
+        TerrorSpell::new(
+            "Parálisis Mental",
+            "Atacante y defensor tiran dados de Combate iguales a su Mente; cada calavera de ventaja congela al defensor un turno.",
+            TerrorEffect::MindLock,
+        ),
+        TerrorSpell::new(
+            "Subyugación",
+            "Atacante y defensor tiran dados de Combate iguales a su Mente; si el atacante saca 2 o más calaveras, el defensor queda dominado.",
+            TerrorEffect::Subjugate,
+        ),
     ]
 }
 
@@ -164,6 +188,9 @@ pub fn by_name(name: &str) -> Option<TerrorSpell> {
         "fear" => "miedo",
         "lightning bolt" => "rayo mortífero",
         "summon undead" => "invocar muertos vivientes",
+        "mind burst" => "explosión mental",
+        "mind lock" => "parálisis mental",
+        "subjugate" | "dominar" => "subyugación",
         "sleep" => "dormir",
         "tempest" => "tempestad",
         "firestorm" => "tormenta de fuego",

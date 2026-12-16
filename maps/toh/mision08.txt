@@ -1,7 +1,6 @@
 # Misión 8 - El Foso del Terror (La Horda del Ogro)
 # NOTAS: A = el foso central traga a quien entre (casillas 'o') y Festral lanza
-# Explosión Mental / Parálisis Mental / Subyugación (aproximados como Rayo
-# Mortífero / Nube de Terror / Dominación, los únicos del catálogo). B = Anillo
+# Explosión Mental / Parálisis Mental / Subyugación (con 3 cargas cada uno). B = Anillo
 # de Poder (artefacto de misión 'estrella') + 10 diamantes de 75 (750 oro).
 # C = abismo central con puente en (6,15); las demás casillas son foso abierto.
 [MISSION]
@@ -40,7 +39,7 @@ Hero, 5, 14, 26, Human, Barbarian, broad_sword
 Hero, 6, 14, 13, Dwarf, Dwarf, short_sword
 Hero, 5, 15, 21, Elf, Elf, short_sword
 Hero, 6, 15, 13, Human, Mage, dagger
-Enemy, 10, 10, 12, TerrorWarrior, Mage, -, ataque=4, defensa=5, mov=6, cuerpo=3, mente=8, nombre=Festral, terror=Rayo Mortífero;Nube de Terror;Dominación
+Enemy, 10, 10, 12, TerrorWarrior, Mage, -, ataque=4, defensa=5, mov=6, cuerpo=3, mente=8, nombre=Festral, terror=Explosión Mental;Parálisis Mental;Subyugación, cargas_terror=3
 Enemy, 15, 10, 12, TerrorWarrior, Warrior, -, ataque=5, defensa=5
 Enemy, 10, 13, 12, TerrorWarrior, Warrior, -, ataque=5, defensa=5
 Enemy, 16, 13, 12, TerrorWarrior, Warrior, -, ataque=5, defensa=5

@@ -55,7 +55,7 @@ Hero, 3, 3, 1, Human, Mage, dagger
 #   D. Estatua maldita: Dado Rojo al terminar el turno; 125 oro escondidos en la base.
 #   E. Núcleo de cristal: los Goblins derrotados se alzan como Calaveras mientras no se destruya. Tiara de la Gema; salida hacia la Misión 5.
 # Aproximaciones de razas/objetos/mecánicas:
-#   Voldrung usa las estadísticas oficiales del Guerrero del Terror. La reanimación de Goblins junto al Núcleo de cristal está implementada (Calavera de la Maldición). Los dos Goblins errantes usan Goblin. La estatua maldita aplica su tirada al final del turno. La salida exige llevar la Tiara de la Gema. La puerta del área A y la puerta secreta fortificada se abren al caminar.
+#   Voldrung usa las estadísticas oficiales del Guerrero del Terror. La reanimación de Goblins junto al Núcleo de cristal está implementada (Calavera de la Maldición). Los dos Goblins errantes usan Goblin. La estatua maldita aplica su tirada al final del turno. La salida exige llevar la Tiara de la Gema. La puerta secreta fortificada exige superar 2 dados rojos menores que el Cuerpo inicial; la puerta del área A se abre al caminar.
 # Enemigos
 Enemy, 5, 4, 1, Goblin, Minion, -
 Enemy, 6, 5, 5, Goblin, Minion, -
@@ -125,6 +125,10 @@ Wandering, Goblin, Goblin
 # la escalera del área de salida es la casilla [EXIT].
 # Puerta añadida al separar la sala Q (26) / sala D (13) en el tablero común.
 6, 10, S
+[LOCK]
+# Nota B: puerta secreta fortificada (2 dados rojos < Cuerpo inicial).
+8, 10, S, fortificado
+
 [EXIT]
 21, 16, requiere=objeto:tiara_gema
 

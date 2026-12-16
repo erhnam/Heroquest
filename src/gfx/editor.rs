@@ -629,6 +629,9 @@ impl EditorState {
                     EffectTrigger::EnterRoom => "entrar_sala",
                     EffectTrigger::SearchTreasure => "buscar_tesoro",
                     EffectTrigger::Kill => "matar",
+                    EffectTrigger::SearchTraps => "buscar_trampas",
+                    EffectTrigger::EndTurn => "fin_turno",
+                    EffectTrigger::ZargonTurn => "turno_zargon",
                 };
                 out.push_str(&format!("trigger = {trigger}\n"));
                 if let Some(room) = effect.room {
@@ -663,6 +666,7 @@ impl EditorState {
                         EffectAction::MarkObjective => "objetivo".to_string(),
                         EffectAction::Teleport { x, y } => format!("teleport:{x},{y}"),
                         EffectAction::RevealRoom(room) => format!("revelar:{room}"),
+                        EffectAction::WakeEnemy(name) => format!("despertar:{name}"),
                     };
                     out.push_str(&format!("accion = {text}\n"));
                 }
@@ -971,6 +975,9 @@ fn draw_panel(ed: &EditorState) {
                             EffectTrigger::EnterRoom => "entrar_sala",
                             EffectTrigger::SearchTreasure => "buscar_tesoro",
                             EffectTrigger::Kill => "matar",
+                            EffectTrigger::SearchTraps => "buscar_trampas",
+                            EffectTrigger::EndTurn => "fin_turno",
+                            EffectTrigger::ZargonTurn => "turno_zargon",
                         };
                         let room = effect
                             .room
@@ -1312,8 +1319,11 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                     effect.trigger = match effect.trigger {
                         EffectTrigger::Start => EffectTrigger::EnterRoom,
                         EffectTrigger::EnterRoom => EffectTrigger::SearchTreasure,
-                        EffectTrigger::SearchTreasure => EffectTrigger::Kill,
-                        EffectTrigger::Kill => EffectTrigger::Start,
+                        EffectTrigger::SearchTreasure => EffectTrigger::SearchTraps,
+                        EffectTrigger::SearchTraps => EffectTrigger::Kill,
+                        EffectTrigger::Kill => EffectTrigger::EndTurn,
+                        EffectTrigger::EndTurn => EffectTrigger::ZargonTurn,
+                        EffectTrigger::ZargonTurn => EffectTrigger::Start,
                     };
                 }
             }

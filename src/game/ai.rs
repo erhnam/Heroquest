@@ -20,22 +20,67 @@ impl Board {
     /// Turno de un solo monstruo (para escalonar la fase de Zargon en el gfx).
     pub fn act_enemy(&mut self, enemy_id: EntityId, dice: &mut dyn Dice) -> Vec<Event> {
         let mut events = Vec::new();
-        let (alive, active, dormant, stunned, sleeping, cowering, hypnotized, name) =
-            match self.entity(enemy_id) {
-                Some(enemy) => (
-                    enemy.is_alive(),
-                    enemy.active,
-                    enemy.dormant,
-                    enemy.stunned_turns,
-                    enemy.sleeping,
-                    enemy.cowering,
-                    enemy.hypnotized,
-                    enemy.name().to_string(),
-                ),
-                None => return events,
-            };
-        if !alive || !active || dormant {
+        let (
+            alive,
+            active,
+            dormant,
+            wake_on_hit,
+            mind_attack,
+            stunned,
+            sleeping,
+            cowering,
+            hypnotized,
+            name,
+        ) = match self.entity(enemy_id) {
+            Some(enemy) => (
+                enemy.is_alive(),
+                enemy.active,
+                enemy.dormant,
+                enemy.abilities.wake_on_hit,
+                enemy.abilities.mind_attack,
+                enemy.stunned_turns,
+                enemy.sleeping,
+                enemy.cowering,
+                enemy.hypnotized,
+                enemy.name().to_string(),
+            ),
+            None => return events,
+        };
+        if !alive || !active || dormant || wake_on_hit {
             return events;
+        }
+        // Borokk (Torre de Kellar): ataca la mente de un Héroe en su misma
+        // habitación o pasillo y en línea de visión (2 dados; 1 PM por calavera).
+        if mind_attack {
+            let pos = self.position_of(enemy_id).unwrap_or(Position::new(0, 0));
+            let room = self.map.room_id_at(pos.x, pos.y);
+            let target = self.living_heroes().into_iter().find(|id| {
+                self.position_of(*id).is_some_and(|hp| {
+                    let hr = self.map.room_id_at(hp.x, hp.y);
+                    (hr == room || (hr == 0 && room == 0)) && self.line_of_sight(pos, hp)
+                })
+            });
+            if let Some(target) = target {
+                let mut skulls = 0u8;
+                for _ in 0..2 {
+                    if dice.face().is_skull() {
+                        skulls += 1;
+                    }
+                }
+                let target_name = self
+                    .entity(target)
+                    .map(|e| e.name().to_string())
+                    .unwrap_or_default();
+                if skulls > 0
+                    && let Some(hero) = self.entity_mut(target)
+                {
+                    hero.vitality.mind = hero.vitality.mind.saturating_sub(skulls);
+                }
+                events.push(Event::Info(format!(
+                    "¡{name} ataca la mente de {target_name}: {skulls} calavera(s), pierde {skulls} Punto(s) Mental(es)!"
+                )));
+                return events;
+            }
         }
         // Hipnotizado: no actúa hasta el próximo turno de Zargon (se consume).
         if hypnotized {
@@ -832,7 +877,7 @@ impl Board {
         for (index, spell) in enemy_entity.available_terror() {
             use crate::game::TerrorEffect as E;
             match spell.effect {
-                E::Fireball | E::Lightning => {
+                E::Fireball | E::Lightning | E::MindBurst => {
                     if damage.is_none() {
                         let ok = match spell.effect {
                             E::Lightning => self.aligned_for_lightning(enemy, target),
@@ -849,7 +894,9 @@ impl Board {
                 | E::Oxidize
                 | E::Dominate
                 | E::TerrorCloud
-                | E::CreepingGrasp => {
+                | E::CreepingGrasp
+                | E::MindLock
+                | E::Subjugate => {
                     if control.is_none() {
                         control = Some(index);
                     }

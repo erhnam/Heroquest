@@ -115,6 +115,28 @@ impl Board {
             });
             return events;
         }
+        // Guardias que no actúan hasta ser atacados (Esqueletos del Antiguo
+        // Rey, Torre de Kellar M5): al atacar a uno despiertan todos los del
+        // mismo nombre.
+        let wake_name = self
+            .entity(target)
+            .filter(|t| t.abilities.wake_on_hit)
+            .map(|t| t.identity.name.clone());
+        if let Some(wake_name) = wake_name {
+            for entity in self.entities.iter_mut() {
+                if entity.is_enemy()
+                    && entity.is_alive()
+                    && entity.abilities.wake_on_hit
+                    && entity.identity.name.eq_ignore_ascii_case(&wake_name)
+                {
+                    entity.abilities.wake_on_hit = false;
+                    entity.active = true;
+                }
+            }
+            events.push(Event::Info(format!(
+                "¡Los {wake_name} despiertan y se disponen a luchar!"
+            )));
+        }
         if self.entity(target).is_some_and(|t| t.only_spirit_blade) {
             let has_blade = self
                 .entity(attacker)

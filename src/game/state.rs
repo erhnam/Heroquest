@@ -975,7 +975,12 @@ impl GameState {
                         reason: "Estás entre escombros: sal a una casilla libre.".into(),
                     });
                 } else {
-                    events.extend(self.board.open_door(hero_id, dir));
+                    events.extend(self.board.open_door_with_dice(
+                        hero_id,
+                        dir,
+                        &mut *self.dice,
+                        &mut self.turn,
+                    ));
                 }
             }
             crate::game::Action::Attack(target) => {
@@ -1375,6 +1380,18 @@ impl GameState {
             }
             // Delthrak: Trampa de Silencio de Tejemuerte al acabar el turno.
             events.extend(self.board.silencing_snare(id, &mut *self.dice));
+            let end_room = self
+                .board
+                .entity(id)
+                .map(|e| self.board.map.room_id_at(e.position.x, e.position.y));
+            events.extend(self.board.fire_effects(
+                EffectTrigger::EndTurn,
+                EffectContext {
+                    hero: Some(id),
+                    room: end_room,
+                    ..Default::default()
+                },
+            ));
             events.extend(self.board.spawn_engendros());
             // Delthrak: el aliado animal (Raptor) actúa tras su Héroe.
             events.extend(self.board.ally_followers_turn(id, &mut *self.dice));
@@ -1546,6 +1563,11 @@ impl GameState {
             return;
         }
         self.phase = Phase::EnemyTurn;
+        events.extend(self.board.apply_reinforcements(&mut *self.dice));
+        events.extend(
+            self.board
+                .fire_effects(EffectTrigger::ZargonTurn, EffectContext::default()),
+        );
         events.extend(self.board.enemy_turn(&mut *self.dice));
         events.extend(self.board.remove_dead(&mut *self.dice));
         events.extend(self.board.rift_spawn(&mut *self.dice));

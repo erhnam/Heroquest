@@ -1,7 +1,6 @@
 # Misión 9 - La Fortaleza del Señor de los Ogros (La Horda del Ogro)
 # NOTAS: A = figura de gato enjoyada 200. B = Xenloth 2/4/6/1/4; Parálisis
-# Mental y Explosión Mental 5 veces (aproximadas con Nube de Terror y Rayo
-# Mortífero). C = tesoro del Señor Ogro: cofres por 2100 y Trampa de Gas
+# Mental y Explosión Mental exactas (5 usos). C = tesoro del Señor Ogro: cofres por 2100 y Trampa de Gas
 # Tóxico (2 PC si se busca sin desactivar). D = Ekur; al morir, corona de 450.
 [MISSION]
 "¡Finalmente, habéis llegado al corazón de la fortaleza, desde el cual Ekur, el señor de los ogros Dirgrusht, preside sus dominios. Ekur ha sido completamente corrompido por los engaños de Zargon, pero todavía hay esperanza para el pueblo ogro bajo su autoridad. Si podéis derrotar a Ekur, romperéis la unidad de la horda y salvaréis el reino de la amenaza de Zargon!".
@@ -42,7 +41,7 @@ Hero, 4, 18, 21, Human, Mage, dagger
 Enemy, 7, 8, 5, Orc, Warrior, -
 Enemy, 6, 8, 5, Orc, Warrior, -
 Enemy, 7, 8, 5, Goblin, Minion, -
-Enemy, 24, 7, 10, ChaosSorcerer, Mage, -, ataque=2, defensa=4, mov=6, cuerpo=1, mente=4, nombre=Xenloth, terror=Rayo Mortífero;Nube de Terror
+Enemy, 24, 7, 10, ChaosSorcerer, Mage, -, ataque=2, defensa=4, mov=6, cuerpo=1, mente=4, nombre=Xenloth, terror=Parálisis Mental;Explosión Mental, cargas_terror=5
 Enemy, 25, 9, 10, Skeleton, Warrior, -
 Enemy, 19, 12, 16, Orc, Warrior, -
 Enemy, 20, 13, 16, Orc, Warrior, -

@@ -56,7 +56,7 @@ Hero, 3, 10, 0, Human, Mage, dagger
 #   C. Gruulob, Hechicero Goblin 6/3/4/4/5; Agarre Trepador, Canalizar el Terror e Invocar Orcos. Cráneo de Zafiros y Poción de Sabiduría. Su Forma de Demonio 6/4/5/3/4 se adopta al caer.
 #   D. Pasillo de cuchillas giratorias: Dado Rojo por cada Punto Mental; con un 6 continúa (Enano/Explorador con 5-6); si no, 1 PC y fin del turno.
 # Aproximaciones de razas/objetos/mecánicas:
-#   Gruulob usa Goblin con overrides y sus hechizos; adopta su Forma de Demonio al caer. El Cráneo de Zafiros funciona como artefacto a distancia. El errante es Momia.
+#   Gruulob usa Goblin con overrides y sus hechizos; adopta su Forma de Demonio al caer. El Cráneo de Zafiros funciona como artefacto a distancia. Terminar el turno en la escalera acciona la palanca que desactiva las cuchillas del pasillo. El errante es Momia.
 # Enemigos
 Enemy, 3, 12, 26, Goblin, Minion, -, -, ataque=3
 Enemy, 23, 12, 17, Goblin, Minion, -, -, ataque=3
@@ -114,3 +114,9 @@ Overlay, 17, 7, 0, Cuchillas giratorias, 1, 1
 9, 13, E
 [EXIT]
 25, 1, requiere=objeto:craneo_zafiros
+[EFFECT]
+id = palanca_cuchillas
+trigger = fin_turno
+sala = 11
+accion = flag:cuchillas_desactivadas
+accion = mensaje:¡Encontráis una palanca oculta junto a la escalera y desactiváis las cuchillas giratorias del pasillo!

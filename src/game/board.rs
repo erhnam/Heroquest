@@ -115,6 +115,13 @@ pub struct Board {
     searched_secret_doors: HashSet<(EntityId, u32)>,
 }
 
+/// Resultado de comprobar la cerradura de una puerta.
+enum LockOutcome {
+    Allowed,
+    Blocked(String),
+    TurnEnd(String),
+}
+
 impl Board {
     pub fn new(map: Map) -> Self {
         // La misión 10 usa una salida especial (todos en la escalera y 2/12).
@@ -255,6 +262,43 @@ impl Board {
                 name,
                 count: 1,
             });
+        }
+        events
+    }
+
+    /// Refuerzos de misión: al inicio de cada turno de Zargon aparecen
+    /// monstruos en las casillas configuradas (sección [REFUERZOS]).
+    pub fn apply_reinforcements(&mut self, dice: &mut dyn Dice) -> Vec<Event> {
+        let mut events = Vec::new();
+        for spec in self.map.reinforcements.clone() {
+            let count = if spec.roll_red {
+                dice.d6()
+            } else {
+                spec.per_turn
+            };
+            for _ in 0..count {
+                let spot = spec.cells.iter().find_map(|(x, y)| {
+                    if self.entity_at(*x, *y).is_none()
+                        && self.blocking_furniture_at(*x, *y).is_none()
+                        && self.map.is_walkable(*x, *y)
+                    {
+                        Some(Position::new(*x, *y))
+                    } else {
+                        None
+                    }
+                });
+                let Some(pos) = spot else { break };
+                let race = &spec.races[(dice.d6() as usize - 1) % spec.races.len()];
+                let room = self.map.room_id_at(pos.x, pos.y);
+                let mut monster = crate::entity::enemy::new_enemy(race, "Minion", None, pos, room);
+                monster.active = true;
+                let name = monster.name().to_string();
+                self.add_entity(monster);
+                events.push(Event::Info(format!(
+                    "¡Refuerzos: aparece un {name} en ({},{})!",
+                    pos.x, pos.y
+                )));
+            }
         }
         events
     }
@@ -553,6 +597,32 @@ impl Board {
                     events.push(Event::RoomRevealed { room: *room });
                 }
             }
+            EffectAction::WakeEnemy(wanted) => {
+                let needle = wanted.to_ascii_lowercase();
+                let ids: Vec<EntityId> = self
+                    .entities
+                    .iter()
+                    .filter(|e| {
+                        e.is_enemy()
+                            && e.is_alive()
+                            && (e.dormant || !e.active)
+                            && (e.name().to_ascii_lowercase().contains(&needle)
+                                || e.identity.race.to_ascii_lowercase().contains(&needle))
+                    })
+                    .map(|e| e.id)
+                    .collect();
+                for id in ids {
+                    let name = self
+                        .entity(id)
+                        .map(|e| e.name().to_string())
+                        .unwrap_or_default();
+                    if let Some(entity) = self.entity_mut(id) {
+                        entity.dormant = false;
+                        entity.active = true;
+                    }
+                    events.push(Event::Info(format!("¡{name} cobra vida!")));
+                }
+            }
         }
     }
 
@@ -698,11 +768,12 @@ impl Board {
     }
 
     pub fn rotating_blades_at(&self, x: i32, y: i32) -> bool {
-        self.furniture_named_at(
-            x,
-            y,
-            &["cuchilla", "cuchillas", "blades", "cuchilla giratoria"],
-        )
+        !self.has_effect_flag("cuchillas_desactivadas")
+            && self.furniture_named_at(
+                x,
+                y,
+                &["cuchilla", "cuchillas", "blades", "cuchilla giratoria"],
+            )
     }
 
     pub fn cocoon_at(&self, x: i32, y: i32) -> bool {
@@ -1152,7 +1223,9 @@ impl Board {
     pub fn visible_enemies(&self, hero: EntityId) -> Vec<EntityId> {
         self.living_enemies()
             .into_iter()
-            .filter(|enemy| self.can_see(hero, *enemy))
+            .filter(|enemy| {
+                self.entity(*enemy).is_some_and(|e| !e.dormant) && self.can_see(hero, *enemy)
+            })
             .collect()
     }
 
@@ -1479,6 +1552,92 @@ impl Board {
     }
 
     pub fn open_door(&mut self, by: EntityId, dir: crate::game::Direction) -> Vec<Event> {
+        self.open_door_impl(by, dir, None, None)
+    }
+
+    pub fn open_door_with_dice(
+        &mut self,
+        by: EntityId,
+        dir: crate::game::Direction,
+        dice: &mut dyn Dice,
+        turn: &mut HeroTurnState,
+    ) -> Vec<Event> {
+        self.open_door_impl(by, dir, Some(dice), Some(turn))
+    }
+
+    /// Comprueba la cerradura: llave normal, puerta fortificada (2 dados rojos
+    /// menores que el Cuerpo inicial) o Puerta Oriental mágica (dados contra
+    /// la Mente actual; el Enano tira 1 dado).
+    fn check_door_lock(
+        &mut self,
+        hero: EntityId,
+        lock: &crate::map::map::MapLock,
+        dice: Option<&mut dyn Dice>,
+    ) -> LockOutcome {
+        let key = lock.item.trim().to_ascii_lowercase();
+        if key.starts_with("fortaleza") || key.starts_with("fortificado") {
+            let Some(dice) = dice else {
+                return LockOutcome::Blocked("La puerta fortificada requiere una tirada.".into());
+            };
+            let initial = self.entity(hero).map(|e| e.vitality.max_body).unwrap_or(0);
+            let roll = dice.d6() + dice.d6();
+            if (roll as u16) < initial as u16 {
+                LockOutcome::Allowed
+            } else {
+                LockOutcome::Blocked(format!(
+                    "La puerta fortificada no cede: {roll} no es menor que vuestro Cuerpo inicial ({initial})."
+                ))
+            }
+        } else if key.contains("oriental") || key.contains("magia_mental") {
+            let Some(dice) = dice else {
+                return LockOutcome::Blocked(
+                    "La Puerta Oriental requiere una tirada de Mente.".into(),
+                );
+            };
+            let (is_dwarf, mind) = self
+                .entity(hero)
+                .map(|e| {
+                    (
+                        e.identity.class.eq_ignore_ascii_case("Dwarf")
+                            || e.identity.race.eq_ignore_ascii_case("Dwarf"),
+                        e.vitality.mind,
+                    )
+                })
+                .unwrap_or((false, 0));
+            let count = if is_dwarf { 1 } else { 2 };
+            let mut roll = 0u8;
+            for _ in 0..count {
+                roll = roll.saturating_add(dice.d6());
+            }
+            if roll <= mind {
+                LockOutcome::Allowed
+            } else {
+                LockOutcome::TurnEnd(format!(
+                    "La Puerta Oriental rechaza el paso ({roll} supera vuestra Mente actual de {mind}). El turno termina."
+                ))
+            }
+        } else {
+            let has = self
+                .entity(hero)
+                .is_some_and(|e| e.keys.iter().any(|k| k.eq_ignore_ascii_case(&lock.item)));
+            if has {
+                LockOutcome::Allowed
+            } else {
+                LockOutcome::Blocked(format!(
+                    "La puerta está cerrada con llave: necesitas {}.",
+                    lock.item
+                ))
+            }
+        }
+    }
+
+    fn open_door_impl(
+        &mut self,
+        by: EntityId,
+        dir: crate::game::Direction,
+        dice: Option<&mut dyn Dice>,
+        turn: Option<&mut HeroTurnState>,
+    ) -> Vec<Event> {
         let mut events = Vec::new();
         let Some(actor) = self.entity(by) else {
             return events;
@@ -1500,20 +1659,28 @@ impl Board {
                 return events;
             }
             if !self.map.doors[i].open {
-                if let Some(lock) = self.map.lock_between(pos.x, pos.y, target.x, target.y) {
-                    let has = self
-                        .entity(by)
-                        .is_some_and(|e| e.keys.iter().any(|k| k.eq_ignore_ascii_case(&lock.item)));
-                    if !has {
-                        events.push(Event::Blocked {
-                            hero: by,
-                            name,
-                            reason: format!(
-                                "La puerta está cerrada con llave: necesitas {}.",
-                                lock.item
-                            ),
-                        });
-                        return events;
+                if let Some(lock) = self
+                    .map
+                    .lock_between(pos.x, pos.y, target.x, target.y)
+                    .cloned()
+                {
+                    match self.check_door_lock(by, &lock, dice) {
+                        LockOutcome::Allowed => {}
+                        LockOutcome::Blocked(reason) => {
+                            events.push(Event::Blocked {
+                                hero: by,
+                                name,
+                                reason,
+                            });
+                            return events;
+                        }
+                        LockOutcome::TurnEnd(reason) => {
+                            events.push(Event::Info(reason));
+                            if let Some(turn) = turn {
+                                turn.end_turn();
+                            }
+                            return events;
+                        }
                     }
                 }
                 self.map.doors[i].open = true;
@@ -1762,20 +1929,18 @@ impl Board {
                     return events;
                 }
                 if !open {
-                    if let Some(lock) = self.map.lock_between(from.x, from.y, to.x, to.y) {
-                        let has = self.entity(hero).is_some_and(|e| {
-                            e.keys.iter().any(|k| k.eq_ignore_ascii_case(&lock.item))
-                        });
-                        if !has {
-                            events.push(Event::Blocked {
-                                hero,
-                                name,
-                                reason: format!(
-                                    "La puerta está cerrada con llave: necesitas {}.",
-                                    lock.item
-                                ),
-                            });
-                            return events;
+                    if let Some(lock) = self.map.lock_between(from.x, from.y, to.x, to.y).cloned() {
+                        match self.check_door_lock(hero, &lock, Some(dice)) {
+                            LockOutcome::Allowed => {}
+                            LockOutcome::Blocked(reason) => {
+                                events.push(Event::Blocked { hero, name, reason });
+                                return events;
+                            }
+                            LockOutcome::TurnEnd(reason) => {
+                                events.push(Event::Info(reason));
+                                turn.end_turn();
+                                return events;
+                            }
                         }
                     }
                     // Atravesar andando una puerta cerrada equivale a abrirla.
@@ -3707,6 +3872,14 @@ impl Board {
                 format!("Encuentras {found} trampa(s).")
             }),
         );
+        events.extend(self.fire_effects(
+            EffectTrigger::SearchTraps,
+            EffectContext {
+                hero: Some(hero),
+                room: Some(room),
+                ..Default::default()
+            },
+        ));
         events
     }
 

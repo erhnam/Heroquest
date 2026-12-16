@@ -992,7 +992,13 @@ impl Board {
         };
         let already_used = self
             .entity(caster)
-            .and_then(|e| e.terror_used.get(spell_index).copied())
+            .and_then(|e| {
+                if let Some(remaining) = e.terror_charges.get(spell_index) {
+                    Some(*remaining == 0)
+                } else {
+                    e.terror_used.get(spell_index).copied()
+                }
+            })
             .unwrap_or(true);
         if already_used && !spell.at_will {
             return events;
@@ -1010,6 +1016,9 @@ impl Board {
                 | crate::game::TerrorEffect::Dominate
                 | crate::game::TerrorEffect::ChannelDread
                 | crate::game::TerrorEffect::CreepingGrasp
+                | crate::game::TerrorEffect::MindBurst
+                | crate::game::TerrorEffect::MindLock
+                | crate::game::TerrorEffect::Subjugate
         );
         let target_id = if targeted {
             match target {
@@ -1047,15 +1056,20 @@ impl Board {
                 | crate::game::TerrorEffect::Sleep
                 | crate::game::TerrorEffect::Fear
                 | crate::game::TerrorEffect::Dominate
+                | crate::game::TerrorEffect::MindLock
+                | crate::game::TerrorEffect::Subjugate
         ) && self
             .entity(target_id)
             .is_some_and(|e| e.abilities.sleep_immune)
         {
             if !spell.at_will
                 && let Some(entity) = self.entity_mut(caster)
-                && let Some(used) = entity.terror_used.get_mut(spell_index)
             {
-                *used = true;
+                if let Some(remaining) = entity.terror_charges.get_mut(spell_index) {
+                    *remaining = remaining.saturating_sub(1);
+                } else if let Some(used) = entity.terror_used.get_mut(spell_index) {
+                    *used = true;
+                }
             }
             events.push(Event::SpellCast {
                 caster,
@@ -1275,6 +1289,91 @@ impl Board {
                     }
                 );
             }
+            crate::game::TerrorEffect::MindBurst => {
+                let caster_mind = self.entity(caster).map(|e| e.vitality.mind).unwrap_or(0);
+                let target_mind = self.entity(target_id).map(|e| e.vitality.mind).unwrap_or(0);
+                let mut attacker_skulls = 0u8;
+                for _ in 0..caster_mind {
+                    if dice.face().is_skull() {
+                        attacker_skulls += 1;
+                    }
+                }
+                let mut defender_skulls = 0u8;
+                for _ in 0..target_mind {
+                    if dice.face().is_skull() {
+                        defender_skulls += 1;
+                    }
+                }
+                if attacker_skulls > defender_skulls {
+                    let damage = attacker_skulls - defender_skulls;
+                    if let Some(entity) = self.entity_mut(target_id) {
+                        entity.vitality.mind = entity.vitality.mind.saturating_sub(damage);
+                    }
+                    text = format!(
+                        "Explosión Mental: {attacker_skulls} calaveras frente a {defender_skulls}; pierde {damage} Punto(s) Mental(es)"
+                    );
+                } else if defender_skulls > attacker_skulls {
+                    let damage = defender_skulls - attacker_skulls;
+                    if let Some(entity) = self.entity_mut(caster) {
+                        entity.vitality.mind = entity.vitality.mind.saturating_sub(damage);
+                    }
+                    text = format!(
+                        "Explosión Mental: {defender_skulls} calaveras frente a {attacker_skulls}; el lanzador pierde {damage} Punto(s) Mental(es)"
+                    );
+                } else {
+                    text = "Explosión Mental: empate, sin daño".into();
+                }
+            }
+            crate::game::TerrorEffect::MindLock => {
+                let caster_mind = self.entity(caster).map(|e| e.vitality.mind).unwrap_or(0);
+                let target_mind = self.entity(target_id).map(|e| e.vitality.mind).unwrap_or(0);
+                let mut attacker_skulls = 0u8;
+                for _ in 0..caster_mind {
+                    if dice.face().is_skull() {
+                        attacker_skulls += 1;
+                    }
+                }
+                let mut defender_skulls = 0u8;
+                for _ in 0..target_mind {
+                    if dice.face().is_skull() {
+                        defender_skulls += 1;
+                    }
+                }
+                let frozen = attacker_skulls.saturating_sub(defender_skulls);
+                if frozen > 0 {
+                    if let Some(entity) = self.entity_mut(target_id) {
+                        entity.stunned_turns = entity.stunned_turns.saturating_add(frozen);
+                    }
+                    text = format!("Parálisis Mental: queda congelado {frozen} turno(s)");
+                } else {
+                    text = "Parálisis Mental: resiste el hechizo".into();
+                }
+            }
+            crate::game::TerrorEffect::Subjugate => {
+                let caster_mind = self.entity(caster).map(|e| e.vitality.mind).unwrap_or(0);
+                let target_mind = self.entity(target_id).map(|e| e.vitality.mind).unwrap_or(0);
+                let mut attacker_skulls = 0u8;
+                for _ in 0..caster_mind {
+                    if dice.face().is_skull() {
+                        attacker_skulls += 1;
+                    }
+                }
+                for _ in 0..target_mind {
+                    let _ = dice.face();
+                }
+                if attacker_skulls >= 2 {
+                    if let Some(entity) = self.entity_mut(target_id) {
+                        entity.dominated = true;
+                    }
+                    text = format!(
+                        "Subyugación: {attacker_skulls} calaveras; el Héroe cae bajo control de Zargon"
+                    );
+                } else {
+                    text = format!(
+                        "Subyugación: solo {attacker_skulls} calavera(s); el Héroe resiste"
+                    );
+                }
+            }
             crate::game::TerrorEffect::CreepingGrasp => {
                 if let Some(entity) = self.entity_mut(target_id) {
                     entity.tangled = true;
@@ -1348,9 +1447,12 @@ impl Board {
         if !spell.at_will
             && self.entity(caster).is_some()
             && let Some(entity) = self.entity_mut(caster)
-            && let Some(used) = entity.terror_used.get_mut(spell_index)
         {
-            *used = true;
+            if let Some(remaining) = entity.terror_charges.get_mut(spell_index) {
+                *remaining = remaining.saturating_sub(1);
+            } else if let Some(used) = entity.terror_used.get_mut(spell_index) {
+                *used = true;
+            }
         }
         events.push(Event::SpellCast {
             caster,

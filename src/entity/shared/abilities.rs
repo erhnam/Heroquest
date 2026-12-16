@@ -76,6 +76,13 @@ pub struct Abilities {
     /// Delthrak: Engendro (ficha pequeña): no bloquea la línea de visión.
     #[serde(default)]
     pub small: bool,
+    /// No actúa hasta que él o un compañero del mismo nombre sea atacado.
+    #[serde(default)]
+    pub wake_on_hit: bool,
+    /// Ataca la mente de un Héroe en su misma sala/pasillo y línea de visión
+    /// (Borokk, Hechicero del Terror de la Torre de Kellar).
+    #[serde(default)]
+    pub mind_attack: bool,
 }
 
 impl Abilities {
@@ -108,6 +115,8 @@ impl Abilities {
             silencing_snare: false,
             forge_breath: false,
             small: false,
+            wake_on_hit: false,
+            mind_attack: false,
         }
     }
 
@@ -140,6 +149,8 @@ impl Abilities {
             silencing_snare: false,
             forge_breath: false,
             small: false,
+            wake_on_hit: false,
+            mind_attack: false,
         }
     }
 }

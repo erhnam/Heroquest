@@ -1,7 +1,7 @@
 # Misión 6 - Guardia de la Horda de los Ogros (La Horda del Ogro)
 # NOTAS: A = 200 oro. B = pasillos de alarma (dado rojo 1-2 activa la cámara
 # central; no modelado, solo se etiquetan como pasillo). C = Tograk. D = Nexrael
-# (3/4/8/1/5), Explosión Mental 4 veces -> se aproxima con Rayo Mortífero.
+# (3/4/8/1/5), con Explosión Mental exacta (4 usos).
 # E = 900 oro en tres cofres; uno tiene Trampa de Lanza (1 PC). El motor no
 # modela el veneno de 'pierde 1 Cuerpo' como daño fijo.
 [MISSION]
@@ -52,7 +52,7 @@ Enemy, 15, 12, 12, Orc, Warrior, -
 Enemy, 17, 12, 12, Goblin, Minion, -
 Enemy, 20, 11, 16, OgreCommander, Warrior, -, nombre=Tograk
 Enemy, 18, 13, 16, OgreWarrior, Warrior, -
-Enemy, 13, 15, 20, ChaosSorcerer, Mage, -, ataque=3, defensa=4, mov=8, cuerpo=1, mente=5, nombre=Nexrael, terror=Rayo Mortífero
+Enemy, 13, 15, 20, ChaosSorcerer, Mage, -, ataque=3, defensa=4, mov=8, cuerpo=1, mente=5, nombre=Nexrael, terror=Explosión Mental, cargas_terror=4
 Enemy, 14, 15, 20, Skeleton, Warrior, -
 Enemy, 14, 17, 20, Skeleton, Warrior, -
 Enemy, 5, 14, 26, Orc, Warrior, -

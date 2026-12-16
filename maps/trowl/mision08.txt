@@ -29,7 +29,7 @@ Nadie ha entrado nunca en la Cueva Prohibida. Incluso Loretome puede decirnos po
 [ENTITIES]
 # Alineación: se conservan sobre el tablero común los overrides de entrada, pasillo y nicho documentados en el resumen.
 # Notas del libro: refuerzos al inicio de cada turno de Zargon en las casillas
-#   marcadas X (no modelado; el motor no tiene puntos de refuerzo). A) 360 oro
+#   marcadas X (se modelan con [REFUERZOS]: 2 no-muertos por turno). A) 360 oro
 #   y dos Agujas contra el Veneno (artefacto sin equivalente en el catálogo;
 #   queda documentado). B) cofre vacío. C) pergaminos Cura Corporal y Valentía.
 #   D) cofre con aguja envenenada (3 PC) y dos Espadas Cortas + dos Espadas
@@ -134,3 +134,8 @@ Wandering, TerrorWarrior
 # Salida: la Puerta de Salida de madera del borde este (flecha del plano).
 [EXIT]
 26, 14
+[REFUERZOS]
+celdas = 13,10; 14,10
+razas = Skeleton; Zombie; Mummy
+por_turno = 2
+dado_rojo = no
