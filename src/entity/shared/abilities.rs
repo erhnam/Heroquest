@@ -83,6 +83,10 @@ pub struct Abilities {
     /// (Borokk, Hechicero del Terror de la Torre de Kellar).
     #[serde(default)]
     pub mind_attack: bool,
+    /// Cambiaformas (Torre de Kellar M9): al morir adopta otra forma; solo
+    /// desaparece si la nueva carta coincide con su forma actual.
+    #[serde(default)]
+    pub shapeshifter: bool,
 }
 
 impl Abilities {
@@ -117,6 +121,7 @@ impl Abilities {
             small: false,
             wake_on_hit: false,
             mind_attack: false,
+            shapeshifter: false,
         }
     }
 
@@ -151,6 +156,7 @@ impl Abilities {
             small: false,
             wake_on_hit: false,
             mind_attack: false,
+            shapeshifter: false,
         }
     }
 }

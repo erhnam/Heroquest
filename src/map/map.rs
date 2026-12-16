@@ -390,6 +390,10 @@ pub struct Map {
     /// Refuerzos al inicio de cada turno de Zargon (sección [REFUERZOS]).
     #[serde(default)]
     pub reinforcements: Vec<ReinforcementSpec>,
+    /// Sala con Forja peligrosa (sección [FORJA]): al terminar el turno, los
+    /// Héroes no Enanos tiran 1 dado de combate y pierden 1 PC con calavera.
+    #[serde(default)]
+    pub forge_hazard_room: Option<u32>,
     /// Efectos declarativos de misión (sección [EFFECT]).
     #[serde(default)]
     pub effects: Vec<MissionEffect>,
@@ -647,6 +651,7 @@ impl Map {
         let mut no_shop = false;
         let mut objective_ends = false;
         let mut reinforcement_lines: Vec<String> = Vec::new();
+        let mut forge_hazard_room: Option<u32> = None;
         let edge_walls = content
             .lines()
             .any(|l| l.trim().eq_ignore_ascii_case("[DOORS]"));
@@ -756,6 +761,10 @@ impl Map {
                 section = "REINFORCEMENTS".into();
                 continue;
             }
+            if line.eq_ignore_ascii_case("[FORJA]") || line.eq_ignore_ascii_case("[FORGE]") {
+                section = "FORGE".into();
+                continue;
+            }
             match section.as_str() {
                 "TILES" => tile_lines.push(line.to_string()),
                 "ENTITIES" => {
@@ -845,6 +854,15 @@ impl Map {
                 "REINFORCEMENTS" => {
                     if !line.starts_with('#') {
                         reinforcement_lines.push(line.to_string());
+                    }
+                }
+                "FORGE" => {
+                    if !line.starts_with('#') {
+                        forge_hazard_room = Some(
+                            line.trim()
+                                .parse::<u32>()
+                                .map_err(|_| format!("Sala de forja inválida: '{line}'"))?,
+                        );
                     }
                 }
                 _ => {
@@ -987,6 +1005,7 @@ impl Map {
                         | "anillo_fortaleza"
                         | "craneo_zafiros"
                         | "brazalete_raptor"
+                        | "anillo_fuego"
                 ) {
                     return Err(format!("Artefacto desconocido: '{}'", parts[3]));
                 }
@@ -1133,6 +1152,7 @@ impl Map {
                     terror_charges,
                     rescue_flag,
                     avoid_key,
+                    shapeshifter,
                 } => {
                     let mut entity = crate::entity::enemy::new_enemy(
                         &race,
@@ -1257,6 +1277,9 @@ impl Map {
                     }
                     if let Some(key) = avoid_key {
                         entity.avoid_key = Some(key);
+                    }
+                    if shapeshifter.unwrap_or(false) {
+                        entity.abilities.shapeshifter = true;
                     }
                     if is_ally {
                         entity.entity_type = EntityType::Ally;
@@ -1811,6 +1834,7 @@ impl Map {
             rift,
             heart,
             reinforcements,
+            forge_hazard_room,
             delthrak_potions: false,
         })
     }
@@ -2268,6 +2292,7 @@ enum EntityKind {
         terror_charges: Option<u8>,
         rescue_flag: Option<String>,
         avoid_key: Option<String>,
+        shapeshifter: Option<bool>,
     },
     Furniture {
         x: i32,
@@ -2354,6 +2379,7 @@ fn parse_entity_line(
             let mut ov_terror_charges = None;
             let mut ov_rescue_flag = None;
             let mut ov_avoid_key = None;
+            let mut ov_shapeshifter = None;
             for part in parts.iter().skip(6) {
                 let part = part.trim();
                 if let Some((key, value)) = part.split_once('=') {
@@ -2455,6 +2481,9 @@ fn parse_entity_line(
                         "evita_llave" | "avoid_key" => {
                             ov_avoid_key = Some(value.to_string());
                         }
+                        "cambiaformas" | "shapeshifter" => {
+                            ov_shapeshifter = Some(parse_bool(value)?)
+                        }
                         "rescatar" | "rescate" | "rescue" => {
                             if value.is_empty() {
                                 return Err("Bandera de rescate vacía".into());
@@ -2554,6 +2583,7 @@ fn parse_entity_line(
                     terror_charges: ov_terror_charges,
                     rescue_flag: ov_rescue_flag,
                     avoid_key: ov_avoid_key,
+                    shapeshifter: ov_shapeshifter,
                 })
             }
         }

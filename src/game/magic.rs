@@ -1115,10 +1115,14 @@ impl Board {
                         damage = damage.saturating_sub(1);
                     }
                 }
-                if let Some(entity) = self.entity_mut(target_id) {
-                    entity.take_damage(damage);
+                if self.consume_fire_ring(target_id) {
+                    text = "el Anillo de Fuego absorbe las llamas".into();
+                } else {
+                    if let Some(entity) = self.entity_mut(target_id) {
+                        entity.take_damage(damage);
+                    }
+                    text = format!("{damage} de daño");
                 }
-                text = format!("{damage} de daño");
             }
             crate::game::TerrorEffect::Oxidize => {
                 let destroyed = if let Some(entity) = self.entity_mut(target_id) {
@@ -1225,6 +1229,9 @@ impl Board {
                         if dice.d6() >= 5 {
                             damage = damage.saturating_sub(1);
                         }
+                    }
+                    if self.consume_fire_ring(id) {
+                        continue;
                     }
                     if let Some(entity) = self.entity_mut(id) {
                         entity.take_damage(damage);

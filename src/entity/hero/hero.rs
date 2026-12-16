@@ -302,6 +302,7 @@ pub fn new_hero(
         owned_by: None,
         rescue_flag: None,
         avoid_key: None,
+        fire_ring_uses: 0,
         raptor_called: false,
         raptor_disabled_missions: 0,
         attack_blocked: false,

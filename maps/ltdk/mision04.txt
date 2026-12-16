@@ -58,8 +58,8 @@ Enemy, 15, 18, 20, Goblin, Minion, -
 Enemy, 16, 18, 20, Goblin, Minion, -
 Enemy, 17, 18, 20, Goblin, Minion, -
 Enemy, 18, 18, 20, Goblin, Minion, -
-# Notas no modelables: A el orco abre la puerta al morir; C Anillo de Fuego
-# sin id de artefacto; D la forja daña a los no enanos al terminar el movimiento.
+# Notas: A el orco abre la puerta al morir; C Anillo de Fuego (artefacto);
+# D la forja daña a los no Enanos al terminar el turno en su sala.
 # Muebles
 Furniture, 2, 7, 4, Forja, F, 1, 3, giro=90
 Furniture, 15, 4, 8, Mesa, T, 3, 2, giro=0
@@ -68,9 +68,9 @@ Furniture, 25, 6, 10, Chimenea, H, 1, 3, giro=90
 Furniture, 12, 14, 19, Cofre, C, 1, 1, giro=0
 Furniture, 2, 6, 4, Cofre, E, 1, 1, false, Dardo envenenado:2, giro=0
 Furniture, 3, 6, 4, Cofre, F, 1, 1, giro=0
-# Tesoros: anillo de fuego (C, no soportado como artefacto propio),
-# ópalo de fuego (B, 100), parte del Mapa de Piedra (E) y 300 monedas (F).
-Treasure, 19, Cofre del Anillo, 0
+# Tesoros: anillo de fuego (C), ópalo de fuego (B, 100), parte del Mapa de
+# Piedra (E) y 300 monedas (F).
+Artifact, 19, Cofre del Anillo, anillo_fuego
 Treasure, 15, Ópalo de fuego bajo la mesa, 100
 Treasure, 4, Parte del Mapa de Piedra (cofre E), 0
 Treasure, 4, Cofre de las 300 monedas, 300
@@ -108,3 +108,13 @@ Wandering, Abominación
 # Salida: puerta de madera del borde inferior (aproximada a la sala 9).
 [EXIT]
 15, 18
+
+[FORJA]
+4
+
+[EFFECT]
+id = orco_puerta
+trigger = matar
+requiere = enemigo:Orco de la puerta
+accion = abrir:11,1,S
+accion = mensaje:¡El orco cae y su cuerpo golpea la puerta, que se abre de par en par!

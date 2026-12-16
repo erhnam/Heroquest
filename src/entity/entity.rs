@@ -205,6 +205,9 @@ pub struct Entity {
     /// Monstruo que no ataca a Héroes que lleven esta llave/objeto.
     #[serde(default)]
     pub avoid_key: Option<String>,
+    /// Anillo de Fuego: hechizos de fuego que aún puede absorber (2).
+    #[serde(default)]
+    pub fire_ring_uses: u8,
     /// Delthrak: Brazalete Raptoguardián ya usado esta misión.
     #[serde(default)]
     pub raptor_called: bool,

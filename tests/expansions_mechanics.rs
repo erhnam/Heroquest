@@ -358,3 +358,99 @@ fn delthrak_plaque_lever_and_fortified_door_maps() {
             .any(|l| l.item.eq_ignore_ascii_case("fortificado"))
     );
 }
+
+#[test]
+fn shapeshifter_reborn_until_same_form_and_forge_hazard() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Enemy, 4, 1, 1, Abomination, Warrior, -, -, nombre=Cambiaformas, cambiaformas=1\n",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let shifter = board
+        .entities
+        .iter()
+        .find(|e| e.name() == "Cambiaformas")
+        .unwrap()
+        .id;
+    board.entity_mut(shifter).unwrap().vitality.body = 0;
+    // Dado rojo 2 -> forma Orco (distinta de Abominación): renace.
+    let mut dice = ScriptedDice::new(vec![]).with_d6([2]);
+    board.remove_dead(&mut dice);
+    let entity = board.entity(shifter).expect("el Cambiaformas sigue vivo");
+    assert!(entity.is_alive());
+    assert_eq!(entity.identity.race, "Orc");
+    assert_eq!(entity.name(), "Cambiaformas");
+    // Otra vez 2 -> misma forma que la actual: desaparece definitivamente.
+    board.entity_mut(shifter).unwrap().vitality.body = 0;
+    let mut dice = ScriptedDice::new(vec![]).with_d6([2]);
+    board.remove_dead(&mut dice);
+    assert!(board.entity(shifter).is_none());
+
+    // Forja peligrosa: el no Enano pierde 1 PC con calavera; el Enano no.
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         [FORJA]\n\
+         1\n",
+    )
+    .unwrap();
+    let mut board = Board::new(map.clone());
+    let hero = hero_id(&board);
+    let before = board.entity(hero).unwrap().vitality.body;
+    let mut dice = ScriptedDice::new(vec![DiceFace::Skull]);
+    board.end_turn_hazards(hero, &mut dice);
+    assert_eq!(board.entity(hero).unwrap().vitality.body, before - 1);
+
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    board.entity_mut(hero).unwrap().identity.class = "Dwarf".into();
+    let before = board.entity(hero).unwrap().vitality.body;
+    let mut dice = ScriptedDice::new(vec![DiceFace::Skull]);
+    board.end_turn_hazards(hero, &mut dice);
+    assert_eq!(board.entity(hero).unwrap().vitality.body, before);
+}
+
+#[test]
+fn fire_ring_absorbs_two_fire_spells() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    board
+        .entity_mut(hero)
+        .unwrap()
+        .artifacts
+        .push("anillo_fuego".into());
+    board.entity_mut(hero).unwrap().fire_ring_uses = 2;
+    assert!(board.consume_fire_ring(hero));
+    assert!(board.consume_fire_ring(hero));
+    assert!(!board.consume_fire_ring(hero));
+    assert!(
+        !board
+            .entity(hero)
+            .unwrap()
+            .artifacts
+            .iter()
+            .any(|a| a == "anillo_fuego")
+    );
+}

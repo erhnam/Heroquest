@@ -303,6 +303,21 @@ impl Board {
         events
     }
 
+    /// Anillo de Fuego: absorbe un hechizo de fuego y se consume tras dos.
+    pub fn consume_fire_ring(&mut self, hero: EntityId) -> bool {
+        let Some(entity) = self.entity_mut(hero) else {
+            return false;
+        };
+        if !entity.artifacts.iter().any(|a| a == "anillo_fuego") || entity.fire_ring_uses == 0 {
+            return false;
+        }
+        entity.fire_ring_uses -= 1;
+        if entity.fire_ring_uses == 0 {
+            entity.artifacts.retain(|a| a != "anillo_fuego");
+        }
+        true
+    }
+
     /// Delthrak: peligros al terminar el turno del Héroe (Estatua maldita de
     /// la Misión 4: Dado Rojo, 1-3 pierde 1 PC).
     pub fn end_turn_hazards(&mut self, hero: EntityId, dice: &mut dyn Dice) -> Vec<Event> {
@@ -330,6 +345,30 @@ impl Board {
                     damage: 1,
                 });
             }
+        }
+        // Forja peligrosa de la Torre de Kellar (M4): los no Enanos tiran 1
+        // dado de combate al terminar el turno en su sala; calavera = 1 PC.
+        if let Some(room) = self.map.forge_hazard_room
+            && self.map.room_id_at(pos.x, pos.y) == room
+            && self.entity(hero).is_some_and(|e| {
+                !(e.identity.class.eq_ignore_ascii_case("Dwarf")
+                    || e.identity.race.eq_ignore_ascii_case("Dwarf"))
+            })
+            && dice.face().is_skull()
+        {
+            if let Some(entity) = self.entity_mut(hero) {
+                entity.take_damage(1);
+            }
+            let name = self
+                .entity(hero)
+                .map(|e| e.name().to_string())
+                .unwrap_or_default();
+            events.push(Event::HazardDrawn {
+                hero,
+                name,
+                hazard: "Forja de los Enanos".into(),
+                damage: 1,
+            });
         }
         events
     }
@@ -608,6 +647,9 @@ impl Board {
                     && !entity.artifacts.iter().any(|a| a == artifact)
                 {
                     entity.artifacts.push(artifact.clone());
+                    if artifact == "anillo_fuego" {
+                        entity.fire_ring_uses = 2;
+                    }
                     entity.apply_item_body_bonus(artifact, true);
                     given = Some(hero);
                 }
@@ -3345,6 +3387,9 @@ impl Board {
             && !entity.artifacts.contains(&artifact)
         {
             entity.artifacts.push(artifact.clone());
+            if artifact == "anillo_fuego" {
+                entity.fire_ring_uses = 2;
+            }
             entity.apply_item_body_bonus(&artifact, true);
         }
         if let Some(scroll) = special.scroll.clone()
@@ -4748,6 +4793,9 @@ impl Board {
                         && !entity.artifacts.contains(&artifact)
                     {
                         entity.artifacts.push(artifact.clone());
+                        if artifact == "anillo_fuego" {
+                            entity.fire_ring_uses = 2;
+                        }
                         entity.apply_item_body_bonus(&artifact, true);
                     }
                     if special.gold > 0 {
@@ -4764,6 +4812,7 @@ impl Board {
                         "anillo_fortaleza" => "Anillo de Fortaleza",
                         "craneo_zafiros" => "Cráneo de Zafiros",
                         "brazalete_raptor" => "Brazalete Raptoguardián",
+                        "anillo_fuego" => "Anillo de Fuego",
                         _ => "Artefacto",
                     };
                     turn.take_action();
@@ -5475,6 +5524,55 @@ impl Board {
             }
             events.push(Event::Info(format!(
                 "¡El Elixir de Vida devuelve a la vida a {revived_name}!"
+            )));
+        }
+        // Cambiaformas (Torre de Kellar M9): al caer adopta otra forma de
+        // monstruo; solo desaparece si la nueva forma coincide con la actual.
+        let shifters: Vec<(EntityId, String, Position, u32)> = self
+            .entities
+            .iter()
+            .filter(|e| !e.is_alive() && e.is_enemy() && e.abilities.shapeshifter)
+            .map(|e| {
+                (
+                    e.id,
+                    crate::entity::enemy::normalize_race(&e.identity.race),
+                    e.position,
+                    e.room_id,
+                )
+            })
+            .collect();
+        for (id, current, pos, room) in shifters {
+            let forms = [
+                "Abomination",
+                "Orc",
+                "Goblin",
+                "Skeleton",
+                "Zombie",
+                "Mummy",
+                "ChaosWarrior",
+                "Gargoyle",
+            ];
+            let roll = dice.d6() as usize;
+            let new_race = forms[(roll - 1) % forms.len()];
+            if crate::entity::enemy::normalize_race(new_race) == current {
+                events.push(Event::Info(
+                    "¡El Cambiaformas adopta de nuevo su forma actual y se deshace definitivamente!"
+                        .into(),
+                ));
+                continue;
+            }
+            let mut fresh = crate::entity::enemy::new_enemy(new_race, "Warrior", None, pos, room);
+            fresh.id = id;
+            fresh.identity.name = "Cambiaformas".to_string();
+            fresh.abilities.shapeshifter = true;
+            fresh.active = true;
+            fresh.dormant = false;
+            let new_name = fresh.name().to_string();
+            if let Some(entity) = self.entity_mut(id) {
+                *entity = fresh;
+            }
+            events.push(Event::Info(format!(
+                "¡El Cambiaformas renace con la forma de {new_name}!"
             )));
         }
         let dead: Vec<EntityId> = self

@@ -34,7 +34,7 @@ Hero, 15, 1, 0, Human, Mage, dagger
 # Borokk (nota B): ataque mental (2 dados, 1 PM por calavera)
 Enemy, 19, 12, 16, ChaosSorcerer, Minion, -, -, 4, defensa=4, cuerpo=3, mente=3, mov=7, nombre=Borokk, ataque_mental=1
 # Cambiaformas (nota A): forma actual de Abominación
-Enemy, 16, 15, 20, Abomination, Warrior, -, -, nombre=Cambiaformas
+Enemy, 16, 15, 20, Abomination, Warrior, -, -, nombre=Cambiaformas, cambiaformas=1
 # Sala 1
 Enemy, 6, 6, 5, Orc, Warrior, -
 Enemy, 9, 6, 5, Goblin, Minion, -
@@ -63,7 +63,8 @@ Enemy, 20, 10, 0, Goblin, Minion, -
 Enemy, 26, 10, 0, Goblin, Minion, -
 Enemy, 11, 12, 12, Goblin, Minion, -
 Enemy, 1, 19, 0, Goblin, Minion, -
-# Notas: A cambiaformas sin respawn; D puerta oriental mágica (tirada de Mente).
+# Notas: A cambiaformas con transformación al caer; D Puerta Oriental mágica
+# (tirada de Mente: 2 dados, el Enano 1; si falla, termina el turno).
 # Muebles
 Furniture, 13, 8, 12, Potro, P, 2, 3, giro=180
 Furniture, 6, 14, 13, Cofre, C, 1, 1, giro=0
@@ -88,6 +89,11 @@ Wandering, Abominación
 7, 18, S
 17, 18, S
 12, 7, S
+25, 10, E
+
+[LOCK]
+# Nota D: Puerta Oriental mágica.
+25, 10, E, puerta_oriental
 
 # Salida: Puerta Oriental mágica del borde este (letra D del plano).
 [EXIT]
