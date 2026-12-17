@@ -111,6 +111,7 @@ fn room_tile_rejects_invalid_definitions() {
         ),
         ("1, Throne_room, x=1, y=1, w=2\n", "x, y, w y h"),
         ("1, Throne_room, opcion=1\n", "desconocida"),
+        ("1, Throne_room, giro=45\n", "Rotación"),
         (
             "1, Throne_room, puertas=1:2;2:2;2:3;3:3\n",
             "Solo la Sala Giratoria",
@@ -226,6 +227,54 @@ fn rotating_room_blocks_if_chosen_door_is_occupied() {
     // Ni se mueve ni gasta movimiento.
     assert_eq!(board.entity(hero).unwrap().position, Position::new(4, 2));
     assert_eq!(turn.movement_remaining, 6);
+}
+
+#[test]
+fn room_tile_supports_rotation_degrees_and_uv_mapping() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         [ROOM_TILES]\n\
+         1, Throne_room, giro=270\n",
+    )
+    .unwrap();
+    assert_eq!(map.room_tile_for(1).unwrap().rotation, 270);
+
+    use rolegame::map::room_tile::rotated_source_uv;
+    let close = |a: (f32, f32, f32, f32), b: (f32, f32, f32, f32)| {
+        (a.0 - b.0).abs() < 1e-6
+            && (a.1 - b.1).abs() < 1e-6
+            && (a.2 - b.2).abs() < 1e-6
+            && (a.3 - b.3).abs() < 1e-6
+    };
+    assert!(close(
+        rotated_source_uv(0, 4, 4, 0, 0).unwrap(),
+        (0.0, 0.0, 0.25, 0.25)
+    ));
+    assert!(close(
+        rotated_source_uv(90, 4, 4, 0, 0).unwrap(),
+        (0.0, 0.75, 0.25, 1.0)
+    ));
+    assert!(close(
+        rotated_source_uv(180, 4, 4, 0, 0).unwrap(),
+        (0.75, 0.75, 1.0, 1.0)
+    ));
+    assert!(close(
+        rotated_source_uv(270, 4, 4, 0, 0).unwrap(),
+        (0.75, 0.0, 1.0, 0.25)
+    ));
+    // Rectángulo no cuadrado: la rotación no altera el rectángulo destino.
+    assert!(close(
+        rotated_source_uv(90, 2, 4, 0, 0).unwrap(),
+        (0.0, 0.5, 0.25, 1.0)
+    ));
+    assert!(rotated_source_uv(45, 4, 4, 0, 0).is_none());
+    assert!(rotated_source_uv(0, 4, 4, 4, 0).is_none());
 }
 
 #[test]

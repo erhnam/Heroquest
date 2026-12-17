@@ -150,9 +150,11 @@ Pendiente de contenido y herramientas:
 Implementado el sistema de fichas de habitación con `images/Tiles/*.png`:
 
 - Sección `[ROOM_TILES]` en los mapas: sala, imagen, `tipo=normal|giratoria`,
-  rectángulo explícito opcional (`x/y/w/h`) y cuatro `puertas=x:y;...` para la
-  Sala Giratoria. Catálogo y validación en `src/map/room_tile.rs` y
-  `src/map/map.rs`; pruebas en `tests/room_tiles.rs`.
+  rectángulo explícito opcional (`x/y/w/h`), rotación horaria del arte
+  (`giro=0|90|180|270`) y cuatro `puertas=x:y;...` para la Sala Giratoria.
+  Catálogo y validación en `src/map/room_tile.rs` y `src/map/map.rs`; pruebas
+  en `tests/room_tiles.rs`. El catálogo completo de imágenes, tamaño, carácter
+  y uso actual está documentado en `docs/formato_mapas.md` §15.
 - Renderizado gráfico por casilla visible recortando el PNG (con niebla de
   guerra) en `src/gfx/map.rs`; precarga en `src/gfx/assets.rs`.
 - Fichas aplicadas a `trowl` (Sala Giratoria y Salón del Trono), `congelado`

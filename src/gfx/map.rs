@@ -122,13 +122,17 @@ fn draw_room_tile_cell(
     let Some(tex) = assets.get(path) else {
         return false;
     };
-    if room_tile.w == 0 || room_tile.h == 0 {
+    let Some((u0, v0, u1, v1)) = crate::map::room_tile::rotated_source_uv(
+        room_tile.rotation,
+        room_tile.w,
+        room_tile.h,
+        x - room_tile.x,
+        y - room_tile.y,
+    ) else {
         return false;
-    }
-    let sx = (x - room_tile.x) as f32 / room_tile.w as f32 * tex.width();
-    let sy = (y - room_tile.y) as f32 / room_tile.h as f32 * tex.height();
-    let sw = tex.width() / room_tile.w as f32;
-    let sh = tex.height() / room_tile.h as f32;
+    };
+    let tw = tex.width();
+    let th = tex.height();
     draw_texture_ex(
         tex,
         px,
@@ -136,7 +140,7 @@ fn draw_room_tile_cell(
         WHITE,
         DrawTextureParams {
             dest_size: Some(vec2(tile, tile)),
-            source: Some(Rect::new(sx, sy, sw, sh)),
+            source: Some(Rect::new(u0 * tw, v0 * th, (u1 - u0) * tw, (v1 - v0) * th)),
             ..Default::default()
         },
     );

@@ -885,9 +885,40 @@ Formato de cada línea:
 - **`x`, `y`, `w`, `h`** (o `ancho`/`alto`): rectángulo explícito en casillas.
   Si se omite, se usa el rectángulo que envuelve a la sala indicada. Sirve para
   fichas que ocupan varias salas o un fragmento de sala.
+- **`giro=0|90|180|270`** (o `rot`, `rotacion`, `rotación`, `rotation`): gira
+  el arte en sentido horario dentro del **mismo rectángulo** de colocación.
+  Por defecto `0`. La rotación solo afecta al dibujo: no cambia las casillas
+  que ocupa, las puertas ni las reglas. Si quieres que una ficha girada use un
+  rectángulo con ancho y alto intercambiados, decláralo con `x/y/w/h`.
 - **`puertas=x:y;x:y;x:y;x:y`** (solo `tipo=giratoria`): cuatro casillas de
   salida **fuera** del rectángulo de la ficha, en orden Puerta 1, 2, 3 y 4.
   Se usan dos puntos (`x:y`) para no chocar con la coma que separa campos.
+
+Ejemplo con rotación y rectángulo explícito:
+
+```text
+[ROOM_TILES]
+# La imagen se gira 90° horarios y ocupa 6x5 casillas.
+10, Throne_room, x=22, y=6, w=6, h=5, giro=90
+```
+
+### Cómo se coloca una ficha
+
+1. Elige el **número de sala** en la que se apoya la ficha (la sala debe
+   existir en `[TILES]`). Es la referencia lógica para reglas y validación.
+2. Añade una línea en `[ROOM_TILES]` con `sala, imagen`.
+3. Si no indicas rectángulo, la ficha ocupa el **bbox de esa sala**: todas sus
+   casillas desde la mínima hasta la máxima. Las casillas pintadas son solo
+   las de suelo (`Floor`) y visibles según la niebla; muros, puertas de borde
+   y casillas ocultas no se sustituyen.
+4. Si la ficha abarca varias salas o solo una parte, usa `x`, `y`, `w`, `h`
+   con el rectángulo exacto en casillas (deben estar los cuatro). La sala
+   indicada sigue siendo la referencia lógica.
+5. Añade `tipo=...` si tiene regla (`giratoria`), `giro=...` si el arte va
+   rotado y `puertas=...` solo para la Sala Giratoria.
+6. No se puede declarar dos veces la misma sala, ni dos fichas con el mismo
+   rectángulo, ni una ficha fuera del tablero; una imagen desconocida o una
+   regla incompleta hacen fallar la carga del mapa.
 
 Cada sala solo puede tener una ficha (`id duplicado` es error) y no se admiten
 dos fichas con el mismo rectángulo en el mismo mapa.
@@ -908,6 +939,78 @@ dos fichas con el mismo rectángulo en el mismo mapa.
   Luna, Delthrak, etc.) se aplican como **arte de sala** y sus reglas de libro
   se documentan en `docs/fuentes/`; las que faltan por automatizar quedan
   anotadas en `TODO.md` para no inventar tiradas o consecuencias.
+
+### Catálogo de fichas disponibles
+
+Todas las imágenes de `images/Tiles/` salvo `Tablero.png` (el tablero base
+26×19) están en el catálogo `ROOM_TILE_IMAGES` de `src/map/room_tile.rs`.
+«Casillas» es el tamaño nominal de la imagen (el arte de `images/Tiles/` está
+hecho a ~72 px por casilla; p. ej. 286 px ≈ 4×4). La columna «Uso actual»
+emplea el atajo `campaña/mNN:sX` = `maps/<campaña>/misionNN.txt`, sala `X`.
+
+| Imagen | Casillas | Carácter | Uso actual |
+|---|---:|---|---|
+| `Alchemy_room` | 6×5 | Laboratorio del Alquimista (decorativa) | `espejo/m05:s5` |
+| `Arena_room` | 5×4 | Arena de Misildia (decorativa) | `ttp/m10:s5` |
+| `Artificie_room` | 6×6 | Sala del Artífice (decorativa) | `espejo/m04:s12` |
+| `Battle_room` | 4×4 | Arena del Torneo del Fin del Mundo (decorativa) | `toh/m01:s8` |
+| `Bottomless_chasm_room` | 4×4 | Abismo Insondable (regla de libro pendiente) | `congelado/m10:s6` |
+| `Carpet_room` | 4×4 | Sala de la alfombra / torneo (decorativa) | `toh/m02:s8` |
+| `Cell_room` | 4×4 | Celda de prisión (decorativa) | `luna/m04:s21` |
+| `Church_room` | 12×9 | Templo / iglesia (decorativa) | `luna/m07:s12`, `ttp/m06:s12` |
+| `Circle_room` | 4×4 | Círculo mágico (decorativa) | `ttp/m09:s4` |
+| `Cloak_room` | 4×4 | Cámara de la capa mágica (decorativa) | `ttp/m12:s6` |
+| `Crater_room` | 7×8 | Foso del Terror / cráter (decorativa) | `toh/m08:s12` |
+| `Crypt_room` | 6×9 | Cripta (decorativa) | `cripta/m10:s12` |
+| `Dragon_room` | 11×8 | Guarida del dragón Venim (decorativa) | `cripta/m10:s6` |
+| `Eye_room` | 4×4 | Sala del Ojo (decorativa) | `toh/m04:s17` |
+| `Flooded_corridor_1x2` | 1×2 | Corredor inundado de 1×2 (agua; decorativa) | `luna/m09:s18` |
+| `Flooded_corridor_1x3` | 1×3 | Corredor inundado de 1×3 (agua; decorativa) | `luna/m07:s20` |
+| `Flooded_corridor_1x4` | 1×4 | Corredor inundado de 1×4 (agua; decorativa) | `luna/m09:s13` |
+| `Flooded_corridor_1x5` | 1×5 | Corredor inundado de 1×5 (agua; decorativa) | `congelado/m05:s8` |
+| `Forest_room` | 7×8 | Pantano / bosque (decorativa) | `cripta/m03:s13` |
+| `Frozen_crypt_room` | 5×3 | Cripta congelada (decorativa) | `congelado/m01:s9`, `congelado/m05:s9` |
+| `Ice_cave_room` | 5×6 | Cueva de hielo (decorativa) | `congelado/m02:s26` |
+| `Ice_ledge_room` | 3×5 | Cornisa de hielo (regla de caída pendiente) | `congelado/m04:s8`, `congelado/m06:s21`, `congelado/m08:s8` |
+| `Ice_room_1x2` | 1×2 | Placa de hielo de 1×2 (regla pendiente) | `congelado/m04:s4` |
+| `Ice_room_2_2x3` | 2×3 | Hielo mágico/resbaladizo de 2×3, variante 2 (regla pendiente) | `congelado/m06:s15` |
+| `Ice_room_2x3` | 2×3 | Hielo mágico/resbaladizo de 2×3 (regla pendiente) | `congelado/m02:s9` |
+| `Ice_vault` | 3×4 | Bóveda de Hielo (regla de búsqueda pendiente) | `congelado/m07:s26`, `congelado/m09:s23` |
+| `Jungle1` | 4×5 | Jungla de Delthrak, claro con estanque (terreno) | `delthrak/m02:s20` |
+| `Jungle2` | 4×4 | Jungla de Delthrak, roca (terreno) | `delthrak/m03:s6` |
+| `Jungle3` | 7×8 | Jungla de Delthrak, claro con flores (terreno) | `delthrak/m02:s13` |
+| `Jungle4` | 2×7 | Jungla de Delthrak, tronco vertical 2×7 (terreno) | `delthrak/m15:s17` |
+| `Jungle5` | 4×4 | Jungla de Delthrak, planta carnívora (terreno) | `delthrak/m02:s6` |
+| `Jungle6` | 7×2 | Jungla de Delthrak, corredor de troncos 7×2 (terreno) | `delthrak/m02:s11` |
+| `Jungle8` | 7×8 | Jungla de Delthrak, claro nocturno (terreno) | `delthrak/m14:s12` |
+| `Lava_room` | 6×5 | Forja / lava (decorativa) | `cripta/m08:s12` |
+| `Living_fog_room` | 4×4 | Habitación de Niebla Viviente (ilusión pendiente) | `congelado/m07:s8`, `congelado/m09:s26` |
+| `Mage_room` | 5×6 | Cámara de mago / Sinestra (decorativa) | `espejo/m10:s16`, `ttp/m04:s12` |
+| `Moria_room` | 8×8 | Mina / túneles de Moria (decorativa) | `cripta/m08:s8` |
+| `Pit_room` | 4×5 | Foso (decorativa) | `toh/m08:s5` |
+| `Rotating_room` | 4×4 | ESPECIAL: Sala Giratoria (dado rojo al salir; automatizada) | `trowl/m02:s9` |
+| `Sand_room` | 5×6 | Arena de arena / torneo (decorativa) | `toh/m03:s12` |
+| `Scepter_room` | 4×4 | Sala del Cetro (regla de entrada pendiente) | `congelado/m08:s11` |
+| `Shelter_room` | 4×5 | Escondite / refugio (decorativa) | `luna/m02:s4` |
+| `Square_room` | 6×5 | Plaza (decorativa) | `luna/m02:s12` |
+| `Tavern_room` | 6×9 | Taberna «La Rata y la Vela» (decorativa) | `cripta/m01:s12` |
+| `Telor_room` | 8×8 | Tumba de Telor (decorativa) | `ttp/m08:s12` |
+| `The_seat_of_power_room` | 6×5 | Sede del Poder (decorativa) | `congelado/m09:s12`, `congelado/m10:s20` |
+| `Throne_room` | 5×6 | Salón del Trono (decorativa; jefe/trono en entidades) | `trowl/m06:s10`, `trowl/m10:s17` |
+| `Tomb_room` | 4×8 | Tumba (decorativa) | `ttp/m11:s13` |
+| `Treasure_room` | 3×4 | Habitación del Tesoro (decorativa) | `congelado/m10:s26` |
+| `Water_room_2x3` | 2×3 | Sala inundada de 2×3 (agua; decorativa) | `luna/m04:s14` |
+| `Water_room_3x4` | 3×4 | Sala inundada de 3×4 (agua; decorativa) | `luna/m01:s23` |
+| `Water_room_3x5` | 3×5 | Sala inundada de 3×5 (agua; decorativa) | `luna/m01:s8` |
+| `Water_room_4x4` | 4×4 | Sala inundada de 4×4 (agua; decorativa) | `luna/m01:s6` |
+| `Water_room_4x5` | 4×5 | Sala inundada de 4×5 (agua; decorativa) | `luna/m01:s3` |
+| `Waterfall_room` | 6×7 | Cascada (decorativa) | `luna/m01:s12` |
+| `Wicked_well_room` | 4×8 | Pozo / galería (decorativa) | `cripta/m04:s13` |
+| `f104466152` | 2×2 | Rincón de jungla de 2×2 (Delthrak; terreno) | `delthrak/m12:s1` |
+| `f69246520` | 4×1 | Tronco / pasillo de jungla de 4×1 (Delthrak; terreno) | `delthrak/m03:s14` |
+
+> `Tablero.png` no es una ficha de habitación: es la textura completa del
+> tablero común de 26×19 casillas.
 
 La interfaz gráfica carga los PNG de `images/Tiles/` y recorta la porción
 correspondiente a cada casilla visible (con niebla de guerra). El editor aún no
@@ -978,7 +1081,7 @@ ancho y el tablero se numera desde `(0,0)` arriba-izquierda.
 | `[EXIT]` / `[SALIDA]` | `x, y` | Casilla de salida de misión. |
 | `[ROOM_NOTE]` / `[NOTA_SALA]` | `sala, texto` | Modal al revelar esa sala. |
 | `[LABEL]` / `[LETRA]` | `x, y, texto` | Letra de plano solo visible con F2 (mentor). |
-| `[ROOM_TILES]` / `[TILES_HABITACION]` | `sala, imagen[, tipo=, x/y/w/h, puertas=]` | Fichas de habitación con arte de `images/Tiles/` y reglas (Sala Giratoria). |
+| `[ROOM_TILES]` / `[TILES_HABITACION]` | `sala, imagen[, tipo=, giro=, x/y/w/h, puertas=]` | Fichas de habitación con arte de `images/Tiles/`, rotación y reglas (Sala Giratoria). |
 | `[NO_SHOP]` | sin líneas | No abrir tienda al terminar la misión. |
 
 ---
@@ -1224,7 +1327,7 @@ Enemy, 24, 4, 5, ChaosSorcerer, Mage, -, -, nombre=El Señor de los Brujos, ataq
 - `[ROOM_NOTE] sala,texto`: modal al revelar la sala.
 - `[LABEL] x,y,texto`: letra de mentor; solo visible con F2.
 - `[EFFECT]`: efectos declarativos (llaves, banderas, invocaciones, objetivo).
-- `[ROOM_TILES]`: fichas de habitación de expansión (`sala, imagen[, tipo=giratoria, puertas=...]`).
+- `[ROOM_TILES]`: fichas de habitación de expansión (`sala, imagen[, tipo=giratoria, giro=0|90|180|270, puertas=...]`).
 - `[NO_SHOP]`: sin tienda al terminar.
 
 ---

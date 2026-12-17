@@ -353,6 +353,9 @@ pub struct RoomTile {
     pub w: u32,
     #[serde(default)]
     pub h: u32,
+    /// Rotación horaria del arte en grados: 0 (por defecto), 90, 180 o 270.
+    #[serde(default)]
+    pub rotation: u16,
     /// Casillas de salida de las cuatro puertas (solo Sala Giratoria).
     #[serde(default)]
     pub doors: Vec<(i32, i32)>,
@@ -1893,6 +1896,7 @@ impl Map {
             }
             let mut kind = RoomTileKind::Normal;
             let mut rect: [Option<i32>; 4] = [None; 4];
+            let mut rotation: u16 = 0;
             let mut doors: Vec<(i32, i32)> = Vec::new();
             for token in parts.iter().skip(2) {
                 let token = token.trim();
@@ -1925,6 +1929,28 @@ impl Map {
                             _ => unreachable!(),
                         };
                         rect[slot] = Some(n);
+                    }
+                    "giro" | "rot" | "rotacion" | "rotación" | "rotation" => {
+                        let degrees: i32 = value
+                            .trim_end_matches("º")
+                            .trim_end_matches("°")
+                            .parse()
+                            .map_err(|_| {
+                                format!(
+                                    "Rotación inválida '{value}' en '{line}' (0, 90, 180 o 270)"
+                                )
+                            })?;
+                        rotation = match degrees {
+                            0 => 0,
+                            90 => 90,
+                            180 => 180,
+                            270 => 270,
+                            _ => {
+                                return Err(format!(
+                                    "Rotación de tile de habitación inválida '{value}' en '{line}' (0, 90, 180 o 270)"
+                                ));
+                            }
+                        };
                     }
                     "puertas" | "doors" => {
                         doors.clear();
@@ -2008,6 +2034,7 @@ impl Map {
                 y,
                 w,
                 h,
+                rotation,
                 doors,
             };
             if tile.x < 0

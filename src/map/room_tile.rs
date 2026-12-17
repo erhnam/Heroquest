@@ -91,3 +91,34 @@ pub fn room_tile_path(name: &str) -> Option<&'static str> {
         .find(|(n, _)| n.eq_ignore_ascii_case(stem))
         .map(|(_, p)| *p)
 }
+
+/// Devuelve la sub-recta UV `(x0, y0, x1, y1)` de la imagen original que se
+/// muestra en una celda local `(lx, ly)` de un rectángulo de `w × h` casillas,
+/// aplicando una rotación horaria de `rotation` grados (0, 90, 180 o 270).
+///
+/// Las coordenadas UV están normalizadas a `[0, 1]`. La rotación solo afecta
+/// al arte: no cambia la geometría de la ficha ni las puertas.
+pub fn rotated_source_uv(
+    rotation: u16,
+    w: u32,
+    h: u32,
+    lx: i32,
+    ly: i32,
+) -> Option<(f32, f32, f32, f32)> {
+    if w == 0 || h == 0 || lx < 0 || ly < 0 || lx >= w as i32 || ly >= h as i32 {
+        return None;
+    }
+    let u0 = lx as f32 / w as f32;
+    let u1 = (lx + 1) as f32 / w as f32;
+    let v0 = ly as f32 / h as f32;
+    let v1 = (ly + 1) as f32 / h as f32;
+    Some(match rotation {
+        0 => (u0, v0, u1, v1),
+        // Horaria 90°: (u,v) dest = (1 - sy, sx) -> (sx,sy) = (v, 1 - u).
+        90 => (v0, 1.0 - u1, v1, 1.0 - u0),
+        180 => (1.0 - u1, 1.0 - v1, 1.0 - u0, 1.0 - v0),
+        // Horaria 270°: (u,v) dest = (sy, 1 - sx) -> (sx,sy) = (1 - v, u).
+        270 => (1.0 - v1, u0, 1.0 - v0, u1),
+        _ => return None,
+    })
+}
