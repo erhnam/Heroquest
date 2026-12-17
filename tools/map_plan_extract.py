@@ -114,7 +114,12 @@ def extract_mask(im: Image.Image, x0: float, sx: float, y0: float, sy: float) ->
                 else:
                     other += 1
             total = len(samples)
-            if pink / total >= 0.45:
+            pink_frac = pink / total
+            bright_frac = bright / total
+            # La roca no usada es un relleno rosa uniforme (casi sin píxeles
+            # claros). Las salas con suelo rosa moteado (p. ej. la sala A de
+            # El Horror Congelado) tienen muchos puntos claros y son suelo.
+            if pink_frac >= 0.80 and bright_frac <= 0.18:
                 row.append("#")
             elif dark / total >= 0.55:
                 row.append("?")

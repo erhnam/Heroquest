@@ -196,11 +196,14 @@ Pendiente de más contenido:
       `congelado` (mitades `a`/`b`), `tsqt` y `cripta`; pendiente completar
       `espejo`, `luna`, `toh`, `delthrak` y misiones online.
 - [x] `tools/map_plan_extract.py`: calibración 26x19 de un plano y comparación
-      suelo/roca (muestreo de color corregido para no confundir iconos/trampas
-      con roca). Resultado: `trowl/m01` coincide casi exacto (1 casilla dudosa)
-      con `p09a`; `congelado/m01` difiere en ~143 casillas de `p15a`: la
-      reconstrucción antigua de `congelado` no corresponde al plano real y hay
-      que rehacerla.
+      suelo/roca (muestreo de color que distingue roca rosa uniforme de suelos
+      rosas moteados e iconos/trampas). Resultado: `trowl/m01` tiene **0
+      discrepancias** con `p09a` (1 casilla dudosa por icono); `congelado/m01`
+      difiere en ~130 casillas de `p15a`: la reconstrucción antigua de
+      `congelado` no corresponde al plano real y hay que rehacerla.
+      Importante: los planos usan muros de borde (líneas gruesas) y puertas
+      entre salas; la máscara suelo/roca sola no captura esas paredes internas
+      — hay que segmentar salas/puertas antes de sustituir `[TILES]`.
 - [x] `docs/indice_cartas.md`: inventario inicial de PDF de cartas por
       expansión y reglas de cotejo; primer PDF revisado visualmente (`trowl`
       oficial); pendiente el resto carta a carta.
