@@ -184,6 +184,25 @@ Pendiente de más contenido:
 - [ ] Añadir edición de `[ROOM_TILES]` al editor (hoy el editor no crea ni
       conserva fichas al guardar una misión desde cero).
 
+## Rehacer mapas posteriores a Kellar (Fase 0 en curso)
+
+- [x] Documentado el problema de maquetación de los PDF: páginas PDF con dos
+      páginas de libro apiladas (`a`/`b`), planos separados de sus notas y
+      páginas giradas.
+- [x] Herramienta `tools/split_pdf_pages.py` para separar páginas/recortes y
+      generar hojas de contacto.
+- [x] `docs/indice_mapas.md`: índice verificado de `trowl` (incluido el mapa
+      real de M10 en `p07a`, antes reconstruido solo desde notas) y `ttp`;
+      pendiente completar `tsqt`, `cripta`, `congelado`, `espejo`, `luna`,
+      `toh`, `delthrak` y misiones online.
+- [x] `docs/indice_cartas.md`: inventario inicial de PDF de cartas por
+      expansión y reglas de cotejo; pendiente revisar carta a carta.
+- [ ] Fase 1: comprobar y corregir cartas/efectos que falten o estén
+      aproximados tras el índice de cartas.
+- [ ] Fase 2: reconstruir mapas por expansión desde el plano real y sus notas
+      emparejadas, empezando por `trowl` (M10 es el primer caso claramente
+      erróneo: el mapa existente no corresponde al plano `p07a`).
+
 ## Geometría contra el tablero común
 
 Los cinco grupos de subagentes han terminado y están comiteados. La alineación de
