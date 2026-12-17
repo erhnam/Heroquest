@@ -190,10 +190,22 @@ pub fn snake_potion() -> Potion {
     )
 }
 
-/// Poción de Curación de Delthrak (500): 1 dado rojo.
+/// Poción de Curación de Delthrak (500): 1 dado rojo. Nombre heredado con
+/// sufijo, conservado para guardados y catálogos antiguos.
 pub fn delthrak_healing_potion() -> Potion {
     Potion::new(
         "Poción de curación (Delthrak)",
+        "Restaura 1 Dado Rojo. No supera tu máximo.",
+        500,
+        PotionEffect::RestoreRedDie,
+    )
+}
+
+/// Poción de curación contextual en la campaña de Delthrak: allí se llama
+/// simplemente "Poción de curación", cuesta 500 y restaura 1 Dado Rojo.
+pub fn delthrak_campaign_healing_potion() -> Potion {
+    Potion::new(
+        "Poción de curación",
         "Restaura 1 Dado Rojo. No supera tu máximo.",
         500,
         PotionEffect::RestoreRedDie,
@@ -205,14 +217,18 @@ pub fn delthrak_healing_potion() -> Potion {
 /// resto de campañas es la de 2 PC (200).
 pub fn by_name_for(name: &str, delthrak: bool) -> Option<Potion> {
     let lower = name.trim().to_lowercase();
-    if delthrak && matches!(lower.as_str(), "pocion de curacion" | "poción de curación") {
-        return Some(delthrak_healing_potion());
-    }
     if matches!(
         lower.as_str(),
         "pocion de curacion (delthrak)" | "poción de curación (delthrak)"
     ) {
-        return Some(delthrak_healing_potion());
+        return delthrak.then(delthrak_campaign_healing_potion);
+    }
+    if matches!(lower.as_str(), "pocion de curacion" | "poción de curación") {
+        return Some(if delthrak {
+            delthrak_campaign_healing_potion()
+        } else {
+            shop_healing_potion()
+        });
     }
     by_name(name)
 }

@@ -4504,9 +4504,17 @@ impl Board {
                 }
             }
             InventorySlot::Artifact(i) => {
-                let Some(artifact) = self.entity_mut(from).and_then(|e| {
+                let Some((artifact, fire_ring_uses)) = self.entity_mut(from).and_then(|e| {
                     if i < e.artifacts.len() {
-                        Some(e.artifacts.remove(i))
+                        let artifact = e.artifacts.remove(i);
+                        let uses = if artifact == "anillo_fuego" {
+                            let uses = e.fire_ring_uses;
+                            e.fire_ring_uses = 0;
+                            uses
+                        } else {
+                            0
+                        };
+                        Some((artifact, uses))
                     } else {
                         None
                     }
@@ -4520,6 +4528,11 @@ impl Board {
                 }
                 if let Some(entity) = self.entity_mut(to) {
                     entity.artifacts.push(artifact.clone());
+                    if artifact == "anillo_fuego" {
+                        // Conserva las cargas restantes del Anillo de Fuego.
+                        entity.fire_ring_uses =
+                            entity.fire_ring_uses.saturating_add(fire_ring_uses);
+                    }
                     entity.apply_item_body_bonus(&artifact, true);
                 }
             }
@@ -4592,6 +4605,9 @@ impl Board {
             InventorySlot::Artifact(i) => {
                 if i < entity.artifacts.len() {
                     let artifact = entity.artifacts.remove(i);
+                    if artifact == "anillo_fuego" {
+                        entity.fire_ring_uses = 0;
+                    }
                     entity.apply_item_body_bonus(&artifact, false);
                     Some(match artifact.as_str() {
                         "retorno" => "Anillo del Retorno".to_string(),
@@ -4600,6 +4616,7 @@ impl Board {
                         "anillo_fortaleza" => "Anillo de Fortaleza".to_string(),
                         "craneo_zafiros" => "Cráneo de Zafiros".to_string(),
                         "brazalete_raptor" => "Brazalete Raptoguardián".to_string(),
+                        "anillo_fuego" => "Anillo de Fuego".to_string(),
                         other => other.to_string(),
                     })
                 } else {
@@ -4877,18 +4894,9 @@ impl Board {
                     }
                 }
                 if let Some(armor_id) = special.armor.clone() {
-                    let blocked = self.entity(hero).and_then(|e| {
-                        if let Some(reason) = crate::game::shop::armor_conflict(e, &armor_id) {
-                            return Some(reason);
-                        }
-                        crate::game::shop::armor_item(&armor_id).and_then(|item| {
-                            if item.no_mage && crate::game::shop::is_mage(e) {
-                                Some(format!("{} no puede llevar {}.", e.name(), item.name))
-                            } else {
-                                crate::game::shop::class_deny_reason(e, &item)
-                            }
-                        })
-                    });
+                    let blocked = self
+                        .entity(hero)
+                        .and_then(|e| crate::game::shop::armor_deny_reason(e, &armor_id));
                     if let Some(reason) = blocked {
                         turn.take_action();
                         events.push(Event::SearchResult(reason));

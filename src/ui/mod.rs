@@ -707,7 +707,7 @@ impl App {
                 self.handle_shop(key, item, hero_pos);
             }
             Mode::RewardPotion { index } => {
-                let choices = GameState::reward_potion_choices();
+                let choices = self.game.reward_potion_choices_for();
                 let count = choices.len();
                 match key.code {
                     KeyCode::Up | KeyCode::Char('k') => *index = index.saturating_sub(1),
@@ -743,7 +743,7 @@ impl App {
     }
 
     fn handle_shop(&mut self, key: KeyEvent, item: usize, hero_pos: usize) {
-        let items = crate::game::shop::catalog().len();
+        let items = self.game.shop_catalog().len();
         let heroes = self.shop_heroes().len().max(1);
         let mut item = item;
         let mut hero_pos = hero_pos.min(heroes.saturating_sub(1));
@@ -765,7 +765,7 @@ impl App {
             KeyCode::Enter => {
                 let heroes = self.shop_heroes();
                 if let Some(hero) = heroes.get(hero_pos).copied()
-                    && let Some(shop_item) = crate::game::shop::catalog().get(item)
+                    && let Some(shop_item) = self.game.shop_catalog().get(item)
                 {
                     let events = self.game.buy_for(hero, shop_item.id);
                     if let Some(event) = events.last() {
@@ -1263,7 +1263,7 @@ impl App {
                     .and_then(|id| self.game.board.entity(id))
                     .map(|e| e.name().to_string())
                     .unwrap_or_else(|| "Héroe".into());
-                let choices = GameState::reward_potion_choices();
+                let choices = self.game.reward_potion_choices_for();
                 let mut lines = vec![
                     Line::styled(
                         format!("Conclusión C: elige una poción para {hero_name}"),
@@ -1923,7 +1923,7 @@ impl App {
 
     fn draw_shop(&self, frame: &mut Frame, area: Rect, item: usize, hero_pos: usize) {
         let heroes = self.game.board.living_heroes();
-        let catalog = crate::game::shop::catalog();
+        let catalog = self.game.shop_catalog();
         let mut lines = vec![
             Line::styled(
                 format!(

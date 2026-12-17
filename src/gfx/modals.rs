@@ -568,7 +568,7 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
                     .entity(hero_id)
                     .map(|e| e.name().to_string())
                     .unwrap_or_else(|| "Héroe".into());
-                let choices = GameState::reward_potion_choices();
+                let choices = game.reward_potion_choices_for();
                 let names: Vec<String> = choices
                     .iter()
                     .map(|p| format!("{} — {}", p.name, p.effect_text()))
@@ -2626,7 +2626,7 @@ fn draw_shop(game: &mut GameState, ui: &mut UiState) {
     let heroes = game.board.living_heroes();
     let heroes_n = heroes.len().max(1);
     hero_pos = hero_pos.min(heroes_n - 1);
-    let catalog = crate::game::shop::catalog();
+    let catalog = game.shop_catalog();
     let no_shop = game.board.map.no_shop;
     if is_key_pressed(KeyCode::P) {
         ui.modal = Modal::Group {
@@ -2930,10 +2930,7 @@ fn draw_shop(game: &mut GameState, ui: &mut UiState) {
         return;
     }
     if buy && !no_shop {
-        if let (Some(hero), Some(shop_item)) = (
-            heroes.get(hero_pos).copied(),
-            crate::game::shop::catalog().get(item),
-        ) {
+        if let (Some(hero), Some(shop_item)) = (heroes.get(hero_pos).copied(), catalog.get(item)) {
             let events = game.buy_for(hero, shop_item.id);
             if let Some(event) = events.last() {
                 ui.status = super::panels::clean(&event.text());
@@ -2952,10 +2949,7 @@ fn draw_shop(game: &mut GameState, ui: &mut UiState) {
         }
     } else if is_key_pressed(KeyCode::Enter)
         && !no_shop
-        && let (Some(hero), Some(shop_item)) = (
-            heroes.get(hero_pos).copied(),
-            crate::game::shop::catalog().get(item),
-        )
+        && let (Some(hero), Some(shop_item)) = (heroes.get(hero_pos).copied(), catalog.get(item))
     {
         let events = game.buy_for(hero, shop_item.id);
         if let Some(event) = events.last() {

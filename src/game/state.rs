@@ -176,8 +176,9 @@ fn apply_hero_selection(map: &mut Map, classes: &[String]) -> Result<(), String>
     Ok(())
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub enum Phase {
+    #[default]
     HeroTurn,
     EnemyTurn,
     /// Entre misiones: Armería y Alquimista con el oro acumulado.
@@ -356,9 +357,15 @@ pub struct SaveData {
     pub dungeon: DungeonDeck,
     #[serde(default)]
     pub pending_event: Option<PendingEvent>,
-    /// La partida quedó detenida en la tienda entre misiones.
+    /// La partida quedó detenida en la tienda entre misiones (guardados
+    /// antiguos; se conserva por compatibilidad).
     #[serde(default)]
     pub shop_phase: bool,
+    /// Fase real de la partida (incluye Victory/Defeat y elecciones). Los
+    /// guardados antiguos sin este campo deserializan como HeroTurn y se
+    /// reconstruyen a partir del estado (`shop_phase`, recompensas...).
+    #[serde(default)]
+    pub phase: Phase,
     pub log: Vec<LogEntry>,
     #[serde(default)]
     pub stats: MissionStats,
@@ -376,11 +383,28 @@ pub struct SaveData {
     pub pending_reward_potions: Vec<EntityId>,
 }
 
-pub const SAVE_VERSION: u32 = 4;
+pub const SAVE_VERSION: u32 = 5;
 
 impl GameState {
     pub(crate) fn is_delthrak_path(path: &str) -> bool {
         path.replace('\\', "/").contains("maps/delthrak/")
+    }
+
+    /// ¿La partida actual usa las pociones contextuales de Delthrak? Se mira
+    /// el flag del mapa y la ruta de la campaña/misiones (compatible con
+    /// guardados antiguos donde el flag del mapa no se serializaba bien).
+    pub fn uses_delthrak_potions(&self) -> bool {
+        self.board.map.delthrak_potions
+            || self
+                .missions
+                .get(self.mission_index)
+                .is_some_and(|p| Self::is_delthrak_path(p))
+            || self.missions.iter().any(|p| Self::is_delthrak_path(p))
+    }
+
+    /// Catálogo de la tienda contextual para la campaña en curso.
+    pub fn shop_catalog(&self) -> Vec<crate::game::shop::ShopItem> {
+        crate::game::shop::catalog_for(self.uses_delthrak_potions())
     }
 
     fn deck_for_mission(path: &str) -> TreasureDeck {
@@ -392,9 +416,30 @@ impl GameState {
     }
 
     /// Pociones que pueden elegirse como premio de la Conclusión C (todas
-    /// las de la tienda del alquimista).
+    /// las de la tienda del alquimista). Variante histórica sin contexto de
+    /// campaña: conserva las dos variantes de curación para compatibilidad.
     pub fn reward_potion_choices() -> Vec<crate::entity::shared::Potion> {
-        crate::game::shop::catalog()
+        let mut choices: Vec<crate::entity::shared::Potion> = crate::game::shop::catalog_for(false)
+            .into_iter()
+            .filter_map(|item| match item.effect {
+                crate::game::ShopEffect::Potion(potion) => Some(potion),
+                _ => None,
+            })
+            .collect();
+        if !choices
+            .iter()
+            .any(|p| p.name == "Poción de curación (Delthrak)")
+        {
+            choices.push(crate::entity::shared::potion::delthrak_healing_potion());
+        }
+        choices
+    }
+
+    /// Pociones de premio contextuales para esta partida: en Delthrak la
+    /// "Poción de curación" es la de 1 Dado Rojo (500); en otras campañas no
+    /// aparece la variante de Delthrak.
+    pub fn reward_potion_choices_for(&self) -> Vec<crate::entity::shared::Potion> {
+        self.shop_catalog()
             .into_iter()
             .filter_map(|item| match item.effect {
                 crate::game::ShopEffect::Potion(potion) => Some(potion),
@@ -774,7 +819,13 @@ impl GameState {
             _ => {}
         }
         if let crate::game::Action::ChooseRewardPotion { potion } = &action {
-            events.extend(self.choose_reward_potion(potion));
+            if self.phase != Phase::Victory {
+                events.push(Event::Info(
+                    "Las pociones de premio solo se eligen al terminar la campaña.".into(),
+                ));
+            } else {
+                events.extend(self.choose_reward_potion(potion));
+            }
             self.commit(events);
             return self.events.clone();
         }
@@ -1674,6 +1725,10 @@ impl GameState {
 
     /// Cierra la misión con victoria (y pasa a la tienda o a la campaña).
     fn mission_victory(&mut self, events: &mut Vec<Event>) {
+        // Idempotencia: si ya se cerró la campaña no se repiten recompensas.
+        if self.phase == Phase::Victory {
+            return;
+        }
         let current = self
             .missions
             .get(self.mission_index)
@@ -1698,22 +1753,20 @@ impl GameState {
                     "Conclusión C: los Enanos recompensan al grupo con 1.400 monedas de oro."
                         .into(),
                 ));
-                // Cinturón del Poder para un héroe que aún no lo tenga.
+                // Cinturón del Poder para un héroe que aún no lo tenga y
+                // pueda llevarlo según las restricciones de clase/equipo.
                 let living = self.board.living_heroes();
-                let holder = living
-                    .iter()
-                    .copied()
-                    .find(|id| {
-                        self.board
-                            .entity(*id)
-                            .is_some_and(|e| !e.armor_items.iter().any(|a| a == "girdle"))
+                let holder = living.iter().copied().find(|id| {
+                    self.board.entity(*id).is_some_and(|e| {
+                        !e.armor_items.iter().any(|a| a == "girdle")
+                            && crate::game::shop::armor_deny_reason(e, "girdle").is_none()
                     })
-                    .or_else(|| living.first().copied());
+                });
                 if let Some(id) = holder
                     && let Some(entity) = self.board.entity_mut(id)
-                    && !entity.armor_items.iter().any(|a| a == "girdle")
                 {
                     entity.armor_items.push("girdle".to_string());
+                    entity.apply_item_body_bonus("girdle", true);
                     let name = entity.name().to_string();
                     events.push(Event::ArmorFound {
                         hero: id,
@@ -1808,6 +1861,12 @@ impl GameState {
     /// Conclusión C (Delthrak M16).
     pub fn choose_reward_potion(&mut self, potion_name: &str) -> Vec<Event> {
         let mut events = Vec::new();
+        if self.phase != Phase::Victory {
+            events.push(Event::Info(
+                "Las pociones de premio solo se eligen al terminar la campaña.".into(),
+            ));
+            return events;
+        }
         // Descartar héroes que ya no estén vivos.
         while let Some(first) = self.pending_reward_potions.first().copied() {
             if self
@@ -1825,10 +1884,28 @@ impl GameState {
             ));
             return events;
         };
-        let Some(potion) = Self::reward_potion_choices().into_iter().find(|p| {
-            p.name.eq_ignore_ascii_case(potion_name)
-                || p.name.eq_ignore_ascii_case(potion_name.trim())
-        }) else {
+        let delthrak = self.uses_delthrak_potions();
+        let choices = self.reward_potion_choices_for();
+        let asked = potion_name.trim();
+        let legacy_delthrak_alias = matches!(
+            asked.to_lowercase().as_str(),
+            "pocion de curacion (delthrak)" | "poción de curación (delthrak)"
+        );
+        let Some(potion) = choices
+            .iter()
+            .find(|p| p.name.eq_ignore_ascii_case(asked))
+            .cloned()
+            .or_else(|| {
+                if delthrak && legacy_delthrak_alias {
+                    choices
+                        .iter()
+                        .find(|p| p.name == "Poción de curación")
+                        .cloned()
+                } else {
+                    None
+                }
+            })
+        else {
             events.push(Event::Info(format!(
                 "La poción '{potion_name}' no está en la tienda del alquimista."
             )));
@@ -1870,7 +1947,7 @@ impl GameState {
             events.push(Event::Info("La tienda solo abre entre misiones.".into()));
             return events;
         }
-        let Some(item) = crate::game::shop::find(item_id) else {
+        let Some(item) = crate::game::shop::find_for(item_id, self.uses_delthrak_potions()) else {
             events.push(Event::Info("Ese artículo no existe.".into()));
             return events;
         };
@@ -2160,6 +2237,7 @@ impl GameState {
             Option<crate::entity::shared::Weapon>,
             Vec<String>,
             Vec<String>,
+            u8,
             bool,
             u32,
             bool,
@@ -2186,6 +2264,7 @@ impl GameState {
                     entity.weapon.clone(),
                     entity.armor_items.clone(),
                     entity.artifacts.clone(),
+                    entity.fire_ring_uses,
                     entity.has_tools,
                     entity.holy_water,
                     entity.raptor_called,
@@ -2215,6 +2294,7 @@ impl GameState {
                 weapon,
                 armor,
                 artifacts,
+                fire_ring_uses,
                 tools,
                 holy,
                 raptor_called,
@@ -2237,6 +2317,11 @@ impl GameState {
                     entity.apply_item_body_bonus(&piece, true);
                 }
                 entity.artifacts = artifacts;
+                entity.fire_ring_uses = if entity.artifacts.iter().any(|a| a == "anillo_fuego") {
+                    fire_ring_uses
+                } else {
+                    0
+                };
                 for artifact in entity.artifacts.clone() {
                     entity.apply_item_body_bonus(&artifact, true);
                 }
@@ -2358,6 +2443,7 @@ impl GameState {
             dungeon: self.dungeon.clone(),
             pending_event: self.pending_event.clone(),
             shop_phase: self.phase == Phase::Shop,
+            phase: self.phase,
             log: self.log.clone(),
             stats: self.stats.clone(),
             completed_missions: self.completed_missions.clone(),
@@ -2395,6 +2481,8 @@ impl GameState {
                 data.version
             ));
         }
+        let saved_phase = data.phase;
+        let legacy_shop_phase = data.shop_phase;
         let mut state = Self {
             board: data.board,
             dice: Box::new(RandomDice::new()),
@@ -2421,10 +2509,28 @@ impl GameState {
             lost_heroes: data.lost_heroes,
             pending_reward_potions: data.pending_reward_potions,
         };
-        // Recalcula la fase según el estado cargado.
-        if state.board.living_heroes().is_empty() {
+        // Guardados antiguos de Delthrak: el flag del mapa podía faltar o
+        // venir a false; se deriva de la ruta de la campaña/misiones.
+        if !state.board.map.delthrak_potions
+            && state.missions.iter().any(|p| Self::is_delthrak_path(p))
+        {
+            state.board.map.delthrak_potions = true;
+        }
+        // Reconstruye la fase. Victory/Defeat guardados mandan; los
+        // guardados antiguos (sin `phase`) se infieren del estado.
+        let current_mission = state
+            .missions
+            .get(state.mission_index)
+            .cloned()
+            .unwrap_or_default();
+        let campaign_completed = state.completed_missions.contains(&current_mission)
+            && state.next_mission_options().is_empty();
+        let legacy_victory = !state.pending_reward_potions.is_empty() || campaign_completed;
+        if saved_phase == Phase::Victory || (saved_phase == Phase::HeroTurn && legacy_victory) {
+            state.phase = Phase::Victory;
+        } else if saved_phase == Phase::Defeat || state.board.living_heroes().is_empty() {
             state.phase = Phase::Defeat;
-        } else if data.shop_phase {
+        } else if saved_phase == Phase::Shop || legacy_shop_phase {
             state.phase = Phase::Shop;
             state.active_hero = None;
             state.shop_hero = state.board.living_heroes().first().copied();

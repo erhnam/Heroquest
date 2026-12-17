@@ -49,7 +49,16 @@ fn item(
 
 /// Catálogo oficial de la Armería (textos en docs/fuentes/sistema-base.md §2)
 /// más pociones de la Tienda del Alquimista (precios Mythic).
+///
+/// Sin contexto de campaña se usa el catálogo fuera de Delthrak.
 pub fn catalog() -> Vec<ShopItem> {
+    catalog_for(false)
+}
+
+/// Catálogo contextual: en Delthrak la "Poción de curación" es la de 1 Dado
+/// Rojo (500); en el resto de campañas es la de 2 PC (200) y no aparece la
+/// variante de Delthrak.
+pub fn catalog_for(delthrak: bool) -> Vec<ShopItem> {
     vec![
         item(
             "helmet",
@@ -219,14 +228,25 @@ pub fn catalog() -> Vec<ShopItem> {
             false,
             ShopEffect::Potion(potion::speed_potion()),
         ),
-        item(
-            "potion_heal",
-            "Poción de curación",
-            "Restaura hasta 2 Puntos Corporales.",
-            200,
-            false,
-            ShopEffect::Potion(potion::shop_healing_potion()),
-        ),
+        if delthrak {
+            item(
+                "potion_heal",
+                "Poción de curación",
+                "Tira 1 Dado Rojo y recupera ese número de PC (hasta el máximo).",
+                500,
+                false,
+                ShopEffect::Potion(potion::delthrak_campaign_healing_potion()),
+            )
+        } else {
+            item(
+                "potion_heal",
+                "Poción de curación",
+                "Restaura hasta 2 Puntos Corporales.",
+                200,
+                false,
+                ShopEffect::Potion(potion::shop_healing_potion()),
+            )
+        },
         item(
             "potion_great_heal",
             "Poción de curación mayor",
@@ -267,19 +287,24 @@ pub fn catalog() -> Vec<ShopItem> {
             false,
             ShopEffect::Potion(potion::snake_potion()),
         ),
-        item(
-            "potion_heal_delthrak",
-            "Poción de curación (Delthrak)",
-            "Tira 1 Dado Rojo y recupera ese número de PC (hasta el máximo).",
-            500,
-            false,
-            ShopEffect::Potion(potion::delthrak_healing_potion()),
-        ),
     ]
 }
 
 pub fn find(id: &str) -> Option<ShopItem> {
-    catalog().into_iter().find(|item| item.id == id)
+    find_for(id, false)
+}
+
+/// Busca un artículo en el catálogo contextual de la campaña. En Delthrak se
+/// acepta también el id heredado `potion_heal_delthrak` como alias de la
+/// "Poción de curación" contextual.
+pub fn find_for(id: &str, delthrak: bool) -> Option<ShopItem> {
+    let id = id.trim();
+    let id = if delthrak && id == "potion_heal_delthrak" {
+        "potion_heal"
+    } else {
+        id
+    };
+    catalog_for(delthrak).into_iter().find(|item| item.id == id)
 }
 
 /// Pieza de armadura que se puede encontrar como botín de misión (no se
@@ -375,6 +400,19 @@ pub fn armor_conflict(entity: &crate::entity::Entity, armor_id: &str) -> Option<
         ));
     }
     None
+}
+
+/// Restricciones para recibir una armadura/objeto (misma lógica que tienda
+/// y botín): conflicto entre piezas, restricción de Mago/Bruja y de clase.
+pub(crate) fn armor_deny_reason(entity: &crate::entity::Entity, armor_id: &str) -> Option<String> {
+    if let Some(reason) = armor_conflict(entity, armor_id) {
+        return Some(reason);
+    }
+    let item = armor_item(armor_id)?;
+    if item.no_mage && is_mage(entity) {
+        return Some(format!("{} no puede llevar {}.", entity.name(), item.name));
+    }
+    class_deny_reason(entity, &item)
 }
 
 /// Restricciones de equipo por clase (textos en docs/fuentes):
