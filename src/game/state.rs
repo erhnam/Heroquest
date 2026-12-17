@@ -1391,6 +1391,35 @@ impl GameState {
                 });
                 return;
             }
+            // Parálisis Mental: al final de cada turno congelado el Héroe tira
+            // dados de Combate iguales a su Mente y rompe con 3+ calaveras.
+            if self
+                .board
+                .entity(id)
+                .is_some_and(|e| e.is_alive() && e.mind_lock_break_pending)
+            {
+                let remaining = self.board.entity(id).map(|e| e.stunned_turns).unwrap_or(0);
+                let broke = remaining > 0 && self.board.mind_lock_break(id, &mut *self.dice);
+                let name = self
+                    .board
+                    .entity(id)
+                    .map(|e| e.name().to_string())
+                    .unwrap_or_default();
+                if let Some(entity) = self.board.entity_mut(id) {
+                    entity.mind_lock_break_pending = false;
+                    if broke || remaining == 0 {
+                        if broke {
+                            entity.stunned_turns = 0;
+                        }
+                        entity.mind_locked_by = None;
+                    }
+                }
+                if broke {
+                    events.push(Event::Info(format!(
+                        "¡{name} rompe la Parálisis Mental con 3 o más calaveras; el hechizo concluye!"
+                    )));
+                }
+            }
             if let Some(entity) = self.board.entity(id) {
                 events.push(Event::TurnEnded {
                     hero: id,
@@ -1539,6 +1568,27 @@ impl GameState {
     }
 
     fn start_hero_turn(&mut self, id: EntityId, events: &mut Vec<Event>) {
+        // Si el lanzador murió, los hechizos mentales que mantenía terminan.
+        let mind_lock_caster_dead = self
+            .board
+            .entity(id)
+            .and_then(|e| e.mind_locked_by)
+            .is_some_and(|c| !self.board.entity(c).is_some_and(|ce| ce.is_alive()));
+        if mind_lock_caster_dead && let Some(entity) = self.board.entity_mut(id) {
+            entity.mind_locked_by = None;
+            entity.mind_lock_break_pending = false;
+            entity.stunned_turns = 0;
+        }
+        let domination_caster_dead = self
+            .board
+            .entity(id)
+            .filter(|e| e.dominated)
+            .and_then(|e| e.dominated_by)
+            .is_some_and(|c| !self.board.entity(c).is_some_and(|ce| ce.is_alive()));
+        if domination_caster_dead && let Some(entity) = self.board.entity_mut(id) {
+            entity.dominated = false;
+            entity.dominated_by = None;
+        }
         // Rupturas de control mental: 1 rojo por mente, con 6 se rompe.
         let mut skip_turn = false;
         let mut woke = false;
@@ -1551,6 +1601,7 @@ impl GameState {
                 if let Some(entity) = self.board.entity_mut(id) {
                     entity.sleeping = false;
                     entity.dominated = false;
+                    entity.dominated_by = None;
                     entity.feared = false;
                     woke = true;
                 }
@@ -1605,7 +1656,10 @@ impl GameState {
         }
         if entity.stunned_turns > 0 {
             if let Some(entity) = self.board.entity_mut(id) {
-                entity.stunned_turns -= 1;
+                entity.stunned_turns = entity.stunned_turns.saturating_sub(1);
+                if entity.mind_locked_by.is_some() {
+                    entity.mind_lock_break_pending = true;
+                }
             }
             skip_turn = true;
         }
@@ -2399,6 +2453,8 @@ impl GameState {
                 .retain(|m| matches!(m.duration, crate::entity::shared::Duration::Permanent));
             entity.in_pit = false;
             entity.stunned_turns = 0;
+            entity.mind_locked_by = None;
+            entity.mind_lock_break_pending = false;
             entity.sleeping = false;
             entity.poisoned = false;
             entity.tangled = false;
@@ -2406,6 +2462,7 @@ impl GameState {
             entity.rope_rolled = false;
             entity.off_balance = false;
             entity.dominated = false;
+            entity.dominated_by = None;
             entity.feared = false;
             entity.cowering = false;
             entity.fog = false;

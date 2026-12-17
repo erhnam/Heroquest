@@ -788,3 +788,356 @@ fn end_turn_effects_do_not_use_a_dead_hero_as_context() {
             .any(|e| matches!(e, Event::Info(t) if t.contains("Se encuentran 10 monedas de oro")))
     );
 }
+
+fn borokk_board() -> (Board, EntityId, EntityId) {
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Enemy, 3, 1, 1, ChaosSorcerer, Mage, -, -, nombre=Borokk, ataque_mental=1\n",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    let borokk = board
+        .entities
+        .iter()
+        .find(|e| e.name() == "Borokk")
+        .unwrap()
+        .id;
+    board.entity_mut(borokk).unwrap().active = true;
+    (board, hero, borokk)
+}
+
+#[test]
+fn borokk_mind_attack_respects_all_control_states() {
+    // Hipnotizado: consume el estado y no ataca la mente.
+    let (mut board, hero, borokk) = borokk_board();
+    board.entity_mut(borokk).unwrap().hypnotized = true;
+    let before = board.entity(hero).unwrap().vitality.mind;
+    let mut dice = ScriptedDice::new(vec![]).with_fallback_face(DiceFace::Skull);
+    let events = board.act_enemy(borokk, &mut dice);
+    assert_eq!(board.entity(hero).unwrap().vitality.mind, before);
+    assert!(!board.entity(borokk).unwrap().hypnotized);
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::MonsterStunned { .. }))
+    );
+
+    // Aturdido: consume un turno y no ataca la mente.
+    let (mut board, hero, borokk) = borokk_board();
+    board.entity_mut(borokk).unwrap().stunned_turns = 1;
+    let before = board.entity(hero).unwrap().vitality.mind;
+    let mut dice = ScriptedDice::new(vec![]).with_fallback_face(DiceFace::Skull);
+    let events = board.act_enemy(borokk, &mut dice);
+    assert_eq!(board.entity(hero).unwrap().vitality.mind, before);
+    assert_eq!(board.entity(borokk).unwrap().stunned_turns, 0);
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::MonsterStunned { .. }))
+    );
+
+    // Dormido y acobardado: si no rompe con 6 por mente, no ataca la mente.
+    for state in ["sleeping", "cowering"] {
+        let (mut board, hero, borokk) = borokk_board();
+        {
+            let entity = board.entity_mut(borokk).unwrap();
+            if state == "sleeping" {
+                entity.sleeping = true;
+            } else {
+                entity.cowering = true;
+            }
+        }
+        let before = board.entity(hero).unwrap().vitality.mind;
+        let mut dice = ScriptedDice::new(vec![])
+            .with_fallback_face(DiceFace::Skull)
+            .with_fallback_d6(1);
+        let events = board.act_enemy(borokk, &mut dice);
+        assert_eq!(board.entity(hero).unwrap().vitality.mind, before);
+        let entity = board.entity(borokk).unwrap();
+        assert!(if state == "sleeping" {
+            entity.sleeping
+        } else {
+            entity.cowering
+        });
+        assert!(
+            events
+                .iter()
+                .any(|e| matches!(e, Event::MonsterAsleep { .. }))
+        );
+    }
+
+    // Dormido/inactivo (dormant) y guardia que despierta al ser atacado: no actúa.
+    for guarded in [false, true] {
+        let (mut board, hero, borokk) = borokk_board();
+        if guarded {
+            board.entity_mut(borokk).unwrap().abilities.wake_on_hit = true;
+        } else {
+            board.entity_mut(borokk).unwrap().dormant = true;
+        }
+        let before = board.entity(hero).unwrap().vitality.mind;
+        let mut dice = ScriptedDice::new(vec![]).with_fallback_face(DiceFace::Skull);
+        let events = board.act_enemy(borokk, &mut dice);
+        assert_eq!(board.entity(hero).unwrap().vitality.mind, before);
+        assert!(events.is_empty(), "{events:?}");
+    }
+}
+
+#[test]
+fn dominate_and_subjugate_expire_at_end_of_caster_turn() {
+    use rolegame::game::{TerrorEffect, TerrorSpell};
+    for effect in [TerrorEffect::Dominate, TerrorEffect::Subjugate] {
+        let map = Map::parse(
+            "[TILES]\n\
+             #######\n\
+             #11111#\n\
+             #######\n\
+             [ENTITIES]\n\
+             Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+             Enemy, 4, 1, 1, ChaosSorcerer, Mage, -\n",
+        )
+        .unwrap();
+        let mut board = Board::new(map);
+        let hero = hero_id(&board);
+        let caster = board.entities.iter().find(|e| e.is_enemy()).unwrap().id;
+        if let Some(entity) = board.entity_mut(caster) {
+            entity.vitality.mind = 3;
+            entity.vitality.max_mind = 3;
+            entity.terror_spells = vec![TerrorSpell::new("Hechizo", "x", effect)];
+            entity.terror_used = vec![false];
+        }
+        let mut dice = ScriptedDice::new(vec![])
+            .with_fallback_face(DiceFace::Skull)
+            .with_fallback_d6(1);
+        board.cast_terror(caster, 0, Some(hero), &mut dice);
+        assert!(board.entity(hero).unwrap().dominated, "{effect:?}");
+        assert_eq!(
+            board.entity(hero).unwrap().dominated_by,
+            Some(caster),
+            "{effect:?}"
+        );
+        // La fase de Zargon termina tras actuar los héroes dominados.
+        let events = board.enemy_turn(&mut dice);
+        assert!(!board.entity(hero).unwrap().dominated, "{effect:?}");
+        assert_eq!(board.entity(hero).unwrap().dominated_by, None);
+        assert!(
+            events
+                .iter()
+                .any(|e| matches!(e, Event::Info(t) if t.contains("se libera del control")))
+        );
+    }
+}
+
+#[test]
+fn dominated_hero_can_attack_other_heroes_in_zargon_turn() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11.21#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 2, 1, 1, Human, Barbarian, broad_sword\n\
+         Hero, 1, 1, 1, Dwarf, Dwarf, short_sword\n\
+         Enemy, 4, 1, 2, ChaosSorcerer, Minion, -\n",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    let dwarf = board
+        .entities
+        .iter()
+        .find(|e| e.identity.class == "Dwarf")
+        .unwrap()
+        .id;
+    let caster = board.entities.iter().find(|e| e.is_enemy()).unwrap().id;
+    board.entity_mut(hero).unwrap().dominated = true;
+    board.entity_mut(hero).unwrap().dominated_by = Some(caster);
+    let before = board.entity(dwarf).unwrap().vitality.body;
+    let mut dice = ScriptedDice::new(vec![])
+        .with_fallback_face(DiceFace::Skull)
+        .with_fallback_d6(1);
+    let events = board.enemy_turn(&mut dice);
+    assert!(
+        events.iter().any(|e| matches!(
+            e,
+            Event::AttackResolved { attacker, defender, .. }
+                if *attacker == hero && *defender == dwarf
+        )),
+        "{events:?}"
+    );
+    assert!(board.entity(dwarf).unwrap().vitality.body < before);
+    // El control temporal se ha terminado al acabar la fase de Zargon.
+    assert!(!board.entity(hero).unwrap().dominated);
+}
+
+#[test]
+fn mind_lock_uses_attacker_skulls_and_zero_skulls_has_no_effect() {
+    use rolegame::game::{TerrorEffect, TerrorSpell};
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Enemy, 4, 1, 1, ChaosSorcerer, Mage, -\n",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    let caster = board.entities.iter().find(|e| e.is_enemy()).unwrap().id;
+    if let Some(entity) = board.entity_mut(caster) {
+        entity.vitality.mind = 4;
+        entity.vitality.max_mind = 4;
+        entity.terror_spells = vec![TerrorSpell::new(
+            "Parálisis Mental",
+            "x",
+            TerrorEffect::MindLock,
+        )];
+        entity.terror_used = vec![false];
+    }
+    if let Some(entity) = board.entity_mut(hero) {
+        entity.vitality.mind = 3;
+        entity.vitality.max_mind = 3;
+        entity.combat.defense = 5;
+    }
+    // Atacante: 3 calaveras. Defensor: 3 calaveras. La carta congela 3 turnos
+    // (no resta las calaveras del defensor).
+    let mut dice = ScriptedDice::new(vec![
+        DiceFace::Skull,
+        DiceFace::Skull,
+        DiceFace::Skull,
+        DiceFace::WhiteShield,
+        DiceFace::Skull,
+        DiceFace::Skull,
+        DiceFace::Skull,
+    ]);
+    board.cast_terror(caster, 0, Some(hero), &mut dice);
+    assert_eq!(board.entity(hero).unwrap().stunned_turns, 3);
+    assert_eq!(board.entity(hero).unwrap().mind_locked_by, Some(caster));
+    assert_eq!(board.entity(hero).unwrap().defense_dice(), 1);
+
+    // 0 calaveras del atacante: sin efecto aunque el defensor saque calaveras.
+    if let Some(entity) = board.entity_mut(hero) {
+        entity.stunned_turns = 0;
+        entity.mind_locked_by = None;
+        entity.mind_lock_break_pending = false;
+    }
+    if let Some(entity) = board.entity_mut(caster) {
+        entity.vitality.mind = 2;
+        entity.vitality.max_mind = 2;
+        entity.terror_used = vec![false];
+    }
+    let mut dice = ScriptedDice::new(vec![
+        DiceFace::WhiteShield,
+        DiceFace::WhiteShield,
+        DiceFace::Skull,
+        DiceFace::Skull,
+        DiceFace::Skull,
+    ]);
+    let events = board.cast_terror(caster, 0, Some(hero), &mut dice);
+    assert_eq!(board.entity(hero).unwrap().stunned_turns, 0);
+    assert_eq!(board.entity(hero).unwrap().mind_locked_by, None);
+    assert!(
+        events.iter().any(|e| matches!(
+            e,
+            Event::SpellCast { text, .. } if text.contains("no tiene efecto")
+        )),
+        "{events:?}"
+    );
+    // La descripción del catálogo refleja la regla de la carta.
+    let desc = rolegame::game::terror::by_name("Parálisis Mental")
+        .unwrap()
+        .description;
+    assert!(desc.contains("calavera del atacante"));
+    assert!(desc.contains("0 calaveras"));
+    assert!(!desc.contains("ventaja"));
+}
+
+#[test]
+fn mind_lock_one_defense_die_and_breaks_with_three_skulls_at_turn_end() {
+    use rolegame::game::{TerrorEffect, TerrorSpell};
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Enemy, 4, 1, 1, ChaosSorcerer, Mage, -\n",
+    )
+    .unwrap();
+    let mut game = GameState::with_dice(
+        map,
+        Box::new(
+            ScriptedDice::new(vec![DiceFace::Skull, DiceFace::Skull, DiceFace::Skull])
+                .with_fallback_face(DiceFace::WhiteShield)
+                .with_fallback_d6(1),
+        ),
+    );
+    let hero = game.board.living_heroes()[0];
+    let caster = game
+        .board
+        .entities
+        .iter()
+        .find(|e| e.is_enemy())
+        .unwrap()
+        .id;
+    if let Some(entity) = game.board.entity_mut(caster) {
+        entity.active = false;
+        entity.vitality.mind = 2;
+        entity.vitality.max_mind = 2;
+        entity.terror_spells = vec![TerrorSpell::new(
+            "Parálisis Mental",
+            "x",
+            TerrorEffect::MindLock,
+        )];
+        entity.terror_used = vec![false];
+    }
+    if let Some(entity) = game.board.entity_mut(hero) {
+        entity.vitality.mind = 3;
+        entity.vitality.max_mind = 3;
+        entity.combat.defense = 5;
+    }
+    let mut dice = ScriptedDice::new(vec![
+        DiceFace::Skull,
+        DiceFace::Skull,
+        DiceFace::WhiteShield,
+        DiceFace::WhiteShield,
+        DiceFace::WhiteShield,
+    ]);
+    game.board.cast_terror(caster, 0, Some(hero), &mut dice);
+    assert_eq!(game.board.entity(hero).unwrap().stunned_turns, 2);
+    assert_eq!(game.board.entity(hero).unwrap().defense_dice(), 1);
+    // Ruptura directa: 2 calaveras no basta, 3 sí.
+    let mut dice = ScriptedDice::new(vec![
+        DiceFace::Skull,
+        DiceFace::Skull,
+        DiceFace::WhiteShield,
+    ]);
+    assert!(!game.board.mind_lock_break(hero, &mut dice));
+    let mut dice = ScriptedDice::new(vec![DiceFace::Skull, DiceFace::Skull, DiceFace::Skull]);
+    assert!(game.board.mind_lock_break(hero, &mut dice));
+
+    // Fin de turno: el primer turno congelado consume una carta y el segundo
+    // turno congelado (tras terminar) rompe con 3 calaveras.
+    game.apply(Action::EndTurn);
+    assert_eq!(game.board.entity(hero).unwrap().stunned_turns, 1);
+    assert!(game.turn.turn_over);
+    let events = game.apply(Action::EndTurn);
+    assert_eq!(game.board.entity(hero).unwrap().stunned_turns, 0);
+    assert_eq!(game.board.entity(hero).unwrap().mind_locked_by, None);
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::Info(t) if t.contains("rompe la Parálisis Mental"))),
+        "{events:?}"
+    );
+}

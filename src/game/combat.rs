@@ -75,6 +75,7 @@ impl Board {
         }
         let attacker_name = attacker_entity.name().to_string();
         let attacker_is_hero = attacker_entity.is_hero();
+        let attacker_dominated = attacker_entity.dominated;
         // Hipnotizado: no puede atacar.
         if attacker_entity.hypnotized {
             events.push(Event::Blocked {
@@ -93,7 +94,12 @@ impl Board {
             return events;
         }
         if attacker_is_hero {
-            let can_act = turn.as_ref().map(|t| t.can_take_action()).unwrap_or(false);
+            // Un héroe normal necesita su HeroTurnState; uno dominado actúa
+            // durante el turno de Zargon, sin turno propio (turn == None).
+            let can_act = match turn.as_ref() {
+                Some(t) => t.can_take_action(),
+                None => attacker_dominated,
+            };
             if !can_act {
                 events.push(Event::Blocked {
                     hero: attacker,

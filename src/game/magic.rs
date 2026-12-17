@@ -974,6 +974,14 @@ impl Board {
         (0..mind).any(|_| dice.d6() >= 6)
     }
 
+    /// Ruptura de Parálisis Mental al final de un turno congelado: tira
+    /// Dados de Combate iguales a la Mente y rompe con 3 o más calaveras.
+    pub fn mind_lock_break(&self, id: EntityId, dice: &mut dyn crate::dice::Dice) -> bool {
+        let mind = self.entity(id).map(|e| e.vitality.mind).unwrap_or(0);
+        let skulls = (0..mind).filter(|_| dice.face().is_skull()).count();
+        skulls >= 3
+    }
+
     /// Lanza un Hechizo de Terror (Zargon). Un solo uso por misión.
     pub fn cast_terror(
         &mut self,
@@ -1113,7 +1121,8 @@ impl Board {
             crate::game::TerrorEffect::Dominate => {
                 if let Some(entity) = self.entity_mut(target_id) {
                     entity.dominated = true;
-                    text = "luchará para Zargon".into();
+                    entity.dominated_by = Some(caster);
+                    text = "luchará para Zargon hasta el final del turno del lanzador".into();
                 }
             }
             crate::game::TerrorEffect::Fireball => {
@@ -1348,20 +1357,24 @@ impl Board {
                         attacker_skulls += 1;
                     }
                 }
-                let mut defender_skulls = 0u8;
+                // El defensor también tira sus dados de Mente, pero la carta
+                // congela un turno por cada calavera del atacante (no resta
+                // las calaveras del defensor). Con 0 calaveras no hay efecto.
                 for _ in 0..target_mind {
-                    if dice.face().is_skull() {
-                        defender_skulls += 1;
-                    }
+                    let _ = dice.face();
                 }
-                let frozen = attacker_skulls.saturating_sub(defender_skulls);
-                if frozen > 0 {
+                if attacker_skulls > 0 {
                     if let Some(entity) = self.entity_mut(target_id) {
-                        entity.stunned_turns = entity.stunned_turns.saturating_add(frozen);
+                        entity.stunned_turns = entity.stunned_turns.saturating_add(attacker_skulls);
+                        entity.mind_locked_by = Some(caster);
+                        entity.mind_lock_break_pending = false;
                     }
-                    text = format!("Parálisis Mental: queda congelado {frozen} turno(s)");
+                    text = format!(
+                        "Parálisis Mental: {attacker_skulls} calavera(s) del atacante; queda congelado {attacker_skulls} turno(s)"
+                    );
                 } else {
-                    text = "Parálisis Mental: resiste el hechizo".into();
+                    text = "Parálisis Mental: 0 calaveras del atacante, el hechizo no tiene efecto"
+                        .into();
                 }
             }
             crate::game::TerrorEffect::Subjugate => {
@@ -1379,6 +1392,7 @@ impl Board {
                 if attacker_skulls >= 2 {
                     if let Some(entity) = self.entity_mut(target_id) {
                         entity.dominated = true;
+                        entity.dominated_by = Some(caster);
                     }
                     text = format!(
                         "Subyugación: {attacker_skulls} calaveras; el Héroe cae bajo control de Zargon"

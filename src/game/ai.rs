@@ -13,6 +13,7 @@ impl Board {
             events.extend(self.act_enemy(enemy_id, dice));
         }
         events.extend(self.act_dominated_heroes(dice));
+        events.extend(self.expire_end_of_caster_turn());
         events.push(Event::MonsterTurnEnded);
         events
     }
@@ -48,39 +49,6 @@ impl Board {
         };
         if !alive || !active || dormant || wake_on_hit {
             return events;
-        }
-        // Borokk (Torre de Kellar): ataca la mente de un Héroe en su misma
-        // habitación o pasillo y en línea de visión (2 dados; 1 PM por calavera).
-        if mind_attack {
-            let pos = self.position_of(enemy_id).unwrap_or(Position::new(0, 0));
-            let room = self.map.room_id_at(pos.x, pos.y);
-            let target = self.living_heroes().into_iter().find(|id| {
-                self.position_of(*id).is_some_and(|hp| {
-                    let hr = self.map.room_id_at(hp.x, hp.y);
-                    (hr == room || (hr == 0 && room == 0)) && self.line_of_sight(pos, hp)
-                })
-            });
-            if let Some(target) = target {
-                let mut skulls = 0u8;
-                for _ in 0..2 {
-                    if dice.face().is_skull() {
-                        skulls += 1;
-                    }
-                }
-                let target_name = self
-                    .entity(target)
-                    .map(|e| e.name().to_string())
-                    .unwrap_or_default();
-                if skulls > 0
-                    && let Some(hero) = self.entity_mut(target)
-                {
-                    hero.vitality.mind = hero.vitality.mind.saturating_sub(skulls);
-                }
-                events.push(Event::Info(format!(
-                    "¡{name} ataca la mente de {target_name}: {skulls} calavera(s), pierde {skulls} Punto(s) Mental(es)!"
-                )));
-                return events;
-            }
         }
         // Hipnotizado: no actúa hasta el próximo turno de Zargon (se consume).
         if hypnotized {
@@ -118,6 +86,40 @@ impl Board {
                     enemy: enemy_id,
                     name,
                 });
+                return events;
+            }
+        }
+
+        // Borokk (Torre de Kellar): ataca la mente de un Héroe en su misma
+        // habitación o pasillo y en línea de visión (2 dados; 1 PM por calavera).
+        if mind_attack {
+            let pos = self.position_of(enemy_id).unwrap_or(Position::new(0, 0));
+            let room = self.map.room_id_at(pos.x, pos.y);
+            let target = self.living_heroes().into_iter().find(|id| {
+                self.position_of(*id).is_some_and(|hp| {
+                    let hr = self.map.room_id_at(hp.x, hp.y);
+                    (hr == room || (hr == 0 && room == 0)) && self.line_of_sight(pos, hp)
+                })
+            });
+            if let Some(target) = target {
+                let mut skulls = 0u8;
+                for _ in 0..2 {
+                    if dice.face().is_skull() {
+                        skulls += 1;
+                    }
+                }
+                let target_name = self
+                    .entity(target)
+                    .map(|e| e.name().to_string())
+                    .unwrap_or_default();
+                if skulls > 0
+                    && let Some(hero) = self.entity_mut(target)
+                {
+                    hero.vitality.mind = hero.vitality.mind.saturating_sub(skulls);
+                }
+                events.push(Event::Info(format!(
+                    "¡{name} ataca la mente de {target_name}: {skulls} calavera(s), pierde {skulls} Punto(s) Mental(es)!"
+                )));
                 return events;
             }
         }
@@ -808,6 +810,33 @@ impl Board {
         let mut events = Vec::new();
         for victim in targets {
             events.extend(self.attack_action(enemy, victim, None, dice));
+        }
+        events
+    }
+
+    /// Al final del turno del lanzador (fase de Zargon) termina el control
+    /// temporal de Dominar / Subyugación. La Dominación base sin lanzador
+    /// explícito conserva su ruptura por tirada de Mente.
+    pub fn expire_end_of_caster_turn(&mut self) -> Vec<Event> {
+        let expired: Vec<EntityId> = self
+            .entities
+            .iter()
+            .filter(|e| e.is_hero() && e.dominated && e.dominated_by.is_some())
+            .map(|e| e.id)
+            .collect();
+        let mut events = Vec::new();
+        for id in expired {
+            let name = self
+                .entity(id)
+                .map(|e| e.name().to_string())
+                .unwrap_or_default();
+            if let Some(entity) = self.entity_mut(id) {
+                entity.dominated = false;
+                entity.dominated_by = None;
+            }
+            events.push(Event::Info(format!(
+                "{name} se libera del control de Zargon al terminar el turno del lanzador."
+            )));
         }
         events
     }

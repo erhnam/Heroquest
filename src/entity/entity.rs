@@ -97,8 +97,12 @@ pub struct Entity {
     pub cowering: bool,
     /// Dormido/paralizado: no puede moverse, atacar ni defenderse.
     pub sleeping: bool,
-    /// Bajo el control de Zargon (Dominación).
+    /// Bajo el control de Zargon (Dominación / Dominar / Subyugación).
     pub dominated: bool,
+    /// Lanzador que mantiene un control temporal de Zargon (Dominar /
+    /// Subyugación): el efecto termina al final de su turno o si muere.
+    #[serde(default)]
+    pub dominated_by: Option<EntityId>,
     /// Niebla: se mueve entre monstruos sin ser visto.
     pub fog: bool,
     /// A Través de la Roca: atraviesa paredes.
@@ -174,6 +178,14 @@ pub struct Entity {
     pub only_spirit_blade: bool,
     /// Turnos que el monstruo pierde (hechizos).
     pub stunned_turns: u8,
+    /// Parálisis Mental: lanzador que mantiene el hechizo activo. Mientras
+    /// haya turnos congelados, el héroe solo tira 1 dado de Defensa.
+    #[serde(default)]
+    pub mind_locked_by: Option<EntityId>,
+    /// El héroe acaba de consumir un turno congelado por Parálisis Mental y
+    /// debe tirar la ruptura al final de ese turno.
+    #[serde(default)]
+    pub mind_lock_break_pending: bool,
     /// Delthrak: Aliento de Creación ya usado esta misión.
     #[serde(default)]
     pub breath_used: bool,
@@ -334,6 +346,10 @@ impl Entity {
         // lleva el oro de la mina.
         if self.is_npc() || self.hypnotized || self.carrying_mine_gold || self.off_balance {
             return 0;
+        }
+        // Parálisis Mental: mientras esté congelado solo puede tirar 1 dado.
+        if self.mind_locked_by.is_some() && self.stunned_turns > 0 {
+            return 1;
         }
         if self.unconscious() {
             let bonus = self.modifier_sum(|m| i32::from(m.defense_bonus));

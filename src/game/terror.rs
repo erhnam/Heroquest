@@ -22,7 +22,8 @@ pub enum TerrorEffect {
     Fireball,
     /// Nube de Terror: paraliza a los héroes de la sala/pasillo.
     TerrorCloud,
-    /// Dominación: Zargon controla al héroe; rompe con 6 por mente.
+    /// Dominación / Dominar: Zargon controla al héroe hasta el final del
+    /// turno del lanzador.
     Dominate,
     /// Huída Fugaz: el lanzador desaparece a un lugar seguro.
     Escape,
@@ -40,11 +41,13 @@ pub enum TerrorEffect {
     /// Explosión Mental (Horda del Ogro): ambos tiran dados de Mente; quien
     /// saque más calaveras inflige la diferencia en Puntos Mentales.
     MindBurst,
-    /// Parálisis Mental (Horda del Ogro): tirada enfrentada de Mente; cada
-    /// calavera de ventaja congela al defensor un turno.
+    /// Parálisis Mental (Horda del Ogro): ambos tiran dados de Combate
+    /// iguales a su Mente; cada calavera del atacante congela al defensor un
+    /// turno (0 calaveras no tiene efecto).
     MindLock,
     /// Subyugación (Horda del Ogro / Dominar): tirada de Mente; con 2 o más
-    /// calaveras del atacante el defensor queda bajo control.
+    /// calaveras del atacante el defensor queda bajo control hasta el final
+    /// del turno del lanzador.
     Subjugate,
 }
 
@@ -124,7 +127,7 @@ pub fn catalog() -> Vec<TerrorSpell> {
         ),
         TerrorSpell::new(
             "Dominación",
-            "Controla al héroe como un monstruo; rompe con 6 por mente.",
+            "Controla al héroe como un monstruo hasta el final del turno del lanzador.",
             TerrorEffect::Dominate,
         ),
         TerrorSpell::new(
@@ -159,12 +162,12 @@ pub fn catalog() -> Vec<TerrorSpell> {
         ),
         TerrorSpell::new(
             "Parálisis Mental",
-            "Atacante y defensor tiran dados de Combate iguales a su Mente; cada calavera de ventaja congela al defensor un turno.",
+            "Atacante y defensor tiran dados de Combate iguales a su Mente; por cada calavera del atacante el defensor queda paralizado un turno (1 dado de Defensa, sin mover/atacar/actuar). Con 0 calaveras no tiene efecto; al final de cada turno paralizado rompe con 3+ calaveras.",
             TerrorEffect::MindLock,
         ),
         TerrorSpell::new(
             "Subyugación",
-            "Atacante y defensor tiran dados de Combate iguales a su Mente; si el atacante saca 2 o más calaveras, el defensor queda dominado.",
+            "Atacante y defensor tiran dados de Combate iguales a su Mente; si el atacante saca 2 o más calaveras, el defensor queda dominado hasta el final del turno del lanzador.",
             TerrorEffect::Subjugate,
         ),
     ]
