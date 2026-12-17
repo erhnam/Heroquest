@@ -1,5 +1,6 @@
 pub mod ai;
 pub mod board;
+pub mod cartas;
 pub mod combat;
 pub mod difficulty;
 pub mod dungeon;

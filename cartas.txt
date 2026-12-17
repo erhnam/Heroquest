@@ -1,0 +1,843 @@
+# Cartas de HeroQuest — catálogo de textos completos
+#
+# Este fichero es la fuente de verdad para mostrar el nombre y la descripción
+# completa de cada carta en el juego. El motor lo carga en `src/game/cartas.rs`.
+#
+# Formato:
+#   === Nombre de la carta ===
+#   id: identificador único (opcional; por defecto tipo:nombre normalizados)
+#   tipo: tipo de carta (Carta de Héroe, Carta de Monstruo, Hechizo de Héroe,
+#         Hechizo de Terror, Tesoro, Carta de Equipo, Artefacto, Poción,
+#         Pergamino de Hechizo)
+#   expansion: expansión a la que pertenece
+#   grupo: grupo elemental o categoría (opcional)
+#   precio: coste en Monedas de Oro (opcional, para equipo/pociones de tienda)
+#   copias: copias físicas idénticas en el mazo (opcional, por defecto 1)
+#   texto: descripción literal de la carta (puede continuar en líneas siguientes)
+#
+# Las líneas que empiezan por '#' son comentarios. No se inventan textos: si una
+# carta es ilegible o aún no se ha cotejado, no se incluye hasta verificarla.
+# Las cartas homónimas de distinto tipo (p. ej. Tempestad de Héroe y de Terror)
+# se distinguen por `tipo` o por un `id` explícito.
+
+=== Bárbaro ===
+tipo: Carta de Héroe
+expansion: Base
+texto: Eres el Bárbaro, el guerrero más formidable de todos. Pero ten cuidado con la magia, porque tu espada no te defenderá contra ella.
+
+=== Bárbara ===
+tipo: Carta de Héroe
+expansion: Base
+texto: Eres la Bárbara, la guerrera más formidable de todas. Pero ten cuidado con la magia, porque tu espada no te defenderá contra ella.
+
+=== Enano ===
+tipo: Carta de Héroe
+expansion: Base
+texto: Eres el Enano, Eres un gran guerrero y tienes la habilidad única de desarmar Trampas sin un Conjunto de Herramientas. Para conseguirlo, no puedes sacar un Escudo Negro en un Dado de Combate.
+
+=== Enana ===
+tipo: Carta de Héroe
+expansion: Base
+texto: Eres la Enana, Eres una gran guerrera y tienes la habilidad única de desarmar Trampas sin un Conjunto de Herramientas. Para conseguirlo, no puedes sacar un Escudo Negro en un Dado de Combate.
+
+=== Elfa ===
+tipo: Carta de Héroe
+expansion: Base
+texto: Eres la Elfa, una experta tanto en el uso de la magia como de la espada. Debes usar bien ambas si quieres triunfar. Tienes el poder de lanzar tres Hechizos Mágicos, todos relacionados con un elemento.
+
+=== Elfo ===
+tipo: Carta de Héroe
+expansion: Base
+texto: Eres el Elfo, un experto tanto en el uso de la magia como de la espada. Debes usar bien ambas si quieres triunfar. Tienes el poder de lanzar tres Hechizos Mágicos, todos relacionados con un elemento.
+
+=== Mago ===
+tipo: Carta de Héroe
+expansion: Base
+copias: 2
+texto: Eres el Mago. Tienes la capacidad de lanzar muchos Hechizos diferentes. Sin embargo, no puedes llevar Armadura ni utilizar Armas grandes. Por lo tanto, debes utilizar tus Hechizos con sabiduría y evitar el combate físico.
+
+=== Maga ===
+tipo: Carta de Héroe
+expansion: Base
+texto: Eres la Maga. Tienes la capacidad de lanzar muchos Hechizos diferentes. Sin embargo, no puedes llevar Armadura ni utilizar Armas grandes. Por lo tanto, debes utilizar tus Hechizos con sabiduría y evitar el combate físico.
+
+=== Goblin ===
+tipo: Carta de Monstruo
+expansion: Base
+texto: Movimiento: 10. Ataque: 2. Defensa: 1. Cuerpo: 1. Mente: 1.
+
+=== Orco ===
+tipo: Carta de Monstruo
+expansion: Base
+texto: Movimiento: 8. Ataque: 3. Defensa: 2. Cuerpo: 1. Mente: 2.
+
+=== Abominación ===
+tipo: Carta de Monstruo
+expansion: Base
+texto: Movimiento: 6. Ataque: 3. Defensa: 3. Cuerpo: 2. Mente: 3.
+
+=== Zombi ===
+tipo: Carta de Monstruo
+expansion: Base
+texto: Movimiento: 5. Ataque: 2. Defensa: 3. Cuerpo: 1. Mente: 0.
+
+=== Esqueleto ===
+tipo: Carta de Monstruo
+expansion: Base
+texto: Movimiento: 6. Ataque: 2. Defensa: 2. Cuerpo: 1. Mente: 0.
+
+=== Momia ===
+tipo: Carta de Monstruo
+expansion: Base
+texto: Movimiento: 4. Ataque: 3. Defensa: 4. Cuerpo: 2. Mente: 0.
+
+=== Guerrero del Terror ===
+tipo: Carta de Monstruo
+expansion: Base
+texto: Movimiento: 7. Ataque: 4. Defensa: 4. Cuerpo: 3. Mente: 3.
+
+=== Gárgola ===
+tipo: Carta de Monstruo
+expansion: Base
+texto: Movimiento: 6. Ataque: 4. Defensa: 5. Cuerpo: 3. Mente: 4.
+
+=== Fimir ===
+tipo: Carta de Monstruo
+expansion: Base (Extra FM)
+texto: Movimiento: 6. Ataque: 3. Defensa: 3. Cuerpo: 2. Mente: 3.
+
+=== Tempestad ===
+tipo: Hechizo de Héroe
+expansion: Base
+grupo: Aire
+texto: Este Hechizo crea una pequeña Tempestad que rodea a un Monstruo de tu elección. Ese Monstruo pierde su siguiente turno.
+
+=== Ráfaga ===
+tipo: Hechizo de Héroe
+expansion: Base
+grupo: Aire
+texto: Este Hechizo puede lanzarse sobre cualquier Héroe, incluido tú mismo. Su poderosa Ráfaga de energía permite a ese Héroe lanzar el doble de Dados Rojos la próxima vez que se mueva.
+
+=== Genio ===
+tipo: Hechizo de Héroe
+expansion: Base
+grupo: Aire
+texto: Este Hechizo conjura un Genio que puede hacer una de las siguientes opciones: Abrir cualquier Puerta del Tablero (mostrando lo que hay más allá) o atacar a cualquier Monstruo que se encuentre en la Línea de visión con 5 Dados de Combate.
+
+=== Fuego de la Ira ===
+tipo: Hechizo de Héroe
+expansion: Base
+grupo: Fuego
+texto: Este Hechizo puede lanzarse sobre cualquier Monstruo, envolviéndolo en llamas. Causará 1 Punto de Daño Corporal, a menos que el Monstruo inmediatamente saque un 5 o un 6 con un Dado Rojo.
+
+=== Valentía ===
+tipo: Hechizo de Héroe
+expansion: Base
+grupo: Fuego
+texto: Este Hechizo puede lanzarse sobre cualquier Héroe, incluido tú mismo. La próxima vez que el Héroe ataque, éste podrá tirar 2 Dados extra de Combate. El Hechizo se rompe cuando no hay Monstruos en la Línea de Visión del Héroe.
+
+=== Bola de Fuego ===
+tipo: Hechizo de Héroe
+expansion: Base
+grupo: Fuego
+texto: Este Hechizo puede lanzarse sobre cualquier Monstruo, envolviéndolo en una Bola de Fuego. Causará 2 Puntos de Daño Corporal. El Monstruo tira 2 Dados Rojos, por cada 5 o 6 que saque, el daño se reduce 1 Punto.
+
+=== Agua Milagrosa ===
+tipo: Hechizo de Héroe
+expansion: Base
+grupo: Agua
+texto: Este Hechizo puede lanzarse sobre cualquier Héroe, incluido tú mismo. El contacto con el Agua cura hasta 4 Puntos Corporales, sin sobrepasar el número inicial de Puntos del Héroe.
+
+=== Niebla ===
+tipo: Hechizo de Héroe
+expansion: Base
+grupo: Agua
+texto: Este Hechizo puede lanzarse sobre cualquer Héroe, incluido tú mismo. En su siguiente movimiento, el Héroe, puede moverse sin ser visto a través de Casillas Ocupadas por Monstruos.
+
+=== Dormir ===
+tipo: Hechizo de Héroe
+expansion: Base
+grupo: Agua
+texto: Este Hechizo dormirá a un Monstruo en un sueño profundo para que no pueda moverse, atacar o defenderse. El Hechizo puede romperse de inmediato o en un turno posterior. El Monstruo tira 1 Dado Rojo por cada uno de sus Puntos Mentales. Si saca un 6, el Hechizo se rompe. No puede utilizarse contra Momias, Zombis o Esqueletos.
+
+=== Piel de Roca ===
+tipo: Hechizo de Héroe
+expansion: Base
+grupo: Tierra
+texto: Este Hechizo puede lanzarse sobre cualquier Héroe, incluido tu mismo. Ese Héroe puede tirar 1 dado de Combate adicional al defenderse. El Hechizo se rompre cuando el Héroe sufre 1 punto de Daño Corporal.
+
+=== Cura Corporal ===
+tipo: Hechizo de Héroe
+expansion: Base
+grupo: Tierra
+texto: Este Hechizo puede lanzarse sobre cualquier Héroe, incluido tú mismo. Su poder mágico restaura inmediatamente hasta 4 Puntos Corporales, sin sobrepasar el número inicial de Puntos Corporales del Héroe.
+
+=== A Través de la Roca ===
+tipo: Hechizo de Héroe
+expansion: Base
+grupo: Tierra
+texto: Este Hechizo puede lanzarse sobre cualquier Héroe, incluido tú mismo. Ese Héroe puede atravesar Paredes en su siguiente movimiento. Puede atravesar tantas Paredes como le permita su Tirada de Dados. ¡Cuidado! Hay zonas sombreadas en cada Mapa de Misión que indican Roca Sólida. Si un Héroe termina su movimiento en una de estas áreas, ¡está atrapado para siempre!
+
+=== Tempestad ===
+tipo: Hechizo de Terror
+expansion: Base
+grupo: Terror
+texto: Este Hechizo crea una pequeña Tempestad que rodea a un Héroe de tu elección. Ese Héroe pierde su siguiente turno.
+
+=== Invocar Muertos Vivientes ===
+tipo: Hechizo de Terror
+expansion: Base
+grupo: Terror
+texto: Este Hechizo conjura un Grupo de Muertos Vivientes para rodear y proteger a quien lo lanza. Tira 1 Dado Rojo: 1 o 2 = 4 Esqueletos. 3 o 4 = 3 Esqueletos y 2 Zombis. 5 o 6 = 2 Zombis y 2 Momias.
+
+=== Invocar Orcos ===
+tipo: Hechizo de Terror
+expansion: Base
+grupo: Terror
+texto: Este Hechizo conjura un Grupo de Orcos para rodear y proteger a quien lo lanza. Tira 1 Dado Rojo: 1, 2 o 3 = 4 Orcos. 4 o 5 = 5 Orcos. 6 = 6 Orcos.
+
+=== Dormir ===
+tipo: Hechizo de Terror
+expansion: Base
+grupo: Terror
+texto: Este Hechizo dormirá a un Héroe en un sueño profundo para que no pueda moverse, atacar o defenderse. El Hechizo puede romperse de inmediato o en un turno posterior. El Héroe tira 1 Dado Rojo por cada uno de sus Puntos Mentales. Si se saca un 6, el Hechizo se rompe.
+
+=== Oxidación ===
+tipo: Hechizo de Terror
+expansion: Base
+grupo: Terror
+texto: Este Hechizo hace que cualquier Espada o Yelmo metálico se vuelva tan frágil e inútil que nunca podrá volver a utilizarse. No es efectivo contra Artefactos.
+
+=== Rayo Mortífero ===
+tipo: Hechizo de Terror
+expansion: Base
+grupo: Terror
+texto: Este Hechizo puede lanzarse en dirección horizontal, vertical o diagonal. El Rayo se desplaza en línea Recta hasta que golpea una Pared o una Puerta Cerrada. Provoca un daño de 2 Puntos Corporales a todos los Héroes o Monstruos que se encuentren en su camino.
+
+=== Bola en Llamas ===
+tipo: Hechizo de Terror
+expansion: Base
+grupo: Terror
+texto: Este Hechizo puede lanzarse sobre cualquier Héroe, envolviéndolo en una Bola en Llamas. Provoca un Daño de 2 Puntos Corporales. El Héroe tira 2 Dados Rojos. Por cada 5 o 6 que saque, el Daño se reduce 1 Punto.
+
+=== Nube de Terror ===
+tipo: Hechizo de Terror
+expansion: Base
+grupo: Terror
+texto: Este Hechizo paraliza a todos los Héroes situados en la misma Habitación o Pasillo. Un Héroe paralizado es incapaz de moverse, atacar o defenderse, El Hechizo puede romperse de inmediato, o en un turno posterior. Para liberarse, cada víctima tira 1 Dado Rojo por cada uno de sus Puntos Mentales. Si saca un 6, el Héroe rompe el Hechizo.
+
+=== Dominación ===
+tipo: Hechizo de Terror
+expansion: Base
+grupo: Terror
+texto: Este Hechizo pone a cualquier Héroe bajo el control de Zargon. El Hechizo puede romperse de inmediato o en un turno posterior. El Héroe tira 1 Dado Rojo por cada uno de sus Puntos Mentales. Si saca un 6, el Hechizo se rompe. Sin embargo, hasta que el Hechizo se rompa, Zargon, en su turno, puede mover al Héroe como un Monstruo y atacar a otros Héroes.
+
+=== Huída Fugaz ===
+tipo: Hechizo de Terror
+expansion: Base
+grupo: Terror
+texto: Este Hechizo permite a quien lo lance desaparecer y teletransportarse instantáneamente a un lugar seguro que solo Zargon conoce. Este lugar está marcado en el Mapa de la Misión.
+
+=== Miedo ===
+tipo: Hechizo de Terror
+expansion: Base
+grupo: Terror
+texto: Este Hechizo hace que un Héroe entre en pánico y solo pueda utilizar un Dado de Combate para atacar. El Hechizo puede romperse en el siguiente turno. El Héroe tira 1 Dado Rojo por cada uno de sus Puntos Mentales. Si saca un 6, el Hechizo se rompe.
+
+=== Tormenta de Fuego ===
+tipo: Hechizo de Terror
+expansion: Base
+grupo: Terror
+texto: Este Hechizo crea una zona de fuego que provocará un daño de 3 Puntos Corporales a todos los Héroes y Monstruos en la misma Habitación. No afecta a quien lo lanza. Inmediatamente, todas las víctimas tiran 2 Dados Rojos. Por cada 5 o 6 que saquen, el daño se reduce 1 Punto, No puede utilizarse en Pasillos.
+
+=== Gema! ===
+id: gema_35
+tipo: Tesoro
+expansion: Base
+copias: 2
+texto: Escondida en la puntera de una vieja bota encuentras una pequeña Gema que vale 35 Monedas de Oro. Anota el dinero en tu hoja de Personaje. No devuelvas esta Carta al mazo.
+
+=== Oro! ===
+id: oro_15
+tipo: Tesoro
+expansion: Base
+copias: 2
+texto: Entre viejos trapos, andrajosas túnicas y sucias mantas, encuentras 15 Monedas de Oro. Anota el dinero en tu Hoja de Personaje. No devuelvas esta Carta al Mazo.
+
+=== Oro! ===
+id: oro_25
+tipo: Tesoro
+expansion: Base
+copias: 2
+texto: Encuentras una piedra suelta y la arrancas de la pared. Detrás de ella descubres una pequeña bolsa de cuero envuelta en un viejo trapo. Al abrirla, encuentras 25 monedas de Oro. Anota el dinero en tu Hoja de Personaje. No devuelvas esta Carta al mazo.
+
+=== Joyas! ===
+tipo: Tesoro
+expansion: Base
+copias: 2
+texto: Encuentras un pequeño cofre de madera. Tiene un aspecto sencillo y antiguo. Descubres que esta forrado de terciopelo y que contiene Joyas muy pequeñas por valor de 50 Monedas de Oro. Anota el dinero en tu Hoja de Personaje. No devuelvas esta Carta al mazo.
+
+=== Poción Heroica ===
+tipo: Tesoro
+expansion: Base
+texto: Encuentras una Bolsa de cuero colgada en la pared. Si bebes la Poción que contiene antes de atacar, puedes hacer dos ataques en lugar de uno. Solo puede utilizarse una vez. No devuelvas esta Carta al mazo.
+
+=== Poción de Defensa ===
+tipo: Tesoro
+expansion: Base
+texto: Entre una colección de botellas viejas, encuentras un pequeño frasco que contiene un líquido transparente. Puedes beber esta Poción en cualquier momento y te dará 2 Dados de Combate adicionales la próxima vez que te defiendas. Solo se puede utilizar una vez. No devuelvas esta Carta al mazo.
+
+=== Poción de Fuerza ===
+tipo: Tesoro
+expansion: Base
+texto: Encuentras un pequeño frasco púrpura. Puedes beber este líquido de extraño olor en cualquier momento. Te permite tirar 2 Dados de Combate adicionales la próxima vez que ataques. Sólo se puede utilizar una vez. No devuelvas esta Carta al mazo.
+
+=== Poción Curativa ===
+tipo: Tesoro
+expansion: Base
+copias: 3
+texto: En un fardo de harapos, encuentras una pequeña botella de líquido azulado. Puedes beber esta Poción en cualquier momento, restaurando un número de Puntos Corporales igual a una tirada de 1 Dado Rojo. Sin embargo, no puedes superar tu número inicial de Puntos. Solo se puede utilizar una vez. No devuelvas esta Carta al mazo.
+
+=== Peligro! ===
+id: peligro_foso
+tipo: Tesoro
+expansion: Base
+copias: 2
+texto: De repente, el suelo bajo tus pies cede. Caes en un agujero poco profundo, perdiendo 1 Punto Corporal y terminando tu turno. Puedes salir y moverte normalmente en tu próximo turno. Devuelve esta Carta al final del mazo.
+
+=== Peligro! ===
+id: peligro_flecha
+tipo: Tesoro
+expansion: Base
+copias: 2
+texto: Mientras buscas, una flecha oculta sale disparada de la pared y te impacta. Pierdes 1 Punto Corporal y tu turno termina. Devuelve esta Carta al final del mazo.
+
+=== Monstruo Errante ===
+tipo: Tesoro
+expansion: Base
+copias: 6
+texto: Mientras exploras, un Monstruo te acecha y ataca. Zargon coloca al Monstruo Errante (indicado en el Libro de Misiones) en cualquier Casilla junto a ti. El Monstruo te ataca inmediatamente. Devuelve esta Carta al final del mazo.
+
+=== Nada! ===
+tipo: Tesoro
+expansion: Base
+texto: A pesar de tu búsqueda minuciosa, no encuentras nada.
+
+=== Yelmo ===
+tipo: Carta de Equipo
+expansion: Base
+grupo: Armadura
+precio: 125
+texto: Armadura: Este Casco te otorga 1 Dado de Defensa adicional. No puede ser utilizada por el Mago.
+
+=== Escudo ===
+tipo: Carta de Equipo
+expansion: Base
+grupo: Armadura
+precio: 150
+texto: Armadura: Esta Armadura te otorga 1 Dado de Defensa adicional. No puede ser combinada con el Hacha de Batalla ni con el Bastón. No puede ser utilizada por el Mago.
+
+=== Hacha de Batalla ===
+tipo: Carta de Equipo
+expansion: Base
+grupo: Arma
+precio: 450
+texto: Arma: Esta pesada Hacha de doble filo te otorga una Fuerza de Ataque de 4 Dados de Combate. No puedes utilizar un Escudo cuando lleves esta Arma. No puede ser utilizada por el Mago.
+
+=== Brazaletes ===
+tipo: Carta de Equipo
+expansion: Base
+grupo: Armadura
+precio: 550
+texto: Armadura: Estos Brazaletes de cuero reforzado te otorgan 1 Dado de Defensa adicional. Pueden combinarse con el Yelmo y/o el Escudo.
+
+=== Espada Larga ===
+tipo: Carta de Equipo
+expansion: Base
+grupo: Arma
+precio: 350
+texto: Arma: Esta Espada otorga una Fuerza de Ataque de 3 Dados de Combate. Debido a su longitud, te permite atacar en diagonal. No puede ser utilizada por el Mago.
+
+=== Cota de Malla ===
+tipo: Carta de Equipo
+expansion: Base
+grupo: Armadura
+precio: 500
+texto: Armadura: Esta Armadura ligera te otorga 1 Dado de Defensa adicional. Puede combinarse con el Yelmo y/o el Escudo. No puede ser utilizada por el Mago.
+
+=== Ballesta ===
+tipo: Carta de Equipo
+expansion: Base
+grupo: Arma
+precio: 350
+texto: Arma: Esta Arma de largo alcance te da una Fuerza de Ataque de 3 Dados de Combate. Puedes disparar a cualquier Monstruo que puedas ver. Sin embargo, no puedes disparar a un Monstruo que esté adyacente a tí. Tienes un suministro ilimitado de flechas. No puede ser utilizada por el Mago.
+
+=== Espada Ancha ===
+tipo: Carta de Equipo
+expansion: Base
+grupo: Arma
+precio: 250
+texto: Arma: Esta Espada te Otorga una Fuerza de Ataque de 3 Dados de Combate. No puede ser utilizada por el Mago.
+
+=== Daga ===
+tipo: Carta de Equipo
+expansion: Base
+grupo: Arma
+precio: 25
+texto: Arma: Este afilado cuchillo otorga una Fuerza de Ataque de 1 Dado de Combate. Una Daga También puede lanzarse a cualquier Monstruo que puedas ver, pero se pierde una vez lanzada.
+
+=== Hacha Enana ===
+tipo: Carta de Equipo
+expansion: Base
+grupo: Arma
+precio: 200
+texto: Arma: Esta Hacha de mano te otorga 2 Dados de Combate en el Ataque. Puede lanzarse a cualquier Monstruo que puedas ver, pero se pierde una vez lanzada.
+
+=== Agua Bendita ===
+tipo: Carta de Equipo
+expansion: Base
+grupo: Objeto
+precio: 400
+texto: Puedes utilizar el Agua Bendita en lugar de atacar. Mata a cualquier Muerto Viviente (Esqueletos, Zombies o Momias). La Carta se descarta después de utilizarse.
+
+=== Coraza ===
+tipo: Carta de Equipo
+expansion: Base
+grupo: Armadura
+precio: 850
+texto: Armadura: Esta pesada Armadura de metal te otorga 2 Dados de Defensa adicionales. Sin embargo, al ser tan pesada, solo puedes tirar 1 Dado Rojo de Movimiento mientras la llevas puesta. Puede combinarse con el Yelmo y/o el Escudo. No puede ser utilizada por el Mago.
+
+=== Poción de Velocidad ===
+tipo: Carta de Equipo
+expansion: Base
+grupo: Poción
+precio: 200
+texto: Puedes beber esta Poción en cualquier momento. Te permite tirar el doble de Dados la Próxima vez que te muevas. La Carta se descarta tras ser utilizada.
+
+=== Espada Corta ===
+tipo: Carta de Equipo
+expansion: Base
+grupo: Arma
+precio: 150
+texto: Arma: Esta Espada te otorga la Fuerza de Ataque de 2 Dados de Combate. No puede ser utilizada por el Mago.
+
+=== Bastón ===
+tipo: Carta de Equipo
+expansion: Base
+grupo: Arma
+precio: 100
+texto: Arma: Este largo y robusto Bastón de madera te otorga una Fuerza de Ataque de 1 Dado de Combate. Debido a su longitud, el Bastón te permite atacar en diagonal. No puedes utilizar un Escudo cuando lleves este Arma.
+
+=== Conjunto de Herramientas ===
+tipo: Carta de Equipo
+expansion: Base
+grupo: Herramienta
+precio: 250
+texto: Desactiva Trampas: Este Conjunto de Herramientas te otorga un 50% de probabilidad de desactivar cualquier Trampa que haya sido encontrada, siempre que no haya sido activada. (Mira "Acción 6: Desactivar Trampas" en el Libro de Reglas).
+
+=== Armadura de Borin ===
+tipo: Artefacto
+expansion: Base
+texto: Armadura: Esta mágica vestimenta acorazada te otorga 2 Dados de Defensa adicionales. A diferencia de la Coraza normal, esta misteriosa y ultraligera Armadura no ralentiza a quien la lleve puesta. Puede combinarse con el Yelmo y/o el Escudo. No puede ser utilizada por el Mago.
+
+=== Vara de Telekinesis ===
+tipo: Artefacto
+expansion: Base
+texto: Una vez por Misión puedes utilizar esta Vara para atrapar a un Monstruo en un campo de fuerza mágica. Un Monstruo atrapado pierde su siguiente turno. El Monstruo puede resistir el hechizo inmediatamente tirando 1 Dado Rojo por cada uno de sus Puntos Mentales, Si saca un 6, resiste el Hechizo.
+
+=== Elixir de Vida ===
+tipo: Artefacto
+expansion: Base
+texto: Esta pequeña botella de líquido perlado devuelve la vida a un Héroe Muerto, restaurando todos sus Puntos Corporales y Mentales. Esta Poción solo puede utilizarse una vez.
+
+=== Espada Larga de la Fortuna ===
+tipo: Artefacto
+expansion: Base
+texto: Arma: Esta Espada te permite atacar en diagonal y te otorga 3 Dados de Ataque. Una vez por Misión, el Héroe puede utilizar su poder para volver a lanzar 1 Dado de Ataque. No puede ser utilizado por el Mago.
+
+=== Azote de Orcos ===
+tipo: Artefacto
+expansion: Base
+texto: Arma: Al utilizar esta mágica Espada corta, tiras 2 Dados de Ataque. Puedes atacar dos veces si te enfrentas a un Orco. No puede ser utilizada por el Mago.
+
+=== Filo del Fantasma ===
+tipo: Artefacto
+expansion: Base
+texto: Arma: Esta Daga ornamentada te da 1 Dado de Ataque. Una vez por Misión, cuando atacas con la Daga, tu objetivo no puede defenderse que que el arma atraviesa su Armadura.
+
+=== Anillo de Retorno ===
+tipo: Artefacto
+expansion: Base
+texto: Cuando se invoca, este Anillo Mágico devuelve a todos los Héroes que el portador del anillo pueda ver al punto de partida de la Misión. Solo se puede utilizar una vez.
+
+=== Anillo de Fortaleza ===
+tipo: Artefacto
+expansion: Base
+texto: Este Anillo mágico otorga 1 Punto Corporal adicional al Héroe.
+
+=== Anillo de Hechizos ===
+tipo: Artefacto
+expansion: Base
+texto: Este Anillo permite que un Héroe lance un Hechizo dos veces (no simultáneamente). Al comienzo de una Misión, el portador de este Anillo debe declarar cuál de los Hechizos está alojado en el Anillo.
+
+=== Filo del Espíritu ===
+tipo: Artefacto
+expansion: Base
+texto: Arma: Esta Espada Mágica tiene un espeluznante mango de hueso tallado. Al utilizarla, tira 3 Dados de Ataque, o tira 4 si atacas a un Muerto Viviente (Esqueletos, Zombis o Momias). No puede ser utilizada por el Mago.
+
+=== Talismán de la Sabiduría ===
+tipo: Artefacto
+expansion: Base
+texto: Este Medallón Mágico otorga 1 Punto Mental adicional al Héroe mientras lo lleve puesto.
+
+=== Varita Mágica ===
+tipo: Artefacto
+expansion: Base
+texto: Esta Varita Mágica permite a un Héroe lanzar dos Hechizos distintos en su turno en lugar de un solo Hechizo.
+
+=== Capa de Mago ===
+tipo: Artefacto
+expansion: Base
+texto: Esta Capa Mágica de tela brillante está provista de runas místicas. Solo puede llevarla el Mago. Otorga 1 Dado de Defensa adicional.
+
+=== Bastón del Mago ===
+tipo: Artefacto
+expansion: Base
+texto: Este largo y antiguo Bastón brilla con una suave luz azul. Solo puede utilizarlo el Mago. Otorga 2 Dados de Ataque y la habilidad de atacar en diagonal.
+
+=== Bruja Demoníaca ===
+tipo: Carta de Héroe
+expansion: Base (Bruja Demoníaca y Druida Oso, FM)
+texto: Eres la Bruja Demoníaca. Cuando la Bruja está en su forma Demoníaca, ignora las Trampas de Pozo y puede tirar 1 Dado de Combate adicional cada vez que ataca, hasta que vuelva a su forma original. La Bruja Demoníaca vuelve a su forma original cuando sufra 1 Punto de Daño Corporal.
+
+=== Druida Oso ===
+tipo: Carta de Héroe
+expansion: Base (Bruja Demoníaca y Druida Oso, FM)
+texto: Eres la Druida Oso. Cuando la Druida está en la forma de Oso, te otorga 1 Dado de Defensa y 1 Dado de Combate adicionales cuando atacas a un Monstruo al que estás adyacente. La Druida Oso vuelve a su forma original cuando sufre 1 Punto de Daño Corporal.
+
+=== Bardo ===
+tipo: Carta de Héroe
+expansion: Mythic (FM)
+texto: Eres el Bardo. Tu espíritu y tus canciones inspiran y vigorizan a tus aliados. Prefieres mantenerte ligero, así que cuando llevas una armadura no metálica y no llevas un escudo, tienes 1 Dado de Defensa adicional.
+
+=== Bruja ===
+tipo: Carta de Héroe
+expansion: Mythic (FM)
+texto: Eres la Bruja. Una artillera mágica que se ha unido a una criatura siniestra que te permite asumir su forma alada. Deja que tus aliados te protejan mientras infliges daño desde lejos. Cuenta como héroe Mago a efectos de qué armas, artefactos y equipo puede usar.
+
+=== Druida ===
+tipo: Carta de Héroe
+expansion: Mythic (FM)
+texto: Eres la Druida. Guardiana y sanadora del bosque. Eres una poderosa combatiente física mientras usas tu hechizo Cambio de Forma, pero puedes ser débil cuando tus recursos se agotan. La Druida no puede usar armaduras de metal.
+
+=== Cuento Inspirador ===
+tipo: Hechizo de Héroe
+expansion: Mythic (FM)
+grupo: Bardo
+texto: Este Hechizo puede lanzarse sobre cualquier Héroe, excluyéndote a ti mismo. La próxima vez que ese Héroe ataque, podrá tirar 1 Dado de Combate adicional. Recupera este Hechizo cuando cualquier Héroe que puedas ver, excepto tú mismo, saque 2 Escudos Blancos al lanzar los Dados de Defensa.
+
+=== Canción de Cuna ===
+tipo: Hechizo de Héroe
+expansion: Mythic (FM)
+grupo: Bardo
+texto: Este Hechizo dormirá a un Monstruo en un sueño profundo para que no pueda moverse, atacar o defenderse. El Hechizo puede romperse de inmediato o en un turno posterior. El Monstruo tira 1 Dado Rojo por cada uno de sus Puntos Mentales. Si saca un 6, el Hechizo se rompe. No puede utilizarse contra Momias, Zombis o Esqueletos.
+
+=== Canción Curativa ===
+tipo: Hechizo de Héroe
+expansion: Mythic (FM)
+grupo: Bardo
+texto: Tú y todos los Héroes que puedas ver, recuperáis hasta 2 Puntos Corporales perdidos cada uno. Sin sobrepasar el número inicial de Puntos del Héroe.
+
+=== Forma Demoníaca ===
+tipo: Hechizo de Héroe
+expansion: Mythic (FM)
+grupo: Bruja
+texto: La Bruja ignora las Trampas de Pozo y puede tirar 1 Dado de Combate adicional cada vez que ataca, hasta que se rompe el Hechizo. El Hechizo se rompe cuando la Bruja sufre 1 Punto de Daño Corporal. Recupera este Hechizo cuando reduzcas a cero los Puntos Corporales de un Monstruo.
+
+=== Miedo ===
+id: bruja_miedo
+tipo: Hechizo de Héroe
+expansion: Mythic (FM)
+grupo: Bruja
+texto: Este Hechizo hace que cualquier Monstruo se vuelva tan temeroso que sus ataques se reducen a 1 Dado de Combate. El Hechizo puede romperse en un turno posterior. El Monstruo tira 1 Dado Rojo por cada uno de sus Puntos Mentales. Si saca un 6, el Hechizo se rompe.
+
+=== Alas Oscuras ===
+tipo: Hechizo de Héroe
+expansion: Mythic (FM)
+grupo: Bruja
+texto: Lanza este Hechizo en el turno de un Monstruo después de que hayas sufrido daño. Reduce ese daño a cero e instantáneamente muévete a cualquier Casilla Desocupada que puedas ver.
+
+=== Cambio de Forma ===
+tipo: Hechizo de Héroe
+expansion: Mythic (FM)
+grupo: Druida
+texto: Cambio de Forma te otorga 1 Dado de Defensa y 1 Dado de Combate adicionales cuando atacas a un Monstruo al que estás adyacente. El Hechizo se rompe cuando la Druida sufre 1 Punto de Daño Corporal. Recupera este Hechizo cuando tus Puntos Corporales vuelvan a su número inicial.
+
+=== Fuerza Vital ===
+tipo: Hechizo de Héroe
+expansion: Mythic (FM)
+grupo: Druida
+texto: Este Hechizo puede ser lanzado sobre cualquier Héroe, incluido tú mismo. Su poder mágico cura inmediatamente hasta 4 Puntos Corporales, sin sobrepasar el número inicial de Puntos del Héroe. [DUDOSO: el título dice Fuerza Vital pero el efecto descrito es curar hasta 4; es lo que pone la carta]
+
+=== Hada ===
+tipo: Hechizo de Héroe
+expansion: Mythic (FM)
+grupo: Druida
+texto: Este Hechizo conjura un Hada que puede hacer una de las siguientes opciones: Restaurar hasta 2 Puntos Corporales perdidos a un Héroe o Buscar. El Hada revela todas las Trampas y Puertas Secretas en cualquier Habitación o Pasillo que puedas ver.
+
+=== Aliento Ácido ===
+tipo: Hechizo de Terror
+expansion: Mythic (FM)
+grupo: Terror
+texto: Este Hechizo llena de Ácido la Habitación. Causará 3 Puntos de Daño Corporal a todos los Héroes y Monstruos en esa Habitación. El lanzador del Hechizo no se ve afectado. Todas las víctimas tiran inmediatamente 2 Dados Rojos. Por cada 5 o 6, el daño se reduce en 1 Punto. No se puede usar en Pasillos.
+
+=== Venim ===
+tipo: Carta de Monstruo
+expansion: Mythic (FM)
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 9 / 6 / 6 / 5 / 4. Jefe del PDF Mythic (FM).
+
+=== Fellmarak ===
+tipo: Carta de Monstruo
+expansion: Mythic (FM)
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 8 / 5 / 4 / 6 / 6. Jefe del PDF Mythic (FM).
+
+=== Reina de Espíritus ===
+tipo: Carta de Monstruo
+expansion: Mythic (FM)
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 7 / 4 / 4 / 6 / 3. Jefe del PDF Mythic (FM).
+
+=== Verag ===
+tipo: Carta de Monstruo
+expansion: Jefes Finales (FM)
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 6 / 4 / 5 / 3 / 4. Misión 1.
+
+=== Guardián de la Tumba ===
+tipo: Carta de Monstruo
+expansion: Jefes Finales (FM)
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 4 / 4 / 4 / 2 / 0. Misión 1.
+
+=== Sir Ragnar ===
+tipo: Carta de Monstruo
+expansion: Jefes Finales (FM)
+texto: Movimiento: 1d6. Ataque: –. Defensa: 2. Corporales: 2. Mentales: –. Misión 2 (aliado).
+
+=== Ulag, el Caudillo Orco ===
+tipo: Carta de Monstruo
+expansion: Jefes Finales (FM)
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 10 / 4 / 5 / 2 / 3. Misión 3.
+
+=== Gulthor ===
+tipo: Carta de Monstruo
+expansion: Jefes Finales (FM)
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 7 / 4 / 4 / 3 / 3. Misión 4.
+
+=== Grak ===
+tipo: Carta de Monstruo
+expansion: Jefes Finales (FM)
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 8 / 4 / 4 / 3 / 3. Misión 6. Conoce 3 Hechizos de Terror: Miedo, Dormir y Tempestad.
+
+=== Guerrero del Terror de Piedra ===
+tipo: Carta de Monstruo
+expansion: Jefes Finales (FM)
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 7 / 4 / 5 / 3 / 3. Misión 7.
+
+=== Wardoz ===
+tipo: Carta de Monstruo
+expansion: Jefes Finales (FM)
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 5 / 2 / 3 / 1 / 0. Misión 7.
+
+=== Balur, el Mago de Fuego ===
+tipo: Carta de Monstruo
+expansion: Jefes Finales (FM)
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 8 / 2 / 5 / 3 / 7. Misión 8. Los Hechizos de fuego no le afectan. Conoce 6 Hechizos de Terror: Bola en Llamas, Tormenta de Fuego, Tempestad, Invocar Orcos, Miedo y Huida Fugaz.
+
+=== El Señor de los Brujos ===
+id: senor_brujos_12
+tipo: Carta de Monstruo
+expansion: Jefes Finales (FM)
+texto: Movimiento: 1. Ataque: 2. Defensa: –. Cuerpo: –. Mente: –. Misión 12. Solo el Filo del Espíritu puede dañarlo. Conoce 4 Hechizos de Terror: Invocar Muertos Vivientes, Miedo, Dominación y Bola en Llamas.
+
+=== El Señor de los Brujos ===
+id: senor_brujos_14
+tipo: Carta de Monstruo
+expansion: Jefes Finales (FM)
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 10 / 5 / 6 / 4 / 6. Misión 14. Solo el Filo del Espíritu puede dañarle. Conoce 5 Hechizos de Terror: Invocar Muertos Vivientes, Miedo (puede lanzarlo dos veces), Bola en Llamas, Dominación y Tempestad.
+
+=== Lanza de Dragón ===
+id: mythic_lanza_de_dragón
+tipo: Artefacto
+expansion: Mythic (FM)
+texto: Arma: Una larga Lanza mágica de fabricación Enana. Te otorga una Fuerza de Ataque de 3 Dados de Combate, ó de 5 si atacas a un Dragón. Esta arma puede usarse para atacar en diagonal. No puede ser utilizada por el Mago.
+
+=== Corona de Sombras ===
+id: mythic_corona_de_sombras
+tipo: Artefacto
+expansion: Mythic (FM)
+texto: Armadura: Este Casco te otorga 1 Dado de Defensa adicional y te permite ver normalmente en la Oscuridad, tanto mágica como no mágica.
+
+=== Tomo de Hechicero ===
+id: mythic_tomo_de_hechicero
+tipo: Artefacto
+expansion: Mythic (FM)
+texto: Un Héroe que puede lanzar Hechizos puede leer este Tomo y recuperar Todos sus Hechizos gastados en esta Misión. El Tomo de Hechicero solo puede ser usado una vez por Misión.
+
+=== Dedo con Anillo ===
+id: mythic_dedo_con_anillo
+tipo: Artefacto
+expansion: Mythic (FM)
+texto: El Anillo almacena un uso del Hechizo Fuego de la Ira. Este Hechizo puede lanzarse sobre cualquier Monstruo, envolviéndolo en llamas. Causará 1 Punto de Daño Corporal, a menos que el Monstruo inmediatamente saque un 5 o un 6 con 1 Dado Rojo.
+
+=== Familiar de Mago ===
+id: mythic_familiar_de_mago
+tipo: Artefacto
+expansion: Mythic (FM)
+texto: El Familiar de Mago es un Ratón. El Héroe puede soltar el Ratón delante de cualquier Puerta Cerrada en cualquiera de las siguientes Misiones para recibir un mensaje telepático sobre qué Monstruos y Muebles se esconden detrás de la Puerta. Cuando el Ratón se utiliza una vez de esta manera, se marchará.
+
+=== Pergamino de Hechizo ===
+id: mythic_pergamino_de_hechizo
+tipo: Artefacto
+expansion: Mythic (FM)
+texto: Rayo Mortífero: Este Hechizo puede lanzarse en dirección horizontal, vertical o diagonal. El Rayo se desplaza en línea recta hasta que golpea una Pared o una Puerta Cerrada. Causará 2 Puntos de Daño Corporal a todos los Héroes o Monstruos que se encuentren en su camino. El Pergamino se desintegra después de utilizarse.
+
+=== Daga ===
+id: mythic_daga
+tipo: Carta de Equipo
+expansion: Mythic (FM)
+grupo: Arma
+precio: 25
+texto: Arma: Este afilado cuchillo te otorga una Fuerza de Ataque de 1 Dado de Combate. Una Daga también puede lanzarse a cualquier Monstruo que puedas ver, pero se pierde una vez lanzada.
+
+=== Estoque ===
+tipo: Carta de Equipo
+expansion: Mythic (FM)
+grupo: Arma
+precio: 250
+texto: Arma: Esta larga y delgada Espada te otorga una Fuerza de Ataque de 2 Dados de Combate y te permite atacar en diagonal. No puede ser utilizada por el Mago.
+
+=== Varita ===
+tipo: Carta de Equipo
+expansion: Mythic (FM)
+grupo: Arma
+precio: 125
+texto: Arma: Esta Varita te otorga una Fuerza de Ataque de 3 Dados de Combate contra cualquier Monstruo que puedas ver. Solo puede ser utilizada por la Bruja.
+
+=== Poción de Curación ===
+tipo: Poción
+expansion: Mythic (FM)
+precio: 200
+texto: Esta Poción de líquido con olor dulce restaura hasta 2 Puntos Corporales perdidos cuando se consume.
+
+=== Poción de Curación Mayor ===
+tipo: Poción
+expansion: Mythic (FM)
+precio: 400
+texto: Esta Poción de líquido rojizo con olor muy dulce restaura hasta 4 Puntos Corporales perdidos cuando se consume.
+
+=== Poción de Magia ===
+tipo: Poción
+expansion: Mythic (FM)
+precio: 400
+texto: Cuando esta Poción sea consumida por un Héroe que puede lanzar Hechizos, éste recuperará hasta Tres de los Hechizos que ya haya lanzado durante una Misión.
+
+=== Poción Élfica Curativa ===
+tipo: Poción
+expansion: Mythic (FM)
+texto: Esta Poción de líquido verdoso con olor a hierbas restaura Todos los Puntos Corporales perdidos cuando se consume.
+
+=== Orbe de Respiración Acuática ===
+tipo: Carta de Equipo
+expansion: Mythic (FM)
+grupo: Objeto
+texto: Este Orbe brillante azul, permite a un Héroe respirar bajo el agua. Un Héroe puede llevar más de un Orbe y puede compartirlos con otro Héroe adyacente. El Orbe pierde su encantamiento una vez que se completa la Misión.
+
+=== Vial de Ungüento Protector ===
+tipo: Carta de Equipo
+expansion: Mythic (FM)
+grupo: Objeto
+texto: Este Vial protege a un Héroe de los próximos 2 Puntos de Daño Corporal recibido por un Horno u otra Fuente de Calor no mágica. Cada Héroe solo puede llevar un Vial.
+
+=== Aceite de Inmunidad ===
+tipo: Carta de Equipo
+expansion: Mythic (FM)
+grupo: Objeto
+texto: Este óleo permite a un Héroe evitar los efectos de Daño por Ácido durante una Misión completa.
+
+=== Fuego de la Ira ===
+tipo: Pergamino de Hechizo
+expansion: El Retorno del Señor de los Brujos
+grupo: Fuego
+texto: Este Hechizo puede lanzarse sobre cualquier Monstruo, envolviéndolo en llamas. Causará 1 Punto de Daño Corporal, a menos que el Monstruo inmediatamente saque un 5 o un 6 con 1 Dado Rojo. El Pergamino se desintegra después de utilizarse.
+
+=== Valentía ===
+tipo: Pergamino de Hechizo
+expansion: El Retorno del Señor de los Brujos
+grupo: Fuego
+texto: Este Hechizo puede ser lanzado sobre cualquier Héroe, incluido tú mismo. En los siguientes turnos del Héroe, éste podrá tirar 2 Dados extra de Combate. El Hechizo se rompe cuando no hay Monstruos en la Línea de Visión del Héroe. El Pergamino se desintegra después de utilizarse.
+
+=== A Través de la Roca ===
+tipo: Pergamino de Hechizo
+expansion: El Retorno del Señor de los Brujos
+grupo: Tierra
+texto: Este Hechizo puede lanzarse sobre cualquier Héroe, incluido tú mismo. Ese Héroe puede atravesar Paredes en su siguiente movimiento. Puede atravesar tantas Paredes como le permita su tirada de Dados. ¡Cuidado! Hay zonas sombreadas en cada Mapa de Misión que indican Roca Sólida. Si un Héroe termina su movimiento en una de estas áreas, ¡está atrapado para siempre! El Pergamino se desintegra después de utilizarse.
+
+=== Cura Corporal ===
+tipo: Pergamino de Hechizo
+expansion: El Retorno del Señor de los Brujos
+grupo: Tierra
+texto: Este Hechizo puede lanzarse sobre cualquier Héroe, incluido tú mismo. Su poder mágico restaura inmediatamente hasta 4 Puntos Corporales, sin sobrepasar el Número Inicial de Puntos Corporales del Héroe. El Pergamino se desintegra después de utilizarse.
+
+=== Bola de Fuego ===
+tipo: Pergamino de Hechizo
+expansion: El Retorno del Señor de los Brujos
+grupo: Fuego
+texto: Este Hechizo puede lanzarse sobre cualquier Monstruo, envolviéndolo en una Bola de Fuego. Causará 2 Puntos de Daño Corporal. El Monstruo tira 2 Dados Rojos, por cada 5 o 6 que saque, el daño se reduce 1 Punto. El Pergamino se desintegra después de utilizarse.
+
+=== Botas de Conejo ===
+tipo: Artefacto
+expansion: El Retorno del Señor de los Brujos
+texto: Su portador puede saltarse una Trampa descubierta en cada turno si obtiene cualquier resultado menos un Escudo Negro con 1 Dado de Combate.
+
+=== Aguja contra el Veneno ===
+tipo: Artefacto
+expansion: El Retorno del Señor de los Brujos
+texto: Restablece los Puntos Corporales perdidos por el envenenamiento de su propietario si se utiliza inmediatamente. Solo puede utilizarse una vez.
+
+=== Polvo de Desaparición ===
+tipo: Artefacto
+expansion: El Retorno del Señor de los Brujos
+texto: Si se lanza sobre cualquier Héroe, este Polvo le permite pasar por encima de cualquier Monstruo que encuentre en su siguiente turno. Solo puede utilizarse una vez.
+
+=== Brazalete de Curación ===
+tipo: Artefacto
+expansion: El Retorno del Señor de los Brujos
+texto: Restaura 2 Puntos Corporales perdidos. Puede utilizarse solo una vez por Misión. Si los Puntos Corporales del portador se reducen a 0, utilízalo inmediatamente.
+
+=== Daga Mágica Arrojadiza ===
+tipo: Artefacto
+expansion: El Retorno del Señor de los Brujos
+texto: Siempre causa un Daño de 1 Punto Corporal cuando se lanza a un Monstruo que un Héroe pueda ver. El Monstruo no puede defenderse. La Daga se pierde al utilizarse.
+
+=== Poción de Restauración ===
+tipo: Poción
+expansion: El Retorno del Señor de los Brujos
+precio: 500
+texto: Bebe este líquido oscuro y espumoso para restaurar 1 Punto Corporal y 1 Punto Mental perdidos. ¡Es refrescante después de una dura batalla!
+
+=== Poción de Batalla ===
+tipo: Poción
+expansion: El Retorno del Señor de los Brujos
+precio: 200
+texto: Si tienes una tirada de Dados de Ataque muy floja, puedes beber esta Poción de color rojo sangre. Te permite repetir la tirada de tus Dados de Ataque 1 vez.
+
+=== Poción de Destreza ===
+tipo: Poción
+expansion: El Retorno del Señor de los Brujos
+precio: 100
+texto: Este líquido espumoso añade 5 Casillas de movimiento a tu próxima tirada de Dados o garantiza que saltes un Foso con éxito. Si compras más de una de estas Pociones, solo puedes usar una Poción por turno.
+
+=== Antídoto contra Venenos ===
+tipo: Poción
+expansion: El Retorno del Señor de los Brujos
+precio: 300
+texto: Este brebaje burbujeante tiene un sabor asqueroso, pero cura hasta 2 Puntos de Daño Corporal causado por Agujas o Dardos venenosos.
+

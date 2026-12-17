@@ -204,9 +204,14 @@ Pendiente de más contenido:
       Importante: los planos usan muros de borde (líneas gruesas) y puertas
       entre salas; la máscara suelo/roca sola no captura esas paredes internas
       — hay que segmentar salas/puertas antes de sustituir `[TILES]`.
-- [x] `docs/indice_cartas.md`: inventario inicial de PDF de cartas por
-      expansión y reglas de cotejo; primer PDF revisado visualmente (`trowl`
-      oficial); pendiente el resto carta a carta.
+- [x] `docs/indice_cartas.md`: inventario de PDF de cartas por expansión y
+      reglas de cotejo; primer PDF revisado visualmente (`trowl` oficial).
+- [x] `cartas.txt` + `src/game/cartas.rs` + `tests/cartas.rs`: fichero de texto
+      con nombre y descripción completa de cartas, cargado por el juego y usado
+      al mostrar descripciones. Incluye sistema base oficial + Fimir (83),
+      PDFs FM de la carpeta base Bruja/Druida Oso, Mythic y Jefes Finales (45)
+      y trowl oficial (14): 142 bloques. Pendiente volcar el resto de
+      expansiones y sus FM tras revisión visual.
 - [ ] Fase 1: comprobar y corregir cartas/efectos que falten o estén
       aproximados tras el índice de cartas.
 - [ ] Fase 2: reconstruir mapas por expansión desde el plano real y sus notas

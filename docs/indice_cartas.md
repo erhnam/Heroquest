@@ -2,9 +2,49 @@
 
 Fase 0 del catálogo de cartas. La fuente es cada PDF de cartas de la
 expansión revisado visualmente; `docs/fuentes/` es apoyo, no verdad
-automática. Estado actual: **inventario de ficheros y páginas**; el cotejo
-carta a carta (nombre, tipo, texto literal, restricciones, usos, oficial/FM y
-estado en el motor) se irá completando por bloques.
+automática.
+
+**Textos completos:** el fichero raíz `cartas.txt` es la fuente de verdad para
+el nombre y la descripción completa de cada carta que se muestra en el juego.
+Se carga en `src/game/cartas.rs` (`parse`, `todas`, `por_nombre`,
+`por_nombre_y_tipo`, `por_id`, `texto`, `texto_de`, `texto_o`, `texto_o_tipo`)
+y se usa como respaldo preferente al mostrar descripciones de hechizos/objetos
+(`gfx`, estado y tesoro). El formato se explica en la cabecera de `cartas.txt`:
+bloques `=== Nombre ===` con `id` (opcional), `tipo`, `expansion`, `grupo`
+(opcional), `precio` (opcional), `copias` (opcional) y `texto`. Las cartas
+homónimas de distinto tipo se distinguen por `tipo` o `id` (p. ej. `Tempestad`
+de Héroe y de Terror; dos `Oro!`, dos `Peligro!` y dos `El Señor de los Brujos`
+con `id` explícito). Solo se añaden cartas cotejadas; las dudosas se marcan y no
+se inventan.
+
+Estado actual del `cartas.txt`: **142 bloques**, todos con texto:
+
+- **Sistema base oficial + Fimir extra (83):** 8 Cartas de Héroe (incluye
+  variantes de género), 9 Cartas de Monstruo (incluye Fimir, `Base (Extra FM)`),
+  12 Hechizos de Héroe (Aire/Fuego/Agua/Tierra), 12 Hechizos de Terror,
+  12 cartas de Tesoro (con copias: Gema ×2, Oro 15 ×2, Oro 25 ×2, Joyas ×2,
+  Peligro foso ×2, Peligro flecha ×2, Monstruo Errante ×6, Poción Curativa ×3),
+  16 cartas de Equipo de la Armería y 14 Artefactos. Texto literal de
+  `docs/fuentes/sistema-base.md` / PDF de cartas base.
+- **PDFs fan-made de la carpeta base (45):**
+  - `Base (Bruja Demoníaca y Druida Oso, FM)` (2): Bruja Demoníaca y Druida Oso.
+  - `Mythic (FM)` (32): héroes Bardo/Bruja/Druida; sus 9 Hechizos de Héroe;
+    Aliento Ácido (Terror); jefes extra Venim/Fellmarak/Reina de Espíritus;
+    6 artefactos; Daga (reimpresión Mythic, `id: mythic_daga`), Estoque y
+    Varita; 4 pociones; Orbe de Respiración Acuática, Vial de Ungüento
+    Protector y Aceite de Inmunidad. `Fuerza Vital` queda marcado `[DUDOSO]`
+    en su texto (el nombre no casa con el efecto impreso).
+  - `Jefes Finales (FM)` (11): Verag, Guardián de la Tumba, Sir Ragnar, Ulag,
+    Gulthor, Grak, Guerrero del Terror de Piedra, Wardoz, Balur, y dos versiones
+    de El Señor de los Brujos (Misión 12 y Misión 14) con `id` explícito.
+- **`trowl` oficial (14):** 5 Pergaminos de Hechizo, 5 Artefactos y 4 Pociones
+  con texto literal del PDF.
+
+Las Cartas de Monstruo/Jefe de los PDFs base/Mythic/Finales no traen texto
+descriptivo impreso (solo stats y notas de pie); su `texto` resume fielmente
+esas stats/notas (Movimiento/Ataque/Defensa/Cuerpo/Mente + hechizos que conoce).
+El resto de expansiones (`trowl` FM, `ttp`, `tsqt`, `congelado`, `espejo`,
+`luna`, `cripta`, `nc`, etc.) está pendiente de volcar tras su revisión.
 
 ## Inventario por expansión
 

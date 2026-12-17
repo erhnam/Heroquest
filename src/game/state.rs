@@ -3160,7 +3160,15 @@ impl GameState {
                         (
                             index,
                             spell.name.clone(),
-                            format!("[{}] {}", spell.element.name(), spell.description),
+                            format!(
+                                "[{}] {}",
+                                spell.element.name(),
+                                crate::game::cartas::texto_o_tipo(
+                                    &spell.name,
+                                    "Hechizo de Héroe",
+                                    &spell.description,
+                                )
+                            ),
                         )
                     })
                     .collect()
@@ -3182,7 +3190,15 @@ impl GameState {
                         (
                             index,
                             spell.name.clone(),
-                            format!("[{}] {}", spell.element.name(), spell.description),
+                            format!(
+                                "[{}] {}",
+                                spell.element.name(),
+                                crate::game::cartas::texto_o_tipo(
+                                    &spell.name,
+                                    "Hechizo de Héroe",
+                                    &spell.description,
+                                )
+                            ),
                         )
                     })
                     .collect()
@@ -3212,7 +3228,15 @@ impl GameState {
                     CastKind::Spell,
                     index,
                     spell.name.clone(),
-                    format!("[{}] {}", spell.element.name(), spell.description),
+                    format!(
+                        "[{}] {}",
+                        spell.element.name(),
+                        crate::game::cartas::texto_o_tipo(
+                            &spell.name,
+                            "Hechizo de Héroe",
+                            &spell.description,
+                        )
+                    ),
                 )
             })
             .collect();
@@ -3222,7 +3246,14 @@ impl GameState {
                     CastKind::Scroll,
                     i,
                     format!("{} (pergamino)", spell.name),
-                    format!("[Pergamino, un uso] {}", spell.description),
+                    format!(
+                        "[Pergamino, un uso] {}",
+                        crate::game::cartas::texto_o_tipo(
+                            &spell.name,
+                            "Hechizo de Héroe",
+                            &spell.description,
+                        )
+                    ),
                 ));
             }
         }

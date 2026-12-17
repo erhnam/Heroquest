@@ -27,9 +27,11 @@ impl TreasureCard {
     pub fn describe(&self) -> String {
         match self {
             TreasureCard::Gold { amount, label } => format!("{label}: {amount} monedas de oro."),
-            TreasureCard::Potion(potion) => {
-                format!("{}: {}.", potion.name, potion.description)
-            }
+            TreasureCard::Potion(potion) => format!(
+                "{}: {}.",
+                potion.name,
+                crate::game::cartas::texto_o(&potion.name, &potion.description)
+            ),
             TreasureCard::Hazard {
                 name, description, ..
             } => format!("¡{name}! {description}"),

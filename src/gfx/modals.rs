@@ -1870,8 +1870,10 @@ fn draw_prayer_choice(game: &mut GameState, ui: &mut UiState) {
             18.0,
             macroquad::prelude::WHITE,
         );
+        let descripcion =
+            crate::game::cartas::texto_o_tipo(&spell.name, "Hechizo de Héroe", &spell.description);
         super::menu::text(
-            &super::menu::ellipsis(&spell.description, r.w - 70.0, 13),
+            &super::menu::ellipsis(descripcion, r.w - 70.0, 13),
             r.x + 54.0,
             r.y + 37.0,
             13.0,
