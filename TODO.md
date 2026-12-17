@@ -199,7 +199,8 @@ Pendiente de más contenido:
       suelo/roca. Primeros avisos: `trowl/m01` difiere en 23 casillas del plano
       `p09a`; `congelado/m01` difiere en 180 casillas del plano `p15a`.
 - [x] `docs/indice_cartas.md`: inventario inicial de PDF de cartas por
-      expansión y reglas de cotejo; pendiente revisar carta a carta.
+      expansión y reglas de cotejo; primer PDF revisado visualmente (`trowl`
+      oficial); pendiente el resto carta a carta.
 - [ ] Fase 1: comprobar y corregir cartas/efectos que falten o estén
       aproximados tras el índice de cartas.
 - [ ] Fase 2: reconstruir mapas por expansión desde el plano real y sus notas

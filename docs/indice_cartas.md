@@ -10,7 +10,7 @@ estado en el motor) se irá completando por bloques.
 
 | Expansión | PDF | Páginas | Contenido a revisar | Estado |
 |---|---|---:|---|---|
-| `trowl` | `05.1.2 - El Retorno del Señor de los Brujos - Cartas.pdf` | 4 | Cartas de artefactos/tesoros y pergaminos; planchas con reversos | Pendiente de indexar carta a carta |
+| `trowl` | `05.1.2 - El Retorno del Señor de los Brujos - Cartas.pdf` | 4 | p.1 anversos: Pergaminos (Fuego de la Ira, Valentía, Bola de Fuego, A Través de la Roca), Botas de Conejo, Aguja contra Veneno, Polvo de Desaparición, Brazalete de Curación, Daga Mágica Arrojadiza. p.2: reversos de artefactos. p.3 anversos: Pergamino Cura Corporal, Poción de Restauración, Poción de Batalla, Poción de Destreza, Antídoto contra Venenos. p.4: reversos de equipo/artefactos. | Revisado visualmente; falta contrastar estado en motor y texto literal |
 | `trowl` | `05.1.2 - El Retorno del Señor de los Brujos - Cartas - Jefes Finales (FM).pdf` | 2 | Jefes fan-made (FM) | Pendiente; separar de oficiales |
 | `ttp` | `03.1.2 - La Profecía de Telor - Cartas - Bruja y Fellmarak.pdf` | 2 | Cartas de Bruja/Fellmarak | Pendiente |
 | `tsqt` | `04.1.2 - El Tormento de la Reina de los Espíritus - Cartas.pdf` | 2 | Cartas de la expansión | Pendiente |
