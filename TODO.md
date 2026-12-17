@@ -36,7 +36,7 @@ Fecha: 2026-12-17
 
 ### Observaciones menores
 
-- [ ] Regla de 0 PM de Kellar: decidir si es regla de campaña (muerto permanente salvo Elixir).
+- [x] Regla de 0 PM: es regla general para todas las expansiones; el Héroe queda inconsciente (1 dado rojo de movimiento, 1 de ataque y 2 de defensa; sin bonos de equipo) y vuelve a la normalidad al recuperar Mente. Ya implementado en `Entity::unconscious()` y cubierto por tests.
 - [x] `ChooseRewardPotion`: exigir `Phase::Victory`.
 - [x] Guardados antiguos de Delthrak: derivar `delthrak_potions` al cargar si falta.
 
