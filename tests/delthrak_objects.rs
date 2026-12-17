@@ -923,3 +923,51 @@ fn m07_raptor_rescue_and_artifact_reward() {
             .any(|a| a == "brazalete_raptor")
     );
 }
+
+#[test]
+fn m16_sacrifice_is_not_revived_by_potions_or_elixir() {
+    use rolegame::entity::shared::potion::{Potion, healing_potion};
+    let map = Map::parse(
+        "[TILES]\n\
+         ########\n\
+         #111111#\n\
+         #111111#\n\
+         ########\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         [RIFT]\n\
+         spawn=1\n\
+         clear=0\n",
+    )
+    .unwrap();
+    // El mapa de prueba no tiene celdas Blocked: usamos el flujo real de M16.
+    let mut state = GameState::from_missions(
+        (1..=16)
+            .map(|n| format!("maps/delthrak/mision{n:02}.txt"))
+            .collect(),
+        15,
+        &[],
+    )
+    .unwrap();
+    let hero = hero_id(&state.board);
+    state.board.entity_mut(hero).unwrap().position = Position::new(12, 9);
+    state
+        .board
+        .entity_mut(hero)
+        .unwrap()
+        .potions
+        .push(healing_potion());
+    state.board.entity_mut(hero).unwrap().potions.push(Potion {
+        name: "Elixir de Vida".into(),
+        description: String::new(),
+        price: 0,
+        effect: rolegame::entity::shared::PotionEffect::Revive,
+    });
+    state.turn = turn_with(4);
+    let _ = state.apply(Action::Step(Direction::East));
+    assert!(
+        !state.board.living_heroes().contains(&hero),
+        "el Héroe sacrificado no debe revivir con pociones"
+    );
+    let _ = map;
+}

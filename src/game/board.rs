@@ -5188,7 +5188,10 @@ impl Board {
             .entities
             .iter()
             .filter(|e| {
-                e.is_hero() && !e.is_alive() && e.potions.iter().any(|p| p.saves_from_death())
+                e.is_hero()
+                    && !e.is_alive()
+                    && !e.sacrificed
+                    && e.potions.iter().any(|p| p.saves_from_death())
             })
             .map(|e| e.id)
             .collect();
@@ -5231,7 +5234,7 @@ impl Board {
         let still_dying: Vec<EntityId> = self
             .entities
             .iter()
-            .filter(|e| e.is_hero() && !e.is_alive())
+            .filter(|e| e.is_hero() && !e.is_alive() && !e.sacrificed)
             .map(|e| e.id)
             .collect();
         for id in still_dying {
@@ -5500,6 +5503,7 @@ impl Board {
             .filter(|e| {
                 e.is_hero()
                     && !e.is_alive()
+                    && !e.sacrificed
                     && e.potions
                         .iter()
                         .any(|p| matches!(p.effect, crate::entity::shared::PotionEffect::Revive))

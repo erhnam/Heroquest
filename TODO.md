@@ -1,11 +1,44 @@
 # TODO — próximas pasadas
 
-Fecha: 2026-12-14
+Fecha: 2026-12-17
 
 ## Prioridades altas pendientes
 
-Ninguna prioridad alta pendiente en este momento. Quedan mejoras de contenido,
-editor y pulido.
+- [ ] Revisión senior de código (2026-12-17): corregir los hallazgos uno a uno.
+  Ver la lista siguiente; los tests completos pasan pero faltan coberturas.
+
+## Revisión senior de código (2026-12-17)
+
+### Alta severidad
+
+- [x] 1. Sacrificio de M16: `remove_dead` no debe revivir con pociones, hechizos, pergaminos ni Elixir a héroes `sacrificed`.
+- [ ] 2. Guardar/cargar en victoria: conservar `Phase::Victory` y `pending_reward_potions`, no duplicar recompensas ni convertir victoria en derrota.
+- [ ] 3. Anillo de Fuego: conservar `fire_ring_uses` al cambiar de misión y al transferir el artefacto.
+- [ ] 4. Borokk/`mind_attack`: el ataque mental debe respetar dormido, hipnotizado, aturdido y acobardado.
+- [ ] 5. Subyugación/Dominación: expirar al final del turno del lanzador y permitir que el héroe dominado ataque.
+- [ ] 6. Parálisis Mental: aplicar la regla de la carta (calaveras del atacante) y la defensa/ruptura correspondientes.
+- [ ] 7. Reliquias de misión compartidas/transferibles/recogibles; evitar softlock si muere el portador.
+- [ ] 8. Conclusión C: no dar el Cinturón del Poder al Mago/Bruja.
+- [ ] 9. Poción de Delthrak contextual en tienda y recompensas, no solo al resolver tesoros.
+
+### Severidad media
+
+- [ ] 10. `EffectAction::Spawn` debe comprobar ocupación/muebles en ejecución (y revisar `Teleport`).
+- [ ] 11. Efecto `matar`: atribuir la recompensa al asesino o usar un héroe vivo de respaldo (Brazalete del Raptor a distancia).
+- [ ] 12. Cambiaformas: formas alcanzables con dado/carta, conservar inmunidad al aturdir y log con el nombre nuevo.
+- [ ] 13. M1 Delthrak: rescate de Tharn ligado a `rescatar=`/proximidad, no a revelar la sala.
+- [ ] 14. M9 Delthrak: el libro no debe cerrar la misión sin derrotar a las Momias Arcanas.
+- [ ] 15. Efectos `fin_turno`: reprocesar salas y `check_end`; no usar héroe eliminado como contexto.
+- [ ] 16. `has_visible_enemies` no debe contar gárgolas dormidas.
+- [ ] 17. Transiciones Delthrak sin descanso: activar `suppress_stats_once` para no contaminar estadísticas.
+- [ ] 18. Validación: sala de `[FORJA]`, razas de `[REFUERZOS]`, `WakeEnemy` vacío, `GiveArtifact` desconocido y `turno_zargon` con `sala`.
+- [ ] 19. Puertas de tile antiguas (`+`): pasar dados/turno a `open_door` para cerraduras nuevas.
+
+### Observaciones menores
+
+- [ ] Regla de 0 PM de Kellar: decidir si es regla de campaña (muerto permanente salvo Elixir).
+- [ ] `ChooseRewardPotion`: exigir `Phase::Victory`.
+- [ ] Guardados antiguos de Delthrak: derivar `delthrak_potions` al cargar si falta.
 
 ## Audio
 
