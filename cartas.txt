@@ -841,3 +841,1606 @@ expansion: El Retorno del Señor de los Brujos
 precio: 300
 texto: Este brebaje burbujeante tiene un sabor asqueroso, pero cura hasta 2 Puntos de Daño Corporal causado por Agujas o Dardos venenosos.
 
+=== Bola de Fuego ===
+id: kellar_bola_de_fuego
+tipo: Pergamino de Hechizo
+expansion: La Torre de Kellar
+texto: Este Hechizo puede lanzarse sobre cualquier Monstruo, envolviéndolo en una Bola de Fuego. Causará 2 Puntos de Daño Corporal. El Monstruo tira 2 Dados Rojos, por cada 5 o 6 que saque, el daño se reduce a 1 Punto. El Pergamino se desintegra después de utilizarse.
+
+=== Cura Corporal ===
+id: kellar_cura_corporal
+tipo: Pergamino de Hechizo
+expansion: La Torre de Kellar
+texto: Este Hechizo puede lanzarse sobre cualquier Héroe, incluido tú mismo. Su poder mágico restaura inmediatamente hasta 4 Puntos Corporales, sin sobrepasar el Número Inicial de Puntos Corporales del Héroe. El Pergamino se desintegra después de utilizarse.
+
+=== Dormir ===
+id: kellar_dormir
+tipo: Pergamino de Hechizo
+expansion: La Torre de Kellar
+texto: Este Hechizo dormirá a un Monstruo en un sueño profundo para que no pueda moverse, atacar o defenderse. El Hechizo puede romperse de inmediato o en un turno posterior. El Monstruo tira 1 Dado Rojo por cada uno de sus Puntos Mentales. Si se saca un 6, el Hechizo se rompe. No puede utilizarse contra Momias, Zombis o Esqueletos. El Pergamino se desintegra después de utilizarse.
+
+=== Fuego de la Ira ===
+id: kellar_fuego_de_la_ira
+tipo: Pergamino de Hechizo
+expansion: La Torre de Kellar
+texto: Este Hechizo puede lanzarse sobre cualquier Monstruo, envolviéndolo en llamas. Causará 1 Punto de Daño Corporal, a menos que el Monstruo inmediatamente saque un 5 o un 6 con 1 Dado Rojo. El Pergamino se desintegra después de utilizarse.
+
+=== Genio ===
+id: kellar_genio
+tipo: Pergamino de Hechizo
+expansion: La Torre de Kellar
+texto: Este Hechizo conjura un Genio que podrá hacer una de las siguientes opciones: Abrir cualquier Puerta del Tablero (mostrando lo que hay más allá), o atacar a cualquier Monstruo que se encuentre en la Línea de Visión con 5 Dados de Combate. El Pergamino se desintegra después de utilizarse.
+
+=== Piel de Roca ===
+id: kellar_piel_de_roca
+tipo: Pergamino de Hechizo
+expansion: La Torre de Kellar
+texto: Este Hechizo puede lanzarse sobre cualquier Héroe, incluido tú mismo. Ese Héroe puede tirar 1 Dado de Combate adicional al defenderse. El Hechizo se rompe cuando el Héroe sufre 1 daño de Punto Corporal. El Pergamino se desintegra después de utilizarse.
+
+=== Tempestad ===
+id: kellar_tempestad
+tipo: Pergamino de Hechizo
+expansion: La Torre de Kellar
+texto: Este Hechizo crea una pequeña Tempestad que rodea a un Monstruo de tu elección. Ese Monstruo pierde su siguiente turno. El Pergamino se desintegra después de utilizarse.
+
+=== Valentía ===
+id: kellar_valentia
+tipo: Pergamino de Hechizo
+expansion: La Torre de Kellar
+texto: Este Hechizo puede ser lanzado sobre cualquier Héroe, incluido tú mismo. La próxima vez que el Héroe ataque, éste podrá tirar 2 Dados extra de Combate. El Hechizo se rompe cuando no hay Monstruos en la Línea de Visión del Héroe. El Pergamino se desintegra después de utilizarse.
+
+=== Anillo de Fuego ===
+id: kellar_anillo_de_fuego
+tipo: Artefacto
+expansion: La Torre de Kellar
+texto: Protege al portador de dos Hechizos de Terror de Fuego. El Anillo desaparece después del segundo Hechizo.
+
+=== Esqueleto del Antiguo Rey Enano ===
+id: kellar_fm_esqueleto_antiguo_rey
+tipo: Carta de Monstruo
+expansion: La Torre de Kellar - Jefes Finales (FM)
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 6 / 3 / 4 / 2 / 0. La Torre de Kellar - Misión 5.
+
+=== Borokk ===
+id: kellar_fm_borokk
+tipo: Carta de Monstruo
+expansion: La Torre de Kellar - Jefes Finales (FM)
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 7 / 4 / 4 / 3 / 3. Poder Especial: Borokk puede atacar la mente de un Héroe en su Línea de Visión tirando 2 Dados de Combate. Por cada calavera, el Objetivo pierde 1 Punto Mental. La Torre de Kellar - Misión 9.
+
+=== Gragor ===
+id: kellar_fm_gragor
+tipo: Carta de Monstruo
+expansion: La Torre de Kellar - Jefes Finales (FM)
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 7 / 4 / 4 / 3 / 3. Gragor conoce 5 Hechizos de Terror: Bola en Llamas, Invocar Orcos, Miedo, Oxidación y Rayo Mortífero. La Torre de Kellar - Misión 6.
+
+=== Ograk ===
+id: kellar_fm_ograk
+tipo: Carta de Monstruo
+expansion: La Torre de Kellar - Jefes Finales (FM)
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 7 / 4 / 4 / 3 / 3. Ograk puede abrir puertas secretas libremente. La Torre de Kellar - Misión 7.
+
+=== Armadura Encantada ===
+id: kellar_fm_armadura_encantada
+tipo: Carta de Monstruo
+expansion: La Torre de Kellar - Jefes Finales (FM)
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 7 / 4 / 4 / 3 / 3. La Torre de Kellar - Misión 2.
+
+=== Guardián del Risco de Grin ===
+id: kellar_fm_guardian_risco
+tipo: Carta de Monstruo
+expansion: La Torre de Kellar - Jefes Finales (FM)
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 6 / 4 / 5 / 4 / 4. El Guardián del Risco de Grin es inmune a todos los Hechizos. La Torre de Kellar - Misión 10.
+
+=== Bruja ===
+id: ttp_bruja
+tipo: Carta de Héroe
+expansion: La Profecía de Telor
+texto: Eres la Bruja. Una artillera mágica que se ha unido a una criatura siniestra que te permite asumir su forma alada. Deja que tus aliados te protejan mientras infliges daño desde lejos. Cuenta como héroe Mago a efectos de qué armas, artefactos y equipo puede usar.
+
+=== Fellmarak ===
+id: ttp_fellmarak
+tipo: Carta de Monstruo
+expansion: La Profecía de Telor
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 8 / 5 / 4 / 6 / 6.
+
+=== Varita ===
+id: ttp_varita
+tipo: Carta de Equipo
+expansion: La Profecía de Telor
+grupo: Arma
+precio: 125
+texto: Arma: Esta Varita te otorga una Fuerza de Ataque de 2 Dados de Combate contra cualquier Monstruo que puedas ver. Solo puede ser utilizada por la Bruja.
+
+=== Forma Demoníaca ===
+id: ttp_forma_demoniaca
+tipo: Hechizo de Héroe
+expansion: La Profecía de Telor
+grupo: Bruja
+texto: La Bruja ignora las Trampas de Pozo y puede tirar 1 Dado de Combate adicional cada vez que ataca, hasta que se rompe el Hechizo. El Hechizo se rompe cuando la Bruja sufre 1 Punto de Daño Corporal. Recupera este Hechizo cuando reduzcas a cero los Puntos Corporales de un Monstruo.
+
+=== Miedo ===
+id: ttp_miedo
+tipo: Hechizo de Héroe
+expansion: La Profecía de Telor
+grupo: Bruja
+texto: Este Hechizo hace que cualquier Monstruo se vuelva tan temeroso que sus ataques se reducen a 1 Dado de Combate. El Hechizo puede romperse en un turno posterior. El Monstruo tira 1 Dado Rojo por cada uno de sus Puntos Mentales. Si saca un 6, el Hechizo se rompe.
+
+=== Alas Oscuras ===
+id: ttp_alas_oscuras
+tipo: Hechizo de Héroe
+expansion: La Profecía de Telor
+grupo: Bruja
+texto: Lanza este Hechizo en el turno de un Monstruo después de que hayas sufrido daño. Reduce ese daño a cero e instantáneamente muévete a cualquier Casilla Desocupada que puedas ver.
+
+=== Poción de Restablecimiento ===
+id: ttp_pocion_restablecimiento
+tipo: Poción
+expansion: La Profecía de Telor
+precio: 500
+texto: Beber este líquido marrón y gaseoso restaura 1 Punto de Cuerpo y 1 Punto de Mente perdidos. ¡Es muy refrescante después de una dura batalla!
+
+=== Poción de Curación ===
+id: ttp_pocion_curacion
+tipo: Poción
+expansion: La Profecía de Telor
+precio: 200
+texto: Esta poción líquida de olor dulce restaura hasta 2 Puntos de Cuerpo perdidos cuando se consume.
+
+=== Poción de Magia ===
+id: ttp_pocion_magia
+tipo: Poción
+expansion: La Profecía de Telor
+precio: 400
+texto: Cuando se consume, esta Poción permite que un lanzador de hechizos recupere tres de los hechizos que haya lanzado durante una Misión.
+
+=== Poción de Batalla ===
+id: ttp_pocion_batalla
+tipo: Poción
+expansion: La Profecía de Telor
+precio: 200
+texto: Si tienes una tirada de Dados de Ataque muy débil, puedes beber esta Poción de color rojo sangre. Te permite repetir una vez esa tirada de Dados de Ataque.
+
+=== Bardo ===
+id: tsqt_bardo
+tipo: Carta de Héroe
+expansion: El Tormento de la Reina de los Espíritus
+texto: Eres el Bardo. Tu espíritu y tus canciones inspiran y vigorizan a tus aliados. Prefieres mantenerte ligero, así que cuando llevas una armadura no metálica y no llevas un escudo, tienes 1 Dado de Defensa adicional.
+
+=== Estoque ===
+id: tsqt_estoque
+tipo: Carta de Equipo
+expansion: El Tormento de la Reina de los Espíritus
+grupo: Arma
+precio: 250
+texto: Arma: Esta larga y delgada Espada te otorga una Fuerza de Ataque de 2 Dados de Combate y te permite atacar en diagonal. No puede ser utilizada por el Mago.
+
+=== Cuento Inspirador ===
+id: tsqt_cuento_inspirador
+tipo: Hechizo de Héroe
+expansion: El Tormento de la Reina de los Espíritus
+grupo: Bardo
+texto: Este Hechizo puede lanzarse sobre cualquier Héroe, excluyéndote a ti mismo. La próxima vez que ese Héroe ataque, podrá tirar 1 Dado de Combate adicional. Recupera este Hechizo cuando cualquier Héroe que puedas ver, excepto tú mismo, saque 2 Escudos Blancos al lanzar los Dados de Defensa.
+
+=== Canción de Cuna ===
+id: tsqt_cancion_de_cuna
+tipo: Hechizo de Héroe
+expansion: El Tormento de la Reina de los Espíritus
+grupo: Bardo
+texto: Este Hechizo dormirá a un Monstruo en un sueño profundo para que no pueda moverse, atacar o defenderse. El Hechizo puede romperse de inmediato o en un turno posterior. El Monstruo tira 1 Dado Rojo por cada uno de sus Puntos Mentales. Si saca un 6, el Hechizo se rompe. No puede utilizarse contra Momias, Zombis o Esqueletos.
+
+=== Canción Curativa ===
+id: tsqt_cancion_curativa
+tipo: Hechizo de Héroe
+expansion: El Tormento de la Reina de los Espíritus
+grupo: Bardo
+texto: Tú y todos los Héroes que puedas ver, recuperáis hasta 2 Puntos Corporales perdidos cada uno. Sin sobrepasar el número inicial de Puntos del Héroe.
+
+=== Reina de Espíritus ===
+id: tsqt_reina_espiritus
+tipo: Carta de Monstruo
+expansion: El Tormento de la Reina de los Espíritus
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 7 / 4 / 4 / 6 / 3.
+
+=== Hoja Fantasma ===
+id: tsqt_hoja_fantasma
+tipo: Artefacto
+expansion: El Tormento de la Reina de los Espíritus
+texto: Esta daga ornamentada te concede 1 Dado de Ataque. Una vez por misión, cuando atacas con la daga, tu objetivo no se defenderá porque el Arma atraviesa su Armadura.
+
+=== Pluma Anti Veneno ===
+id: tsqt_pluma_anti_veneno
+tipo: Artefacto
+expansion: El Tormento de la Reina de los Espíritus
+texto: Restaura los Puntos de Cuerpo perdidos por envenenamiento si se usa inmediatamente. Solo se puede usar una vez.
+
+=== Niebla Mortal ===
+id: trowl_fm_niebla_mortal
+tipo: Carta de Monstruo
+expansion: El Retorno del Señor de los Brujos - Jefes Finales (FM)
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 6 / – / – / – / –. Cuando la Niebla Mortal pasa por encima de un Héroe, éste pierde 1 Punto Corporal. El Retorno del Señor de los Brujos - Misión 3.
+
+=== Kessandria ===
+id: trowl_fm_kessandria
+tipo: Carta de Monstruo
+expansion: El Retorno del Señor de los Brujos - Jefes Finales (FM)
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 6 / 4 / 6 / 3 / 4. Kessandria conoce 5 Hechizos de Terror: Rayo Mortífero, Tempestad, Miedo, Dormir y Nube de Terror. Tiene una Poción de Velocidad (mueve 12 casillas). El Retorno del Señor de los Brujos - Misión 9.
+
+=== El Señor de los Brujos ===
+id: trowl_fm_senor_brujos
+tipo: Carta de Monstruo
+expansion: El Retorno del Señor de los Brujos - Jefes Finales (FM)
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 10 / 5 / 6 / 4 / 6. Solo puede ser dañado por el Filo del Espíritu y los Hechizos: Fuego de la Ira, Bola de Fuego y la Daga Mágica Arrojadiza. Conoce 6 Hechizos de Terror: Invocar Muertos Vivientes, Tormenta de Fuego, Tempestad, Rayo Mortífero, Miedo y Dominación. El Retorno del Señor de los Brujos - Misión 10.
+
+=== Bellthor ===
+id: trowl_fm_bellthor
+tipo: Carta de Monstruo
+expansion: El Retorno del Señor de los Brujos - Jefes Finales (FM)
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 6 / 4 / 6 / 3 / 3. Bellthor puede exhalar un Aliento Venenoso tirando 6 Dados de Combate. Por cada Calavera que saque, el defensor pierde 1 Punto Mental. El Retorno del Señor de los Brujos - Misión 5.
+
+=== Jinete Espectral ===
+id: trowl_fm_jinete_espectral
+tipo: Carta de Monstruo
+expansion: El Retorno del Señor de los Brujos - Jefes Finales (FM)
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 8 / 4 / 4 / 3 / 3. El Retorno del Señor de los Brujos - Misión 2.
+
+=== Guardia del Mal ===
+id: trowl_fm_guardia_del_mal
+tipo: Carta de Monstruo
+expansion: El Retorno del Señor de los Brujos - Jefes Finales (FM)
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 8 / 4 / 6 / 3 / 3. El Retorno del Señor de los Brujos - Misión 9.
+
+=== Skulmar ===
+id: trowl_fm_skulmar
+tipo: Carta de Monstruo
+expansion: El Retorno del Señor de los Brujos - Jefes Finales (FM)
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 8 / 5 / 6 / 3 / 4. El Retorno del Señor de los Brujos - Misión 7.
+
+=== Criatura del Inframundo ===
+id: nc_fm_criatura_inframundo
+tipo: Carta de Monstruo
+expansion: Nuevos Comienzos - Jefes Finales (FM)
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 8 / 5 / 5 / 4 / 1. Los Túneles Abandonados de Xor-Xel.
+
+=== Xor-Xel ===
+id: nc_fm_xor_xel
+tipo: Carta de Monstruo
+expansion: Nuevos Comienzos - Jefes Finales (FM)
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 7 / 4 / 4 / 3 / 3. Xor-Xel conoce 1 Hechizo de Terror: Invocar no muertos. Los Túneles Abandonados de Xor-Xel.
+
+=== Zoryana ===
+id: nc_fm_zoryana
+tipo: Carta de Monstruo
+expansion: Nuevos Comienzos - Jefes Finales (FM)
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 8 / 1 / 3 / 4 / 6. Zoryana conoce 1 Hechizo de Terror: Bola en Llamas (¡puede lanzarlo 3 veces!). Nuevos Comienzos.
+
+=== Gor-Garak ===
+id: nc_fm_gor_garak
+tipo: Carta de Monstruo
+expansion: Nuevos Comienzos - Jefes Finales (FM)
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 6 / 4 / 5 / 3 / 4. Gor-Garak lanza un hechizo aleatorio de Hechizos del Terror. La Cámara de Rogar.
+
+=== Jracksfot Aliento de Escarcha ===
+id: nc_fm_jracksfot
+tipo: Carta de Monstruo
+expansion: Nuevos Comienzos - Jefes Finales (FM)
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 8 / 3 / 3 / 4 / 4. Jracksfot Aliento de Escarcha conoce 1 Hechizo de Terror: Tempestad. En las Tierras del Norte.
+
+=== Lobo Zombi ===
+id: nc_fm_lobo_zombi
+tipo: Carta de Monstruo
+expansion: Nuevos Comienzos - Jefes Finales (FM)
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 4 / 3 / 4 / 2 / 0.
+
+=== Guanteletes ===
+id: nc_fm_guanteletes
+tipo: Carta de Equipo
+expansion: Nuevos Comienzos - Jefes Finales (FM)
+grupo: Armadura
+precio: 550
+texto: Armadura: Estos Guanteletes de cuero endurecido te otorgan 1 Dado de Defensa adicional. El cuero endurecido tiene unos lobos grabados. Pueden combinarse con el Yelmo y/o el Escudo.
+
+=== Escalofrío ===
+id: congelado_perg_escalofrio
+tipo: Pergamino de Hechizo
+expansion: El Horror Congelado
+texto: Este Hechizo causa 1 Punto de Daño Corporal a cualquier Monstruo Adyacente de quien lo lance (no es adyacente si está en diagonal). La víctima no puede defenderse del ataque. El Pergamino se convierte en polvo tras ser utilizado.
+
+=== Tormenta de Hielo ===
+id: congelado_perg_tormenta_hielo
+tipo: Pergamino de Hechizo
+expansion: El Horror Congelado
+texto: Este Hechizo crea una ventisca de hielo que afecta un área de 2 casillas de ancho por 2 casillas de largo. Quien lance el Hechizo ataca a cada Monstruo y Héroe en esa área con 3 Dados de Combate. Los atacados no pueden defenderse. Este Hechizo no puede utilizarse en los pasillos. El Pergamino se convierte en polvo tras ser utilizado.
+
+=== Puente de Hielo ===
+id: congelado_perg_puente_hielo
+tipo: Pergamino de Hechizo
+expansion: El Horror Congelado
+texto: Este Hechizo crea un puente permanente de fichas de Hielo Mágico que permite a los Héroes cruzar cualquier Foso, Trampa, Abismo, Grieta o Casilla Helada. El Pergamino se convierte en polvo una vez utilizado.
+
+=== Recuperación Psíquica ===
+id: congelado_perg_recuperacion_psiquica
+tipo: Pergamino de Hechizo
+expansion: El Horror Congelado
+texto: Este Hechizo restaura todos los Puntos Mentales al Héroe que lo lance o a cualquier Héroe que elija. El Pergamino se convierte en polvo tras ser utilizado.
+
+=== Patinar ===
+id: congelado_perg_patinar
+tipo: Pergamino de Hechizo
+expansion: El Horror Congelado
+texto: Este Hechizo permite a quien lo lance moverse rápidamente por Cavernas y Pasillos Helados. Añade 6 a sus Tiradas de Movimiento con los dados rojos y puede atravesar Héroes y Monstruos durante el movimiento. El Hechizo solo dura un turno. El Pergamino se convierte en polvo tras ser utilizado.
+
+=== Calidez ===
+id: congelado_perg_calidez
+tipo: Pergamino de Hechizo
+expansion: El Horror Congelado
+texto: Este Hechizo confiere una cálida curación al Héroe que lo lance o a cualquier Héroe que éste elija. La Calidez restaura hasta 3 Puntos Corporales perdidos. El Pergamino se convierte en polvo tras ser utilizado.
+
+=== Escalofrío ===
+id: congelado_terror_escalofrio
+tipo: Hechizo de Terror
+expansion: El Horror Congelado
+grupo: Terror
+texto: Este Hechizo causa 1 Punto de Daño Corporal a cualquier Héroe o Monstruo Adyacente a quien se lance (no es adyacente si está en diagonal). La víctima no puede defenderse del ataque.
+
+=== Tormenta de Hielo ===
+id: congelado_terror_tormenta_hielo
+tipo: Hechizo de Terror
+expansion: El Horror Congelado
+grupo: Terror
+texto: Este Hechizo crea una ventisca de hielo que afecta un área de 2 casillas de ancho por 2 casillas de largo. Quien lance el Hechizo ataca a cada Monstruo y Héroe en esa área con 3 Dados de Combate. Los atacados no pueden defenderse. Este Hechizo no puede utilizarse en los Pasillos.
+
+=== Patinar ===
+id: congelado_terror_patinar
+tipo: Hechizo de Terror
+expansion: El Horror Congelado
+grupo: Terror
+texto: Este Hechizo permite a quien lo lance moverse rápidamente por Cavernas y Pasillos Helados. Puede patinar hasta 12 casillas y puede atravesar Héroes y Monstruos durante el movimiento. El Hechizo solo dura un turno.
+
+=== Calma ===
+id: congelado_terror_calma
+tipo: Hechizo de Terror
+expansion: El Horror Congelado
+grupo: Terror
+texto: La Frescura curativa de este Hechizo restaura hasta 3 Puntos Corporales a quien lo lance o a cualquier Monstruo.
+
+=== Congelación Mental ===
+id: congelado_terror_congelacion_mental
+tipo: Hechizo de Terror
+expansion: El Horror Congelado
+grupo: Terror
+texto: Este Hechizo destroza la mente de cualquier Héroe. El Héroe tira 1 Dado de Combate por cada Punto Mental que poseía antes del ataque. Si saca 1 o más Escudos Blancos, el Héroe conserva 1 Punto Mental. Si no saca Escudos Blancos, los Puntos Mentales del Héroe se reducen a cero y entra en shock.
+
+=== Muro de Hielo ===
+id: congelado_terror_muro_hielo
+tipo: Hechizo de Terror
+expansion: El Horror Congelado
+grupo: Terror
+texto: Este Hechizo crea hasta 4 casillas de Hielo Sólido (utiliza las fichas individuales de Hielo Mágico). Estas casillas bloquean el movimiento, pero no la Línea de Visión. No es necesario que las casillas sean adyacentes, pero deben estar en la Línea de Visión de quien lance el Hechizo. Cada Casilla de Hielo se mantiene hasta que quien lanzó el Hechizo muera, cancele el Hechizo, pierda la Línea Visión de la casilla, o hasta que se tire un total de 5 Calaveras en ataques contra la Casilla de Hielo.
+
+=== Amuleto del Norte ===
+id: congelado_amuleto_norte
+tipo: Artefacto
+expansion: El Horror Congelado
+texto: Este antiguo Artefacto mágico fue fabricado para los reyes bárbaros de antaño. Solo lo puede portar un Bárbaro. Mientras lo posee, añade 2 Puntos Corporales y 1 Punto Mental a los totales del Bárbaro.
+
+=== Anillo de Calidez ===
+id: congelado_anillo_calidez
+tipo: Artefacto
+expansion: El Horror Congelado
+texto: Este Artefacto otorga a su portador inmunidad al Hechizo Escalofrío, así como a los efectos de las Bóvedas de Hielo y los Ríos Helados.
+
+=== Brazalete de Hielo ===
+id: congelado_brazalete_hielo
+tipo: Artefacto
+expansion: El Horror Congelado
+texto: Este poderoso Artefacto otorga a su portador Inmunidad a los Hechizos Congelación Mental y Escalofrío, además de inmunidad al daño de las Bóvedas de hielo y los Ríos helados mientras lo lleve puesto. También reduce el Daño de una Tormenta de Hielo en 1 punto, pero solo al portador del Brazalete.
+
+=== Raquetas de Nieve de Velocidad ===
+id: congelado_raquetas_nieve
+tipo: Carta de Equipo
+expansion: El Horror Congelado
+grupo: Equipo
+texto: Estas Raquetas mágicas añaden 2 casillas al movimiento del Héroe, y también anulan los efectos del Hielo Resbaladizo mientras las lleve puestas. Solo se pueden utilizar en Misiones en regiones frías y heladas.
+
+=== Poción Furia de Batalla ===
+id: congelado_pocion_furia
+tipo: Poción
+expansion: El Horror Congelado
+precio: 400
+texto: Solo el Bárbaro puede beber este brebaje de color púrpura. Le otorga 2 ataques por turno mientras tenga Monstruos en su Línea de Visión. En cuanto no haya Monstruos en la Línea de Visión, el efecto de esta Poción desaparece.
+
+=== Poción de Fuerza Gélida ===
+id: congelado_pocion_fuerza_gelida
+tipo: Poción
+expansion: El Horror Congelado
+precio: 200
+texto: Esta espumosa anaranjada sustancia otorga al Bárbaro una fuerza sobrehumana por un turno. Después de que el Bárbaro beba esta Poción, su siguiente ataque causa el doble de los Puntos Corporales de daño que saque en los Dados de Combate. Ningún otro Héroe puede utilizar esta Poción.
+
+=== Poción de Rejuvenecimiento ===
+id: congelado_pocion_rejuvenecimiento
+tipo: Poción
+expansion: El Horror Congelado
+precio: 500
+texto: Cualquier Héroe que beba este líquido amarillo brillante recupera hasta 6 Puntos Corporales perdidos. Tira 1 dado rojo para determinar cuántos Puntos Corporales recupera el Héroe. Esta Poción no puede dar al Héroe más de su número inicial de Puntos Corporales.
+
+=== Poción de Piel Congelada ===
+id: congelado_pocion_piel_congelada
+tipo: Poción
+expansion: El Horror Congelado
+precio: 300
+texto: Este brebaje solo afecta al Bárbaro y le permite tirar 2 Dados de Combate adicionales cuando se defiende de los ataques. En cuanto no haya Monstruos en la Línea de Visión del Bárbaro, el efecto de esta Poción desaparece.
+
+=== Poción de Calidez ===
+id: congelado_pocion_calidez
+tipo: Poción
+expansion: El Horror Congelado
+texto: Esta pequeña vasija es cálida al tacto. Beber la Poción inmediatamente después de sufrir daño de los Hechizos de Tormenta de Hielo o Escalofrío, o de las Bóvedas de Hielo o los Ríos Helados, restaura 2 Puntos Corporales perdidos. Beberla en cualquier otro momento solo restaura 1 Punto Corporal perdido. Esta Poción solo puede utilizarse una vez.
+
+=== Poción de Resistencia mágica ===
+id: congelado_pocion_resistencia_magica
+tipo: Poción
+expansion: El Horror Congelado
+copias: 2
+texto: La Poción que contiene esta pequeña botella azul anula los efectos de cualquier hechizo y serás inmune a sus efectos. Solo se aplica al Héroe que bebe la Poción. Esta Poción solo puede utilizarse una vez.
+
+=== ¡Veneno! ===
+id: congelado_veneno
+tipo: Tesoro
+expansion: El Horror Congelado
+copias: 2
+texto: Descubres un frasco marrón lleno de líquido. Tu garganta se estrecha al probarlo y te das cuenta de que has tragado veneno. Tira 1 Dado de Combate, si sacas una Calavera, pierdes 1 Punto Mental. No sufres daño si sacas otra cosa. Devuelve esta carta al fondo del mazo.
+
+=== Bárbara ===
+id: congelado_barbara
+tipo: Carta de Héroe
+expansion: El Horror Congelado
+texto: Eres la Bárbara. La guerrera más formidable de todos. Pero ten cuidado con la magia, porque tu espada no te defenderá contra ella.
+
+=== El Ballestero ===
+id: congelado_ballestero
+tipo: Carta de Mercenario
+expansion: El Horror Congelado
+texto: Movimiento: 6. Ataque: 3. Defensa: 3. Cuerpo: 2. Mente: 2. Precio: 75 Monedas de Oro. Habilidad Especial: Empuña una Ballesta.
+
+=== La Alabardera ===
+id: congelado_alabardera
+tipo: Carta de Mercenario
+expansion: El Horror Congelado
+texto: Movimiento: 6. Ataque: 3. Defensa: 3. Cuerpo: 2. Mente: 2. Precio: 75 Monedas de Oro. Habilidad Especial: Puede Atacar en Diagonal.
+
+=== El Espadachín ===
+id: congelado_espadachin
+tipo: Carta de Mercenario
+expansion: El Horror Congelado
+texto: Movimiento: 5. Ataque: 4. Defensa: 5. Cuerpo: 2. Mente: 2. Precio: 100 Monedas de Oro.
+
+=== La Exploradora ===
+id: congelado_exploradora
+tipo: Carta de Mercenario
+expansion: El Horror Congelado
+texto: Movimiento: 9. Ataque: 2. Defensa: 3. Cuerpo: 2. Mente: 2. Precio: 50 Monedas de Oro. Habilidad Especial: Habilidad Similar al Enano para Desactivar Trampas.
+
+=== Oso de Guerra Polar ===
+id: congelado_oso_guerra_polar
+tipo: Carta de Monstruo
+expansion: El Horror Congelado
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 6 / 4/4 / 3 / 6 / 2. Habilidad Especial: Dos Ataques.
+
+=== Gremlin de Hielo ===
+id: congelado_gremlin_hielo
+tipo: Carta de Monstruo
+expansion: El Horror Congelado
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 10 / 2 / 3 / 3 / 3. Habilidad Especial: Robar Objetos.
+
+=== Yeti ===
+id: congelado_yeti
+tipo: Carta de Monstruo
+expansion: El Horror Congelado
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 8 / 3 / 3 / 5 / 2. Habilidad Especial: Ataque de Abrazo.
+
+=== Horror Congelado ===
+id: congelado_horror_congelado
+tipo: Carta de Monstruo
+expansion: El Horror Congelado
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 8 / 5 / 4 / 6 / 4. Habilidad Especial: Lanzar Hechizos. Conoce los siguientes Hechizos del Terror: Escalofrío, Tormenta de Hielo, Muro de Hielo, Congelación Mental, Patinar y Calma. Además, Zargón puede elegir otros 6 Hechizos de Terror del Sistema de Juego HeroQuest excepto el Hechizo Huida Fugaz.
+
+=== Krag, Guerrero del Terror ===
+id: congelado_krag
+tipo: Carta de Monstruo
+expansion: El Horror Congelado
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 7 / 5 / 5 / 4 / 3. El Horror Congelado - Misión 2.
+
+=== Gothar ===
+id: congelado_gothar
+tipo: Carta de Monstruo
+expansion: El Horror Congelado
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 6 / 1 / 2 / 2 / 4. El Horror Congelado - Misión 3.
+
+=== Vilor, Brujo del Terror ===
+id: congelado_vilor
+tipo: Carta de Monstruo
+expansion: El Horror Congelado
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 8 / 4 / 3 / 4 / 5. Conoce los siguientes Hechizos de Terror: Escalofrío, Tormenta de Hielo, Rayo Mortífero, Dormir y Tempestad. El Horror Congelado - Misión 5.
+
+=== Kelvinos ===
+id: congelado_kelvinos
+tipo: Carta de Monstruo
+expansion: El Horror Congelado
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 5 / 4 / 4 / 4 / 0. El Horror Congelado - Misión 7.
+
+=== Armadura de Hierro Frío ===
+id: congelado_extra_armadura_hierro_frio
+tipo: Carta de Equipo
+expansion: El Horror Congelado - Extra (FM)
+grupo: Armadura
+texto: Armadura: Esta Armadura Mágica de Metal te otorga 2 Dados de Defensa adicionales y los Gremlins de Hielo no podrán robarte. Sin embargo, debido a que es tan pesada, sólo puedes tirar 1 Dado Rojo para moverte mientras la llevas puesta. Puede combinarse con el Yelmo y/o Escudo. No puede ser utilizada por el Mago.
+
+=== Escudo con Pinchos ===
+id: congelado_extra_escudo_pinchos
+tipo: Carta de Equipo
+expansion: El Horror Congelado - Extra (FM)
+grupo: Armadura
+texto: Armadura: Esta Armadura te otorga 1 Dado de Defensa adicional. Un Yeti no agarrará ni abrazará a un Héroe que empuñe este afilado Artefacto. No puede ser combinada con el Hacha de Batalla ni el Bastón. No puede ser utilizada por el Mago.
+
+=== Cuerno de Guerra de Mando ===
+id: congelado_extra_cuerno_guerra
+tipo: Carta de Equipo
+expansion: El Horror Congelado - Extra (FM)
+grupo: Objeto
+texto: Un símbolo de liderazgo de una época olvidada, todavía tiene influencia entre aquellos que se hacen llamar guerreros. Si un Mercenario controlado por un Héroe que lleve este Cuerno de Guerra encantado sobrevive a una misión, volverá a unirse a ese Héroe a cambio de la mitad de Monedas de Oro de su tarifa normal.
+
+=== Lanza de la Reina de Hielo ===
+id: congelado_extra_lanza_reina_hielo
+tipo: Carta de Equipo
+expansion: El Horror Congelado - Extra (FM)
+grupo: Arma
+texto: Arma: Esta Lanza enjoyada te permite atacar en diagonal con una Fuerza de Ataque de 2 Dados de Combate, o 3 si atacas a un Oso de Guerra Polar. No puede ser utilizada por el Mago.
+
+=== Lobo ===
+id: congelado_extra_lobo
+tipo: Aliado Animal
+expansion: El Horror Congelado - Extra (FM)
+texto: Movimiento: 10. Ataque: 3*. Defensa: 2. Cuerpo: 5. Mente: 1. *Un lobo puede atacar diagonalmente.
+
+=== Kelvinos ===
+id: congelado_fm_kelvinos
+tipo: Carta de Monstruo
+expansion: El Horror Congelado - Jefes Finales (FM)
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 5 / 4 / 4 / 4 / 0. El Horror Congelado - Misión 7.
+
+=== Vilor ===
+id: congelado_fm_vilor
+tipo: Carta de Monstruo
+expansion: El Horror Congelado - Jefes Finales (FM)
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 8 / 2 / 5 / 3 / 7. Vilor conoce 5 Hechizos de Terror: Escalofrío, Tormenta de Hielo, Rayo Mortífero, Dormir y Tempestad. El Horror Congelado - Misión 5. (Carta FM: sus estadísticas 8/2/5/3/7 difieren de las del libro, 8/4/3/4/5.)
+
+=== Gothar ===
+id: congelado_fm_gothar
+tipo: Carta de Monstruo
+expansion: El Horror Congelado - Jefes Finales (FM)
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 6 / 1 / 2 / 2 / 4. El Horror Congelado - Misión 3.
+
+=== Krag ===
+id: congelado_fm_krag
+tipo: Carta de Monstruo
+expansion: El Horror Congelado - Jefes Finales (FM)
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 7 / 5 / 5 / 4 / 3. El Horror Congelado - Misión 2.
+
+=== Arco Élfico de la Venganza ===
+id: espejo_arco_elfico_venganza
+tipo: Artefacto
+expansion: La Maga del Espejo
+texto: Solo una elfa puede usar este Arco. Las flechas que se disparen con este Arco aciertan a un Monstruo que se encuentre en la Línea de Visión de la elfa y lo mata instantáneamente, salvo que el Monstruo saque un Escudo Negro en 1 Dado de Combate. El Arco viene con 4 flechas y queda inutilizado una vez que se hayan disparado todas. Esta Carta solo se puede usar con el Pack de Misión La Maga del Espejo.
+
+=== Báculo Ancestral ===
+id: espejo_baculo_ancestral
+tipo: Artefacto
+expansion: La Maga del Espejo
+texto: Este Báculo mágico permite a la elfa devolver cualquier Hechizo de Monstruo al lanzador del Hechizo. Este y todos los demás Monstruos en la misma Habitación sufren todos los efectos del Hechizo, mientras que la elfa y todos sus compañeros son inmunes a los efectos. El Báculo solo funciona 5 veces antes de quedar inutilizado.
+
+=== Botas Élficas ===
+id: espejo_botas_elficas
+tipo: Artefacto
+expansion: La Maga del Espejo
+texto: Estas Botas le otorgan un Dado Rojo adicional de Movimiento a la elfa. Esta puede tirar 3 Dados de Movimiento antes o después de realizar una acción. Las Botas se quedan inutilizadas si la elfa saca números idénticos en los 3 dados.
+
+=== Brazaletes Élficos ===
+id: espejo_brazaletes_elficos
+tipo: Artefacto
+expansion: La Maga del Espejo
+texto: Estos brazaletes metálicos poseen poderes mágicos. Al ser colocados en las muñecas de la elfa, estos Artefactos resplandecientes aumentan sus habilidades físicas y mentales. Los Brazaletes añaden 2 Puntos Corporales adicionales y 1 Punto Mental adicional al total de la elfa. Solo puede usarlos la elfa.
+
+=== Esfera Celestial ===
+id: espejo_esfera_celestial
+tipo: Artefacto
+expansion: La Maga del Espejo
+texto: El Héroe que posea esta esfera puede usarla para absorber un total de 4 Puntos de Daño Mental. Cada vez que el Héroe vaya a perder 1 Punto Mental, entregará a Zargon en su lugar una de las fichas azules de Esfera celestial y no sufrirá ningún Daño de Puntos Mentales. Una vez que las 4 fichas hayan sido entregadas a Zargon, la Esfera celestial queda inutilizada.
+
+=== Pergamino Hechizado ===
+id: espejo_pergamino_hechizado
+tipo: Artefacto
+expansion: La Maga del Espejo
+texto: Tesoro sin maldición: Este Pergamino Hechizado permite que un Héroe robe Cartas del mazo de Cartas de Tesoro, ignorando todas las Cartas de Monstruos Errantes y Peligros, hasta que robe una Carta con Oro, Poción, Gema o Joyas. Otra opción es usar la Carta para abrir un Cofre sin sufrir daño, desactivando cualquier Trampa en el Cofre. El Pergamino se vuelve polvo tras usarlo.
+
+=== Varita de Hueso ===
+id: espejo_varita_hueso
+tipo: Artefacto
+expansion: La Maga del Espejo
+texto: Este Artefacto permite que el Héroe controle todos los Esqueletos en una Habitación durante un turno. El Héroe puede hacer que se muevan y ataquen durante ese turno. El Héroe puede hacer que los Esqueletos se ataquen los unos a los otros o a cualquier otro Monstruo en la Habitación. La Varita de Hueso solo funciona una vez por Misión.
+
+=== Arquero Elfo ===
+id: espejo_arquero_elfo
+tipo: Carta de Monstruo
+expansion: La Maga del Espejo
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 6 / 4(1)* / 2 / 3 / 2. * Los Arqueros Elfos tiran 4 Dados de Combate al atacar objetivos no adyacentes que estén en su Línea de Visión. Solo tiran 1 Dado de Combate al atacar objetivos adyacentes.
+
+=== Guerrero Elfo ===
+id: espejo_guerrero_elfo
+tipo: Carta de Monstruo
+expansion: La Maga del Espejo
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 6 / 4 / 3 / 3 / 2.
+
+=== Lobo Gigante ===
+id: espejo_lobo_gigante
+tipo: Carta de Monstruo
+expansion: La Maga del Espejo
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 9 / 6 / 3 / 5 / 1.
+
+=== Ogro ===
+id: espejo_ogro
+tipo: Carta de Monstruo
+expansion: La Maga del Espejo
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 4 / 6 / 4 / 5 / 2.
+
+=== Poción de Restauración Superior ===
+id: espejo_pocion_restauracion_superior
+tipo: Poción
+expansion: La Maga del Espejo
+precio: 800
+texto: Este refrescante brebaje hace que el Héroe recupere todos los Puntos Corporales y Mentales que haya perdido desde que empezó la Misión. Esta poción también puede usarse para curar a un Héroe que se hubiera convertido en Hombre Lobo.
+
+=== Poción de Velocidad ===
+id: espejo_pocion_velocidad
+tipo: Poción
+expansion: La Maga del Espejo
+precio: 500
+texto: Cuando la elfa beba este espeso bálsamo, podrá moverse hasta 12 casillas por turno en vez de tirar el Dado Rojo. Podrá además atacar dos veces por turno. El efecto termina cuando el personaje elfo sufra al menos 1 Punto de Daño Corporal.
+
+=== Poción de Visión ===
+id: espejo_pocion_vision
+tipo: Poción
+expansion: La Maga del Espejo
+precio: 500
+texto: Beber el contenido de esta botella transparente permite que la elfa vea todas las Puertas Secretas y Trampas (marcadas en dorado en los Mapas de Misión) que haya en su Línea de Visión. El efecto termina cuando el personaje elfo sufra al menos 1 Punto de Daño Corporal.
+
+=== Poción del Recuerdo ===
+id: espejo_pocion_recuerdo
+tipo: Poción
+expansion: La Maga del Espejo
+precio: 400
+texto: Una elfa que beba esta mezcla verdosa podrá recuperar un Hechizo que ya haya lanzado durante la misma Misión. ¡Elige el Hechizo sabiamente!
+
+=== Contrahechizo ===
+id: espejo_contrahechizo
+tipo: Hechizo de Terror
+expansion: La Maga del Espejo
+grupo: Terror
+texto: Este Hechizo puede ser lanzado por un Monstruo del Terror capaz de lanzar Hechizos durante el turno de un Héroe. Se usa con el fin de intentar cancelar un Hechizo lanzado por un Héroe. Esta Carta de Hechizo puede ser usada inmediatamente después de que un Héroe haya lanzado un Hechizo. Primero el Monstruo del Terror lanzador de Hechizos tira 1 Dado Rojo y suma al resultado sus Puntos Mentales. Luego el Héroe hace lo mismo. Si el total del Monstruo del Terror es mayor, el Hechizo del Héroe queda cancelado.
+
+=== Espejo Mágico ===
+id: espejo_espejo_magico
+tipo: Hechizo de Terror
+expansion: La Maga del Espejo
+grupo: Terror
+texto: Este Hechizo puede ser lanzado por un Monstruo del Terror capaz de lanzar Hechizos durante el turno de un Héroe. El Hechizo permite que quien lo lance devuelva a un Héroe cualquier Hechizo que hubiera lanzado este. Esta Carta de Hechizo puede ser usada inmediatamente después de que el Héroe lance un Hechizo al Monstruo del Terror. El Héroe sufre los efectos del Hechizo que había sido lanzado al Monstruo.
+
+=== Estallido Mental ===
+id: espejo_estallido_mental
+tipo: Hechizo de Terror
+expansion: La Maga del Espejo
+grupo: Terror
+texto: Este Hechizo paraliza un Héroe que esté en la Línea de Visión del Monstruo que lo lance. Ese Héroe no puede moverse ni atacar. El Héroe se defiende con 1 Dado de Combate. Para romper el Hechizo, el Héroe, en su turno, tira un Dado Rojo por cada Punto Mental que tenga. Si saca un 6 en cualquiera de los dados, el Hechizo queda roto y el Héroe puede moverse y atacar normalmente en turnos futuros.
+
+=== Invocar Lobos ===
+id: espejo_invocar_lobos
+tipo: Hechizo de Terror
+expansion: La Maga del Espejo
+grupo: Terror
+texto: Este Hechizo invoca un número de Lobos Gigantes para que ataquen a los enemigos de su lanzador (coloca los Lobos Gigantes junto a este). Para determinar cuántos Lobos Gigantes aparecen, tira 1 Dado Rojo y comprueba el resultado: 1 o 2 = 1 Lobo Gigante; 3 o 4 = 2 Lobos Gigantes; 5 o 6 = 3 Lobos Gigantes.
+
+=== La Maldición del Hombre Lobo ===
+id: espejo_maldicion_hombre_lobo
+tipo: Hechizo de Terror
+expansion: La Maga del Espejo
+grupo: Terror
+texto: Este Hechizo puede ser lanzado sobre cualquier Héroe. El Héroe tira un Dado Rojo. Si saca un 6, significa que el Hechizo no tiene efecto. Cualquier otro resultado significa que el Héroe sufre a partir de entonces la maldición del Hombre Lobo. Mira la sección "Transformar Héroes en Hombres Lobos" del Libro de Misiones de La Maga del Espejo para más información.
+
+=== Reanimación ===
+id: espejo_reanimacion
+tipo: Hechizo de Terror
+expansion: La Maga del Espejo
+grupo: Terror
+texto: Este Hechizo permite a su lanzador reanimar todos los Esqueletos, Momias y Zombis que hayan sido derrotados en la misma Habitación en la que esté. Estos Monstruos se alzan con todos sus Puntos Corporales originales y atacan a los Héroes de nuevo.
+
+=== Restaurar Terror ===
+id: espejo_restaurar_terror
+tipo: Hechizo de Terror
+expansion: La Maga del Espejo
+grupo: Terror
+texto: Este Hechizo solo puede tener por objetivo los Monstruos. Hace que el lanzador del Hechizo o cualquier otro Monstruo que esté en su Línea de Visión recuperen hasta 6 Puntos Corporales.
+
+=== Desaparecer ===
+id: espejo_desaparecer
+tipo: Hechizo de Héroe
+expansion: La Maga del Espejo
+grupo: Élfico
+texto: Este Hechizo puede tener por objetivo a su lanzador o a cualquier otro Héroe que aquel elija. El Héroe se mueve sin ser visto si saca un 8 o menos en sus Dados Rojos de Movimiento. Si saca un 9, 10 11 o 12, el efecto del hechizo termina. El Héroe solo puede moverse y abrir puertas. No puede atacar, buscar, desactivar, lanzar Hechizos, activar Trampas o ser afectado por ataques o Hechizos, salvo que el Héroe decida cancelar el Hechizo.
+
+=== Detener el Tiempo ===
+id: espejo_detener_tiempo
+tipo: Hechizo de Héroe
+expansion: La Maga del Espejo
+grupo: Élfico
+texto: Este Hechizo puede tener por objetivo a su lanzador o a cualquier otro Héroe que aquel elija. Detiene temporalmente el tiempo para todos los demás seres que haya en el tablero, permitiendo que el Héroe juegue otro turno inmediatamente tras su turno normal.
+
+=== Frenar ===
+id: espejo_frenar
+tipo: Hechizo de Héroe
+expansion: La Maga del Espejo
+grupo: Élfico
+texto: Este Hechizo reduce el movimiento de un Monstruo cualquiera a 1 casilla por turno. El Monstruo también tira 1 dado menos al atacar o defender. El número mínimo de dados de movimiento y de combate que puede tener el Monstruo es 1. El efecto dura hasta que el Monstruo sea destruido o esté fuera de la Línea de Visión del lanzador del Hechizo.
+
+=== Fuego Hipnótico ===
+id: espejo_fuego_hipnotico
+tipo: Hechizo de Héroe
+expansion: La Maga del Espejo
+grupo: Élfico
+texto: Al lanzar este Hechizo, aparecerá una inmensa llama ilusoria. Toda figura que haya en la habitación o pasillo (salvo la del personaje que lance el Hechizo) debe tirar 1 Dado Rojo. Si una figura saca una puntuación igual o menor que sus Puntos Mentales, la ilusión no le afecta. Si saca una puntuación mayor que sus Puntos Mentales, quedará paralizada durante 3 turnos. No se podrá mover, atacar ni defender.
+
+=== Imagen Doble ===
+id: espejo_imagen_doble
+tipo: Hechizo de Héroe
+expansion: La Maga del Espejo
+grupo: Élfico
+texto: Este Hechizo puede tener por objetivo a su lanzador o a cualquier otro Héroe que aquel elija. Hace que aparezca una imagen exacta del Héroe. Si un ataque que tenga por objetivo al Héroe tiene éxito, éste tira 1 Dado Rojo. Si saca 1, 2 o 3, es la Imagen la que sufre el ataque y el Héroe no sufre ningún daño. El Hechizo se rompe en el momento en el que el Héroe no vea a ningún Monstruo.
+
+=== Madera Torcida ===
+id: espejo_madera_torcida
+tipo: Hechizo de Héroe
+expansion: La Maga del Espejo
+grupo: Élfico
+texto: Este Hechizo hace que toda arma de madera, como un báculo, arco o ballesta, se tuerza hasta quedar inutilizada.
+
+=== Regresión ===
+id: espejo_regresion
+tipo: Hechizo de Héroe
+expansion: La Maga del Espejo
+grupo: Élfico
+texto: Al lanzar este Hechizo, su lanzador o cualquier otro Héroe que este elija puede volver a jugar su turno por completo. Todos los resultados del primer turno del Héroe se cancelan. Puedes lanzar este Hechizo tras el turno de cualquier Héroe. Lanzar este Hechizo no cuenta como tu acción para este turno.
+
+=== Sueño Profundo ===
+id: espejo_sueno_profundo
+tipo: Hechizo de Héroe
+expansion: La Maga del Espejo
+grupo: Élfico
+texto: Este Hechizo puede tener por objetivo cualquier Monstruo que haya en tu Línea de Visión, siempre que el Monstruo tenga entre 1 y 3 Puntos Mentales. El Monstruo se duerme inmediatamente. Permanece dormido hasta el siguiente turno de Zargon. El Monstruo no puede defenderse del ataque de un Héroe mientras esté dormido.
+
+=== ¡Tesoro Escondido! ===
+id: espejo_tesoro_escondido
+tipo: Tesoro
+expansion: La Maga del Espejo
+texto: Debajo de una losa suelta en el suelo descubres un pequeño Cofre. ¡Encuentras 300 Monedas de Oro adentro! Anota el dinero en tu Hoja de Personaje. No devuelvas esta carta al mazo.
+
+=== Capa Élfica de Paso ===
+id: espejo_capa_elfica_paso
+tipo: Tesoro
+expansion: La Maga del Espejo
+texto: Esta Capa permite que una elfa atraviese una pared sin sufrir daño. ¡Cuidado! Hay áreas con sombras en cada Mapa de Misión que indican roca sólida. Si la elfa termina su movimiento en una de estas áreas, ¡queda atrapada para siempre! Esta Capa solo puede ser usada tres veces. Descártala tras el tercer uso.
+
+=== Paseo Aéreo ===
+id: espejo_paseo_aereo
+tipo: Tesoro
+expansion: La Maga del Espejo
+texto: Esta Poción permite que un Héroe camine sobre una barrera de aire durante un turno. El Héroe no activa ninguna Trampa durante este turno. El Héroe puede caminar sobre Trampas de Foso si puede llegar a una casilla desocupada en el otro lado. Esto solo se puede hacer una vez. No devuelvas esta carta al mazo.
+
+=== Poción de Curación de la Maldición del Hombre Lobo ===
+id: espejo_pocion_curacion_hombre_lobo
+tipo: Tesoro
+expansion: La Maga del Espejo
+texto: Esta Poción puede usarla cualquier Héroe que sufra la Maldición del Hombre Lobo. Usarla cura la maldición. La poción puede usarse solo una vez. No devuelvas esta carta al mazo.
+
+=== Tormuk ===
+id: espejo_fm_tormuk
+tipo: Carta de Monstruo
+expansion: La Maga del Espejo - Jefes Finales (FM)
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 8 / 4 / 4 / 6 / 6.
+
+=== Alquimista ===
+id: espejo_fm_alquimista
+tipo: Carta de Monstruo
+expansion: La Maga del Espejo - Jefes Finales (FM)
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 6 / 3 / 3 / 4 / 4. (Carta FM: sus estadísticas 6/3/3/4/4 difieren de las del libro para el Gran Alquimista, 8/3/3/4/4.)
+
+=== Sinestra ===
+id: espejo_fm_sinestra
+tipo: Carta de Monstruo
+expansion: La Maga del Espejo - Jefes Finales (FM)
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 8 / 4 / 4 / 4 / 9.
+
+=== Celeridad ===
+id: luna_celeridad
+tipo: Poción
+expansion: La Luna del Terror
+texto: Dulce como el arrope. Bebe esta Poción para moverte directamente hasta 12 casillas durante tu turno en lugar de tirar los dados. Cuando ataques puedes hacer dos ataques con Arma en lugar de uno. Los efectos de esta Poción terminan si sufres cualquier daño. Elaborada
+
+=== Grog Ogro ===
+id: luna_grog_ogro
+tipo: Poción
+expansion: La Luna del Terror
+precio: 20
+texto: Los coleccionistas lo consideran tan delicioso como infrecuente. Bebe esta Poción y tira 1 Dado de Combate. Si sacas una Calavera, perderás 1 Punto Mental. Si sacas cualquier otro resultado, no sufrirás ningún daño. Precio: 20 Monedas de Oro
+
+=== Poción de Combate ===
+id: luna_pocion_combate
+tipo: Poción
+expansion: La Luna del Terror
+precio: 200
+texto: Amarga, pero efectiva. Bebe esta Poción para repetir tu tirada de Dados de Ataque. Precio: 200 Monedas de Oro
+
+=== Poción de Curación Menor ===
+id: luna_pocion_curacion_menor
+tipo: Poción
+expansion: La Luna del Terror
+precio: 200
+texto: Un elixir azul que emite un leve resplandor y cuyo sabor evoca tu hogar. Bebe esta Poción para recuperar un máximo de 2 Puntos Corporales. Precio: 200 Monedas de Oro
+
+=== Poción de Curación ===
+id: luna_pocion_curacion
+tipo: Poción
+expansion: La Luna del Terror
+precio: 500
+texto: Un elixir azul que emite un brillante resplandor y cuyo sabor evoca tu hogar. Bebe esta Poción para tirar 1 Dado Rojo y recuperar ese número de Puntos Corporales (no puede ser mayor que el total de tus Puntos Corporales). Precio: 500 Monedas de Oro
+
+=== Poción de Defensa ===
+id: luna_pocion_defensa
+tipo: Poción
+expansion: La Luna del Terror
+texto: Al fin y al cabo, la principal baza ofensiva de un Héroe es una buena defensa. Bebe esta Poción para tirar 2 Dados adicionales la próxima vez que tires Dados de Defensa. Elaborada
+
+=== Poción de Destino Imprevisible ===
+id: luna_pocion_destino_imprevisible
+tipo: Poción
+expansion: La Luna del Terror
+texto: El color de este brebaje cambia continuamente. Bebe esta Poción para coger una Carta al azar del mazo de Alquimia. Los efectos de esa Carta se aplican de inmediato. Elaborada
+
+=== Poción de Destreza ===
+id: luna_pocion_destreza
+tipo: Poción
+expansion: La Luna del Terror
+precio: 100
+texto: Un líquido oscuro y gaseoso que hace que una descarga de energía te recorra todo el cuerpo. Bebe esta Poción para añadir 5 casillas a tu próxima tirada de movimiento o bien obtén un éxito automático cuando vayas a saltar un Foso. No puedes usar más de una de estas Pociones por turno. Precio: 100 Monedas de Oro
+
+=== Poción de Fuerza Gélida ===
+id: luna_pocion_fuerza_gelida
+tipo: Poción
+expansion: La Luna del Terror
+precio: 200
+texto: Un brebaje burbujeante de color bermellón que sabe a canela y otras especias. Bebe esta Poción para adquirir una fuerza sobrehumana. Durante tu próximo ataque con Arma, causa el doble de daño de Puntos Corporales de lo que indiquen tus Dados de Ataque. Precio: 200 Monedas de Oro
+
+=== Poción de Fuerza ===
+id: luna_pocion_fuerza
+tipo: Poción
+expansion: La Luna del Terror
+texto: Que tu próximo golpe sea certero. Bebe esta Poción para tirar 2 Dados adicionales la próxima vez que tires Dados de Ataque. Elaborada
+
+=== Poción de Furia de Combate ===
+id: luna_pocion_furia_combate
+tipo: Poción
+expansion: La Luna del Terror
+precio: 400
+texto: Un brebaje burbujeante de un color entre rojo y púrpura. Bebe esta Poción para hacer dos ataques con Arma en lugar de uno siempre que sea tu turno. Los efectos de esta Poción terminan en el momento en que deje de haber Monstruos en tu Línea de Visión. Precio: 400 Monedas de Oro
+
+=== Poción de la Visión ===
+id: luna_pocion_vision
+tipo: Poción
+expansion: La Luna del Terror
+precio: 500
+texto: Se diría que el ojo dorado que adorna la botella te persigue. Bebe esta Poción para ver todas las puertas secretas y trampas que haya en tu Línea de Visión y estén sombreadas en dorado en el Libro de Misiones. Los efectos de esta Poción terminan si sufres cualquier daño. Precio: 500 Monedas de Oro
+
+=== Poción de Magia ===
+id: luna_pocion_magia
+tipo: Poción
+expansion: La Luna del Terror
+texto: Cuando de descorcha, surge un hilillo de humo que toma la forma de una runa arcana. Bebe esta Poción para recuperar un máximo de 3 Hechizos que hayas lanzado durante esta Misión. Elaborada
+
+=== Poción de Piel Congelada ===
+id: luna_pocion_piel_congelada
+tipo: Poción
+expansion: La Luna del Terror
+precio: 300
+texto: Este frasco de un azul pálido tiene un tacto gélido. Bebe esta Poción para tirar 2 Dados adicionales cuando tires Dados de Defensa. Los efectos de esta Poción terminan en el momento en que deje de haber Monstruos en tu Línea de Visión. Precio: 300 Monedas de Oro
+
+=== Poción de Resistencia Mágica ===
+id: luna_pocion_resistencia_magica
+tipo: Poción
+expansion: La Luna del Terror
+texto: Cuando apuras el frasco, aparece ante ti una barrera etérea y resplandeciente. Bebe esta Poción para cancelar un Hechizo que cause daño y te haya tomado por objetivo. Elaborada
+
+=== Poción de Restablecimiento ===
+id: luna_pocion_restablecimiento
+tipo: Poción
+expansion: La Luna del Terror
+precio: 300
+texto: Su aroma a lavanda resulta abrumador. Bebe esta Poción para recuperar 1 Punto Corporal y 1 Punto Mental. Precio: 300 Monedas de Oro
+
+=== Poción de Restauración Superior ===
+id: luna_pocion_restauracion_superior
+tipo: Poción
+expansion: La Luna del Terror
+precio: 800
+texto: Tiene un fuerte sabor a medicina, pero cumple su función. Bebe esta Poción para recuperar todos los Puntos Corporales y Mentales. Esta poción también puede usarse para curar a un Héroe que se haya convertido en Hombre Lobo. Precio: 800 Monedas de Oro
+
+=== Poción de Velocidad ===
+id: luna_pocion_velocidad
+tipo: Poción
+expansion: La Luna del Terror
+precio: 200
+texto: Una tintura plateada efervescente. Bebe esta Poción para tirar el doble de Dados de Movimiento durante tu próximo movimiento. No puedes usar más de una de estas Pociones por turno. Precio: 200 Monedas de Oro
+
+=== Poción del Recuerdo ===
+id: luna_pocion_recuerdo
+tipo: Poción
+expansion: La Luna del Terror
+precio: 400
+texto: Una disolución morada y vibrante que rezuma energía arcana. Bebe esta Poción para recuperar 1 Hechizo que ya hayas lanzado durante esta Misión. Precio: 400 Monedas de Oro
+
+=== Poción Heroica ===
+id: luna_pocion_heroica
+tipo: Poción
+expansion: La Luna del Terror
+texto: Refuerza tu espíritu de combate, valiente Héroe. Bebe esta Poción antes de atacar para hacer dos ataques con Arma en vez de uno. Elaborada
+
+=== Cenizas de Fénix ===
+id: luna_cenizas_fenix
+tipo: Artefacto
+expansion: La Luna del Terror
+texto: Lo único que queda del legendario Fénix. Puedes usar este Artefacto una vez por Misión cuando los Puntos Corporales de cualquier Héroe queden reducidos a 0 para que, en lugar de ello, queden reducidos a 1. Tras hacerlo, tira 1 Dado Rojo inmediatamente. Si sacas 5 o 6 pierdes este Artefacto. Si sacas otro resultado, lo conservas. Puedes usarlo como Reactivo para elaborar 5 Pociones de Curación o 1 Elixir de Vida.
+
+=== Escamas de Elethorn ===
+id: luna_escamas_elethorn
+tipo: Artefacto
+expansion: La Luna del Terror
+texto: Una armadura resplandeciente elaborada por los mejores artesanos Élficos. Armadura: Esta Armadura encantada te otorga 1 Dado de Defensa adicional. Cuando intentes resistir los efectos de un Hechizo del Terror mientras lleves esta Armadura, tira un Dado adicional. Este artefacto puede combinarse con el Yelmo, el Escudo o la Capa de Mago.
+
+=== Escudo del Alba ===
+id: luna_escudo_alba
+tipo: Artefacto
+expansion: La Luna del Terror
+texto: Un escudo dorado que emite una luz radiante al amanecer. Armadura: Este Escudo te otorga 1 Dado de Defensa adicional. Una vez por Misión, antes de que cualquier Héroe tire sus Dados de Defensa, puedes usar el poder de este Escudo para obligar al Monstruo atacante a repetir su tirada de Dados de Ataque. Este Artefacto no puede combinarse con el Hacha de Batalla ni con el Bastón. El mago no puede usarlo.
+
+=== Garra de Cuervo ===
+id: luna_garra_cuervo
+tipo: Artefacto
+expansion: La Luna del Terror
+texto: Los ojos del cuervo brillan de manera amenazante al empuñar la daga. Arma: Cuando usas esta Daga, tira 2 Dados de Ataque. Durante tu turno, podrás volver a tirar 1 Dado de Ataque en el que haya salido un Escudo Negro.
+
+=== Manto de las Sombras ===
+id: luna_manto_sombras
+tipo: Artefacto
+expansion: La Luna del Terror
+texto: Un manto oscuro tejido con seda de la Umbra. Como acción, puedes usar el poder de este manto para hacerte incorpóreo. Durante tu próximo movimiento, te moverás como si hubieras sido objetivo de los Hechizos A través de la Roca y Niebla. Este artefacto solo se puede usar una vez por Misión.
+
+=== Pergamino de Hechizo — A Través de la Roca ===
+id: luna_pergamino_traves_roca
+tipo: Artefacto
+expansion: La Luna del Terror
+texto: Este Hechizo puede tomar por objetivo a cualquier Héroe, incluido el lanzador. El Héroe podrá atravesar paredes durante su próximo movimiento. Puede atravesar tantas paredes como le permita la tirada de los Dados. ¡Ten cuidado! Las zonas sombreadas de cada Mapa de Misión indican roca sólida. Si el Héroe termina su movimiento en una de estas zonas, ¡quedará atrapado para siempre!
+
+=== Pergamino de Hechizo — Ráfaga ===
+id: luna_pergamino_rafaga
+tipo: Artefacto
+expansion: La Luna del Terror
+texto: Este Hechizo puede tomar por objetivo a cualquier Héroe, incluido el lanzador. Su tremenda oleada de energía permite que el Héroe tire el doble de Dados Rojos de lo normal durante su próximo movimiento.
+
+=== Abrojos ===
+id: luna_abrojos
+tipo: Carta de Equipo
+expansion: La Luna del Terror
+grupo: Equipo
+precio: 100
+texto: Puedes usarlos en cualquier momento durante tu turno (hacerlo no requiere una acción). Coloca una Ficha de Abrojos en cualquier casilla por la que hayas pasado. Si cualquier ser se mueve a una casilla en la que haya una Ficha de Abrojos, deberá tirar un Dado de Combate. Si saca un Escudo Blanco, puede continuar su movimiento. Si saca cualquier otro resultado, su movimiento termina. Retira la Ficha del tablero si un ser termina su turno sobre ella. Una vez usados, los Abrojos se pierden. Precio: 100 Monedas de Oro
+
+=== Bomba de Humo ===
+id: luna_bomba_humo
+tipo: Carta de Equipo
+expansion: La Luna del Terror
+grupo: Equipo
+precio: 100
+texto: Usa este Objeto en cualquier momento durante tu movimiento. Una espesa nube de humo de colores envuelve al Monstruo adyacente a ti que elijas. Hasta el próximo turno de ese Monstruo, todos los Héroes pueden atravesar la casilla que ocupe sin ser vistos. Una vez usada, la Bomba de Humo se pierde. Precio: 100 Monedas de Oro
+
+=== Estuche de Reactivos ===
+id: luna_estuche_reactivos
+tipo: Carta de Equipo
+expansion: La Luna del Terror
+grupo: Equipo
+precio: 400
+texto: Una caja de buena factura y perfectamente organizada, llena de fórmulas escritas con letra apresurada y utensilios para la alquimia. Usa este Objeto como una acción para transformar un Reactivo en una o varias Pociones tal como se indica en la Carta del Reactivo correspondiente. Debes estar adyacente a un Banco de Alquimista para usar este Objeto. El Estuche de Reactivos se pierde una vez se haya usado 5 veces. Precio: 400 Monedas de Oro
+
+=== Hacha de Mano ===
+id: luna_hacha_mano
+tipo: Carta de Equipo
+expansion: La Luna del Terror
+grupo: Equipo
+precio: 200
+texto: Arma: Cuando uses esta Arma, tira 2 Dados de Ataque. También se puede lanzar a cualquier Monstruo que tengas en tu Línea de Visión, pero se pierde al lanzarla. El Mago no puede usarla. Precio: 200 Monedas de Oro
+
+=== Yelmo ===
+id: luna_yelmo
+tipo: Carta de Equipo
+expansion: La Luna del Terror
+grupo: Equipo
+precio: 125
+texto: Armadura: Este casco metálico protector te otorga 1 Dado de Defensa adicional. El mago no puede usarlo. Precio: 125 Monedas de Oro
+
+=== Parada con Escudo ===
+id: luna_parada_escudo
+tipo: Habilidad
+expansion: La Luna del Terror
+texto: Usa esta habilidad en el turno de un enemigo cuando un Héroe adyacente a ti sufra daño para cancelar ese daño. Puede usarse una vez por Misión. Requiere un Escudo.
+
+=== Reto del Caballero ===
+id: luna_reto_caballero
+tipo: Habilidad
+expansion: La Luna del Terror
+texto: Usa esta habilidad cuando aparezca un Monstruo Errante en la misma Habitación en la que te encuentres. Desde ese momento se te considerará como el buscador de Tesoros para ese encuentro. El Monstruo Errante se coloca junto a ti y te ataca inmediatamente. Se puede usar una vez por Misión.
+
+=== Tenacidad ===
+id: luna_tenacidad
+tipo: Habilidad
+expansion: La Luna del Terror
+texto: Usa esta habilidad cuando tus Puntos Corporales queden reducidos a 0 para que en lugar de eso se reduzcan a 1. Se puede usar una vez por Misión. Requiere un Escudo.
+
+=== Canalizar el Terror ===
+id: luna_canalizar_terror
+tipo: Hechizo de Terror
+expansion: La Luna del Terror
+grupo: Terror
+texto: Este Hechizo puede usarse contra un Héroe para agotar su fuerza vital. Tira 1 Dado Rojo. Por cada Monstruo capaz de lanzar este Hechizo que haya junto al lanzador, añade 1 punto al resultado del Dado. Si sacas 1, 2 o 3, el Héroe resiste el Hechizo. Si sacas 4 o 5, el Héroe pierde 1 Punto Corporal. Si sacas 6 o más, el Héroe pierde 2 Puntos Corporales.
+
+=== Invocar Espectros ===
+id: luna_invocar_espectros
+tipo: Hechizo de Terror
+expansion: La Luna del Terror
+grupo: Terror
+texto: Este Hechizo invoca un grupo de muertos vivientes para que rodeen y protejan al lanzador del Hechizo. Tira 1 Dado Rojo para determinar cuántos Espectros aparecen. Si sacas 1 o 2, aparece 1 Espectro. Si sacas 3, 4 o 5, aparecen 2 Espectros. Si sacas 6, aparecen 3 Espectros.
+
+=== Luces del Terror ===
+id: luna_luces_terror
+tipo: Hechizo de Terror
+expansion: La Luna del Terror
+grupo: Terror
+texto: Este Hechizo rodea a un Héroe que se encuentre en la Línea de Visión del lanzador con misteriosos haces de luz fantasmal. Todos los Monstruos tiran un Dado de Ataque adicional cuando ataquen al Héroe afectado. Es posible neutralizar este Hechizo de inmediato, o bien al empezar cada turno posterior del Héroe, según el resultado de tirar 1 Dado Rojo. Si sacas 5 o 6, el Hechizo queda neutralizado.
+
+=== ¡Veneno! ===
+id: luna_veneno
+tipo: Tesoro
+expansion: La Luna del Terror
+copias: 2
+texto: Probar lo hace que se te retuerza la garganta... ¡Es veneno! Lanza 1 Dado de Combate. Si sacas una Calavera, perderás 1 Punto Mental. Si sacas cualquier otro resultado, no sufrirás ningún daño. Devuelve esta Carta al fondo del mazo.
+
+=== Flor Misteriosa ===
+id: luna_flor_misteriosa
+tipo: Reactivo
+expansion: La Luna del Terror
+copias: 2
+texto: Descubres una hermosa y muy poco frecuente planta Élfica que sabes que es comestible. Puedes consumirla en cualquier momento para recuperar 1 Punto Corporal. No devuelvas esta Carta al mazo hasta el final de la Misión. Puedes usarla como Reactivo para elaborar 1 Poción de Destreza o 1 Poción de Defensa.
+
+=== Ingrediente Desconocido ===
+id: luna_ingrediente_desconocido
+tipo: Reactivo
+expansion: La Luna del Terror
+copias: 2
+texto: Una esencia misteriosa molida hasta convertirla en un polvo muy fino. Puedes usarlo para elaborar Pociones. No devuelvas esta Carta al mazo hasta el final de la Misión. Puedes usarlo como Reactivo para elaborar 1 Poción al azar cogiendo una Carta del mazo de Alquimia.
+
+=== Planta Sagrada ===
+id: luna_planta_sagrada
+tipo: Reactivo
+expansion: La Luna del Terror
+copias: 2
+texto: Los sanadores Élficos llevan siglos usando esta planta medicinal. Puedes consumirla en cualquier momento para recuperar 1 Punto Mental. No devuelvas esta Carta al mazo hasta el final de la Misión. Puedes usarla como Reactivo para elaborar 1 Poción de Restablecimiento o 1 Agua Bendita.
+
+=== Caballero ===
+id: luna_caballero
+tipo: Carta de Héroe
+expansion: La Luna del Terror
+texto: Eres el Caballero, un valeroso guerrero, bien entrenado y bien armado, siempre dispuesto a defender a sus aliados del peligro. La Armadura no restringe tu velocidad de movimiento.
+
+=== Taladora ===
+id: luna_taladora
+tipo: Carta de Mercenario
+expansion: La Luna del Terror
+texto: Movimiento: 5. Ataque: 4. Defensa: 5. Cuerpo: 2. Mente: 2. Precio por Misión: 100 Monedas de Oro.
+
+=== Guja ===
+id: luna_guja
+tipo: Carta de Mercenario
+expansion: La Luna del Terror
+texto: Movimiento: 6. Ataque: 3. Defensa: 3. Cuerpo: 2. Mente: 2. Esta Mercenaria puede atacar en diagonal. Precio por Misión: 75 Monedas de Oro.
+
+=== Exploradora ===
+id: luna_exploradora
+tipo: Carta de Mercenario
+expansion: La Luna del Terror
+texto: Movimiento: 9. Ataque: 2. Defensa: 3. Cuerpo: 2. Mente: 2. Esta Mercenaria tiene la habilidad del Enano para detectar y desactivar trampas. Precio por Misión: 50 Monedas de Oro.
+
+=== Ballestera ===
+id: luna_ballestera
+tipo: Carta de Mercenario
+expansion: La Luna del Terror
+texto: Movimiento: 6. Ataque: 3. Defensa: 3. Cuerpo: 2. Mente: 2. Esta Mercenaria usa una Ballesta. Al atacar a Monstruos adyacentes, la Ballestera usa una Espada Ancha. Precio por Misión: 75 Monedas de Oro.
+
+=== Asesina ===
+id: luna_asesina
+tipo: Carta de Monstruo
+expansion: La Luna del Terror
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 10 / 5 / 3 / 2 / 3. Cada Asesina puede atacar en diagonal.
+
+=== Espectro ===
+id: luna_espectro
+tipo: Carta de Monstruo
+expansion: La Luna del Terror
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 8 / 3 / 3 / 1 / 0. Cada Espectro es un muerto viviente etéreo que puede lanzar el siguiente Hechizo del Terror siempre que quiera: Canalizar el Terror.
+
+=== Guardia Mágico ===
+id: luna_guardia_magico
+tipo: Carta de Monstruo
+expansion: La Luna del Terror
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 8 / 4 / 4 / 3 / 3. Cada Guardia Mágico puede lanzar cada uno de los siguientes Hechizos del Terror una vez por Misión: Bola de Fuego y Tempestad.
+
+=== Guerrero Élfico ===
+id: luna_guerrero_elfico
+tipo: Carta de Monstruo
+expansion: La Luna del Terror
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 6 / 4 / 3 / 3 / 2.
+
+=== Sectario del Terror ===
+id: luna_sectario_terror
+tipo: Carta de Monstruo
+expansion: La Luna del Terror
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 7 / 2 / 2 / 1 / 2. Cada Sectario del Terror puede lanzar cada uno de los siguientes Hechizos del Terror una vez por Misión: Luces del Terror y Canalizar Terror.
+
+=== Aparición del Terror ===
+id: luna_aparicion_terror
+tipo: Carta de Monstruo
+expansion: La Luna del Terror
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 9 / 6 / 4 / 5 / 5. Cada Aparición del Terror es un ser etéreo que puede lanzar cada uno de los siguientes Hechizos del Terror una vez por Misión: Luces del Terror, Canalizar el Terror, Miedo e Invocar Espectros.
+
+=== Arquero Élfico ===
+id: luna_arquero_elfico
+tipo: Carta de Monstruo
+expansion: La Luna del Terror
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 6 / 4(1)* / 2 / 3 / 2. * Cada Arquero Élfico tira 4 Dados de Combate si ataca a objetivos no adyacentes que estén en su Línea de Visión y 1 Dado de Ataque si ataca a un objetivo adyacente.
+
+=== Sir Ragnar ===
+id: luna_sir_ragnar
+tipo: Carta de Monstruo
+expansion: La Luna del Terror
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 5 / 5 / 5 / 4* / 4. Sir Ragnar Atraviesa Puertas Secretas y puede lanzar el siguiente Hechizo del Terror: Bola de Fuego. La Luna del Terror - Misión 9.
+
+=== Magrian, Rey Hechicero del Terror ===
+id: luna_magrian
+tipo: Carta de Monstruo
+expansion: La Luna del Terror
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 9 / 6 / 4 / 5 / 5. Conoce los Hechizos de Terror Nube de Terror, Miedo, Tormenta de Fuego, Dominación, Dormir y Respirar Ácido (como Tormenta de Fuego pero con daño de ácido). La Luna del Terror - Misión 10.
+
+=== Poción de la Sabiduría Ancestral ===
+id: delthrak_pocion_sabiduria_ancestral
+tipo: Poción
+expansion: Las Junglas de Delthrak
+precio: 400
+texto: Bebe esta Poción para recuperar cualquier hechizo o habilidad que hayas usado. Solo puedes usar una de estas Pociones por Misión.
+
+=== Elixir de Pasos de Araña ===
+id: delthrak_elixir_pasos_arana
+tipo: Poción
+expansion: Las Junglas de Delthrak
+precio: 100
+texto: Bebe esta Poción para moverte sin sufrir efectos por las casillas que contengan Trampas de Foso, Terrenos Peligrosos, Muebles y Monstruos. Los efectos de esta Poción terminan si sufres cualquier daño.
+
+=== Poción de Sangre de Serpiente ===
+id: delthrak_pocion_sangre_serpiente
+tipo: Poción
+expansion: Las Junglas de Delthrak
+precio: 50
+texto: Bebe esta Poción para curar la parálisis causada por criaturas venenosas.
+
+=== Poción de Curación ===
+id: delthrak_pocion_curacion
+tipo: Poción
+expansion: Las Junglas de Delthrak
+precio: 500
+texto: Bebe esta Poción para tirar 1 Dado Rojo y recuperar ese número de Puntos Corporales (no puede ser mayor que el total de tus Puntos Corporales).
+
+=== Tiara de la Gema ===
+id: delthrak_tiara_gema
+tipo: Artefacto
+expansion: Las Junglas de Delthrak
+texto: La reliquia posee un poder casi incontenible. Esta antigua Tiara está adornada con una ardiente gema roja. Aumenta en 1 tu valor máximo de Puntos Corporales y te otorga 1 Dado de Defensa adicional. No se puede combinar con el Casco.
+
+=== Brazales de la Naturaleza ===
+id: delthrak_brazales_naturaleza
+tipo: Artefacto
+expansion: Las Junglas de Delthrak
+texto: Armadura - Estos mágicos brazales de cuero te otorgan 1 Dado de Defensa adicional. Mientras los lleves puestos, te mueves sin sufrir efectos por las casillas que contengan Muebles y Terrenos Peligrosos. También puedes añadir 2 casillas a tu tirada de movimiento. Se puede combinar con el Casco y con el Escudo.
+
+=== Brazalete Raptoguardián ===
+id: delthrak_brazalete_raptoguardian
+tipo: Artefacto
+expansion: Las Junglas de Delthrak
+texto: Tu amigo Raptor frota su hocico contra la palma de tu mano. Usa este Brazalete mágico para invocar al aliado animal Raptor. Si el Raptor es derrotado, el poder del Brazalete se desactiva temporalmente. Su poder se activa nuevamente si el Héroe completa dos Misiones sin utilizarlo. Este Artefacto solo se puede usar una vez por Misión.
+
+=== El Cráneo de Zafiros ===
+id: delthrak_craneo_zafiros
+tipo: Artefacto
+expansion: Las Junglas de Delthrak
+texto: Cuando está en total oscuridad, emite un suave brillo. Esta legendaria reliquia está hecha de piedras preciosas de cobalto. Te da mucha serenidad y seguridad. Mientras tengas este artefacto, tira 2 Dados de Ataque contra cualquier Monstruo en tu Línea de Visión.
+
+=== Cinturón del Poder ===
+id: delthrak_cinturon_poder
+tipo: Artefacto
+expansion: Las Junglas de Delthrak
+texto: La áspera tela lleva unas gemas engarzadas. Este cinturón encantado te otorga 1 Dado de Ataque adicional en todos los ataques que lleves a cabo con armas de corta distancia. El Mago no puede usarla.
+
+=== Antigua Reliquia Enana ===
+id: delthrak_antigua_reliquia_enana
+tipo: Tesoro
+expansion: Las Junglas de Delthrak
+texto: ¡Descubres uno de los Tesoros olvidados de Delthrak! Esta elegante obra de arte Enana vale 50 Monedas de Oro. No devuelvas esta Carta al fondo del mazo de Tesoros.
+
+=== Corazón Esmeralda de Delthrak ===
+id: delthrak_corazon_esmeralda
+tipo: Tesoro
+expansion: Las Junglas de Delthrak
+texto: Los habitantes de Delthrak valoran mucho esta extraña gema, que tiene un valor de 75 Monedas de Oro. No devuelvas esta Carta al fondo del mazo de Tesoros.
+
+=== Araña de la Maldición ===
+id: delthrak_arana_maldicion
+tipo: Carta de Monstruo
+expansion: Las Junglas de Delthrak
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 7 / 4 / 4 / 3 / 4. Habilidad Especial: Engendrar. Ágil. Venenosa.
+
+=== Sectario de la Maldición ===
+id: delthrak_sectario_maldicion
+tipo: Carta de Monstruo
+expansion: Las Junglas de Delthrak
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 7 / 2 / 2 / 1 / 2. Hechizos de Terror: Canalizar el Terror y Agarre Trepador.
+
+=== Simio Gigante ===
+id: delthrak_simio_gigante
+tipo: Carta de Monstruo
+expansion: Las Junglas de Delthrak
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 8 / 4 / 3 / 7 / 5. Ágil.
+
+=== Arquero Goblin ===
+id: delthrak_arquero_goblin
+tipo: Carta de Monstruo
+expansion: Las Junglas de Delthrak
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 10 / 2(1)* / 1 / 1 / 1. Ataque a distancia. * Un Monstruo con Ataque a distancia tira Dados de Ataque iguales a su valor estándar de Ataque contra cualquier objetivo no adyacente que se encuentre en su Línea de Visión. Si su objetivo se encuentra adyacente, solo tira 1 Dado de Ataque.
+
+=== Raptor ===
+id: delthrak_raptor
+tipo: Carta de Monstruo
+expansion: Las Junglas de Delthrak
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 8 / 3 / 2 / 2 / 3. Estratega Astuto.
+
+=== Serpiente ===
+id: delthrak_serpiente
+tipo: Carta de Monstruo
+expansion: Las Junglas de Delthrak
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 8 / 4 / 3 / 6 / 3. Engendro. Venenosa.
+
+=== Arquero Esqueleto ===
+id: delthrak_arquero_esqueleto
+tipo: Carta de Monstruo
+expansion: Las Junglas de Delthrak
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 6 / 2(1)* / 2 / 1 / 0. Ataque a distancia.
+
+=== Calavera de la Maldición ===
+id: delthrak_calavera_maldicion
+tipo: Carta de Monstruo
+expansion: Las Junglas de Delthrak
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 6 / 3 / 2 / 2 / 0. Raíces Apresadoras.
+
+=== Engendro ===
+id: delthrak_engendro
+tipo: Carta de Monstruo
+expansion: Las Junglas de Delthrak
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 3 / 0 / 0 / 1 / 0. Venenoso. Ágil.
+
+=== Tejemuerte la Araña Reina ===
+id: delthrak_tejemuerte
+tipo: Carta de Monstruo
+expansion: Las Junglas de Delthrak
+texto: Movimiento: 6 dados. Ataque: 5 dados. Defensa: 4 dados. Cuerpo: 4. Mente: 4. Trampa de Silencio: Tejemuerte puede lanzar el Hechizo Canalizar el Terror cuando desee sobre cualquier Héroe que termine su turno en su Línea de Visión (no requiere ninguna acción). No puede usar esta habilidad si no puede realizar una acción (por ejemplo, si está bajo los efectos del Hechizo de Tempestad).
+
+=== Voldrung ===
+id: delthrak_voldrung
+tipo: Carta de Monstruo
+expansion: Las Junglas de Delthrak
+texto: Es un Guerrero del Terror y conoce los siguientes Hechizos de Terror: Agarre Trepador, Miedo, Rayo Mortífero e Invocar Muertos Vivientes.
+
+=== Centinela de Piedra ===
+id: delthrak_centinela_piedra
+tipo: Carta de Monstruo
+expansion: Las Junglas de Delthrak
+texto: Movimiento: 6. Ataque: 3 dados. Defensa: 2 dados. Cuerpo: 2. Mente: 0. Arrojan piedras desde lejos. Al igual que ocurre con otros combatientes que atacan a distancia, estos tiran 3 Dados de Ataque contra objetivos no adyacentes y 1 Dado de Ataque contra objetivos adyacentes.
+
+=== Gólem Corazón de Forja ===
+id: delthrak_golem_corazon_forja
+tipo: Carta de Monstruo
+expansion: Las Junglas de Delthrak
+texto: Movimiento: 8. Ataque: 5 dados. Defensa: 5 dados. Cuerpo: 5. Mente: 0. Aliento de Creación: Este ataque inflige 2 Puntos Corporales de daño a todo Héroe que ocupe la misma habitación o pasillo. A continuación, cada Héroe afectado lanza dos Dados Rojos. Por cada 5 o 6 que saquen, el daño se reduce en 1 punto.
+
+=== Gruulob, Hechicero Goblin de la Maldición ===
+id: delthrak_gruulob
+tipo: Carta de Monstruo
+expansion: Las Junglas de Delthrak
+texto: Movimiento: 6. Ataque: 3 dados. Defensa: 4 dados. Cuerpo: 4. Mente: 5. Hechizos: Agarre Trepador, Canalizar el Terror e Invocar Orcos* (* en su lugar, invoca a la misma cantidad de Goblins). En ambas formas, pueden disparar desde la distancia a cualquier Héroe que esté en su Línea de Visión.
+
+=== Gruulob, Forma de Demonio ===
+id: delthrak_gruulob_demonio
+tipo: Carta de Monstruo
+expansion: Las Junglas de Delthrak
+texto: Movimiento: 6. Ataque: 4 dados. Defensa: 5 dados. Cuerpo: 3. Mente: 4. Todos los Goblins de esta Misión son guerreros de élite fieles a Gruulob y lanzan 1 Dado de Ataque adicional.
+
+=== Momia Arcana ===
+id: delthrak_momia_arcana
+tipo: Carta de Monstruo
+expansion: Las Junglas de Delthrak
+texto: Movimiento: 6. Ataque: 4 dados. Defensa: 4 dados. Cuerpo: 4. Mente: 0. Toda Momia Arcana conoce los siguientes Hechizos de Terror: Canalizar el Terror, Agarre Trepador y Bola de Fuego.
+
+=== Guardián del Estanque ===
+id: delthrak_guardian_estanque
+tipo: Carta de Monstruo
+expansion: Las Junglas de Delthrak
+texto: Movimiento: 6. Ataque: 5 dados. Defensa: 4 dados. Cuerpo: 3. Mente: 0. No se activarán hasta que un Héroe haya entrado en la habitación o hasta que sean atacados.
+
+=== Gretzl la Oradora de la Maldición ===
+id: delthrak_gretzl
+tipo: Carta de Monstruo
+expansion: Las Junglas de Delthrak
+texto: Movimiento: 6. Ataque: 4* dados. Defensa: 3 dados. Cuerpo: 5. Mente: 6. * Gretzl puede disparar desde lejos a cualquier Héroe que esté en su Línea de Visión. Hechizos: Agarre Trepador, Canalizar el Terror y Miedo. Alas de Demonio: Las usa cada vez que quiere para evitar los daños que podría ocasionarle un ataque. Contrahechizo: Lo usará para cancelar algún Hechizo que le lancen.
+
+=== Gretzl la Araña Demoníaca ===
+id: delthrak_gretzl_arana
+tipo: Carta de Monstruo
+expansion: Las Junglas de Delthrak
+texto: Movimiento: 8. Ataque: 5* dados. Defensa: 4 dados. Cuerpo: 4. Mente: 3. Ágil. Venenosa.
+
+=== Gretzl la Simia Demoníaca ===
+id: delthrak_gretzl_simia
+tipo: Carta de Monstruo
+expansion: Las Junglas de Delthrak
+texto: Movimiento: 8. Ataque: 6* dados. Defensa: 2 dados. Cuerpo: 6. Mente: 1. Ágil.
+
+=== Vástago Putrefacto ===
+id: delthrak_vastago_putrefacto
+tipo: Carta de Monstruo
+expansion: Las Junglas de Delthrak
+texto: Movimiento: 0. Ataque: 5* dados. Defensa: 5 dados. Cuerpo: 12**. Mente: 0. Venenoso. Raíces Apresadoras. * El Vástago Putrefacto tiene un ataque de gran alcance que afecta a los Héroes adyacentes y diagonales a su posición. ** Si el Vástago Putrefacto pierde todos sus Puntos Corporales, puede sacrificar uno de sus Zarcillos y, en su lugar, conservar 1 Punto Corporal. Es inmune a los Hechizos que lo harían dormir o perder su turno. Puede lanzar el Hechizo Canalizar el Terror a voluntad.
+
+=== Zarcillo ===
+id: delthrak_zarcillo
+tipo: Carta de Monstruo
+expansion: Las Junglas de Delthrak
+texto: Movimiento: 6. Ataque: 3* dados. Defensa: 2 dados. Cuerpo: 2. Mente: 0. Venenoso. Raíces Apresadoras. * Los Zarcillos pueden atacar en diagonal. Aparece uno nuevo al final de cada turno del Vástago en la casilla desocupada más próxima.
+
+=== Bakabri el Cruel ===
+id: delthrak_bakabri
+tipo: Carta de Monstruo
+expansion: Las Junglas de Delthrak
+texto: Movimiento: 8. Ataque: 3* dados. Defensa: 4 dados. Cuerpo: 4. Mente: 5. * Dispara desde lejos en Línea de Visión. Hechizos: Agarre Trepador, Canalizar el Terror y Rayo Mortífero.
+
+=== Alegraíz ===
+id: delthrak_alegraiz
+tipo: Aliado Animal
+expansion: Las Junglas de Delthrak
+texto: Movimiento: 8. Ataque: 0 dados. Defensa: 3 dados. Cuerpo: 2. Mente: 1. Si los Héroes lo rescatan, él se les unirá encantado. Alegraíz se moverá después del turno de un Héroe que el grupo haya escogido y será ese Héroe quien lo controle.
+
+=== Poción de Restablecimiento ===
+id: cripta_pocion_restablecimiento
+tipo: Poción
+expansion: La Cripta de la Oscuridad Perpetua
+precio: 500
+texto: Beber este líquido marrón y gaseoso restaura 1 Punto de Cuerpo y 1 Punto de Mente perdidos. ¡Es muy refrescante después de una dura batalla!
+
+=== Antídoto de Veneno ===
+id: cripta_antidoto_veneno
+tipo: Poción
+expansion: La Cripta de la Oscuridad Perpetua
+precio: 300
+texto: Este brebaje burbujeante tiene un sabor repugnante, pero cura hasta 2 Puntos de Cuerpo del daño causado únicamente por agujas o dardos venenosos.
+
+=== Poción de Destreza ===
+id: cripta_pocion_destreza
+tipo: Poción
+expansion: La Cripta de la Oscuridad Perpetua
+precio: 100
+texto: Este líquido chispeante añade 5 casillas de movimiento a tu próxima tirada de dados o garantiza un salto de un foso con éxito. Si compras más de una de estas pociones, sólo podrás usar una poción por turno.
+
+=== Poción de Batalla ===
+id: cripta_pocion_batalla
+tipo: Poción
+expansion: La Cripta de la Oscuridad Perpetua
+precio: 200
+texto: Si tienes una tirada de dados de ataque muy débil, puedes beber esta poción de color rojo sangre. Te permite repetir una vez esa tirada de dados de ataque.
+
+=== Corona de las Sombras ===
+id: cripta_corona_sombras
+tipo: Artefacto
+expansion: La Cripta de la Oscuridad Perpetua
+texto: Armadura - Este yelmo te otorga 1 dado extra de Defensa y te permite ver en la oscuridad, ya sea mágica o no mágica, de forma normal.
+
+=== Anillo de Retorno ===
+id: cripta_anillo_retorno
+tipo: Artefacto
+expansion: La Cripta de la Oscuridad Perpetua
+texto: Cuando se invoca, este Anillo Mágico devuelve a todos los Héroes que el portador del anillo pueda ver al punto de partida de la Misión. Solo se puede utilizar una vez.
+
+=== Daga Mágica Arrojadiza ===
+id: cripta_daga_magica_arrojadiza
+tipo: Artefacto
+expansion: La Cripta de la Oscuridad Perpetua
+texto: Siempre inflige 1 punto de daño corporal cuando se lanza contra un monstruo que el héroe pueda ver. El monstruo no puede defenderse. La daga se pierde una vez lanzada.
+
+=== Lanza de dragón ===
+id: cripta_lanza_dragon
+tipo: Carta de Equipo
+expansion: La Cripta de la Oscuridad Perpetua
+grupo: Arma
+texto: Arma - Una lanza mágica muy larga de fabricación enana. Al usarla, tira 3 dados de ataque, o tira 4 si atacas a un dragón. Esta arma puede usarse para atacar en diagonal. No puede ser utilizada por el mago.
+
+=== Pergamino de Hechizo — Rayo Mortífero ===
+id: cripta_pergamino_rayo_mortifero
+tipo: Pergamino de Hechizo
+expansion: La Cripta de la Oscuridad Perpetua
+texto: Este Hechizo puede lanzarse en dirección horizontal, vertical o diagonal. El Rayo se desplaza en línea Recta hasta que golpea una Pared o una Puerta Cerrada. Provoca un daño de 2 Puntos Corporales a todos los Héroes o Monstruos que se encuentren en su camino. El pergamino se convierte en polvo después de usarlo.
+
+=== Pergamino de Hechizo — Tempestad ===
+id: cripta_pergamino_tempestad
+tipo: Pergamino de Hechizo
+expansion: La Cripta de la Oscuridad Perpetua
+texto: Este Hechizo crea una pequeña Tempestad que rodea a un Monstruo de tu elección. Ese Monstruo pierde su siguiente turno. El pergamino se convierte en polvo después de usarlo.
+
+=== Aliento Ácido (Venim) ===
+id: cripta_aliento_acido
+tipo: Hechizo de Terror
+expansion: La Cripta de la Oscuridad Perpetua
+grupo: Terror
+texto: Este Hechizo llena de Ácido la Habitación. Causará 3 Puntos de Daño Corporal a todos los Héroes y Monstruos en esa Habitación. El lanzador del Hechizo no se ve afectado. Todas las víctimas tiran inmediatamente 2 Dados Rojos. Por cada 5 ó 6, el daño se reduce en 1 Punto. No se puede usar en Pasillos.
+
+=== Bruja del pantano ===
+id: cripta_bruja_pantano
+tipo: Carta de Monstruo
+expansion: La Cripta de la Oscuridad Perpetua
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 4 / 2 / 3 / 2 / 3. Hechizos de Terror: Rayo Mortífero, Dominación, Dormir, Tempestad, Oxidación y Huida Fugaz (huye a X).
+
+=== Esqueleto de minotauro con hacha ===
+id: cripta_esqueleto_minotauro
+tipo: Carta de Monstruo
+expansion: La Cripta de la Oscuridad Perpetua
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 6 / 3 / 3 / 2 / 0. Suelta hacha de batalla.
+
+=== Reina goblin Buubhealxea ===
+id: cripta_reina_goblin
+tipo: Carta de Monstruo
+expansion: La Cripta de la Oscuridad Perpetua
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 8 / 3 / 3 / 3 / 2. Hechizos de Terror: Dominación, Miedo y Huida Fugaz (huye a X).
+
+=== Rey momia Archaloneus ===
+id: cripta_archaloneus
+tipo: Carta de Monstruo
+expansion: La Cripta de la Oscuridad Perpetua
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 6 / 4 / 4 / 4 / 3. Hechizos de Terror: Dormir, Oxidación y Dominación.
+
+=== Momia ex-enano ===
+id: cripta_momia_exenano
+tipo: Carta de Monstruo
+expansion: La Cripta de la Oscuridad Perpetua
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 5 / 4 / 5 / 4 / 0.
+
+=== Kedrick Gilbane, caballero de la muerte ===
+id: cripta_kedrick_gilbane
+tipo: Carta de Monstruo
+expansion: La Cripta de la Oscuridad Perpetua
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 7 / 5 / 5 / 4 / 4. Hechizos de Terror: Nube de Terror, Miedo, Tormenta de Fuego y Dominación.
+
+=== Venim, dragón ===
+id: cripta_venim
+tipo: Carta de Monstruo
+expansion: La Cripta de la Oscuridad Perpetua
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 9 / 6 / 6 / 5 / 4. Hechizos de Terror: Nube de Terror, Miedo, Dominación, Dormir y respirar ácido (Tormenta de Fuego pero con daño de ácido).
+
+=== Guerrero Ogro ===
+id: toh_guerrero_ogro
+tipo: Carta de Monstruo
+expansion: La Horda del Ogro
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 6 / 5 / 4 / 5 / 1.
+
+=== Campeón Ogro ===
+id: toh_campeon_ogro
+tipo: Carta de Monstruo
+expansion: La Horda del Ogro
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 6 / 5 / 4 / 6 / 1.
+
+=== Comandante Ogro ===
+id: toh_comandante_ogro
+tipo: Carta de Monstruo
+expansion: La Horda del Ogro
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 4 / 6 / 5 / 6 / 2.
+
+=== Señor de los Ogros (Ekur) ===
+id: toh_senor_ogros
+tipo: Carta de Monstruo
+expansion: La Horda del Ogro
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 4 / 6 / 6 / 10 / 5.
+
+=== Horror del Foso ===
+id: toh_horror_foso
+tipo: Carta de Monstruo
+expansion: La Horda del Ogro
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 6 / 4 dados / 3 dados / 4 / 3. A 0 Puntos de Cuerpo entra en una nueva fase, fortalecido por su furia: adquiere las características de Horror del Foso - Enfurecido (10 / 5 dados / 1 dado / 6 / 1) y continúa luchando.
+
+=== Doralf ===
+id: toh_doralf
+tipo: Carta de Monstruo
+expansion: La Horda del Ogro
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 6 / 6 dados / 5 dados / 7 / 3.
+
+=== Gruzbella Mano de Martillo - Valerosa ===
+id: toh_gruzbella_valerosa
+tipo: Carta de Monstruo
+expansion: La Horda del Ogro
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 5 / 4 dados / 6 dados / 5 / 4. Romper - Usa en cualquier momento. Termina los efectos de un Hechizo cualquiera activo sobre Gruzbella. Resistir - Usa en cualquier momento. Gruzbella ignora todo el daño de un ataque. Desviar - Usa cuando Gruzbella es el objetivo de un ataque. En su lugar puedes dirigir el ataque a cualquier Héroe que se encuentre en las 10 casillas que rodean a Gruzbella. Cada habilidad una vez.
+
+=== Gruzbella Mano de Martillo - Decidida ===
+id: toh_gruzbella_decidida
+tipo: Carta de Monstruo
+expansion: La Horda del Ogro
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 7 / 5 / 5 / 5 / 4.
+
+=== Gruzbella Mano de Martillo - Temeraria ===
+id: toh_gruzbella_temeraria
+tipo: Carta de Monstruo
+expansion: La Horda del Ogro
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 8 / 6 / 1 / 5 / 4. A 0 Puntos de Cuerpo acepta la derrota: 1000 Monedas de Oro por héroe.
+
+=== Efigie Guardián ===
+id: toh_efigie_guardian
+tipo: Carta de Monstruo
+expansion: La Horda del Ogro
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 0 / 3 dados / 5 dados / 2 / 0. En cada turno, puede lanzar una bola de fuego de 3 Dados de Ataque a cualquier Héroe en su Línea de Visión. No se puede mover y es inmune a los efectos de todos los Hechizos.
+
+=== Nexrael, aprendiz de Hechicero del Terror ===
+id: toh_nexrael
+tipo: Carta de Monstruo
+expansion: La Horda del Ogro
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 8 / 3 / 4 / 1 / 5. Puede lanzar Explosión Mental y usa una reserva de 4 Cartas.
+
+=== Festral, Hechicero del Terror ===
+id: toh_festral
+tipo: Carta de Monstruo
+expansion: La Horda del Ogro
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 6 / 4 dados / 5 dados / 3 / 8. Puede lanzar Explosión Mental, Parálisis Mental y Subyugación, y usa 3 Cartas por cada Hechizo. Los Guerreros del Terror en la Habitación son las guardias personales de Festral. Cada uno tira 5 Dados de Ataque y 5 Dados de Defensa.
+
+=== Xenloth, Mago del Terror ===
+id: toh_xenloth
+tipo: Carta de Monstruo
+expansion: La Horda del Ogro
+texto: Movimiento / Ataque / Defensa / Cuerpo / Mente: 6 / 2 dados / 4 dados / 1 / 4. Puede lanzar los Hechizos Parálisis Mental y Explosión Mental. Tiene 5 Cartas por cada Hechizo.
+
+=== Lobo (aliado animal) ===
+id: toh_lobo_aliado
+tipo: Aliado Animal
+expansion: La Horda del Ogro
+texto: Movimiento: 10. Ataque: 3. Defensa: 2. Cuerpo: 5. Mente: 1. Un Lobo puede atacar diagonalmente.

@@ -31,29 +31,36 @@ fn cartas_txt_contiene_bloque_trowl_completo() {
             .count(),
         14
     );
-    assert_eq!(cards.len(), 142);
-    assert_eq!(cards.iter().filter(|c| c.expansion == "Base").count(), 82);
-    assert_eq!(
-        cards
-            .iter()
-            .filter(|c| c.expansion == "Base (Extra FM)")
-            .count(),
-        1
-    );
-    assert_eq!(
-        cards
-            .iter()
-            .filter(|c| c.expansion == "Mythic (FM)")
-            .count(),
-        32
-    );
-    assert_eq!(
-        cards
-            .iter()
-            .filter(|c| c.expansion == "Jefes Finales (FM)")
-            .count(),
-        11
-    );
+    assert_eq!(cards.len(), 394);
+    for (expansion, esperado) in [
+        ("Base", 82),
+        ("Base (Extra FM)", 1),
+        ("Base (Bruja Demoníaca y Druida Oso, FM)", 2),
+        ("Mythic (FM)", 32),
+        ("Jefes Finales (FM)", 11),
+        ("El Retorno del Señor de los Brujos", 14),
+        ("La Torre de Kellar", 9),
+        ("La Torre de Kellar - Jefes Finales (FM)", 6),
+        ("La Profecía de Telor", 10),
+        ("El Tormento de la Reina de los Espíritus", 8),
+        ("El Retorno del Señor de los Brujos - Jefes Finales (FM)", 7),
+        ("Nuevos Comienzos - Jefes Finales (FM)", 7),
+        ("El Horror Congelado", 36),
+        ("El Horror Congelado - Extra (FM)", 5),
+        ("El Horror Congelado - Jefes Finales (FM)", 4),
+        ("La Maga del Espejo", 34),
+        ("La Maga del Espejo - Jefes Finales (FM)", 3),
+        ("La Luna del Terror", 56),
+        ("Las Junglas de Delthrak", 35),
+        ("La Cripta de la Oscuridad Perpetua", 18),
+        ("La Horda del Ogro", 14),
+    ] {
+        assert_eq!(
+            cards.iter().filter(|c| c.expansion == expansion).count(),
+            esperado,
+            "cartas de {expansion}"
+        );
+    }
     for card in &cards {
         assert!(!card.texto.trim().is_empty(), "{} sin texto", card.nombre);
     }
@@ -107,6 +114,95 @@ fn base_incluye_hechizos_equipo_tesoro_artefactos_y_homonimos() {
         cartas::texto_de("Fuego de la Ira", "Pergamino de Hechizo")
             .unwrap()
             .contains("se desintegra")
+    );
+}
+
+#[test]
+fn expansiones_verificadas_visualmente_tienen_sus_cartas() {
+    // Kellar: los textos de sus pergaminos salen del PDF de cartas, no solo
+    // de docs/fuentes (p. ej. Genio incluye "podrá" y "mostrando lo que hay más allá").
+    let genio = cartas::por_id("kellar_genio").unwrap();
+    assert!(genio.texto.contains("podrá hacer"));
+    assert!(genio.texto.contains("mostrando lo que hay más allá"));
+    assert!(
+        genio
+            .texto
+            .ends_with("se desintegra después de utilizarse.")
+    );
+
+    // Espejo: los textos se cotejaron visualmente contra el PDF; docs/fuentes
+    // tenía textos distintos en varios artefactos y hechizos.
+    let espejo = cartas::por_id("espejo_espejo_magico").unwrap();
+    assert!(
+        espejo
+            .texto
+            .contains("devuelva a un Héroe cualquier Hechizo")
+    );
+    let arco = cartas::por_id("espejo_arco_elfico_venganza").unwrap();
+    assert!(arco.texto.contains("Solo una elfa puede usar este Arco"));
+    assert_eq!(
+        cartas::por_id("espejo_fm_sinestra").unwrap().texto,
+        "Movimiento / Ataque / Defensa / Cuerpo / Mente: 8 / 4 / 4 / 4 / 9."
+    );
+
+    // Trowl FM: la carta impresa da Mente 6 al Señor de los Brujos (el libro, 5).
+    assert!(
+        cartas::por_id("trowl_fm_senor_brujos")
+            .unwrap()
+            .texto
+            .contains("10 / 5 / 6 / 4 / 6")
+    );
+
+    // Horror Congelado: pergamino y hechizo de Terror comparten nombre pero no tipo.
+    assert!(
+        cartas::por_id("congelado_perg_escalofrio")
+            .unwrap()
+            .texto
+            .contains("cualquier Monstruo Adyacente")
+    );
+    assert!(
+        cartas::por_id("congelado_terror_escalofrio")
+            .unwrap()
+            .texto
+            .contains("cualquier Héroe o Monstruo Adyacente")
+    );
+    assert!(
+        cartas::por_id("congelado_fm_vilor")
+            .unwrap()
+            .texto
+            .contains("Mente: 8 / 2 / 5 / 3 / 7")
+    );
+
+    // Luna, Delthrak, Cripta, Horda y online.
+    assert!(
+        cartas::por_id("luna_celeridad")
+            .unwrap()
+            .texto
+            .contains("Dulce como el arrope")
+    );
+    assert_eq!(
+        cartas::por_id("delthrak_corazon_esmeralda").unwrap().precio,
+        None
+    );
+    assert_eq!(
+        cartas::por_id("delthrak_pocion_sabiduria_ancestral")
+            .unwrap()
+            .precio,
+        Some(400)
+    );
+    assert_eq!(
+        cartas::por_id("cripta_antidoto_veneno").unwrap().precio,
+        Some(300)
+    );
+    assert!(
+        cartas::por_id("toh_gruzbella_valerosa")
+            .unwrap()
+            .texto
+            .contains("Desviar")
+    );
+    assert_eq!(
+        cartas::por_id("nc_fm_guanteletes").unwrap().precio,
+        Some(550)
     );
 }
 

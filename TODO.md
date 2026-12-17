@@ -204,14 +204,18 @@ Pendiente de más contenido:
       Importante: los planos usan muros de borde (líneas gruesas) y puertas
       entre salas; la máscara suelo/roca sola no captura esas paredes internas
       — hay que segmentar salas/puertas antes de sustituir `[TILES]`.
-- [x] `docs/indice_cartas.md`: inventario de PDF de cartas por expansión y
-      reglas de cotejo; primer PDF revisado visualmente (`trowl` oficial).
+- [x] `docs/indice_cartas.md`: inventario de PDF de cartas por expansión,
+      reglas de cotejo, estado de volcado y discrepancias detectadas entre
+      `docs/fuentes` y los PDF (especialmente La Maga del Espejo).
 - [x] `cartas.txt` + `src/game/cartas.rs` + `tests/cartas.rs`: fichero de texto
       con nombre y descripción completa de cartas, cargado por el juego y usado
-      al mostrar descripciones. Incluye sistema base oficial + Fimir (83),
-      PDFs FM de la carpeta base Bruja/Druida Oso, Mythic y Jefes Finales (45)
-      y trowl oficial (14): 142 bloques. Pendiente volcar el resto de
-      expansiones y sus FM tras revisión visual.
+      al mostrar descripciones. **394 bloques**: base oficial + Fimir (83), FM
+      de carpeta base (45), trowl oficial (14), Kellar (15 + FM), Telor (10),
+      Tormento (8), trowl FM (7), Nuevos Comienzos FM (7), Horror Congelado
+      (36 + Extra FM + Jefes FM), Maga del Espejo (34 + FM), Luna del Terror
+      (56), Delthrak (35), Cripta (18) y Horda del Ogro (14). Reimpresiones
+      exactas no duplicadas; Pícara/Monje y hechizos mentales de Horda quedan
+      pendientes por texto dudoso/ausente en las fuentes.
 - [ ] Fase 1: comprobar y corregir cartas/efectos que falten o estén
       aproximados tras el índice de cartas.
 - [ ] Fase 2: reconstruir mapas por expansión desde el plano real y sus notas
