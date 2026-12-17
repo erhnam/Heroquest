@@ -223,6 +223,38 @@ fn expansiones_verificadas_visualmente_tienen_sus_cartas() {
 }
 
 #[test]
+fn titulos_y_alias_coinciden_con_el_motor() {
+    assert_eq!(
+        cartas::titulo_o("poción de curación", "respaldo"),
+        "Poción de Curación"
+    );
+    assert_eq!(
+        cartas::titulo_o("Carta inexistente", "respaldo"),
+        "respaldo"
+    );
+    assert!(
+        cartas::texto("Anillo del Retorno")
+            .unwrap()
+            .contains("punto de partida de la Misión")
+    );
+    assert!(
+        cartas::texto("Cráneo de Zafiros")
+            .unwrap()
+            .contains("piedras preciosas de cobalto")
+    );
+    assert!(
+        cartas::texto_de("Parada con Escudo", "Habilidad")
+            .unwrap()
+            .contains("cancelar ese daño")
+    );
+    assert!(
+        cartas::texto_de("Fuego de la Ira", "Pergamino de Hechizo")
+            .unwrap()
+            .contains("se desintegra")
+    );
+}
+
+#[test]
 fn parser_de_cartas_rechaza_errores() {
     let dup = "=== A ===\ntexto: uno\n=== a ===\ntexto: dos\n";
     let err = cartas::parse(dup).unwrap_err();

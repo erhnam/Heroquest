@@ -697,21 +697,58 @@ impl Event {
                 format!("{name} encuentra {amount} monedas de oro.")
             }
             Event::PotionFound { name, potion, .. } => {
-                format!("{name} encuentra una {potion}.")
+                let titulo = crate::game::cartas::titulo_o(potion, potion);
+                let texto = crate::game::cartas::texto_o(potion, "");
+                if texto.is_empty() {
+                    format!("{name} encuentra una {titulo}.")
+                } else {
+                    format!("{name} encuentra una {titulo}: {texto}")
+                }
             }
             Event::ScrollFound { name, scroll, .. } => {
-                format!("{name} encuentra un pergamino de {scroll} (un solo uso).")
+                let titulo = crate::game::cartas::titulo_o(scroll, scroll);
+                let texto = crate::game::cartas::texto_o_tipo(scroll, "Pergamino de Hechizo", "");
+                if texto.is_empty() {
+                    format!("{name} encuentra un pergamino de {titulo} (un solo uso).")
+                } else {
+                    format!("{name} encuentra un pergamino de {titulo} (un solo uso): {texto}")
+                }
             }
             Event::WeaponFound { name, weapon, .. } => {
-                format!("{name} encuentra {weapon}.")
+                let titulo = crate::game::cartas::titulo_o(weapon, weapon);
+                let texto = crate::game::cartas::texto_o(weapon, "");
+                if texto.is_empty() {
+                    format!("{name} encuentra {titulo}.")
+                } else {
+                    format!("{name} encuentra {titulo}: {texto}")
+                }
             }
             Event::ArmorFound { name, armor, .. } => {
-                format!("{name} encuentra {armor}.")
+                let titulo = crate::game::cartas::titulo_o(armor, armor);
+                let texto = crate::game::cartas::texto_o(armor, "");
+                if texto.is_empty() {
+                    format!("{name} encuentra {titulo}.")
+                } else {
+                    format!("{name} encuentra {titulo}: {texto}")
+                }
             }
             Event::ArtifactFound { name, artifact, .. } => {
-                format!("{name} encuentra el artefacto {artifact}.")
+                let titulo = crate::game::cartas::titulo_o(artifact, artifact);
+                let texto = crate::game::cartas::texto_o(artifact, "");
+                if texto.is_empty() {
+                    format!("{name} encuentra el artefacto {titulo}.")
+                } else {
+                    format!("{name} encuentra el artefacto {titulo}: {texto}")
+                }
             }
-            Event::ArtifactUsed { name, artifact, .. } => format!("{name} invoca {artifact}."),
+            Event::ArtifactUsed { name, artifact, .. } => {
+                let titulo = crate::game::cartas::titulo_o(artifact, artifact);
+                let texto = crate::game::cartas::texto_o(
+                    artifact,
+                    "todos los héroes visibles vuelven al inicio.",
+                );
+                format!("{name} invoca {titulo}: {texto}")
+            }
             Event::HazardDrawn {
                 name,
                 hazard,
@@ -736,7 +773,9 @@ impl Event {
             Event::PotionDrunk {
                 name, potion, text, ..
             } => {
-                format!("{name} bebe {potion}: {text}.")
+                let titulo = crate::game::cartas::titulo_o(potion, potion);
+                let cuerpo = crate::game::cartas::texto_o(potion, text);
+                format!("{name} bebe {titulo}: {cuerpo}.")
             }
             Event::LootTaken {
                 name,
@@ -776,14 +815,18 @@ impl Event {
                 }
             }
             Event::DungeonEventCard { card, outcome } => {
+                let titulo = crate::game::cartas::titulo_o(card.name(), card.name());
                 if outcome.is_empty() {
-                    format!("Evento: {} — {}", card.name(), card.text())
+                    let texto = crate::game::cartas::texto_o(card.name(), card.text());
+                    format!("Evento: {titulo} — {texto}")
                 } else {
-                    format!("Evento: {} — {}", card.name(), outcome)
+                    format!("Evento: {titulo} — {outcome}")
                 }
             }
             Event::DungeonEventChoice { card } | Event::DungeonEventShow { card } => {
-                format!("Evento: {} — {}", card.name(), card.text())
+                let titulo = crate::game::cartas::titulo_o(card.name(), card.name());
+                let texto = crate::game::cartas::texto_o(card.name(), card.text());
+                format!("Evento: {titulo} — {texto}")
             }
             Event::DungeonRedRoll {
                 title,

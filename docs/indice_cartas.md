@@ -7,9 +7,15 @@ automática.
 **Textos completos:** el fichero raíz `cartas.txt` es la fuente de verdad para
 el nombre y la descripción completa de cada carta que se muestra en el juego.
 Se carga en `src/game/cartas.rs` (`parse`, `todas`, `por_nombre`,
-`por_nombre_y_tipo`, `por_id`, `texto`, `texto_de`, `texto_o`, `texto_o_tipo`)
-y se usa como respaldo preferente al mostrar descripciones de hechizos/objetos
-(`gfx`, estado y tesoro). El formato se explica en la cabecera de `cartas.txt`:
+`por_nombre_y_tipo`, `por_id`, `titulo`, `titulo_o`, `texto`, `texto_de`,
+`texto_o`, `texto_o_tipo`) y se usa como fuente preferente de **título y texto**
+en las pantallas del juego: listas y descripciones de hechizos/pergaminos,
+habilidades de Caballero, selección y uso de pociones, avisos modales al
+encontrar tesoro/armas/armaduras/artefactos, uso de artefactos, cartas del mazo
+de eventos, tienda, ficha/inventario y registro de sucesos (`gfx` y `ui`). Los
+alias de nombres históricos del motor (`Anillo del Retorno` → `Anillo de
+Retorno`, `Cráneo de Zafiros` → `El Cráneo de Zafiros`) se resuelven en el
+catálogo. El formato se explica en la cabecera de `cartas.txt`:
 bloques `=== Nombre ===` con `id` (opcional), `tipo`, `expansion`, `grupo`
 (opcional), `precio` (opcional), `copias` (opcional) y `texto`. Las cartas
 homónimas de distinto tipo se distinguen por `tipo` o `id` (p. ej. `Tempestad`

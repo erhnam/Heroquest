@@ -51,17 +51,68 @@ pub fn push_notices(ui: &mut UiState, game: &GameState, events: &[Event]) {
             Event::GoldFound { name, amount, .. } => {
                 format!("{name} encuentra {amount} monedas de oro.")
             }
-            Event::PotionFound { potion, .. } => format!("¡Poción encontrada: {potion}!"),
-            Event::ScrollFound { scroll, .. } => {
-                format!("¡Pergamino de {scroll}! (C para lanzarlo)")
+            Event::PotionFound { potion, .. } => {
+                let titulo = crate::game::cartas::titulo_o(potion, potion);
+                let texto = crate::game::cartas::texto_o(potion, "");
+                if texto.is_empty() {
+                    format!("¡Poción encontrada: {titulo}!")
+                } else {
+                    format!("¡Poción encontrada: {titulo}!\n\n{texto}")
+                }
             }
-            Event::WeaponFound { weapon, .. } => format!("¡Arma encontrada: {weapon}!"),
-            Event::ArmorFound { armor, .. } => format!("¡Armadura encontrada: {armor}!"),
+            Event::ScrollFound { scroll, .. } => {
+                let titulo = crate::game::cartas::titulo_o(scroll, scroll);
+                let texto = crate::game::cartas::texto_o_tipo(scroll, "Pergamino de Hechizo", "");
+                if texto.is_empty() {
+                    format!("¡Pergamino de {titulo}! (C para lanzarlo)")
+                } else {
+                    format!("¡Pergamino de {titulo}! (C para lanzarlo)\n\n{texto}")
+                }
+            }
+            Event::WeaponFound { weapon, .. } => {
+                let titulo = crate::game::cartas::titulo_o(weapon, weapon);
+                let texto = crate::game::cartas::texto_o(weapon, "");
+                if texto.is_empty() {
+                    format!("¡Arma encontrada: {titulo}!")
+                } else {
+                    format!("¡Arma encontrada: {titulo}!\n\n{texto}")
+                }
+            }
+            Event::ArmorFound { armor, .. } => {
+                let titulo = crate::game::cartas::titulo_o(armor, armor);
+                let texto = crate::game::cartas::texto_o(armor, "");
+                if texto.is_empty() {
+                    format!("¡Armadura encontrada: {titulo}!")
+                } else {
+                    format!("¡Armadura encontrada: {titulo}!\n\n{texto}")
+                }
+            }
             Event::ArtifactFound { artifact, .. } => {
-                format!("¡Artefacto encontrado: {artifact}! Pulsa Y para usarlo.")
+                let titulo = crate::game::cartas::titulo_o(artifact, artifact);
+                let texto = crate::game::cartas::texto_o(artifact, "");
+                if texto.is_empty() {
+                    format!("¡Artefacto encontrado: {titulo}! Pulsa Y para usarlo.")
+                } else {
+                    format!("¡Artefacto encontrado: {titulo}! Pulsa Y para usarlo.\n\n{texto}")
+                }
             }
             Event::ArtifactUsed { artifact, .. } => {
-                format!("{artifact}: todos los héroes visibles vuelven al inicio.")
+                let titulo = crate::game::cartas::titulo_o(artifact, artifact);
+                let texto = crate::game::cartas::texto_o(
+                    artifact,
+                    "todos los héroes visibles vuelven al inicio.",
+                );
+                format!("{titulo}: {texto}")
+            }
+            Event::PotionDrunk {
+                name,
+                potion,
+                text,
+                ..
+            } => {
+                let titulo = crate::game::cartas::titulo_o(potion, potion);
+                let texto = crate::game::cartas::texto_o(potion, text);
+                format!("{name} bebe {titulo}.\n\n{texto}")
             }
             Event::TrapDiscovered { .. } => {
                 "¡Trampa descubierta!\n\nEn tu próximo turno, colócate junto a ella y pulsa Desactivar (o J) + dirección. Necesitas un Conjunto de Herramientas o ser el Enano.".to_string()
@@ -107,7 +158,8 @@ pub fn push_notices(ui: &mut UiState, game: &GameState, events: &[Event]) {
             Event::DungeonEventCard { card, outcome } => {
                 // La carta ya se ha mostrado antes de resolverla: aquí solo
                 // va el resultado, sin repetir su texto.
-                let mut text = format!("EVENTO: {}", card.name());
+                let titulo = crate::game::cartas::titulo_o(card.name(), card.name());
+                let mut text = format!("EVENTO: {titulo}");
                 if !outcome.is_empty() {
                     text.push_str("\n\n");
                     text.push_str(outcome);
@@ -205,12 +257,18 @@ fn short_line(event: &Event) -> Option<String> {
                 Some(format!("Dado de eventos: {roll}. Nada."))
             }
         }
-        Event::DungeonEventCard { card, outcome } => Some(if outcome.is_empty() {
-            format!("Evento: {}.", card.name())
-        } else {
-            format!("Evento: {} — {outcome}", card.name())
-        }),
-        Event::DungeonEventChoice { card } => Some(format!("Evento: {} (elige).", card.name())),
+        Event::DungeonEventCard { card, outcome } => {
+            let titulo = crate::game::cartas::titulo_o(card.name(), card.name());
+            Some(if outcome.is_empty() {
+                format!("Evento: {titulo}.")
+            } else {
+                format!("Evento: {titulo} — {outcome}")
+            })
+        }
+        Event::DungeonEventChoice { card } => {
+            let titulo = crate::game::cartas::titulo_o(card.name(), card.name());
+            Some(format!("Evento: {titulo} (elige)."))
+        }
         Event::DungeonRedRoll { title, result, .. }
         | Event::DungeonDiceRoll { title, result, .. } => Some(format!("{title}: {result}")),
         Event::SpellRoll { spell, result, .. } => Some(format!("{spell}: {result}")),
@@ -233,18 +291,37 @@ fn short_line(event: &Event) -> Option<String> {
             format!("Salida mágica: {total}. Se necesita 2 o 12.")
         }),
         Event::GoldFound { amount, .. } => Some(format!("+{amount} oro.")),
-        Event::PotionFound { potion, .. } => Some(format!("Poción: {potion}.")),
-        Event::ScrollFound { scroll, .. } => {
-            Some(format!("¡Pergamino de {scroll}! (C para lanzarlo)"))
+        Event::PotionFound { potion, .. } => {
+            let titulo = crate::game::cartas::titulo_o(potion, potion);
+            Some(format!("Poción: {titulo}."))
         }
-        Event::WeaponFound { weapon, .. } => Some(format!("¡{weapon}!")),
-        Event::ArmorFound { armor, .. } => Some(format!("¡{armor}!")),
-        Event::ArtifactFound { artifact, .. } => Some(format!("¡{artifact}! (Y)")),
-        Event::ArtifactUsed { artifact, .. } => Some(format!("{artifact} usado.")),
+        Event::ScrollFound { scroll, .. } => {
+            let titulo = crate::game::cartas::titulo_o(scroll, scroll);
+            Some(format!("¡Pergamino de {titulo}! (C para lanzarlo)"))
+        }
+        Event::WeaponFound { weapon, .. } => {
+            let titulo = crate::game::cartas::titulo_o(weapon, weapon);
+            Some(format!("¡{titulo}!"))
+        }
+        Event::ArmorFound { armor, .. } => {
+            let titulo = crate::game::cartas::titulo_o(armor, armor);
+            Some(format!("¡{titulo}!"))
+        }
+        Event::ArtifactFound { artifact, .. } => {
+            let titulo = crate::game::cartas::titulo_o(artifact, artifact);
+            Some(format!("¡{titulo}! (Y)"))
+        }
+        Event::ArtifactUsed { artifact, .. } => {
+            let titulo = crate::game::cartas::titulo_o(artifact, artifact);
+            Some(format!("{titulo} usado."))
+        }
         Event::HazardDrawn { hazard, damage, .. } => Some(format!("¡{hazard}! (-{damage})")),
         Event::WanderingMonster { name, .. } => Some(format!("¡Monstruo errante: {name}!")),
         Event::MonstersSummoned { name, count, .. } => Some(format!("¡{name} invoca {count}!")),
-        Event::PotionDrunk { name, potion, .. } => Some(format!("{name} bebe {potion}.")),
+        Event::PotionDrunk { name, potion, .. } => {
+            let titulo = crate::game::cartas::titulo_o(potion, potion);
+            Some(format!("{name} bebe {titulo}."))
+        }
         Event::LootTaken {
             name,
             gold,

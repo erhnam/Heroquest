@@ -945,7 +945,7 @@ impl App {
                 hero.potions
                     .iter()
                     .enumerate()
-                    .map(|(i, p)| (i, format!("{} ({})", p.name, p.effect_text())))
+                    .map(|(i, p)| (i, p.name.clone()))
                     .collect()
             })
             .unwrap_or_default();
@@ -1076,7 +1076,8 @@ impl App {
                     } else {
                         Style::default()
                     };
-                    lines.push(Line::styled(format!("{marker}{name}"), style));
+                    let titulo = crate::game::cartas::titulo_o(name, name);
+                    lines.push(Line::styled(format!("{marker}{titulo}"), style));
                     lines.push(Line::styled(
                         format!("    {desc}"),
                         Style::default().fg(Color::Gray),
@@ -1972,11 +1973,14 @@ impl App {
             } else {
                 Style::default()
             };
+            let titulo = crate::game::cartas::titulo_o(shop_item.name, shop_item.name);
+            let descripcion = if shop_item.id == "potion_heal" {
+                shop_item.description.to_string()
+            } else {
+                crate::game::cartas::texto_o(shop_item.name, shop_item.description).to_string()
+            };
             lines.push(Line::styled(
-                format!(
-                    "{marker}{} — {} oro: {}",
-                    shop_item.name, shop_item.price, shop_item.description
-                ),
+                format!("{marker}{titulo} — {} oro: {descripcion}", shop_item.price),
                 style,
             ));
         }
@@ -2002,7 +2006,7 @@ impl App {
             ),
             Line::from(""),
         ];
-        for (i, (_idx, name)) in potions.iter().enumerate() {
+        for (i, (idx, name)) in potions.iter().enumerate() {
             let marker = if i == index { "> " } else { "  " };
             let style = if i == index {
                 Style::default()
@@ -2011,7 +2015,23 @@ impl App {
             } else {
                 Style::default()
             };
-            lines.push(Line::styled(format!("{marker}{name}"), style));
+            let titulo = crate::game::cartas::titulo_o(name, name);
+            let descripcion = self
+                .game
+                .current_hero()
+                .and_then(|h| h.potions.get(*idx))
+                .map(|p| {
+                    let efecto = p.effect_text();
+                    crate::game::cartas::texto_o(&p.name, &efecto).to_string()
+                })
+                .unwrap_or_else(|| crate::game::cartas::texto_o(name, "").to_string());
+            lines.push(Line::styled(format!("{marker}{titulo}"), style));
+            if !descripcion.is_empty() {
+                lines.push(Line::styled(
+                    format!("    {descripcion}"),
+                    Style::default().fg(Color::Gray),
+                ));
+            }
         }
         lines.push(Line::from(""));
         lines.push(Line::styled(

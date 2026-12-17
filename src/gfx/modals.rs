@@ -339,12 +339,14 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
             let needs_roll = card.needs_roll();
             let width = (screen_width() - 40.0).min(760.0);
             let wrap_w = width - 60.0;
-            let lines = super::menu::wrap_all(card.text(), wrap_w, 18);
+            let card_title = crate::game::cartas::titulo_o(card.name(), card.name());
+            let card_text = crate::game::cartas::texto_o(card.name(), card.text());
+            let lines = super::menu::wrap_all(card_text, wrap_w, 18);
             let rows = options.len().max(1);
             let h = (lines.len() as f32 * 24.0 + rows as f32 * 44.0 + 190.0)
                 .clamp(230.0, screen_height() - 70.0);
             let area =
-                super::menu::modal_frame(&format!("Evento de mazmorra: {}", card.name()), width, h);
+                super::menu::modal_frame(&format!("Evento de mazmorra: {card_title}"), width, h);
             let mouse = mouse_position();
             let mp = vec2(mouse.0, mouse.1);
             let clicked = is_mouse_button_pressed(MouseButton::Left);
@@ -571,7 +573,12 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
                 let choices = game.reward_potion_choices_for();
                 let names: Vec<String> = choices
                     .iter()
-                    .map(|p| format!("{} — {}", p.name, p.effect_text()))
+                    .map(|p| {
+                        let efecto = p.effect_text();
+                        let titulo = crate::game::cartas::titulo_o(&p.name, &p.name);
+                        let texto = crate::game::cartas::texto_o(&p.name, &efecto);
+                        format!("{titulo} — {texto}")
+                    })
                     .collect();
                 modal_list(
                     ui,
@@ -924,6 +931,8 @@ fn draw_potions(game: &mut GameState, ui: &mut UiState) {
     }
     let mut y = area.y + 14.0;
     for (i, (name, effect, _idx, count, color)) in rows.iter().enumerate() {
+        let titulo = crate::game::cartas::titulo_o(name, name);
+        let texto = crate::game::cartas::texto_o(name, effect);
         let r = Rect::new(area.x, y, area.w, row_h - 6.0);
         let hover = mp.x >= r.x && mp.x <= r.x + r.w && mp.y >= r.y && mp.y <= r.y + r.h;
         let selected = i == ui.modal_index || hover;
@@ -952,7 +961,7 @@ fn draw_potions(game: &mut GameState, ui: &mut UiState) {
         );
         draw_potion_bottle(Rect::new(r.x + 10.0, r.y + 6.0, 42.0, 42.0), *color);
         super::menu::text(
-            &format!("{}. {}", i + 1, name),
+            &format!("{}. {}", i + 1, titulo),
             r.x + 64.0,
             r.y + 24.0,
             18.0,
@@ -963,7 +972,7 @@ fn draw_potions(game: &mut GameState, ui: &mut UiState) {
             },
         );
         super::menu::text(
-            &super::menu::ellipsis(effect, r.w - 260.0, 13),
+            &super::menu::ellipsis(texto, r.w - 260.0, 13),
             r.x + 64.0,
             r.y + 43.0,
             13.0,
@@ -1279,6 +1288,7 @@ fn draw_character_sheet(game: &mut GameState, ui: &mut UiState, assets: &Assets)
                 } else {
                     format!("  ({delta:+} dados)")
                 };
+                let weapon_title = crate::game::cartas::titulo_o(&weapon.name, &weapon.name);
                 let details = format!(
                     "{}D{}{}{}",
                     weapon.attack_dice,
@@ -1299,7 +1309,7 @@ fn draw_character_sheet(game: &mut GameState, ui: &mut UiState, assets: &Assets)
                         "{} {}. {}",
                         if is_equipped { "✔" } else { " " },
                         i + 1,
-                        weapon.name
+                        weapon_title
                     ),
                     text_x + 24.0,
                     y,
@@ -1354,7 +1364,14 @@ fn draw_character_sheet(game: &mut GameState, ui: &mut UiState, assets: &Assets)
                     _ => super::item_icons::ItemIcon::Armor,
                 };
                 super::item_icons::draw_item_icon(icon, Rect::new(text_x, y - 15.0, 18.0, 18.0));
-                super::menu::text(name, text_x + 24.0, y, 15.0, macroquad::prelude::WHITE);
+                let armor_title = crate::game::cartas::titulo_o(name, name);
+                super::menu::text(
+                    armor_title,
+                    text_x + 24.0,
+                    y,
+                    15.0,
+                    macroquad::prelude::WHITE,
+                );
                 y += 20.0;
             }
         }
@@ -1379,8 +1396,9 @@ fn draw_character_sheet(game: &mut GameState, ui: &mut UiState, assets: &Assets)
                     Rect::new(text_x, y - 15.0, 18.0, 18.0),
                     super::item_icons::potion_color(&potion.name),
                 );
+                let potion_title = crate::game::cartas::titulo_o(&potion.name, &potion.name);
                 super::menu::text(
-                    &format!("Poción: {}", potion.name),
+                    &format!("Poción: {potion_title}"),
                     text_x + 24.0,
                     y,
                     14.0,
@@ -1399,8 +1417,9 @@ fn draw_character_sheet(game: &mut GameState, ui: &mut UiState, assets: &Assets)
                     super::item_icons::ItemIcon::Scroll,
                     Rect::new(text_x, y - 15.0, 18.0, 18.0),
                 );
+                let scroll_title = crate::game::cartas::titulo_o(scroll, scroll);
                 super::menu::text(
-                    &format!("Pergamino: {scroll}"),
+                    &format!("Pergamino: {scroll_title}"),
                     text_x + 24.0,
                     y,
                     14.0,
@@ -1419,8 +1438,9 @@ fn draw_character_sheet(game: &mut GameState, ui: &mut UiState, assets: &Assets)
                     super::item_icons::ItemIcon::Artifact,
                     Rect::new(text_x, y - 15.0, 18.0, 18.0),
                 );
+                let artifact_title = crate::game::cartas::titulo_o(artifact, artifact);
                 super::menu::text(
-                    &format!("Artefacto: {artifact}"),
+                    &format!("Artefacto: {artifact_title}"),
                     text_x + 24.0,
                     y,
                     14.0,
@@ -2884,15 +2904,21 @@ fn draw_shop(game: &mut GameState, ui: &mut UiState) {
         } else {
             String::new()
         };
+        let shop_title = crate::game::cartas::titulo_o(shop_item.name, shop_item.name);
+        let shop_desc = if shop_item.id == "potion_heal" {
+            shop_item.description.to_string()
+        } else {
+            crate::game::cartas::texto_o(shop_item.name, shop_item.description).to_string()
+        };
         super::menu::text(
-            &format!("{} — {} oro{}", shop_item.name, shop_item.price, delta_text),
+            &format!("{shop_title} — {} oro{}", shop_item.price, delta_text),
             r.x + 60.0,
             r.y + 22.0,
             17.0,
             WHITE,
         );
         super::menu::text(
-            &super::menu::ellipsis(shop_item.description, r.w - 330.0, 14),
+            &super::menu::ellipsis(&shop_desc, r.w - 330.0, 14),
             r.x + 330.0,
             r.y + 21.0,
             14.0,

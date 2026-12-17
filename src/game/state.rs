@@ -3147,6 +3147,15 @@ impl GameState {
         }
     }
 
+    /// Tipo de carta con el que buscar el texto de un hechizo/habilidad.
+    fn tipo_carta_lanzable(spell: &crate::entity::shared::Spell) -> &'static str {
+        if spell.element.is_ability() {
+            "Habilidad"
+        } else {
+            "Hechizo de Héroe"
+        }
+    }
+
     pub fn available_spells(&self) -> Vec<(usize, String, String)> {
         let Some(id) = self.active_hero else {
             return Vec::new();
@@ -3165,7 +3174,7 @@ impl GameState {
                                 spell.element.name(),
                                 crate::game::cartas::texto_o_tipo(
                                     &spell.name,
-                                    "Hechizo de Héroe",
+                                    Self::tipo_carta_lanzable(spell),
                                     &spell.description,
                                 )
                             ),
@@ -3195,7 +3204,7 @@ impl GameState {
                                 spell.element.name(),
                                 crate::game::cartas::texto_o_tipo(
                                     &spell.name,
-                                    "Hechizo de Héroe",
+                                    Self::tipo_carta_lanzable(spell),
                                     &spell.description,
                                 )
                             ),
@@ -3233,7 +3242,7 @@ impl GameState {
                         spell.element.name(),
                         crate::game::cartas::texto_o_tipo(
                             &spell.name,
-                            "Hechizo de Héroe",
+                            Self::tipo_carta_lanzable(spell),
                             &spell.description,
                         )
                     ),
@@ -3242,18 +3251,22 @@ impl GameState {
             .collect();
         for (i, name) in hero.scrolls.iter().enumerate() {
             if let Some(spell) = crate::entity::shared::spell::by_name(name) {
+                let titulo = crate::game::cartas::titulo_o(&spell.name, &spell.name);
+                let texto_base = crate::game::cartas::texto_o_tipo(
+                    &spell.name,
+                    "Hechizo de Héroe",
+                    &spell.description,
+                );
+                let texto = crate::game::cartas::texto_o_tipo(
+                    &spell.name,
+                    "Pergamino de Hechizo",
+                    texto_base,
+                );
                 out.push((
                     CastKind::Scroll,
                     i,
-                    format!("{} (pergamino)", spell.name),
-                    format!(
-                        "[Pergamino, un uso] {}",
-                        crate::game::cartas::texto_o_tipo(
-                            &spell.name,
-                            "Hechizo de Héroe",
-                            &spell.description,
-                        )
-                    ),
+                    format!("{titulo} (pergamino)"),
+                    format!("[Pergamino, un uso] {texto}"),
                 ));
             }
         }

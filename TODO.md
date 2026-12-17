@@ -213,9 +213,12 @@ Pendiente de más contenido:
       de carpeta base (45), trowl oficial (14), Kellar (15 + FM), Telor (10),
       Tormento (8), trowl FM (7), Nuevos Comienzos FM (7), Horror Congelado
       (36 + Extra FM + Jefes FM), Maga del Espejo (34 + FM), Luna del Terror
-      (56), Delthrak (35), Cripta (18), Horda del Ogro (14) y Mazo de Eventos opcional (46). Reimpresiones
-      exactas no duplicadas; Pícara/Monje y hechizos mentales de Horda quedan
-      pendientes por texto dudoso/ausente en las fuentes.
+      (56), Delthrak (35), Cripta (18), Horda del Ogro (14) y Mazo de Eventos
+      opcional (46). Reimpresiones exactas no duplicadas; Pícara/Monje y
+      hechizos mentales de Horda quedan pendientes por texto dudoso/ausente en
+      las fuentes. Título y texto de carta enlazados en hechizos/pergaminos,
+      habilidades, pociones, hallazgos (avisos modales), artefactos, eventos,
+      tienda, inventario y registro.
 - [ ] Fase 1: comprobar y corregir cartas/efectos que falten o estén
       aproximados tras el índice de cartas.
 - [ ] Fase 2: reconstruir mapas por expansión desde el plano real y sus notas

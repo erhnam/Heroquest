@@ -33,7 +33,33 @@ impl CardText {
 }
 
 fn normalizar(nombre: &str) -> String {
-    nombre.trim().to_lowercase()
+    nombre
+        .trim()
+        .to_lowercase()
+        .chars()
+        .map(|c| match c {
+            'á' | 'à' | 'ä' => 'a',
+            'é' | 'è' | 'ë' => 'e',
+            'í' | 'ì' | 'ï' => 'i',
+            'ó' | 'ò' | 'ö' => 'o',
+            'ú' | 'ù' | 'ü' => 'u',
+            'ñ' => 'n',
+            other => other,
+        })
+        .collect()
+}
+
+/// Algunos nombres del motor no coinciden literalmente con el título de la
+/// carta (erratas históricas del mapa o del catálogo); se enlazan aquí.
+fn alias_clave(clave: String) -> String {
+    match clave.as_str() {
+        "anillo del retorno" => "anillo de retorno".to_string(),
+        "craneo de zafiros" => "el craneo de zafiros".to_string(),
+        "pocion de curacion de la maldicion" => {
+            "pocion de curacion de la maldicion del hombre lobo".to_string()
+        }
+        _ => clave,
+    }
 }
 
 /// Parsea el contenido de `cartas.txt`. Es público para poder probar entradas
@@ -202,13 +228,14 @@ pub fn por_nombre(nombre: &str) -> Option<&'static CardText> {
     if let Some(tipo) = tipo {
         return por_nombre_y_tipo(&clave, tipo);
     }
+    let clave = alias_clave(clave);
     todas().iter().find(|c| c.clave() == clave)
 }
 
 /// Busca una carta por nombre y tipo exacto (sin distinguir mayúsculas).
 /// Necesario para cartas homónimas, como `Tempestad` de Héroe y de Terror.
 pub fn por_nombre_y_tipo(nombre: &str, tipo: &str) -> Option<&'static CardText> {
-    let clave = nombre_busqueda(nombre);
+    let clave = alias_clave(nombre_busqueda(nombre));
     let tipo = normalizar(tipo);
     todas()
         .iter()
@@ -219,6 +246,16 @@ pub fn por_nombre_y_tipo(nombre: &str, tipo: &str) -> Option<&'static CardText> 
 pub fn por_id(id: &str) -> Option<&'static CardText> {
     let id = normalizar(id);
     todas().iter().find(|c| c.id == id)
+}
+
+/// Título exacto de la carta del catálogo (si existe).
+pub fn titulo(nombre: &str) -> Option<&'static str> {
+    por_nombre(nombre).map(|c| c.nombre.as_str())
+}
+
+/// Título de la carta con respaldo del nombre que ya usaba el motor.
+pub fn titulo_o<'a>(nombre: &str, fallback: &'a str) -> &'a str {
+    titulo(nombre).unwrap_or(fallback)
 }
 
 /// Texto completo de una carta por nombre.
