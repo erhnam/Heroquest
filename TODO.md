@@ -17,7 +17,7 @@ Fecha: 2026-12-17
 - [ ] 4. Borokk/`mind_attack`: el ataque mental debe respetar dormido, hipnotizado, aturdido y acobardado.
 - [ ] 5. Subyugación/Dominación: expirar al final del turno del lanzador y permitir que el héroe dominado ataque.
 - [ ] 6. Parálisis Mental: aplicar la regla de la carta (calaveras del atacante) y la defensa/ruptura correspondientes.
-- [ ] 7. Reliquias de misión compartidas/transferibles/recogibles; evitar softlock si muere el portador.
+- [x] 7. Reliquias de misión compartidas/transferibles/recogibles; evitar softlock si muere el portador.
 - [x] 8. Conclusión C: no dar el Cinturón del Poder al Mago/Bruja.
 - [x] 9. Poción de Delthrak contextual en tienda y recompensas, no solo al resolver tesoros.
 
@@ -28,9 +28,9 @@ Fecha: 2026-12-17
 - [x] 12. Cambiaformas: formas alcanzables con dado/carta, conservar inmunidad al aturdir y log con el nombre nuevo.
 - [x] 13. M1 Delthrak: rescate de Tharn ligado a `rescatar=`/proximidad, no a revelar la sala.
 - [x] 14. M9 Delthrak: el libro no debe cerrar la misión sin derrotar a las Momias Arcanas.
-- [ ] 15. Efectos `fin_turno`: reprocesar salas y `check_end`; no usar héroe eliminado como contexto.
+- [x] 15. Efectos `fin_turno`: reprocesar salas y `check_end`; no usar héroe eliminado como contexto.
 - [x] 16. `has_visible_enemies` no debe contar gárgolas dormidas.
-- [ ] 17. Transiciones Delthrak sin descanso: activar `suppress_stats_once` para no contaminar estadísticas.
+- [x] 17. Transiciones Delthrak sin descanso: activar `suppress_stats_once` para no contaminar estadísticas.
 - [x] 18. Validación: sala de `[FORJA]`, razas de `[REFUERZOS]`, `WakeEnemy` vacío, `GiveArtifact` desconocido y `turno_zargon` con `sala`.
 - [x] 19. Puertas de tile antiguas (`+`): pasar dados/turno a `open_door` para cerraduras nuevas.
 
