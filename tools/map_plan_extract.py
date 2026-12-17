@@ -81,40 +81,45 @@ def extract_mask(im: Image.Image, x0: float, sx: float, y0: float, sy: float) ->
     xs = np.round(x0 + np.arange(27) * sx).astype(int)
     ys = np.round(y0 + np.arange(20) * sy).astype(int)
     grid: list[str] = []
+    # Muestreo interior amplio (ignora líneas de rejilla, sombras e iconos
+    # que solo ocupan una parte pequeña de la casilla).
     samples = [
-        (0.14, 0.14),
-        (0.86, 0.14),
-        (0.14, 0.86),
-        (0.86, 0.86),
-        (0.50, 0.14),
-        (0.50, 0.86),
-        (0.14, 0.50),
-        (0.86, 0.50),
+        (0.18 + 0.64 * ix / 6.0, 0.18 + 0.64 * iy / 6.0)
+        for iy in range(7)
+        for ix in range(7)
     ]
     for r in range(19):
         row: list[str] = []
         for c in range(26):
             xa, xb = xs[c], xs[c + 1]
             ya, yb = ys[r], ys[r + 1]
-            pink = bright = dark = 0
+            pink = bright = dark = other = 0
             for fx, fy in samples:
                 x = int(xa + (xb - xa) * fx)
                 y = int(ya + (yb - ya) * fy)
                 R, G, B = im.getpixel((x, y))
-                if R - G > 18 and B > 100 and R < 230:
+                lum = R + G + B
+                if (
+                    18 <= R - G <= 55
+                    and abs(G - B) <= 24
+                    and 130 <= G <= 200
+                    and 125 <= B <= 205
+                    and R < 235
+                ):
                     pink += 1
-                elif R + G + B > 530:
+                elif lum > 520:
                     bright += 1
-                elif R + G + B < 380:
+                elif lum < 330:
                     dark += 1
-            if pink >= 3:
+                else:
+                    other += 1
+            total = len(samples)
+            if pink / total >= 0.45:
                 row.append("#")
-            elif bright >= 2:
-                row.append(".")
-            elif dark >= 4:
+            elif dark / total >= 0.55:
                 row.append("?")
             else:
-                row.append("?")
+                row.append(".")
         grid.append("".join(row))
     return grid
 
