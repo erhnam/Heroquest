@@ -149,15 +149,102 @@ capa de texto del PDF):
 
 `p26`–`p28`: material final/contraportada, no son planos.
 
+## 08.1 La Maga del Espejo (`espejo`)
+
+PDF de 20 páginas verticales = 40 mitades (`a` arriba / `b` abajo). Mismo
+patrón de maquetación que `congelado`: planos en mitades `a` y textos en `b`,
+con algunas misiones desplazadas.
+
+| Misión | Plano | Texto / notas | Evidencia |
+|---|---|---|---|
+| M1 El Regreso de la Espada Soberana | PDF p.15a | PDF p.15b (Página 15) | Misma página; notas A–D y Puerta de Hierro. |
+| M2 En Tierra Sagrada | PDF p.17a | PDF p.17b (Página 17) | Misma página; notas A–F. |
+| M3 El Laberinto de Terrellia | PDF p.19a | PDF p.19b (Página 19) | Misma página; notas A–F. |
+| M4 El Prospector Élfico | PDF p.20a | PDF p.20b (Página 21) | Misma página; notas A–D y Rastrillo. |
+| M5 El Laboratorio del Alquimista | PDF p.18a | PDF p.18b (Página 23) | Misma página; notas A–D y laboratorio. |
+| M6 Los Huéspedes de Tormuk | PDF p.16a | PDF p.16b (Página 25) | Misma página; notas A–C y Arqueros. |
+| M7 El Pantano de Gliness | PDF p.14a | PDF p.14b (Página 27) | Misma página; notas A–F y Esfera Celestial. |
+| M8 Se avecina la Tormenta | PDF p.13a | PDF p.12b (Página 29) | Mapa en `p13a` (A–G, arenas movedizas y Gárgola); texto en `p12b`. |
+| M9 La Guarida de Sinestra (1) | PDF p.11a | PDF p.10b (Página 31) | Misión doble 9–10; notas A–F en el mapa de M9. |
+| M10 La Guarida de Sinestra (2) | PDF p.9a | PDF p.10b (Página 31) | Notas G–K en `p09a`; el texto de la doble misión está en `p10b`. |
+
+Otras mitades: `p12a` es «Un Mensaje de Mentor» (Página 12), no mapa.
+
+## 09.2 La Luna del Terror (`luna`)
+
+PDF de 20 páginas verticales = 40 mitades. Mismo patrón: planos en `a` y
+textos en `b`, con las últimas misiones desplazadas.
+
+| Misión | Plano | Texto / notas | Evidencia |
+|---|---|---|---|
+| M1 Los Antiguos Canales Subterráneos | PDF p.15a | PDF p.15b (Página 15) | Misma página; notas A–H y salida oeste. |
+| M2 La Guardia de los Contrabandistas | PDF p.17a | PDF p.17b (Página 17) | Misma página; notas A–H. |
+| M3 Terror bajo la Lluvia | PDF p.19a | PDF p.19b (Página 19) | Misma página; notas A–H y puertas X. |
+| M4 Ten amigos hasta en la Cárcel | PDF p.20a | PDF p.20b (Página 21) | Misma página; notas A–G. |
+| M5 Caos en las Calles | PDF p.18a | PDF p.18b (Página 23) | Misma página; notas A–I. |
+| M6 Los Túneles de la Cuadrilla Secreta | PDF p.16a | PDF p.16b (Página 25) | Misma página; notas A–G. |
+| M7 El Templo Élfico de la Luna | PDF p.14a | PDF p.14b (Página 27) | Misma página; notas A–I. |
+| M8 Voces del Otro Lado | PDF p.13a | PDF p.12b (Página 29) | Mapa en `p13a`; texto en `p12b`. |
+| M9 El Palacio Real os espera | PDF p.11a | PDF p.10b (Página 31) | Mapa en `p11a`; texto en `p10b`. |
+| M10 Bajo La Luna del Terror | PDF p.9a | PDF p.8b (Página 33) | Mapa en `p09a`; texto en `p08b`. |
+
+`p12a` es «Un Mensaje de Mentor», no mapa.
+
+## 06.1 La Horda del Ogro (`toh`)
+
+PDF de 23 páginas verticales = 46 mitades. Las 10 misiones siguen el patrón
+plano en `a` / texto en `b` desde p.11.
+
+| Misión | Plano | Texto / notas | Evidencia |
+|---|---|---|---|
+| M1 El Guantelete | PDF p.11a (3 oleadas) | PDF p.11b (Página 10) | Tres diagramas de oleada, no un plano único; texto en `p11b`. |
+| M2 Probados Dignos | PDF p.12a | PDF p.12b (Página 11) | Misma página; notas y equipo de la arena. |
+| M3 Gloria y Oro | PDF p.13a | PDF p.13b (Página 12) | Misma página; notas y fases de Gruzbella. |
+| M4 Infiltración en la Fortaleza de los Ogros | PDF p.14a | PDF p.14b (Página 13) | Misma página; notas A–D y paso secreto. |
+| M5 Más Allá de la Puerta | PDF p.15a | PDF p.15b (Página 14) | Misma página; notas A–E. |
+| M6 Guardia de la Horda de los Ogros | PDF p.16a | PDF p.16b (Página 15) | Misma página; notas A–E. |
+| M7 Pasillos Tumultuosos | PDF p.17a | PDF p.17b (Página 16) | Misma página; notas A–D. |
+| M8 El Foso del Terror | PDF p.18a | PDF p.18b (Página 17) | Misma página; notas A–E. |
+| M9 La Fortaleza del Señor de los Ogros | PDF p.19a | PDF p.19b (Página 18) | Misma página; notas A–D. |
+| M10 Huida a la Superficie | PDF p.20a | PDF p.20b (Página 19) | Misma página; notas A–C. |
+
+`p21a` es la plantilla de tablero, `p21b`–`p23b` reglas/conclusión.
+
+## 10.1 Las Junglas de Delthrak (`delthrak`)
+
+`Libreto_de_Misiones_Las_Junglas_de_Delthrak_HQ21_Español_Heval.pdf`: 52
+páginas apaisadas; una página de libro por PDF. Para `N = 1..16`, el plano es
+la página `2*N + 10` y el texto/notas la página `2*N + 11` (páginas impresas
+pares/impares 12–43), salvo que las páginas de texto son las pares/impares
+indicadas en `docs/fuentes/nuevos-heroes-delthrak.md` (pág. 13, 15, …, 43).
+Las misiones ramificadas comparten numeración de páginas:
+
+| Misión | Plano | Texto / notas |
+|---|---|---|
+| M1 Bienvenidos a la jungla | p.12 | p.13 |
+| M2 Puesto de Vigilancia de Durlan | p.14 | p.15 |
+| M3 Caemos | p.16 | p.17 |
+| M4 Los Túmulos de la Maldición | p.18 | p.19 |
+| M5 ¡Rescatad a Alegraíz! | p.20 | p.21 |
+| M6 Las Cámaras de Kadum-Thrak | p.22 | p.23 |
+| M7 Una Morada en Peligro | p.24 | p.25 |
+| M8 El Templo en Ruinas | p.26 | p.27 |
+| M9 La Necrópolis | p.28 | p.29 |
+| M10 La Bruja Fatídica | p.30 | p.31 |
+| M11 La Caverna de los Cráneos Brillantes | p.32 | p.33 |
+| M12 El Desgarro de la Maldición | p.34 | p.35 |
+| M13 El Camposanto | p.36 | p.37 |
+| M14 El Vástago Putrefacto | p.38 | p.39 |
+| M15 El Puente | p.40 | p.41 |
+| M16 La Coronación | p.42 | p.43 |
+
+`p1`–`p11` son portada, índice y reglas; `p44`–`p52` conclusiones/tablas.
+
 ## Pendiente de completar en próximos bloques
 
-Libros ya localizados y con estructura conocida, pendientes de cerrar tabla
-misión ↔ plano ↔ texto con el mismo cotejo:
-
-- `espejo` (20 páginas PDF verticales = 40 mitades), `luna` (20 = 40),
-  `toh` (23 = 46): hay que separar mitades y emparejar planos/notas por
-  contenido (los planos tienen letras y notas propias).
-- `delthrak` (52 páginas apaisadas): pendiente de clasificar planos, textos y
-  páginas de reglas.
 - Misiones online (`caida`, `norte`, `rogar`, `reinabruja`, `xorxel`, `nc`):
   ficheros pequeños, pendiente de índice propio.
+- Cartas: `docs/indice_cartas.md` está en inventario de PDF/páginas; falta el
+  cotejo carta a carta (nombre, texto, restricciones, usos y estado en motor).
+- Una vez cerrado el índice de cartas, empezar la Fase 2: reconstrucción de
+  mapas por expansión desde el plano real y sus notas emparejadas.
