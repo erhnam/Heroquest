@@ -2444,3 +2444,279 @@ id: toh_lobo_aliado
 tipo: Aliado Animal
 expansion: La Horda del Ogro
 texto: Movimiento: 10. Ataque: 3. Defensa: 2. Cuerpo: 5. Mente: 1. Un Lobo puede atacar diagonalmente.
+
+=== Comida Abandonada ===
+id: evento_food
+tipo: Evento
+expansion: Mazo de Eventos (opcional)
+texto: Un héroe al azar encuentra un asado abandonado. Puede comerlo (1d6: 1-2 pierde 1 PC; 3 nada; 4-6 recupera 2 PC) o pasarlo.
+
+=== Emboscada ===
+id: evento_ambush
+tipo: Evento
+expansion: Mazo de Eventos (opcional)
+texto: Aparecen tantos monstruos errantes como héroes, cada uno en una zona distinta, y actúan de inmediato.
+
+=== Inspiración de los Ancestros ===
+id: evento_ancestors
+tipo: Evento
+expansion: Mazo de Eventos (opcional)
+texto: Un héroe al azar recibe la inspiración de sus ancestros y elige una bendición.
+
+=== Fantasma Benévolo ===
+id: evento_kindghost
+tipo: Evento
+expansion: Mazo de Eventos (opcional)
+texto: El espíritu de un héroe antiguo bendice al grupo: todos recuperan 1 PC y 1 PM perdidos.
+
+=== Trampa de la Roca ===
+id: evento_rocktrap
+tipo: Evento
+expansion: Mazo de Eventos (opcional)
+texto: Una roca rueda por la zona con más héroes: cada uno pierde 1 PC salvo que saque 5-6 con 1d6.
+
+=== Muro Derrumbado ===
+id: evento_collapsedwall
+tipo: Evento
+expansion: Mazo de Eventos (opcional)
+texto: Una pared se derrumba y crea un nuevo pasaje hacia otra zona.
+
+=== Trato Demoníaco ===
+id: evento_demonicpact
+tipo: Evento
+expansion: Mazo de Eventos (opcional)
+texto: Una aparición ofrece un pacto a un héroe al azar: reduce 1 su PM máximo a cambio de fuerza, riqueza o poder.
+
+=== Masacre en la Mazmorra ===
+id: evento_massacre
+tipo: Evento
+expansion: Mazo de Eventos (opcional)
+texto: Hasta el final de la misión, todos los héroes y monstruos tiran +1 dado de ataque.
+
+=== Locura de la Mazmorra ===
+id: evento_madness
+tipo: Evento
+expansion: Mazo de Eventos (opcional)
+texto: Zargon controla a un héroe al azar este turno y lo usa como si fuera un monstruo.
+
+=== Pánico de la Mazmorra ===
+id: evento_panic
+tipo: Evento
+expansion: Mazo de Eventos (opcional)
+texto: Un héroe al azar tira tantos dados rojos como PM tenga; si no saca ningún 6, pierde 1 PM.
+
+=== Terror de la Mazmorra ===
+id: evento_terror
+tipo: Evento
+expansion: Mazo de Eventos (opcional)
+texto: Cada héroe tira tantos dados rojos como PM tenga; quien no saque ningún 6 pierde 1 PM.
+
+=== Turbulencia en la Mazmorra ===
+id: evento_turbulence
+tipo: Evento
+expansion: Mazo de Eventos (opcional)
+texto: Desde ahora los eventos ocurren con 4 o más en el dado. Conserva esta carta y roba otra inmediatamente.
+
+=== Doble Problema ===
+id: evento_doubletrouble
+tipo: Evento
+expansion: Mazo de Eventos (opcional)
+texto: Roba inmediatamente dos cartas más del mazo y resuélvelas en orden.
+
+=== Terremoto ===
+id: evento_earthquake
+tipo: Evento
+expansion: Mazo de Eventos (opcional)
+texto: La mazmorra tiembla: todos pierden 1 PC salvo que un héroe sacrifique un hechizo de tierra.
+
+=== Hada Amable ===
+id: evento_kindfairy
+tipo: Evento
+expansion: Mazo de Eventos (opcional)
+texto: Un hada ofrece a un héroe al azar curar todos sus PC y PM perdidos a cambio de 100 monedas de oro.
+
+=== Fantasma Servicial ===
+id: evento_helpfulghost
+tipo: Evento
+expansion: Mazo de Eventos (opcional)
+texto: El espíritu de un aventurero revela la ubicación exacta del objetivo principal de la misión.
+
+=== Enjambre de Ratas Hambrientas ===
+id: evento_hungryrats
+tipo: Evento
+expansion: Mazo de Eventos (opcional)
+texto: Cada héroe pierde 1 PC salvo que saque un escudo blanco con sus dados de defensa.
+
+=== Calor Infernal ===
+id: evento_infernalheat
+tipo: Evento
+expansion: Mazo de Eventos (opcional)
+texto: Un calor sofocante hace que todos pierdan 1 PC salvo que un héroe sacrifique un hechizo de agua.
+
+=== Hedor Letal ===
+id: evento_lethalstench
+tipo: Evento
+expansion: Mazo de Eventos (opcional)
+texto: Un miasma pestilente hace que todos pierdan 1 PC salvo que un héroe sacrifique un hechizo de aire.
+
+=== Piedra Suelta ===
+id: evento_loosestone
+tipo: Evento
+expansion: Mazo de Eventos (opcional)
+texto: Un héroe al azar tropieza: tira un dado menos para moverse el resto de la misión (mínimo 1).
+
+=== Piedra Suelta, con Sorpresa ===
+id: evento_loosestonesurprise
+tipo: Evento
+expansion: Mazo de Eventos (opcional)
+texto: Un héroe al azar se tuerce el tobillo (-1 dado de movimiento) y encuentra un arma bajo la piedra.
+
+=== Monstruos Ruidosos ===
+id: evento_noisymonsters
+tipo: Evento
+expansion: Mazo de Eventos (opcional)
+texto: Zargon revela cuántos monstruos hay en una zona aún sin explorar.
+
+=== Mímico ===
+id: evento_mimic
+tipo: Evento
+expansion: Mazo de Eventos (opcional)
+texto: Un mueble cobra vida: sillas y cofres usan estadísticas de zombi; el resto, de momia.
+
+=== Hada Travesura ===
+id: evento_fairymischief
+tipo: Evento
+expansion: Mazo de Eventos (opcional)
+texto: Cada héroe tira dados rojos igual a sus PM; sin ningún 6, pierde la mitad de su oro.
+
+=== Patrulla de Monstruos ===
+id: evento_monsterpatrol
+tipo: Evento
+expansion: Mazo de Eventos (opcional)
+texto: Dos monstruos errantes aparecen en una zona sin héroes y actúan de inmediato.
+
+=== Hongo Misterioso ===
+id: evento_mushroom
+tipo: Evento
+expansion: Mazo de Eventos (opcional)
+texto: Un héroe al azar come un hongo y tira 1d6: 1 pierde 1 PM y 1 PC pero recupera un hechizo; 2 pierde 1 PC y recupera 1 PM; 3 pierde 1 PM y recupera 1 PC; 4 recupera 1 PM y 1 PC; 5 cura todo; 6 +1 PM máximo permanente.
+
+=== Poción Misteriosa ===
+id: evento_mysterypotion
+tipo: Evento
+expansion: Mazo de Eventos (opcional)
+texto: Un héroe al azar bebe una poción y tira 1d6: 1 pierde 1 PC pero +1 ataque; 2 nada; 3 recupera 1 PM y 1 PC; 4 +1 dado de movimiento; 5 cura todo; 6 +1 PC máximo permanente.
+
+=== Fantasmagoría ===
+id: evento_phantasmagoria
+tipo: Evento
+expansion: Mazo de Eventos (opcional)
+texto: Ilusiones engañosas rodean al grupo: todos pierden 1 PM salvo que un héroe sacrifique cualquier hechizo.
+
+=== Trampa de Gas Venenoso ===
+id: evento_poisongas
+tipo: Evento
+expansion: Mazo de Eventos (opcional)
+texto: Todos pierden 1 PC salvo que un enano (u otro héroe con herramientas) desactive la trampa.
+
+=== Enjambre de Ratas Rabiosas ===
+id: evento_rabidrats
+tipo: Evento
+expansion: Mazo de Eventos (opcional)
+texto: Cada héroe pierde 1 PC salvo que saque 2 escudos blancos con sus dados de defensa.
+
+=== Muertos Inquietos ===
+id: evento_restlessdead
+tipo: Evento
+expansion: Mazo de Eventos (opcional)
+texto: Tres casillas visibles se convierten en fosos y de cada uno emerge un esqueleto que actúa de inmediato.
+
+=== Trampa de Dardo Adormecedor ===
+id: evento_sleepingdart
+tipo: Evento
+expansion: Mazo de Eventos (opcional)
+texto: Un héroe al azar necesita 2 escudos blancos o pierde su siguiente turno.
+
+=== Ataque Sorpresa ===
+id: evento_surpriseattack
+tipo: Evento
+expansion: Mazo de Eventos (opcional)
+texto: Zargon abre una puerta cerrada y juega de inmediato todos los monstruos de esa zona.
+
+=== El Rey Antiguo ===
+id: evento_ancientking
+tipo: Evento
+expansion: Mazo de Eventos (opcional)
+texto: Una casilla visible se derrumba en un foso del que surge una momia de 4 PC; al morir deja 100 monedas.
+
+=== El Aprendiz Goblin ===
+id: evento_goblinapprentice
+tipo: Evento
+expansion: Mazo de Eventos (opcional)
+texto: Un goblin se convierte en aprendiz de un héroe al azar y le ayuda a defenderse.
+
+=== El Goblin Ladrón ===
+id: evento_goblinthief
+tipo: Evento
+expansion: Mazo de Eventos (opcional)
+texto: Cada héroe ataca a un goblin ladrón: cada calavera hace caer 2d6 monedas de oro.
+
+=== Matones Contratados ===
+id: evento_hiredthugs
+tipo: Evento
+expansion: Mazo de Eventos (opcional)
+texto: Tres orcos aparecen en la entrada y actúan de inmediato; cada uno lleva 3d6 monedas.
+
+=== Los Cazadores ===
+id: evento_hunters
+tipo: Evento
+expansion: Mazo de Eventos (opcional)
+texto: Dos abominaciones aparecen en la entrada y actúan de inmediato.
+
+=== Los Asesinos ===
+id: evento_assassins
+tipo: Evento
+expansion: Mazo de Eventos (opcional)
+texto: Cuatro goblins con dagas aparecen en la entrada y actúan de inmediato.
+
+=== El Asesino ===
+id: evento_assassin
+tipo: Evento
+expansion: Mazo de Eventos (opcional)
+texto: Un temible guerrero con ballesta aparece en la entrada y actúa; al morir suelta la ballesta.
+
+=== Demasiada Calma ===
+id: evento_toocalm
+tipo: Evento
+expansion: Mazo de Eventos (opcional)
+texto: Desde ahora los eventos solo ocurren con 6, pero se roban tres cartas por activación. Conserva esta carta.
+
+=== Mapa de Trampas ===
+id: evento_trapmap
+tipo: Evento
+expansion: Mazo de Eventos (opcional)
+texto: Un mapa rústico revela la ubicación exacta de una trampa aún no descubierta.
+
+=== Mapa del Tesoro ===
+id: evento_treasuremap
+tipo: Evento
+expansion: Mazo de Eventos (opcional)
+texto: Revela la ubicación exacta del tesoro más grande de la misión.
+
+=== Frío Antinatural ===
+id: evento_unnaturalcold
+tipo: Evento
+expansion: Mazo de Eventos (opcional)
+texto: Un frío helador hace que todos pierdan 1 PC salvo que un héroe sacrifique un hechizo de fuego.
+
+=== Murciélago Vampiro ===
+id: evento_vampirebat
+tipo: Evento
+expansion: Mazo de Eventos (opcional)
+texto: Un murciélago gigante ataca a un héroe al azar con 3 dados de ataque y luego huye.
+
+=== Vientos de Magia ===
+id: evento_windsofmagic
+tipo: Evento
+expansion: Mazo de Eventos (opcional)
+texto: Vientos mágicos permiten que cada héroe recupere una carta de hechizo ya utilizada.

@@ -209,11 +209,11 @@ Pendiente de más contenido:
       `docs/fuentes` y los PDF (especialmente La Maga del Espejo).
 - [x] `cartas.txt` + `src/game/cartas.rs` + `tests/cartas.rs`: fichero de texto
       con nombre y descripción completa de cartas, cargado por el juego y usado
-      al mostrar descripciones. **394 bloques**: base oficial + Fimir (83), FM
+      al mostrar descripciones. **440 bloques**: base oficial + Fimir (83), FM
       de carpeta base (45), trowl oficial (14), Kellar (15 + FM), Telor (10),
       Tormento (8), trowl FM (7), Nuevos Comienzos FM (7), Horror Congelado
       (36 + Extra FM + Jefes FM), Maga del Espejo (34 + FM), Luna del Terror
-      (56), Delthrak (35), Cripta (18) y Horda del Ogro (14). Reimpresiones
+      (56), Delthrak (35), Cripta (18), Horda del Ogro (14) y Mazo de Eventos opcional (46). Reimpresiones
       exactas no duplicadas; Pícara/Monje y hechizos mentales de Horda quedan
       pendientes por texto dudoso/ausente en las fuentes.
 - [ ] Fase 1: comprobar y corregir cartas/efectos que falten o estén

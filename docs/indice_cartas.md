@@ -17,7 +17,7 @@ de Héroe y de Terror; dos `Oro!`, dos `Peligro!` y dos `El Señor de los Brujos
 con `id` explícito). Solo se añaden cartas cotejadas; las dudosas se marcan y no
 se inventan.
 
-Estado actual del `cartas.txt`: **394 bloques**, todos con texto. Desglose:
+Estado actual del `cartas.txt`: **440 bloques**, todos con texto. Desglose:
 
 | Expansión (`expansion`) | Bloques | Contenido volcado |
 |---|---:|---|
@@ -42,6 +42,7 @@ Estado actual del `cartas.txt`: **394 bloques**, todos con texto. Desglose:
 | `Las Junglas de Delthrak` | 35 | 4 pociones, 5 artefactos, 2 tesoros, 23 monstruos/jefes y Alegraíz |
 | `La Cripta de la Oscuridad Perpetua` | 18 | 4 pociones, 3 artefactos, Lanza de dragón, 2 pergaminos, Aliento Ácido (Venim), 7 monstruos/jefes |
 | `La Horda del Ogro` | 14 | 13 monstruos/jefes y Lobo aliado (textos del libreto, sin PDF de cartas) |
+| `Mazo de Eventos (opcional)` | 46 | Las 46 cartas del mazo de eventos de `src/game/dungeon.rs` / `docs/eventos.md` (texto del motor) |
 
 Criterios aplicados al volcado:
 

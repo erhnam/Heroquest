@@ -31,7 +31,7 @@ fn cartas_txt_contiene_bloque_trowl_completo() {
             .count(),
         14
     );
-    assert_eq!(cards.len(), 394);
+    assert_eq!(cards.len(), 440);
     for (expansion, esperado) in [
         ("Base", 82),
         ("Base (Extra FM)", 1),
@@ -54,6 +54,7 @@ fn cartas_txt_contiene_bloque_trowl_completo() {
         ("Las Junglas de Delthrak", 35),
         ("La Cripta de la Oscuridad Perpetua", 18),
         ("La Horda del Ogro", 14),
+        ("Mazo de Eventos (opcional)", 46),
     ] {
         assert_eq!(
             cards.iter().filter(|c| c.expansion == expansion).count(),
@@ -203,6 +204,21 @@ fn expansiones_verificadas_visualmente_tienen_sus_cartas() {
     assert_eq!(
         cartas::por_id("nc_fm_guanteletes").unwrap().precio,
         Some(550)
+    );
+
+    // Mazo de eventos opcional: las 46 cartas del motor están en cartas.txt.
+    assert_eq!(
+        cartas::todas()
+            .iter()
+            .filter(|c| c.expansion == "Mazo de Eventos (opcional)")
+            .count(),
+        46
+    );
+    assert!(
+        cartas::por_nombre("Doble Problema")
+            .unwrap()
+            .texto
+            .contains("dos cartas más")
     );
 }
 
