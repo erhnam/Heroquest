@@ -4,7 +4,7 @@ Fecha: 2026-12-17
 
 ## Prioridades altas pendientes
 
-- [ ] Revisión senior de código (2026-12-17): corregir los hallazgos uno a uno.
+- [x] Revisión senior de código (2026-12-17): corregir los hallazgos uno a uno.
   Ver la lista siguiente; los tests completos pasan pero faltan coberturas.
 
 ## Revisión senior de código (2026-12-17)
