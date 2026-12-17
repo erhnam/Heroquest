@@ -523,8 +523,8 @@ accion = abrir:14,7,E
 
 - `id`: obligatorio y único. También identifica el efecto ya disparado.
 - `trigger`/`disparador`: cuándo se evalúa (ver tabla).
-- `sala`/`room`: filtra por sala. No vale con `inicio`; en los demás es
-  opcional (sin sala, cualquier sala).
+- `sala`/`room`: filtra por sala. No vale con `inicio` ni con `turno_zargon`;
+  en los demás es opcional (sin sala, cualquier sala).
 - `requiere`/`requires`: condición. Se pueden poner varias; deben cumplirse
   todas.
 - `accion`/`action`: acción. Se pueden poner varias; se ejecutan en orden.

@@ -453,3 +453,85 @@ fn room_geometry_report() {
         }
     }
 }
+
+#[test]
+fn forge_room_must_exist_in_the_map() {
+    let base = |forge: &str| {
+        format!(
+            "[TILES]\n\
+             #####\n\
+             #111#\n\
+             #####\n\
+             [ENTITIES]\n\
+             Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+             [FORJA]\n\
+             {forge}"
+        )
+    };
+    assert!(Map::parse(&base("1")).is_ok());
+    let missing = Map::parse(&base("9")).err().expect("debe fallar");
+    assert!(
+        missing.contains("Sala de forja inválida")
+            && missing.contains("sala 9")
+            && missing.contains("no existe"),
+        "{missing}"
+    );
+    let zero = Map::parse(&base("0")).err().expect("debe fallar");
+    assert!(
+        zero.contains("Sala de forja inválida") && zero.contains("sala 0"),
+        "{zero}"
+    );
+}
+
+#[test]
+fn reinforcements_validate_races_and_fields() {
+    let base = |extra: &str| {
+        format!(
+            "[TILES]\n\
+             #####\n\
+             #111#\n\
+             #####\n\
+             [ENTITIES]\n\
+             Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+             [REFUERZOS]\n\
+             {extra}"
+        )
+    };
+    let valid = base("celdas = 2,1\nrazas = Orco; Skeleton\npor_turno = 1\ndado_rojo = no");
+    let map = Map::parse(&valid).expect("refuerzos válidos");
+    assert_eq!(map.reinforcements.len(), 1);
+    assert_eq!(map.reinforcements[0].cells, vec![(2, 1)]);
+
+    let bad_race = Map::parse(&base("celdas = 2,1\nrazas = Dragon\npor_turno = 1"))
+        .err()
+        .expect("raza desconocida");
+    assert!(
+        bad_race.contains("Raza de refuerzo desconocida: 'Dragon'"),
+        "{bad_race}"
+    );
+
+    let zero_per_turn = Map::parse(&base("celdas = 2,1\nrazas = Orco\npor_turno = 0"))
+        .err()
+        .expect("por_turno 0");
+    assert!(
+        zero_per_turn.contains("por_turno inválido") && zero_per_turn.contains("al menos 1"),
+        "{zero_per_turn}"
+    );
+
+    let no_races = Map::parse(&base("celdas = 2,1\npor_turno = 1"))
+        .err()
+        .expect("sin razas");
+    assert!(no_races.contains("sin razas"), "{no_races}");
+
+    let no_cells = Map::parse(&base("razas = Orco\npor_turno = 1"))
+        .err()
+        .expect("sin casillas");
+    assert!(no_cells.contains("sin casillas"), "{no_cells}");
+
+    let bad_bool = Map::parse(&base(
+        "celdas = 2,1\nrazas = Orco\npor_turno = 1\ndado_rojo = quizá",
+    ))
+    .err()
+    .expect("booleano inválido");
+    assert!(bad_bool.contains("Valor booleano inválido"), "{bad_bool}");
+}

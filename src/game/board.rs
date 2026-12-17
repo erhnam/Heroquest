@@ -1071,6 +1071,7 @@ impl Board {
             e.is_enemy()
                 && e.is_alive()
                 && e.active
+                && !e.dormant
                 && self.map.is_visible(e.position.x, e.position.y)
         })
     }
@@ -1338,8 +1339,9 @@ impl Board {
                 .living_enemies()
                 .into_iter()
                 .filter(|id| {
-                    self.entity(*id)
-                        .is_some_and(|e| self.map.is_visible(e.position.x, e.position.y))
+                    self.entity(*id).is_some_and(|e| {
+                        !e.dormant && self.map.is_visible(e.position.x, e.position.y)
+                    })
                 })
                 .collect();
             for id in seen {
@@ -1461,7 +1463,7 @@ impl Board {
             .into_iter()
             .filter(|id| {
                 self.entity(*id)
-                    .is_some_and(|e| self.map.is_visible(e.position.x, e.position.y))
+                    .is_some_and(|e| !e.dormant && self.map.is_visible(e.position.x, e.position.y))
             })
             .collect();
         for id in seen {
@@ -1540,7 +1542,7 @@ impl Board {
             self.map.active_rooms[room] = true;
         }
         for enemy in self.entities.iter_mut() {
-            if enemy.is_enemy() {
+            if enemy.is_enemy() && !enemy.dormant {
                 enemy.active = true;
             }
         }
@@ -1582,6 +1584,7 @@ impl Board {
         self.map.reveal_room(room);
         for enemy in self.entities.iter_mut() {
             if enemy.is_enemy()
+                && !enemy.dormant
                 && (enemy.room_id == room
                     || self.map.room_id_at(enemy.position.x, enemy.position.y) == room)
             {
@@ -1785,6 +1788,30 @@ impl Board {
         };
         match tile {
             Tile::Door { open: false } => {
+                if let Some(lock) = self
+                    .map
+                    .lock_between(pos.x, pos.y, target.x, target.y)
+                    .cloned()
+                {
+                    match self.check_door_lock(by, &lock, dice) {
+                        LockOutcome::Allowed => {}
+                        LockOutcome::Blocked(reason) => {
+                            events.push(Event::Blocked {
+                                hero: by,
+                                name,
+                                reason,
+                            });
+                            return events;
+                        }
+                        LockOutcome::TurnEnd(reason) => {
+                            events.push(Event::Info(reason));
+                            if let Some(turn) = turn {
+                                turn.end_turn();
+                            }
+                            return events;
+                        }
+                    }
+                }
                 if let Some(Tile::Door { open }) = self.map.tile_at_mut(target.x, target.y) {
                     *open = true;
                 }
@@ -1807,6 +1834,30 @@ impl Board {
                 discovered: true,
                 open: false,
             } => {
+                if let Some(lock) = self
+                    .map
+                    .lock_between(pos.x, pos.y, target.x, target.y)
+                    .cloned()
+                {
+                    match self.check_door_lock(by, &lock, dice) {
+                        LockOutcome::Allowed => {}
+                        LockOutcome::Blocked(reason) => {
+                            events.push(Event::Blocked {
+                                hero: by,
+                                name,
+                                reason,
+                            });
+                            return events;
+                        }
+                        LockOutcome::TurnEnd(reason) => {
+                            events.push(Event::Info(reason));
+                            if let Some(turn) = turn {
+                                turn.end_turn();
+                            }
+                            return events;
+                        }
+                    }
+                }
                 if let Some(Tile::SecretDoor { open, .. }) =
                     self.map.tile_at_mut(target.x, target.y)
                 {
@@ -2083,10 +2134,17 @@ impl Board {
             Tile::Wall => {} // A Través de la Roca: se atraviesa el muro.
             Tile::Door { open: false } => {
                 // Abrir la puerta es gratis y no entra en la casilla.
-                events.extend(self.open_door(hero, dir));
-                events.push(Event::Info(
-                    "La puerta está abierta. Muévete de nuevo para entrar.".into(),
-                ));
+                // Se pasan dados y turno para respetar cerraduras especiales.
+                let open_events = self.open_door_with_dice(hero, dir, dice, turn);
+                let opened = open_events
+                    .iter()
+                    .any(|e| matches!(e, Event::DoorOpened { .. }));
+                events.extend(open_events);
+                if opened {
+                    events.push(Event::Info(
+                        "La puerta está abierta. Muévete de nuevo para entrar.".into(),
+                    ));
+                }
                 return events;
             }
             Tile::SecretDoor {
@@ -2106,10 +2164,16 @@ impl Board {
                 discovered: true,
                 open: false,
             } => {
-                events.extend(self.open_door(hero, dir));
-                events.push(Event::Info(
-                    "La puerta secreta está abierta. Muévete de nuevo para entrar.".into(),
-                ));
+                let open_events = self.open_door_with_dice(hero, dir, dice, turn);
+                let opened = open_events
+                    .iter()
+                    .any(|e| matches!(e, Event::DoorOpened { .. }));
+                events.extend(open_events);
+                if opened {
+                    events.push(Event::Info(
+                        "La puerta secreta está abierta. Muévete de nuevo para entrar.".into(),
+                    ));
+                }
                 return events;
             }
             _ => {}

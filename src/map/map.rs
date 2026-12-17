@@ -997,16 +997,7 @@ impl Map {
                     .parse()
                     .map_err(|_| format!("Sala inválida: '{}'", parts[1]))?;
                 let artifact = parts[3].to_ascii_lowercase();
-                if !matches!(
-                    artifact.as_str(),
-                    "retorno"
-                        | "estrella"
-                        | "hechizos"
-                        | "anillo_fortaleza"
-                        | "craneo_zafiros"
-                        | "brazalete_raptor"
-                        | "anillo_fuego"
-                ) {
+                if !is_known_artifact(&artifact) {
                     return Err(format!("Artefacto desconocido: '{}'", parts[3]));
                 }
                 special_treasures.push(SpecialTreasure {
@@ -1447,6 +1438,13 @@ impl Map {
             .copied()
             .max()
             .unwrap_or(0);
+        if let Some(room) = forge_hazard_room
+            && (room == 0 || !room_ids.iter().flatten().any(|r| *r == room))
+        {
+            return Err(format!(
+                "Sala de forja inválida: la sala {room} no existe en el mapa (máx. {max_room})"
+            ));
+        }
         let mut locks: Vec<MapLock> = Vec::new();
         for line in &lock_lines {
             let parts: Vec<&str> = line.split(',').map(str::trim).collect();
@@ -1776,9 +1774,13 @@ impl Map {
                     "razas" | "razas_monstruo" | "races" => {
                         for raw in value.split(';') {
                             let raw = raw.trim();
-                            if !raw.is_empty() {
-                                races.push(raw.to_string());
+                            if raw.is_empty() {
+                                continue;
                             }
+                            if !crate::entity::enemy::is_known_race(raw) {
+                                return Err(format!("Raza de refuerzo desconocida: '{raw}'"));
+                            }
+                            races.push(raw.to_string());
                         }
                     }
                     "por_turno" | "per_turn" => {
@@ -1792,14 +1794,21 @@ impl Map {
                     other => return Err(format!("Clave de refuerzo desconocida: '{other}'")),
                 }
             }
-            if !cells.is_empty() && !races.is_empty() {
-                reinforcements.push(ReinforcementSpec {
-                    cells,
-                    races,
-                    per_turn,
-                    roll_red,
-                });
+            if cells.is_empty() {
+                return Err("[REFUERZOS] sin casillas de aparición".into());
             }
+            if races.is_empty() {
+                return Err("[REFUERZOS] sin razas reconocidas".into());
+            }
+            if per_turn == 0 {
+                return Err("por_turno inválido en refuerzo: debe ser al menos 1".into());
+            }
+            reinforcements.push(ReinforcementSpec {
+                cells,
+                races,
+                per_turn,
+                roll_red,
+            });
         }
 
         Ok(Self {
@@ -2939,6 +2948,19 @@ fn parse_bool(value: &str) -> Result<bool, String> {
     }
 }
 
+fn is_known_artifact(id: &str) -> bool {
+    matches!(
+        id.trim().to_ascii_lowercase().as_str(),
+        "retorno"
+            | "estrella"
+            | "hechizos"
+            | "anillo_fortaleza"
+            | "craneo_zafiros"
+            | "brazalete_raptor"
+            | "anillo_fuego"
+    )
+}
+
 fn parse_effect_trigger(value: &str) -> Result<EffectTrigger, String> {
     match value.trim().to_ascii_lowercase().as_str() {
         "inicio" | "start" | "comienzo" => Ok(EffectTrigger::Start),
@@ -3062,7 +3084,9 @@ fn parse_effect_action(value: &str) -> Result<EffectAction, String> {
             })?))
         }
         "despertar" | "wake" | "wake_enemy" => Ok(EffectAction::WakeEnemy(rest.to_string())),
-        "artefacto" | "artifact" | "reliquia" => Ok(EffectAction::GiveArtifact(rest.to_string())),
+        "artefacto" | "artifact" | "reliquia" => {
+            Ok(EffectAction::GiveArtifact(rest.to_ascii_lowercase()))
+        }
         _ => Err(format!("Acción de efecto desconocida: '{value}'")),
     }
 }
@@ -3105,8 +3129,23 @@ fn validate_effect(
             effect.id
         ));
     }
+    if effect.trigger == EffectTrigger::ZargonTurn && effect.room.is_some() {
+        return Err(format!(
+            "El efecto '{}' es de turno de Zargon y no admite 'sala'",
+            effect.id
+        ));
+    }
     if let Some(room) = effect.room
         && room > max_room
+    {
+        return Err(format!(
+            "El efecto '{}' referencia la sala {room}, que no existe (máx. {max_room})",
+            effect.id
+        ));
+    }
+    if let Some(room) = effect.room
+        && room > 0
+        && !room_ids.iter().flatten().any(|r| *r == room)
     {
         return Err(format!(
             "El efecto '{}' referencia la sala {room}, que no existe (máx. {max_room})",
@@ -3133,6 +3172,12 @@ fn validate_effect(
                 }
             }
             EffectAction::Spawn { race, x, y, room } => {
+                if race.trim().is_empty() || !crate::entity::enemy::is_known_race(race) {
+                    return Err(format!(
+                        "El efecto '{}' invoca una raza desconocida: '{race}'",
+                        effect.id
+                    ));
+                }
                 if *x < 0 || *y < 0 || *x as usize >= width || *y as usize >= height {
                     return Err(format!(
                         "El efecto '{}' invoca a {race} fuera del mapa: ({x},{y})",
@@ -3175,11 +3220,35 @@ fn validate_effect(
                     ));
                 }
             }
-            EffectAction::RevealRoom(room) if *room == 0 || *room > max_room => {
+            EffectAction::RevealRoom(room)
+                if *room == 0
+                    || *room > max_room
+                    || !room_ids.iter().flatten().any(|r| *r == *room) =>
+            {
                 return Err(format!(
                     "El efecto '{}' revela la sala {room}, que no existe",
                     effect.id
                 ));
+            }
+            EffectAction::WakeEnemy(name) if name.trim().is_empty() => {
+                return Err(format!(
+                    "El efecto '{}' tiene 'despertar' sin nombre de monstruo",
+                    effect.id
+                ));
+            }
+            EffectAction::GiveArtifact(artifact) if !is_known_artifact(artifact) => {
+                return Err(format!(
+                    "El efecto '{}' entrega un artefacto desconocido: '{}'",
+                    effect.id, artifact
+                ));
+            }
+            EffectAction::SetFlag(flag) | EffectAction::ClearFlag(flag)
+                if flag.trim().is_empty() =>
+            {
+                return Err(format!("El efecto '{}' usa una bandera vacía", effect.id));
+            }
+            EffectAction::GiveKey(item) if item.trim().is_empty() => {
+                return Err(format!("El efecto '{}' entrega una llave vacía", effect.id));
             }
             _ => {}
         }

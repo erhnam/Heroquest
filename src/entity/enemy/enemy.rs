@@ -292,6 +292,47 @@ pub fn stats_for(race: &str) -> MonsterStats {
     }
 }
 
+/// Razas con ficha propia en el catálogo de monstruos. Se usa para validar
+/// secciones de mapa como `[REFUERZOS]` y acciones `spawn` de efectos.
+pub fn is_known_race(race: &str) -> bool {
+    matches!(
+        normalize_race(race).as_str(),
+        "goblin"
+            | "orc"
+            | "abomination"
+            | "skeleton"
+            | "zombie"
+            | "mummy"
+            | "terrorwarrior"
+            | "gargoyle"
+            | "chaoswarrior"
+            | "chaossorcerer"
+            | "fimir"
+            | "ogrewarrior"
+            | "ogrechampion"
+            | "ogrecommander"
+            | "ogrelord"
+            | "ogremercenary"
+            | "goblinarcher"
+            | "orcarcher"
+            | "skeletonarcher"
+            | "polarwarbear"
+            | "blightcrawler"
+            | "blightweaver"
+            | "giantape"
+            | "raptor"
+            | "serpent"
+            | "skullblight"
+            | "engendro"
+            | "stonesentry"
+            | "forgeheart"
+            | "arcanemummy"
+            | "reservoirguardian"
+            | "tendril"
+            | "crystalcore"
+    )
+}
+
 pub fn normalize_race(race: &str) -> String {
     match race
         .trim()

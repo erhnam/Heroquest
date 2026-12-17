@@ -4,7 +4,7 @@
 use rolegame::dice::{DiceFace, ScriptedDice};
 use rolegame::entity::{EntityId, Position};
 use rolegame::game::{Action, Board, Direction, Event, GameState};
-use rolegame::map::{EffectTrigger, Map};
+use rolegame::map::{EffectTrigger, Map, Tile};
 use rolegame::turn::HeroTurnState;
 
 fn turn_with(movement: u8) -> HeroTurnState {
@@ -453,4 +453,166 @@ fn fire_ring_absorbs_two_fire_spells() {
             .iter()
             .any(|a| a == "anillo_fuego")
     );
+}
+
+#[test]
+fn dormant_enemies_do_not_count_as_visible_or_activate_with_room() {
+    // Mapa inline: gárgola inerte en la misma sala que el héroe.
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Enemy, 3, 1, 1, Gargoyle, Minion, -, -, nombre=Gárgola dormida, inerte=1\n\
+         [EFFECT]\n\
+         id = despertar\n\
+         trigger = fin_turno\n\
+         sala = 1\n\
+         accion = despertar:Gárgola dormida\n",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    let gargola = board
+        .entities
+        .iter()
+        .find(|e| e.name().contains("Gárgola dormida"))
+        .unwrap()
+        .id;
+    assert!(board.entity(gargola).unwrap().dormant);
+    assert!(
+        !board.entity(gargola).unwrap().active,
+        "activate_room no debe activar a un enemigo dormido"
+    );
+    assert!(!board.has_visible_enemies());
+    assert!(board.visible_enemies(hero).is_empty());
+    board.fire_effects(
+        EffectTrigger::EndTurn,
+        rolegame::game::EffectContext {
+            hero: Some(hero),
+            room: Some(1),
+            ..Default::default()
+        },
+    );
+    let gargola = board.entity(gargola).unwrap();
+    assert!(!gargola.dormant);
+    assert!(gargola.active);
+    assert!(board.has_visible_enemies());
+    assert_eq!(board.visible_enemies(hero).len(), 1);
+
+    // M11 Delthrak: la gárgola de la placa sigue inerte tras activar su sala.
+    let mut board = Board::new(Map::load("maps/delthrak/mision11.txt").unwrap());
+    let gargola = board
+        .entities
+        .iter()
+        .find(|e| e.name().contains("Gárgola de la placa"))
+        .unwrap()
+        .id;
+    board.activate_room(3);
+    assert!(board.entity(gargola).unwrap().dormant);
+    assert!(!board.entity(gargola).unwrap().active);
+    assert!(!board.has_visible_enemies());
+    board.fire_effects(
+        EffectTrigger::EndTurn,
+        rolegame::game::EffectContext {
+            hero: Some(hero_id(&board)),
+            room: Some(3),
+            ..Default::default()
+        },
+    );
+    assert!(!board.entity(gargola).unwrap().dormant);
+    assert!(board.entity(gargola).unwrap().active);
+    assert!(board.has_visible_enemies());
+}
+
+#[test]
+fn legacy_tile_doors_use_dice_and_turn_for_special_locks() {
+    let fortified_map = || {
+        Map::parse(
+            "[TILES]\n\
+             #######\n\
+             #1+2###\n\
+             #######\n\
+             [ENTITIES]\n\
+             Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+             [LOCK]\n\
+             1, 1, E, fortificado\n",
+        )
+        .unwrap()
+    };
+
+    // 1+1 = 2 < Cuerpo inicial 7: la puerta de tile cede y no gasta movimiento.
+    let mut board = Board::new(fortified_map());
+    let hero = hero_id(&board);
+    let mut dice = ScriptedDice::new(vec![]).with_d6([1, 1]);
+    let mut turn = turn_with(4);
+    let events = board.move_step(hero, Direction::East, &mut turn, &mut dice);
+    assert!(events.iter().any(|e| matches!(e, Event::DoorOpened { .. })));
+    assert!(matches!(
+        board.map.tile_at(2, 1),
+        Some(Tile::Door { open: true })
+    ));
+    assert_eq!(turn.movement_remaining, 4);
+    assert!(!turn.turn_over);
+
+    // 6+6 = 12 no es menor que 7: bloqueada y sin mensaje de puerta abierta.
+    let mut board = Board::new(fortified_map());
+    let hero = hero_id(&board);
+    let mut dice = ScriptedDice::new(vec![]).with_d6([6, 6]);
+    let mut turn = turn_with(4);
+    let events = board.move_step(hero, Direction::East, &mut turn, &mut dice);
+    assert!(events.iter().any(|e| matches!(e, Event::Blocked { .. })));
+    assert!(!events.iter().any(|e| matches!(e, Event::DoorOpened { .. })));
+    assert!(
+        !events
+            .iter()
+            .any(|e| matches!(e, Event::Info(t) if t.contains("La puerta está abierta")))
+    );
+    assert!(matches!(
+        board.map.tile_at(2, 1),
+        Some(Tile::Door { open: false })
+    ));
+
+    let oriental_map = || {
+        Map::parse(
+            "[TILES]\n\
+             #######\n\
+             #1+2###\n\
+             #######\n\
+             [ENTITIES]\n\
+             Hero, 1, 1, 1, Human, Mage, dagger\n\
+             [LOCK]\n\
+             1, 1, E, puerta_oriental\n",
+        )
+        .unwrap()
+    };
+
+    // Puerta Oriental: 6+6 falla contra Mente 4, bloquea y termina el turno.
+    let mut board = Board::new(oriental_map());
+    let hero = hero_id(&board);
+    let mut dice = ScriptedDice::new(vec![]).with_d6([6, 6]);
+    let mut turn = turn_with(4);
+    let events = board.move_step(hero, Direction::East, &mut turn, &mut dice);
+    assert!(events.iter().any(|e| matches!(e, Event::Info(_))));
+    assert!(!events.iter().any(|e| matches!(e, Event::DoorOpened { .. })));
+    assert!(turn.turn_over);
+    assert!(matches!(
+        board.map.tile_at(2, 1),
+        Some(Tile::Door { open: false })
+    ));
+
+    // 2+2 = 4 <= Mente 4 pasa.
+    let mut board = Board::new(oriental_map());
+    let hero = hero_id(&board);
+    let mut dice = ScriptedDice::new(vec![]).with_d6([2, 2]);
+    let mut turn = turn_with(4);
+    let events = board.move_step(hero, Direction::East, &mut turn, &mut dice);
+    assert!(events.iter().any(|e| matches!(e, Event::DoorOpened { .. })));
+    assert!(!turn.turn_over);
+    assert!(matches!(
+        board.map.tile_at(2, 1),
+        Some(Tile::Door { open: true })
+    ));
 }

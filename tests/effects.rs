@@ -420,3 +420,66 @@ fn objective_effect_can_win_without_clearing_all_monsters() {
         events.iter().map(|event| event.text()).collect::<Vec<_>>()
     );
 }
+
+#[test]
+fn rejects_invalid_effect_actions_and_zargon_room() {
+    let map_with = |effect: &str| {
+        format!(
+            "[TILES]\n\
+             #####\n\
+             #111#\n\
+             #####\n\
+             [ENTITIES]\n\
+             Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+             [EFFECT]\n\
+             {effect}"
+        )
+    };
+
+    let empty_wake = Map::parse(&map_with(
+        "id = malo\ntrigger = inicio\naccion = despertar:",
+    ))
+    .err()
+    .expect("despertar vacío");
+    assert!(
+        empty_wake.contains("despertar") && empty_wake.contains("sin nombre de monstruo"),
+        "{empty_wake}"
+    );
+
+    let bad_artifact = Map::parse(&map_with(
+        "id = malo\ntrigger = inicio\naccion = artefacto:espada_magica",
+    ))
+    .err()
+    .expect("artefacto desconocido");
+    assert!(
+        bad_artifact.contains("artefacto desconocido") && bad_artifact.contains("espada_magica"),
+        "{bad_artifact}"
+    );
+
+    let bad_spawn_race = Map::parse(&map_with(
+        "id = malo\ntrigger = inicio\naccion = spawn:Dragon,2,1,1",
+    ))
+    .err()
+    .expect("raza inválida");
+    assert!(
+        bad_spawn_race.contains("raza desconocida") && bad_spawn_race.contains("Dragon"),
+        "{bad_spawn_race}"
+    );
+
+    let zargon_room = Map::parse(&map_with(
+        "id = malo\ntrigger = turno_zargon\nsala = 1\naccion = mensaje:Hola.",
+    ))
+    .err()
+    .expect("turno_zargon con sala");
+    assert!(
+        zargon_room.contains("turno de Zargon") && zargon_room.contains("sala"),
+        "{zargon_room}"
+    );
+
+    // Las acciones válidas siguen parseando.
+    let valid = Map::parse(&map_with(
+        "id = bueno\ntrigger = fin_turno\nsala = 1\naccion = despertar:Gárgola\naccion = artefacto:brazalete_raptor",
+    ))
+    .expect("efecto válido");
+    assert_eq!(valid.effects.len(), 1);
+}
