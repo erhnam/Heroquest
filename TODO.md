@@ -23,11 +23,11 @@ Fecha: 2026-12-17
 
 ### Severidad media
 
-- [ ] 10. `EffectAction::Spawn` debe comprobar ocupación/muebles en ejecución (y revisar `Teleport`).
-- [ ] 11. Efecto `matar`: atribuir la recompensa al asesino o usar un héroe vivo de respaldo (Brazalete del Raptor a distancia).
-- [ ] 12. Cambiaformas: formas alcanzables con dado/carta, conservar inmunidad al aturdir y log con el nombre nuevo.
-- [ ] 13. M1 Delthrak: rescate de Tharn ligado a `rescatar=`/proximidad, no a revelar la sala.
-- [ ] 14. M9 Delthrak: el libro no debe cerrar la misión sin derrotar a las Momias Arcanas.
+- [x] 10. `EffectAction::Spawn` debe comprobar ocupación/muebles en ejecución (y revisar `Teleport`).
+- [x] 11. Efecto `matar`: atribuir la recompensa al asesino o usar un héroe vivo de respaldo (Brazalete del Raptor a distancia).
+- [x] 12. Cambiaformas: formas alcanzables con dado/carta, conservar inmunidad al aturdir y log con el nombre nuevo.
+- [x] 13. M1 Delthrak: rescate de Tharn ligado a `rescatar=`/proximidad, no a revelar la sala.
+- [x] 14. M9 Delthrak: el libro no debe cerrar la misión sin derrotar a las Momias Arcanas.
 - [ ] 15. Efectos `fin_turno`: reprocesar salas y `check_end`; no usar héroe eliminado como contexto.
 - [x] 16. `has_visible_enemies` no debe contar gárgolas dormidas.
 - [ ] 17. Transiciones Delthrak sin descanso: activar `suppress_stats_once` para no contaminar estadísticas.

@@ -482,6 +482,9 @@ fn rejects_invalid_effect_actions_and_zargon_room() {
     ))
     .expect("efecto válido");
     assert_eq!(valid.effects.len(), 1);
+}
+
+#[test]
 fn spawn_relocates_to_free_adjacent_cell_and_avoids_furniture() {
     // Origen ocupado por el Héroe: el monstruo aparece en una adyacente libre.
     let map = Map::parse(
