@@ -127,3 +127,8 @@ Wandering, Guerrero del Terror
 # Salida: la puerta de salida de madera, en el extremo opuesto a la entrada.
 [EXIT]
 26, 19
+
+[ROOM_TILES]
+# Sala 7 (G): cornisa de hielo; hielo mágico 2x3; río helado 1x4.
+21, Ice_ledge_room
+15, Ice_room_2_2x3

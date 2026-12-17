@@ -114,3 +114,7 @@ Wandering, Zombi
 # Texto público que se lee al revelar la cámara de Melar (nota E del libro).
 [ROOM_NOTE]
 12, Melar invoca abominaciones y se coloca tras el altar. Los ojos de la abominación poseída brillan en rojo con el poder del espíritu del Terror. La abominación corea y lanza Invocar Orcos antes de abrir una puerta secreta. Mirando hacia atrás por encima de su hombro, la abominación sonríe amenazadoramente y luego desaparece en el pasillo.
+
+[ROOM_TILES]
+# Melar Desatado: tumbas de la cripta.
+13, Tomb_room

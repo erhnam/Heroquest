@@ -130,3 +130,9 @@ Wandering, PolarWarbear
 10, 1, 14, 1
 17, 5, 18, 7
 24, 10, 24, 12
+
+[ROOM_TILES]
+# Sala 2 (K): Habitación del Tesoro del Gremlin de Hielo; cámara final y abismo.
+26, Treasure_room
+20, The_seat_of_power_room
+6, Bottomless_chasm_room

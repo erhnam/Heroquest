@@ -158,3 +158,8 @@ Wandering, Guardia Mágico
 26, 9
 
 [NO_SHOP]
+
+[ROOM_TILES]
+# Ten amigos hasta en la Cárcel: celdas y canal.
+21, Cell_room
+14, Water_room_2x3

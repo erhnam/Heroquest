@@ -98,3 +98,7 @@ Wandering, Mummy
 
 # Sin [EXIT]: la misión termina al derrotar al Señor de los Brujos, no al
 # alcanzar una casilla de salida.
+
+[ROOM_TILES]
+# Salón del Trono del Señor de los Brujos.
+17, Throne_room

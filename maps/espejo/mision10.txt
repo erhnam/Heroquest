@@ -111,3 +111,7 @@ Wandering, TerrorWarrior, TerrorWarrior
 # Nota G: la Princesa Millandriell está tras el Rastrillo.
 [ROOM_NOTE]
 4, Tras el Rastrillo está la Princesa Millandriell. El primer Héroe que entre en la celda recibe su ficha.
+
+[ROOM_TILES]
+# Cámara de Sinestra en el Reino del Reflejo.
+16, Mage_room

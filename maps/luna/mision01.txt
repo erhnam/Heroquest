@@ -168,3 +168,11 @@ Wandering, Abominación
 23, 16
 
 [NO_SHOP]
+
+[ROOM_TILES]
+# Los Antiguos Canales Subterráneos: salas y corredores inundados.
+3, Water_room_4x5
+6, Water_room_4x4
+8, Water_room_3x5
+23, Water_room_3x4
+12, Waterfall_room

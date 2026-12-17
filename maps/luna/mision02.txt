@@ -129,3 +129,8 @@ Wandering, Ladrón
 # pasillo apartado que sale de la sala A.
 [EXIT]
 15, 17
+
+[ROOM_TILES]
+# La Guardia de los Contrabandistas: escondite y plaza.
+4, Shelter_room
+12, Square_room

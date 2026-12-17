@@ -110,3 +110,10 @@ Wandering, Engendro
 21, 10, S
 12, 18, E
 5, 11, E
+
+[ROOM_TILES]
+# Puesto de Vigilancia de Durlan: salas de la jungla.
+13, Jungle3
+20, Jungle1
+11, Jungle6
+6, Jungle5

@@ -114,3 +114,7 @@ Wandering, Zombie
 # Salida: la Escalera de caracol central que pone a salvo a los Héroes.
 [EXIT]
 14, 12
+
+[ROOM_TILES]
+# Sala Giratoria (A): las cuatro salidas de la ficha, en orden 1-4.
+9, Rotating_room, tipo=giratoria, puertas=9:1;10:3;7:5;5:3

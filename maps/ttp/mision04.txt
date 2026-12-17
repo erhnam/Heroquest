@@ -98,3 +98,7 @@ Wandering, Orco
 # Puertas sobre los bordes de sala del tablero común (alineación).
 18, 10, S
 22, 14, S
+
+[ROOM_TILES]
+# La Torre de Turekk Tor: cámara del mago.
+12, Mage_room

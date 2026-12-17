@@ -104,3 +104,7 @@ id = reliquias_camino_c
 trigger = inicio
 accion = llave:Mapa gastado
 accion = llave:Lirio Abisal
+
+[ROOM_TILES]
+# El Puente: paso de la jungla.
+17, Jungle4

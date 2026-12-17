@@ -325,6 +325,46 @@ pub struct ReinforcementSpec {
     pub roll_red: bool,
 }
 
+/// Comportamiento especial de un tile de habitación.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum RoomTileKind {
+    #[default]
+    Normal,
+    /// Sala Giratoria (El Retorno del Señor de los Brujos): al salir se tira
+    /// 1 Dado Rojo para decidir por cuál de las cuatro puertas se sale.
+    Rotating,
+}
+
+/// Tile de habitación de expansión (ficha de cartón superpuesta al tablero).
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct RoomTile {
+    /// Sala lógica a la que pertenece.
+    pub room: u32,
+    /// Nombre del PNG en `images/Tiles/` (sin extensión).
+    pub image: String,
+    #[serde(default)]
+    pub kind: RoomTileKind,
+    /// Rectángulo que ocupa el tile (calculado al cargar el mapa).
+    #[serde(default)]
+    pub x: i32,
+    #[serde(default)]
+    pub y: i32,
+    #[serde(default)]
+    pub w: u32,
+    #[serde(default)]
+    pub h: u32,
+    /// Casillas de salida de las cuatro puertas (solo Sala Giratoria).
+    #[serde(default)]
+    pub doors: Vec<(i32, i32)>,
+}
+
+impl RoomTile {
+    /// ¿La casilla cae dentro del rectángulo del tile?
+    pub fn contains(&self, x: i32, y: i32) -> bool {
+        x >= self.x && y >= self.y && x < self.x + self.w as i32 && y < self.y + self.h as i32
+    }
+}
+
 #[derive(Clone, Serialize, Deserialize)]
 pub struct Map {
     pub width: usize,
@@ -368,6 +408,9 @@ pub struct Map {
     /// Túneles de hielo: enlaces instantáneos sin daño (sección [TUNNEL]).
     #[serde(default)]
     pub tunnels: Vec<TunnelLink>,
+    /// Tiles de habitación de expansiones (sección [ROOM_TILES]).
+    #[serde(default)]
+    pub room_tiles: Vec<RoomTile>,
     /// Casilla de salida de la misión (sección [EXIT]).
     #[serde(default)]
     pub exit: Option<(i32, i32)>,
@@ -654,6 +697,7 @@ impl Map {
         let mut objective_ends = false;
         let mut reinforcement_lines: Vec<String> = Vec::new();
         let mut forge_hazard_room: Option<u32> = None;
+        let mut room_tile_lines: Vec<String> = Vec::new();
         let edge_walls = content
             .lines()
             .any(|l| l.trim().eq_ignore_ascii_case("[DOORS]"));
@@ -673,6 +717,13 @@ impl Map {
             }
             if line.eq_ignore_ascii_case("[OBJECTS]") || line.eq_ignore_ascii_case("[OBJETOS]") {
                 section = "OBJECTS".into();
+                continue;
+            }
+            if line.eq_ignore_ascii_case("[ROOM_TILES]")
+                || line.eq_ignore_ascii_case("[TILES_HABITACION]")
+                || line.eq_ignore_ascii_case("[TILES_HABITACIÓN]")
+            {
+                section = "ROOM_TILES".into();
                 continue;
             }
             if line.eq_ignore_ascii_case("[DOORS]") {
@@ -777,6 +828,11 @@ impl Map {
                 "OBJECTS" => {
                     if !line.starts_with('#') {
                         object_lines.push(line.to_string());
+                    }
+                }
+                "ROOM_TILES" => {
+                    if !line.starts_with('#') {
+                        room_tile_lines.push(line.to_string());
                     }
                 }
                 "MISSION" => {
@@ -1813,6 +1869,193 @@ impl Map {
             });
         }
 
+        let mut room_tiles: Vec<RoomTile> = Vec::new();
+        for line in &room_tile_lines {
+            let parts: Vec<&str> = line.split(',').map(str::trim).collect();
+            if parts.len() < 2 {
+                return Err(format!(
+                    "Tile de habitación inválido: '{line}' (sala, imagen[, opciones])"
+                ));
+            }
+            let room: u32 = parts[0]
+                .parse()
+                .map_err(|_| format!("Sala inválida en tile de habitación: '{line}'"))?;
+            if room == 0 {
+                return Err(format!(
+                    "Un tile de habitación no puede ser de pasillo: '{line}'"
+                ));
+            }
+            let image = parts[1].to_string();
+            if crate::map::room_tile::room_tile_path(&image).is_none() {
+                return Err(format!(
+                    "Imagen de tile de habitación desconocida: '{image}'"
+                ));
+            }
+            let mut kind = RoomTileKind::Normal;
+            let mut rect: [Option<i32>; 4] = [None; 4];
+            let mut doors: Vec<(i32, i32)> = Vec::new();
+            for token in parts.iter().skip(2) {
+                let token = token.trim();
+                if token.is_empty() {
+                    continue;
+                }
+                let (key, value) = match token.split_once('=') {
+                    Some((k, v)) => (k.trim().to_ascii_lowercase(), v.trim()),
+                    None => ("tipo".to_string(), token),
+                };
+                match key.as_str() {
+                    "tipo" | "kind" | "tile" => match value.to_ascii_lowercase().as_str() {
+                        "normal" => kind = RoomTileKind::Normal,
+                        "giratoria" | "rotating" => kind = RoomTileKind::Rotating,
+                        other => {
+                            return Err(format!(
+                                "Tipo de tile de habitación desconocido '{other}' en '{line}'"
+                            ));
+                        }
+                    },
+                    "x" | "y" | "w" | "h" | "ancho" | "alto" => {
+                        let n: i32 = value.parse().map_err(|_| {
+                            format!("Valor '{value}' inválido para {key} en '{line}'")
+                        })?;
+                        let slot = match key.as_str() {
+                            "x" => 0,
+                            "y" => 1,
+                            "w" | "ancho" => 2,
+                            "h" | "alto" => 3,
+                            _ => unreachable!(),
+                        };
+                        rect[slot] = Some(n);
+                    }
+                    "puertas" | "doors" => {
+                        doors.clear();
+                        for raw in value.split(';') {
+                            let raw = raw.trim();
+                            if raw.is_empty() {
+                                continue;
+                            }
+                            let pair = raw
+                                .split_once(':')
+                                .or_else(|| raw.split_once('/'))
+                                .ok_or_else(|| {
+                                    format!("Puerta inválida '{raw}' en '{line}' (usa x:y;x:y;...)")
+                                })?;
+                            let px: i32 = pair.0.trim().parse().map_err(|_| {
+                                format!("Coordenada x inválida '{raw}' en '{line}'")
+                            })?;
+                            let py: i32 = pair.1.trim().parse().map_err(|_| {
+                                format!("Coordenada y inválida '{raw}' en '{line}'")
+                            })?;
+                            doors.push((px, py));
+                        }
+                    }
+                    other => {
+                        return Err(format!(
+                            "Opción de tile de habitación desconocida '{other}' en '{line}'"
+                        ));
+                    }
+                }
+            }
+            if room_tiles.iter().any(|rt| rt.room == room) {
+                return Err(format!(
+                    "La sala {room} tiene más de un tile de habitación (id duplicado)"
+                ));
+            }
+            let mut min_x = i32::MAX;
+            let mut min_y = i32::MAX;
+            let mut max_x = i32::MIN;
+            let mut max_y = i32::MIN;
+            for (y, row) in room_ids.iter().enumerate().take(height) {
+                for (x, id) in row.iter().enumerate().take(width) {
+                    if *id == room {
+                        min_x = min_x.min(x as i32);
+                        min_y = min_y.min(y as i32);
+                        max_x = max_x.max(x as i32);
+                        max_y = max_y.max(y as i32);
+                    }
+                }
+            }
+            if min_x > max_x || min_y > max_y {
+                return Err(format!(
+                    "Tile de habitación para sala inexistente {room}: '{line}'"
+                ));
+            }
+            let explicit_any = rect.iter().any(Option::is_some);
+            let (x, y, w, h) = if explicit_any {
+                let [Some(x), Some(y), Some(w), Some(h)] = rect else {
+                    return Err(format!(
+                        "El rectángulo explícito del tile necesita x, y, w y h: '{line}'"
+                    ));
+                };
+                if w <= 0 || h <= 0 {
+                    return Err(format!(
+                        "Dimensiones de tile de habitación inválidas en '{line}'"
+                    ));
+                }
+                (x, y, w as u32, h as u32)
+            } else {
+                (
+                    min_x,
+                    min_y,
+                    (max_x - min_x + 1) as u32,
+                    (max_y - min_y + 1) as u32,
+                )
+            };
+            let mut tile = RoomTile {
+                room,
+                image,
+                kind,
+                x,
+                y,
+                w,
+                h,
+                doors,
+            };
+            if tile.x < 0
+                || tile.y < 0
+                || tile.x + tile.w as i32 > width as i32
+                || tile.y + tile.h as i32 > height as i32
+            {
+                return Err(format!(
+                    "Tile de habitación fuera del tablero en ({},{} {}x{}): '{line}'",
+                    tile.x, tile.y, tile.w, tile.h
+                ));
+            }
+            if tile.kind == RoomTileKind::Rotating {
+                if tile.doors.len() != 4 {
+                    return Err(format!(
+                        "La Sala Giratoria necesita 4 puertas (puertas=x:y;...): '{line}'"
+                    ));
+                }
+                for &(dx, dy) in &tile.doors {
+                    if dx < 0 || dy < 0 || dx >= width as i32 || dy >= height as i32 {
+                        return Err(format!(
+                            "Puerta de Sala Giratoria fuera del tablero ({dx},{dy}): '{line}'"
+                        ));
+                    }
+                    if tile.contains(dx, dy) {
+                        return Err(format!(
+                            "La puerta de Sala Giratoria ({dx},{dy}) debe estar fuera del tile: '{line}'"
+                        ));
+                    }
+                }
+            } else if !tile.doors.is_empty() {
+                return Err(format!(
+                    "Solo la Sala Giratoria puede declarar puertas: '{line}'"
+                ));
+            }
+            // Evita rectángulos duplicados exactos en el mismo mapa.
+            if room_tiles
+                .iter()
+                .any(|rt| rt.x == tile.x && rt.y == tile.y && rt.w == tile.w && rt.h == tile.h)
+            {
+                return Err(format!(
+                    "Tile de habitación solapado con la misma geometría en '{line}'"
+                ));
+            }
+            tile.doors.shrink_to_fit();
+            room_tiles.push(tile);
+        }
+
         Ok(Self {
             width,
             height,
@@ -1834,6 +2077,7 @@ impl Map {
             mine_gold,
             trapdoors,
             tunnels,
+            room_tiles,
             exit,
             exit_requires,
             locks,
@@ -1872,6 +2116,16 @@ impl Map {
             return 0;
         }
         self.room_ids[y as usize][x as usize]
+    }
+
+    /// Tile de habitación asignado a una sala.
+    pub fn room_tile_for(&self, room: u32) -> Option<&RoomTile> {
+        self.room_tiles.iter().find(|rt| rt.room == room)
+    }
+
+    /// Tile de habitación cuyo rectángulo cubre la casilla (si hay).
+    pub fn room_tile_at_cell(&self, x: i32, y: i32) -> Option<&RoomTile> {
+        self.room_tiles.iter().find(|rt| rt.contains(x, y))
     }
 
     /// Casilla vecina en la dirección del borde (0 = Este, 1 = Sur).

@@ -432,6 +432,19 @@ impl Assets {
                 }
             }
         }
+        // Tiles de habitación de expansiones (se pintan sobre el suelo de la sala).
+        for (_, path) in crate::map::room_tile::ROOM_TILE_IMAGES {
+            if !assets.tex.contains_key(path) && !assets.failed.contains(path) {
+                match load_texture(path).await {
+                    Ok(t) => {
+                        assets.tex.insert(path, t);
+                    }
+                    Err(_) => {
+                        assets.failed.insert(path);
+                    }
+                }
+            }
+        }
         for path in [
             crate::gfx::assets::blank_die(),
             "images/dice/red_1.png",

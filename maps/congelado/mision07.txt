@@ -127,3 +127,8 @@ Wandering, Yeti
 # revelarla; la tirada para distinguir ilusión de monstruo se juega en mesa.
 [ROOM_NOTE]
 8, Una niebla espesa cubre esta habitación. Los Monstruos y las ilusiones de niebla están por todas partes: cada vez que un Héroe ataque a un Monstruo, tira primero un Dado de Combate para ver si ataca a una ilusión o a un Monstruo real.
+
+[ROOM_TILES]
+# Sala 1 (A): Bóveda de Hielo; sala 4 (D): Habitación de la Niebla Viviente.
+26, Ice_vault
+8, Living_fog_room

@@ -6,7 +6,7 @@ use crate::entity::shared::Weapon;
 use crate::entity::{Entity, EntityId, EntityType, Position};
 use crate::game::event::Event;
 use crate::map::{
-    EffectAction, EffectCondition, EffectTrigger, Map, MissionEffect, Tile, TrapType,
+    EffectAction, EffectCondition, EffectTrigger, Map, MissionEffect, RoomTileKind, Tile, TrapType,
 };
 use crate::turn::HeroTurnState;
 use std::collections::HashSet;
@@ -2029,7 +2029,7 @@ impl Board {
             }
         }
         let (dx, dy) = dir.delta();
-        let to = from.offset(dx, dy);
+        let mut to = from.offset(dx, dy);
 
         if turn.must_leave {
             // Saliendo de los escombros: solo vale moverse a una casilla libre.
@@ -2149,6 +2149,45 @@ impl Board {
                     hero,
                     name,
                     reason: "Hay un muro.".into(),
+                });
+                return events;
+            }
+        }
+
+        // Sala Giratoria (El Retorno del Señor de los Brujos): al intentar
+        // salir de la habitación se tira 1 Dado Rojo y se sale por la puerta
+        // que corresponda (1-2 = 1, 3 = 2, 4-5 = 3, 6 = 4).
+        if let Some(rt) = self
+            .map
+            .room_tile_at_cell(from.x, from.y)
+            .filter(|rt| rt.kind == RoomTileKind::Rotating)
+            && self.map.room_tile_at_cell(to.x, to.y).is_none()
+        {
+            let roll = dice.d6();
+            let door = match roll {
+                1 | 2 => 0,
+                3 => 1,
+                4 | 5 => 2,
+                _ => 3,
+            };
+            let (ex, ey) = rt.doors[door];
+            events.push(Event::Info(format!(
+                "{name} intenta salir de la Sala Giratoria: dado rojo {roll} → Puerta {}.",
+                door + 1
+            )));
+            to = crate::entity::Position::new(ex, ey);
+            let blocked = !self.map.in_bounds(to.x, to.y)
+                || !self.map.is_walkable(to.x, to.y)
+                || self.blocking_furniture_at(to.x, to.y).is_some()
+                || self.is_tile_occupied(to.x, to.y, Some(hero));
+            if blocked {
+                events.push(Event::Blocked {
+                    hero,
+                    name,
+                    reason: format!(
+                        "La Puerta {} de la Sala Giratoria está bloqueada.",
+                        door + 1
+                    ),
                 });
                 return events;
             }

@@ -100,3 +100,7 @@ Wandering, Skeleton
 # Sin [EXIT]: la escalera del Salón del Trono está a pocos pasos de uno de
 # los grupos; marcarla permitiría escapar sin rescatar a los compañeros.
 # El motor exige derrotar a todos los monstruos (kill_all).
+
+[ROOM_TILES]
+# Salón del Trono (B): Bárbaro y Elfa prisioneros hasta rescatarlos.
+10, Throne_room

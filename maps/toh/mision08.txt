@@ -109,3 +109,8 @@ Wandering, TerrorWarrior, TerrorWarrior
 # Un [EXIT] permitiría escapar sin completar el objetivo.
 # Puerta añadida al separar la sala Q (26) / sala D (13) en el tablero común.
 9, 11, S
+
+[ROOM_TILES]
+# El Foso del Terror y su abismo central.
+12, Crater_room
+5, Pit_room

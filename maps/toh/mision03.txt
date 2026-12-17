@@ -75,3 +75,7 @@ Wandering, OgreWarrior
 19, 9, S
 13, 16, S
 14, 3, S
+
+[ROOM_TILES]
+# Torneo del Fin del Mundo: arena de arena.
+12, Sand_room

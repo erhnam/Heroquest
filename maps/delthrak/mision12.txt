@@ -111,3 +111,7 @@ accion = llave:Tiara de la Gema
 
 [OBJECTIVE]
 Derrota a Gretzl la Oradora y arroja la Tiara de la Gema a la fisura planar para sellarla.
+
+[ROOM_TILES]
+# El Desgarro de la Maldición: rincón de jungla.
+1, f104466152

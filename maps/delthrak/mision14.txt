@@ -86,3 +86,7 @@ accion = llave:Lirio Abisal
 
 [OBJECTIVE]
 Derrota al Vástago Putrefacto y toca su corazón con el Lirio Abisal.
+
+[ROOM_TILES]
+# El Vástago Putrefacto: claro de la jungla.
+12, Jungle8

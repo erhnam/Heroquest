@@ -75,3 +75,7 @@ Wandering, Goblin
 25, 10, S
 13, 16, S
 14, 3, S
+
+[ROOM_TILES]
+# Torneo del Fin del Mundo: sala de la arena.
+8, Carpet_room

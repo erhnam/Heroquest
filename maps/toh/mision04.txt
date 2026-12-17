@@ -123,3 +123,7 @@ Wandering, Goblin, Goblin, Goblin, Goblin
 # plano, extremo inferior izquierdo).
 [EXIT]
 2, 18
+
+[ROOM_TILES]
+# Fortaleza de los Ogros: sala del Ojo.
+17, Eye_room

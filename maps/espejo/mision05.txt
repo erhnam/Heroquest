@@ -111,3 +111,7 @@ Wandering, Zombie, Zombie, Zombie
 # Salida: la Puerta de Salida de Madera, en el extremo opuesto a la entrada.
 [EXIT]
 12, 1
+
+[ROOM_TILES]
+# Laboratorio del Alquimista.
+5, Alchemy_room

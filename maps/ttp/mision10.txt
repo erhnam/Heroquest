@@ -113,3 +113,7 @@ Wandering, Zombi
 9, 11, S
 8, 14, S
 3, 10, S
+
+[ROOM_TILES]
+# La Arena de Misildia.
+5, Arena_room

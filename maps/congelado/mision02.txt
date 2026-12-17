@@ -119,3 +119,8 @@ Wandering, Goblin
 6, 10, S
 [TUNNEL]
 10, 14, 22, 14
+
+[ROOM_TILES]
+# Sala 5: cueva inferior; sala 1: cámara de hielo de 2x3.
+26, Ice_cave_room
+9, Ice_room_2x3

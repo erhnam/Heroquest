@@ -135,3 +135,8 @@ Wandering, Momia
 # Nota A: los dos Túneles de Hielo de la Habitación A están enlazados.
 [TUNNEL]
 21, 14, 23, 14
+
+[ROOM_TILES]
+# Sala 2 (C): cámara de la cripta; río helado del pasillo de 1x5.
+9, Frozen_crypt_room
+8, Flooded_corridor_1x5

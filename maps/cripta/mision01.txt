@@ -82,3 +82,7 @@ Wandering, Orco
 1, 11, E
 22, 13, S
 25, 15, E
+
+[ROOM_TILES]
+# La Taberna "La Rata y la Vela".
+12, Tavern_room

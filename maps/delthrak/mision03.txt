@@ -106,3 +106,8 @@ Furniture, 8, 8, 5, Crisálida, 1, 1, engendros=1, fin_turno=si
 10, 9, E
 18, 10, S
 21, 14, E
+
+[ROOM_TILES]
+# Caemos: claro de la jungla y tronco sobre el barranco.
+6, Jungle2
+14, f69246520

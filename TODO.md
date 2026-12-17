@@ -145,6 +145,43 @@ Pendiente de contenido y herramientas:
 - Añadir edición de `[EFFECT]` al editor (hoy crea misiones desde cero).
 - Añadir `dano:N` u otras acciones solo si el contenido las necesita.
 
+## Tiles de habitación de expansiones
+
+Implementado el sistema de fichas de habitación con `images/Tiles/*.png`:
+
+- Sección `[ROOM_TILES]` en los mapas: sala, imagen, `tipo=normal|giratoria`,
+  rectángulo explícito opcional (`x/y/w/h`) y cuatro `puertas=x:y;...` para la
+  Sala Giratoria. Catálogo y validación en `src/map/room_tile.rs` y
+  `src/map/map.rs`; pruebas en `tests/room_tiles.rs`.
+- Renderizado gráfico por casilla visible recortando el PNG (con niebla de
+  guerra) en `src/gfx/map.rs`; precarga en `src/gfx/assets.rs`.
+- Fichas aplicadas a `trowl` (Sala Giratoria y Salón del Trono), `congelado`
+  (Cripta Congelada, Cueva/Bóveda/Cornisa de Hielo, Hielo Mágico/Resbaladizo,
+  Río Helado, Cetro, Niebla Viviente, Sede del Poder, Tesoro y Abismo),
+  `espejo` (Artífice, Alquimia y cámara de Sinestra), `toh` (arena, terraza,
+  Ojo, Foso del Terror), `cripta` (taberna, pantano, pozo, forja/Moria, cripta
+  y dragón), `luna` (canales, escondite, plaza, celda, templo), `ttp` (torre
+  del mago, templo, tumba de Telor, salones, arena, cripta y capa) y `delthrak`
+  (`Jungle*`, tronco y rincón de jungla). `base`, `ltdk` y `tsqt` no llevan
+  fichas propias, según las fuentes.
+- Sala Giratoria (M2-A de `trowl`) automatizada: al intentar salir se tira 1
+  Dado Rojo (`1-2` Puerta 1, `3` Puerta 2, `4-5` Puerta 3, `6` Puerta 4) y se
+  sale por la casilla configurada; si está ocupada/bloqueada se bloquea el
+  paso sin gastar movimiento.
+
+Pendiente de más contenido:
+
+- [ ] Automatizar otras reglas especiales de ficha cuando el libro da la
+      mecánica completa sin ambigüedad (Sala del Cetro, Abismo Insondable,
+      Sala del Cofre, Niebla Venenosa/Viviente, Sanctasanctórum). Por ahora
+      quedan como arte de sala y notas de misión para no inventar la
+      consecuencia de una tirada fallida.
+- [ ] Revisar si alguna ficha grande (templo, taberna, dragón) necesita un
+      rectángulo explícito ajustado al plano original en lugar de ajustarse al
+      bbox de la sala.
+- [ ] Añadir edición de `[ROOM_TILES]` al editor (hoy el editor no crea ni
+      conserva fichas al guardar una misión desde cero).
+
 ## Geometría contra el tablero común
 
 Los cinco grupos de subagentes han terminado y están comiteados. La alineación de

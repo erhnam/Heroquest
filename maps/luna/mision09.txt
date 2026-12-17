@@ -200,3 +200,8 @@ Wandering, Asesina
 17, 12
 
 [NO_SHOP]
+
+[ROOM_TILES]
+# El Palacio Real: conducto inundado.
+18, Flooded_corridor_1x2
+13, Flooded_corridor_1x4

@@ -92,3 +92,7 @@ Wandering, Zombie
 # La puerta de madera que marca la salida está en el corredor del borde
 # derecho del plano; se usa la casilla (26,7).
 26, 7
+
+[ROOM_TILES]
+# La Mina Perdida: pozo y galerías.
+13, Wicked_well_room

@@ -107,3 +107,7 @@ Wandering, TerrorWarrior, TerrorWarrior
 # Salida: la Puerta de Salida de Madera del borde este.
 [EXIT]
 26, 9
+
+[ROOM_TILES]
+# Sala del Artífice (sala C).
+12, Artificie_room

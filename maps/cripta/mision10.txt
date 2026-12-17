@@ -89,3 +89,8 @@ Wandering, Guerrero del Terror
 # Nota E: al salir por la puerta de la guarida se lee el epílogo. La salida es
 # la casilla exterior de la puerta (11,18 S).
 11, 19
+
+[ROOM_TILES]
+# La Cripta de la Oscuridad Perpetua y la guarida de Venim.
+12, Crypt_room
+6, Dragon_room

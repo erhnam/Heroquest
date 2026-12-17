@@ -126,3 +126,9 @@ Enemy, 10, 17, 19, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3,
 5, 13, E
 [TUNNEL]
 9, 13, 14, 13
+
+[ROOM_TILES]
+# Sala 2 (B): Niebla Viviente; sala 3 (D): Bóveda de Hielo; sala 5 (F): Sede del Poder.
+26, Living_fog_room
+23, Ice_vault
+12, The_seat_of_power_room

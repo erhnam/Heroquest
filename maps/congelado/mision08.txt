@@ -134,3 +134,8 @@ Wandering, Goblin
 9, 7, 11, 8
 2, 8, 2, 13
 17, 15, 17, 17
+
+[ROOM_TILES]
+# Sala 1 (F): cornisa de hielo; sala 2 (G): Sala del Cetro.
+8, Ice_ledge_room
+11, Scepter_room

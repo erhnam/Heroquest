@@ -106,6 +106,43 @@ fn tile_color(map: &crate::map::Map, x: i32, y: i32, ux: usize, uy: usize) -> Co
     }
 }
 
+/// Pinta la porción visible de una celda del PNG de un tile de habitación.
+fn draw_room_tile_cell(
+    assets: &super::assets::Assets,
+    room_tile: &crate::map::RoomTile,
+    x: i32,
+    y: i32,
+    px: f32,
+    py: f32,
+    tile: f32,
+) -> bool {
+    let Some(path) = crate::map::room_tile::room_tile_path(&room_tile.image) else {
+        return false;
+    };
+    let Some(tex) = assets.get(path) else {
+        return false;
+    };
+    if room_tile.w == 0 || room_tile.h == 0 {
+        return false;
+    }
+    let sx = (x - room_tile.x) as f32 / room_tile.w as f32 * tex.width();
+    let sy = (y - room_tile.y) as f32 / room_tile.h as f32 * tex.height();
+    let sw = tex.width() / room_tile.w as f32;
+    let sh = tex.height() / room_tile.h as f32;
+    draw_texture_ex(
+        tex,
+        px,
+        py,
+        WHITE,
+        DrawTextureParams {
+            dest_size: Some(vec2(tile, tile)),
+            source: Some(Rect::new(sx, sy, sw, sh)),
+            ..Default::default()
+        },
+    );
+    true
+}
+
 fn checker(x: i32, y: i32) -> Color {
     if (x + y) % 2 == 0 {
         Color::new(0.82, 0.78, 0.68, 1.0)
@@ -298,6 +335,12 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
             let ux = x as usize;
             let uy = y as usize;
             draw_rectangle(px, py, tile, tile, tile_color(map, x, y, ux, uy));
+            if map.is_visible(x, y)
+                && matches!(map.tile_at(x, y), Some(Tile::Floor))
+                && let Some(rt) = map.room_tile_at_cell(x, y)
+            {
+                draw_room_tile_cell(assets, rt, x, y, px, py, tile);
+            }
             // Una puerta se ve cuando el héroe ve su casilla. Las secretas
             // descubiertas siguen visibles aunque el resto de la niebla no.
             let discovered_secret = matches!(

@@ -200,3 +200,8 @@ Wandering, Asesina
 # Los héroes deben llegar a la Escalera para concluir la misión.
 [EXIT]
 10, 10
+
+[ROOM_TILES]
+# El Templo Élfico de la Luna y su cauce.
+12, Church_room
+20, Flooded_corridor_1x3

@@ -95,3 +95,7 @@ Wandering, Orco
 5, 14, E
 [EXIT]
 1, 10
+
+[ROOM_TILES]
+# Las Ruinas del Templo de Gilgarreth.
+12, Church_room

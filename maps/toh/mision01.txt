@@ -88,3 +88,7 @@ Wandering, OgreWarrior
 13, 16, S
 3, 9, S
 14, 3, S
+
+[ROOM_TILES]
+# Torneo del Fin del Mundo: arena de combate.
+8, Battle_room

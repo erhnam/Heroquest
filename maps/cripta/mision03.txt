@@ -84,3 +84,7 @@ Wandering, Abominación
 # Salida al exterior por el extremo del corredor inferior derecho (flecha de
 # salida del plano).
 26, 19
+
+[ROOM_TILES]
+# El Pantano de las Penas.
+13, Forest_room

@@ -142,3 +142,7 @@ Wandering, Esqueleto
 # Salida: la puerta de salida de madera, en el extremo opuesto a la entrada.
 [EXIT]
 26, 19
+
+[ROOM_TILES]
+# Sala 1 (A): Cripta Congelada.
+9, Frozen_crypt_room

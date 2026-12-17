@@ -854,6 +854,68 @@ debe leer en voz alta, no para las letras privadas de Zargon.
 
 ---
 
+## 15. `[ROOM_TILES]`: fichas de habitación de expansión
+
+Las expansiones usan fichas de cartón que sustituyen el suelo de una o varias
+salas y, en algunos casos, tienen su propia regla. Se declaran en la sección
+`[ROOM_TILES]` (también se acepta `[TILES_HABITACION]` / `[TILES_HABITACIÓN]`):
+
+```text
+[ROOM_TILES]
+# Sala Giratoria (A): cuatro puertas de salida en orden 1-4.
+9, Rotating_room, tipo=giratoria, puertas=9:1;10:3;7:5;5:3
+# Salón del Trono.
+10, Throne_room
+# Un tile que ocupa un rectángulo explícito (p. ej. una ficha de 1x2).
+4, Ice_room_1x2, x=2, y=5, w=1, h=2
+```
+
+Formato de cada línea:
+
+`sala, imagen[, opción=valor ...]`
+
+- **`sala`**: número de la sala a la que pertenece la ficha (no puede ser 0).
+  La imagen se pinta sobre sus casillas de suelo visibles.
+- **`imagen`**: nombre del PNG en `images/Tiles/` sin `.png` (por ejemplo
+  `Scepter_room`, `Jungle3`, `Water_room_4x4`). El catálogo completo está en
+  `src/map/room_tile.rs`; una imagen desconocida invalida el mapa. Se puede
+  escribir también la ruta `images/Tiles/<nombre>.png`.
+- **`tipo=normal|giratoria`** (o `kind=`): `normal` por defecto. `giratoria`
+  activa la regla de la Sala Giratoria; exige exactamente cuatro puertas.
+- **`x`, `y`, `w`, `h`** (o `ancho`/`alto`): rectángulo explícito en casillas.
+  Si se omite, se usa el rectángulo que envuelve a la sala indicada. Sirve para
+  fichas que ocupan varias salas o un fragmento de sala.
+- **`puertas=x:y;x:y;x:y;x:y`** (solo `tipo=giratoria`): cuatro casillas de
+  salida **fuera** del rectángulo de la ficha, en orden Puerta 1, 2, 3 y 4.
+  Se usan dos puntos (`x:y`) para no chocar con la coma que separa campos.
+
+Cada sala solo puede tener una ficha (`id duplicado` es error) y no se admiten
+dos fichas con el mismo rectángulo en el mismo mapa.
+
+### Reglas automatizadas
+
+- **Sala Giratoria** (`Rotating_room`, `El Retorno del Señor de los Brujos`
+  M2-A): cuando un Héroe intenta salir del rectángulo de la ficha, se tira 1
+  Dado Rojo: `1-2` sale por la Puerta 1, `3` por la Puerta 2, `4-5` por la
+  Puerta 3 y `6` por la Puerta 4. La casilla de salida debe estar libre; si
+  está ocupada o bloqueada, el movimiento se bloquea sin gastar movimiento.
+  Entrar en la ficha o moverse dentro de ella no tira el dado.
+- **Salón del Trono** (`Throne_room`): ficha decorativa de la sala (M6/M10 de
+  `trowl`); la regla de misión del trono y del jefe sigue en `[ENTITIES]`.
+- Las demás fichas especiales (`Scepter_room`, `Living_fog_room`,
+  `Bottomless_chasm_room`, `The_seat_of_power_room`, `Treasure_room`, salas de
+  hielo/agua, `Artificie_room`, `Alchemy_room`, arena de la Horda, Cripta,
+  Luna, Delthrak, etc.) se aplican como **arte de sala** y sus reglas de libro
+  se documentan en `docs/fuentes/`; las que faltan por automatizar quedan
+  anotadas en `TODO.md` para no inventar tiradas o consecuencias.
+
+La interfaz gráfica carga los PNG de `images/Tiles/` y recorta la porción
+correspondiente a cada casilla visible (con niebla de guerra). El editor aún no
+edita esta sección (si se guarda una misión creada desde el editor, no incluye
+fichas de habitación).
+
+---
+
 # Anexo A — Referencia rápida de `[TILES]`
 
 Cada carácter de `[TILES]` es una casilla. Todas las filas deben tener el mismo
@@ -916,6 +978,7 @@ ancho y el tablero se numera desde `(0,0)` arriba-izquierda.
 | `[EXIT]` / `[SALIDA]` | `x, y` | Casilla de salida de misión. |
 | `[ROOM_NOTE]` / `[NOTA_SALA]` | `sala, texto` | Modal al revelar esa sala. |
 | `[LABEL]` / `[LETRA]` | `x, y, texto` | Letra de plano solo visible con F2 (mentor). |
+| `[ROOM_TILES]` / `[TILES_HABITACION]` | `sala, imagen[, tipo=, x/y/w/h, puertas=]` | Fichas de habitación con arte de `images/Tiles/` y reglas (Sala Giratoria). |
 | `[NO_SHOP]` | sin líneas | No abrir tienda al terminar la misión. |
 
 ---
@@ -1161,6 +1224,7 @@ Enemy, 24, 4, 5, ChaosSorcerer, Mage, -, -, nombre=El Señor de los Brujos, ataq
 - `[ROOM_NOTE] sala,texto`: modal al revelar la sala.
 - `[LABEL] x,y,texto`: letra de mentor; solo visible con F2.
 - `[EFFECT]`: efectos declarativos (llaves, banderas, invocaciones, objetivo).
+- `[ROOM_TILES]`: fichas de habitación de expansión (`sala, imagen[, tipo=giratoria, puertas=...]`).
 - `[NO_SHOP]`: sin tienda al terminar.
 
 ---

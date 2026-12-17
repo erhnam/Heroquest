@@ -122,3 +122,8 @@ Wandering, Abominación
 # Nota B: la jaula del Gremlin de Hielo se ve al revelar la sala.
 [ROOM_NOTE]
 21, Los Héroes ven una jaula cerrada en el centro de esta habitación. Un Gremlin de Hielo está dentro y suplica que lo liberen: dice que el Horror Congelado lo encerró aquí para que muriera y que quiere vengarse.
+
+[ROOM_TILES]
+# Sala 5 (E): cornisa de hielo; placa de hielo de 1x2 en la sala 1.
+8, Ice_ledge_room
+4, Ice_room_1x2, x=2, y=5, w=1, h=2

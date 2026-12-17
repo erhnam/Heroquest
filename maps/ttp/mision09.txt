@@ -100,3 +100,7 @@ Wandering, Orco
 5, 14, E
 [EXIT]
 14, 12
+
+[ROOM_TILES]
+# Salones de los Grandes Magos.
+4, Circle_room

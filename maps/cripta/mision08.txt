@@ -83,3 +83,8 @@ Wandering, Momia
 [EXIT]
 # Salida de la forja por el corredor del borde derecho (flecha de salida).
 26, 11
+
+[ROOM_TILES]
+# La Forja del Rey de la Montaña y sus túneles de Moria.
+12, Lava_room
+8, Moria_room
