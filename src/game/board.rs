@@ -34,12 +34,14 @@ pub struct LootPile {
     pub pos: Position,
     pub gold: u32,
     pub potions: Vec<Potion>,
+    #[serde(default)]
+    pub keys: Vec<String>,
     pub weapon: Option<Weapon>,
 }
 
 impl LootPile {
     pub fn is_empty(&self) -> bool {
-        self.gold == 0 && self.potions.is_empty() && self.weapon.is_none()
+        self.gold == 0 && self.potions.is_empty() && self.keys.is_empty() && self.weapon.is_none()
     }
 
     pub fn describe(&self) -> String {
@@ -50,6 +52,7 @@ impl LootPile {
         for potion in &self.potions {
             parts.push(potion.name.clone());
         }
+        parts.extend(self.keys.iter().cloned());
         if let Some(weapon) = &self.weapon {
             parts.push(weapon.name.clone());
         }
@@ -530,16 +533,10 @@ impl Board {
                 self.effect_flags.remove(flag);
             }
             EffectAction::GiveKey(item) => {
-                let hero_name = context
-                    .hero
+                let target = self.grant_key(context.hero, item);
+                let hero_name = target
                     .and_then(|id| self.entity(id))
                     .map(|entity| entity.name().to_string());
-                if let Some(hero) = context.hero
-                    && let Some(entity) = self.entity_mut(hero)
-                    && !entity.keys.iter().any(|key| key.eq_ignore_ascii_case(item))
-                {
-                    entity.keys.push(item.clone());
-                }
                 events.push(Event::Info(match hero_name {
                     Some(name) => format!("{name} recibe {item}."),
                     None => format!("Se obtiene {item}."),
@@ -3472,14 +3469,8 @@ impl Board {
         let Some((idx, special)) = pending else {
             return;
         };
-        if special.label.to_lowercase().contains("llave")
-            && let Some(entity) = self.entity_mut(hero)
-            && !entity
-                .keys
-                .iter()
-                .any(|k| k.eq_ignore_ascii_case(&special.label))
-        {
-            entity.keys.push(special.label.clone());
+        if special.label.to_lowercase().contains("llave") {
+            self.grant_key(Some(hero), &special.label);
         }
         self.claimed_special_idx.insert(idx);
         self.claimed_special.insert(room);
@@ -4305,6 +4296,11 @@ impl Board {
                     return Err("Ese artefacto ya no está.".into());
                 }
             }
+            InventorySlot::Key(i) => {
+                if i >= source.keys.len() {
+                    return Err("Esa llave ya no está.".into());
+                }
+            }
             InventorySlot::Tools => {
                 if !source.has_tools {
                     return Err("No hay herramientas que entregar.".into());
@@ -4536,6 +4532,27 @@ impl Board {
                     entity.apply_item_body_bonus(&artifact, true);
                 }
             }
+            InventorySlot::Key(i) => {
+                let Some(key) = self.entity_mut(from).and_then(|e| {
+                    if i < e.keys.len() {
+                        Some(e.keys.remove(i))
+                    } else {
+                        None
+                    }
+                }) else {
+                    events.push(Event::Info("Esa llave ya no está.".into()));
+                    return events;
+                };
+                item_name = key.clone();
+                if let Some(entity) = self.entity_mut(to)
+                    && !entity
+                        .keys
+                        .iter()
+                        .any(|other| other.eq_ignore_ascii_case(&key))
+                {
+                    entity.keys.push(key);
+                }
+            }
             InventorySlot::Tools => {
                 if !self.entity(from).is_some_and(|e| e.has_tools) {
                     events.push(Event::Info("No hay herramientas que entregar.".into()));
@@ -4582,6 +4599,41 @@ impl Board {
     ) -> Vec<Event> {
         use crate::game::event::InventorySlot;
         let mut events = Vec::new();
+        if let InventorySlot::Key(i) = slot {
+            let Some(entity) = self.entity(hero) else {
+                events.push(Event::Info("Héroe no disponible.".into()));
+                return events;
+            };
+            let name = entity.name().to_string();
+            let pos = entity.position;
+            if i >= entity.keys.len() {
+                events.push(Event::Info("Esa llave ya no está.".into()));
+                return events;
+            }
+            let key = self
+                .entity_mut(hero)
+                .map(|e| e.keys.remove(i))
+                .unwrap_or_default();
+            match self.loot_at_mut(pos.x, pos.y) {
+                Some(pile) => {
+                    if !pile.keys.iter().any(|k| k.eq_ignore_ascii_case(&key)) {
+                        pile.keys.push(key.clone());
+                    }
+                }
+                None => self.loot.push(LootPile {
+                    pos,
+                    gold: 0,
+                    potions: Vec::new(),
+                    keys: vec![key.clone()],
+                    weapon: None,
+                }),
+            }
+            events.push(Event::Info(format!(
+                "{name} deja {key} en ({},{}).",
+                pos.x, pos.y
+            )));
+            return events;
+        }
         let Some(entity) = self.entity_mut(hero) else {
             events.push(Event::Info("Héroe no disponible.".into()));
             return events;
@@ -4667,6 +4719,7 @@ impl Board {
                 }
                 removed
             }
+            InventorySlot::Key(_) => None,
             InventorySlot::Tools => {
                 if entity.has_tools {
                     entity.has_tools = false;
@@ -4906,14 +4959,7 @@ impl Board {
                 self.claimed_special.insert(room);
                 self.claimed_special_idx.insert(special_idx);
                 if special.label.to_lowercase().contains("llave") {
-                    if let Some(entity) = self.entity_mut(hero)
-                        && !entity
-                            .keys
-                            .iter()
-                            .any(|k| k.eq_ignore_ascii_case(&special.label))
-                    {
-                        entity.keys.push(special.label.clone());
-                    }
+                    self.grant_key(Some(hero), &special.label);
                     events.push(Event::Info(format!(
                         "{} encuentra {}.",
                         actor_name, special.label
@@ -5741,6 +5787,9 @@ impl Board {
                 room,
                 gold,
                 potions,
+                keys,
+                relic_armor,
+                relic_artifacts,
                 weapon,
                 loot_gold,
                 loot_weapon,
@@ -5755,6 +5804,19 @@ impl Board {
                     self.map.room_id_at(entity.position.x, entity.position.y),
                     entity.gold,
                     entity.potions.clone(),
+                    entity.keys.clone(),
+                    entity
+                        .armor_items
+                        .iter()
+                        .filter(|item| item.eq_ignore_ascii_case("tiara_gema"))
+                        .cloned()
+                        .collect::<Vec<_>>(),
+                    entity
+                        .artifacts
+                        .iter()
+                        .filter(|item| item.eq_ignore_ascii_case("craneo_zafiros"))
+                        .cloned()
+                        .collect::<Vec<_>>(),
                     entity.weapon.clone(),
                     entity.loot_gold,
                     entity.loot_weapon.clone(),
@@ -5767,6 +5829,51 @@ impl Board {
                     hero: id,
                     name: name.clone(),
                 });
+                // Las llaves y reliquias de misión no se pierden con su
+                // portador: pasan a otro Héroe vivo para evitar bloqueos.
+                if let Some(recipient) = self.living_heroes().into_iter().find(|other| *other != id)
+                {
+                    let recipient_name = self
+                        .entity(recipient)
+                        .map(|e| e.name().to_string())
+                        .unwrap_or_default();
+                    let mut transferred = Vec::new();
+                    if let Some(hero) = self.entity_mut(recipient) {
+                        for key in keys {
+                            if !hero.keys.iter().any(|k| k.eq_ignore_ascii_case(&key)) {
+                                hero.keys.push(key.clone());
+                                transferred.push(key);
+                            }
+                        }
+                        for armor in relic_armor {
+                            if !hero.armor_items.iter().any(|item| item == &armor) {
+                                hero.armor_items.push(armor.clone());
+                                hero.apply_item_body_bonus(&armor, true);
+                                transferred.push(match armor.as_str() {
+                                    "tiara_gema" => "Tiara de la Gema".to_string(),
+                                    other => other.to_string(),
+                                });
+                            }
+                        }
+                        for artifact in relic_artifacts {
+                            if !hero.artifacts.iter().any(|item| item == &artifact) {
+                                hero.artifacts.push(artifact.clone());
+                                hero.apply_item_body_bonus(&artifact, true);
+                                transferred.push(match artifact.as_str() {
+                                    "craneo_zafiros" => "Cráneo de Zafiros".to_string(),
+                                    other => other.to_string(),
+                                });
+                            }
+                        }
+                    }
+                    if !transferred.is_empty() {
+                        events.push(Event::Info(format!(
+                            "{} pasa a {recipient_name}: {}.",
+                            name,
+                            transferred.join(", ")
+                        )));
+                    }
+                }
                 let has_loot = !sacrificed && (gold > 0 || !potions.is_empty() || weapon.is_some());
                 if has_loot {
                     let companion_near = self.entities.iter().any(|e| {
@@ -5788,6 +5895,7 @@ impl Board {
                                 pos,
                                 gold,
                                 potions,
+                                keys: Vec::new(),
                                 weapon,
                             }),
                         }
@@ -5831,6 +5939,7 @@ impl Board {
                                     pos,
                                     gold: loot_gold,
                                     potions: Vec::new(),
+                                    keys: Vec::new(),
                                     weapon: loot_weapon,
                                 });
                             }
@@ -5889,6 +5998,23 @@ impl Board {
             ));
         }
         events
+    }
+
+    /// Entrega una llave u objeto de misión a un Héroe vivo. Si el Héroe del
+    /// contexto murió o no existe, la recibe otro Héroe vivo del grupo.
+    fn grant_key(&mut self, hero: Option<EntityId>, item: &str) -> Option<EntityId> {
+        let target = hero
+            .filter(|id| {
+                self.entity(*id)
+                    .is_some_and(|e| e.is_hero() && e.is_alive())
+            })
+            .or_else(|| self.living_heroes().first().copied())?;
+        if let Some(entity) = self.entity_mut(target)
+            && !entity.keys.iter().any(|k| k.eq_ignore_ascii_case(item))
+        {
+            entity.keys.push(item.to_string());
+        }
+        Some(target)
     }
 
     fn hero_has_quest_item(&self, hero: EntityId, item: &str) -> bool {
@@ -6442,12 +6568,18 @@ impl Board {
         let pile = self.loot.remove(index);
         let mut taken_gold = 0;
         let mut taken_potions = Vec::new();
+        let taken_keys = pile.keys.clone();
         let mut taken_weapon = None;
         if let Some(entity) = self.entity_mut(hero) {
             taken_gold = pile.gold;
             entity.gold += pile.gold;
             taken_potions = pile.potions.iter().map(|p| p.name.clone()).collect();
             entity.potions.extend(pile.potions);
+            for key in pile.keys {
+                if !entity.keys.iter().any(|k| k.eq_ignore_ascii_case(&key)) {
+                    entity.keys.push(key);
+                }
+            }
             if let Some(weapon) = pile.weapon {
                 if crate::game::shop::is_upgrade(&entity.weapon, &weapon) {
                     let old = entity.weapon.replace(weapon.clone());
@@ -6458,6 +6590,7 @@ impl Board {
                             pos,
                             gold: 0,
                             potions: Vec::new(),
+                            keys: Vec::new(),
                             weapon: Some(old_weapon),
                         });
                     }
@@ -6466,6 +6599,7 @@ impl Board {
                         pos,
                         gold: 0,
                         potions: Vec::new(),
+                        keys: Vec::new(),
                         weapon: Some(weapon),
                     });
                 }
@@ -6476,6 +6610,7 @@ impl Board {
             name,
             gold: taken_gold,
             potions: taken_potions,
+            keys: taken_keys,
             weapon: taken_weapon,
         });
         events

@@ -2106,6 +2106,12 @@ fn draw_group(game: &mut GameState, ui: &mut UiState) {
     for (i, a) in source.artifacts.iter().enumerate() {
         rows.push((format!("Artefacto: {a}"), Some(InventorySlot::Artifact(i))));
     }
+    for (i, key) in source.keys.iter().enumerate() {
+        rows.push((
+            format!("Llave/objeto de misión: {key}"),
+            Some(InventorySlot::Key(i)),
+        ));
+    }
     if source.has_tools {
         rows.push((
             "Herramientas de desactivar trampas".to_string(),
@@ -2414,6 +2420,10 @@ fn draw_drop_item(game: &mut GameState, ui: &mut UiState) {
     for (i, a) in hero.armor_items.iter().enumerate() {
         names.push(format!("Armadura: {a}"));
         slots.push(InventorySlot::Armor(i));
+    }
+    for (i, key) in hero.keys.iter().enumerate() {
+        names.push(format!("Llave/objeto de misión: {key}"));
+        slots.push(InventorySlot::Key(i));
     }
     if hero.has_tools {
         names.push("Herramientas de trampas".to_string());

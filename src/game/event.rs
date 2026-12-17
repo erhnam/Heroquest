@@ -40,6 +40,7 @@ pub enum InventorySlot {
     Weapon(usize),
     Armor(usize),
     Artifact(usize),
+    Key(usize),
     Tools,
     HolyWater,
 }
@@ -367,6 +368,7 @@ pub enum Event {
         name: String,
         gold: u32,
         potions: Vec<String>,
+        keys: Vec<String>,
         weapon: Option<String>,
     },
     ShopBought {
@@ -740,6 +742,7 @@ impl Event {
                 name,
                 gold,
                 potions,
+                keys,
                 weapon,
                 ..
             } => {
@@ -748,6 +751,7 @@ impl Event {
                     parts.push(format!("{gold} monedas de oro"));
                 }
                 parts.extend(potions.iter().cloned());
+                parts.extend(keys.iter().cloned());
                 if let Some(weapon) = weapon {
                     parts.push(format!("{weapon} (equipada)"));
                 }

@@ -249,6 +249,7 @@ fn short_line(event: &Event) -> Option<String> {
             name,
             gold,
             potions,
+            keys,
             ..
         } => {
             let mut line = format!("{name} recoge");
@@ -257,6 +258,9 @@ fn short_line(event: &Event) -> Option<String> {
             }
             if !potions.is_empty() {
                 line.push_str(&format!(" +{} pociones", potions.len()));
+            }
+            if !keys.is_empty() {
+                line.push_str(&format!(" +{} objetos de misión", keys.len()));
             }
             Some(line + ".")
         }

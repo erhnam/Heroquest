@@ -1415,8 +1415,9 @@ impl GameState {
                     damage: spawnling_damage,
                 });
                 events.extend(self.board.remove_dead(&mut *self.dice));
+                let mission_before = self.mission_index;
                 self.check_end(events);
-                if self.is_finished() {
+                if self.is_finished() || self.mission_index != mission_before {
                     return;
                 }
             }
@@ -1424,31 +1425,55 @@ impl GameState {
             events.extend(self.board.end_turn_hazards(id, &mut *self.dice));
             if !self.board.entity(id).is_some_and(|e| e.is_alive()) {
                 events.extend(self.board.remove_dead(&mut *self.dice));
+                let mission_before = self.mission_index;
                 self.check_end(events);
-                if self.is_finished() {
+                if self.is_finished() || self.mission_index != mission_before {
                     return;
                 }
             }
-            if let Some(entity) = self.board.entity_mut(id) {
+            if let Some(entity) = self.board.entity_mut(id)
+                && entity.is_alive()
+            {
                 entity.poisoned = false;
             }
             // Delthrak: Trampa de Silencio de Tejemuerte al acabar el turno.
             events.extend(self.board.silencing_snare(id, &mut *self.dice));
-            let end_room = self
+            // Si el Héroe murió durante el fin de turno, los efectos
+            // `fin_turno` se disparan sin contexto de Héroe.
+            let turn_hero = self
                 .board
                 .entity(id)
-                .map(|e| self.board.map.room_id_at(e.position.x, e.position.y));
+                .is_some_and(|e| e.is_alive())
+                .then_some(id);
+            let end_room = turn_hero.and_then(|hero_id| {
+                self.board
+                    .entity(hero_id)
+                    .map(|e| self.board.map.room_id_at(e.position.x, e.position.y))
+            });
+            let end_turn_event_start = events.len();
             events.extend(self.board.fire_effects(
                 EffectTrigger::EndTurn,
                 EffectContext {
-                    hero: Some(id),
+                    hero: turn_hero,
                     room: end_room,
                     ..Default::default()
                 },
             ));
             events.extend(self.board.spawn_engendros());
             // Delthrak: el aliado animal (Raptor) actúa tras su Héroe.
-            events.extend(self.board.ally_followers_turn(id, &mut *self.dice));
+            if let Some(hero_id) = turn_hero {
+                events.extend(self.board.ally_followers_turn(hero_id, &mut *self.dice));
+            }
+            // Los efectos de fin de turno pueden revelar salas o marcar el
+            // objetivo: se resuelven antes de avanzar al siguiente Héroe.
+            self.active_hero = turn_hero;
+            events.extend(self.board.remove_dead(&mut *self.dice));
+            self.process_room_effects_since(events, end_turn_event_start);
+            let mission_before = self.mission_index;
+            self.check_end(events);
+            if self.is_finished() || self.mission_index != mission_before {
+                return;
+            }
         }
         self.active_hero = None;
         self.hero_cursor += 1;
@@ -1663,8 +1688,15 @@ impl GameState {
     /// efecto revela otra sala, se procesa en cadena (con un límite de
     /// seguridad para evitar bucles de contenido mal escrito).
     fn process_room_effects(&mut self, events: &mut Vec<Event>) {
+        self.process_room_effects_since(events, 0);
+    }
+
+    /// Como `process_room_effects`, pero solo mira los eventos añadidos desde
+    /// `from` para no volver a disparar salas ya procesadas.
+    fn process_room_effects_since(&mut self, events: &mut Vec<Event>, from: usize) {
         let mut pending: Vec<u32> = events
             .iter()
+            .skip(from)
             .filter_map(|event| match event {
                 Event::RoomRevealed { room } => Some(*room),
                 _ => None,
@@ -2391,6 +2423,11 @@ impl GameState {
         self.deck = deck;
         self.mission_index = next_index;
         self.stats = MissionStats::default();
+        if !restore {
+            // Los eventos de la misión anterior (y de la transición) no
+            // deben contarse en las estadísticas de la misión nueva.
+            self.suppress_stats_once = true;
+        }
         self.hero_order = self.board.heroes_in_order();
         self.hero_cursor = 0;
         self.active_hero = None;

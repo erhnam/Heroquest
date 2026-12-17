@@ -851,3 +851,62 @@ fn exit_cell_wins_when_all_heroes_reach_it() {
     assert_eq!(board.entity(hero).unwrap().position, Position::new(3, 1));
     assert!(matches!(board.check_objective(), Some(Event::Victory)));
 }
+
+#[test]
+fn mission_keys_can_be_transferred_dropped_and_picked_up() {
+    let mut game = shop_game();
+    let heroes = game.board.living_heroes();
+    let a = heroes[0];
+    let b = heroes[1];
+    game.board
+        .entity_mut(a)
+        .unwrap()
+        .keys
+        .push("Tiara de la Gema".to_string());
+    let events = game.apply(Action::TransferItem {
+        from: a,
+        to: b,
+        slot: InventorySlot::Key(0),
+    });
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::Info(t) if t.contains("Tiara de la Gema")))
+    );
+    assert!(
+        !game
+            .board
+            .entity(a)
+            .unwrap()
+            .keys
+            .contains(&"Tiara de la Gema".to_string())
+    );
+    assert!(
+        game.board
+            .entity(b)
+            .unwrap()
+            .keys
+            .contains(&"Tiara de la Gema".to_string())
+    );
+
+    let pos = game.board.entity(b).unwrap().position;
+    let events = game.apply(Action::DropItem {
+        hero: b,
+        slot: InventorySlot::Key(0),
+    });
+    assert!(events.iter().any(|e| matches!(e, Event::Info(_))));
+    assert!(game.board.entity(b).unwrap().keys.is_empty());
+    assert!(
+        game.board
+            .loot_at(pos.x, pos.y)
+            .is_some_and(|pile| pile.keys.iter().any(|k| k == "Tiara de la Gema"))
+    );
+    game.board.pick_up(b, &mut fresh_turn());
+    assert!(
+        game.board
+            .entity(b)
+            .unwrap()
+            .keys
+            .contains(&"Tiara de la Gema".to_string())
+    );
+}

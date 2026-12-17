@@ -1159,3 +1159,145 @@ fn m16_sacrifice_is_not_revived_by_potions_or_elixir() {
     );
     let _ = map;
 }
+
+#[test]
+fn path_relics_move_to_a_living_hero_when_the_carrier_dies() {
+    use rolegame::game::EffectContext;
+    use rolegame::map::EffectTrigger;
+
+    let cases: &[(u32, &[&str])] = &[
+        (11, &["Mapa gastado"]),
+        (12, &["Tiara de la Gema"]),
+        (13, &["Lirio Abisal"]),
+        (14, &["Lirio Abisal"]),
+        (15, &["Mapa gastado", "Lirio Abisal"]),
+        (16, &["Tiara de la Gema", "Cráneo de Zafiros"]),
+    ];
+    for (n, expected) in cases {
+        let map = Map::load(&format!("maps/delthrak/mision{n:02}.txt")).unwrap();
+        let mut board = Board::new(map);
+        let heroes: Vec<EntityId> = board
+            .entities
+            .iter()
+            .filter(|e| e.is_hero())
+            .map(|e| e.id)
+            .collect();
+        assert!(heroes.len() >= 2);
+        let carrier = heroes[0];
+        let other = heroes[1];
+        board.fire_effects(
+            EffectTrigger::Start,
+            EffectContext {
+                hero: Some(carrier),
+                ..Default::default()
+            },
+        );
+        for item in *expected {
+            assert!(
+                board
+                    .entity(carrier)
+                    .unwrap()
+                    .keys
+                    .iter()
+                    .any(|k| k == item),
+                "M{n}: el portador debe recibir {item}"
+            );
+        }
+
+        board.entity_mut(carrier).unwrap().vitality.body = 0;
+        let mut dice = ScriptedDice::new(vec![]);
+        board.remove_dead(&mut dice);
+        assert!(board.entity(carrier).is_none());
+        for item in *expected {
+            assert!(
+                board.entity(other).unwrap().keys.iter().any(|k| k == item),
+                "M{n}: {item} debe pasar a otro Héroe vivo"
+            );
+        }
+    }
+}
+
+#[test]
+fn m16_relic_carrier_death_allows_another_hero_to_complete_objective() {
+    use rolegame::game::EffectContext;
+    use rolegame::map::EffectTrigger;
+
+    let map = Map::load("maps/delthrak/mision16.txt").unwrap();
+    let mut board = Board::new(map);
+    let heroes: Vec<EntityId> = board
+        .entities
+        .iter()
+        .filter(|e| e.is_hero())
+        .map(|e| e.id)
+        .collect();
+    let carrier = heroes[0];
+    let other = heroes[1];
+    board.fire_effects(
+        EffectTrigger::Start,
+        EffectContext {
+            hero: Some(carrier),
+            ..Default::default()
+        },
+    );
+    board.entity_mut(carrier).unwrap().vitality.body = 0;
+    let mut dice = ScriptedDice::new(vec![]);
+    board.remove_dead(&mut dice);
+    assert!(board.entity(carrier).is_none());
+
+    board.entity_mut(other).unwrap().position = Position::new(13, 9);
+    let mut turn = turn_with(4);
+    board.use_objective(other, &mut turn);
+    assert!(
+        board.objective_met,
+        "otro Héroe debe poder sellar la fisura tras morir el portador"
+    );
+    assert!(
+        board
+            .entities
+            .iter()
+            .filter(|e| e.is_enemy())
+            .all(|e| !e.is_alive())
+    );
+}
+
+#[test]
+fn no_restore_transitions_reset_new_mission_stats() {
+    use rolegame::game::MissionStats;
+
+    let missions: Vec<String> = (1..=16)
+        .map(|n| format!("maps/delthrak/mision{n:02}.txt"))
+        .collect();
+    let classes = vec!["Barbarian".to_string()];
+    for (start, next) in [(10usize, 12u32), (12, 14), (14, 16)] {
+        let mut state = GameState::from_missions(missions.clone(), start, &classes).unwrap();
+        let hero = hero_id(&state.board);
+        for e in state.board.entities.iter_mut() {
+            if e.is_enemy() {
+                e.vitality.body = 0;
+            }
+        }
+        state.board.objective_met = true;
+        let stairs = state.board.map.stairs();
+        let (from, to) = (stairs[1], stairs[0]);
+        state.board.entity_mut(hero).unwrap().position = Position::new(from.0, from.1);
+        state.turn = turn_with(4);
+        let dir = match (to.0 - from.0, to.1 - from.1) {
+            (-1, 0) => Direction::West,
+            (1, 0) => Direction::East,
+            (0, -1) => Direction::North,
+            (0, 1) => Direction::South,
+            other => panic!("escaleras no adyacentes: {other:?}"),
+        };
+        let _ = state.apply(Action::Step(dir));
+        assert!(
+            state.missions[state.mission_index].ends_with(&format!("mision{next:02}.txt")),
+            "debe avanzar a M{next}"
+        );
+        assert_eq!(
+            state.stats,
+            MissionStats::default(),
+            "M{} no debe contaminar las estadísticas de M{next}",
+            start + 1
+        );
+    }
+}

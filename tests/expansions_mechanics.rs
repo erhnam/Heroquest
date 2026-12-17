@@ -712,3 +712,79 @@ fn legacy_tile_doors_use_dice_and_turn_for_special_locks() {
         Some(Tile::Door { open: true })
     ));
 }
+
+#[test]
+fn end_turn_effects_reveal_rooms_and_resolve_objective_immediately() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #########\n\
+         #111#222#\n\
+         #111#222#\n\
+         #########\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Enemy, 5, 1, 2, Orc, Warrior, -\n\
+         [OBJETIVO_FINAL]\n\
+         [EFFECT]\n\
+         id = fin\n\
+         trigger = fin_turno\n\
+         sala = 1\n\
+         accion = flag:fin_visto\n\
+         accion = revelar:2\n\
+         accion = objetivo\n\
+         [EFFECT]\n\
+         id = entrada\n\
+         trigger = entrar_sala\n\
+         sala = 2\n\
+         accion = flag:sala2_entrada\n",
+    )
+    .unwrap();
+    let mut game = GameState::with_dice(map, Box::new(ScriptedDice::new(vec![])));
+    let events = game.apply(Action::EndTurn);
+    assert!(game.board.has_effect_flag("fin_visto"));
+    assert!(
+        game.board.has_effect_flag("sala2_entrada"),
+        "RevealRoom en fin_turno debe disparar entrar_sala"
+    );
+    assert!(game.board.objective_met);
+    assert_eq!(
+        game.phase,
+        rolegame::game::Phase::Victory,
+        "el objetivo marcado por fin_turno debe resolverse en el mismo fin de turno"
+    );
+    assert!(events.iter().any(|e| matches!(e, Event::Victory)));
+}
+
+#[test]
+fn end_turn_effects_do_not_use_a_dead_hero_as_context() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Hero, 2, 1, 1, Dwarf, Dwarf, short_sword\n\
+         Enemy, 5, 2, 1, Orc, Warrior, -\n\
+         [EFFECT]\n\
+         id = fin\n\
+         trigger = fin_turno\n\
+         accion = oro:10\n",
+    )
+    .unwrap();
+    let mut game = GameState::with_dice(map, Box::new(ScriptedDice::new(vec![])));
+    let hero = game.current_hero_id().expect("héroe activo");
+    game.board.entity_mut(hero).unwrap().spawnlings = 100;
+    let events = game.apply(Action::EndTurn);
+    assert!(game.board.entity(hero).is_none(), "el portador muere");
+    assert!(
+        !events.iter().any(|e| matches!(e, Event::GoldFound { .. })),
+        "no debe entregarse oro a un Héroe muerto"
+    );
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::Info(t) if t.contains("Se encuentran 10 monedas de oro")))
+    );
+}

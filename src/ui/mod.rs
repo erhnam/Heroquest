@@ -1625,6 +1625,12 @@ impl App {
             if hero.has_tools {
                 lines.push(Line::from("Herramientas: sí"));
             }
+            if !hero.keys.is_empty() {
+                lines.push(Line::styled(
+                    format!("Llaves/objetos: {}", hero.keys.join(", ")),
+                    Style::default().fg(Color::Yellow),
+                ));
+            }
             if hero.valour > 0 {
                 lines.push(Line::styled(
                     format!("Valentía: +{} dados el próximo ataque", hero.valour),
