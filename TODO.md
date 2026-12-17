@@ -29,10 +29,10 @@ Fecha: 2026-12-17
 - [ ] 13. M1 Delthrak: rescate de Tharn ligado a `rescatar=`/proximidad, no a revelar la sala.
 - [ ] 14. M9 Delthrak: el libro no debe cerrar la misión sin derrotar a las Momias Arcanas.
 - [ ] 15. Efectos `fin_turno`: reprocesar salas y `check_end`; no usar héroe eliminado como contexto.
-- [ ] 16. `has_visible_enemies` no debe contar gárgolas dormidas.
+- [x] 16. `has_visible_enemies` no debe contar gárgolas dormidas.
 - [ ] 17. Transiciones Delthrak sin descanso: activar `suppress_stats_once` para no contaminar estadísticas.
-- [ ] 18. Validación: sala de `[FORJA]`, razas de `[REFUERZOS]`, `WakeEnemy` vacío, `GiveArtifact` desconocido y `turno_zargon` con `sala`.
-- [ ] 19. Puertas de tile antiguas (`+`): pasar dados/turno a `open_door` para cerraduras nuevas.
+- [x] 18. Validación: sala de `[FORJA]`, razas de `[REFUERZOS]`, `WakeEnemy` vacío, `GiveArtifact` desconocido y `turno_zargon` con `sala`.
+- [x] 19. Puertas de tile antiguas (`+`): pasar dados/turno a `open_door` para cerraduras nuevas.
 
 ### Observaciones menores
 
