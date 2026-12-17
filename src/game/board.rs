@@ -113,6 +113,10 @@ pub struct Board {
     searched_treasure: HashSet<(EntityId, u32)>,
     searched_traps: HashSet<(EntityId, u32)>,
     searched_secret_doors: HashSet<(EntityId, u32)>,
+    /// Último héroe que ha abatido a un enemigo en la acción en curso; se
+    /// consume en `remove_dead` para atribuir los efectos `matar`.
+    #[serde(skip)]
+    pub(crate) last_killer: Option<EntityId>,
 }
 
 /// Resultado de comprobar la cerradura de una puerta.
@@ -151,6 +155,7 @@ impl Board {
             searched_treasure: HashSet::new(),
             searched_traps: HashSet::new(),
             searched_secret_doors: HashSet::new(),
+            last_killer: None,
         };
         let placements = std::mem::take(&mut board.map.entity_placements);
         for placement in placements {
@@ -459,6 +464,18 @@ impl Board {
                         self.map.room_id_at(entity.position.x, entity.position.y) != room
                     })
             }),
+            EffectCondition::NoEnemy(name) => {
+                let wanted = name.to_lowercase();
+                let wanted_norm = crate::entity::enemy::normalize_race(name);
+                !self.entities.iter().any(|entity| {
+                    entity.is_enemy()
+                        && entity.is_alive()
+                        && (entity.name().to_lowercase().contains(&wanted)
+                            || entity.identity.race.to_lowercase().contains(&wanted)
+                            || crate::entity::enemy::normalize_race(&entity.identity.race)
+                                == wanted_norm)
+                })
+            }
             EffectCondition::ObjectiveMet => self.objective_met,
             EffectCondition::EnemyName(name) => {
                 let wanted = name.to_lowercase();
@@ -570,7 +587,13 @@ impl Board {
                 }
             }
             EffectAction::Spawn { race, x, y, room } => {
-                let pos = Position::new(*x, *y);
+                let origin = Position::new(*x, *y);
+                let Some(pos) = self.free_spawn_position(origin, *room) else {
+                    events.push(Event::Info(format!(
+                        "No hay casilla libre para invocar a {race} en la sala {room}."
+                    )));
+                    return;
+                };
                 let mut monster = crate::entity::enemy::new_enemy(race, "Minion", None, pos, *room);
                 monster.active = true;
                 let id = self.add_entity(monster);
@@ -602,27 +625,34 @@ impl Board {
                 }
             }
             EffectAction::Teleport { x, y } => {
-                let hero_name = context
-                    .hero
-                    .and_then(|id| self.entity(id))
-                    .map(|entity| entity.name().to_string());
-                if let Some(hero) = context.hero
-                    && let Some(entity) = self.entity_mut(hero)
-                {
+                let Some(hero) = context.hero else {
+                    return;
+                };
+                let hero_name = self
+                    .entity(hero)
+                    .map(|entity| entity.name().to_string())
+                    .unwrap_or_else(|| "El héroe".into());
+                let blocked = !self.map.is_walkable(*x, *y)
+                    || self.blocking_furniture_at(*x, *y).is_some()
+                    || self
+                        .entity_at(*x, *y)
+                        .is_some_and(|entity| entity.id != hero);
+                if blocked {
+                    events.push(Event::Info(format!(
+                        "{hero_name} no puede aparecer en ({x},{y}): la casilla está bloqueada u ocupada."
+                    )));
+                    return;
+                }
+                if let Some(entity) = self.entity_mut(hero) {
                     entity.position = Position::new(*x, *y);
                     entity.in_pit = false;
                 }
-                if context.hero.is_some() {
-                    events.push(Event::Info(format!(
-                        "{} aparece en ({x},{y}).",
-                        hero_name.unwrap_or_else(|| "El héroe".into())
-                    )));
-                    events.extend(
-                        self.update_visibility()
-                            .into_iter()
-                            .map(|room| Event::RoomRevealed { room }),
-                    );
-                }
+                events.push(Event::Info(format!("{hero_name} aparece en ({x},{y}).")));
+                events.extend(
+                    self.update_visibility()
+                        .into_iter()
+                        .map(|room| Event::RoomRevealed { room }),
+                );
             }
             EffectAction::RevealRoom(room) => {
                 let already = self
@@ -756,6 +786,40 @@ impl Board {
             .furniture
             .iter()
             .find(|f| f.blocks_movement && f.covers(x, y))
+    }
+
+    /// Casilla libre y transitable para invocar un monstruo.
+    fn is_free_spawn_cell(&self, x: i32, y: i32) -> bool {
+        self.map.is_walkable(x, y)
+            && self.blocking_furniture_at(x, y).is_none()
+            && self.entity_at(x, y).is_none()
+    }
+
+    /// Devuelve la casilla pedida si está libre; si no, busca una adyacente
+    /// libre dentro de la misma sala. Si no hay ninguna, el spawn se rechaza.
+    fn free_spawn_position(&self, origin: Position, room: u32) -> Option<Position> {
+        let same_room = |x: i32, y: i32| self.map.room_id_at(x, y) == room;
+        if same_room(origin.x, origin.y) && self.is_free_spawn_cell(origin.x, origin.y) {
+            return Some(origin);
+        }
+        for (dx, dy) in [
+            (1, 0),
+            (-1, 0),
+            (0, 1),
+            (0, -1),
+            (1, 1),
+            (1, -1),
+            (-1, 1),
+            (-1, -1),
+        ] {
+            let candidate = origin.offset(dx, dy);
+            if same_room(candidate.x, candidate.y)
+                && self.is_free_spawn_cell(candidate.x, candidate.y)
+            {
+                return Some(candidate);
+            }
+        }
+        None
     }
 
     pub fn entity_at(&self, x: i32, y: i32) -> Option<&Entity> {
@@ -5247,6 +5311,7 @@ impl Board {
     /// héroe vivo en la habitación; si no, los monstruos lo reclaman y se pierde.
     pub fn remove_dead(&mut self, dice: &mut dyn Dice) -> Vec<Event> {
         let mut events = Vec::new();
+        let killer = self.last_killer.take();
         // Salvación a 0 Puntos: beber una poción curativa de inmediato.
         let dying: Vec<EntityId> = self
             .entities
@@ -5596,20 +5661,21 @@ impl Board {
         }
         // Cambiaformas (Torre de Kellar M9): al caer adopta otra forma de
         // monstruo; solo desaparece si la nueva forma coincide con la actual.
-        let shifters: Vec<(EntityId, String, Position, u32)> = self
+        // Dos dados de seis dan 36 resultados equiprobables que se reparten
+        // módulo 8 entre todas las formas (4 o 5 resultados cada una).
+        let shifters: Vec<EntityId> = self
             .entities
             .iter()
             .filter(|e| !e.is_alive() && e.is_enemy() && e.abilities.shapeshifter)
-            .map(|e| {
-                (
-                    e.id,
-                    crate::entity::enemy::normalize_race(&e.identity.race),
-                    e.position,
-                    e.room_id,
-                )
-            })
+            .map(|e| e.id)
             .collect();
-        for (id, current, pos, room) in shifters {
+        for id in shifters {
+            let Some(old) = self.entity(id).cloned() else {
+                continue;
+            };
+            let current = crate::entity::enemy::normalize_race(&old.identity.race);
+            let pos = old.position;
+            let room = old.room_id;
             let forms = [
                 "Abomination",
                 "Orc",
@@ -5620,8 +5686,10 @@ impl Board {
                 "ChaosWarrior",
                 "Gargoyle",
             ];
-            let roll = dice.d6() as usize;
-            let new_race = forms[(roll - 1) % forms.len()];
+            let d1 = dice.d6().clamp(1, 6) as usize;
+            let d2 = dice.d6().clamp(1, 6) as usize;
+            let roll = (d1 - 1) * 6 + (d2 - 1);
+            let new_race = forms[roll % forms.len()];
             if crate::entity::enemy::normalize_race(new_race) == current {
                 events.push(Event::Info(
                     "¡El Cambiaformas adopta de nuevo su forma actual y se deshace definitivamente!"
@@ -5630,17 +5698,21 @@ impl Board {
                 continue;
             }
             let mut fresh = crate::entity::enemy::new_enemy(new_race, "Warrior", None, pos, room);
+            let form_name = fresh.name().to_string();
             fresh.id = id;
             fresh.identity.name = "Cambiaformas".to_string();
             fresh.abilities.shapeshifter = true;
+            fresh.stun_immune = old.stun_immune;
+            fresh.abilities.sleep_immune = old.abilities.sleep_immune;
+            fresh.abilities.fire_immune = old.abilities.fire_immune;
+            fresh.abilities.magic_resistant = old.abilities.magic_resistant;
             fresh.active = true;
             fresh.dormant = false;
-            let new_name = fresh.name().to_string();
             if let Some(entity) = self.entity_mut(id) {
                 *entity = fresh;
             }
             events.push(Event::Info(format!(
-                "¡El Cambiaformas renace con la forma de {new_name}!"
+                "¡El Cambiaformas renace con la forma de {form_name}!"
             )));
         }
         let dead: Vec<EntityId> = self
@@ -5765,11 +5837,17 @@ impl Board {
             self.entities.retain(|e| e.id != id);
         }
         for (name, race, room) in killed_enemies {
-            let hero = self.living_heroes().into_iter().find(|id| {
-                self.entity(*id).is_some_and(|entity| {
-                    self.map.room_id_at(entity.position.x, entity.position.y) == room
+            let living = self.living_heroes();
+            let hero = killer
+                .filter(|id| living.contains(id))
+                .or_else(|| {
+                    living.iter().copied().find(|id| {
+                        self.entity(*id).is_some_and(|entity| {
+                            self.map.room_id_at(entity.position.x, entity.position.y) == room
+                        })
+                    })
                 })
-            });
+                .or_else(|| living.first().copied());
             events.extend(self.fire_effects(
                 EffectTrigger::Kill,
                 EffectContext {
@@ -5848,7 +5926,7 @@ impl Board {
         {
             return;
         }
-        let rescued: Vec<(EntityId, String, String)> = self
+        let rescued: Vec<(EntityId, String, String, u32)> = self
             .entities
             .iter()
             .filter(|e| {
@@ -5862,15 +5940,30 @@ impl Board {
                     e.id,
                     e.rescue_flag.clone().unwrap_or_default(),
                     e.name().to_string(),
+                    self.map.room_id_at(e.position.x, e.position.y),
                 )
             })
             .collect();
-        for (id, flag, name) in rescued {
+        let mut rescued_rooms = Vec::new();
+        for (id, flag, name, room) in rescued {
             self.effect_flags.insert(flag);
             self.entities.retain(|e| e.id != id);
             events.push(Event::Info(format!(
                 "¡{name} ha sido liberado y se marcha con un gesto de agradecimiento!"
             )));
+            if !rescued_rooms.contains(&room) {
+                rescued_rooms.push(room);
+            }
+        }
+        for room in rescued_rooms {
+            events.extend(self.fire_effects(
+                EffectTrigger::EnterRoom,
+                EffectContext {
+                    hero: Some(hero),
+                    room: Some(room),
+                    ..Default::default()
+                },
+            ));
         }
     }
 
@@ -6143,6 +6236,7 @@ impl Board {
         if let Some(entity) = self.entity_mut(target) {
             entity.take_damage(255);
         }
+        self.last_killer = Some(hero);
         turn.take_action();
         self.grant_direct_loot(hero, target, &mut events);
         events.push(Event::Info(format!(

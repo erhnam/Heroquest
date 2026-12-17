@@ -482,4 +482,191 @@ fn rejects_invalid_effect_actions_and_zargon_room() {
     ))
     .expect("efecto válido");
     assert_eq!(valid.effects.len(), 1);
+fn spawn_relocates_to_free_adjacent_cell_and_avoids_furniture() {
+    // Origen ocupado por el Héroe: el monstruo aparece en una adyacente libre.
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 2, 1, 1, Human, Barbarian, broad_sword\n\
+         [EFFECT]\n\
+         id = invocar\n\
+         trigger = inicio\n\
+         accion = spawn:Orc,2,1,1",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    let hero_pos = board.entity(hero).unwrap().position;
+    let events = board.fire_effects(EffectTrigger::Start, EffectContext::default());
+    let orc = board
+        .entities
+        .iter()
+        .find(|e| e.is_enemy() && e.identity.race == "Orc")
+        .expect("el Orco debe aparecer");
+    assert_ne!(
+        orc.position, hero_pos,
+        "no puede duplicar la casilla del Héroe"
+    );
+    assert!(hero_pos.is_orthogonal_adjacent(&orc.position));
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::Info(t) if t.contains("Orco")))
+    );
+
+    // Origen con mueble que bloquea: se desplaza a una adyacente libre.
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Furniture, 3, 1, 1, Roca, R, 1, 1\n\
+         [EFFECT]\n\
+         id = invocar\n\
+         trigger = inicio\n\
+         accion = spawn:Goblin,3,1,1",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    board.fire_effects(EffectTrigger::Start, EffectContext::default());
+    let goblin = board
+        .entities
+        .iter()
+        .find(|e| e.is_enemy() && e.identity.race == "Goblin")
+        .expect("el Goblin debe aparecer");
+    assert_ne!(goblin.position, Position::new(3, 1));
+    assert!(
+        board
+            .blocking_furniture_at(goblin.position.x, goblin.position.y)
+            .is_none()
+    );
+    assert_eq!(goblin.position.manhattan(&Position::new(3, 1)), 1);
+}
+
+#[test]
+fn spawn_is_rejected_when_no_adjacent_cell_is_free() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #####\n\
+         #111#\n\
+         #####\n\
+         [ENTITIES]\n\
+         Hero, 2, 1, 1, Human, Barbarian, broad_sword\n\
+         Enemy, 1, 1, 1, Goblin, Minion, -\n\
+         Enemy, 3, 1, 1, Goblin, Minion, -\n\
+         [EFFECT]\n\
+         id = invocar\n\
+         trigger = inicio\n\
+         accion = spawn:Orc,2,1,1",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let events = board.fire_effects(EffectTrigger::Start, EffectContext::default());
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::Info(t) if t.contains("No hay casilla libre")))
+    );
+    assert_eq!(
+        board
+            .entities
+            .iter()
+            .filter(|e| e.is_enemy() && e.identity.race == "Orc")
+            .count(),
+        0,
+        "sin casilla libre no debe crearse el monstruo"
+    );
+    assert_eq!(board.entities.iter().filter(|e| e.is_enemy()).count(), 2);
+}
+
+#[test]
+fn teleport_rejects_occupied_or_furnished_destination() {
+    // Destino ocupado por otro ser vivo.
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Enemy, 3, 1, 1, Goblin, Minion, -\n\
+         [EFFECT]\n\
+         id = salto\n\
+         trigger = inicio\n\
+         accion = teleport:3,1",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    let events = board.fire_effects(
+        EffectTrigger::Start,
+        EffectContext {
+            hero: Some(hero),
+            ..Default::default()
+        },
+    );
+    assert_eq!(board.entity(hero).unwrap().position, Position::new(1, 1));
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::Info(t) if t.contains("bloqueada u ocupada")))
+    );
+
+    // Destino con mueble que bloquea.
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Furniture, 3, 1, 1, Roca, R, 1, 1\n\
+         [EFFECT]\n\
+         id = salto\n\
+         trigger = inicio\n\
+         accion = teleport:3,1",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    board.fire_effects(
+        EffectTrigger::Start,
+        EffectContext {
+            hero: Some(hero),
+            ..Default::default()
+        },
+    );
+    assert_eq!(board.entity(hero).unwrap().position, Position::new(1, 1));
+
+    // Destino libre: el teletransporte sí se ejecuta.
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         [EFFECT]\n\
+         id = salto\n\
+         trigger = inicio\n\
+         accion = teleport:4,1",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    board.fire_effects(
+        EffectTrigger::Start,
+        EffectContext {
+            hero: Some(hero),
+            ..Default::default()
+        },
+    );
+    assert_eq!(board.entity(hero).unwrap().position, Position::new(4, 1));
 }

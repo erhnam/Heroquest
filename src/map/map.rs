@@ -250,6 +250,8 @@ pub enum EffectCondition {
     Gold(u32),
     /// No quedan monstruos vivos (en la sala del disparador, si la hay).
     NoEnemies,
+    /// No queda ningún monstruo vivo cuyo nombre o raza coincida.
+    NoEnemy(String),
     /// El objetivo de la misión ya está marcado.
     ObjectiveMet,
     /// El monstruo muerto coincide con el nombre o la raza indicados.
@@ -2987,7 +2989,7 @@ fn parse_effect_condition(value: &str) -> Result<EffectCondition, String> {
     }
     let Some((kind, rest)) = value.split_once(':') else {
         return Err(format!(
-            "Condición de efecto inválida: '{value}' (llave:, flag:, no_flag:, oro:, enemigo:)"
+            "Condición de efecto inválida: '{value}' (llave:, flag:, no_flag:, oro:, enemigo:, sin_enemigo:)"
         ));
     };
     let kind = kind.trim().to_ascii_lowercase();
@@ -3005,6 +3007,9 @@ fn parse_effect_condition(value: &str) -> Result<EffectCondition, String> {
             })?))
         }
         "enemigo" | "enemy" => Ok(EffectCondition::EnemyName(rest.to_string())),
+        "sin_enemigo" | "no_enemigo" | "sin_enemigos" | "no_enemy" => {
+            Ok(EffectCondition::NoEnemy(rest.to_string()))
+        }
         _ => Err(format!("Condición de efecto desconocida: '{value}'")),
     }
 }

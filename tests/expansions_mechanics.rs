@@ -379,19 +379,115 @@ fn shapeshifter_reborn_until_same_form_and_forge_hazard() {
         .find(|e| e.name() == "Cambiaformas")
         .unwrap()
         .id;
+    assert!(board.entity(shifter).unwrap().stun_immune);
     board.entity_mut(shifter).unwrap().vitality.body = 0;
-    // Dado rojo 2 -> forma Orco (distinta de Abominación): renace.
-    let mut dice = ScriptedDice::new(vec![]).with_d6([2]);
-    board.remove_dead(&mut dice);
+    // Dos dados 1, 2 -> índice 1 -> forma Orco (distinta de Abominación): renace.
+    let mut dice = ScriptedDice::new(vec![]).with_d6([1, 2]);
+    let events = board.remove_dead(&mut dice);
     let entity = board.entity(shifter).expect("el Cambiaformas sigue vivo");
     assert!(entity.is_alive());
     assert_eq!(entity.identity.race, "Orc");
     assert_eq!(entity.name(), "Cambiaformas");
-    // Otra vez 2 -> misma forma que la actual: desaparece definitivamente.
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::Info(t) if t.contains("Orco Guerrero"))),
+        "el log debe mostrar la forma real: {:?}",
+        events.iter().map(|e| e.text()).collect::<Vec<_>>()
+    );
+    // Conserva inmunidades al aturdir/dormir/fuego/hechizos al reemplazar la entidad.
+    assert!(entity.stun_immune);
+    assert!(entity.abilities.shapeshifter);
     board.entity_mut(shifter).unwrap().vitality.body = 0;
-    let mut dice = ScriptedDice::new(vec![]).with_d6([2]);
+    // Mismos dados 1, 2 -> misma forma actual: desaparece definitivamente.
+    let mut dice = ScriptedDice::new(vec![]).with_d6([1, 2]);
     board.remove_dead(&mut dice);
     assert!(board.entity(shifter).is_none());
+
+    // Todas las formas son alcanzables con 2d6 (36 resultados módulo 8) y el
+    // reparto es razonable (cada forma aparece 4 o 5 veces).
+    let mut counts = std::collections::HashMap::new();
+    for d1 in 1..=6u8 {
+        for d2 in 1..=6u8 {
+            let map = Map::parse(
+                "[TILES]\n\
+                 #######\n\
+                 #11111#\n\
+                 #11111#\n\
+                 #######\n\
+                 [ENTITIES]\n\
+                 Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+                 Enemy, 4, 1, 1, Abomination, Warrior, -, -, nombre=Cambiaformas, cambiaformas=1\n",
+            )
+            .unwrap();
+            let mut board = Board::new(map);
+            let shifter = board
+                .entities
+                .iter()
+                .find(|e| e.name() == "Cambiaformas")
+                .unwrap()
+                .id;
+            board.entity_mut(shifter).unwrap().vitality.body = 0;
+            let mut dice = ScriptedDice::new(vec![]).with_d6([d1, d2]);
+            board.remove_dead(&mut dice);
+            let race = board
+                .entity(shifter)
+                .map(|e| rolegame::entity::enemy::normalize_race(&e.identity.race))
+                .unwrap_or_else(|| "abomination".to_string());
+            *counts.entry(race).or_insert(0usize) += 1;
+        }
+    }
+    for race in [
+        "abomination",
+        "orc",
+        "goblin",
+        "skeleton",
+        "zombie",
+        "mummy",
+        "chaoswarrior",
+        "gargoyle",
+    ] {
+        let count = counts.get(race).copied().unwrap_or(0);
+        assert!(
+            (4..=5).contains(&count),
+            "forma {race} inalcanzable o desequilibrada: {count}"
+        );
+    }
+    assert_eq!(counts.len(), 8);
+
+    // Conserva además las inmunidades que tuviera la forma anterior.
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Enemy, 4, 1, 1, Abomination, Warrior, -, -, nombre=Cambiaformas, cambiaformas=1\n",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let shifter = board
+        .entities
+        .iter()
+        .find(|e| e.name() == "Cambiaformas")
+        .unwrap()
+        .id;
+    {
+        let entity = board.entity_mut(shifter).unwrap();
+        entity.abilities.sleep_immune = true;
+        entity.abilities.fire_immune = true;
+        entity.abilities.magic_resistant = true;
+        entity.vitality.body = 0;
+    }
+    let mut dice = ScriptedDice::new(vec![]).with_d6([1, 2]);
+    board.remove_dead(&mut dice);
+    let entity = board.entity(shifter).expect("el Cambiaformas sigue vivo");
+    assert!(entity.stun_immune);
+    assert!(entity.abilities.sleep_immune);
+    assert!(entity.abilities.fire_immune);
+    assert!(entity.abilities.magic_resistant);
 
     // Forja peligrosa: el no Enano pierde 1 PC con calavera; el Enano no.
     let map = Map::parse(

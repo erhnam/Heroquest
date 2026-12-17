@@ -133,6 +133,23 @@ sala = 3
 accion = llave:Libro de la Necrópolis
 accion = mensaje:¡Descubrís un libro encuadernado en cuero cuyas páginas ilustran la jungla y una choza misteriosa! El tomo os guía hacia vuestro próximo destino.
 accion = flag:libro_encontrado
+
+[EFFECT]
+id = libro_necroplis_objetivo
+trigger = buscar_tesoro
+sala = 3
+requiere = flag:libro_encontrado
+requiere = sin_enemigo:Momia Arcana
+accion = mensaje:¡Las Momias Arcanas ya no guardan la necrópolis! El libro señala el camino hacia la Misión 10.
+accion = objetivo
+
+[EFFECT]
+id = momias_arcanas_derrotadas
+trigger = matar
+requiere = flag:libro_encontrado
+requiere = enemigo:Momia Arcana
+requiere = sin_enemigo:Momia Arcana
+accion = mensaje:¡Las Momias Arcanas ya no guardan la necrópolis! El libro señala el camino hacia la Misión 10.
 accion = objetivo
 
 [OBJECTIVE]

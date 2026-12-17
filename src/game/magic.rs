@@ -947,6 +947,14 @@ impl Board {
         if target_id != caster {
             self.grant_direct_loot(caster, target_id, &mut events);
         }
+        if caster_is_hero
+            && self
+                .entities
+                .iter()
+                .any(|entity| entity.is_enemy() && !entity.is_alive())
+        {
+            self.last_killer = Some(caster);
+        }
         events.push(Event::SpellCast {
             caster,
             caster_name,

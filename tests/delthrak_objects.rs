@@ -664,13 +664,28 @@ fn tharn_rescue_and_necroplis_book_end_mission() {
     use rolegame::game::EffectContext;
     use rolegame::map::EffectTrigger;
 
-    // M1: entrar en la sala de Tharn (sin monstruos) marca el objetivo y
-    // termina la misión (OBJETIVO_FINAL).
+    // M1: Tharn es un PNJ rescatable por proximidad; revelar la sala no basta.
     let map = Map::load("maps/delthrak/mision01.txt").unwrap();
     assert!(map.objective_ends);
+    let tharn_place = map
+        .entity_placements
+        .iter()
+        .find(|p| p.entity.name() == "Tharn")
+        .expect("falta Tharn");
+    assert_eq!(
+        tharn_place.entity.rescue_flag.as_deref(),
+        Some("tharn_rescatado")
+    );
     let mut board = Board::new(map);
     let hero = hero_id(&board);
-    let events = board.fire_effects(
+    let tharn = board
+        .entities
+        .iter()
+        .find(|e| e.name() == "Tharn")
+        .expect("falta Tharn en el tablero")
+        .id;
+    let tharn_pos = board.entity(tharn).unwrap().position;
+    let reveal_events = board.fire_effects(
         EffectTrigger::EnterRoom,
         EffectContext {
             hero: Some(hero),
@@ -679,18 +694,46 @@ fn tharn_rescue_and_necroplis_book_end_mission() {
         },
     );
     assert!(
-        events
+        !reveal_events
+            .iter()
+            .any(|e| matches!(e, Event::Info(t) if t.contains("Tharn"))),
+        "revelar la sala no rescata a Tharn"
+    );
+    assert!(!board.has_effect_flag("tharn_rescatado"));
+    assert!(!board.objective_met);
+    assert!(!matches!(board.check_objective(), Some(Event::Victory)));
+
+    // Al acercarse un Héroe, check_npc_rescues lo libera y marca el objetivo.
+    let adjacent = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+        .into_iter()
+        .map(|(dx, dy)| Position::new(tharn_pos.x + dx, tharn_pos.y + dy))
+        .find(|p| board.map.is_walkable(p.x, p.y) && board.entity_at(p.x, p.y).is_none())
+        .expect("sin casilla libre junto a Tharn");
+    board.entity_mut(hero).unwrap().position = adjacent;
+    let mut rescue_events = Vec::new();
+    board.check_npc_rescues(hero, &mut rescue_events);
+    assert!(board.has_effect_flag("tharn_rescatado"));
+    assert!(
+        board.entity(tharn).is_none(),
+        "Tharn se marcha al rescatarlo"
+    );
+    assert!(
+        rescue_events
             .iter()
             .any(|e| matches!(e, Event::Info(t) if t.contains("Tharn")))
     );
     assert!(board.objective_met);
     assert!(matches!(board.check_objective(), Some(Event::Victory)));
 
-    // M9: buscar en la librería de la sala 3 halla el libro y cierra la misión.
-    let map = Map::load("maps/delthrak/mision09.txt").unwrap();
-    assert!(map.objective_ends);
-    let mut board = Board::new(map);
-    let hero = hero_id(&board);
+    // M9: hallar el libro no cierra la misión mientras queden Momias Arcanas.
+    let load_m9 = || {
+        let map = Map::load("maps/delthrak/mision09.txt").unwrap();
+        assert!(map.objective_ends);
+        let board = Board::new(map);
+        let hero = hero_id(&board);
+        (board, hero)
+    };
+    let (mut board, hero) = load_m9();
     let events = board.fire_effects(
         EffectTrigger::SearchTreasure,
         EffectContext {
@@ -712,6 +755,63 @@ fn tharn_rescue_and_necroplis_book_end_mission() {
             .iter()
             .any(|k| k == "Libro de la Necrópolis")
     );
+    assert!(board.has_effect_flag("libro_encontrado"));
+    assert!(
+        !board.objective_met,
+        "las Momias Arcanas siguen vivas: el libro no debe cerrar la misión"
+    );
+    assert!(!matches!(board.check_objective(), Some(Event::Victory)));
+
+    // Al derrotar a las Momias Arcanas, el libro ya hallado marca el objetivo.
+    let mummies: Vec<EntityId> = board
+        .entities
+        .iter()
+        .filter(|e| {
+            e.is_enemy()
+                && rolegame::entity::enemy::normalize_race(&e.identity.race) == "arcanemummy"
+        })
+        .map(|e| e.id)
+        .collect();
+    assert!(!mummies.is_empty());
+    for id in &mummies {
+        board.entity_mut(*id).unwrap().vitality.body = 0;
+    }
+    let mut dice = ScriptedDice::new(vec![]);
+    board.remove_dead(&mut dice);
+    assert!(board.objective_met);
+    assert!(matches!(board.check_objective(), Some(Event::Victory)));
+
+    // Orden inverso: si primero caen las Momias, buscar el libro cierra la misión.
+    let (mut board, hero) = load_m9();
+    let mummies: Vec<EntityId> = board
+        .entities
+        .iter()
+        .filter(|e| {
+            e.is_enemy()
+                && rolegame::entity::enemy::normalize_race(&e.identity.race) == "arcanemummy"
+        })
+        .map(|e| e.id)
+        .collect();
+    for id in &mummies {
+        board.entity_mut(*id).unwrap().vitality.body = 0;
+    }
+    let mut dice = ScriptedDice::new(vec![]);
+    board.remove_dead(&mut dice);
+    assert!(!board.objective_met, "aún falta hallar el libro");
+    let events = board.fire_effects(
+        EffectTrigger::SearchTreasure,
+        EffectContext {
+            hero: Some(hero),
+            room: Some(3),
+            ..Default::default()
+        },
+    );
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::Info(t) if t.contains("libro")))
+    );
+    assert!(board.objective_met);
     assert!(matches!(board.check_objective(), Some(Event::Victory)));
 }
 
@@ -914,6 +1014,94 @@ fn m07_raptor_rescue_and_artifact_reward() {
             .iter()
             .any(|e| matches!(e, Event::ArtifactFound { .. }))
     );
+    assert!(
+        board
+            .entity(hero)
+            .unwrap()
+            .artifacts
+            .iter()
+            .any(|a| a == "brazalete_raptor")
+    );
+}
+
+#[test]
+fn m07_ranged_kill_rewards_raptor_bracelet_to_killer() {
+    let make_board = || {
+        let map = Map::parse(
+            "[TILES]\n\
+             #########\n\
+             #1111222#\n\
+             #1111222#\n\
+             #########\n\
+             [ENTITIES]\n\
+             Hero, 1, 1, 1, Human, Mage, dagger, Bola de Fuego\n\
+             Enemy, 5, 1, 2, Serpent, Minion, -, -, nombre=Cadmila la Serpiente\n\
+             [EFFECT]\n\
+             id = premio_raptor\n\
+             trigger = matar\n\
+             requiere = enemigo:Cadmila\n\
+             requiere = flag:raptor_liberado\n\
+             accion = artefacto:brazalete_raptor\n",
+        )
+        .unwrap();
+        let board = Board::new(map);
+        let hero = hero_id(&board);
+        (board, hero)
+    };
+
+    // Muerte a distancia con hechizo: el asesino está en otra sala que Cadmila.
+    let (mut board, hero) = make_board();
+    board.effect_flags.insert("raptor_liberado".into());
+    let cadmila = board
+        .entities
+        .iter()
+        .find(|e| e.name().contains("Cadmila"))
+        .unwrap()
+        .id;
+    assert_ne!(
+        board.map.room_id_at(
+            board.entity(hero).unwrap().position.x,
+            board.entity(hero).unwrap().position.y
+        ),
+        board.map.room_id_at(
+            board.entity(cadmila).unwrap().position.x,
+            board.entity(cadmila).unwrap().position.y
+        )
+    );
+    board.entity_mut(cadmila).unwrap().vitality.body = 1;
+    let spell = board
+        .entity(hero)
+        .unwrap()
+        .spells
+        .iter()
+        .position(|s| s.name == "Bola de Fuego")
+        .expect("falta Bola de Fuego");
+    let mut turn = turn_with(0);
+    let mut dice = ScriptedDice::new(vec![]).with_d6([1, 1]);
+    board.cast_spell(hero, spell, Some(cadmila), Some(&mut turn), &mut dice);
+    board.remove_dead(&mut dice);
+    assert!(
+        board
+            .entity(hero)
+            .unwrap()
+            .artifacts
+            .iter()
+            .any(|a| a == "brazalete_raptor"),
+        "el Brazalete debe entregarse al Héroe que mata a Cadmila aunque esté en otra sala"
+    );
+
+    // Respaldo: si cadmila muere sin asesino registrado, un Héroe vivo recibe el premio.
+    let (mut board, hero) = make_board();
+    board.effect_flags.insert("raptor_liberado".into());
+    let cadmila = board
+        .entities
+        .iter()
+        .find(|e| e.name().contains("Cadmila"))
+        .unwrap()
+        .id;
+    board.entity_mut(cadmila).unwrap().vitality.body = 0;
+    let mut dice = ScriptedDice::new(vec![]);
+    board.remove_dead(&mut dice);
     assert!(
         board
             .entity(hero)

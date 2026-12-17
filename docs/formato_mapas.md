@@ -549,6 +549,7 @@ accion = abrir:14,7,E
 | `no_flag:Nombre` | La bandera no está activa. |
 | `oro:N` | El héroe que dispara lleva al menos `N` monedas. |
 | `sin_monstruos` | No quedan monstruos vivos en la sala del disparador (o en todo el tablero si no hay sala). |
+| `sin_enemigo:Nombre` | No queda ningún monstruo vivo cuyo nombre o raza coincida con `Nombre`. |
 | `objetivo` | El objetivo de misión ya está marcado. |
 | `enemigo:Nombre` | El monstruo muerto coincide con ese nombre o raza (solo con `matar`). |
 
@@ -573,8 +574,13 @@ Notas de comportamiento:
 - Las condiciones se evalúan antes de ejecutar las acciones, en el orden en
   que aparecen los efectos en el mapa.
 - En `entrar_sala`, el héroe del contexto es el héroe activo. En
-  `buscar_tesoro`, el que busca. En `matar`, el primer héroe vivo de la sala.
-  En `inicio` no hay héroe: las acciones que lo necesiten se omiten o avisan.
+  `buscar_tesoro`, el que busca. En `matar`, el héroe que abatió al monstruo
+  (aunque sea a distancia); si no consta, el primer héroe vivo de la sala y,
+  en su defecto, cualquier héroe vivo. En `inicio` no hay héroe: las acciones
+  que lo necesiten se omiten o avisan.
+- Los PNJ con `rescatar=bandera` se liberan al estar
+  ortogonalmente adyacentes a un Héroe; el rescate activa la bandera y dispara
+  los efectos `entrar_sala` de la sala del PNJ con el Héroe rescatador.
 - `objetivo` permite ganar con `[EXIT] requiere=objetivo` (o con la salida por
   escalera) aunque queden monstruos vivos.
 - `revelar` puede encadenar efectos de entrada, pero el motor corta la cadena

@@ -644,6 +644,7 @@ impl EditorState {
                         EffectCondition::NotFlag(v) => format!("no_flag:{v}"),
                         EffectCondition::Gold(n) => format!("oro:{n}"),
                         EffectCondition::NoEnemies => "sin_monstruos".to_string(),
+                        EffectCondition::NoEnemy(v) => format!("sin_enemigo:{v}"),
                         EffectCondition::ObjectiveMet => "objetivo".to_string(),
                         EffectCondition::EnemyName(v) => format!("enemigo:{v}"),
                     };

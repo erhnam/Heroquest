@@ -411,6 +411,9 @@ impl Board {
             }
             let killed = self.entity(target).map(|t| !t.is_alive()).unwrap_or(true);
             if killed {
+                if attacker_is_hero {
+                    self.last_killer = Some(attacker);
+                }
                 self.grant_direct_loot(attacker, target, &mut events);
             }
 
@@ -487,6 +490,9 @@ impl Board {
             }
             let killed = self.entity(target).map(|t| !t.is_alive()).unwrap_or(true);
             if killed {
+                if attacker_is_hero {
+                    self.last_killer = Some(attacker);
+                }
                 self.grant_direct_loot(attacker, target, &mut events);
             }
             events.push(Event::AttackResolved {
