@@ -14,9 +14,9 @@ Fecha: 2026-12-17
 - [x] 1. Sacrificio de M16: `remove_dead` no debe revivir con pociones, hechizos, pergaminos ni Elixir a héroes `sacrificed`.
 - [x] 2. Guardar/cargar en victoria: conservar `Phase::Victory` y `pending_reward_potions`, no duplicar recompensas ni convertir victoria en derrota.
 - [x] 3. Anillo de Fuego: conservar `fire_ring_uses` al cambiar de misión y al transferir el artefacto.
-- [ ] 4. Borokk/`mind_attack`: el ataque mental debe respetar dormido, hipnotizado, aturdido y acobardado.
-- [ ] 5. Subyugación/Dominación: expirar al final del turno del lanzador y permitir que el héroe dominado ataque.
-- [ ] 6. Parálisis Mental: aplicar la regla de la carta (calaveras del atacante) y la defensa/ruptura correspondientes.
+- [x] 4. Borokk/`mind_attack`: el ataque mental debe respetar dormido, hipnotizado, aturdido y acobardado.
+- [x] 5. Subyugación/Dominación: expirar al final del turno del lanzador y permitir que el héroe dominado ataque.
+- [x] 6. Parálisis Mental: aplicar la regla de la carta (calaveras del atacante) y la defensa/ruptura correspondientes.
 - [x] 7. Reliquias de misión compartidas/transferibles/recogibles; evitar softlock si muere el portador.
 - [x] 8. Conclusión C: no dar el Cinturón del Poder al Mago/Bruja.
 - [x] 9. Poción de Delthrak contextual en tienda y recompensas, no solo al resolver tesoros.
