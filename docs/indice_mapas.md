@@ -17,6 +17,19 @@ python3 tools/split_pdf_pages.py "pdf/.../Libro de Misiones.pdf" /tmp/libro --sh
 - Página PDF vertical con dos páginas de libro apiladas: se separa en `pNNa.png`
   (arriba, página par del libro) y `pNNb.png` (abajo, página impar).
 
+Para contrastar la geometría de un plano ya separado contra un `.txt`:
+
+```bash
+python3 tools/map_plan_extract.py /tmp/libro/p15a.png --compare maps/congelado/mision01.txt
+```
+
+`tools/map_plan_extract.py` calibra la rejilla 26x19 del plano por proyección
+de líneas y compara suelo/roca. Sirve para detectar reconstrucciones antiguas
+incorrectas antes de rehacerlas. Primeros avisos: `maps/trowl/mision01.txt`
+tiene 23 casillas de suelo/roca distintas del plano real (`p09a`), y
+`maps/congelado/mision01.txt` tiene 180 respecto a `p15a` (geometría antigua muy
+alejada del plano).
+
 ## 05.1 El Retorno del Señor de los Brujos (`trowl`)
 
 PDF: `pdf/05.1. El Retorno del Señor de los Brujos (Expansión)/05.1.1 - El Retorno del Señor de los Brujos - Libro de Misiones.pdf`
@@ -69,19 +82,81 @@ PDF: `pdf/03.1. La Profecía de Telor (Expansión)/03.1.1 - La Profecía de Telo
 Páginas que no son plano de misión: p.18–19 (trasfondo/reglas), p.34
 (Conclusión), p.35 (Referencias de Artefactos), p.36 (contraportada).
 
+## 07.2 El Horror Congelado (`congelado`)
+
+PDF del libro: 20 páginas PDF verticales = 40 recortes (`pNNa` arriba /
+`pNNb` abajo). El libro mezcla planos y notas en mitades distintas; emparejado
+por rótulos del plano y notas de misión:
+
+| Misión | Plano | Texto / notas | Evidencia |
+|---|---|---|---|
+| M1 El Paso de Xanon | PDF p.15a | PDF p.15b (Página 15) | Rótulos A–E del plano y notas A–E del texto. |
+| M2 La Prueba de Hielo | PDF p.17a | PDF p.17b (Página 17) | Rótulos A–D y túnel de hielo; notas A–E. |
+| M3 El Rescate | PDF p.19a | PDF p.19b (Página 19) | Rótulos A–E y notas de Gothar. |
+| M4 La Puerta Glacial | PDF p.20a | PDF p.20b (Página 21) | Rótulos A–E; cornisa de hielo y Gremlin enjaulado. |
+| M5 Las Letales Profundidades | PDF p.18a | PDF p.18b (Página 23) | Rótulos A–F y notas de vilor/túneles. |
+| M6 El Camino Congelado | PDF p.16a | PDF p.16b (Página 25) | Rótulos A–G y notas de gas/cornisa. |
+| M7 Los Salones de Kelvinos | PDF p.14a | PDF p.14b (Página 27) | Rótulos A–D y notas de Kelvinos/Niebla Viviente. |
+| M8 La Búsqueda del Cetro | PDF p.13a | PDF p.12b (Página 29) | El plano lleva A–G (túneles, estantería, cofre, cornisa, cetro); el texto está en `p12b`, no en `p13b`. |
+| M9 El Corazón de Hielo (doble 9–10, notas A–F) | PDF p.11a | PDF p.10b (Página 31) | Plano con notas A–F. |
+| M10 El Horror Congelado (notas G–M) | PDF p.9a | PDF p.10b (Página 31) y notas G–M | Plano con notas G–M; la misión doble comparte/introduce el texto en `p10b`. |
+
+Otras mitades: `p12a` es «Un Mensaje de Mentor» (Página 12), no un plano.
+
+## 04.1 El Tormento de la Reina de los Espíritus (`tsqt`)
+
+PDF de 36 páginas apaisadas; una página de libro por PDF. Patrón regular
+confirmado en páginas iniciales: para `N = 1..14`, el plano es la página
+`2*N + 4` y el texto/notas la página `2*N + 5`.
+
+| Misión | Plano | Texto / notas |
+|---|---|---|
+| M1 Ruinas de la Fortaleza del Wyvern: Planta Baja | p.6 | p.7 |
+| M2 El Cuartel de los Bandidos | p.8 | p.9 |
+| M3 La Tumba de Nelath | p.10 | p.11 |
+| M4 Las Madrigueras de los Goblins | p.12 | p.13 |
+| M5 El Héroe Infiltrado | p.14 | p.15 |
+| M6 Huida Peligrosa | p.16 | p.17 |
+| M7 El Templo Ahogado | p.18 | p.19 |
+| M8 Las Catacumbas Inundadas | p.20 | p.21 |
+| M9 El Exilio del Sabio | p.22 | p.23 |
+| M10 La Torre de la Tierra | p.24 | p.25 |
+| M11 La Torre del Agua | p.26 | p.27 |
+| M12 La Torre del Aire | p.28 | p.29 |
+| M13 La Torre de Fuego | p.30 | p.31 |
+| M14 La Aguja de los Espíritus | p.32 | p.33 |
+
+Páginas finales: p.34–36 (conclusión/créditos/contraportada), no son planos.
+
+## 11.1 La Cripta de la Oscuridad Perpetua (`cripta`)
+
+PDF de 28 páginas apaisadas; una página de libro por PDF. Para `N = 1..10`,
+plano en `2*N + 4` y texto/notas en `2*N + 5` (texto confirmado también por
+capa de texto del PDF):
+
+| Misión | Plano | Texto / notas |
+|---|---|---|
+| M1 La Taberna «La Rata y la Vela» | p.6 | p.7 |
+| M2 La Fuga | p.8 | p.9 |
+| M3 El Pantano de las Penas | p.10 | p.11 |
+| M4 La Mina Perdida de Tyjit Shaleaxe | p.12 | p.13 |
+| M5 La Ciudad Hundida de Buubhealxea | p.14 | p.15 |
+| M6 La Tumba del Odio | p.16 | p.17 |
+| M7 Salas de la Perdición | p.18 | p.19 |
+| M8 La Forja del Rey de la Montaña | p.20 | p.21 |
+| M9 El Trono del Caballero de la Muerte | p.22 | p.23 |
+| M10 La Cripta de la Oscuridad Perpetua | p.24 | p.25 |
+
+`p26`–`p28`: material final/contraportada, no son planos.
+
 ## Pendiente de completar en próximos bloques
 
 Libros ya localizados y con estructura conocida, pendientes de cerrar tabla
 misión ↔ plano ↔ texto con el mismo cotejo:
 
-- `tsqt` (36 páginas apaisadas, una página de libro por PDF): textos desde
-  `pdftotext` en p.7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31, 33;
-  falta confirmar planos y páginas especiales.
-- `cripta` (28 páginas apaisadas): textos en p.7, 9, 11, 13, 15, 17, 19, 21,
-  23, 25; falta confirmar planos.
-- `congelado` (20 páginas PDF verticales = 40 mitades), `espejo` (20 = 40),
-  `luna` (20 = 40), `toh` (23 = 46): hay que separar mitades y emparejar
-  planos/notas por contenido (los planos tienen letras y notas propias).
+- `espejo` (20 páginas PDF verticales = 40 mitades), `luna` (20 = 40),
+  `toh` (23 = 46): hay que separar mitades y emparejar planos/notas por
+  contenido (los planos tienen letras y notas propias).
 - `delthrak` (52 páginas apaisadas): pendiente de clasificar planos, textos y
   páginas de reglas.
 - Misiones online (`caida`, `norte`, `rogar`, `reinabruja`, `xorxel`, `nc`):

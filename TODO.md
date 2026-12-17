@@ -191,10 +191,13 @@ Pendiente de más contenido:
       páginas giradas.
 - [x] Herramienta `tools/split_pdf_pages.py` para separar páginas/recortes y
       generar hojas de contacto.
-- [x] `docs/indice_mapas.md`: índice verificado de `trowl` (incluido el mapa
-      real de M10 en `p07a`, antes reconstruido solo desde notas) y `ttp`;
-      pendiente completar `tsqt`, `cripta`, `congelado`, `espejo`, `luna`,
-      `toh`, `delthrak` y misiones online.
+- [x] `docs/indice_mapas.md`: índices verificados de `trowl` (incluido el mapa
+      real de M10 en `p07a`, antes reconstruido solo desde notas), `ttp`,
+      `congelado` (mitades `a`/`b`), `tsqt` y `cripta`; pendiente completar
+      `espejo`, `luna`, `toh`, `delthrak` y misiones online.
+- [x] `tools/map_plan_extract.py`: calibración 26x19 de un plano y comparación
+      suelo/roca. Primeros avisos: `trowl/m01` difiere en 23 casillas del plano
+      `p09a`; `congelado/m01` difiere en 180 casillas del plano `p15a`.
 - [x] `docs/indice_cartas.md`: inventario inicial de PDF de cartas por
       expansión y reglas de cotejo; pendiente revisar carta a carta.
 - [ ] Fase 1: comprobar y corregir cartas/efectos que falten o estén
