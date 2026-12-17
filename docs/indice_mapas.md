@@ -240,11 +240,27 @@ Las misiones ramificadas comparten numeración de páginas:
 
 `p1`–`p11` son portada, índice y reglas; `p44`–`p52` conclusiones/tablas.
 
+## Misiones online
+
+En estos PDF el plano y el texto de misión comparten la misma página; las
+páginas extra son reglas/notas/trasfondo (verificado visualmente):
+
+| Campaña | PDF | Plano y texto | Páginas extra |
+|---|---|---|---|
+| `nc` Nuevos Comienzos | `01.1.2 - Nuevos Comienzos - Libro de Misiones.pdf` | p.1 (plano arriba, Misión Online 0 abajo) | p.2: notas/trasfondo y reglas |
+| `rogar` La Cámara de Rógar | `01.2.1 - La Cámara de Rógar - Libro de Misiones.pdf` | p.1 (plano arriba, Misión de Entrenamiento abajo) | — |
+| `xorxel` Los Túneles Abandonados de Xor-Xel | `02.1.1 - Los Túneles Abandonados de Xor-Xel - Libro de Misiones.pdf` | p.1 (plano arriba, Misión Online 01 abajo) | — |
+| `norte` En las Tierras del Norte | `07.1.1 - En las Tierras del Norte - Libro de Misiones.pdf` | p.1 (plano arriba, Misión Online 2 abajo) | p.2: reglas de aliados/objetivos |
+| `caida` La Caída del Caballero | `09.1.1 - La Caída del Caballero - Libro de Misiones.pdf` | p.1 (plano arriba, Misión Online 003 abajo) | p.2: notas y trasfondo |
+| `reinabruja` El Regreso de la Reina Bruja | `Misión Online 05. El Regreso de la Reina Bruja.pdf` | p.1 (plano arriba, Misión Online 005 abajo) | p.2: notas, opciones de camino y conclusión |
+
 ## Pendiente de completar en próximos bloques
 
-- Misiones online (`caida`, `norte`, `rogar`, `reinabruja`, `xorxel`, `nc`):
-  ficheros pequeños, pendiente de índice propio.
-- Cartas: `docs/indice_cartas.md` está en inventario de PDF/páginas; falta el
-  cotejo carta a carta (nombre, texto, restricciones, usos y estado en motor).
-- Una vez cerrado el índice de cartas, empezar la Fase 2: reconstrucción de
-  mapas por expansión desde el plano real y sus notas emparejadas.
+- Cartas: `docs/indice_cartas.md` está en inventario de PDF/páginas y solo
+  `trowl` tiene primer inventario visual; falta el cotejo carta a carta (nombre,
+  texto, restricciones, usos y estado en motor) del resto de expansiones.
+- Fase 2: reconstruir mapas por expansión desde el plano real y sus notas
+  emparejadas. Siguiente paso técnico: detectar muros de borde y puertas entre
+  salas en los planos (la máscara suelo/roca sola no basta) para generar salas,
+  `[TILES]` y `[DOORS]`; después reubicar entidades/objetos/notas desde el
+  plano y el texto emparejados.
