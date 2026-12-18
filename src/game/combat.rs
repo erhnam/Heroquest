@@ -121,6 +121,21 @@ impl Board {
             });
             return events;
         }
+        if attacker_is_hero
+            && let Some(weapon_name) = self
+                .entity(attacker)
+                .and_then(|e| e.weapon.as_ref())
+                .map(|w| w.name.clone())
+            && let Some(entity) = self.entity(attacker)
+            && let Some(reason) = crate::entity::shared::weapon::deny_reason(entity, &weapon_name)
+        {
+            events.push(Event::Blocked {
+                hero: attacker,
+                name: attacker_name,
+                reason,
+            });
+            return events;
+        }
         // Guardias que no actúan hasta ser atacados (Esqueletos del Antiguo
         // Rey, Torre de Kellar M5): al atacar a uno despiertan todos los del
         // mismo nombre.
@@ -179,6 +194,99 @@ impl Board {
                 name: attacker_name,
                 reason: "El objetivo está fuera de alcance o sin línea de visión.".into(),
             });
+            return events;
+        }
+        // Arco Élfico de la Venganza: solo Elfa; 4 flechas; mata al
+        // Monstruo salvo que saque un Escudo Negro en 1 Dado de Combate.
+        let elf_arc = attacker_is_hero
+            && self
+                .entity(attacker)
+                .and_then(|e| e.weapon.as_ref())
+                .is_some_and(|w| w.name == "Arco Élfico de la Venganza");
+        if elf_arc {
+            let remaining = self
+                .entity(attacker)
+                .and_then(|e| e.weapon.as_ref())
+                .map(|w| w.shots)
+                .unwrap_or(0);
+            if remaining == 0 {
+                events.push(Event::Blocked {
+                    hero: attacker,
+                    name: attacker_name,
+                    reason: "El Arco Élfico de la Venganza no tiene flechas.".into(),
+                });
+                return events;
+            }
+            let defender_name = self
+                .entity(target)
+                .map(|e| e.name().to_string())
+                .unwrap_or_default();
+            let face = dice.face();
+            let killed = !face.is_black();
+            if killed && let Some(defender) = self.entity_mut(target) {
+                defender.vitality.body = 0;
+            }
+            if killed {
+                self.last_killer = Some(attacker);
+                self.grant_direct_loot(attacker, target, &mut events);
+            }
+            let mut exhausted = false;
+            if let Some(entity) = self.entity_mut(attacker) {
+                if let Some(w) = entity.weapon.as_mut() {
+                    w.shots = w.shots.saturating_sub(1);
+                    exhausted = w.shots == 0;
+                }
+                let left = entity.weapon.as_ref().map(|w| w.shots);
+                if let Some(left) = left
+                    && let Some(w) = entity
+                        .weapons
+                        .iter_mut()
+                        .find(|w| w.name == "Arco Élfico de la Venganza")
+                {
+                    w.shots = left;
+                }
+                if exhausted {
+                    entity.weapon = None;
+                    entity.combat.attack = 1;
+                    entity
+                        .weapons
+                        .retain(|w| w.name != "Arco Élfico de la Venganza");
+                }
+            }
+            if let Some(turn) = turn {
+                turn.take_action();
+            }
+            events.push(Event::AttackResolved {
+                attacker,
+                attacker_name: attacker_name.clone(),
+                defender: target,
+                defender_name: defender_name.clone(),
+                attack_dice: 1,
+                attack_hits: u8::from(killed),
+                attack_faces: vec![face],
+                defense_dice: 0,
+                defense_blocks: 0,
+                defense_faces: Vec::new(),
+                defender_is_hero: false,
+                damage: u8::from(killed),
+                killed,
+                blunt: false,
+                stunned: false,
+            });
+            events.push(Event::Info(format!(
+                "{attacker_name} dispara el Arco Élfico de la Venganza contra {defender_name}: {} ({}).{}",
+                if killed {
+                    "¡impacto mortal!"
+                } else {
+                    "el Monstruo saca Escudo Negro y sobrevive"
+                },
+                face.glyph(),
+                if exhausted {
+                    " El Arco queda inutilizado sin flechas."
+                } else {
+                    ""
+                }
+            )));
             return events;
         }
         // Daga Mágica Arrojadiza: impacto automático de 1 de daño sin
@@ -383,6 +491,22 @@ impl Board {
                         "¡Fuerza de Montaña! +2 Dados de Ataque en el ataque sin arma.".into(),
                     ));
                 }
+                // Lanza de Dragón: 5 dados contra un Dragón.
+                if self
+                    .entity(attacker)
+                    .and_then(|e| e.weapon.as_ref())
+                    .is_some_and(|w| w.name == "Lanza de Dragón")
+                    && self.entity(target).is_some_and(|t| {
+                        let hay = format!(
+                            "{} {}",
+                            t.identity.name.to_lowercase(),
+                            t.identity.race.to_lowercase()
+                        );
+                        hay.contains("drag") || hay.contains("dragon")
+                    })
+                {
+                    dice_count = dice_count.max(5);
+                }
                 dice_count
             };
             let (defense_dice, defender_is_hero, defender_name, defender_asleep) = {
@@ -434,6 +558,27 @@ impl Board {
                     reroll.glyph()
                 )));
             }
+            // Espada Larga de la Fortuna: una vez por misión, repite 1 Dado
+            // de Ataque (se usa automáticamente sobre un dado sin calavera).
+            let fortuna = attacker_is_hero
+                && self.entity(attacker).is_some_and(|e| {
+                    !e.fortuna_reroll_used
+                        && e.weapon.as_ref().is_some_and(|w| {
+                            w.name == "Espada Larga de la Fortuna" && !w.is_ranged()
+                        })
+                });
+            if fortuna && let Some(pos) = attack_faces.iter().position(|f| !f.is_skull()) {
+                if let Some(entity) = self.entity_mut(attacker) {
+                    entity.fortuna_reroll_used = true;
+                }
+                let reroll = dice.face();
+                attack_faces[pos] = reroll;
+                (white_hits, black_hits, attack_hits) = hits_for(&attack_faces, blunt);
+                events.push(Event::Info(format!(
+                    "¡Espada Larga de la Fortuna! Repite 1 Dado de Ataque: {}.",
+                    reroll.glyph()
+                )));
+            }
             // Poción de Batalla/Combate: si la tirada sale sin impactos, se
             // repite una vez.
             if attack_hits == 0 && self.entity(attacker).is_some_and(|e| e.attack_reroll_ready) {
@@ -477,8 +622,26 @@ impl Board {
                     (white_hits, black_hits, attack_hits) = hits_for(&attack_faces, blunt);
                 }
             }
+            // Filo/Hoja Fantasma: una vez por misión, el objetivo no se
+            // defiende del ataque.
+            let ghost_blade = attacker_is_hero
+                && attack_hits > 0
+                && self.entity(attacker).is_some_and(|e| {
+                    !e.ghost_blade_used
+                        && e.weapon.as_ref().is_some_and(|w| {
+                            matches!(w.name.as_str(), "Filo del Fantasma" | "Hoja Fantasma")
+                        })
+                });
+            if ghost_blade {
+                if let Some(entity) = self.entity_mut(attacker) {
+                    entity.ghost_blade_used = true;
+                }
+                events.push(Event::Info(
+                    "¡El arma atraviesa la Armadura! El objetivo no puede defenderse.".into(),
+                ));
+            }
             let (defense_faces, defense_blocks) =
-                if attack_hits == 0 || defender_asleep || countering {
+                if attack_hits == 0 || defender_asleep || countering || ghost_blade {
                     // Dormido/hipnotizado o contraatacando: no tira defensa.
                     (Vec::new(), 0)
                 } else {

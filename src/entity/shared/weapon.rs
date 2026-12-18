@@ -22,6 +22,9 @@ pub struct Weapon {
     /// Arma contundente: impacta con escudos y puede aturdir.
     #[serde(default)]
     pub blunt: bool,
+    /// Flechas/usos restantes de armas limitadas (Arco Élfico: 4).
+    #[serde(default)]
+    pub shots: u8,
 }
 
 impl Weapon {
@@ -41,6 +44,7 @@ impl Weapon {
             min_range: 1,
             thrown_lost: false,
             blunt: false,
+            shots: 0,
         }
     }
 
@@ -58,6 +62,11 @@ impl Weapon {
         self.attack_type = AttackType::Ranged;
         self.range = 6;
         self.thrown_lost = true;
+        self
+    }
+
+    pub fn with_shots(mut self, shots: u8) -> Self {
+        self.shots = shots;
         self
     }
 
@@ -150,9 +159,66 @@ pub fn filo_del_espiritu() -> Weapon {
     Weapon::new("Filo del Espíritu", 3, false, AttackType::Melee, 1)
 }
 
+/// Espada Larga de la Fortuna (Base): 3 dados, diagonal; 1/misión repetir
+/// 1 Dado de Ataque.
+pub fn espada_larga_fortuna() -> Weapon {
+    Weapon::new("Espada Larga de la Fortuna", 3, true, AttackType::Melee, 1)
+}
+
+/// Filo del Fantasma (Base): daga de 1 dado; 1/misión ignora defensa.
+pub fn filo_del_fantasma() -> Weapon {
+    Weapon::new("Filo del Fantasma", 1, false, AttackType::Melee, 1)
+}
+
+/// Hoja Fantasma (TSQT): igual que Filo del Fantasma.
+pub fn hoja_fantasma() -> Weapon {
+    Weapon::new("Hoja Fantasma", 1, false, AttackType::Melee, 1)
+}
+
+/// Bastón del Mago (Base): solo Mago, 2 dados y diagonal.
+pub fn baston_del_mago() -> Weapon {
+    Weapon::new("Bastón del Mago", 2, true, AttackType::Melee, 1)
+}
+
+/// Arco Élfico de la Venganza (Espejo): solo Elfa, 4 flechas; mata salvo
+/// Escudo Negro en 1 dado de combate.
+pub fn arco_elfico_venganza() -> Weapon {
+    Weapon::new(
+        "Arco Élfico de la Venganza",
+        1,
+        false,
+        AttackType::Ranged,
+        99,
+    )
+    .with_shots(4)
+}
+
+/// Lanza de Dragón (Mythic): 3 dados, 5 contra Dragones, diagonal; no Mago.
+pub fn lanza_de_dragon() -> Weapon {
+    Weapon::new("Lanza de Dragón", 3, true, AttackType::Melee, 1)
+}
+
+/// Restricciones de clase/raza para empuñar armas concretas.
+pub fn deny_reason(entity: &crate::entity::Entity, weapon_name: &str) -> Option<String> {
+    let name = entity.name();
+    let is_mage = matches!(entity.identity.class.as_str(), "Mage" | "Warlock");
+    match weapon_name.trim() {
+        "Bastón del Mago" if !is_mage => Some(format!(
+            "{name} no puede usar el Bastón del Mago: solo el Mago."
+        )),
+        "Arco Élfico de la Venganza" if !entity.is_elf() => Some(format!(
+            "{name} no puede usar el Arco Élfico de la Venganza: solo una elfa."
+        )),
+        "Espada Larga de la Fortuna" | "Lanza de Dragón" | "Azote de Orcos" if is_mage => {
+            Some(format!("{name} no puede usar {weapon_name}."))
+        }
+        _ => None,
+    }
+}
+
 /// Busca un arma por nombre (acepta nombres del mapa en inglés o español).
 pub fn by_name(name: &str) -> Option<Weapon> {
-    match name.trim().to_ascii_lowercase().as_str() {
+    match name.trim().to_lowercase().as_str() {
         "dagger" | "daga" => Some(dagger()),
         "short_sword" | "short sword" | "espada corta" => Some(short_sword()),
         "broad_sword" | "broad sword" | "espada ancha" => Some(broad_sword()),
@@ -170,14 +236,18 @@ pub fn by_name(name: &str) -> Option<Weapon> {
         "báculo mágico" | "baculo magico" | "báculo" | "baculo" => Some(baculo_magico()),
         "filo del espíritu" | "filo del espiritu" | "spirit blade" => Some(filo_del_espiritu()),
         // Armas de expansión aproximadas al catálogo base.
-        "espada larga de la fortuna" => Some(long_sword()),
+        "espada larga de la fortuna" => Some(espada_larga_fortuna()),
         "daga mágica arrojadiza" | "daga magica arrojadiza" => Some(magic_throwing_dagger()),
         "varita de celeridad" => Some(wand()),
         "hacha de batalla de hielo" => Some(battle_axe()),
-        "lanza de dragón" | "lanza de dragon" => Some(long_sword()),
-        "filo del fantasma" => Some(filo_del_espiritu()),
+        "filo del fantasma" => Some(filo_del_fantasma()),
         "báculo ancestral" | "baculo ancestral" => Some(staff()),
-        "arco élfico de la venganza" | "arco elfico de la venganza" => Some(bow()),
+        "hoja fantasma" => Some(hoja_fantasma()),
+        "bastón del mago" | "baston del mago" => Some(baston_del_mago()),
+        "arco élfico de la venganza" | "arco elfico de la venganza" => {
+            Some(arco_elfico_venganza())
+        }
+        "lanza de dragón" | "lanza de dragon" => Some(lanza_de_dragon()),
         "espada larga de hueso" => Some(long_sword()),
         _ => None,
     }

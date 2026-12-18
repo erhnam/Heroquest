@@ -1669,3 +1669,228 @@ fn tomo_de_hechicero_recupera_todos_los_hechizos_una_vez() {
             .any(|e| e.text().contains("una vez por misión"))
     );
 }
+
+// --- Armas artefacto ---
+
+#[test]
+fn espada_larga_de_la_fortuna_repite_un_dado_una_vez() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Enemy, 2, 1, 1, Orc, Warrior, -",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    board.update_visibility();
+    let hero = hero_id(&board);
+    let enemy = enemy_id(&board);
+    board.entity_mut(hero).unwrap().weapon =
+        Some(rolegame::entity::shared::weapon::espada_larga_fortuna());
+    let mut turn = turn_with(4);
+    let mut dice = ScriptedDice::new(vec![
+        DiceFace::Skull,
+        DiceFace::WhiteShield,
+        DiceFace::Skull,
+        DiceFace::Skull,
+        DiceFace::WhiteShield,
+        DiceFace::WhiteShield,
+    ])
+    .with_fallback_face(DiceFace::WhiteShield);
+    let events = board.attack_action(hero, enemy, Some(&mut turn), &mut dice);
+    assert!(
+        events
+            .iter()
+            .any(|e| e.text().contains("Espada Larga de la Fortuna"))
+    );
+    let (faces, hits) = events
+        .iter()
+        .find_map(|e| match e {
+            Event::AttackResolved {
+                attack_faces,
+                attack_hits,
+                ..
+            } => Some((attack_faces.clone(), *attack_hits)),
+            _ => None,
+        })
+        .unwrap();
+    assert_eq!(faces, vec![DiceFace::Skull; 3]);
+    assert_eq!(hits, 3);
+    assert!(board.entity(hero).unwrap().fortuna_reroll_used);
+}
+
+#[test]
+fn filo_del_fantasma_ignora_la_defensa_una_vez() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Enemy, 2, 1, 1, Orc, Warrior, -, -, cuerpo=3",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    board.update_visibility();
+    let hero = hero_id(&board);
+    let enemy = enemy_id(&board);
+    board.entity_mut(hero).unwrap().weapon =
+        Some(rolegame::entity::shared::weapon::filo_del_fantasma());
+    let mut turn = turn_with(4);
+    let mut dice = ScriptedDice::new(vec![DiceFace::Skull, DiceFace::WhiteShield])
+        .with_fallback_face(DiceFace::WhiteShield);
+    let events = board.attack_action(hero, enemy, Some(&mut turn), &mut dice);
+    assert!(
+        events
+            .iter()
+            .any(|e| e.text().contains("no puede defenderse"))
+    );
+    let (defense_faces, damage) = events
+        .iter()
+        .find_map(|e| match e {
+            Event::AttackResolved {
+                defense_faces,
+                damage,
+                ..
+            } => Some((defense_faces.len(), *damage)),
+            _ => None,
+        })
+        .unwrap();
+    assert_eq!(defense_faces, 0);
+    assert_eq!(damage, 1);
+    assert!(board.entity(hero).unwrap().ghost_blade_used);
+}
+
+#[test]
+fn lanza_de_dragon_da_cinco_dados_contra_dragon_y_tres_contra_orcos() {
+    for (race, name, esperado) in [("Orc", "Orco", 3), ("Gargoyle", "Venim dragón", 5)] {
+        let map = Map::parse(&format!(
+            "[TILES]\n\
+             #######\n\
+             #11111#\n\
+             #######\n\
+             [ENTITIES]\n\
+             Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+             Enemy, 2, 1, 1, {race}, Warrior, -, -, nombre={name}, cuerpo=5"
+        ))
+        .unwrap();
+        let mut board = Board::new(map);
+        board.update_visibility();
+        let hero = hero_id(&board);
+        let enemy = enemy_id(&board);
+        board.entity_mut(hero).unwrap().weapon =
+            Some(rolegame::entity::shared::weapon::lanza_de_dragon());
+        let mut turn = turn_with(4);
+        let mut dice = ScriptedDice::new(vec![]).with_fallback_face(DiceFace::WhiteShield);
+        let events = board.attack_action(hero, enemy, Some(&mut turn), &mut dice);
+        let attack_dice = events
+            .iter()
+            .find_map(|e| match e {
+                Event::AttackResolved { attack_dice, .. } => Some(*attack_dice),
+                _ => None,
+            })
+            .unwrap();
+        assert_eq!(attack_dice, esperado, "{name}");
+    }
+}
+
+#[test]
+fn baston_del_mago_y_restricciones_de_armas() {
+    use rolegame::entity::hero::new_hero;
+    let mage = new_hero("M", "Mage", None, Position::new(1, 1), 1);
+    let barbarian = new_hero("B", "Barbarian", None, Position::new(1, 1), 1);
+    let elf = new_hero("E", "Elfo", None, Position::new(1, 1), 1);
+    let baston = rolegame::entity::shared::weapon::baston_del_mago();
+    assert_eq!(baston.attack_dice, 2);
+    assert!(baston.allows_diagonal);
+    assert!(rolegame::entity::shared::weapon::deny_reason(&mage, "Bastón del Mago").is_none());
+    assert!(rolegame::entity::shared::weapon::deny_reason(&barbarian, "Bastón del Mago").is_some());
+    assert!(
+        rolegame::entity::shared::weapon::deny_reason(&elf, "Arco Élfico de la Venganza").is_none()
+    );
+    assert!(
+        rolegame::entity::shared::weapon::deny_reason(&barbarian, "Arco Élfico de la Venganza")
+            .is_some()
+    );
+    assert!(rolegame::entity::shared::weapon::deny_reason(&mage, "Lanza de Dragón").is_some());
+}
+
+#[test]
+fn arco_elfico_de_la_venganza_mata_salvo_escudo_negro_y_tiene_cuatro_flechas() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #########\n\
+         #1111111#\n\
+         #########\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Elf, short_sword\n\
+         Enemy, 7, 1, 1, Orc, Warrior, -, -, cuerpo=5",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    board.update_visibility();
+    let hero = hero_id(&board);
+    let enemy = enemy_id(&board);
+    board.entity_mut(hero).unwrap().weapon =
+        Some(rolegame::entity::shared::weapon::arco_elfico_venganza());
+    board.entity_mut(hero).unwrap().weapons =
+        vec![rolegame::entity::shared::weapon::arco_elfico_venganza()];
+
+    // Escudo Negro: el monstruo sobrevive y gasta 1 flecha.
+    let mut turn = turn_with(4);
+    let mut dice = ScriptedDice::new(vec![DiceFace::BlackShield]);
+    let events = board.attack_action(hero, enemy, Some(&mut turn), &mut dice);
+    assert!(events.iter().any(|e| e.text().contains("Escudo Negro")));
+    assert!(board.entity(enemy).unwrap().is_alive());
+    assert_eq!(
+        board.entity(hero).unwrap().weapon.as_ref().unwrap().shots,
+        3
+    );
+
+    // Cualquier otra cara: muere al instante.
+    let mut turn = turn_with(4);
+    let mut dice = ScriptedDice::new(vec![DiceFace::Skull]);
+    let events = board.attack_action(hero, enemy, Some(&mut turn), &mut dice);
+    assert!(events.iter().any(|e| e.text().contains("impacto mortal")));
+    assert!(!board.entity(enemy).unwrap().is_alive());
+    assert_eq!(
+        board.entity(hero).unwrap().weapon.as_ref().unwrap().shots,
+        2
+    );
+
+    // Gastar las flechas restantes inutiliza el Arco.
+    let map = Map::parse(
+        "[TILES]\n\
+         #########\n\
+         #1111111#\n\
+         #########\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Elf, short_sword\n\
+         Enemy, 7, 1, 1, Orc, Warrior, -, -, cuerpo=5",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    board.update_visibility();
+    let hero = hero_id(&board);
+    let enemy = enemy_id(&board);
+    board.entity_mut(hero).unwrap().weapon =
+        Some(rolegame::entity::shared::weapon::arco_elfico_venganza());
+    for _ in 0..4 {
+        let mut turn = turn_with(4);
+        let mut dice = ScriptedDice::new(vec![DiceFace::BlackShield]);
+        board.attack_action(hero, enemy, Some(&mut turn), &mut dice);
+    }
+    assert!(board.entity(hero).unwrap().weapon.is_none());
+    assert!(
+        !board
+            .entity(hero)
+            .unwrap()
+            .weapons
+            .iter()
+            .any(|w| w.name == "Arco Élfico de la Venganza")
+    );
+}

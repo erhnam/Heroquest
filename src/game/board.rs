@@ -6268,6 +6268,11 @@ impl Board {
                 // no puede llevar el arma, no se reclama (otro podrá).
                 if let Some(weapon_name) = special.weapon.clone() {
                     let blocked = self.entity(hero).and_then(|e| {
+                        if let Some(reason) =
+                            crate::entity::shared::weapon::deny_reason(e, &weapon_name)
+                        {
+                            return Some(reason);
+                        }
                         if crate::game::shop::is_mage(e)
                             && matches!(
                                 weapon_name.as_str(),

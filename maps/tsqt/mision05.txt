@@ -72,7 +72,7 @@ Furniture, 6, 6, 5, Potro, P, 3, 2, giro=0
 Furniture, 6, 8, 5, Mesa, T, 3, 2, giro=0
 Furniture, 2, 12, 26, Potro, P, 2, 3, giro=90
 # Tesoros especiales: equipo del potro y escondite de Udren
-Weapon, 5, Hoja Fantasma, Daga
+Weapon, 5, Hoja Fantasma, Hoja Fantasma
 Weapon, 5, Potro, Ballesta
 Treasure, 5, Mesa de pociones, 0, Poción curativa
 Treasure, 16, Escondite de Udren, 200

@@ -503,7 +503,7 @@ fn m10_notas() {
         treasure(&map, 16, "Arco Élfico de la Venganza")
             .weapon
             .as_deref(),
-        Some("bow")
+        Some("Arco Élfico de la Venganza")
     );
     assert_eq!(map.wandering.len(), 2, "2 Guerreros del Terror errantes");
     assert!(count_pits(&map) >= 1, "nota K: trampilla como foso");

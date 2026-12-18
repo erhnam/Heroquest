@@ -122,6 +122,15 @@ pub struct Entity {
     /// Tomo de Hechicero ya leído en esta misión.
     #[serde(default)]
     pub tome_used: bool,
+    /// Espada Larga de la Fortuna: repetición de 1 dado ya usada esta misión.
+    #[serde(default)]
+    pub fortuna_reroll_used: bool,
+    /// Filo/Hoja Fantasma: ataque que ignora defensa ya usado esta misión.
+    #[serde(default)]
+    pub ghost_blade_used: bool,
+    /// Vara de Telekinesis ya usada esta misión.
+    #[serde(default)]
+    pub telekinesis_used: bool,
     /// Poción de Sabiduría ya usada en esta misión (límite 1).
     pub wisdom_used: bool,
     /// Parada con Escudo preparada (Caballero): cancela el próximo daño a un aliado adyacente.

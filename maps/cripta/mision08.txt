@@ -62,7 +62,7 @@ Furniture, 14, 3, 8, Cofre, B, 1, 1, false, Dardo:1, giro=0
 Furniture, 16, 14, 20, Altar, D, 2, 3, giro=0
 Furniture, 15, 17, 20, Sarcófago, E, 3, 2, giro=0
 Furniture, 23, 14, 17, Trono, F, 1, 1, giro=0
-Weapon, 20, Sarcófago E, Espada larga
+Weapon, 20, Sarcófago E, Lanza de Dragón
 Wandering, Momia
 
 [DOORS]

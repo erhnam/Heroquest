@@ -56,7 +56,7 @@ Furniture, 21, 3, 7, Cofre, C, 1, 1, giro=0
 Furniture, 21, 10, 16, Estante de armas, E, 3, 1, giro=0
 Furniture, 2, 17, 21, Chimenea, H, 3, 1, giro=0
 # Tesoros especiales
-Weapon, 16, Estante de armas, Bastón
+Weapon, 16, Estante de armas, Bastón del Mago
 Treasure, 26, Mesa de pociones, 0, Poción curativa
 Treasure, 26, Mesa de pociones, 0, Poción curativa
 Treasure, 7, Cofre del sabio, 100

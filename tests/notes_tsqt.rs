@@ -311,7 +311,7 @@ fn m08_notas_a_b_c_d() {
     assert!(
         treasures(&map, 16)
             .iter()
-            .any(|t| t.weapon.as_deref() == Some("Bastón"))
+            .any(|t| t.weapon.as_deref() == Some("Bastón del Mago"))
     );
 
     // B: la chimenea de llamas azules.

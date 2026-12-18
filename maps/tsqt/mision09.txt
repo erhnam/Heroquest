@@ -61,7 +61,7 @@ Furniture, 12, 9, 12, Mesa, T, 3, 2, giro=0
 Furniture, 18, 8, 6, Mesa, T, 3, 2, giro=0
 # Tesoros especiales
 Weapon, 5, Hacha de mano, Hacha
-Weapon, 5, Espada Larga de la Fortuna, Espada larga
+Weapon, 5, Espada Larga de la Fortuna, Espada Larga de la Fortuna
 Treasure, 13, Potro, 0, Poción curativa
 Treasure, 12, Biblioteca, 0
 Wandering, Orco

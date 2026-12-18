@@ -278,7 +278,7 @@ fn m03_notas() {
         treasure(&map, 10, "Espada Larga de la Fortuna")
             .weapon
             .as_deref(),
-        Some("Espada Larga")
+        Some("Espada Larga de la Fortuna")
     );
     assert_eq!(treasure(&map, 10, "Alternativa de la tumba").gold, 250);
     let crisalidas = map
@@ -514,7 +514,7 @@ fn m09_notas() {
     }
     assert_eq!(
         treasure(&map, 10, "Filo del Fantasma").weapon.as_deref(),
-        Some("Filo del Espíritu")
+        Some("Filo del Fantasma")
     );
     assert_eq!(treasure(&map, 12, "Cofre de la necrópolis").gold, 250);
     assert_eq!(treasure(&map, 13, "Biblioteca derruida").gold, 850);

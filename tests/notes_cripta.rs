@@ -386,8 +386,8 @@ fn m08_notas() {
     assert_eq!(furniture(&map, "Sarcófago", 20).name, "Sarcófago");
     assert_eq!(
         treasure(&map, 20, "Sarcófago E").weapon.as_deref(),
-        Some("Espada larga"),
-        "nota E: Lanza de Dragón aproximada"
+        Some("Lanza de Dragón"),
+        "nota E: Lanza de Dragón"
     );
     assert_eq!(furniture(&map, "Trono", 17).name, "Trono");
     assert!(

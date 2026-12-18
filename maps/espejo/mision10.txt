@@ -59,7 +59,7 @@ Furniture, 13, 14, 4, Rastrillo, G, 1, 1
 Npc, 14, 14, 4, Elf, Npc, -, -, nombre=Princesa Millandriell
 Treasure, 23, Cofre H, 800
 Treasure, 16, Espejo J, 0, Poción de velocidad
-Weapon, 16, Arco Élfico de la Venganza, bow
+Weapon, 16, Arco Élfico de la Venganza, Arco Élfico de la Venganza
 Wandering, TerrorWarrior, TerrorWarrior
 
 [STAIRS]
