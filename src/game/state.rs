@@ -1187,7 +1187,7 @@ impl GameState {
                         .entity_mut(hero_id)
                         .map(|e| e.consume_movement_bonus())
                         .unwrap_or(0);
-                    let (turn, move_faces) = if !faces.is_empty()
+                    let (turn, move_faces, rolled_faces) = if !faces.is_empty()
                         && faces.len() <= 8
                         && faces.iter().all(|&d| (1..=6).contains(&d))
                     {
@@ -1205,6 +1205,7 @@ impl GameState {
                                 pending_move: None,
                             },
                             Vec::new(),
+                            faces.clone(),
                         )
                     } else {
                         let (mut turn, move_faces) =
@@ -1213,9 +1214,30 @@ impl GameState {
                         turn.action_taken = acted;
                         turn.movement_remaining = turn.movement_total.saturating_sub(used);
                         turn.moved = used > 0;
-                        (turn, move_faces)
+                        let rolled = move_faces.clone();
+                        (turn, move_faces, rolled)
                     };
                     self.turn = turn;
+                    if rolled_faces.len() == 3
+                        && rolled_faces[0] == rolled_faces[1]
+                        && rolled_faces[1] == rolled_faces[2]
+                        && self.board.entity(hero_id).is_some_and(|e| {
+                            e.is_elf() && e.artifacts.iter().any(|a| a == "botas_elficas")
+                        })
+                    {
+                        if let Some(entity) = self.board.entity_mut(hero_id) {
+                            entity.artifacts.retain(|a| a != "botas_elficas");
+                        }
+                        let hero_name = self
+                            .board
+                            .entity(hero_id)
+                            .map(|e| e.name().to_string())
+                            .unwrap_or_default();
+                        events.push(Event::Info(format!(
+                            "¡{hero_name} saca tres números idénticos ({},{},{}): las Botas Élficas quedan inutilizadas!",
+                            rolled_faces[0], rolled_faces[1], rolled_faces[2]
+                        )));
+                    }
                     if let Some(entity) = self.board.entity(hero_id) {
                         events.push(Event::TurnStarted {
                             hero: hero_id,
@@ -1745,15 +1767,23 @@ impl GameState {
         entity.air_walk = false;
         let name = entity.name().to_string();
         let poisoned = entity.poisoned;
-        // Movimiento: Coraza = 1 dado; Velocidad/Ráfaga = doble.
-        let dice_count = if entity.unconscious() || entity.has_plate() {
+        // Movimiento: Coraza = 1 dado; Botas Élficas = +1 dado rojo para
+        // una elfa; Velocidad/Ráfaga = doble.
+        let mut dice_count: u8 = if entity.unconscious() || entity.has_plate() {
             1
-        } else if entity.double_move {
-            entity.double_move = false;
-            4
         } else {
             2
         };
+        if entity.is_elf()
+            && !entity.unconscious()
+            && entity.artifacts.iter().any(|a| a == "botas_elficas")
+        {
+            dice_count = dice_count.saturating_add(1);
+        }
+        if entity.double_move && !entity.unconscious() && !entity.has_plate() {
+            entity.double_move = false;
+            dice_count = dice_count.saturating_mul(2);
+        }
         self.active_hero = Some(id);
         self.phase = Phase::HeroTurn;
         // El movimiento nunca se tira solo al empezar: el jugador decide

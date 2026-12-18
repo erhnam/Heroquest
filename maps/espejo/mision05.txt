@@ -56,7 +56,7 @@ Furniture, 7, 8, 5, Banco del alquimista, A, 3, 2
 Furniture, 14, 2, 5, Rastrillo, D, 1, 1
 Furniture, 16, 10, 12, Cofre, B, 1, 1, false, Dardo envenenado:2
 Furniture, 16, 11, 12, Cofre, C, 1, 1
-Armor, 12, Cofre B, bracers
+Artifact, 12, Cofre B, botas_elficas
 Treasure, 12, Llave de Cobre, 0
 Treasure, 12, Cofre C, 750
 Treasure, 12, Poción curativa, 0, Poción curativa
@@ -64,7 +64,7 @@ Wandering, Zombie, Zombie, Zombie
 
 # El Gran Alquimista (8/3/3/4/4) conoce Estallido Mental, Restaurar el Terror, Invocar Lobos y La Maldición del Hombre Lobo. El catálogo de Terror del motor no tiene esos nombres: se usan Dormir, Miedo, Invocar Muertos Vivientes y Tempestad como equivalentes.
 # NOTA A: el Gran Alquimista está en la casilla ALQ.
-# NOTA B: el cofre B tiene una trampa de dardo envenenado, una Llave de Cobre y las Botas Élficas (se modelan como bracers, único id de botas/brazaletes disponible).
+# NOTA B: el cofre B tiene una trampa de dardo envenenado, una Llave de Cobre y las Botas Élficas.
 # NOTA C: el cofre C tiene 2 Pociones Curativas y 750 Monedas de Oro.
 # NOTA D: el Prospector está tras un Rastrillo (PNJ Npc); se necesita la Llave de Cobre. Si muere, los monstruos lo llevan a D.
 # El Frasco de Lunarium se documenta como objeto de misión; el motor no tiene id propio.

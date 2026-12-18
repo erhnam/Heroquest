@@ -892,8 +892,8 @@ impl Board {
                     entity.name()
                 ))
             }
-            "brazaletes_elficos" if !entity.is_elf() => Some(format!(
-                "{} no puede usar los Brazaletes Élficos: solo una elfa.",
+            "brazaletes_elficos" | "botas_elficas" if !entity.is_elf() => Some(format!(
+                "{} no puede usar ese artefacto élfico: solo una elfa.",
                 entity.name()
             )),
             _ => None,
@@ -5869,6 +5869,7 @@ impl Board {
                         "amuleto_norte" => "Amuleto del Norte".to_string(),
                         "brazaletes_elficos" => "Brazaletes Élficos".to_string(),
                         "talisman_sabiduria" => "Talismán de la Sabiduría".to_string(),
+                        "botas_elficas" => "Botas Élficas".to_string(),
                         "capa_elfica_paso" => "Capa Élfica de Paso".to_string(),
                         other => other.to_string(),
                     })
@@ -6294,6 +6295,7 @@ impl Board {
                         "amuleto_norte" => "Amuleto del Norte",
                         "brazaletes_elficos" => "Brazaletes Élficos",
                         "talisman_sabiduria" => "Talismán de la Sabiduría",
+                        "botas_elficas" => "Botas Élficas",
                         _ => "Artefacto",
                     };
                     turn.take_action();

@@ -1419,3 +1419,74 @@ fn artefactos_de_bonus_permanente_de_cuerpo_y_mente() {
     assert_eq!(elf.vitality.max_body, elf_body + 2);
     assert_eq!(elf.vitality.max_mind, elf_mind + 1);
 }
+
+// --- Botas Élficas ---
+
+#[test]
+fn botas_elficas_dan_tercer_dado_y_se_inutilizan_con_tres_iguales() {
+    let mut map = Map::parse(
+        "[TILES]\n\
+         #####\n\
+         #111#\n\
+         #####\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Elf, short_sword",
+    )
+    .unwrap();
+    assert!(
+        Board::artifact_deny_reason(&map.entity_placements[0].entity, "botas_elficas").is_none()
+    );
+    map.entity_placements[0]
+        .entity
+        .artifacts
+        .push("botas_elficas".to_string());
+    let mut game = rolegame::game::GameState::with_dice(map, Box::new(ScriptedDice::new(vec![])));
+    assert_eq!(
+        game.turn.pending_move,
+        Some(3),
+        "las Botas dan 3 dados rojos"
+    );
+    let hero = game.current_hero_id().unwrap();
+    let events = game.apply(rolegame::game::Action::RollMove {
+        faces: vec![2, 2, 2],
+    });
+    assert!(events.iter().any(|e| e.text().contains("Botas Élficas")));
+    assert!(
+        !game
+            .board
+            .entity(hero)
+            .unwrap()
+            .artifacts
+            .iter()
+            .any(|a| a == "botas_elficas")
+    );
+    assert_eq!(game.turn.movement_total, 6);
+
+    // Tres dados distintos no las inutilizan.
+    let mut map = Map::parse(
+        "[TILES]\n\
+         #####\n\
+         #111#\n\
+         #####\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Elf, short_sword",
+    )
+    .unwrap();
+    map.entity_placements[0]
+        .entity
+        .artifacts
+        .push("botas_elficas".to_string());
+    let mut game = rolegame::game::GameState::with_dice(map, Box::new(ScriptedDice::new(vec![])));
+    let hero = game.current_hero_id().unwrap();
+    game.apply(rolegame::game::Action::RollMove {
+        faces: vec![1, 2, 3],
+    });
+    assert!(
+        game.board
+            .entity(hero)
+            .unwrap()
+            .artifacts
+            .iter()
+            .any(|a| a == "botas_elficas")
+    );
+}

@@ -372,8 +372,8 @@ fn m05_notas() {
     assert_eq!(stats(alq), (8, 3, 3, 4, 4));
     assert!(!alq.terror_spells.is_empty());
     assert_eq!(
-        treasure(&map, 12, "Cofre B").armor.as_deref(),
-        Some("bracers")
+        treasure(&map, 12, "Cofre B").artifact.as_deref(),
+        Some("botas_elficas")
     );
     assert_eq!(treasure(&map, 12, "Cofre C").gold, 750);
     assert_eq!(
