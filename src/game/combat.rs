@@ -552,12 +552,37 @@ impl Board {
             {
                 let roll = dice.d6();
                 if roll < 5 {
-                    if let Some(defender) = self.entity_mut(target) {
-                        defender.poisoned = true;
+                    let antidote = self.entity_mut(target).and_then(|entity| {
+                        let index = entity
+                            .artifacts
+                            .iter()
+                            .position(|a| matches!(a.as_str(), "aguja_veneno" | "pluma_veneno"))?;
+                        let artifact = entity.artifacts.remove(index);
+                        entity.poisoned = false;
+                        Some(artifact)
+                    });
+                    if let Some(artifact) = antidote {
+                        let label = if artifact == "pluma_veneno" {
+                            "Pluma Anti Veneno"
+                        } else {
+                            "Aguja contra el Veneno"
+                        };
+                        events.push(Event::ArtifactUsed {
+                            hero: target,
+                            name: defender_name.clone(),
+                            artifact: label.to_string(),
+                        });
+                        events.push(Event::Info(format!(
+                            "¡{defender_name} usa {label} de inmediato y neutraliza la parálisis del veneno!"
+                        )));
+                    } else {
+                        if let Some(entity) = self.entity_mut(target) {
+                            entity.poisoned = true;
+                        }
+                        events.push(Event::Info(format!(
+                            "¡{defender_name} queda paralizado por el veneno! (dado rojo {roll}; 5-6 lo resiste)"
+                        )));
                     }
-                    events.push(Event::Info(format!(
-                        "¡{defender_name} queda paralizado por el veneno! (dado rojo {roll}; 5-6 lo resiste)"
-                    )));
                 } else {
                     events.push(Event::Info(format!(
                         "{defender_name} resiste el veneno (dado rojo {roll})."

@@ -5791,6 +5791,8 @@ impl Board {
                         "manto_sombras" => "Manto de las Sombras".to_string(),
                         "botas_conejos" => "Botas de Conejo".to_string(),
                         "brazalete_curacion" => "Brazalete de Curación".to_string(),
+                        "aguja_veneno" => "Aguja contra el Veneno".to_string(),
+                        "pluma_veneno" => "Pluma Anti Veneno".to_string(),
                         "capa_elfica_paso" => "Capa Élfica de Paso".to_string(),
                         other => other.to_string(),
                     })
@@ -6200,6 +6202,8 @@ impl Board {
                         "manto_sombras" => "Manto de las Sombras",
                         "botas_conejos" => "Botas de Conejo",
                         "brazalete_curacion" => "Brazalete de Curación",
+                        "aguja_veneno" => "Aguja contra el Veneno",
+                        "pluma_veneno" => "Pluma Anti Veneno",
                         _ => "Artefacto",
                     };
                     turn.take_action();

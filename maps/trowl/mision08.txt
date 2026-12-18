@@ -30,8 +30,7 @@ Nadie ha entrado nunca en la Cueva Prohibida. Incluso Loretome puede decirnos po
 # Alineación: se conservan sobre el tablero común los overrides de entrada, pasillo y nicho documentados en el resumen.
 # Notas del libro: refuerzos al inicio de cada turno de Zargon en las casillas
 #   marcadas X (se modelan con [REFUERZOS]: 2 no-muertos por turno). A) 360 oro
-#   y dos Agujas contra el Veneno (artefacto sin equivalente en el catálogo;
-#   queda documentado). B) cofre vacío. C) pergaminos Cura Corporal y Valentía.
+#   y dos Agujas contra el Veneno (artefactos de un uso). B) cofre vacío. C) pergaminos Cura Corporal y Valentía.
 #   D) cofre con aguja envenenada (3 PC) y dos Espadas Cortas + dos Espadas
 #   Largas; si se busca antes de desactivar, el libro destruye dos Espadas
 #   Largas, cosa que el motor no modela.
@@ -79,6 +78,8 @@ Furniture, 8, 11, 15, Cofre, A, 1, 1, giro=0
 Furniture, 9, 18, 13, Cofre, B, 1, 1, giro=0
 # Tesoros
 Treasure, 13, Cofre A (360 oro + 2 Agujas contra el Veneno), 360
+Artifact, 13, Aguja contra el Veneno (primera), aguja_veneno
+Artifact, 13, Aguja contra el Veneno (segunda), aguja_veneno
 Treasure, 13, Cofre B, 0
 Scroll, 12, Mesa del Hechicero, Cura Corporal
 Scroll, 12, Mesa del Hechicero, Valentía

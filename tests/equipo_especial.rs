@@ -1238,3 +1238,76 @@ fn brazalete_de_curacion_cura_dos_y_salva_una_vez_por_mision() {
     board.remove_dead(&mut dice);
     assert!(board.entity(hero).is_none_or(|e| !e.is_alive()));
 }
+
+// --- Aguja contra el Veneno / Pluma Anti Veneno ---
+
+#[test]
+fn aguja_contra_el_veneno_anula_la_paralisis_y_se_consume() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Enemy, 2, 1, 1, Orc, Warrior, -",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    board.update_visibility();
+    let hero = hero_id(&board);
+    let enemy = enemy_id(&board);
+    board
+        .entity_mut(hero)
+        .unwrap()
+        .artifacts
+        .push("aguja_veneno".to_string());
+    board.entity_mut(enemy).unwrap().abilities.poisonous = true;
+    let mut dice =
+        ScriptedDice::new(vec![DiceFace::Skull, DiceFace::Skull, DiceFace::Skull]).with_d6(vec![1]);
+    let events = board.attack_action(enemy, hero, None, &mut dice);
+    assert!(events.iter().any(|e| matches!(
+        e,
+        Event::ArtifactUsed { artifact, .. } if artifact == "Aguja contra el Veneno"
+    )));
+    assert!(!board.entity(hero).unwrap().poisoned);
+    assert!(
+        !board
+            .entity(hero)
+            .unwrap()
+            .artifacts
+            .iter()
+            .any(|a| a == "aguja_veneno")
+    );
+
+    // La Pluma Anti Veneno funciona igual.
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Enemy, 2, 1, 1, Orc, Warrior, -",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    board.update_visibility();
+    let hero = hero_id(&board);
+    let enemy = enemy_id(&board);
+    board
+        .entity_mut(hero)
+        .unwrap()
+        .artifacts
+        .push("pluma_veneno".to_string());
+    board.entity_mut(enemy).unwrap().abilities.poisonous = true;
+    let mut dice = ScriptedDice::new(vec![DiceFace::Skull])
+        .with_fallback_face(DiceFace::Skull)
+        .with_d6(vec![1]);
+    let events = board.attack_action(enemy, hero, None, &mut dice);
+    assert!(events.iter().any(|e| matches!(
+        e,
+        Event::ArtifactUsed { artifact, .. } if artifact == "Pluma Anti Veneno"
+    )));
+    assert!(!board.entity(hero).unwrap().poisoned);
+}
