@@ -3538,6 +3538,9 @@ fn is_known_artifact(id: &str) -> bool {
             | "aguja_veneno"
             | "pluma_veneno"
             | "polvo_desaparicion"
+            | "amuleto_norte"
+            | "brazaletes_elficos"
+            | "talisman_sabiduria"
     )
 }
 

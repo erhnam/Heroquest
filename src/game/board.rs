@@ -881,6 +881,25 @@ impl Board {
         events
     }
 
+    /// Restricciones de clase/raza para portar ciertos artefactos.
+    pub fn artifact_deny_reason(entity: &crate::entity::Entity, artifact: &str) -> Option<String> {
+        match artifact {
+            "amuleto_norte"
+                if crate::entity::hero::normalize_class(&entity.identity.class) != "Barbarian" =>
+            {
+                Some(format!(
+                    "{} no puede portar el Amuleto del Norte: solo un Bárbaro.",
+                    entity.name()
+                ))
+            }
+            "brazaletes_elficos" if !entity.is_elf() => Some(format!(
+                "{} no puede usar los Brazaletes Élficos: solo una elfa.",
+                entity.name()
+            )),
+            _ => None,
+        }
+    }
+
     /// ¿Puede el héroe usar la Capa Élfica de Paso? Solo una elfa con usos.
     pub fn can_use_elf_cloak(&self, hero: EntityId) -> bool {
         self.entity(hero).is_some_and(|e| {
@@ -5847,6 +5866,9 @@ impl Board {
                         "aguja_veneno" => "Aguja contra el Veneno".to_string(),
                         "pluma_veneno" => "Pluma Anti Veneno".to_string(),
                         "polvo_desaparicion" => "Polvo de Desaparición".to_string(),
+                        "amuleto_norte" => "Amuleto del Norte".to_string(),
+                        "brazaletes_elficos" => "Brazaletes Élficos".to_string(),
+                        "talisman_sabiduria" => "Talismán de la Sabiduría".to_string(),
                         "capa_elfica_paso" => "Capa Élfica de Paso".to_string(),
                         other => other.to_string(),
                     })
@@ -6207,6 +6229,16 @@ impl Board {
                         return events;
                     }
                 }
+                if let Some(artifact) = special.artifact.clone() {
+                    let blocked = self
+                        .entity(hero)
+                        .and_then(|e| Self::artifact_deny_reason(e, &artifact));
+                    if let Some(reason) = blocked {
+                        turn.take_action();
+                        events.push(Event::SearchResult(reason));
+                        return events;
+                    }
+                }
                 self.claimed_special.insert(room);
                 self.claimed_special_idx.insert(special_idx);
                 if special.label.to_lowercase().contains("llave") {
@@ -6259,6 +6291,9 @@ impl Board {
                         "aguja_veneno" => "Aguja contra el Veneno",
                         "pluma_veneno" => "Pluma Anti Veneno",
                         "polvo_desaparicion" => "Polvo de Desaparición",
+                        "amuleto_norte" => "Amuleto del Norte",
+                        "brazaletes_elficos" => "Brazaletes Élficos",
+                        "talisman_sabiduria" => "Talismán de la Sabiduría",
                         _ => "Artefacto",
                     };
                     turn.take_action();

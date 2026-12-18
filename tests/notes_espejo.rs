@@ -274,8 +274,8 @@ fn m01_notas() {
         "nota D: Espada Soberana modelada como espada larga"
     );
     assert_eq!(
-        treasure(&map, 20, "Cofre E2").armor.as_deref(),
-        Some("bracers"),
+        treasure(&map, 20, "Cofre E2").artifact.as_deref(),
+        Some("brazaletes_elficos"),
         "nota E: Brazaletes Élficos"
     );
 }

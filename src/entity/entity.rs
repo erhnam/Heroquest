@@ -561,26 +561,48 @@ impl Entity {
     pub fn item_body_bonus(item: &str) -> u8 {
         match item {
             "tiara_gema" | "anillo_fortaleza" => 1,
+            "amuleto_norte" | "brazaletes_elficos" => 2,
             _ => 0,
         }
     }
 
-    /// Aplica (o revierte) el bonus de Puntos Corporales de un objeto.
-    pub fn apply_item_body_bonus(&mut self, item: &str, add: bool) {
-        let bonus = Self::item_body_bonus(item);
-        if bonus == 0 {
-            return;
+    /// Puntos Mentales máximos que otorgan ciertos artefactos.
+    pub fn item_mind_bonus(item: &str) -> u8 {
+        match item {
+            "talisman_sabiduria" | "amuleto_norte" | "brazaletes_elficos" => 1,
+            _ => 0,
         }
-        if add {
-            self.vitality.max_body = self.vitality.max_body.saturating_add(bonus);
-            self.vitality.body = self
-                .vitality
-                .body
-                .saturating_add(bonus)
-                .min(self.vitality.max_body);
-        } else {
-            self.vitality.max_body = self.vitality.max_body.saturating_sub(bonus).max(1);
-            self.vitality.body = self.vitality.body.min(self.vitality.max_body);
+    }
+
+    /// Aplica (o revierte) los bonus de Puntos Corporales y Mentales de un objeto.
+    pub fn apply_item_body_bonus(&mut self, item: &str, add: bool) {
+        let body = Self::item_body_bonus(item);
+        if body > 0 {
+            if add {
+                self.vitality.max_body = self.vitality.max_body.saturating_add(body);
+                self.vitality.body = self
+                    .vitality
+                    .body
+                    .saturating_add(body)
+                    .min(self.vitality.max_body);
+            } else {
+                self.vitality.max_body = self.vitality.max_body.saturating_sub(body).max(1);
+                self.vitality.body = self.vitality.body.min(self.vitality.max_body);
+            }
+        }
+        let mind = Self::item_mind_bonus(item);
+        if mind > 0 {
+            if add {
+                self.vitality.max_mind = self.vitality.max_mind.saturating_add(mind);
+                self.vitality.mind = self
+                    .vitality
+                    .mind
+                    .saturating_add(mind)
+                    .min(self.vitality.max_mind);
+            } else {
+                self.vitality.max_mind = self.vitality.max_mind.saturating_sub(mind).max(1);
+                self.vitality.mind = self.vitality.mind.min(self.vitality.max_mind);
+            }
         }
     }
 

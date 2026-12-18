@@ -1380,3 +1380,42 @@ fn polvo_de_desaparicion_se_lanza_sobre_un_heroe_y_actua_en_su_siguiente_turno()
     );
     assert!(!game.board.entity(h2).unwrap().dust_next_turn);
 }
+
+// --- Amuleto del Norte, Brazaletes Élficos y Talismán de la Sabiduría ---
+
+#[test]
+fn artefactos_de_bonus_permanente_de_cuerpo_y_mente() {
+    use rolegame::entity::hero::new_hero;
+
+    // Talismán de la Sabiduría: +1 Mente.
+    let mut barbarian = new_hero("H", "Barbarian", None, Position::new(1, 1), 1);
+    let body = barbarian.vitality.max_body;
+    let mind = barbarian.vitality.max_mind;
+    barbarian.apply_item_body_bonus("talisman_sabiduria", true);
+    assert_eq!(barbarian.vitality.max_mind, mind + 1);
+    assert_eq!(barbarian.vitality.max_body, body);
+    barbarian.apply_item_body_bonus("talisman_sabiduria", false);
+    assert_eq!(barbarian.vitality.max_mind, mind);
+
+    // Amuleto del Norte: solo Bárbaro, +2 PC y +1 PM.
+    let mage = new_hero("M", "Mage", None, Position::new(1, 1), 1);
+    assert!(Board::artifact_deny_reason(&mage, "amuleto_norte").is_some());
+    assert!(Board::artifact_deny_reason(&barbarian, "amuleto_norte").is_none());
+    barbarian.apply_item_body_bonus("amuleto_norte", true);
+    assert_eq!(barbarian.vitality.max_body, body + 2);
+    assert_eq!(barbarian.vitality.max_mind, mind + 1);
+    barbarian.apply_item_body_bonus("amuleto_norte", false);
+    assert_eq!(barbarian.vitality.max_body, body);
+    assert_eq!(barbarian.vitality.max_mind, mind);
+
+    // Brazaletes Élficos: solo Elfa, +2 PC y +1 PM.
+    let elf = new_hero("E", "Elfo", None, Position::new(1, 1), 1);
+    assert!(Board::artifact_deny_reason(&elf, "brazaletes_elficos").is_none());
+    assert!(Board::artifact_deny_reason(&barbarian, "brazaletes_elficos").is_some());
+    let elf_body = elf.vitality.max_body;
+    let elf_mind = elf.vitality.max_mind;
+    let mut elf = elf;
+    elf.apply_item_body_bonus("brazaletes_elficos", true);
+    assert_eq!(elf.vitality.max_body, elf_body + 2);
+    assert_eq!(elf.vitality.max_mind, elf_mind + 1);
+}
