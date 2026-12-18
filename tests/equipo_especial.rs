@@ -1015,3 +1015,55 @@ fn escudo_del_alba_defensa_y_repite_ataque_una_vez_por_mision() {
     assert_eq!(hits, 3);
     assert!(board.entity(hero).is_none_or(|e| e.vitality.body < body));
 }
+
+// --- Garra de Cuervo ---
+
+#[test]
+fn garra_de_cuervo_da_dos_dados_con_daga_y_repite_escudo_negro() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, dagger\n\
+         Enemy, 2, 1, 1, Orc, Warrior, -",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    board.update_visibility();
+    let hero = hero_id(&board);
+    let enemy = enemy_id(&board);
+    board
+        .entity_mut(hero)
+        .unwrap()
+        .artifacts
+        .push("garra_cuervo".to_string());
+    assert_eq!(board.entity(hero).unwrap().attack_dice(), 2);
+    let mut turn = turn_with(4);
+    let mut dice = ScriptedDice::new(vec![
+        DiceFace::BlackShield,
+        DiceFace::Skull,
+        DiceFace::WhiteShield,
+        DiceFace::WhiteShield,
+    ])
+    .with_fallback_face(DiceFace::WhiteShield);
+    let events = board.attack_action(hero, enemy, Some(&mut turn), &mut dice);
+    assert!(events.iter().any(|e| e.text().contains("Garra de Cuervo")));
+    let (attack_dice, attack_faces, hits) = events
+        .iter()
+        .find_map(|e| match e {
+            Event::AttackResolved {
+                attack_dice,
+                attack_faces,
+                attack_hits,
+                ..
+            } => Some((*attack_dice, attack_faces.clone(), *attack_hits)),
+            _ => None,
+        })
+        .expect("falta AttackResolved");
+    assert_eq!(attack_dice, 2);
+    assert_eq!(hits, 1);
+    assert_eq!(attack_faces[0], DiceFace::WhiteShield);
+    assert!(!attack_faces.iter().any(|f| f.is_black()));
+}

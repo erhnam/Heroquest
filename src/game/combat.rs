@@ -418,6 +418,22 @@ impl Board {
             };
             let mut attack_faces = crate::dice::roll_attack_faces(dice, attack_dice);
             let (mut white_hits, mut black_hits, mut attack_hits) = hits_for(&attack_faces, blunt);
+            // Garra de Cuervo: al empuñar una Daga, una vez por tirada puede
+            // volver a tirar 1 Dado de Ataque que haya salido Escudo Negro.
+            let crow_dagger = attacker_is_hero
+                && self.entity(attacker).is_some_and(|e| {
+                    e.artifacts.iter().any(|a| a == "garra_cuervo")
+                        && e.weapon.as_ref().is_some_and(|w| w.name == "Daga")
+                });
+            if crow_dagger && let Some(pos) = attack_faces.iter().position(|f| f.is_black()) {
+                let reroll = dice.face();
+                attack_faces[pos] = reroll;
+                (white_hits, black_hits, attack_hits) = hits_for(&attack_faces, blunt);
+                events.push(Event::Info(format!(
+                    "¡Garra de Cuervo! Repite el Dado de Ataque con Escudo Negro: {}.",
+                    reroll.glyph()
+                )));
+            }
             // Poción de Batalla/Combate: si la tirada sale sin impactos, se
             // repite una vez.
             if attack_hits == 0 && self.entity(attacker).is_some_and(|e| e.attack_reroll_ready) {

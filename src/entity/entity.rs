@@ -383,10 +383,16 @@ impl Entity {
             return (1 + bonus).max(1) as u8;
         }
         let base = if self.is_hero() {
-            self.weapon
-                .as_ref()
-                .map(|w| w.attack_dice)
-                .unwrap_or(self.combat.attack)
+            let dagger_with_crow = self.weapon.as_ref().is_some_and(|w| w.name == "Daga")
+                && self.artifacts.iter().any(|a| a == "garra_cuervo");
+            if dagger_with_crow {
+                2
+            } else {
+                self.weapon
+                    .as_ref()
+                    .map(|w| w.attack_dice)
+                    .unwrap_or(self.combat.attack)
+            }
         } else {
             self.combat.attack
         };

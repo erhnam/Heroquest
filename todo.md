@@ -26,7 +26,7 @@ verde.
   - [x] `Cenizas de Fénix`.
   - [x] `Escamas de Elethorn`.
   - [x] `Escudo del Alba`.
-  - [ ] `Garra de Cuervo`.
+  - [x] `Garra de Cuervo`.
   - [ ] `Manto de las Sombras`.
   - [ ] Resto de artefactos de expansión con efecto único.
 - [ ] Armas/equipo de expansión que siguen como alias del catálogo base:

@@ -5664,6 +5664,7 @@ impl Board {
                         "brazalete_raptor" => "Brazalete Raptoguardián".to_string(),
                         "anillo_fuego" => "Anillo de Fuego".to_string(),
                         "cenizas_fenix" => "Cenizas de Fénix".to_string(),
+                        "garra_cuervo" => "Garra de Cuervo".to_string(),
                         "capa_elfica_paso" => "Capa Élfica de Paso".to_string(),
                         other => other.to_string(),
                     })
@@ -6069,6 +6070,7 @@ impl Board {
                         "anillo_fuego" => "Anillo de Fuego",
                         "capa_elfica_paso" => "Capa Élfica de Paso",
                         "cenizas_fenix" => "Cenizas de Fénix",
+                        "garra_cuervo" => "Garra de Cuervo",
                         _ => "Artefacto",
                     };
                     turn.take_action();

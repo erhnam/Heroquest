@@ -79,6 +79,7 @@ Enemy, 5, 14, 26, MagicGuard, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, ment
 Enemy, 16, 9, 12, Sectario, Mage, -, -, ataque=2, defensa=2, cuerpo=1, mente=2, mov=7, nombre=Sectario del Terror, terror=Nube de Terror
 # NOTA G: seis Esqueletos que pueden lanzar Fuego de la Ira una vez.
 Enemy, 15, 13, 20, Skeleton, Warrior, -
+Artifact, 20, Garra de Cuervo, garra_cuervo
 Enemy, 16, 13, 20, Skeleton, Warrior, -
 Enemy, 17, 13, 20, Skeleton, Warrior, -
 Enemy, 15, 15, 20, Skeleton, Warrior, -
