@@ -216,10 +216,10 @@ fn m01_notas_a_e_tesoros_y_muebles() {
     let d = treasures(&map, 7);
     assert!(d.iter().any(|t| t.gold == 200), "D: faltan los 200 oro");
     assert!(
-        d.iter().any(
-            |t| t.armor.as_deref() == Some("bracers") && t.label.contains("Brazalete de Hielo")
-        ),
-        "D: falta el Brazalete de Hielo (bracers)"
+        d.iter()
+            .any(|t| t.artifact.as_deref() == Some("brazalete_hielo")
+                && t.label.contains("Brazalete de Hielo")),
+        "D: falta el Brazalete de Hielo"
     );
     assert!(
         d.iter()

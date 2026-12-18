@@ -5878,6 +5878,8 @@ impl Board {
                         "talisman_sabiduria" => "Talismán de la Sabiduría".to_string(),
                         "botas_elficas" => "Botas Élficas".to_string(),
                         "capa_mago" => "Capa de Mago".to_string(),
+                        "anillo_calidez" => "Anillo de Calidez".to_string(),
+                        "brazalete_hielo" => "Brazalete de Hielo".to_string(),
                         "capa_elfica_paso" => "Capa Élfica de Paso".to_string(),
                         other => other.to_string(),
                     })
@@ -6305,6 +6307,8 @@ impl Board {
                         "talisman_sabiduria" => "Talismán de la Sabiduría",
                         "botas_elficas" => "Botas Élficas",
                         "capa_mago" => "Capa de Mago",
+                        "anillo_calidez" => "Anillo de Calidez",
+                        "brazalete_hielo" => "Brazalete de Hielo",
                         _ => "Artefacto",
                     };
                     turn.take_action();

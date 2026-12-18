@@ -545,6 +545,25 @@ impl Entity {
         u8::from(self.armor_items.iter().any(|i| i == "elethorn"))
     }
 
+    /// ¿Inmune a los Hechizos de Terror de frío (Escalofrío) por Anillo de
+    /// Calidez o Brazalete de Hielo?
+    pub fn immune_to_chill(&self) -> bool {
+        self.artifacts
+            .iter()
+            .any(|a| matches!(a.as_str(), "anillo_calidez" | "brazalete_hielo"))
+            || self.armor_items.iter().any(|a| a == "anillo_calidez")
+    }
+
+    /// ¿Inmune a Congelación Mental por el Brazalete de Hielo?
+    pub fn immune_to_mind_freeze(&self) -> bool {
+        self.artifacts.iter().any(|a| a == "brazalete_hielo")
+    }
+
+    /// El Brazalete de Hielo reduce en 1 el daño de Tormenta de Hielo.
+    pub fn reduces_ice_storm(&self) -> bool {
+        self.artifacts.iter().any(|a| a == "brazalete_hielo")
+    }
+
     /// Protección contra el frío de las reglas de El Horror Congelado:
     /// Anillo de Calidez, Brazalete de Hielo o Poción de Calidez del turno.
     pub fn protects_from_cold(&self) -> bool {

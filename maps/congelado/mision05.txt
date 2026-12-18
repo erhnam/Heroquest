@@ -72,7 +72,7 @@ Enemy, 13, 10, 12, ChaosSorcerer, Mage, -, -, ataque=4, defensa=3, cuerpo=4, men
 Enemy, 3, 13, 26, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 Enemy, 4, 16, 21, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 Furniture, 2, 14, 26, Tumba, T, 3, 2, giro=0
-Artifact, 21, Tumba E, retorno
+Artifact, 21, Tumba E, anillo_calidez
 # Sala 6 (F): dos Pociones Curativas
 Enemy, 8, 14, 13, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 Enemy, 10, 16, 19, Skeleton, Warrior, -

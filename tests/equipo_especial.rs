@@ -1545,3 +1545,80 @@ fn capa_de_mago_y_corona_de_sombras() {
             .is_some()
     );
 }
+
+// --- Anillo de Calidez y Brazalete de Hielo ---
+
+#[test]
+fn anillo_de_calidez_y_brazalete_de_hielo_protegen_del_frio() {
+    use rolegame::game::terror;
+
+    // Anillo de Calidez: inmune a Escalofrío.
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Enemy, 2, 1, 1, Orc, Warrior, -",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    board.update_visibility();
+    let hero = hero_id(&board);
+    let enemy = enemy_id(&board);
+    let spell = terror::by_name("Escalofrío").unwrap();
+    board.entity_mut(enemy).unwrap().terror_spells.push(spell);
+    board.entity_mut(enemy).unwrap().terror_used.push(false);
+    board
+        .entity_mut(hero)
+        .unwrap()
+        .artifacts
+        .push("anillo_calidez".to_string());
+    let body = board.entity(hero).unwrap().vitality.body;
+    let mut dice = ScriptedDice::new(vec![]);
+    board.cast_terror(enemy, 0, Some(hero), &mut dice);
+    assert_eq!(board.entity(hero).unwrap().vitality.body, body);
+
+    // Brazalete de Hielo: inmune a Congelación Mental y reduce Tormenta de Hielo.
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Enemy, 5, 1, 1, Orc, Warrior, -",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    board.update_visibility();
+    let hero = hero_id(&board);
+    let enemy = enemy_id(&board);
+    board
+        .entity_mut(hero)
+        .unwrap()
+        .artifacts
+        .push("brazalete_hielo".to_string());
+    board.entity_mut(hero).unwrap().vitality.mind = 3;
+    board.entity_mut(hero).unwrap().vitality.max_mind = 3;
+    board.entity_mut(hero).unwrap().vitality.body = 5;
+    board.entity_mut(hero).unwrap().vitality.max_body = 5;
+    let freeze = terror::by_name("Congelación Mental").unwrap();
+    board.entity_mut(enemy).unwrap().terror_spells.push(freeze);
+    board.entity_mut(enemy).unwrap().terror_used.push(false);
+    let mut dice = ScriptedDice::new(vec![]).with_fallback_face(DiceFace::Skull);
+    board.cast_terror(enemy, 0, Some(hero), &mut dice);
+    assert_eq!(board.entity(hero).unwrap().vitality.mind, 3);
+
+    let storm = terror::by_name("Tormenta de Hielo").unwrap();
+    board.entity_mut(enemy).unwrap().terror_spells.push(storm);
+    board.entity_mut(enemy).unwrap().terror_used.push(false);
+    let mut dice = ScriptedDice::new(vec![DiceFace::Skull, DiceFace::Skull, DiceFace::Skull]);
+    board.cast_terror(enemy, 1, Some(hero), &mut dice);
+    assert_eq!(
+        board.entity(hero).unwrap().vitality.body,
+        3,
+        "3 impactos -1 por el Brazalete de Hielo = 2 de daño"
+    );
+}

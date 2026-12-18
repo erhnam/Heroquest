@@ -428,8 +428,8 @@ fn m05_notas() {
     );
     assert_eq!(
         treasure(&map, 21, "Tumba E").artifact.as_deref(),
-        Some("retorno"),
-        "nota E: Anillo de Calidez (sin id propio; se usa el artefacto genérico)"
+        Some("anillo_calidez"),
+        "nota E: Anillo de Calidez"
     );
     let potions = map
         .special_treasures

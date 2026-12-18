@@ -1871,6 +1871,8 @@ impl Board {
                     .is_some_and(|(c, t)| c.position.is_orthogonal_adjacent(&t.position));
                 if !adjacent {
                     text = "el objetivo no está adyacente".into();
+                } else if self.entity(target_id).is_some_and(|e| e.immune_to_chill()) {
+                    text = "el objetivo es inmune al Escalofrío".into();
                 } else if let Some(entity) = self.entity_mut(target_id) {
                     entity.take_cold_damage(1);
                     text = "1 Punto de Daño Corporal por congelación (sin defensa)".into();
@@ -1895,10 +1897,13 @@ impl Board {
                     }
                     let mut total = 0u8;
                     for id in victims {
-                        let hits = crate::dice::roll_attack_faces(dice, 3)
+                        let mut hits = crate::dice::roll_attack_faces(dice, 3)
                             .iter()
                             .filter(|f| f.is_skull())
                             .count() as u8;
+                        if self.entity(id).is_some_and(|e| e.reduces_ice_storm()) {
+                            hits = hits.saturating_sub(1);
+                        }
                         if hits > 0
                             && let Some(entity) = self.entity_mut(id)
                         {
@@ -1933,23 +1938,31 @@ impl Board {
                 }
             }
             crate::game::TerrorEffect::MindFreeze => {
-                let (mind, resist_bonus) = self
+                if self
                     .entity(target_id)
-                    .map(|e| (e.vitality.mind, e.terror_resist_bonus()))
-                    .unwrap_or((0, 0));
-                let mut shield = false;
-                for _ in 0..mind.saturating_add(resist_bonus) {
-                    if dice.face().is_white() {
-                        shield = true;
+                    .is_some_and(|e| e.immune_to_mind_freeze())
+                {
+                    text = "el objetivo es inmune a la Congelación Mental".into();
+                } else {
+                    let (mind, resist_bonus) = self
+                        .entity(target_id)
+                        .map(|e| (e.vitality.mind, e.terror_resist_bonus()))
+                        .unwrap_or((0, 0));
+                    let mut shield = false;
+                    for _ in 0..mind.saturating_add(resist_bonus) {
+                        if dice.face().is_white() {
+                            shield = true;
+                        }
                     }
-                }
-                if let Some(entity) = self.entity_mut(target_id) {
-                    if shield {
-                        entity.vitality.mind = 1;
-                        text = "Congelación Mental: conserva 1 Punto Mental".into();
-                    } else {
-                        entity.vitality.mind = 0;
-                        text = "Congelación Mental: los Puntos Mentales caen a 0 (shock)".into();
+                    if let Some(entity) = self.entity_mut(target_id) {
+                        if shield {
+                            entity.vitality.mind = 1;
+                            text = "Congelación Mental: conserva 1 Punto Mental".into();
+                        } else {
+                            entity.vitality.mind = 0;
+                            text =
+                                "Congelación Mental: los Puntos Mentales caen a 0 (shock)".into();
+                        }
                     }
                 }
             }

@@ -145,7 +145,7 @@ Treasure, 15, Poción de Curación B, 0, Poción de curación mayor
 Weapon, 9, Espada Larga, Espada Larga
 Treasure, 7, Tumba D, 200
 Treasure, 7, Poción de Curación D, 0, Poción de curación mayor
-Armor, 7, Brazalete de Hielo, bracers
+Artifact, 7, Brazalete de Hielo, brazalete_hielo
 Armor, 23, Yelmo, helmet
 Treasure, 23, Poción de Curación E, 0, Poción de curación mayor
 Treasure, 23, Basura E, 50
