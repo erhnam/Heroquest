@@ -352,6 +352,7 @@ pub fn new_hero(
         frozen_skin: false,
         spell_shield: false,
         cold_damage_taken: 0,
+        warmth_used: false,
         spider_steps: false,
         poisoned: false,
         wisdom_used: false,

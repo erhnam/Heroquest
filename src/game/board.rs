@@ -2418,6 +2418,7 @@ impl Board {
                     to,
                     remaining: moved_remaining,
                 });
+                self.apply_ice_terrain(hero, to, turn, dice, &mut events);
                 // Fogata: 1 Dado de Combate; calavera = 1 PC.
                 if self.bonfire_at(to.x, to.y) {
                     let face = dice.face();
@@ -2956,6 +2957,109 @@ impl Board {
             }
         }
         events
+    }
+
+    /// Reglas de las fichas de hielo de El Horror Congelado al pisar una
+    /// casilla: resbaladizo, placa, cornisa, Sala del Cetro y Río Helado.
+    fn apply_ice_terrain(
+        &mut self,
+        hero: EntityId,
+        to: crate::entity::Position,
+        turn: &mut HeroTurnState,
+        dice: &mut dyn Dice,
+        events: &mut Vec<Event>,
+    ) {
+        let Some((image, rect)) = self
+            .map
+            .room_tile_at_cell(to.x, to.y)
+            .map(|rt| (rt.image.clone(), (rt.x, rt.y, rt.w, rt.h)))
+        else {
+            return;
+        };
+        let name = self
+            .entity(hero)
+            .map(|e| e.name().to_string())
+            .unwrap_or_default();
+        let protected = self.entity(hero).is_some_and(|e| e.protects_from_cold());
+        match image.as_str() {
+            "Ice_room_2x3" | "Ice_room_2_2x3" => {
+                if !protected {
+                    let face = dice.face();
+                    if !face.is_white() {
+                        turn.movement_remaining = 0;
+                        turn.moved = true;
+                        events.push(Event::Info(format!(
+                            "{name} resbala en el hielo ({}): su movimiento termina.",
+                            face.glyph()
+                        )));
+                    }
+                }
+            }
+            "Ice_room_1x2" => {
+                let (rx, ry, rw, rh) = rect;
+                let mut dest = to;
+                for y in ry..ry + rh as i32 {
+                    for x in rx..rx + rw as i32 {
+                        if (x, y) != (to.x, to.y) {
+                            dest = crate::entity::Position::new(x, y);
+                        }
+                    }
+                }
+                if dest != to
+                    && self.map.is_walkable(dest.x, dest.y)
+                    && self.entity_at(dest.x, dest.y).is_none()
+                    && let Some(entity) = self.entity_mut(hero)
+                {
+                    entity.position = dest;
+                    turn.movement_remaining = 0;
+                    events.push(Event::Info(format!(
+                        "{name} se desliza por la placa de hielo."
+                    )));
+                }
+            }
+            "Ice_ledge_room" => {
+                let face = dice.face();
+                if !face.is_white() {
+                    if let Some(entity) = self.entity_mut(hero) {
+                        entity.take_cold_damage(1);
+                    }
+                    turn.end_turn();
+                    events.push(Event::Info(format!(
+                        "{name} resbala de la cornisa de hielo ({}): pierde 1 PC y el turno termina.",
+                        face.glyph()
+                    )));
+                }
+            }
+            "Scepter_room" => {
+                let face = dice.face();
+                if !face.is_black() {
+                    turn.movement_remaining = 0;
+                    events.push(Event::Info(format!(
+                        "{name} no supera la prueba de la Sala del Cetro ({}): movimiento detenido.",
+                        face.glyph()
+                    )));
+                }
+            }
+            "Flooded_corridor_1x2"
+            | "Flooded_corridor_1x3"
+            | "Flooded_corridor_1x4"
+            | "Flooded_corridor_1x5"
+            | "River_ice"
+                if !protected =>
+            {
+                let face = dice.face();
+                if face.is_skull() {
+                    if let Some(entity) = self.entity_mut(hero) {
+                        entity.take_cold_damage(1);
+                    }
+                    events.push(Event::Info(format!(
+                        "{name} pisa el agua helada ({}): pierde 1 PC.",
+                        face.glyph()
+                    )));
+                }
+            }
+            _ => {}
+        }
     }
 
     /// Tras dar un paso saliendo de los escombros, el turno termina.
@@ -4980,6 +5084,38 @@ impl Board {
                 ..Default::default()
             },
         ));
+
+        // Reglas de fichas de El Horror Congelado al buscar tesoro.
+        if let Some(tile) = self.map.room_tile_at_cell(origin.x, origin.y) {
+            match tile.image.as_str() {
+                "Ice_vault" => {
+                    let protected = self.entity(hero).is_some_and(|e| e.protects_from_cold());
+                    if !protected {
+                        if let Some(entity) = self.entity_mut(hero) {
+                            entity.take_cold_damage(1);
+                        }
+                        events.push(Event::Info(format!(
+                            "{actor_name} pierde 1 PC en la Bóveda de Hielo."
+                        )));
+                    }
+                }
+                "Treasure_room" => {
+                    let face = dice.face();
+                    if face.is_skull() {
+                        if let Some(entity) = self.entity_mut(hero) {
+                            entity.take_cold_damage(1);
+                        }
+                        turn.take_action();
+                        events.push(Event::SearchResult(format!(
+                            "{actor_name} busca en la Habitación del Tesoro, saca una Calavera ({}) y pierde 1 PC sin ganar nada.",
+                            face.glyph()
+                        )));
+                        return events;
+                    }
+                }
+                _ => {}
+            }
+        }
 
         // Trampa de cofre/mobiliario activa en la habitación: se dispara
         // antes de poder registrar nada (hay que desactivarla primero).

@@ -176,6 +176,9 @@ pub struct Entity {
     /// Daño de frío recibido en el último golpe (para Poción de Calidez).
     #[serde(default)]
     pub cold_damage_taken: u8,
+    /// Poción de Calidez usada este turno (protege del frío).
+    #[serde(default)]
+    pub warmth_used: bool,
     /// Pasos de Araña: ignora fosos, trampas, muebles y monstruos.
     pub spider_steps: bool,
     /// Envenenado: sin moverse este turno (termina al final del turno).
@@ -452,6 +455,23 @@ impl Entity {
 
     pub fn has_artifact(&self, id: &str) -> bool {
         self.artifacts.iter().any(|a| a == id)
+    }
+
+    /// Protección contra el frío de las reglas de El Horror Congelado:
+    /// Anillo de Calidez, Brazalete de Hielo o Poción de Calidez del turno.
+    pub fn protects_from_cold(&self) -> bool {
+        self.warmth_used
+            || self.artifacts.iter().any(|a| {
+                let a = a.to_lowercase();
+                a == "anillo_calidez"
+                    || a.contains("calidez")
+                    || a == "brazalete_hielo"
+                    || a.contains("brazalete de hielo")
+            })
+            || self.armor_items.iter().any(|a| {
+                let a = a.to_lowercase();
+                a == "anillo_calidez" || a == "brazalete_hielo"
+            })
     }
 
     /// Bonificación de Puntos Corporales máximos que otorgan ciertos objetos
@@ -748,6 +768,7 @@ impl Entity {
                 "anulará el siguiente hechizo hostil que le afecte".into()
             }
             PotionEffect::Warmth => {
+                self.warmth_used = true;
                 let heal = if self.cold_damage_taken > 0 { 2 } else { 1 };
                 self.cold_damage_taken = 0;
                 let before = self.vitality.body;
@@ -966,6 +987,7 @@ impl Entity {
         self.off_balance = false;
         self.monk_technique_used = false;
         self.cold_damage_taken = 0;
+        self.warmth_used = false;
     }
 
     /// Al terminar la ronda: limpia efectos de ronda.
