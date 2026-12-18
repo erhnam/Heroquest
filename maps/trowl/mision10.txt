@@ -1,104 +1,133 @@
-# Misión 10 - La Corte del Señor de los Brujos (El Retorno del Señor de los Brujos; plano reconstruido)
+# Misión 10 - La Corte del Señor de los Brujos (El Retorno del Señor de los Brujos; reconstruida del plano p07a)
 [MISSION]
 El Señor de los Brujos ha observado vuestro progreso. Muchas veces ha intentado destruiros, pero le habéis derrotado en todo momento. Ahora ha huido a su Salón del Trono. Allí debéis combatirlo. Esta vez no debe escapar.
-
 
 [BASE] ../templates/board.txt
 [TILES]
 ############################
-############################
-############################
-########:::::###############
-########:::::###############
-########:::::###############
-########:::::###############
-########:::::###############
-##::::::::::::::::::::::::##
-#######X:::::::::X::::::::##
-#######:::::::::::::::H:::##
-#######:::::::::::::::::::##
-#######:::::::::::::::::::##
-#######X:::::::::X::::::::##
-#######:::::::::::::::::::##
-##::::::D:::::::::::::::::##
-##:::::#####################
-##:::::#####################
-##:::::#####################
-##:::::#####################
+#X::::::::::::::::::::::::X#
+#:::::#######XX:::########:#
+#:::::#######:::::########:#
+#:::::#######:::::########:#
+#:###########:::::########:#
+#:###########:::::########:#
+#:########::::::::########:#
+#:########::::::::########:#
+#:########:::::::X########:#
+#::::::::::::::::::::::::::#
+#::::::::::::::::X::::####:#
+#:::::::::::::::::::::####:#
+#:::::::::::::::::::::####:#
+#:::::::::###:::::::::####:#
+#:####::::###:::::::::####:#
+#:####::::###:::::::::####:#
+#:####::::###:::::::::####:#
+#:####::::###XX:::::::####:#
+#X::::::::::::::::::::::::X#
 ############################
 [ENTITIES]
-# Alineación: se conservan sobre el tablero común los overrides de entrada, pasillo y nicho documentados en el resumen.
-# Notas del libro/carta: A) cuatro Orcos-Estatua mágicos: bloquean el paso y
-#   rompen el arma de quien los ataca (salvo el Filo, que tampoco los daña);
-#   se representan como celdas X. B) primera búsqueda en la sala B: dos
-#   Pociones Curativas en el Cofre (restauran 4). C) Salón del Trono: Señor de
-#   los Brujos (10/5/6/4/5), dos Guerreros del Terror de la Guardia del Mal y
+# Plano real en p07a (texto en p06b, Página 27). Geometría de roca/muros,
+# puertas, trampas, escombros y mobiliario tomados del plano.
+# A) Las cuatro esquinas (1,1), (26,1), (1,19) y (26,19) son Orcos-Estatuas
+#   mágicas: bloquean los Pasillos y no se pueden atravesar ni dañar;
+#   atacarlas rompe el arma (salvo el Filo del Espíritu, que tampoco las
+#   daña). Se modelan como casillas bloqueadas (X).
+# B) El Cofre de la sala G (habitación 16) guarda dos Pociones Curativas que
+#   restauran hasta 4 PC (Poción de curación mayor).
+# C) Salón del Trono (habitación 12, tile Throne_room): el Señor de los
+#   Brujos (10/5/6/4/5) en la casilla C (14,10) y dos Guerreros del Terror
+#   de la Guardia del Mal (8/4/6/3/3). La primera búsqueda en la sala da
 #   500 oro bajo el Trono. El Señor solo puede ser dañado por el Filo del
 #   Espíritu, Fuego de la Ira, Bola de Fuego y Daga Mágica Arrojadiza; el
-#   motor solo expresa "solo Filo" (`solo_filo=1`), por lo que los tres
-#   hechizos/objetos de fuego quedan documentados como limitación.
-# El plano de esta misión no está en la página de la misión; se mantiene la
-# reconstrucción a partir de las NOTAS y la carta de Jefe Final.
-# Héroes en la Escalera de caracol
-Hero, 3, 17, 21, Human, Barbarian, broad_sword
-Hero, 4, 17, 21, Dwarf, Dwarf, short_sword
-Hero, 3, 18, 21, Elf, Elf, short_sword
-Hero, 4, 18, 21, Human, Mage, dagger
-# Salón del Trono: el Señor de los Brujos y su Guardia del Mal
-Enemy, 22, 12, 17, ChaosSorcerer, Mage, -, -, nombre=El Señor de los Brujos, ataque=5, defensa=6, cuerpo=4, mente=5, mov=10, terror=Invocar Muertos Vivientes;Tormenta de Fuego;Tempestad;Rayo Mortífero;Miedo;Dominación, solo_filo=1
-Enemy, 21, 13, 16, TerrorWarrior, Minion, -, -, nombre=Guardia del Mal, ataque=4, defensa=6, cuerpo=3, mente=3, mov=8
-Enemy, 23, 13, 17, TerrorWarrior, Minion, -, -, nombre=Guardia del Mal, ataque=4, defensa=6, cuerpo=3, mente=3, mov=8
-# Muebles
-Furniture, 10, 4, 3, Cofre, C, 1, 1, giro=0
-Furniture, 22, 10, 17, Trono grande, T, 2, 1, giro=0
-# Tesoros
-Treasure, 3, Cofre B, 0, Poción de curación mayor
-Treasure, 3, Cofre B, 0, Poción de curación mayor
-Treasure, 17, Trono, 500
+#   motor expresa solo_filo=1 (los hechizos/objetos de fuego quedan como
+#   limitación documentada).
+# Los iconos verdes distinguen Esqueletos (calavera), Zombis (rostro
+# putrefacto), Momias (rostro vendado), Guardia del Mal (yelmo alado) y
+# Guerreros del Terror normales (yelmo alado fuera del Salón del Trono).
+# Héroes en la escalera de caracol (esquina NO, habitación 1).
+Hero, 2, 2, 1, Human, Barbarian, broad_sword
+Hero, 3, 2, 1, Dwarf, Dwarf, short_sword
+Hero, 2, 3, 1, Elf, Elf, short_sword
+Hero, 3, 3, 1, Human, Mage, dagger
+# Sala del Trono C (habitación 12): el Señor de los Brujos
+Enemy, 14, 10, 12, ChaosSorcerer, Mage, -, -, nombre=El Señor de los Brujos, ataque=5, defensa=6, cuerpo=4, mente=5, mov=10, terror=Invocar Muertos Vivientes;Tormenta de Fuego;Tempestad;Rayo Mortífero;Miedo;Dominación, solo_filo=1
+# Guardia del Mal en el Salón del Trono (2) y Guerreros del Terror normales (2)
+Enemy, 14, 8, 12, TerrorWarrior, Minion, -, nombre=Guardia del Mal, ataque=4, defensa=6, cuerpo=3, mente=3, mov=8
+Enemy, 14, 12, 12, TerrorWarrior, Minion, -, nombre=Guardia del Mal, ataque=4, defensa=6, cuerpo=3, mente=3, mov=8
+Enemy, 18, 11, 16, TerrorWarrior, Minion, -
+Enemy, 20, 11, 16, TerrorWarrior, Minion, -
+# Esqueletos, zombis y momias según los iconos del plano
+Enemy, 11, 8, 12, Skeleton, Warrior, -
+Enemy, 11, 9, 12, Skeleton, Warrior, -
+Enemy, 12, 9, 12, Skeleton, Warrior, -
+Enemy, 11, 11, 12, Skeleton, Warrior, -
+Enemy, 12, 11, 12, Skeleton, Warrior, -
+Enemy, 11, 12, 12, Skeleton, Warrior, -
+Enemy, 15, 14, 20, Skeleton, Warrior, -
+Enemy, 17, 14, 20, Skeleton, Warrior, -
+Enemy, 17, 15, 20, Skeleton, Warrior, -
+Enemy, 17, 16, 20, Skeleton, Warrior, -
+Enemy, 15, 17, 20, Skeleton, Warrior, -
+Enemy, 16, 17, 20, Skeleton, Warrior, -
+Enemy, 7, 11, 14, Zombie, Warrior, -
+Enemy, 7, 12, 14, Zombie, Warrior, -
+Enemy, 6, 13, 14, Zombie, Warrior, -
+Enemy, 7, 13, 14, Zombie, Warrior, -
+Enemy, 16, 9, 12, Mummy, Warrior, -
+Enemy, 16, 11, 12, Mummy, Warrior, -
+Enemy, 2, 12, 26, Mummy, Warrior, -
+Enemy, 4, 13, 26, Mummy, Warrior, -
+Enemy, 18, 13, 16, Mummy, Warrior, -
+# Tesoros y errante
+Treasure, 16, Cofre B, 0, Poción de curación mayor
+Treasure, 16, Cofre B, 0, Poción de curación mayor
+Treasure, 12, Trono, 500
 Wandering, Mummy
 
+[OBJECTS]
+# Mobiliario del plano (los estantes de armas ocupan una casilla en el plano).
+Furniture, 20, 14, 16, Cofre, 1, 1, giro=0
+Furniture, 6, 11, 14, Estante de armas, 1, 1, giro=270, tamano=1x1
+Furniture, 6, 14, 13, Estante de armas, 1, 1, giro=270, tamano=1x1
+Furniture, 19, 14, 16, Estante de armas, 1, 1, giro=270, tamano=1x1
 
 [DOORS]
-4, 15, S
-10, 7, S
-11, 8, S
-11, 14, S
-7, 11, E
-16, 11, E
-18, 11, E
-21, 8, S
-2, 17, E
-# Puertas sobre los bordes de sala del tablero común (alineación).
-5, 15, E
-2, 18, S
-8, 13, S
-9, 14, E
-7, 10, S
-10, 6, S
-9, 7, E
-11, 7, S
-15, 13, S
-16, 8, E
-18, 9, S
-18, 10, S
-21, 8, E
-21, 11, E
-24, 9, S
-9, 3, E
-5, 8, E
-9, 11, S
-19, 14, S
-22, 14, S
+4, 1, S
+1, 4, E
+14, 5, E
+5, 10, S
+7, 13, E
+9, 13, E
+19, 10, S
+16, 10, E
+14, 15, E
+18, 15, E
+7, 18, S
 
 [STAIRS]
-3, 17, 21
-4, 17, 21
-3, 18, 21
-4, 18, 21
+2, 2, 1
+3, 2, 1
+2, 3, 1
+3, 3, 1
 
-# Sin [EXIT]: la misión termina al derrotar al Señor de los Brujos, no al
-# alcanzar una casilla de salida.
+# Sin [EXIT]: la misión termina al derrotar al Señor de los Brujos.
+
+[TRAPS]
+# Trampas del plano p07a: fosos (cuadro en perspectiva) y lanzas (icono diagonal).
+16, 1, foso
+1, 8, foso
+5, 10, foso
+13, 10, foso
+14, 14, foso
+19, 15, foso
+12, 19, foso
+3, 1, lanza
+5, 1, lanza
+6, 10, lanza
+10, 13, lanza
+20, 15, lanza
+19, 16, lanza
 
 [ROOM_TILES]
-# Salón del Trono del Señor de los Brujos.
-17, Throne_room
+# Salón del Trono del Señor de los Brujos (sala C / 12).
+12, Throne_room

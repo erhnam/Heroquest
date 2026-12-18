@@ -535,3 +535,55 @@ fn reinforcements_validate_races_and_fields() {
     .expect("booleano inválido");
     assert!(bad_bool.contains("Valor booleano inválido"), "{bad_bool}");
 }
+
+#[test]
+fn traps_section_keeps_room_id_and_parses_types() {
+    let content = "[TILES]\n\
+                   #####\n\
+                   #111#\n\
+                   #####\n\
+                   [ENTITIES]\n\
+                   Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+                   [TRAPS]\n\
+                   2, 1, foso\n\
+                   3, 1, lanza, descubierta\n";
+    let map = Map::parse(content).expect("mapa con [TRAPS]");
+    assert_eq!(map.room_id_at(2, 1), 1, "el foso conserva la sala");
+    assert!(matches!(
+        map.tile_at(2, 1),
+        Some(rolegame::map::Tile::Pit {
+            discovered: false,
+            active: true,
+            ..
+        })
+    ));
+    assert!(matches!(
+        map.tile_at(3, 1),
+        Some(rolegame::map::Tile::Trap {
+            kind: rolegame::map::TrapType::Spear,
+            discovered: true,
+            active: true,
+            ..
+        })
+    ));
+    assert_eq!(map.room_id_at(3, 1), 1, "la lanza conserva la sala");
+}
+
+#[test]
+fn explicit_object_size_overrides_canonical_size() {
+    let content = "[TILES]\n\
+                   #####\n\
+                   #111#\n\
+                   #####\n\
+                   [ENTITIES]\n\
+                   Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+                   [OBJECTS]\n\
+                   Furniture, 3, 1, 1, Estante de armas, 1, 1, tamano=1x1\n";
+    let map = Map::parse(content).expect("mueble con tamaño explícito");
+    let shelf = map
+        .furniture
+        .iter()
+        .find(|f| f.name == "Estante de armas")
+        .expect("estante");
+    assert_eq!((shelf.width, shelf.height), (1, 1));
+}

@@ -105,6 +105,25 @@ Ojo: `S`, `P` y `X` son símbolos especiales, no letras de sala. `D` **sí**
 es la sala 13. La `O` mayúscula es la sala 24; la `o` minúscula es un foso
 abierto (ver abajo).
 
+### 2.1.1 Bis `[TRAPS]`: trampas con sala explícita
+
+Las trampas de casilla también se pueden declarar en la sección `[TRAPS]`
+(alias `[TRAMPAS]`) con `x, y, tipo[, descubierta][, identificada][, inactiva]`:
+
+```text
+[TRAPS]
+5, 10, foso
+6, 10, lanza
+```
+
+Tipos: `foso`/`pit`, `lanza`/`spear`, `bloque`/`bloque_movil`,
+`hacha`/`swinging_axe`, `cuchilla`/`swinging_blade`, `acido`/`acid` y
+`enredadera`/`vine`. La casilla del `[TILES]` se deja como `:` (copia de la
+plantilla), de modo que la trampa conserva la sala del tablero común; es útil
+para trampas en el umbral de una sala o junto a una puerta, donde la herencia
+automática de sala de `^`/`P` no puede deducirla. Si la casilla es de pasillo
+(`.`), la trampa queda en pasillo.
+
 ### 2.1 Trampas y fosos
 
 | Símbolo | Qué coloca | Comportamiento |
@@ -316,8 +335,11 @@ Furniture, x, y, sala, nombre, ancho, alto[, opciones]
 Overlay,   x, y, sala, nombre, ancho, alto[, opciones]
 ```
 
-Opciones: `bloquea=si|no`, `vision=si|no`, `giro=0|90|180|270` y
-`trampa=Nombre:daño`. Un `Furniture` bloquea el paso por defecto; un `Overlay`
+Opciones: `bloquea=si|no`, `vision=si|no`, `giro=0|90|180|270`,
+`tamano=ANCHOxALTO` y `trampa=Nombre:daño`. `tamano` fija las dimensiones
+exactas del objeto y evita que se aplique el tamaño canónico por nombre (por
+ejemplo, un `Estante de armas` de una sola casilla dibujado así en un plano).
+Un `Furniture` bloquea el paso por defecto; un `Overlay`
 (lava, agua, niebla, telaraña...) no lo bloquea. `vision=si` hace que el objeto
 corte la línea de visión. Los objetos altos (`Librería`, `Estantería`,
 `Armario`, `Columna`, `Estatua`, `Chimenea`, `Forja`, `Prisión arcana`,

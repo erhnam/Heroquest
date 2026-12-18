@@ -432,15 +432,23 @@ fn m09_notas_a_b_c() {
 fn m10_notas_a_b_c() {
     let map = mission(10);
 
-    // A: cuatro Orcos-Estatua como casillas bloqueadas.
+    // A: cuatro Orcos-Estatua como casillas bloqueadas (esquinas del plano).
+    for (x, y) in [(1, 1), (26, 1), (1, 19), (26, 19)] {
+        assert!(
+            matches!(map.tile_at(x, y), Some(Tile::Blocked)),
+            "M10-A: falta el Orco-Estatua en ({x}, {y})"
+        );
+    }
+    // Además de las estatuas, el plano tiene 6 casillas de escombro (muro
+    // caído) que también son casillas bloqueadas.
     let blocked = (0..map.height as i32)
         .flat_map(|y| (0..map.width as i32).map(move |x| (x, y)))
         .filter(|(x, y)| matches!(map.tile_at(*x, *y), Some(Tile::Blocked)))
         .count();
-    assert_eq!(blocked, 4, "M10-A: faltan las cuatro estatuas-orco");
+    assert_eq!(blocked, 2 + 2 + 6, "M10-A: casillas bloqueadas del plano");
 
-    // B: dos Pociones Curativas en el Cofre.
-    let potions = treasures(&map, 3)
+    // B: dos Pociones Curativas en el Cofre de la sala G (habitación 16).
+    let potions = treasures(&map, 16)
         .iter()
         .filter(|t| t.potion.as_deref() == Some("Poción de curación mayor"))
         .count();
@@ -463,9 +471,28 @@ fn m10_notas_a_b_c() {
         "M10-C: faltan Hechizos de Terror"
     );
     assert!(
-        treasures(&map, 17).iter().any(|t| t.gold == 500),
+        treasures(&map, 12).iter().any(|t| t.gold == 500),
         "M10-C: faltan los 500 oro del Trono"
     );
+    // El plano p07a también marca 6 trampas de lanza (^) y 7 de foso (P).
+    let spear_traps = (0..map.height as i32)
+        .flat_map(|y| (0..map.width as i32).map(move |x| (x, y)))
+        .filter(|(x, y)| {
+            matches!(
+                map.tile_at(*x, *y),
+                Some(Tile::Trap {
+                    kind: rolegame::map::TrapType::Spear,
+                    ..
+                })
+            )
+        })
+        .count();
+    let pits = (0..map.height as i32)
+        .flat_map(|y| (0..map.width as i32).map(move |x| (x, y)))
+        .filter(|(x, y)| matches!(map.tile_at(*x, *y), Some(Tile::Pit { .. })))
+        .count();
+    assert_eq!(spear_traps, 6, "M10: trampas de lanza del plano");
+    assert_eq!(pits, 7, "M10: trampas de foso del plano");
 }
 
 #[test]

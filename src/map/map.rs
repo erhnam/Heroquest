@@ -682,6 +682,7 @@ impl Map {
         let mut object_lines: Vec<String> = Vec::new();
         let mut door_lines: Vec<String> = Vec::new();
         let mut stair_lines: Vec<String> = Vec::new();
+        let mut trap_lines: Vec<String> = Vec::new();
         let mut teleport_lines: Vec<String> = Vec::new();
         let mut mine_gold_lines: Vec<String> = Vec::new();
         let mut trapdoor_lines: Vec<String> = Vec::new();
@@ -735,6 +736,10 @@ impl Map {
             }
             if line.eq_ignore_ascii_case("[STAIRS]") {
                 section = "STAIRS".into();
+                continue;
+            }
+            if line.eq_ignore_ascii_case("[TRAPS]") || line.eq_ignore_ascii_case("[TRAMPAS]") {
+                section = "TRAPS".into();
                 continue;
             }
             if line.eq_ignore_ascii_case("[TELEPORT]")
@@ -852,6 +857,11 @@ impl Map {
                         stair_lines.push(line.to_string());
                     }
                 }
+                "TRAPS" => {
+                    if !line.starts_with('#') {
+                        trap_lines.push(line.to_string());
+                    }
+                }
                 "TELEPORT" => {
                     if !line.starts_with('#') {
                         teleport_lines.push(line.to_string());
@@ -939,6 +949,85 @@ impl Map {
         }
 
         let (mut tiles, mut room_ids, width, height) = parse_tiles(&tile_lines)?;
+        for line in &trap_lines {
+            let parts: Vec<&str> = line.split(',').map(str::trim).collect();
+            if parts.len() < 3 {
+                return Err(format!(
+                    "Trampa inválida: '{line}' (x, y, foso|lanza|bloque|hacha|cuchilla|acido|enredadera)"
+                ));
+            }
+            let x: i32 = parts[0]
+                .parse()
+                .map_err(|_| format!("x inválida en '{line}'"))?;
+            let y: i32 = parts[1]
+                .parse()
+                .map_err(|_| format!("y inválida en '{line}'"))?;
+            if x < 0 || y < 0 || x as usize >= width || y as usize >= height {
+                return Err(format!("Trampa fuera del mapa en '{line}'"));
+            }
+            let kind = parts[2].to_ascii_lowercase();
+            let idx = y as usize * width + x as usize;
+            let (mut discovered, mut active, mut identified) = (false, true, false);
+            for flag in parts.iter().skip(3) {
+                match flag.trim().to_ascii_lowercase().as_str() {
+                    "descubierta" | "discovered" => discovered = true,
+                    "identificada" | "identified" => identified = true,
+                    "inactiva" | "inactive" => active = false,
+                    other => {
+                        return Err(format!(
+                            "Indicador de trampa desconocido '{other}' en '{line}'"
+                        ));
+                    }
+                }
+            }
+            let tile = match kind.as_str() {
+                "foso" | "pit" => Tile::Pit {
+                    discovered,
+                    active,
+                    identified,
+                },
+                "lanza" | "spear" => Tile::Trap {
+                    kind: TrapType::Spear,
+                    discovered,
+                    active,
+                    identified,
+                },
+                "bloque" | "bloque_movil" | "bloque_móvil" | "falling_block" => Tile::Trap {
+                    kind: TrapType::FallingBlock,
+                    discovered,
+                    active,
+                    identified,
+                },
+                "hacha" | "swinging_axe" | "axe" => Tile::Trap {
+                    kind: TrapType::SwingingAxe,
+                    discovered,
+                    active,
+                    identified,
+                },
+                "cuchilla" | "blade" | "swinging_blade" => Tile::Trap {
+                    kind: TrapType::SwingingBlade,
+                    discovered,
+                    active,
+                    identified,
+                },
+                "acido" | "ácido" | "acid" => Tile::Trap {
+                    kind: TrapType::Acid,
+                    discovered,
+                    active,
+                    identified,
+                },
+                "enredadera" | "vine" => Tile::Trap {
+                    kind: TrapType::Vine,
+                    discovered,
+                    active,
+                    identified,
+                },
+                other => {
+                    return Err(format!("Tipo de trampa desconocido '{other}' en '{line}'"));
+                }
+            };
+            tiles[idx] = tile;
+        }
         let mut entries: Vec<(i32, i32)> = Vec::new();
         for line in &entry_lines {
             let parts: Vec<&str> = line.split(',').map(str::trim).collect();
@@ -3046,6 +3135,7 @@ fn parse_object_line(
     let mut blocks_vision = inferred_blocks_vision(&name);
     let mut rotation: Option<u8> = None;
     let mut trap: Option<FurnitureTrap> = None;
+    let mut explicit_size: Option<(u32, u32)> = None;
     let mut spawnlings_on_destroy: u8 = 0;
     let mut gold_on_destroy: u32 = 0;
     let mut potion_on_destroy: Option<String> = None;
@@ -3111,14 +3201,37 @@ fn parse_object_line(
                     "si" | "sí" | "true" | "1" | "yes"
                 );
             }
+            "tamano" | "tamaño" | "tam" | "size" | "dimensiones" => {
+                let lower = value.to_lowercase();
+                let (sw, sh) = lower
+                    .split_once('x')
+                    .or_else(|| lower.split_once('*'))
+                    .ok_or_else(|| format!("Tamaño inválido '{option}' (usa ANCHOxALTO)"))?;
+                let sw: u32 = sw
+                    .trim()
+                    .parse()
+                    .map_err(|_| format!("Ancho inválido en '{option}'"))?;
+                let sh: u32 = sh
+                    .trim()
+                    .parse()
+                    .map_err(|_| format!("Alto inválido en '{option}'"))?;
+                if sw == 0 || sh == 0 {
+                    return Err(format!("Tamaño inválido '{option}'"));
+                }
+                explicit_size = Some((sw, sh));
+            }
             _ => return Err(format!("Opción de objeto desconocida: '{}'", option)),
         }
     }
     validate_entity_placement(x, y, room, tiles, room_ids, width, height, "Furniture")?;
-    let (w, h) = match furniture_size(&name) {
-        Some((cw, ch)) if (w, h) == (ch, cw) => (w, h),
-        Some((cw, ch)) => (cw, ch),
-        None => (w, h),
+    let (w, h) = if let Some(size) = explicit_size {
+        size
+    } else {
+        match furniture_size(&name) {
+            Some((cw, ch)) if (w, h) == (ch, cw) => (w, h),
+            Some((cw, ch)) => (cw, ch),
+            None => (w, h),
+        }
     };
     Ok(Furniture {
         symbol: name.chars().next().unwrap_or('?'),

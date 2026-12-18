@@ -50,9 +50,15 @@ PDF: `pdf/05.1. El Retorno del Señor de los Brujos (Expansión)/05.1.1 - El Ret
 
 Notas:
 
-- El antiguo `maps/trowl/mision10.txt` se reconstruyó desde las notas porque
-  se creía que faltaba el plano. El plano real sí está en `p07a`; debe
-  rehacerse desde él.
+- `maps/trowl/mision10.txt` se reconstruyó el 2026-12-18 desde el plano
+  `p07a` (texto `p06b`): 0 discrepancias de roca/muro frente al plano (las 10
+  `X` son las 4 estatuas-orco de las esquinas y 6 casillas de escombro del
+  plano). Incluye las 11 puertas, 6 trampas de lanza y 7 de foso del plano,
+  mobiliario, los 12 esqueletos, 4 zombis, 5 momias, 4 Guerreros del Terror
+  (2 Guardia del Mal en el Salón del Trono), el Señor de los Brujos en la
+  casilla C (sala 12) y el Cofre de la sala 16 (sala G) con las dos Pociones
+  Curativas. Se añadió la sección `[TRAPS]` y la opción `tamano=ANCHOxALTO`
+  para conservar la sala de trampas en umbrales y el tamaño real de muebles.
 - Las páginas de reglas, fichas, galería de artefactos, conclusión y mensajes
   de Mentor van en otras mitades (`p03a` plantilla vacía, `p04a`, `p05b`,
   `p06a`, `p07b`, etc.) y no son planos de misión.

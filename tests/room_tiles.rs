@@ -326,7 +326,7 @@ fn key_expansion_tiles_are_declared() {
     assert_eq!(rotating.kind, RoomTileKind::Rotating);
     assert_eq!(rotating.doors.len(), 4);
     check("maps/trowl/mision06.txt", 10, "Throne_room");
-    check("maps/trowl/mision10.txt", 17, "Throne_room");
+    check("maps/trowl/mision10.txt", 12, "Throne_room");
     check("maps/congelado/mision08.txt", 11, "Scepter_room");
     check("maps/congelado/mision07.txt", 8, "Living_fog_room");
     check("maps/congelado/mision09.txt", 12, "The_seat_of_power_room");
