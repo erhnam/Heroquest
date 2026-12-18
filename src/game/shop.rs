@@ -498,6 +498,12 @@ pub fn armor_item(id: &str) -> Option<ShopItem> {
             "+1 dado de defensa; se combina con Yelmo y/o Escudo.",
             false,
         ),
+        "elethorn" => (
+            "elethorn",
+            "Escamas de Elethorn",
+            "+1 dado de defensa; +1 dado al resistir Hechizos del Terror. Combina con Yelmo, Escudo o Capa de Mago.",
+            false,
+        ),
         _ => return None,
     };
     Some(item(

@@ -858,3 +858,78 @@ fn cenizas_de_fenix_como_reactivo_elabora_curaciones_o_elixir() {
     ));
     assert_eq!(board.entity(hero).unwrap().reagent_case_uses, 0);
 }
+
+// --- Escamas de Elethorn ---
+
+#[test]
+fn escamas_de_elethorn_dan_defensa_y_dado_extra_contra_terror() {
+    use rolegame::game::terror;
+
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Elfo, short_sword\n\
+         Enemy, 3, 1, 1, Orc, Warrior, -",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    board.update_visibility();
+    let hero = hero_id(&board);
+    let enemy = enemy_id(&board);
+    let before = board.entity(hero).unwrap().defense_dice();
+    board
+        .entity_mut(hero)
+        .unwrap()
+        .armor_items
+        .push("elethorn".to_string());
+    assert_eq!(board.entity(hero).unwrap().defense_dice(), before + 1);
+    assert_eq!(board.entity(hero).unwrap().terror_resist_bonus(), 1);
+    assert_eq!(
+        rolegame::game::shop::armor_item("elethorn").unwrap().name,
+        "Escamas de Elethorn"
+    );
+
+    // Congelación Mental: con 1 PM y sin Escamas, una calavera deja 0 PM.
+    board.entity_mut(hero).unwrap().vitality.mind = 1;
+    board.entity_mut(hero).unwrap().vitality.max_mind = 1;
+    board.entity_mut(hero).unwrap().armor_items.clear();
+    let spell = terror::by_name("Congelación Mental").unwrap();
+    board.entity_mut(enemy).unwrap().terror_spells.push(spell);
+    board.entity_mut(enemy).unwrap().terror_used.push(false);
+    let mut dice = ScriptedDice::new(vec![DiceFace::Skull]).with_fallback_face(DiceFace::Skull);
+    board.cast_terror(enemy, 0, Some(hero), &mut dice);
+    assert_eq!(board.entity(hero).unwrap().vitality.mind, 0);
+
+    // Con Escamas tira un dado adicional y un Escudo Blanco conserva 1 PM.
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Elfo, short_sword\n\
+         Enemy, 3, 1, 1, Orc, Warrior, -",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    board.update_visibility();
+    let hero = hero_id(&board);
+    let enemy = enemy_id(&board);
+    board.entity_mut(hero).unwrap().vitality.mind = 1;
+    board.entity_mut(hero).unwrap().vitality.max_mind = 1;
+    board
+        .entity_mut(hero)
+        .unwrap()
+        .armor_items
+        .push("elethorn".to_string());
+    let spell = terror::by_name("Congelación Mental").unwrap();
+    board.entity_mut(enemy).unwrap().terror_spells.push(spell);
+    board.entity_mut(enemy).unwrap().terror_used.push(false);
+    let mut dice = ScriptedDice::new(vec![DiceFace::Skull, DiceFace::WhiteShield])
+        .with_fallback_face(DiceFace::Skull);
+    board.cast_terror(enemy, 0, Some(hero), &mut dice);
+    assert_eq!(board.entity(hero).unwrap().vitality.mind, 1);
+}

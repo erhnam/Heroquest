@@ -486,7 +486,7 @@ impl Entity {
                 "helmet" if !is_mage && !has_tiara => bonus += 1,
                 "shield" if !is_mage && !shield_blocked => bonus += 1,
                 "mail" if !is_mage => bonus += 1,
-                "bracers" | "wild_bracers" | "tiara_gema" | "gauntlets" => bonus += 1,
+                "bracers" | "wild_bracers" | "tiara_gema" | "gauntlets" | "elethorn" => bonus += 1,
                 "plate" if !is_mage => bonus += 2,
                 "borin" if !is_mage => bonus += 2,
                 _ => {}
@@ -501,6 +501,12 @@ impl Entity {
 
     pub fn has_artifact(&self, id: &str) -> bool {
         self.artifacts.iter().any(|a| a == id)
+    }
+
+    /// Dado adicional al resistir efectos de un Hechizo del Terror
+    /// (Escamas de Elethorn).
+    pub fn terror_resist_bonus(&self) -> u8 {
+        u8::from(self.armor_items.iter().any(|i| i == "elethorn"))
     }
 
     /// Protección contra el frío de las reglas de El Horror Congelado:

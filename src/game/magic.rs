@@ -1560,7 +1560,12 @@ impl Board {
             }
             crate::game::TerrorEffect::Fireball => {
                 let mut damage = 2u8;
-                for _ in 0..2 {
+                let resist_dice = 2 + self
+                    .entity(target_id)
+                    .filter(|e| e.is_hero())
+                    .map(|e| e.terror_resist_bonus())
+                    .unwrap_or(0);
+                for _ in 0..resist_dice {
                     if dice.d6() >= 5 {
                         damage = damage.saturating_sub(1);
                     }
@@ -1675,7 +1680,12 @@ impl Board {
                 let mut total = 0;
                 for id in ids {
                     let mut damage = 3u8;
-                    for _ in 0..2 {
+                    let resist_dice = 2 + self
+                        .entity(id)
+                        .filter(|e| e.is_hero())
+                        .map(|e| e.terror_resist_bonus())
+                        .unwrap_or(0);
+                    for _ in 0..resist_dice {
                         if dice.d6() >= 5 {
                             damage = damage.saturating_sub(1);
                         }
@@ -1756,7 +1766,12 @@ impl Board {
                     }
                 }
                 let mut defender_skulls = 0u8;
-                for _ in 0..target_mind {
+                let resist = if let Some(target) = self.entity(target_id) {
+                    target_mind.saturating_add(target.terror_resist_bonus())
+                } else {
+                    target_mind
+                };
+                for _ in 0..resist {
                     if dice.face().is_skull() {
                         defender_skulls += 1;
                     }
@@ -1793,7 +1808,12 @@ impl Board {
                 // El defensor también tira sus dados de Mente, pero la carta
                 // congela un turno por cada calavera del atacante (no resta
                 // las calaveras del defensor). Con 0 calaveras no hay efecto.
-                for _ in 0..target_mind {
+                let resist = if let Some(target) = self.entity(target_id) {
+                    target_mind.saturating_add(target.terror_resist_bonus())
+                } else {
+                    target_mind
+                };
+                for _ in 0..resist {
                     let _ = dice.face();
                 }
                 if attacker_skulls > 0 {
@@ -1819,7 +1839,12 @@ impl Board {
                         attacker_skulls += 1;
                     }
                 }
-                for _ in 0..target_mind {
+                let resist = if let Some(target) = self.entity(target_id) {
+                    target_mind.saturating_add(target.terror_resist_bonus())
+                } else {
+                    target_mind
+                };
+                for _ in 0..resist {
                     let _ = dice.face();
                 }
                 if attacker_skulls >= 2 {
@@ -1905,9 +1930,12 @@ impl Board {
                 }
             }
             crate::game::TerrorEffect::MindFreeze => {
-                let mind = self.entity(target_id).map(|e| e.vitality.mind).unwrap_or(0);
+                let (mind, resist_bonus) = self
+                    .entity(target_id)
+                    .map(|e| (e.vitality.mind, e.terror_resist_bonus()))
+                    .unwrap_or((0, 0));
                 let mut shield = false;
-                for _ in 0..mind {
+                for _ in 0..mind.saturating_add(resist_bonus) {
                     if dice.face().is_white() {
                         shield = true;
                     }
@@ -2071,7 +2099,12 @@ impl Board {
                     let mut total = 0u8;
                     for id in ids {
                         let mut damage = 3u8;
-                        for _ in 0..2 {
+                        let resist_dice = 2 + self
+                            .entity(id)
+                            .filter(|e| e.is_hero())
+                            .map(|e| e.terror_resist_bonus())
+                            .unwrap_or(0);
+                        for _ in 0..resist_dice {
                             if dice.d6() >= 5 {
                                 damage = damage.saturating_sub(1);
                             }

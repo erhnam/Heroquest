@@ -5356,6 +5356,7 @@ impl Board {
                     "bracers" => "Brazaletes",
                     "plate" => "Coraza",
                     "borin" => "Armadura de Borin",
+                    "elethorn" => "Escamas de Elethorn",
                     other => other,
                 };
                 item_name = display.to_string();

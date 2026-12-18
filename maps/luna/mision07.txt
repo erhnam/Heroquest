@@ -98,7 +98,7 @@ Treasure, 12, Amuleto Lunar de la escalera, 0
 Treasure, 3, Amuleto Lunar del altar, 0
 Treasure, 3, Poción al azar del altar, 0, Alquimia
 # NOTA C: Escamas de Eletthom (trampa de 2 PC si no hay Amuleto).
-Treasure, 4, Escamas de Eletthom, 0
+Armor, 4, Escamas de Eletthom, elethorn
 # NOTA F: Amuleto Lunar y Poción al azar.
 Treasure, 6, Amuleto Lunar de la grieta, 0
 Treasure, 6, Poción al azar de la grieta, 0, Alquimia

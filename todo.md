@@ -24,7 +24,7 @@ verde.
         termina en roca).
   - [x] `Paseo Aéreo` (un turno sin activar trampas y cruzando fosos).
   - [x] `Cenizas de Fénix`.
-  - [ ] `Escamas de Elethorn`.
+  - [x] `Escamas de Elethorn`.
   - [ ] `Escudo del Alba`.
   - [ ] `Garra de Cuervo`.
   - [ ] `Manto de las Sombras`.
