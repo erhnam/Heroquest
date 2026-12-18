@@ -83,7 +83,7 @@ Furniture, 18, 17, 20, Chimenea, H, 2, 1, giro=0
 
 # NOTA C: primer registro de la sala C.
 Treasure, 12, Alijo del ciudadano, 200
-Treasure, 12, Bomba de Humo del alijo, 0
+Equipment, 12, Bomba de Humo del alijo, smoke_bomb
 Weapon, 12, Espada Larga pulida, Espada Larga
 Weapon, 12, Ballesta del alijo, Ballesta
 Treasure, 12, Poción al azar (primera), 0, Poción curativa

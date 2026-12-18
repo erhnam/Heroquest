@@ -44,6 +44,7 @@ pub enum InventorySlot {
     Tools,
     HolyWater,
     Abrojos,
+    SmokeBomb,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -80,6 +81,10 @@ pub enum Action {
     UseRingOfReturn,
     /// Delthrak: usar el Brazalete Raptoguardián para invocar al aliado Raptor.
     SummonRaptor,
+    /// Bomba de Humo (La Luna del Terror): envuelve a un monstruo adyacente.
+    UseSmokeBomb {
+        target: crate::entity::EntityId,
+    },
     /// Usar los Abrojos (coloca una ficha en una casilla ya transitada; gratis).
     UseAbrojos {
         target: Position,

@@ -201,6 +201,7 @@ pub enum InputMode {
     Jump,
     CutVines,
     Abrojos,
+    SmokeBomb,
 }
 
 /// Un lanzamiento pendiente de ver en la bandeja de dados.

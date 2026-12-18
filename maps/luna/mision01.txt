@@ -99,6 +99,7 @@ Treasure, 8, Poción de Destino Imprevisible, 0
 Scroll, 8, Pergamino de Hechizo de Ráfaga, Ráfaga
 # NOTA D: 500 monedas, dos Bombas de Humo y unos finos Brazaletes.
 Treasure, 12, Cofre del canal, 500
+Equipment, 12, Bombas de Humo del cofre, smoke_bomb, 2
 Armor, 12, Brazaletes finos, bracers
 Wandering, Abominación
 

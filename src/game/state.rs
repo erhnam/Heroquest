@@ -1109,6 +1109,9 @@ impl GameState {
             crate::game::Action::SummonRaptor => {
                 events.extend(self.board.summon_raptor(hero_id, &mut self.turn));
             }
+            crate::game::Action::UseSmokeBomb { target } => {
+                events.extend(self.board.use_smoke_bomb(hero_id, target));
+            }
             crate::game::Action::UseAbrojos { target } => {
                 events.extend(self.board.use_abrojos(hero_id, target));
             }
@@ -2402,6 +2405,7 @@ impl GameState {
             bool,
             bool,
             u32,
+            u32,
         );
         let mut carried: std::collections::HashMap<String, Carried> =
             std::collections::HashMap::new();
@@ -2430,6 +2434,7 @@ impl GameState {
                     entity.pool_bonus_mind,
                     entity.pool_bonus_body,
                     entity.abrojos,
+                    entity.smoke_bombs,
                 ),
             );
         }
@@ -2461,6 +2466,7 @@ impl GameState {
                 pool_mind,
                 pool_body,
                 abrojos,
+                smoke_bombs,
             )) = carried.remove(&entity.identity.class)
             {
                 entity.gold = gold;
@@ -2495,6 +2501,7 @@ impl GameState {
                 entity.has_tools = entity.has_tools || tools;
                 entity.holy_water = holy;
                 entity.abrojos = abrojos;
+                entity.smoke_bombs = smoke_bombs;
                 entity.raptor_called = false;
                 entity.raptor_disabled_missions = if raptor_disabled > 0 {
                     raptor_disabled.saturating_sub(1)

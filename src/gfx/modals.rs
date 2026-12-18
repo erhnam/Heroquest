@@ -307,7 +307,7 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
                 "+/-: ajustar dados · S: buscar · T: tesoro".to_string(),
                 "U: puertas secretas · R: trampas · G: recoger".to_string(),
                 "V: poción · B: agua bendita · P: grupo · D/J/O/X + flecha".to_string(),
-                "F: Abrojos · E: personaje · P: grupo · F3: opciones · F4: diario · F7: dados · F6: misiones · F10: menú"
+                "F: Abrojos · N: bomba de humo · E: personaje · P: grupo · F3: opciones · F4: diario · F7: dados · F6: misiones · F10: menú"
                     .to_string(),
                 "El turno empieza sin tirar movimiento: anda el mínimo gratis o pulsa M."
                     .to_string(),
@@ -1484,6 +1484,17 @@ fn draw_character_sheet(game: &mut GameState, ui: &mut UiState, assets: &Assets)
                 y += 18.0;
                 backpack_rows += 1;
             }
+            if hero.smoke_bombs > 0 {
+                super::menu::text(
+                    &format!("  Bombas de Humo: {} (N para lanzar)", hero.smoke_bombs),
+                    text_x,
+                    y,
+                    14.0,
+                    macroquad::prelude::WHITE,
+                );
+                y += 18.0;
+                backpack_rows += 1;
+            }
         }
         if show(super::state::ItemFilter::Mission) && !hero.keys.is_empty() {
             super::menu::text(
@@ -2163,6 +2174,12 @@ fn draw_group(game: &mut GameState, ui: &mut UiState) {
             Some(InventorySlot::Abrojos),
         ));
     }
+    if source.smoke_bombs > 0 {
+        rows.push((
+            format!("Bombas de Humo: {}", source.smoke_bombs),
+            Some(InventorySlot::SmokeBomb),
+        ));
+    }
     item = item.min(rows.len().saturating_sub(1));
 
     let area = super::menu::modal_frame(
@@ -2475,6 +2492,10 @@ fn draw_drop_item(game: &mut GameState, ui: &mut UiState) {
     if hero.abrojos > 0 {
         names.push(format!("Abrojos: {}", hero.abrojos));
         slots.push(InventorySlot::Abrojos);
+    }
+    if hero.smoke_bombs > 0 {
+        names.push(format!("Bombas de Humo: {}", hero.smoke_bombs));
+        slots.push(InventorySlot::SmokeBomb);
     }
     if names.is_empty() {
         ui.status = "No llevas nada que tirar.".to_string();
@@ -2896,7 +2917,8 @@ fn draw_shop(game: &mut GameState, ui: &mut UiState) {
             crate::game::shop::ShopEffect::Armor(_) => super::item_icons::ItemIcon::Armor,
             crate::game::shop::ShopEffect::Tools
             | crate::game::shop::ShopEffect::Bandolier
-            | crate::game::shop::ShopEffect::Abrojos => super::item_icons::ItemIcon::Tools,
+            | crate::game::shop::ShopEffect::Abrojos
+            | crate::game::shop::ShopEffect::SmokeBomb => super::item_icons::ItemIcon::Tools,
             crate::game::shop::ShopEffect::HolyWater => super::item_icons::ItemIcon::HolyWater,
             crate::game::shop::ShopEffect::Potion(_) => super::item_icons::ItemIcon::Potion,
         };
@@ -3041,7 +3063,11 @@ fn shop_matches(filter: super::state::ShopFilter, item: &crate::game::shop::Shop
         ShopFilter::Potions => matches!(&item.effect, ShopEffect::Potion(_)),
         ShopFilter::Tools => matches!(
             &item.effect,
-            ShopEffect::Tools | ShopEffect::Bandolier | ShopEffect::HolyWater | ShopEffect::Abrojos
+            ShopEffect::Tools
+                | ShopEffect::Bandolier
+                | ShopEffect::HolyWater
+                | ShopEffect::Abrojos
+                | ShopEffect::SmokeBomb
         ),
     }
 }

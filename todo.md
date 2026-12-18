@@ -10,7 +10,7 @@ verde.
       `aproximada` o `pendiente` en `docs/indice_cartas.md`.
 - [ ] Equipo especial:
   - [x] `Abrojos`.
-  - [ ] `Bomba de Humo`.
+  - [x] `Bomba de Humo`.
   - [ ] `Estuche de Reactivos`.
   - [ ] Inventario y acciones de uso para estos objetos.
 - [ ] Sistema de Alquimia completo:

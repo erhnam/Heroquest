@@ -38,7 +38,20 @@ impl Board {
 
     /// Turno de un solo monstruo (para escalonar la fase de Zargon en el gfx).
     pub fn act_enemy(&mut self, enemy_id: EntityId, dice: &mut dyn Dice) -> Vec<Event> {
+        let was_smoked = self.entity(enemy_id).is_some_and(|e| e.smoked);
         let mut events = self.act_enemy_inner(enemy_id, dice);
+        if was_smoked {
+            if let Some(enemy) = self.entity_mut(enemy_id) {
+                enemy.smoked = false;
+            }
+            let name = self
+                .entity(enemy_id)
+                .map(|e| e.name().to_string())
+                .unwrap_or_default();
+            events.push(Event::Info(format!(
+                "La nube de humo que envolvía a {name} se disipa."
+            )));
+        }
         if let Some(event) = self.remove_abrojos_under(enemy_id) {
             events.push(event);
         }

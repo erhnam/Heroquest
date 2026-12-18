@@ -19,6 +19,8 @@ pub enum ShopEffect {
     HolyWater,
     /// Abrojos (La Luna del Terror): ficha de terreno y objeto de un uso.
     Abrojos,
+    /// Bomba de Humo (La Luna del Terror): nube sobre un monstruo adyacente.
+    SmokeBomb,
     Potion(Potion),
 }
 
@@ -321,6 +323,7 @@ fn effect_for_equipment_card(card: &CardText) -> Option<(ShopEffect, bool)> {
         "conjunto de herramientas" | "herramientas" | "juego de herramientas" => ShopEffect::Tools,
         "bandolera" => ShopEffect::Bandolier,
         "abrojos" => ShopEffect::Abrojos,
+        "bomba de humo" => ShopEffect::SmokeBomb,
         "estoque" => ShopEffect::Weapon(rapier()),
         "varita" => ShopEffect::Weapon(wand()),
         "hacha de mano" => ShopEffect::Weapon(
@@ -364,6 +367,7 @@ pub fn item_from_card(card: &CardText) -> Option<ShopItem> {
 pub fn special_equipment_id(name: &str) -> Option<&'static str> {
     match crate::game::cartas::normalizar(name).as_str() {
         "abrojos" | "luna_abrojos" => Some("abrojos"),
+        "bomba de humo" | "luna_bomba_humo" | "smoke_bomb" => Some("smoke_bomb"),
         _ => None,
     }
 }
@@ -371,6 +375,7 @@ pub fn special_equipment_id(name: &str) -> Option<&'static str> {
 pub fn special_equipment_name(id: &str) -> String {
     match id {
         "abrojos" => "Abrojos".to_string(),
+        "smoke_bomb" => "Bomba de Humo".to_string(),
         other => other.to_string(),
     }
 }
@@ -380,6 +385,10 @@ pub fn give_special_equipment(entity: &mut crate::entity::Entity, id: &str, coun
     match id {
         "abrojos" => {
             entity.abrojos = entity.abrojos.saturating_add(count.max(1));
+            true
+        }
+        "smoke_bomb" => {
+            entity.smoke_bombs = entity.smoke_bombs.saturating_add(count.max(1));
             true
         }
         _ => false,
@@ -572,6 +581,7 @@ pub(crate) fn class_deny_reason(entity: &crate::entity::Entity, item: &ShopItem)
                     | ShopEffect::Bandolier
                     | ShopEffect::HolyWater
                     | ShopEffect::Abrojos
+                    | ShopEffect::SmokeBomb
             ) || matches!(&item.effect, ShopEffect::Armor(p) if matches!(*p, "bracers"))
                 || item_name.contains("poción")
                 || item.name.to_lowercase().starts_with("poción");
@@ -593,7 +603,10 @@ pub(crate) fn class_deny_reason(entity: &crate::entity::Entity, item: &ShopItem)
             };
             let other_ok = matches!(
                 item.effect,
-                ShopEffect::Tools | ShopEffect::HolyWater | ShopEffect::Abrojos
+                ShopEffect::Tools
+                    | ShopEffect::HolyWater
+                    | ShopEffect::Abrojos
+                    | ShopEffect::SmokeBomb
             ) || item.name.to_lowercase().starts_with("poción");
             if weapon_ok || other_ok {
                 None
@@ -606,7 +619,10 @@ pub(crate) fn class_deny_reason(entity: &crate::entity::Entity, item: &ShopItem)
         "WarriorPriest" => match item_name.as_str() {
             _ if matches!(
                 item.effect,
-                ShopEffect::Tools | ShopEffect::HolyWater | ShopEffect::Abrojos
+                ShopEffect::Tools
+                    | ShopEffect::HolyWater
+                    | ShopEffect::Abrojos
+                    | ShopEffect::SmokeBomb
             ) =>
             {
                 None
@@ -761,6 +777,16 @@ pub fn apply_purchase(
         ShopEffect::Abrojos => {
             entity.gold -= item.price;
             entity.abrojos += 1;
+            Ok(format!(
+                "{} compra {} ({} de oro).",
+                entity.name(),
+                item.name,
+                item.price
+            ))
+        }
+        ShopEffect::SmokeBomb => {
+            entity.gold -= item.price;
+            entity.smoke_bombs += 1;
             Ok(format!(
                 "{} compra {} ({} de oro).",
                 entity.name(),

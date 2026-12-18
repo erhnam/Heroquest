@@ -73,6 +73,10 @@ pub struct Entity {
     /// Bombas de Humo disponibles (objeto de un solo uso).
     #[serde(default)]
     pub smoke_bombs: u32,
+    /// Monstruo envuelto en la nube de una Bomba de Humo: los héroes pueden
+    /// atravesar su casilla hasta que termine su próximo turno.
+    #[serde(default)]
+    pub smoked: bool,
     /// Casillas por las que ha pasado el héroe en la misión (para Abrojos).
     #[serde(default)]
     pub passed_squares: Vec<Position>,

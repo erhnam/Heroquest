@@ -648,6 +648,18 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
                 );
             }
         }
+        if ui.mode == super::state::InputMode::SmokeBomb {
+            for entity in game.board.entities.iter().filter(|e| {
+                e.is_enemy()
+                    && e.is_alive()
+                    && !e.smoked
+                    && hero.position.is_orthogonal_adjacent(&e.position)
+            }) {
+                let cx = layout.ox + (entity.position.x as f32 + 0.5) * tile;
+                let cy = layout.oy + (entity.position.y as f32 + 0.5) * tile;
+                draw_circle_lines(cx, cy, tile * 0.44, 2.0, Color::new(0.8, 0.8, 0.85, 1.0));
+            }
+        }
         let steps = game.movement_preview_steps();
         if steps > 0 {
             for (x, y) in game.board.reachable_cells(hero.id, steps) {
@@ -751,6 +763,11 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
             continue;
         }
         draw_entity(entity, layout, game, ui, assets);
+        if entity.smoked && entity.is_alive() {
+            let cx = layout.ox + (entity.position.x as f32 + 0.5) * tile;
+            let cy = layout.oy + (entity.position.y as f32 + 0.5) * tile;
+            draw_circle(cx, cy, tile * 0.48, Color::new(0.72, 0.72, 0.78, 0.45));
+        }
     }
 
     // Marco dorado de la ficha fijada (clic en un enemigo/aliado/PNJ).

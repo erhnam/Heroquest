@@ -71,7 +71,7 @@ Treasure, 1, Cofre del contrabandista, 200
 Treasure, 1, Llave del Escondite, 0
 # NOTA B: 100 monedas, dos Bombas de Humo, Poción de Curación y Yelmo.
 Treasure, 5, Alijo del Guerrero Élfico, 100
-Treasure, 5, Bombas de Humo del alijo, 0
+Equipment, 5, Bombas de Humo del alijo, smoke_bomb, 2
 Treasure, 5, Poción de Curación del alijo, 0
 Armor, 5, Yelmo del alijo, helmet
 Wandering, Ladrón

@@ -1278,7 +1278,7 @@ Ids: `retorno` (Anillo del Retorno), `estrella` (Estrella de Occidente),
 Equipment, sala, etiqueta, id[, cantidad]
 ```
 
-Ids actuales: `abrojos`.
+Ids actuales: `abrojos`, `smoke_bomb`.
 
 ---
 

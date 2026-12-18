@@ -181,6 +181,90 @@ fn abrojos_detienen_tambien_a_un_monstruo() {
 }
 
 #[test]
+fn bomba_de_humo_en_tienda_y_compra() {
+    let pool = CardPool::for_campaign("luna");
+    let catalog = shop::catalog_for_pool(false, &pool);
+    let item = catalog
+        .iter()
+        .find(|i| i.id == "luna_bomba_humo")
+        .expect("Bomba de Humo debe estar en la tienda con el pool de Luna");
+    assert_eq!(item.price, 100);
+    assert!(matches!(item.effect, shop::ShopEffect::SmokeBomb));
+    let mut hero = new_hero("H", "Mage", None, Position::new(1, 1), 1);
+    hero.gold = 100;
+    assert!(shop::apply_purchase(&mut hero, item).is_ok());
+    assert_eq!(hero.smoke_bombs, 1);
+    assert_eq!(hero.gold, 0);
+}
+
+#[test]
+fn bomba_de_humo_permite_atravesar_al_monstruo_y_se_disipa() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Enemy, 2, 1, 1, Orc, Warrior, -",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    board.update_visibility();
+    let hero = hero_id(&board);
+    let enemy = enemy_id(&board);
+    board.entity_mut(enemy).unwrap().active = true;
+    board.entity_mut(hero).unwrap().smoke_bombs = 1;
+
+    // Sin humo, el monstruo bloquea el paso.
+    let mut dice = ScriptedDice::new(vec![DiceFace::WhiteShield]);
+    let mut turn = turn_with(4);
+    let events = board.move_step(hero, Direction::East, &mut turn, &mut dice);
+    assert!(events.iter().any(|e| matches!(e, Event::Blocked { .. })));
+    assert_eq!(board.position_of(hero), Some(Position::new(1, 1)));
+
+    // Con humo, se puede atravesar su casilla.
+    let events = board.use_smoke_bomb(hero, enemy);
+    assert!(events.iter().any(|e| e.text().contains("Bomba de Humo")));
+    assert!(board.entity(enemy).unwrap().smoked);
+    assert_eq!(board.entity(hero).unwrap().smoke_bombs, 0);
+    let mut turn = turn_with(4);
+    let events = board.move_step(hero, Direction::East, &mut turn, &mut dice);
+    assert!(!events.iter().any(|e| matches!(e, Event::Blocked { .. })));
+    assert_eq!(board.position_of(hero), Some(Position::new(2, 1)));
+    let events = board.move_step(hero, Direction::East, &mut turn, &mut dice);
+    assert!(!events.iter().any(|e| matches!(e, Event::Blocked { .. })));
+    assert_eq!(board.position_of(hero), Some(Position::new(3, 1)));
+
+    // Al llegar su próximo turno, la nube se disipa.
+    let events = board.act_enemy(enemy, &mut dice);
+    assert!(events.iter().any(|e| e.text().contains("se disipa")));
+    assert!(!board.entity(enemy).unwrap().smoked);
+}
+
+#[test]
+fn bomba_de_humo_exige_monstruo_adyacente() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Enemy, 3, 1, 1, Orc, Warrior, -",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    let enemy = enemy_id(&board);
+    board.entity_mut(hero).unwrap().smoke_bombs = 1;
+    let events = board.use_smoke_bomb(hero, enemy);
+    assert!(events.iter().any(|e| e.text().contains("adyacente")));
+    assert_eq!(board.entity(hero).unwrap().smoke_bombs, 1);
+    assert!(!board.entity(enemy).unwrap().smoked);
+}
+
+#[test]
 fn mapa_de_luna_entrega_abrojos_en_el_cofre() {
     let map = Map::parse(
         "[TILES]\n\

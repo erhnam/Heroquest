@@ -223,6 +223,17 @@ pub fn poll(state: &mut UiState, game: &GameState, layout: &BoardLayout) -> Opti
     if is_key_pressed(KeyCode::Space) || is_key_pressed(KeyCode::Enter) {
         return Some(Action::EndTurn);
     }
+    if is_key_pressed(KeyCode::N) {
+        let has = game.current_hero().is_some_and(|h| h.smoke_bombs > 0);
+        if has {
+            state.mode = InputMode::SmokeBomb;
+            state.modal = Modal::None;
+            state.status = "Bomba de Humo: haz clic en un monstruo adyacente.".to_string();
+        } else {
+            state.status = "No llevas Bombas de Humo.".to_string();
+        }
+        return None;
+    }
     if is_key_pressed(KeyCode::F) {
         let has = game.current_hero().is_some_and(|h| h.abrojos > 0);
         if has {
@@ -581,6 +592,28 @@ fn click_action(state: &mut UiState, game: &GameState) -> Option<Action> {
                 };
             }
             state.status = "Objetivo no válido.".to_string();
+            None
+        }
+        InputMode::SmokeBomb => {
+            if hero.smoke_bombs == 0 {
+                state.mode = InputMode::Move;
+                state.status = "No llevas Bombas de Humo.".to_string();
+                return None;
+            }
+            let target_pos = crate::entity::Position::new(cx, cy);
+            let valid = game.board.entity_at(cx, cy).is_some_and(|e| {
+                e.is_enemy()
+                    && e.is_alive()
+                    && hero.position.is_orthogonal_adjacent(&target_pos)
+                    && !e.smoked
+            });
+            if valid && let Some(target) = game.board.entity_at(cx, cy) {
+                state.mode = InputMode::Move;
+                state.status = "Bomba de Humo lanzada.".to_string();
+                return Some(Action::UseSmokeBomb { target: target.id });
+            }
+            state.status =
+                "Elige un monstruo adyacente que no esté ya envuelto en humo.".to_string();
             None
         }
         InputMode::Abrojos => {

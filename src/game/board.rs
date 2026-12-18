@@ -383,6 +383,62 @@ impl Board {
         events
     }
 
+    /// Bomba de Humo: envuelve a un monstruo adyacente para que los héroes
+    /// puedan atravesar su casilla sin ser vistos hasta su próximo turno.
+    /// No consume acción (se usa durante el movimiento/turno del héroe).
+    pub fn use_smoke_bomb(&mut self, hero: EntityId, target: EntityId) -> Vec<Event> {
+        let mut events = Vec::new();
+        let Some(actor) = self.entity(hero) else {
+            events.push(Event::Info("Héroe no disponible.".into()));
+            return events;
+        };
+        let name = actor.name().to_string();
+        if !actor.is_hero() || !actor.is_alive() {
+            events.push(Event::Info(
+                "Solo un Héroe puede usar la Bomba de Humo.".into(),
+            ));
+            return events;
+        }
+        if actor.smoke_bombs == 0 {
+            events.push(Event::Info(format!("{name} no lleva Bombas de Humo.")));
+            return events;
+        }
+        let Some(target_entity) = self.entity(target) else {
+            events.push(Event::Info("Ese monstruo ya no está.".into()));
+            return events;
+        };
+        if !target_entity.is_enemy() || !target_entity.is_alive() {
+            events.push(Event::Info(
+                "La Bomba de Humo debe envolver a un Monstruo vivo.".into(),
+            ));
+            return events;
+        }
+        if !actor
+            .position
+            .is_orthogonal_adjacent(&target_entity.position)
+        {
+            events.push(Event::Info(
+                "Debes estar adyacente al Monstruo que elijas.".into(),
+            ));
+            return events;
+        }
+        if target_entity.smoked {
+            events.push(Event::Info("Ese Monstruo ya está envuelto en humo.".into()));
+            return events;
+        }
+        let target_name = target_entity.name().to_string();
+        if let Some(entity) = self.entity_mut(hero) {
+            entity.smoke_bombs -= 1;
+        }
+        if let Some(entity) = self.entity_mut(target) {
+            entity.smoked = true;
+        }
+        events.push(Event::Info(format!(
+            "{name} lanza una Bomba de Humo sobre {target_name}: los héroes pueden atravesar su casilla hasta su próximo turno."
+        )));
+        events
+    }
+
     pub fn abrojos_at(&self, pos: Position) -> bool {
         self.abrojos.contains(&pos)
     }
@@ -2409,8 +2465,9 @@ impl Board {
         };
         if occupied {
             let pass_hero = occupant.is_some_and(|e| e.is_alive() && e.is_hero());
-            let pass_monster =
-                (can_pass_through || fog) && occupant.is_some_and(|e| e.is_alive() && e.is_enemy());
+            let smoked_monster = occupant.is_some_and(|e| e.is_enemy() && e.is_alive() && e.smoked);
+            let pass_monster = (can_pass_through || fog || smoked_monster)
+                && occupant.is_some_and(|e| e.is_alive() && e.is_enemy());
             if pass_hero || pass_monster {
                 if turn.movement_remaining <= 1 {
                     events.push(Event::Blocked {
@@ -4717,6 +4774,11 @@ impl Board {
                     return Err("No hay Abrojos que entregar.".into());
                 }
             }
+            InventorySlot::SmokeBomb => {
+                if source.smoke_bombs == 0 {
+                    return Err("No hay Bombas de Humo que entregar.".into());
+                }
+            }
         }
         Ok(())
     }
@@ -4998,6 +5060,19 @@ impl Board {
                     entity.abrojos += 1;
                 }
             }
+            InventorySlot::SmokeBomb => {
+                if self.entity(from).is_none_or(|e| e.smoke_bombs == 0) {
+                    events.push(Event::Info("No hay Bombas de Humo que entregar.".into()));
+                    return events;
+                }
+                item_name = "Bomba de Humo".to_string();
+                if let Some(entity) = self.entity_mut(from) {
+                    entity.smoke_bombs -= 1;
+                }
+                if let Some(entity) = self.entity_mut(to) {
+                    entity.smoke_bombs += 1;
+                }
+            }
         }
         let to_name = self
             .entity(to)
@@ -5159,6 +5234,14 @@ impl Board {
                 if entity.abrojos > 0 {
                     entity.abrojos -= 1;
                     Some("Abrojos".to_string())
+                } else {
+                    None
+                }
+            }
+            InventorySlot::SmokeBomb => {
+                if entity.smoke_bombs > 0 {
+                    entity.smoke_bombs -= 1;
+                    Some("Bomba de Humo".to_string())
                 } else {
                     None
                 }

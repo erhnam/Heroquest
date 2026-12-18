@@ -582,6 +582,7 @@ pub fn new_enemy(
         armor_items: Vec::new(),
         abrojos: 0,
         smoke_bombs: 0,
+        smoked: false,
         passed_squares: Vec::new(),
         holy_water: 0,
         feared: false,

@@ -319,6 +319,7 @@ pub fn new_hero(
         armor_items,
         abrojos: 0,
         smoke_bombs: 0,
+        smoked: false,
         passed_squares: vec![position],
         holy_water: 0,
         feared: false,
