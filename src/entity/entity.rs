@@ -155,6 +155,9 @@ pub struct Entity {
     /// Toque de Infierno Infinito: daño diferido al final de su próximo turno.
     #[serde(default)]
     pub monk_delayed_damage: u8,
+    /// Poción de Batalla/Combate: puede repetir una tirada de Ataque floja.
+    #[serde(default)]
+    pub attack_reroll_ready: bool,
     /// Pasos de Araña: ignora fosos, trampas, muebles y monstruos.
     pub spider_steps: bool,
     /// Envenenado: sin moverse este turno (termina al final del turno).
@@ -405,7 +408,7 @@ impl Entity {
                 "helmet" if !is_mage && !has_tiara => bonus += 1,
                 "shield" if !is_mage && !shield_blocked => bonus += 1,
                 "mail" if !is_mage => bonus += 1,
-                "bracers" | "wild_bracers" | "tiara_gema" => bonus += 1,
+                "bracers" | "wild_bracers" | "tiara_gema" | "gauntlets" => bonus += 1,
                 "plate" if !is_mage => bonus += 2,
                 "borin" if !is_mage => bonus += 2,
                 _ => {}
@@ -628,6 +631,51 @@ impl Entity {
                 self.vitality.body = self.vitality.max_body;
                 self.vitality.mind = self.vitality.max_mind;
                 format!("restaura {missing} Puntos Corporales y toda la Mente")
+            }
+            crate::entity::shared::PotionEffect::RestoreBodyMind(body, mind) => {
+                let before_body = self.vitality.body;
+                let before_mind = self.vitality.mind;
+                self.vitality.body = (self.vitality.body + body).min(self.vitality.max_body);
+                self.vitality.mind = (self.vitality.mind + mind).min(self.vitality.max_mind);
+                format!(
+                    "restaura {} Cuerpo y {} Mente",
+                    self.vitality.body - before_body,
+                    self.vitality.mind - before_mind
+                )
+            }
+            crate::entity::shared::PotionEffect::RestoreSpells(limit) => {
+                let mut restored = 0u8;
+                for used in self.spell_used.iter_mut() {
+                    if restored >= *limit {
+                        break;
+                    }
+                    if *used {
+                        *used = false;
+                        restored += 1;
+                    }
+                }
+                format!("recupera {restored} hechizo(s)")
+            }
+            crate::entity::shared::PotionEffect::Battle => {
+                self.attack_reroll_ready = true;
+                "puede repetir una tirada de Ataque floja".into()
+            }
+            crate::entity::shared::PotionEffect::Celerity => {
+                self.add_modifier(Modifier::new("Celeridad", Duration::Turn).extra_attacks(1));
+                self.double_move = true;
+                "puede moverse hasta 12 casillas y atacar dos veces".into()
+            }
+            crate::entity::shared::PotionEffect::Grog => {
+                let face = dice.face();
+                if face.is_skull() {
+                    self.vitality.mind = self.vitality.mind.saturating_sub(1);
+                    format!("saca {} y pierde 1 Punto Mental", face.glyph())
+                } else {
+                    format!("saca {} y no sufre daño", face.glyph())
+                }
+            }
+            crate::entity::shared::PotionEffect::Vision => {
+                "revela las puertas secretas y trampas en su Línea de Visión".into()
             }
         };
         Some((potion.name, text))

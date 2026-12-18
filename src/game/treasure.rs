@@ -167,21 +167,16 @@ fn treasure_from_card(card: &CardText) -> Option<TreasureCard> {
         });
     }
     match card.clave().as_str() {
-        "poción heroica"
-        | "pocion heroica"
-        | "poción de defensa"
+        "pocion heroica"
         | "pocion de defensa"
-        | "poción de fuerza"
         | "pocion de fuerza"
-        | "poción curativa"
         | "pocion curativa"
-        | "poción de curación de la maldición del hombre lobo"
         | "pocion de curacion de la maldicion del hombre lobo" => {
             let potion = match card.clave().as_str() {
-                "poción heroica" | "pocion heroica" => potion::heroic_potion(),
-                "poción de defensa" | "pocion de defensa" => potion::defense_potion(),
-                "poción de fuerza" | "pocion de fuerza" => potion::strength_potion(),
-                "poción curativa" | "pocion curativa" => potion::healing_potion(),
+                "pocion heroica" => potion::heroic_potion(),
+                "pocion de defensa" => potion::defense_potion(),
+                "pocion de fuerza" => potion::strength_potion(),
+                "pocion curativa" => potion::healing_potion(),
                 _ => Potion::new(
                     card.nombre.clone(),
                     card.texto.clone(),

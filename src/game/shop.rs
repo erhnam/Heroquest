@@ -1,9 +1,11 @@
 use crate::entity::shared::Potion;
 use crate::entity::shared::potion;
 use crate::entity::shared::weapon::{
-    Weapon, battle_axe, bow, broad_sword, crossbow, dagger, dwarven_axe, long_sword, rapier,
-    short_sword, staff, wand, war_hammer,
+    AttackType, Weapon, battle_axe, bow, broad_sword, crossbow, dagger, dwarven_axe, long_sword,
+    rapier, short_sword, staff, wand, war_hammer,
 };
+use crate::game::card_pool::CardPool;
+use crate::game::cartas::CardText;
 
 /// Efecto de un artículo de la Armería / Tienda del Alquimista.
 #[derive(Debug, Clone)]
@@ -20,9 +22,9 @@ pub enum ShopEffect {
 
 #[derive(Debug, Clone)]
 pub struct ShopItem {
-    pub id: &'static str,
-    pub name: &'static str,
-    pub description: &'static str,
+    pub id: String,
+    pub name: String,
+    pub description: String,
     pub price: u32,
     /// El Mago no puede llevarlo.
     pub no_mage: bool,
@@ -30,17 +32,17 @@ pub struct ShopItem {
 }
 
 fn item(
-    id: &'static str,
-    name: &'static str,
-    description: &'static str,
+    id: &str,
+    name: &str,
+    description: &str,
     price: u32,
     no_mage: bool,
     effect: ShopEffect,
 ) -> ShopItem {
     ShopItem {
-        id,
-        name,
-        description,
+        id: id.to_string(),
+        name: name.to_string(),
+        description: description.to_string(),
         price,
         no_mage,
         effect,
@@ -290,6 +292,105 @@ pub fn catalog_for(delthrak: bool) -> Vec<ShopItem> {
     ]
 }
 
+fn effect_for_equipment_card(card: &CardText) -> Option<(ShopEffect, bool)> {
+    let key = card.clave();
+    let no_mage_text = crate::game::cartas::normalizar(&card.texto);
+    let no_mage = no_mage_text.contains("no puede ser utilizada por el mago")
+        || no_mage_text.contains("no puede ser utilizado por el mago")
+        || no_mage_text.contains("no puede usarlo el mago")
+        || no_mage_text.contains("no puede usarla el mago")
+        || no_mage_text.contains("el mago no puede");
+    let effect = match key.as_str() {
+        "yelmo" => ShopEffect::Armor("helmet"),
+        "escudo" => ShopEffect::Armor("shield"),
+        "cota de malla" => ShopEffect::Armor("mail"),
+        "brazaletes" | "brazales de la naturaleza" => ShopEffect::Armor("bracers"),
+        "coraza" => ShopEffect::Armor("plate"),
+        "guanteletes" => ShopEffect::Armor("gauntlets"),
+        "hacha de batalla" => ShopEffect::Weapon(battle_axe()),
+        "espada larga" | "espada larga de la fortuna" => ShopEffect::Weapon(long_sword()),
+        "ballesta" => ShopEffect::Weapon(crossbow()),
+        "espada ancha" => ShopEffect::Weapon(broad_sword()),
+        "daga" => ShopEffect::Weapon(dagger()),
+        "hacha enana" => ShopEffect::Weapon(dwarven_axe()),
+        "agua bendita" => ShopEffect::HolyWater,
+        "espada corta" => ShopEffect::Weapon(short_sword()),
+        "baston" | "baculo ancestral" => ShopEffect::Weapon(staff()),
+        "conjunto de herramientas" | "herramientas" | "juego de herramientas" => ShopEffect::Tools,
+        "bandolera" => ShopEffect::Bandolier,
+        "estoque" => ShopEffect::Weapon(rapier()),
+        "varita" => ShopEffect::Weapon(wand()),
+        "hacha de mano" => ShopEffect::Weapon(
+            Weapon::new(card.nombre.clone(), 2, false, AttackType::Ranged, 6).throwable(),
+        ),
+        _ => return None,
+    };
+    Some((effect, no_mage))
+}
+
+/// Construye un artículo de tienda a partir de una carta con precio de
+/// `cartas.txt` (pociones y equipo de cualquier expansión).
+pub fn item_from_card(card: &CardText) -> Option<ShopItem> {
+    let price = card.precio?;
+    let tipo = card.tipo.to_ascii_lowercase();
+    let effect = if tipo == "poción" || card.clave() == "pocion de velocidad" {
+        ShopEffect::Potion(potion::from_card(card)?)
+    } else if tipo == "carta de equipo" {
+        let (effect, _) = effect_for_equipment_card(card)?;
+        effect
+    } else {
+        return None;
+    };
+    let no_mage = if tipo == "carta de equipo" {
+        effect_for_equipment_card(card).is_some_and(|(_, no_mage)| no_mage)
+    } else {
+        false
+    };
+    Some(ShopItem {
+        id: card.id.clone(),
+        name: card.nombre.clone(),
+        description: card.texto.clone(),
+        price,
+        no_mage,
+        effect,
+    })
+}
+
+/// Catálogo contextual filtrado por el pool de cartas de la partida: incluye
+/// solo el equipo/pociones de Base + expansión/selección y añade las cartas
+/// comprables de esas expansiones.
+pub fn catalog_for_pool(delthrak: bool, pool: &CardPool) -> Vec<ShopItem> {
+    let mut out: Vec<ShopItem> = catalog_for(delthrak)
+        .into_iter()
+        .filter(|item| !CardPool::catalog_has_name(&item.name) || pool.contains_name(&item.name))
+        .collect();
+    for card in pool.cards() {
+        if card.precio.is_none() {
+            continue;
+        }
+        let Some(extra) = item_from_card(card) else {
+            continue;
+        };
+        if delthrak
+            && crate::game::cartas::normalizar(&extra.name) == "pocion de curacion"
+            && extra.price != 500
+        {
+            continue;
+        }
+        // Evita duplicar la misma carta ya representada (mismo nombre,
+        // precio y tipo de efecto); las variantes con otro precio sí quedan.
+        let duplicate = out.iter().any(|existing| {
+            crate::game::cartas::normalizar(&existing.name)
+                == crate::game::cartas::normalizar(&extra.name)
+                && existing.price == extra.price
+        });
+        if !duplicate {
+            out.push(extra);
+        }
+    }
+    out
+}
+
 pub fn find(id: &str) -> Option<ShopItem> {
     find_for(id, false)
 }
@@ -339,6 +440,12 @@ pub fn armor_item(id: &str) -> Option<ShopItem> {
             "Cinturón del Poder",
             "+1 dado de ataque con armas de corta distancia. No puede usarlo el Mago.",
             true,
+        ),
+        "gauntlets" => (
+            "gauntlets",
+            "Guanteletes",
+            "+1 dado de defensa; se combina con Yelmo y/o Escudo.",
+            false,
         ),
         _ => return None,
     };
@@ -422,32 +529,65 @@ pub(crate) fn armor_deny_reason(entity: &crate::entity::Entity, armor_id: &str) 
 pub(crate) fn class_deny_reason(entity: &crate::entity::Entity, item: &ShopItem) -> Option<String> {
     let class = entity.identity.class.as_str();
     let name = entity.name().to_string();
+    let item_name = crate::game::cartas::normalizar(&item.name);
     match class {
-        "Rogue" => match item.id {
-            "dagger" | "crossbow" | "tools" | "bandolier" | "bracers" | "holy_water" => None,
-            _ if item.id.starts_with("potion") => None,
-            _ => Some(format!(
-                "{name} solo puede llevar dagas, honda, ballesta y cuero."
-            )),
-        },
-        "Monk" => match item.id {
-            "dagger" | "crossbow" | "short_sword" | "staff" | "hand_axe" | "tools"
-            | "holy_water" => None,
-            _ if item.id.starts_with("potion") => None,
-            _ => Some(format!(
-                "{name} solo puede usar dagas, ballestas, hachas de mano, espadas cortas y bastones, sin armaduras ni escudos."
-            )),
-        },
-        "WarriorPriest" => match item.id {
+        "Rogue" => {
+            let weapon_ok = match &item.effect {
+                ShopEffect::Weapon(w) => matches!(w.name.as_str(), "Daga" | "Ballesta"),
+                _ => false,
+            };
+            let other_ok = matches!(
+                item.effect,
+                ShopEffect::Tools | ShopEffect::Bandolier | ShopEffect::HolyWater
+            ) || matches!(&item.effect, ShopEffect::Armor(p) if matches!(*p, "bracers"))
+                || item_name.contains("poción")
+                || item.name.to_lowercase().starts_with("poción");
+            if weapon_ok || other_ok {
+                None
+            } else {
+                Some(format!(
+                    "{name} solo puede llevar dagas, honda, ballesta y cuero."
+                ))
+            }
+        }
+        "Monk" => {
+            let weapon_ok = match &item.effect {
+                ShopEffect::Weapon(w) => matches!(
+                    w.name.as_str(),
+                    "Daga" | "Ballesta" | "Hacha de Mano" | "Espada Corta" | "Bastón"
+                ),
+                _ => false,
+            };
+            let other_ok = matches!(item.effect, ShopEffect::Tools | ShopEffect::HolyWater)
+                || item.name.to_lowercase().starts_with("poción");
+            if weapon_ok || other_ok {
+                None
+            } else {
+                Some(format!(
+                    "{name} solo puede usar dagas, ballestas, hachas de mano, espadas cortas y bastones, sin armaduras ni escudos."
+                ))
+            }
+        }
+        "WarriorPriest" => match item_name.as_str() {
             // Solo armas contundentes y nada de cascos.
-            "staff" | "warhammer" | "hammer" | "tools" | "holy_water" | "shield" | "mail"
-            | "bracers" | "plate" | "borin" => None,
-            _ if item.id.starts_with("potion") => None,
-            "helmet" => Some(format!("{name} no puede utilizar cascos.")),
+            "bastón"
+            | "baston"
+            | "martillo de guerra"
+            | "conjunto de herramientas"
+            | "agua bendita"
+            | "escudo"
+            | "cota de malla"
+            | "brazaletes"
+            | "coraza"
+            | "armadura de borin" => None,
+            "yelmo" => Some(format!("{name} no puede utilizar cascos.")),
+            _ if item.name.to_lowercase().starts_with("poción") => None,
             _ => Some(format!("{name} solo puede utilizar armas contundentes.")),
         },
-        "Druid" => match item.id {
-            "helmet" | "mail" | "plate" | "borin" => {
+        "Druid" => match &item.effect {
+            ShopEffect::Armor(piece)
+                if matches!(*piece, "helmet" | "mail" | "plate" | "borin" | "gauntlets") =>
+            {
                 Some(format!("{name} no puede usar armaduras de metal."))
             }
             _ => None,
@@ -467,10 +607,14 @@ pub fn apply_purchase(
     if let Some(reason) = class_deny_reason(entity, item) {
         return Err(reason);
     }
-    if item.id == "wand" && entity.identity.class != "Warlock" {
+    if (item.id == "wand" || item.name.eq_ignore_ascii_case("Varita"))
+        && entity.identity.class != "Warlock"
+    {
         return Err("Solo la Bruja puede usar la Varita.".into());
     }
-    if item.id == "bandolier" && entity.identity.class != "Rogue" {
+    if (item.id == "bandolier" || item.name.eq_ignore_ascii_case("Bandolera"))
+        && entity.identity.class != "Rogue"
+    {
         return Err("Solo la Pícara puede usar la Bandolera.".into());
     }
     if entity.gold < item.price {

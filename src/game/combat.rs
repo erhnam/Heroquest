@@ -332,14 +332,30 @@ impl Board {
                 .entity(attacker)
                 .and_then(|e| e.weapon.as_ref())
                 .is_some_and(|w| w.blunt);
-            let attack_faces = crate::dice::roll_attack_faces(dice, attack_dice);
-            let white_hits = attack_faces.iter().filter(|f| f.is_white()).count() as u8;
-            let black_hits = attack_faces.iter().filter(|f| f.is_black()).count() as u8;
-            let attack_hits = if blunt {
-                white_hits + black_hits
-            } else {
-                attack_faces.iter().filter(|f| f.is_skull()).count() as u8
+            let hits_for = |faces: &[crate::dice::DiceFace], blunt: bool| -> (u8, u8, u8) {
+                let white = faces.iter().filter(|f| f.is_white()).count() as u8;
+                let black = faces.iter().filter(|f| f.is_black()).count() as u8;
+                let hits = if blunt {
+                    white + black
+                } else {
+                    faces.iter().filter(|f| f.is_skull()).count() as u8
+                };
+                (white, black, hits)
             };
+            let mut attack_faces = crate::dice::roll_attack_faces(dice, attack_dice);
+            let (mut white_hits, mut black_hits, mut attack_hits) = hits_for(&attack_faces, blunt);
+            // Poción de Batalla/Combate: si la tirada sale sin impactos, se
+            // repite una vez.
+            if attack_hits == 0 && self.entity(attacker).is_some_and(|e| e.attack_reroll_ready) {
+                if let Some(entity) = self.entity_mut(attacker) {
+                    entity.attack_reroll_ready = false;
+                }
+                events.push(Event::Info(
+                    "¡Poción de Batalla! Repite la tirada de Ataque.".into(),
+                ));
+                attack_faces = crate::dice::roll_attack_faces(dice, attack_dice);
+                (white_hits, black_hits, attack_hits) = hits_for(&attack_faces, blunt);
+            }
             let (defense_faces, defense_blocks) =
                 if attack_hits == 0 || defender_asleep || countering {
                     // Dormido/hipnotizado o contraatacando: no tira defensa.

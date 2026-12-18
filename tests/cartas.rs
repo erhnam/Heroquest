@@ -31,7 +31,7 @@ fn cartas_txt_contiene_bloque_trowl_completo() {
             .count(),
         14
     );
-    assert_eq!(cards.len(), 455);
+    assert_eq!(cards.len(), 458);
     for (expansion, esperado) in [
         ("Base", 82),
         ("Base (Extra FM)", 1),
@@ -53,7 +53,7 @@ fn cartas_txt_contiene_bloque_trowl_completo() {
         ("La Luna del Terror", 56),
         ("Las Junglas de Delthrak", 35),
         ("La Cripta de la Oscuridad Perpetua", 18),
-        ("La Horda del Ogro", 14),
+        ("La Horda del Ogro", 17),
         ("Mazo de Eventos (opcional)", 46),
         ("Héroes HQ21 (Pícaro y Monje)", 15),
     ] {

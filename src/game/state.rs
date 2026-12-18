@@ -411,7 +411,7 @@ impl GameState {
 
     /// Catálogo de la tienda contextual para la campaña en curso.
     pub fn shop_catalog(&self) -> Vec<crate::game::shop::ShopItem> {
-        crate::game::shop::catalog_for(self.uses_delthrak_potions())
+        crate::game::shop::catalog_for_pool(self.uses_delthrak_potions(), &self.card_pool)
     }
 
     /// Pociones que pueden elegirse como premio de la Conclusión C (todas
@@ -2077,7 +2077,16 @@ impl GameState {
             events.push(Event::Info("La tienda solo abre entre misiones.".into()));
             return events;
         }
-        let Some(item) = crate::game::shop::find_for(item_id, self.uses_delthrak_potions()) else {
+        let wanted_id = if self.uses_delthrak_potions() && item_id == "potion_heal_delthrak" {
+            "potion_heal"
+        } else {
+            item_id
+        };
+        let Some(item) = self
+            .shop_catalog()
+            .into_iter()
+            .find(|item| item.id == wanted_id)
+        else {
             events.push(Event::Info("Ese artículo no existe.".into()));
             return events;
         };

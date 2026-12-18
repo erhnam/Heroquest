@@ -162,3 +162,55 @@ fn alias_de_nombres_y_categorias_cubren_el_catalogo() {
     assert!(pool.contains_name("Bola de Fuego"));
     assert!(pool.contains_name("Venim, dragón"));
 }
+
+#[test]
+fn tienda_filtra_por_pool_y_anade_cartas_de_la_expansion() {
+    let base = GameState::single_mission_with_heroes("maps/base/mision01.txt", &[]).unwrap();
+    let base_cat = base.shop_catalog();
+    assert!(
+        base_cat
+            .iter()
+            .any(|i| i.id == "potion_heal" && i.price == 200)
+    );
+    assert!(
+        !base_cat
+            .iter()
+            .any(|i| i.name == "Poción de Restauración Superior")
+    );
+
+    let espejo = GameState::single_mission_with_heroes("maps/espejo/mision01.txt", &[]).unwrap();
+    let cat = espejo.shop_catalog();
+    assert!(
+        cat.iter()
+            .any(|i| i.name == "Poción de Restauración Superior" && i.price == 800),
+        "falta la poción de Espejo en la tienda"
+    );
+    assert!(
+        cat.iter()
+            .any(|i| i.name == "Poción de Visión" && i.price == 500)
+    );
+    assert!(cat.iter().any(|i| i.name == "Estoque"));
+}
+
+#[test]
+fn pociones_de_expansion_conservan_texto_y_efecto() {
+    use rolegame::entity::shared::PotionEffect;
+    use rolegame::entity::shared::potion;
+    let rest = cartas::por_nombre_y_tipo("Poción de Restauración", "Poción").unwrap();
+    let pot = potion::from_card(rest).unwrap();
+    assert_eq!(pot.name, "Poción de Restauración");
+    assert_eq!(pot.price, 500);
+    assert!(matches!(pot.effect, PotionEffect::RestoreBodyMind(1, 1)));
+    assert!(
+        pot.description
+            .contains("1 Punto Corporal y 1 Punto Mental")
+    );
+
+    let batalla = cartas::por_nombre_y_tipo("Poción de Batalla", "Poción").unwrap();
+    let pot = potion::from_card(batalla).unwrap();
+    assert!(matches!(pot.effect, PotionEffect::Battle));
+
+    let recuerdo = cartas::por_nombre_y_tipo("Poción del Recuerdo", "Poción").unwrap();
+    let pot = potion::from_card(recuerdo).unwrap();
+    assert!(matches!(pot.effect, PotionEffect::RestoreSpells(1)));
+}

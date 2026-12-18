@@ -2904,11 +2904,11 @@ fn draw_shop(game: &mut GameState, ui: &mut UiState) {
         } else {
             String::new()
         };
-        let shop_title = crate::game::cartas::titulo_o(shop_item.name, shop_item.name);
+        let shop_title = crate::game::cartas::titulo_o(&shop_item.name, &shop_item.name);
         let shop_desc = if shop_item.id == "potion_heal" {
             shop_item.description.to_string()
         } else {
-            crate::game::cartas::texto_o(shop_item.name, shop_item.description).to_string()
+            crate::game::cartas::texto_o(&shop_item.name, &shop_item.description).to_string()
         };
         super::menu::text(
             &format!("{shop_title} — {} oro{}", shop_item.price, delta_text),
@@ -2969,7 +2969,7 @@ fn draw_shop(game: &mut GameState, ui: &mut UiState) {
     }
     if buy && !no_shop {
         if let (Some(hero), Some(shop_item)) = (heroes.get(hero_pos).copied(), catalog.get(item)) {
-            let events = game.buy_for(hero, shop_item.id);
+            let events = game.buy_for(hero, &shop_item.id);
             if let Some(event) = events.last() {
                 ui.status = super::panels::clean(&event.text());
             }
@@ -2989,7 +2989,7 @@ fn draw_shop(game: &mut GameState, ui: &mut UiState) {
         && !no_shop
         && let (Some(hero), Some(shop_item)) = (heroes.get(hero_pos).copied(), catalog.get(item))
     {
-        let events = game.buy_for(hero, shop_item.id);
+        let events = game.buy_for(hero, &shop_item.id);
         if let Some(event) = events.last() {
             ui.status = super::panels::clean(&event.text());
         }

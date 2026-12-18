@@ -23,7 +23,7 @@ de Héroe y de Terror; dos `Oro!`, dos `Peligro!` y dos `El Señor de los Brujos
 con `id` explícito). Solo se añaden cartas cotejadas; las dudosas se marcan y no
 se inventan.
 
-Estado actual del `cartas.txt`: **455 bloques**, todos con texto. Desglose:
+Estado actual del `cartas.txt`: **458 bloques**, todos con texto. Desglose:
 
 | Expansión (`expansion`) | Bloques | Contenido volcado |
 |---|---:|---|
@@ -47,7 +47,7 @@ Estado actual del `cartas.txt`: **455 bloques**, todos con texto. Desglose:
 | `La Luna del Terror` | 56 | 20 pociones de Alquimia, 7 artefactos, 5 objetos/equipo, 3 habilidades de Caballero, 3 hechizos de Terror, 4 reactivos/tesoro, Caballero, 4 mercenarios, 7 monstruos y Sir Ragnar/Magrian |
 | `Las Junglas de Delthrak` | 35 | 4 pociones, 5 artefactos, 2 tesoros, 23 monstruos/jefes y Alegraíz |
 | `La Cripta de la Oscuridad Perpetua` | 18 | 4 pociones, 3 artefactos, Lanza de dragón, 2 pergaminos, Aliento Ácido (Venim), 7 monstruos/jefes |
-| `La Horda del Ogro` | 14 | 13 monstruos/jefes y Lobo aliado (textos del libreto, sin PDF de cartas) |
+| `La Horda del Ogro` | 17 | 13 monstruos/jefes, Lobo aliado y los 3 Hechizos de Terror mentales (Parálisis Mental, Subyugación y Explosión Mental; textos del libreto, sin PDF de cartas) |
 | `Mazo de Eventos (opcional)` | 46 | Las 46 cartas del mazo de eventos de `src/game/dungeon.rs` / `docs/eventos.md` (texto del motor) |
 | `Héroes HQ21 (Pícaro y Monje)` | 15 | Pícaro, Pícara y Monje; Bandolera; 3 Habilidades de Pícaro y las 8 Técnicas de Estilo Elemental del Monje |
 
@@ -110,9 +110,11 @@ cartas impresas):
   habilidades/hechizos propios + el pack HQ21) están siempre incluidas en
   cualquier `CardPool`.
 - **Horda del Ogro:** no hay PDF de cartas; se volcaron los perfiles de
-  monstruos/jefe/aliado con mecánica literal del libreto. Los hechizos mentales
-  (`Parálisis Mental`, `Subyugación`, `Explosión Mental`) se citan en el libro
-  de forma fragmentaria y no se volcaron como carta completa (pendiente).
+  monstruos/jefe/aliado con mecánica literal del libreto. Los 3 hechizos
+  mentales (`Parálisis Mental`, `Subyugación`, `Explosión Mental`) se
+  incorporaron como `Hechizo de Terror` a partir de las reglas literales del
+  libro (el libreto no incluye las cartas físicas; se indica en su `grupo:
+  Mental`).
 
 ## Selección de cartas por expansión o misión personalizada
 
@@ -138,8 +140,14 @@ cartas están activas en una partida:
 - **Uso real:** `TreasureDeck::from_pool` construye el mazo de Tesoro con las
   cartas de tipo Tesoro incluidas (Base + expansión o selección personalizada),
   respetando `copias`; las cartas especiales de expansión se conservan con su
-  id y texto real. El resto de categorías quedan disponibles para catálogos y
-  selectores del juego a través del mismo pool.
+  id y texto real. La **Tienda del Alquimista/Armería** (`shop::catalog_for_pool`)
+  filtra el catálogo por el pool y añade dinámicamente las cartas de equipo y
+  poción con precio de la expansión seleccionada. Las pociones de expansión
+  tienen efecto propio (`potion::from_card`): restauración Cuerpo+Mente,
+  recuperación de hechizos, Batalla con repetición de tirada, Celeridad, Grog
+  Ogro y Visión (revela trampas/puertas secretas en la Línea de Visión), además
+  de las ya existentes. El resto de categorías quedan disponibles para
+  catálogos y selectores del juego a través del mismo pool.
 
 ## Monje HQ21: reglas implementadas en el motor
 

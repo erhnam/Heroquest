@@ -6752,6 +6752,10 @@ impl Board {
             return events;
         }
         let name = actor.name().to_string();
+        let vision = self
+            .entity(hero)
+            .and_then(|e| e.potions.get(index))
+            .is_some_and(|p| matches!(p.effect, crate::entity::shared::PotionEffect::Vision));
         match self
             .entity_mut(hero)
             .and_then(|e| e.drink_potion(index, dice))
@@ -6763,12 +6767,107 @@ impl Board {
                     potion,
                     text,
                 });
+                if vision {
+                    events.extend(self.reveal_visible_secrets(hero));
+                }
             }
             None => {
                 events.push(Event::Blocked {
                     hero,
                     name,
                     reason: "No tienes esa poción.".into(),
+                });
+            }
+        }
+        events
+    }
+
+    /// Poción de Visión: revela trampas y puertas secretas en la Línea de
+    /// Visión del héroe (sin coste de acción).
+    fn reveal_visible_secrets(&mut self, hero: EntityId) -> Vec<Event> {
+        let mut events = Vec::new();
+        let Some(pos) = self.position_of(hero) else {
+            return events;
+        };
+        let width = self.map.width as i32;
+        let height = self.map.height as i32;
+        for y in 0..height {
+            for x in 0..width {
+                if !self.line_of_sight(pos, Position::new(x, y)) {
+                    continue;
+                }
+                if let Some(tile) = self.map.tile_at_mut(x, y) {
+                    match tile {
+                        Tile::Trap { discovered, .. } if !*discovered => {
+                            *discovered = true;
+                            let kind = match tile {
+                                Tile::Trap { kind, .. } => *kind,
+                                _ => unreachable!(),
+                            };
+                            events.push(Event::TrapDiscovered {
+                                pos: Position::new(x, y),
+                                kind,
+                            });
+                        }
+                        Tile::Pit { discovered, .. } if !*discovered => {
+                            *discovered = true;
+                            events.push(Event::TrapDiscovered {
+                                pos: Position::new(x, y),
+                                kind: TrapType::Pit,
+                            });
+                        }
+                        Tile::SecretDoor { discovered, .. } if !*discovered => {
+                            *discovered = true;
+                            events.push(Event::SecretDoorDiscovered {
+                                pos: Position::new(x, y),
+                            });
+                        }
+                        _ => {}
+                    }
+                }
+            }
+        }
+        let mut edged = Vec::new();
+        for (i, door) in self.map.doors.iter().enumerate() {
+            if !door.secret {
+                continue;
+            }
+            let (nx, ny) = crate::map::Map::edge_neighbor(door.x, door.y, door.dir);
+            if self.line_of_sight(pos, Position::new(door.x, door.y))
+                || self.line_of_sight(pos, Position::new(nx, ny))
+            {
+                edged.push(i);
+            }
+        }
+        for i in edged {
+            if let Some(door) = self.map.doors.get_mut(i) {
+                door.secret = false;
+                events.push(Event::SecretDoorDiscovered {
+                    pos: Position::new(door.x, door.y),
+                });
+            }
+        }
+        let mut furniture_indices = Vec::new();
+        for (i, furniture) in self.map.furniture.iter().enumerate() {
+            if let Some(trap) = furniture.trap.as_ref()
+                && trap.active
+                && !trap.discovered
+                && (furniture.y..furniture.y + furniture.height as i32).any(|y| {
+                    (furniture.x..furniture.x + furniture.width as i32)
+                        .any(|x| self.line_of_sight(pos, Position::new(x, y)))
+                })
+            {
+                furniture_indices.push(i);
+            }
+        }
+        for i in furniture_indices {
+            if let Some(furniture) = self.map.furniture.get_mut(i)
+                && let Some(trap) = furniture.trap.as_mut()
+            {
+                trap.discovered = true;
+                events.push(Event::FurnitureTrapDiscovered {
+                    pos: Position::new(furniture.x, furniture.y),
+                    name: format!("{} ({})", furniture.name, trap.name),
                 });
             }
         }

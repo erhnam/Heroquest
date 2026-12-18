@@ -895,7 +895,7 @@ impl App {
                 if let Some(hero) = heroes.get(hero_pos).copied()
                     && let Some(shop_item) = self.game.shop_catalog().get(item)
                 {
-                    let events = self.game.buy_for(hero, shop_item.id);
+                    let events = self.game.buy_for(hero, &shop_item.id);
                     if let Some(event) = events.last() {
                         self.status = event.text();
                     }
@@ -2101,11 +2101,11 @@ impl App {
             } else {
                 Style::default()
             };
-            let titulo = crate::game::cartas::titulo_o(shop_item.name, shop_item.name);
+            let titulo = crate::game::cartas::titulo_o(&shop_item.name, &shop_item.name);
             let descripcion = if shop_item.id == "potion_heal" {
                 shop_item.description.to_string()
             } else {
-                crate::game::cartas::texto_o(shop_item.name, shop_item.description).to_string()
+                crate::game::cartas::texto_o(&shop_item.name, &shop_item.description).to_string()
             };
             lines.push(Line::styled(
                 format!("{marker}{titulo} — {} oro: {descripcion}", shop_item.price),

@@ -343,6 +343,7 @@ pub fn new_hero(
         monk_styles_exhausted: [false; 4],
         monk_technique_used: false,
         monk_delayed_damage: 0,
+        attack_reroll_ready: false,
         spider_steps: false,
         poisoned: false,
         wisdom_used: false,

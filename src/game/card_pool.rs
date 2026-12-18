@@ -169,9 +169,20 @@ impl CardPool {
         }
     }
 
-    /// Base oficial + extra de Fimir (siempre presente en campañas oficiales).
+    /// Packs de la carpeta del juego base (oficial + extras/FM incluidos en
+    /// la caja/PDFs base).
+    pub const BASE_PACKS: [&'static str; 5] = [
+        "Base",
+        "Base (Extra FM)",
+        "Base (Bruja Demoníaca y Druida Oso, FM)",
+        "Mythic (FM)",
+        "Jefes Finales (FM)",
+    ];
+
+    /// Base oficial + extras de la carpeta base (siempre presentes en
+    /// campañas oficiales).
     pub fn base_only() -> Self {
-        Self::for_expansions(&["Base", "Base (Extra FM)"])
+        Self::for_expansions(&Self::BASE_PACKS)
     }
 
     /// Crea el pool con Base + las expansiones indicadas.
@@ -189,8 +200,12 @@ impl CardPool {
     /// Pool automático de una campaña/expansión oficial.
     pub fn for_campaign(key: &str) -> Self {
         let exp = Self::campaign_expansions(key);
-        let mut names = vec!["Base", "Base (Extra FM)"];
-        names.extend(exp);
+        let mut names: Vec<&str> = Self::BASE_PACKS.to_vec();
+        for name in exp {
+            if !names.contains(&name) {
+                names.push(name);
+            }
+        }
         Self::for_expansions(&names)
     }
 

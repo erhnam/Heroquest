@@ -2820,3 +2820,24 @@ tipo: Habilidad
 expansion: Héroes HQ21 (Pícaro y Monje)
 grupo: Agua
 texto: Activa esta Técnica en tu Turno para repartir tu tirada total de Movimiento entre antes y después de realizar tu Acción. Tras utilizarse, el Estilo Elemental de Agua se agota.
+
+=== Parálisis Mental ===
+id: toh_paralisis_mental
+tipo: Hechizo de Terror
+expansion: La Horda del Ogro
+grupo: Mental
+texto: Tira una cantidad de Dados de Combate igual a tu número de Puntos Mentales; el defensor tira otra cantidad igual a los suyos. Por cada Calavera que saque el atacante, el defensor queda paralizado durante un turno (0 Calaveras = sin efecto). Un Héroe paralizado solo tira 1 Dado de Defensa y no puede moverse, atacar ni realizar acciones (1 Carta de Parálisis por turno). Al final de cada turno paralizado puede romper el Hechizo tirando una cantidad de Dados de Combate igual a sus Puntos Mentales: si saca tres o más Calaveras, devuelve todas las Cartas de Parálisis Mental restantes y el Hechizo concluye.
+
+=== Subyugación ===
+id: toh_subyugacion
+tipo: Hechizo de Terror
+expansion: La Horda del Ogro
+grupo: Mental
+texto: Tanto el lanzador como el Héroe tiran una cantidad de dados de Combate igual a sus Puntos Mentales. Si el atacante saca al menos dos Calaveras, el Héroe queda subyugado: Zargon le entrega una Carta de Subyugación y puede asumir inmediatamente el control del movimiento y las acciones del Héroe, incluso atacar a otros Héroes. Al final del turno del Hechicero del Terror, el Hechizo concluye.
+
+=== Explosión Mental ===
+id: toh_explosion_mental
+tipo: Hechizo de Terror
+expansion: La Horda del Ogro
+grupo: Mental
+texto: Este Hechizo usa una reserva de cartas: descarta 1 carta por lanzamiento. Tanto el lanzador como el defensor tiran una cantidad de dados de Combate igual a sus Puntos Mentales. El combatiente que saque más Calaveras reduce los Puntos Mentales de su oponente en la diferencia entre las Calaveras de cada uno. Si sacan el mismo número de Calaveras, ninguno sufre daño.

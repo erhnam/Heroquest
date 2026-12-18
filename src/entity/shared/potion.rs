@@ -28,6 +28,18 @@ pub enum PotionEffect {
     SnakeBlood,
     /// Elixir de Vida: revive a un Héroe caído con todos sus PC y PM.
     Revive,
+    /// Restaura Cuerpo y Mente (Poción de Restablecimiento / Restauración).
+    RestoreBodyMind(u8, u8),
+    /// Recupera N hechizos ya lanzados (Poción de Magia / del Recuerdo).
+    RestoreSpells(u8),
+    /// Poción de Batalla/Combate: permite repetir una tirada de ataque floja.
+    Battle,
+    /// Celeridad: hasta 12 casillas y dos ataques; termina al recibir daño.
+    Celerity,
+    /// Grog Ogro: tira 1 dado de combate; calavera = pierde 1 Punto Mental.
+    Grog,
+    /// Poción de Visión: revela trampas y puertas secretas en línea de visión.
+    Vision,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -68,6 +80,14 @@ impl Potion {
             PotionEffect::SpiderSteps => "ignora peligros".into(),
             PotionEffect::SnakeBlood => "cura veneno".into(),
             PotionEffect::Revive => "revive a un Héroe caído".into(),
+            PotionEffect::RestoreBodyMind(b, m) => {
+                format!("restaura {b} Cuerpo y {m} Mente")
+            }
+            PotionEffect::RestoreSpells(n) => format!("recupera {n} hechizo(s)"),
+            PotionEffect::Battle => "repite una tirada de ataque".into(),
+            PotionEffect::Celerity => "movimiento 12 y dos ataques".into(),
+            PotionEffect::Grog => "prueba de veneno (1 PM si calavera)".into(),
+            PotionEffect::Vision => "revela trampas y puertas secretas".into(),
         }
     }
 
@@ -75,7 +95,10 @@ impl Potion {
     pub fn saves_from_death(&self) -> bool {
         matches!(
             self.effect,
-            PotionEffect::Restore(_) | PotionEffect::RestoreRedDie | PotionEffect::FullRestore
+            PotionEffect::Restore(_)
+                | PotionEffect::RestoreRedDie
+                | PotionEffect::FullRestore
+                | PotionEffect::RestoreBodyMind(_, _)
         )
     }
 }
@@ -347,4 +370,62 @@ pub fn by_name(name: &str) -> Option<Potion> {
         "pocion de sabiduria" | "poción de sabiduría" => Some(wisdom_potion()),
         _ => None,
     }
+}
+
+/// Construye la poción exacta de una carta del catálogo (`cartas.txt`),
+/// conservando su nombre/descripción/precio literales.
+pub fn from_card(card: &crate::game::cartas::CardText) -> Option<Potion> {
+    let key = card.clave();
+    let price = card.precio.unwrap_or(0);
+    let effect = match key.as_str() {
+        "pocion curativa" | "pocion de rejuvenecimiento" => PotionEffect::RestoreRedDie,
+        "pocion heroica" => PotionEffect::Heroic,
+        "pocion de defensa" => PotionEffect::Defense,
+        "pocion de fuerza" => PotionEffect::Strength,
+        "pocion de velocidad" => PotionEffect::Speed,
+        "pocion de magia" => PotionEffect::RestoreSpells(3),
+        "pocion del recuerdo" => PotionEffect::RestoreSpells(1),
+        "pocion de curacion mayor" => PotionEffect::Restore(4),
+        "pocion de curacion menor" => PotionEffect::Restore(2),
+        "pocion de curacion" => {
+            if price >= 500 {
+                PotionEffect::RestoreRedDie
+            } else {
+                PotionEffect::Restore(2)
+            }
+        }
+        "pocion de restablecimiento" => PotionEffect::RestoreBodyMind(1, 1),
+        "pocion de restauracion" => {
+            if price >= 800 {
+                PotionEffect::FullRestore
+            } else {
+                PotionEffect::RestoreBodyMind(1, 1)
+            }
+        }
+        "pocion de restauracion superior" => PotionEffect::FullRestore,
+        "pocion de curacion de la maldicion del hombre lobo" => PotionEffect::FullRestore,
+        "antidoto contra venenos" | "antidoto de veneno" | "pocion de sangre de serpiente" => {
+            PotionEffect::SnakeBlood
+        }
+        "pocion de batalla" | "pocion de combate" => PotionEffect::Battle,
+        "pocion de furia de batalla" | "pocion de furia de combate" => PotionEffect::Heroic,
+        "pocion de fuerza gelida" => PotionEffect::Strength,
+        "pocion de piel congelada" | "pocion de resistencia magica" => PotionEffect::Defense,
+        "pocion de calidez" => PotionEffect::Restore(2),
+        "pocion de destreza" => PotionEffect::Speed,
+        "pocion de vision" | "pocion de la vision" => PotionEffect::Vision,
+        "pocion de la sabiduria ancestral" => PotionEffect::Wisdom,
+        "elixir de pasos de arana" => PotionEffect::SpiderSteps,
+        "pocion elfica curativa" => PotionEffect::FullRestore,
+        "celeridad" => PotionEffect::Celerity,
+        "grog ogro" => PotionEffect::Grog,
+        "elixir de vida" => PotionEffect::Revive,
+        _ => return None,
+    };
+    Some(Potion::new(
+        card.nombre.clone(),
+        card.texto.clone(),
+        price,
+        effect,
+    ))
 }
