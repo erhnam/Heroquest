@@ -952,5 +952,7 @@ pub fn trap_name(kind: TrapType) -> &'static str {
         TrapType::Pit => "foso",
         TrapType::MovingBlock => "bloque movedizo especial",
         TrapType::Vine => "enredadera",
+        TrapType::Stalactite => "estalactita",
+        TrapType::WanderingMonster => "monstruo errante",
     }
 }

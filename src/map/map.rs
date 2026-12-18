@@ -21,6 +21,11 @@ pub enum TrapType {
     MovingBlock,
     /// Delthrak: Trampa de Enredadera; con calavera atrapa al héroe.
     Vine,
+    /// El Horror Congelado: estalactita; al pisarla, 1 dado de Combate;
+    /// calavera = 1 punto de daño.
+    Stalactite,
+    /// El Horror Congelado: trampa indetectable de Monstruo Errante.
+    WanderingMonster,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -1018,6 +1023,18 @@ impl Map {
                 },
                 "enredadera" | "vine" => Tile::Trap {
                     kind: TrapType::Vine,
+                    discovered,
+                    active,
+                    identified,
+                },
+                "estalactita" | "stalactite" => Tile::Trap {
+                    kind: TrapType::Stalactite,
+                    discovered,
+                    active,
+                    identified,
+                },
+                "errante" | "wandering" | "wandering_monster" => Tile::Trap {
+                    kind: TrapType::WanderingMonster,
                     discovered,
                     active,
                     identified,
@@ -2506,6 +2523,24 @@ fn parse_tiles(lines: &[String]) -> Result<ParsedTiles, String> {
                 'v' => (
                     Tile::Trap {
                         kind: TrapType::Vine,
+                        discovered: false,
+                        active: true,
+                        identified: false,
+                    },
+                    0,
+                ),
+                't' => (
+                    Tile::Trap {
+                        kind: TrapType::Stalactite,
+                        discovered: false,
+                        active: true,
+                        identified: false,
+                    },
+                    0,
+                ),
+                'w' => (
+                    Tile::Trap {
+                        kind: TrapType::WanderingMonster,
                         discovered: false,
                         active: true,
                         identified: false,

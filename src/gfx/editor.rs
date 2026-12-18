@@ -498,6 +498,8 @@ impl EditorState {
                 TrapType::Pit => 'P',
                 TrapType::MovingBlock => '%',
                 TrapType::Vine => 'v',
+                TrapType::Stalactite => 't',
+                TrapType::WanderingMonster => 'w',
             },
             Tile::Pit { .. } => 'P',
             Tile::Stairs => '<',

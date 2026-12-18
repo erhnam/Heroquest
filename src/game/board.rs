@@ -1617,6 +1617,10 @@ impl Board {
             match tile {
                 Tile::SecretDoor { discovered, .. } => *discovered = true,
                 Tile::Trap {
+                    kind: TrapType::WanderingMonster,
+                    ..
+                } => {}
+                Tile::Trap {
                     discovered,
                     identified,
                     ..
@@ -2906,6 +2910,50 @@ impl Board {
                 });
                 self.finish_must_leave_step(hero, turn, &mut events);
             }
+            TrapType::Stalactite => {
+                let face = dice.face();
+                let skull = face.is_skull();
+                if let Some(entity) = self.entity_mut(hero) {
+                    entity.position = pos;
+                    entity.in_pit = false;
+                    if skull {
+                        entity.take_damage(1);
+                    }
+                }
+                if skull && let Some(tile) = self.map.tile_at_mut(pos.x, pos.y) {
+                    *tile = Tile::Floor;
+                }
+                turn.consume_step();
+                events.push(Event::TrapTriggered {
+                    hero,
+                    name: name.to_string(),
+                    pos,
+                    kind,
+                    damage: u8::from(skull),
+                    dodged: !skull,
+                    faces: vec![face],
+                });
+                self.finish_must_leave_step(hero, turn, &mut events);
+            }
+            TrapType::WanderingMonster => {
+                // Trampa indetectable: aparece un Monstruo Errante junto al
+                // héroe y la casilla queda limpia.
+                if let Some(tile) = self.map.tile_at_mut(pos.x, pos.y) {
+                    *tile = Tile::Floor;
+                }
+                let spawned = self.spawn_wandering_monster(hero, dice);
+                events.push(Event::TrapTriggered {
+                    hero,
+                    name: name.to_string(),
+                    pos,
+                    kind,
+                    damage: 0,
+                    dodged: true,
+                    faces: Vec::new(),
+                });
+                events.extend(spawned);
+                turn.consume_step();
+            }
         }
         events
     }
@@ -3223,6 +3271,29 @@ impl Board {
                         entity.take_damage(1);
                     }
                     1
+                }
+                TrapType::Stalactite => {
+                    let face = dice.face();
+                    jump_faces.push(face);
+                    let damage = u8::from(face.is_skull());
+                    if damage > 0
+                        && let Some(entity) = self.entity_mut(hero)
+                    {
+                        entity.take_damage(1);
+                    }
+                    if damage > 0
+                        && let Some(tile) = self.map.tile_at_mut(trap_pos.x, trap_pos.y)
+                    {
+                        *tile = Tile::Floor;
+                    }
+                    damage
+                }
+                TrapType::WanderingMonster => {
+                    if let Some(tile) = self.map.tile_at_mut(trap_pos.x, trap_pos.y) {
+                        *tile = Tile::Floor;
+                    }
+                    events.extend(self.spawn_wandering_monster(hero, dice));
+                    0
                 }
             };
             turn.movement_remaining = turn.movement_remaining.saturating_sub(2);
@@ -3899,6 +3970,14 @@ impl Board {
             });
             return events;
         }
+        if matches!(kind, TrapType::WanderingMonster) {
+            events.push(Event::Blocked {
+                hero,
+                name,
+                reason: "La trampa de Monstruo Errante no se puede detectar ni desarmar.".into(),
+            });
+            return events;
+        }
         if !can_always && !has_tools {
             events.push(Event::Blocked {
                 hero,
@@ -4015,6 +4094,20 @@ impl Board {
                     }
                     1
                 }
+                TrapType::Stalactite => {
+                    let face = dice.face();
+                    let damage = u8::from(face.is_skull());
+                    if damage > 0 {
+                        if let Some(entity) = self.entity_mut(hero) {
+                            entity.take_damage(1);
+                        }
+                        if let Some(tile) = self.map.tile_at_mut(pos.x, pos.y) {
+                            *tile = Tile::Floor;
+                        }
+                    }
+                    damage
+                }
+                TrapType::WanderingMonster => 0,
             };
             turn.take_action();
             turn.end_turn();
@@ -4072,7 +4165,7 @@ impl Board {
                     discovered,
                     active: true,
                     ..
-                }) if !*discovered => {
+                }) if !*discovered && *kind != TrapType::WanderingMonster => {
                     *discovered = true;
                     let kind = *kind;
                     found += 1;
@@ -6798,12 +6891,11 @@ impl Board {
                 }
                 if let Some(tile) = self.map.tile_at_mut(x, y) {
                     match tile {
-                        Tile::Trap { discovered, .. } if !*discovered => {
+                        Tile::Trap {
+                            kind, discovered, ..
+                        } if !*discovered && *kind != TrapType::WanderingMonster => {
+                            let kind = *kind;
                             *discovered = true;
-                            let kind = match tile {
-                                Tile::Trap { kind, .. } => *kind,
-                                _ => unreachable!(),
-                            };
                             events.push(Event::TrapDiscovered {
                                 pos: Position::new(x, y),
                                 kind,

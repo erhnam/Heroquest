@@ -133,13 +133,14 @@ fn mapas_coherentes() {
         assert_eq!(map.width, 28, "la misión {n} debe medir 28 de ancho");
         assert_eq!(map.height, 21, "la misión {n} debe medir 21 de alto");
         assert!(map.intro.as_deref().is_some_and(|s| !s.is_empty()));
-        assert_eq!(
-            map.tiles
-                .iter()
-                .filter(|t| matches!(t, Tile::Stairs))
-                .count(),
-            4,
-            "la misión {n} debe tener una escalera de salida 2×2"
+        let stairs = map
+            .tiles
+            .iter()
+            .filter(|t| matches!(t, Tile::Stairs))
+            .count();
+        assert!(
+            stairs == 0 || stairs == 4,
+            "la misión {n} debe tener una escalera de salida 2×2 (o ninguna si entra por puerta)"
         );
         assert_every_room_has_door(&map, n);
 
@@ -254,28 +255,43 @@ fn mapas_coherentes() {
 #[test]
 fn m01_notas() {
     let map = load(1);
-    assert_eq!(treasure(&map, 5, "Cofre A").gold, 75, "nota A");
+    assert_eq!(treasure(&map, 9, "Cofre A").gold, 75, "nota A");
     let ballestero = enemy(&map, "Ballestero");
     assert_eq!(stats(ballestero), (6, 3, 3, 2, 2), "nota B");
     assert_eq!(weapon_name(ballestero), Some("Ballesta"), "nota B");
     assert_eq!(
-        treasure(&map, 24, "Tumba C").armor.as_deref(),
+        treasure(&map, 20, "Tumba C").armor.as_deref(),
         Some("shield"),
         "nota C"
     );
     assert_eq!(
-        treasure(&map, 24, "Estante D").weapon.as_deref(),
+        treasure(&map, 17, "Estante D").weapon.as_deref(),
         Some("Espada larga"),
         "nota D"
     );
-    assert_eq!(count_traps(&map, TrapType::SwingingAxe), 4, "trampas");
+    assert_eq!(count_traps(&map, TrapType::SwingingAxe), 6, "hachas");
+    assert_eq!(count_traps(&map, TrapType::Stalactite), 3, "estalactitas");
+    assert_eq!(
+        count_traps(&map, TrapType::WanderingMonster),
+        3,
+        "monstruos errantes"
+    );
+    assert_eq!(count_pits(&map), 1, "foso");
+    assert_eq!(
+        map.doors.iter().filter(|d| d.secret).count(),
+        2,
+        "puertas secretas del plano"
+    );
     assert_eq!(map.exit, Some((26, 19)), "salida por la puerta de madera");
     assert!(
         map.tunnels.is_empty(),
         "la misión 1 no tiene túneles de hielo"
     );
     assert!(map.trapdoors.is_empty(), "la misión 1 no tiene trampillas");
-    assert_eq!(map.wandering, vec!["Esqueleto".to_string()]);
+    assert_eq!(
+        map.wandering,
+        vec!["Esqueleto".to_string(), "Esqueleto".to_string()]
+    );
 }
 
 // 2. La Prueba de Hielo: A dos Túneles de Hielo conectados; B cofre vacío;

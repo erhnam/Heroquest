@@ -240,8 +240,9 @@ Pendiente de más contenido:
       aproximados tras el índice de cartas (quedan aproximaciones en pociones
       de frío/velocidad y efectos de artefactos/objetos especiales).
 - [ ] Fase 2: reconstruir mapas por expansión desde el plano real y sus notas
-      emparejadas, empezando por `trowl` (M10 es el primer caso claramente
-      erróneo: el mapa existente no corresponde al plano `p07a`).
+      emparejadas. Hechos: `trowl/mision10` (plano `p07a`) y
+      `congelado/mision01` (plano `p15a`). Siguiente: resto de `congelado` y
+      demás expansiones.
 
 ## Geometría contra el tablero común
 

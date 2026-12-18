@@ -96,7 +96,7 @@ por rótulos del plano y notas de misión:
 
 | Misión | Plano | Texto / notas | Evidencia |
 |---|---|---|---|
-| M1 El Paso de Xanon | PDF p.15a | PDF p.15b (Página 15) | Rótulos A–E del plano y notas A–E del texto. |
+| M1 El Paso de Xanon | PDF p.15a | PDF p.15b (Página 15) | Rótulos A–D del plano y notas A–D del texto; reconstruida desde el plano el 2026-12-18 (muros, 17 salas, 24 puertas —2 secretas—, trampas y mobiliario). |
 | M2 La Prueba de Hielo | PDF p.17a | PDF p.17b (Página 17) | Rótulos A–D y túnel de hielo; notas A–E. |
 | M3 El Rescate | PDF p.19a | PDF p.19b (Página 19) | Rótulos A–E y notas de Gothar. |
 | M4 La Puerta Glacial | PDF p.20a | PDF p.20b (Página 21) | Rótulos A–E; cornisa de hielo y Gremlin enjaulado. |
@@ -108,6 +108,16 @@ por rótulos del plano y notas de misión:
 | M10 El Horror Congelado (notas G–M) | PDF p.9a | PDF p.10b (Página 31) y notas G–M | Plano con notas G–M; la misión doble comparte/introduce el texto en `p10b`. |
 
 Otras mitades: `p12a` es «Un Mensaje de Mentor» (Página 12), no un plano.
+
+- `maps/congelado/mision01.txt` se reconstruyó el 2026-12-18 desde `p15a`
+  (notas `p15b`): muros y salas detectados de las líneas del plano (17 salas;
+  las salas G+H del tablero común unidas como sala 17 para que el Estante de
+  Armas y la nota D queden juntos), 22 puertas normales + 2 secretas, 1 foso,
+  6 hachas oscilantes, 3 estalactitas, 3 trampas de Monstruo Errante, 2
+  Ballesteros, 2 Yetis, 4 osos, 5 gárgolas, 6 Gremlins de Hielo, 2 zombis,
+  3 momias, 6 esqueletos, 8 orcos, 9 goblins, 4 abominaciones, 6 Guerreros
+  del Terror, mobiliario y zonas de hielo coloreadas. Entrada por puerta oeste
+  (fila 9) y salida por puerta de madera este (26,19); sin escalera.
 
 ## 04.1 El Tormento de la Reina de los Espíritus (`tsqt`)
 

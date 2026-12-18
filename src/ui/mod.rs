@@ -1647,6 +1647,8 @@ impl App {
                             TrapType::Pit => 'O',
                             TrapType::MovingBlock => '%',
                             TrapType::Vine => 'v',
+                            TrapType::Stalactite => 't',
+                            TrapType::WanderingMonster => 'w',
                         };
                         let color = if matches!(kind, TrapType::Acid) {
                             Color::Blue

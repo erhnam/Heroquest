@@ -117,8 +117,11 @@ Las trampas de casilla también se pueden declarar en la sección `[TRAPS]`
 ```
 
 Tipos: `foso`/`pit`, `lanza`/`spear`, `bloque`/`bloque_movil`,
-`hacha`/`swinging_axe`, `cuchilla`/`swinging_blade`, `acido`/`acid` y
-`enredadera`/`vine`. La casilla del `[TILES]` se deja como `:` (copia de la
+`hacha`/`swinging_axe`, `cuchilla`/`swinging_blade`, `acido`/`acid`,
+`enredadera`/`vine`, `estalactita`/`stalactite` y
+`errante`/`wandering`/`wandering_monster`. La trampa de Monstruo Errante es
+indetectable (no se revela al buscar trampas ni con Visión) y al pisarla
+aparece un monstruo errante. La casilla del `[TILES]` se deja como `:` (copia de la
 plantilla), de modo que la trampa conserva la sala del tablero común; es útil
 para trampas en el umbral de una sala o junto a una puerta, donde la herencia
 automática de sala de `^`/`P` no puede deducirla. Si la casilla es de pasillo

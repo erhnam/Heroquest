@@ -87,6 +87,8 @@ fn tile_color(map: &crate::map::Map, x: i32, y: i32, ux: usize, uy: usize) -> Co
             if *active && *discovered {
                 match kind {
                     TrapType::Acid => Color::new(0.20, 0.45, 0.70, 1.0),
+                    TrapType::Stalactite => Color::new(0.55, 0.80, 0.95, 1.0),
+                    TrapType::WanderingMonster => Color::new(0.25, 0.65, 0.35, 1.0),
                     _ => Color::new(0.70, 0.25, 0.22, 1.0),
                 }
             } else {
@@ -182,6 +184,8 @@ fn glyph_for_tile(map: &crate::map::Map, x: i32, y: i32) -> Option<(&'static str
                 TrapType::Pit => "O",
                 TrapType::MovingBlock => "%",
                 TrapType::Vine => "v",
+                TrapType::Stalactite => "t",
+                TrapType::WanderingMonster => "w",
             };
             Some((symbol, WHITE))
         }
