@@ -597,6 +597,7 @@ pub fn new_enemy(
         rabbit_boots_used: false,
         healing_bracelet_used: false,
         dust_next_turn: false,
+        tome_used: false,
         holy_water: 0,
         feared: false,
         cowering: false,

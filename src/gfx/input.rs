@@ -313,6 +313,15 @@ pub fn poll(state: &mut UiState, game: &GameState, layout: &BoardLayout) -> Opti
         if raptor {
             return Some(Action::SummonRaptor);
         }
+        let tomo = game.current_hero().is_some_and(|h| {
+            h.artifacts.iter().any(|a| a == "tomo_hechicero")
+                && !h.tome_used
+                && !h.spells.is_empty()
+                && h.spell_used.iter().any(|u| *u)
+        });
+        if tomo {
+            return Some(Action::UseWizardTome);
+        }
         if let Some(hero) = game.current_hero()
             && hero.artifacts.iter().any(|a| a == "polvo_desaparicion")
             && !hero.dust_next_turn

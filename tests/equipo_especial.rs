@@ -1622,3 +1622,50 @@ fn anillo_de_calidez_y_brazalete_de_hielo_protegen_del_frio() {
         "3 impactos -1 por el Brazalete de Hielo = 2 de daño"
     );
 }
+
+// --- Tomo de Hechicero ---
+
+#[test]
+fn tomo_de_hechicero_recupera_todos_los_hechizos_una_vez() {
+    use rolegame::entity::shared::spell;
+    let map = Map::parse(
+        "[TILES]\n\
+         #####\n\
+         #111#\n\
+         #####\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Mage, dagger",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    board
+        .entity_mut(hero)
+        .unwrap()
+        .artifacts
+        .push("tomo_hechicero".to_string());
+    let no_caster =
+        rolegame::entity::hero::new_hero("B", "Barbarian", None, Position::new(1, 1), 1);
+    assert!(Board::artifact_deny_reason(&no_caster, "tomo_hechicero").is_some());
+    let spell = spell::by_name("Bola de Fuego").unwrap();
+    let entity = board.entity_mut(hero).unwrap();
+    entity.spells.push(spell.clone());
+    entity.spell_used.push(true);
+    entity.spells.push(spell);
+    entity.spell_used.push(true);
+    assert!(Board::artifact_deny_reason(board.entity(hero).unwrap(), "tomo_hechicero").is_none());
+    let events = board.use_wizard_tome(hero);
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::ArtifactUsed { .. }))
+    );
+    assert!(board.entity(hero).unwrap().spell_used.iter().all(|u| !*u));
+    assert!(board.entity(hero).unwrap().tome_used);
+    let events = board.use_wizard_tome(hero);
+    assert!(
+        events
+            .iter()
+            .any(|e| e.text().contains("una vez por misión"))
+    );
+}

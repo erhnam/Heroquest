@@ -1130,6 +1130,9 @@ impl GameState {
             crate::game::Action::UseDisappearanceDust { target } => {
                 events.extend(self.board.use_disappearance_dust(hero_id, target));
             }
+            crate::game::Action::UseWizardTome => {
+                events.extend(self.board.use_wizard_tome(hero_id));
+            }
             crate::game::Action::CraftPotion { reagent, choice } => {
                 events.extend(self.board.craft_potion(
                     hero_id,

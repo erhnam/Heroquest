@@ -518,6 +518,61 @@ impl Board {
         events
     }
 
+    /// Tomo de Hechicero: recupera todos los hechizos gastados una vez por
+    /// misión (solo si el Héroe puede lanzar hechizos).
+    pub fn use_wizard_tome(&mut self, hero: EntityId) -> Vec<Event> {
+        let mut events = Vec::new();
+        let Some(actor) = self.entity(hero) else {
+            events.push(Event::Info("Héroe no disponible.".into()));
+            return events;
+        };
+        let name = actor.name().to_string();
+        if !actor.is_hero() || !actor.is_alive() {
+            events.push(Event::Info(
+                "Solo un Héroe puede leer el Tomo de Hechicero.".into(),
+            ));
+            return events;
+        }
+        if !actor.artifacts.iter().any(|a| a == "tomo_hechicero") {
+            events.push(Event::Info("No llevas el Tomo de Hechicero.".into()));
+            return events;
+        }
+        if actor.tome_used {
+            events.push(Event::Info(
+                "El Tomo de Hechicero solo puede usarse una vez por misión.".into(),
+            ));
+            return events;
+        }
+        if actor.spells.is_empty() {
+            events.push(Event::Info(
+                "Solo un Héroe que pueda lanzar Hechizos puede leer el Tomo.".into(),
+            ));
+            return events;
+        }
+        let spent = actor.spell_used.iter().filter(|u| **u).count();
+        if spent == 0 {
+            events.push(Event::Info(
+                "No tienes hechizos gastados que recuperar.".into(),
+            ));
+            return events;
+        }
+        if let Some(entity) = self.entity_mut(hero) {
+            for used in entity.spell_used.iter_mut() {
+                *used = false;
+            }
+            entity.tome_used = true;
+        }
+        events.push(Event::ArtifactUsed {
+            hero,
+            name: name.clone(),
+            artifact: "Tomo de Hechicero".to_string(),
+        });
+        events.push(Event::Info(format!(
+            "{name} lee el Tomo de Hechicero y recupera {spent} hechizo(s)."
+        )));
+        events
+    }
+
     /// Brazalete de Curación: restaura 2 PC perdidos (1/misión; gratis).
     pub fn use_healing_bracelet(&mut self, hero: EntityId) -> Vec<Event> {
         let mut events = Vec::new();
@@ -894,6 +949,10 @@ impl Board {
             }
             "brazaletes_elficos" | "botas_elficas" if !entity.is_elf() => Some(format!(
                 "{} no puede usar ese artefacto élfico: solo una elfa.",
+                entity.name()
+            )),
+            "tomo_hechicero" if entity.spells.is_empty() => Some(format!(
+                "{} no puede leer el Tomo de Hechicero: no puede lanzar Hechizos.",
                 entity.name()
             )),
             "capa_mago" if !matches!(entity.identity.class.as_str(), "Mage" | "Warlock") => {
@@ -5880,6 +5939,7 @@ impl Board {
                         "capa_mago" => "Capa de Mago".to_string(),
                         "anillo_calidez" => "Anillo de Calidez".to_string(),
                         "brazalete_hielo" => "Brazalete de Hielo".to_string(),
+                        "tomo_hechicero" => "Tomo de Hechicero".to_string(),
                         "capa_elfica_paso" => "Capa Élfica de Paso".to_string(),
                         other => other.to_string(),
                     })
@@ -6309,6 +6369,7 @@ impl Board {
                         "capa_mago" => "Capa de Mago",
                         "anillo_calidez" => "Anillo de Calidez",
                         "brazalete_hielo" => "Brazalete de Hielo",
+                        "tomo_hechicero" => "Tomo de Hechicero",
                         _ => "Artefacto",
                     };
                     turn.take_action();

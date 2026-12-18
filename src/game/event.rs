@@ -105,6 +105,8 @@ pub enum Action {
     UseShadowCloak,
     /// Usar el Brazalete de Curación (1/misión; gratis).
     UseHealingBracelet,
+    /// Leer el Tomo de Hechicero (1/misión; gratis).
+    UseWizardTome,
     /// Lanzar Polvo de Desaparición sobre un Héroe (un solo uso).
     UseDisappearanceDust {
         target: crate::entity::EntityId,
