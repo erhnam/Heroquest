@@ -173,11 +173,11 @@ Implementado el sistema de fichas de habitación con `images/Tiles/*.png`:
 
 Pendiente de más contenido:
 
-- [ ] Automatizar otras reglas especiales de ficha cuando el libro da la
-      mecánica completa sin ambigüedad (Sala del Cetro, Abismo Insondable,
-      Sala del Cofre, Niebla Venenosa/Viviente, Sanctasanctórum). Por ahora
-      quedan como arte de sala y notas de misión para no inventar la
-      consecuencia de una tirada fallida.
+- [x] Automatizadas las reglas de ficha con mecánica completa: hielo
+      resbaladizo, placa de hielo, cornisa de hielo, bóveda de hielo, río
+      helado, Sala del Cetro y Sala del Cofre. Quedan como arte/notas las de
+      mecánica ambigua (Abismo Insondable, Niebla Viviente/Venenosa,
+      Sanctasanctórum) para no inventar tiradas.
 - [ ] Revisar si alguna ficha grande (templo, taberna, dragón) necesita un
       rectángulo explícito ajustado al plano original en lugar de ajustarse al
       bbox de la sala.
@@ -244,10 +244,11 @@ Pendiente de más contenido:
       Arrojadiza (impacto automático de 1 daño sin defensa, se pierde).
 - [ ] Fase 1: comprobar y corregir cartas/efectos que falten o estén
       aproximados tras el índice de cartas (quedan artefactos/objetos
-      especiales, hechizos de Terror de El Horror/Espejo/Luna, equipo especial).
+      especiales y equipo especial).
       Hechos los pergaminos de hielo de El Horror (Escalofrío, Tormenta de
-      Hielo, Puente de Hielo, Recuperación Psíquica, Patinar, Calidez) y Rayo
-      Mortífero de pergamino.
+      Hielo, Puente de Hielo, Recuperación Psíquica, Patinar, Calidez), Rayo
+      Mortífero de pergamino y los Hechizos de Terror de El Horror Congelado,
+      La Maga del Espejo, La Luna del Terror y Aliento Ácido (Venim).
 - [ ] Fase 2: reconstruir mapas por expansión desde el plano real y sus notas
       emparejadas. Hechos: `trowl/mision10` (plano `p07a`) y
       `congelado/mision01` (plano `p15a`). Siguiente: resto de `congelado` y
