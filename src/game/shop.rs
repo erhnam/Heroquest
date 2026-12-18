@@ -465,6 +465,12 @@ pub fn armor_item(id: &str) -> Option<ShopItem> {
     let (id, name, description, no_mage) = match id.trim().to_ascii_lowercase().as_str() {
         "helmet" => ("helmet", "Yelmo", "+1 dado de defensa.", true),
         "shield" => ("shield", "Escudo", "+1 dado de defensa.", true),
+        "escudo_alba" => (
+            "escudo_alba",
+            "Escudo del Alba",
+            "+1 dado de defensa; 1/misión: obliga al Monstruo atacante a repetir su tirada de Ataque antes de que un Héroe tire Defensa. No combina con Hacha de Batalla ni Bastón. No Mago.",
+            true,
+        ),
         "mail" => ("mail", "Cota de malla", "+1 dado de defensa.", true),
         "bracers" => ("bracers", "Brazaletes", "+1 dado de defensa.", false),
         "plate" => ("plate", "Coraza", "+2 dados de defensa; ralentiza.", true),
@@ -551,6 +557,18 @@ pub(crate) fn is_mage(entity: &crate::entity::Entity) -> bool {
 /// Incompatibilidades entre piezas de armadura/objetos (p. ej. Tiara de la
 /// Gema y Casco en Delthrak).
 pub fn armor_conflict(entity: &crate::entity::Entity, armor_id: &str) -> Option<String> {
+    if armor_id == "escudo_alba" && entity.armor_items.iter().any(|i| i == "shield") {
+        return Some(format!(
+            "{} ya lleva un Escudo: no puede combinar con el Escudo del Alba.",
+            entity.name()
+        ));
+    }
+    if armor_id == "shield" && entity.armor_items.iter().any(|i| i == "escudo_alba") {
+        return Some(format!(
+            "{} ya lleva el Escudo del Alba: no puede combinar con otro Escudo.",
+            entity.name()
+        ));
+    }
     if armor_id == "tiara_gema" && entity.armor_items.iter().any(|i| i == "helmet") {
         return Some(format!(
             "{} lleva Casco: no puede combinar con la Tiara de la Gema.",
@@ -731,7 +749,7 @@ pub fn apply_purchase(
             if let Some(reason) = armor_conflict(entity, piece) {
                 return Err(reason);
             }
-            if *piece == "shield" {
+            if matches!(*piece, "shield" | "escudo_alba") {
                 let weapon_name = entity
                     .weapon
                     .as_ref()

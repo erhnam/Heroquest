@@ -25,7 +25,8 @@ const MAGE_FORBIDDEN_WEAPONS: &[&str] = &[
 ];
 
 /// Armaduras de metal que el Mago no puede llevar.
-const MAGE_FORBIDDEN_ARMOR: &[&str] = &["helmet", "shield", "mail", "plate", "girdle"];
+const MAGE_FORBIDDEN_ARMOR: &[&str] =
+    &["helmet", "shield", "escudo_alba", "mail", "plate", "girdle"];
 
 /// Botín que deja un héroe muerto: oro, pociones y arma. Otro héroe puede
 /// recogerlo gratis con la acción Recoger (no consume acción).
@@ -1589,7 +1590,9 @@ impl Board {
             .find(|id| {
                 self.entity(*id).is_some_and(|e| {
                     e.parry_ready
-                        && e.armor_items.iter().any(|i| i == "shield")
+                        && e.armor_items
+                            .iter()
+                            .any(|i| matches!(i.as_str(), "shield" | "escudo_alba"))
                         && e.position.is_orthogonal_adjacent(&def_pos)
                 })
             });
@@ -5040,7 +5043,10 @@ impl Board {
         entity.weapon = Some(weapon.clone());
         entity.combat.attack = weapon.attack_dice;
         let two_handed = matches!(weapon.name.as_str(), "Bastón" | "Hacha de Batalla");
-        let has_shield = entity.armor_items.iter().any(|i| i == "shield");
+        let has_shield = entity
+            .armor_items
+            .iter()
+            .any(|i| matches!(i.as_str(), "shield" | "escudo_alba"));
         let name = entity.name().to_string();
         events.push(Event::Info(if two_handed && has_shield {
             format!(
@@ -5352,6 +5358,7 @@ impl Board {
                 let display = match piece.as_str() {
                     "helmet" => "Yelmo",
                     "shield" => "Escudo",
+                    "escudo_alba" => "Escudo del Alba",
                     "mail" => "Cota de Malla",
                     "bracers" => "Brazaletes",
                     "plate" => "Coraza",
@@ -5671,6 +5678,7 @@ impl Board {
                     Some(match piece.as_str() {
                         "helmet" => "Yelmo".to_string(),
                         "shield" => "Escudo".to_string(),
+                        "escudo_alba" => "Escudo del Alba".to_string(),
                         "mail" => "Cota de Malla".to_string(),
                         "bracers" => "Brazaletes".to_string(),
                         "plate" => "Coraza".to_string(),

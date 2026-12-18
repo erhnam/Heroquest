@@ -98,6 +98,9 @@ pub struct Entity {
     /// Cenizas de Fénix ya usadas para salvar a un Héroe en esta misión.
     #[serde(default)]
     pub phoenix_ashes_used: bool,
+    /// Escudo del Alba ya usado para repetir la tirada de Ataque enemiga.
+    #[serde(default)]
+    pub alba_shield_used: bool,
     /// Poción de Sabiduría ya usada en esta misión (límite 1).
     pub wisdom_used: bool,
     /// Parada con Escudo preparada (Caballero): cancela el próximo daño a un aliado adyacente.
@@ -454,7 +457,10 @@ impl Entity {
             + self.modifier_sum(|m| i32::from(m.defense_bonus));
         // Pasiva del Bardo: +1 defensa si va ligero (sin escudo ni metal).
         if self.is_hero() && self.identity.class == "Bard" {
-            let has_shield = self.armor_items.iter().any(|i| i == "shield");
+            let has_shield = self
+                .armor_items
+                .iter()
+                .any(|i| matches!(i.as_str(), "shield" | "escudo_alba"));
             let has_metal = self
                 .armor_items
                 .iter()
@@ -484,7 +490,7 @@ impl Entity {
         for item in &self.armor_items {
             match item.as_str() {
                 "helmet" if !is_mage && !has_tiara => bonus += 1,
-                "shield" if !is_mage && !shield_blocked => bonus += 1,
+                "shield" | "escudo_alba" if !is_mage && !shield_blocked => bonus += 1,
                 "mail" if !is_mage => bonus += 1,
                 "bracers" | "wild_bracers" | "tiara_gema" | "gauntlets" | "elethorn" => bonus += 1,
                 "plate" if !is_mage => bonus += 2,
@@ -972,7 +978,10 @@ impl Entity {
         // Tenacidad del Caballero: con escudo, sobrevive a 0 con 1 PC (1/misión).
         if !self.is_alive()
             && self.tenacity_available
-            && self.armor_items.iter().any(|i| i == "shield")
+            && self
+                .armor_items
+                .iter()
+                .any(|i| matches!(i.as_str(), "shield" | "escudo_alba"))
         {
             self.tenacity_available = false;
             self.vitality.body = 1;

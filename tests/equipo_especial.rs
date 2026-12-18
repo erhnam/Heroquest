@@ -933,3 +933,85 @@ fn escamas_de_elethorn_dan_defensa_y_dado_extra_contra_terror() {
     board.cast_terror(enemy, 0, Some(hero), &mut dice);
     assert_eq!(board.entity(hero).unwrap().vitality.mind, 1);
 }
+
+// --- Escudo del Alba ---
+
+#[test]
+fn escudo_del_alba_defensa_y_repite_ataque_una_vez_por_mision() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Enemy, 2, 1, 1, Orc, Warrior, -",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    board.update_visibility();
+    let hero = hero_id(&board);
+    let enemy = enemy_id(&board);
+    let before = board.entity(hero).unwrap().defense_dice();
+    board
+        .entity_mut(hero)
+        .unwrap()
+        .armor_items
+        .push("escudo_alba".to_string());
+    assert_eq!(board.entity(hero).unwrap().defense_dice(), before + 1);
+    assert_eq!(
+        rolegame::game::shop::armor_item("escudo_alba")
+            .unwrap()
+            .name,
+        "Escudo del Alba"
+    );
+    // No se combina con el Bastón (ni con Hacha de Batalla).
+    board.entity_mut(hero).unwrap().weapon = Some(rolegame::entity::shared::weapon::staff());
+    assert_eq!(board.entity(hero).unwrap().defense_dice(), before);
+    board.entity_mut(hero).unwrap().weapon = Some(rolegame::entity::shared::weapon::broad_sword());
+
+    let mut dice = ScriptedDice::new(vec![
+        DiceFace::Skull,
+        DiceFace::Skull,
+        DiceFace::Skull,
+        DiceFace::WhiteShield,
+        DiceFace::WhiteShield,
+        DiceFace::WhiteShield,
+    ])
+    .with_fallback_face(DiceFace::WhiteShield);
+    let events = board.attack_action(enemy, hero, None, &mut dice);
+    assert!(
+        events.iter().any(|e| e.text().contains("Escudo del Alba")),
+        "{:?}",
+        events.iter().map(|e| e.text()).collect::<Vec<_>>()
+    );
+    assert!(board.entity(hero).unwrap().alba_shield_used);
+    let resolved = events
+        .iter()
+        .find_map(|e| match e {
+            Event::AttackResolved {
+                attack_hits,
+                defense_faces,
+                ..
+            } => Some((*attack_hits, defense_faces.len())),
+            _ => None,
+        })
+        .expect("falta AttackResolved");
+    assert_eq!(resolved.0, 0, "la repetición deja el ataque sin impactos");
+    assert_eq!(resolved.1, 0, "sin impactos no se tiran dados de Defensa");
+    let body = board.entity(hero).unwrap().vitality.body;
+
+    // Segundo ataque en la misma misión: ya no repite la tirada del monstruo.
+    let mut dice = ScriptedDice::new(vec![DiceFace::Skull]).with_fallback_face(DiceFace::Skull);
+    let events = board.attack_action(enemy, hero, None, &mut dice);
+    assert!(!events.iter().any(|e| e.text().contains("Escudo del Alba")));
+    let hits = events
+        .iter()
+        .find_map(|e| match e {
+            Event::AttackResolved { attack_hits, .. } => Some(*attack_hits),
+            _ => None,
+        })
+        .unwrap();
+    assert_eq!(hits, 3);
+    assert!(board.entity(hero).is_none_or(|e| e.vitality.body < body));
+}

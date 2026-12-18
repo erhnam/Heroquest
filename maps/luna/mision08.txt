@@ -64,7 +64,7 @@ Ally, 6, 2, 9, ElfWarrior, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2
 # NOTA C: tras vencer a los muertos vivientes aparece el Escudo del Alba.
 Enemy, 22, 6, 10, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
 Enemy, 23, 7, 10, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
-Armor, 10, Escudo del Alba, shield
+Armor, 10, Escudo del Alba, escudo_alba
 # NOTA D: grieta del Reino del Reflejo; tres Espectros atacan.
 Enemy, 10, 9, 12, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
 Enemy, 11, 10, 12, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro

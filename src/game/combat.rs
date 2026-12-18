@@ -430,6 +430,37 @@ impl Board {
                 attack_faces = crate::dice::roll_attack_faces(dice, attack_dice);
                 (white_hits, black_hits, attack_hits) = hits_for(&attack_faces, blunt);
             }
+            // Escudo del Alba: una vez por misión, antes de que un Héroe
+            // tire Defensa, un Héroe que lo lleve obliga al Monstruo atacante
+            // a repetir su tirada de Ataque.
+            if attack_hits > 0
+                && !defender_asleep
+                && !countering
+                && !attacker_is_hero
+                && self.entity(target).is_some_and(|t| t.is_hero())
+            {
+                let holder = self.living_heroes().into_iter().find(|id| {
+                    self.entity(*id).is_some_and(|e| {
+                        e.is_alive()
+                            && !e.alba_shield_used
+                            && e.armor_items.iter().any(|i| i == "escudo_alba")
+                    })
+                });
+                if let Some(holder) = holder {
+                    let holder_name = self
+                        .entity(holder)
+                        .map(|e| e.name().to_string())
+                        .unwrap_or_default();
+                    if let Some(entity) = self.entity_mut(holder) {
+                        entity.alba_shield_used = true;
+                    }
+                    events.push(Event::Info(format!(
+                        "¡{holder_name} usa el Escudo del Alba! El Monstruo atacante debe repetir su tirada de Ataque."
+                    )));
+                    attack_faces = crate::dice::roll_attack_faces(dice, attack_dice);
+                    (white_hits, black_hits, attack_hits) = hits_for(&attack_faces, blunt);
+                }
+            }
             let (defense_faces, defense_blocks) =
                 if attack_hits == 0 || defender_asleep || countering {
                     // Dormido/hipnotizado o contraatacando: no tira defensa.

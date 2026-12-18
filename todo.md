@@ -25,7 +25,7 @@ verde.
   - [x] `Paseo Aéreo` (un turno sin activar trampas y cruzando fosos).
   - [x] `Cenizas de Fénix`.
   - [x] `Escamas de Elethorn`.
-  - [ ] `Escudo del Alba`.
+  - [x] `Escudo del Alba`.
   - [ ] `Garra de Cuervo`.
   - [ ] `Manto de las Sombras`.
   - [ ] Resto de artefactos de expansión con efecto único.

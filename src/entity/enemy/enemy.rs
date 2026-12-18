@@ -590,6 +590,7 @@ pub fn new_enemy(
         trapped_forever: false,
         air_walk: false,
         phoenix_ashes_used: false,
+        alba_shield_used: false,
         holy_water: 0,
         feared: false,
         cowering: false,

@@ -871,9 +871,12 @@ impl Board {
                 }
             }
             SpellEffect::ShieldParry => {
-                let has_shield = self
-                    .entity(caster)
-                    .is_some_and(|e| e.is_hero() && e.armor_items.iter().any(|i| i == "shield"));
+                let has_shield = self.entity(caster).is_some_and(|e| {
+                    e.is_hero()
+                        && e.armor_items
+                            .iter()
+                            .any(|i| matches!(i.as_str(), "shield" | "escudo_alba"))
+                });
                 if target_id != caster || !target_is_hero {
                     valid_target = false;
                 } else if !has_shield {

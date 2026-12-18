@@ -335,7 +335,7 @@ fn m08_notas() {
     let map = load(8);
     assert_eq!(
         treasure(&map, 10, "Escudo del Alba").armor.as_deref(),
-        Some("shield")
+        Some("escudo_alba")
     );
     let forastero = map
         .entity_placements
