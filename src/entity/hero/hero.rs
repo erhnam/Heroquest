@@ -321,6 +321,8 @@ pub fn new_hero(
         smoke_bombs: 0,
         smoked: false,
         passed_squares: vec![position],
+        reagents: Vec::new(),
+        reagent_case_uses: 0,
         holy_water: 0,
         feared: false,
         cowering: false,

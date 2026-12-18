@@ -65,15 +65,15 @@ Hero, 3, 16, 21, Human, Mage, dagger
 # NOTA A: proyección de Mentor (PNJ sin combate).
 Npc, 4, 16, 21, Human, Npc, -, -, nombre=Proyección de Mentor
 # NOTA B: dos Pociones al azar en el Banco del Alquimista.
-Treasure, 5, Poción al azar (primera), 0, Poción curativa
-Treasure, 5, Poción al azar (segunda), 0, Poción curativa
+Treasure, 5, Poción al azar (primera), 0, Alquimia
+Treasure, 5, Poción al azar (segunda), 0, Alquimia
 # NOTA C: la Reina Terrellia, cautiva en la Prisión Arcana (PNJ sin combate).
 Npc, 16, 16, 20, Elf, Npc, -, -, nombre=Reina Terrellia
 # NOTA D: 1989 monedas y tres Pociones al azar.
 Treasure, 23, Tesoro del Palacio, 1989
-Treasure, 23, Poción al azar (primera), 0, Poción curativa
-Treasure, 23, Poción al azar (segunda), 0, Poción curativa
-Treasure, 23, Poción al azar (tercera), 0, Poción curativa
+Treasure, 23, Poción al azar (primera), 0, Alquimia
+Treasure, 23, Poción al azar (segunda), 0, Alquimia
+Treasure, 23, Poción al azar (tercera), 0, Alquimia
 
 # Magrian: Aparición del Terror 9/6/4/5/5. Sus cuatro habilidades únicas
 # (Luces del Terror, Canalizar el Terror, Reflejo y Alterar Realidad) no

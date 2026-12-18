@@ -179,9 +179,9 @@ fn m03_notas() {
     let potions = map
         .special_treasures
         .iter()
-        .filter(|t| t.room == 12 && t.potion.as_deref() == Some("Poción curativa"))
+        .filter(|t| t.room == 12 && t.random_potion)
         .count();
-    assert_eq!(potions, 2, "nota C: dos pociones");
+    assert_eq!(potions, 2, "nota C: dos pociones al azar de Alquimia");
     assert!(count_pits(&map) >= 1, "pozos ocultos del plano");
     assert!(count_traps(&map, TrapType::Spear) >= 1);
     assert!(map.doors.iter().any(|d| d.secret));
@@ -434,9 +434,9 @@ fn m10_notas() {
     let potions = map
         .special_treasures
         .iter()
-        .filter(|t| t.room == 23 && t.potion.as_deref() == Some("Poción curativa"))
+        .filter(|t| t.room == 23 && t.random_potion)
         .count();
-    assert_eq!(potions, 3, "nota D: tres pociones");
+    assert_eq!(potions, 3, "nota D: tres pociones al azar de Alquimia");
     assert_eq!(furniture(&map, "Prisión arcana", 20).name, "Prisión arcana");
     let magrian = enemy(&map, "Magrian");
     assert_eq!(magrian.identity.race, "TerrorApparition");

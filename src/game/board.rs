@@ -95,6 +95,9 @@ pub struct Board {
     /// Fichas de Abrojos colocadas en el tablero.
     #[serde(default)]
     pub abrojos: Vec<Position>,
+    /// Mazo de Alquimia (Pociones de La Luna del Terror).
+    #[serde(default = "crate::game::alchemy::AlchemyDeck::full")]
+    pub alchemy_deck: crate::game::alchemy::AlchemyDeck,
     /// Oro maldito de la mina ya cogido (Misión 10).
     #[serde(default)]
     pub mine_gold_taken: bool,
@@ -152,6 +155,7 @@ impl Board {
             claimed_special: HashSet::new(),
             claimed_special_idx: HashSet::new(),
             abrojos: Vec::new(),
+            alchemy_deck: crate::game::alchemy::AlchemyDeck::full(),
             mine_gold_taken: false,
             mine_gold_carrier: None,
             mission_started: false,
@@ -436,6 +440,195 @@ impl Board {
         events.push(Event::Info(format!(
             "{name} lanza una Bomba de Humo sobre {target_name}: los héroes pueden atravesar su casilla hasta su próximo turno."
         )));
+        events
+    }
+
+    /// ¿Está el héroe junto a un Banco (o Mesa) de Alquimista? El mueble
+    /// ocupa 3x2 (o el tamaño del mapa); basta una casilla ortogonalmente
+    /// adyacente a cualquiera de sus casillas.
+    pub fn hero_adjacent_to_alchemist(&self, hero: EntityId) -> bool {
+        let Some(pos) = self.position_of(hero) else {
+            return false;
+        };
+        self.map.furniture.iter().any(|f| {
+            let name = crate::game::cartas::normalizar(&f.name);
+            let is_bench = name.contains("banco del alquimista")
+                || name.contains("mesa del alquimista")
+                || name.contains("alchemy");
+            if !is_bench {
+                return false;
+            }
+            (f.y..f.y + f.height as i32).any(|fy| {
+                (f.x..f.x + f.width as i32).any(|fx| (pos.x - fx).abs() + (pos.y - fy).abs() == 1)
+            })
+        })
+    }
+
+    /// Consumir un Reactivo por su efecto inmediato (Flor +1 PC, Planta +1 PM).
+    /// No consume acción.
+    pub fn consume_reagent(&mut self, hero: EntityId, index: usize) -> Vec<Event> {
+        let mut events = Vec::new();
+        let Some(actor) = self.entity(hero) else {
+            events.push(Event::Info("Héroe no disponible.".into()));
+            return events;
+        };
+        let name = actor.name().to_string();
+        if !actor.is_hero() || !actor.is_alive() {
+            events.push(Event::Info(
+                "Solo un Héroe puede consumir Reactivos.".into(),
+            ));
+            return events;
+        }
+        let Some(reagent_id) = actor.reagents.get(index).cloned() else {
+            events.push(Event::Info("Ese Reactivo ya no está.".into()));
+            return events;
+        };
+        let Some(kind) = crate::game::alchemy::ReagentKind::from_id(&reagent_id) else {
+            events.push(Event::Info("Reactivo desconocido.".into()));
+            return events;
+        };
+        let Some((body, mind)) = kind.consume_heal() else {
+            events.push(Event::Info(format!(
+                "{} no puede consumirse directamente; úsalo como Reactivo.",
+                kind.name()
+            )));
+            return events;
+        };
+        if let Some(entity) = self.entity_mut(hero) {
+            entity.reagents.remove(index);
+            if body > 0 {
+                entity.heal(body);
+            }
+            if mind > 0 {
+                entity.vitality.mind = entity
+                    .vitality
+                    .mind
+                    .saturating_add(mind)
+                    .min(entity.vitality.max_mind);
+            }
+        }
+        events.push(Event::Info(format!(
+            "{name} consume {} y recupera {}{}{}.",
+            kind.name(),
+            body,
+            if body > 0 { " PC" } else { "" },
+            if mind > 0 {
+                if body > 0 { " y 1 PM" } else { "1 PM" }
+            } else {
+                ""
+            }
+        )));
+        events
+    }
+
+    /// Elaborar una Poción con el Estuche de Reactivos (acción) junto a un
+    /// Banco de Alquimista. `choice` indexa las opciones de `ReagentKind`.
+    pub fn craft_potion(
+        &mut self,
+        hero: EntityId,
+        reagent_index: usize,
+        choice: usize,
+        turn: &mut HeroTurnState,
+        dice: &mut dyn Dice,
+    ) -> Vec<Event> {
+        use crate::game::alchemy::{CraftOutcome, ReagentKind};
+        let mut events = Vec::new();
+        let Some(actor) = self.entity(hero) else {
+            events.push(Event::Info("Héroe no disponible.".into()));
+            return events;
+        };
+        let name = actor.name().to_string();
+        if !actor.is_hero() || !actor.is_alive() {
+            events.push(Event::Info("Solo un Héroe puede elaborar Pociones.".into()));
+            return events;
+        }
+        if !turn.can_take_action() {
+            events.push(Event::Blocked {
+                hero,
+                name,
+                reason: "Ya has realizado tu acción este turno.".into(),
+            });
+            return events;
+        }
+        if actor.reagent_case_uses == 0 {
+            events.push(Event::Info(format!(
+                "{name} no lleva el Estuche de Reactivos."
+            )));
+            return events;
+        }
+        let Some(reagent_id) = actor.reagents.get(reagent_index).cloned() else {
+            events.push(Event::Info("Ese Reactivo ya no está.".into()));
+            return events;
+        };
+        let Some(kind) = ReagentKind::from_id(&reagent_id) else {
+            events.push(Event::Info("Reactivo desconocido.".into()));
+            return events;
+        };
+        if !self.hero_adjacent_to_alchemist(hero) {
+            events.push(Event::Info(
+                "Debes estar adyacente a un Banco de Alquimista para usar el Estuche de Reactivos."
+                    .into(),
+            ));
+            return events;
+        }
+        let outcomes = kind.craft_outcomes();
+        let Some(&outcome) = outcomes.get(choice) else {
+            events.push(Event::Info("Opción de elaboración no válida.".into()));
+            return events;
+        };
+        // Resuelve el resultado antes de consumir el reactivo para no gastarlo
+        // si el mazo de Alquimia está vacío.
+        let (outcome_text, potion_to_add, holy_water) = match outcome {
+            CraftOutcome::Potion(potion_name) => {
+                let Some(potion) = crate::game::alchemy::potion_from_catalog(potion_name) else {
+                    events.push(Event::Info(format!(
+                        "No se encuentra la poción {potion_name} en el catálogo."
+                    )));
+                    return events;
+                };
+                (format!("elabora {}", potion.name), Some(potion), false)
+            }
+            CraftOutcome::HolyWater => ("elabora Agua Bendita".to_string(), None, true),
+            CraftOutcome::RandomPotion => {
+                let Some(potion) = self.alchemy_deck.draw() else {
+                    events.push(Event::Info(
+                        "El mazo de Alquimia está vacío: no se puede elaborar la Poción al azar."
+                            .into(),
+                    ));
+                    return events;
+                };
+                (
+                    format!("elabora {} (Poción al azar)", potion.name),
+                    Some(potion),
+                    false,
+                )
+            }
+        };
+        let used_before = self.entity(hero).map(|e| e.reagent_case_uses).unwrap_or(0);
+        if let Some(entity) = self.entity_mut(hero) {
+            if reagent_index < entity.reagents.len() {
+                entity.reagents.remove(reagent_index);
+            }
+            entity.reagent_case_uses = entity.reagent_case_uses.saturating_sub(1);
+            if let Some(potion) = potion_to_add {
+                entity.potions.push(potion);
+            }
+            if holy_water {
+                entity.holy_water += 1;
+            }
+        }
+        let _ = dice;
+        turn.take_action();
+        let remaining = used_before.saturating_sub(1);
+        events.push(Event::Info(format!(
+            "{name} usa el Estuche de Reactivos con {}: {outcome_text}. Usos restantes: {remaining}.",
+            kind.name()
+        )));
+        if remaining == 0 {
+            events.push(Event::Info(
+                "El Estuche de Reactivos se ha agotado y se pierde.".into(),
+            ));
+        }
         events
     }
 
@@ -3944,6 +4137,17 @@ impl Board {
         {
             crate::game::shop::give_special_equipment(entity, &equipment, special.equipment_count);
         }
+        if let Some(reagent_id) = special.reagent.clone()
+            && let Some(entity) = self.entity_mut(hero)
+        {
+            entity.reagents.push(reagent_id);
+        }
+        if special.random_potion
+            && let Some(potion) = self.alchemy_deck.draw()
+            && let Some(entity) = self.entity_mut(hero)
+        {
+            entity.potions.push(potion);
+        }
         if let Some(scroll) = special.scroll.clone()
             && let Some(entity) = self.entity_mut(hero)
         {
@@ -4779,6 +4983,19 @@ impl Board {
                     return Err("No hay Bombas de Humo que entregar.".into());
                 }
             }
+            InventorySlot::ReagentCase => {
+                if source.reagent_case_uses == 0 {
+                    return Err("No hay Estuche de Reactivos que entregar.".into());
+                }
+                if self.entity(to).is_some_and(|e| e.reagent_case_uses > 0) {
+                    return Err("El destinatario ya lleva un Estuche de Reactivos.".into());
+                }
+            }
+            InventorySlot::Reagent(i) => {
+                if i >= source.reagents.len() {
+                    return Err("Ese Reactivo ya no está.".into());
+                }
+            }
         }
         Ok(())
     }
@@ -5073,6 +5290,48 @@ impl Board {
                     entity.smoke_bombs += 1;
                 }
             }
+            InventorySlot::ReagentCase => {
+                let Some(uses) = self
+                    .entity(from)
+                    .and_then(|e| (e.reagent_case_uses > 0).then_some(e.reagent_case_uses))
+                else {
+                    events.push(Event::Info(
+                        "No hay Estuche de Reactivos que entregar.".into(),
+                    ));
+                    return events;
+                };
+                if self.entity(to).is_some_and(|e| e.reagent_case_uses > 0) {
+                    events.push(Event::Info(
+                        "El destinatario ya lleva un Estuche de Reactivos.".into(),
+                    ));
+                    return events;
+                }
+                item_name = format!("Estuche de Reactivos ({uses} usos)");
+                if let Some(entity) = self.entity_mut(from) {
+                    entity.reagent_case_uses = 0;
+                }
+                if let Some(entity) = self.entity_mut(to) {
+                    entity.reagent_case_uses = uses;
+                }
+            }
+            InventorySlot::Reagent(i) => {
+                let Some(reagent) = self.entity_mut(from).and_then(|e| {
+                    if i < e.reagents.len() {
+                        Some(e.reagents.remove(i))
+                    } else {
+                        None
+                    }
+                }) else {
+                    events.push(Event::Info("Ese Reactivo ya no está.".into()));
+                    return events;
+                };
+                item_name = crate::game::alchemy::ReagentKind::from_id(&reagent)
+                    .map(|r| r.name().to_string())
+                    .unwrap_or_else(|| reagent.clone());
+                if let Some(entity) = self.entity_mut(to) {
+                    entity.reagents.push(reagent);
+                }
+            }
         }
         let to_name = self
             .entity(to)
@@ -5242,6 +5501,27 @@ impl Board {
                 if entity.smoke_bombs > 0 {
                     entity.smoke_bombs -= 1;
                     Some("Bomba de Humo".to_string())
+                } else {
+                    None
+                }
+            }
+            InventorySlot::ReagentCase => {
+                if entity.reagent_case_uses > 0 {
+                    let uses = entity.reagent_case_uses;
+                    entity.reagent_case_uses = 0;
+                    Some(format!("Estuche de Reactivos ({uses} usos)"))
+                } else {
+                    None
+                }
+            }
+            InventorySlot::Reagent(i) => {
+                if i < entity.reagents.len() {
+                    let id = entity.reagents.remove(i);
+                    Some(
+                        crate::game::alchemy::ReagentKind::from_id(&id)
+                            .map(|r| r.name().to_string())
+                            .unwrap_or(id),
+                    )
                 } else {
                     None
                 }
@@ -5635,7 +5915,37 @@ impl Board {
                     });
                     return events;
                 }
+                if let Some(reagent_id) = special.reagent.clone() {
+                    let reagent_name = crate::game::alchemy::ReagentKind::from_id(&reagent_id)
+                        .map(|r| r.name().to_string())
+                        .unwrap_or_else(|| reagent_id.clone());
+                    if let Some(entity) = self.entity_mut(hero) {
+                        entity.reagents.push(reagent_id.clone());
+                    }
+                    turn.take_action();
+                    events.push(Event::Info(format!(
+                        "{} encuentra {}: {}.",
+                        actor_name, special.label, reagent_name
+                    )));
+                    return events;
+                }
                 let mut extra = String::new();
+                if special.random_potion {
+                    if let Some(potion) = self.alchemy_deck.draw() {
+                        let potion_name = potion.name.clone();
+                        if let Some(entity) = self.entity_mut(hero) {
+                            entity.potions.push(potion);
+                        }
+                        events.push(Event::PotionFound {
+                            hero,
+                            name: actor_name.clone(),
+                            potion: potion_name.clone(),
+                        });
+                        extra = format!(" + {potion_name} (Alquimia)");
+                    } else {
+                        extra = " (mazo de Alquimia vacío)".to_string();
+                    }
+                }
                 if let Some(potion_name) = special.potion.clone()
                     && let Some(potion) = crate::entity::shared::potion::by_name_for(
                         &potion_name,
@@ -7260,6 +7570,70 @@ impl Board {
             .entity(hero)
             .and_then(|e| e.potions.get(index))
             .map(|p| p.effect.clone());
+        if matches!(
+            effect,
+            Some(crate::entity::shared::PotionEffect::UnpredictableFate)
+        ) {
+            let Some(hand_potion) = self
+                .entity(hero)
+                .and_then(|e| e.potions.get(index))
+                .map(|p| p.name.clone())
+            else {
+                events.push(Event::Blocked {
+                    hero,
+                    name,
+                    reason: "No tienes esa poción.".into(),
+                });
+                return events;
+            };
+            if let Some(entity) = self.entity_mut(hero)
+                && index < entity.potions.len()
+            {
+                entity.potions.remove(index);
+            }
+            let mut skipped = Vec::new();
+            let mut tries = 0usize;
+            loop {
+                tries += 1;
+                if tries > 40 {
+                    break;
+                }
+                let Some(drawn) = self.alchemy_deck.draw() else {
+                    break;
+                };
+                if matches!(
+                    drawn.effect,
+                    crate::entity::shared::PotionEffect::UnpredictableFate
+                ) {
+                    skipped.push(drawn.name);
+                    continue;
+                }
+                let text = self
+                    .entity_mut(hero)
+                    .map(|entity| entity.apply_potion_effect(&drawn.effect, dice))
+                    .unwrap_or_default();
+                let prefix = if skipped.is_empty() {
+                    String::new()
+                } else {
+                    format!("({} repetidas) ", skipped.join(", "))
+                };
+                events.push(Event::PotionDrunk {
+                    hero,
+                    name,
+                    potion: format!("{hand_potion} → {}", drawn.name),
+                    text: format!("{prefix}saca «{}» del mazo de Alquimia: {text}", drawn.name),
+                });
+                self.after_potion_effect(hero, &drawn.effect, turn, &mut events);
+                return events;
+            }
+            events.push(Event::PotionDrunk {
+                hero,
+                name,
+                potion: hand_potion,
+                text: "El mazo de Alquimia está vacío o no tiene una carta aplicable.".into(),
+            });
+            return events;
+        }
         let vision = matches!(effect, Some(crate::entity::shared::PotionEffect::Vision));
         let celerity = matches!(effect, Some(crate::entity::shared::PotionEffect::Celerity));
         match self
@@ -7293,6 +7667,28 @@ impl Board {
             }
         }
         events
+    }
+
+    fn after_potion_effect(
+        &mut self,
+        hero: EntityId,
+        effect: &crate::entity::shared::PotionEffect,
+        turn: &mut HeroTurnState,
+        events: &mut Vec<Event>,
+    ) {
+        match effect {
+            crate::entity::shared::PotionEffect::Vision => {
+                events.extend(self.reveal_visible_secrets(hero));
+            }
+            crate::entity::shared::PotionEffect::Celerity => {
+                let used = turn.movement_total.saturating_sub(turn.movement_remaining);
+                turn.pending_move = None;
+                turn.movement_total = 12;
+                turn.movement_remaining = 12u8.saturating_sub(used);
+            }
+            _ => {}
+        }
+        self.refresh_los_potion_effects(hero);
     }
 
     /// Las pociones de Furia de Batalla y Piel Congelada duran mientras el

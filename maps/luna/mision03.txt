@@ -86,8 +86,8 @@ Treasure, 12, Alijo del ciudadano, 200
 Equipment, 12, Bomba de Humo del alijo, smoke_bomb
 Weapon, 12, Espada Larga pulida, Espada Larga
 Weapon, 12, Ballesta del alijo, Ballesta
-Treasure, 12, Poción al azar (primera), 0, Poción curativa
-Treasure, 12, Poción al azar (segunda), 0, Poción curativa
+Treasure, 12, Poción al azar (primera), 0, Alquimia
+Treasure, 12, Poción al azar (segunda), 0, Alquimia
 # NOTA B: la casa del amigo de la Elfa; sin recompensa mecánica.
 Treasure, 24, Casa del amigo de la Elfa, 0
 Wandering, Espectro

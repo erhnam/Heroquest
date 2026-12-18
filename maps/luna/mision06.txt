@@ -102,8 +102,8 @@ Treasure, 4, Manto de las Sombras, 0
 Treasure, 13, Cofre del túnel, 500
 Scroll, 13, Pergamino de Hechizo A Través de la Roca, A Través de la Roca
 # NOTA F: dos Pociones al azar.
-Treasure, 12, Poción al azar (primera), 0, Poción curativa
-Treasure, 12, Poción al azar (segunda), 0, Poción curativa
+Treasure, 12, Poción al azar (primera), 0, Alquimia
+Treasure, 12, Poción al azar (segunda), 0, Alquimia
 # NOTA C: la salida secreta de la estatua conecta con B mediante una Trampilla.
 Treasure, 14, Estatua girada, 0
 Wandering, Espectro

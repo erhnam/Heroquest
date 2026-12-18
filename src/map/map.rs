@@ -191,6 +191,12 @@ pub struct SpecialTreasure {
     /// Unidades del equipo especial encontrado.
     #[serde(default)]
     pub equipment_count: u32,
+    /// Poción al azar: se roba del mazo de Alquimia al encontrarla.
+    #[serde(default)]
+    pub random_potion: bool,
+    /// Reactivo encontrado (id canónico de `alchemy::ReagentKind`).
+    #[serde(default)]
+    pub reagent: Option<String>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -1107,7 +1113,16 @@ impl Map {
                 let gold: u32 = parts[3]
                     .parse()
                     .map_err(|_| format!("Oro inválido: '{}'", parts[3]))?;
-                let potion = parts.get(4).map(|s| s.to_string());
+                let extra = parts.get(4).map(|s| s.to_string());
+                let extra_key = extra
+                    .as_deref()
+                    .map(crate::game::cartas::normalizar)
+                    .unwrap_or_default();
+                let random_potion = matches!(
+                    extra_key.as_str(),
+                    "pocion al azar" | "pocion aleatoria" | "alquimia" | "random"
+                );
+                let potion = if random_potion { None } else { extra };
                 if let Some(name) = &potion
                     && crate::entity::shared::potion::by_name(name).is_none()
                 {
@@ -1124,6 +1139,42 @@ impl Map {
                     potion,
                     equipment: None,
                     equipment_count: 0,
+                    random_potion,
+                    reagent: None,
+                });
+                continue;
+            }
+            // Reactivo: Reagent, sala, etiqueta, id.
+            // (p. ej. `Reagent, 8, Alambique, flor_misteriosa`).
+            if line.trim().to_ascii_lowercase().starts_with("reagent")
+                || line.trim().to_ascii_lowercase().starts_with("reactivo")
+            {
+                let parts: Vec<&str> = line.split(',').map(str::trim).collect();
+                if parts.len() < 4 {
+                    return Err(format!(
+                        "Línea '{}' inválida: Reagent requiere sala,etiqueta,id",
+                        line
+                    ));
+                }
+                let room: u32 = parts[1]
+                    .parse()
+                    .map_err(|_| format!("Sala inválida: '{}'", parts[1]))?;
+                let Some(reagent) = crate::game::alchemy::ReagentKind::from_id(parts[3]) else {
+                    return Err(format!("Reactivo desconocido: '{}'", parts[3]));
+                };
+                special_treasures.push(SpecialTreasure {
+                    room,
+                    label: parts[2].to_string(),
+                    gold: 0,
+                    scroll: None,
+                    weapon: None,
+                    armor: None,
+                    artifact: None,
+                    potion: None,
+                    equipment: None,
+                    equipment_count: 0,
+                    random_potion: false,
+                    reagent: Some(reagent.id().to_string()),
                 });
                 continue;
             }
@@ -1165,6 +1216,8 @@ impl Map {
                     potion: None,
                     equipment: Some(equipment.to_string()),
                     equipment_count: count,
+                    random_potion: false,
+                    reagent: None,
                 });
                 continue;
             }
@@ -1196,6 +1249,8 @@ impl Map {
                     potion: None,
                     equipment: None,
                     equipment_count: 0,
+                    random_potion: false,
+                    reagent: None,
                 });
                 continue;
             }
@@ -1229,6 +1284,8 @@ impl Map {
                     potion: None,
                     equipment: None,
                     equipment_count: 0,
+                    random_potion: false,
+                    reagent: None,
                 });
                 continue;
             }
@@ -1262,6 +1319,8 @@ impl Map {
                     potion: None,
                     equipment: None,
                     equipment_count: 0,
+                    random_potion: false,
+                    reagent: None,
                 });
                 continue;
             }
@@ -1293,6 +1352,8 @@ impl Map {
                     potion: None,
                     equipment: None,
                     equipment_count: 0,
+                    random_potion: false,
+                    reagent: None,
                 });
                 continue;
             }

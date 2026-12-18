@@ -88,8 +88,8 @@ Weapon, 21, Daga de la Asesina (primera), Daga
 Weapon, 21, Daga de la Asesina (segunda), Daga
 Equipment, 21, Abrojos del cofre, abrojos
 Equipment, 21, Bomba de Humo del cofre, smoke_bomb
-Treasure, 21, Poción al azar (primera), 0, Poción curativa
-Treasure, 21, Poción al azar (segunda), 0, Poción curativa
+Treasure, 21, Poción al azar (primera), 0, Alquimia
+Treasure, 21, Poción al azar (segunda), 0, Alquimia
 # NOTA C: Moneda Lunar en el Banco del Alquimista.
 Treasure, 17, Moneda Lunar, 0
 Treasure, 17, Portal Espejo del Palacio, 0

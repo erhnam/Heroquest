@@ -415,8 +415,11 @@ Wandering, Raza[, Raza...]
 ```
 
 - `Treasure` se reclama al **buscar tesoros** en esa sala. `oro` puede ser 0
-  (cofre vacío). La poción es opcional y debe existir en el catálogo
-  (`Poción curativa`, etc.).
+  (cofre vacío). El quinto campo es opcional: una poción del catálogo
+  (`Poción curativa`, etc.) o `Alquimia`/`Poción al azar` para robar una
+  Poción al azar del mazo de Alquimia.
+- `Reagent` entrega un Reactivo (`flor_misteriosa`, `planta_sagrada`,
+  `ingrediente_desconocido`).
 - `Scroll` guarda un pergamino de un solo uso; el hechizo debe existir.
 - `Weapon` guarda un arma; se equipa con las restricciones de clase.
 - `Armor` guarda una pieza de armadura/artefacto; el héroe la recibe en
@@ -441,6 +444,7 @@ Weapon, 4, Armero, Espada larga
 Armor, 4, Armero B, borin
 Artifact, 10, Anillo del Retorno, retorno
 Equipment, 21, Abrojos del cofre, abrojos
+Reagent, 8, Alijo del alquimista, flor_misteriosa
 Wandering, Orco, Momia
 ```
 
@@ -1278,7 +1282,15 @@ Ids: `retorno` (Anillo del Retorno), `estrella` (Estrella de Occidente),
 Equipment, sala, etiqueta, id[, cantidad]
 ```
 
-Ids actuales: `abrojos`, `smoke_bomb`.
+Ids actuales: `abrojos`, `smoke_bomb`, `reagent_case`.
+
+## Reactivo
+
+```text
+Reagent, sala, etiqueta, id
+```
+
+Ids: `flor_misteriosa`, `planta_sagrada`, `ingrediente_desconocido`.
 
 ---
 

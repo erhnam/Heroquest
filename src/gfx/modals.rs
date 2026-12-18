@@ -138,6 +138,9 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
         Modal::Potion => {
             draw_potions(game, ui);
         }
+        Modal::Alchemy => {
+            draw_alchemy(game, ui);
+        }
         Modal::HolyWater => {
             holy_water_modal(game, ui);
         }
@@ -307,7 +310,7 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
                 "+/-: ajustar dados · S: buscar · T: tesoro".to_string(),
                 "U: puertas secretas · R: trampas · G: recoger".to_string(),
                 "V: poción · B: agua bendita · P: grupo · D/J/O/X + flecha".to_string(),
-                "F: Abrojos · N: bomba de humo · E: personaje · P: grupo · F3: opciones · F4: diario · F7: dados · F6: misiones · F10: menú"
+                "F: Abrojos · N: bomba de humo · L: alquimia · E: personaje · P: grupo · F3: opciones · F4: diario · F7: dados · F6: misiones · F10: menú"
                     .to_string(),
                 "El turno empieza sin tirar movimiento: anda el mínimo gratis o pulsa M."
                     .to_string(),
@@ -886,6 +889,63 @@ fn holy_water_modal(game: &GameState, ui: &mut UiState) {
             .collect();
         if let Some(target) = current.get(i).copied() {
             ui.push(crate::Action::UseHolyWater { target });
+        }
+    });
+}
+
+/// Modal de Alquimia: consumir Reactivos o elaborar Pociones con el Estuche.
+fn draw_alchemy(game: &mut GameState, ui: &mut UiState) {
+    use crate::game::alchemy::{ReagentKind, craft_outcome_label};
+    let Some(hero) = game.current_hero() else {
+        ui.close_modal();
+        return;
+    };
+    let mut options: Vec<(String, crate::Action)> = Vec::new();
+    for (i, reagent) in hero.reagents.iter().enumerate() {
+        let Some(kind) = ReagentKind::from_id(reagent) else {
+            continue;
+        };
+        if let Some((body, mind)) = kind.consume_heal() {
+            options.push((
+                format!(
+                    "Consumir {}: +{} PC{}",
+                    kind.name(),
+                    body,
+                    if mind > 0 { ", +1 PM" } else { "" }
+                ),
+                crate::Action::UseReagent { reagent: i },
+            ));
+        }
+        for (choice, outcome) in kind.craft_outcomes().iter().enumerate() {
+            let suffix = if hero.reagent_case_uses == 0 {
+                " (requiere Estuche de Reactivos)"
+            } else {
+                ""
+            };
+            options.push((
+                format!(
+                    "{} con {}{}",
+                    craft_outcome_label(*outcome),
+                    kind.name(),
+                    suffix
+                ),
+                crate::Action::CraftPotion { reagent: i, choice },
+            ));
+        }
+    }
+    if options.is_empty() {
+        ui.status = "No llevas Reactivos. Búscalos en la misión o empieza con ellos.".to_string();
+        ui.close_modal();
+        return;
+    }
+    let names: Vec<String> = options.iter().map(|(label, _)| label.clone()).collect();
+    let title = format!(
+        "Alquimia — Estuche de Reactivos: {} usos · junto al Banco de Alquimista",
+        hero.reagent_case_uses
+    );
+    modal_list(ui, &title, &names, |ui, i| {
+        if let Some((_, action)) = options.get(i) {
+            ui.push(action.clone());
         }
     });
 }
@@ -1487,6 +1547,34 @@ fn draw_character_sheet(game: &mut GameState, ui: &mut UiState, assets: &Assets)
             if hero.smoke_bombs > 0 {
                 super::menu::text(
                     &format!("  Bombas de Humo: {} (N para lanzar)", hero.smoke_bombs),
+                    text_x,
+                    y,
+                    14.0,
+                    macroquad::prelude::WHITE,
+                );
+                y += 18.0;
+                backpack_rows += 1;
+            }
+            if hero.reagent_case_uses > 0 {
+                super::menu::text(
+                    &format!(
+                        "  Estuche de Reactivos: {} usos (L alquimia)",
+                        hero.reagent_case_uses
+                    ),
+                    text_x,
+                    y,
+                    14.0,
+                    macroquad::prelude::WHITE,
+                );
+                y += 18.0;
+                backpack_rows += 1;
+            }
+            for reagent in &hero.reagents {
+                let label = crate::game::alchemy::ReagentKind::from_id(reagent)
+                    .map(|r| r.name().to_string())
+                    .unwrap_or_else(|| reagent.clone());
+                super::menu::text(
+                    &format!("  Reactivo: {label} (L alquimia)"),
                     text_x,
                     y,
                     14.0,
@@ -2180,6 +2268,21 @@ fn draw_group(game: &mut GameState, ui: &mut UiState) {
             Some(InventorySlot::SmokeBomb),
         ));
     }
+    if source.reagent_case_uses > 0 {
+        rows.push((
+            format!("Estuche de Reactivos: {} usos", source.reagent_case_uses),
+            Some(InventorySlot::ReagentCase),
+        ));
+    }
+    for (i, reagent) in source.reagents.iter().enumerate() {
+        let label = crate::game::alchemy::ReagentKind::from_id(reagent)
+            .map(|r| r.name().to_string())
+            .unwrap_or_else(|| reagent.clone());
+        rows.push((
+            format!("Reactivo: {label}"),
+            Some(InventorySlot::Reagent(i)),
+        ));
+    }
     item = item.min(rows.len().saturating_sub(1));
 
     let area = super::menu::modal_frame(
@@ -2496,6 +2599,20 @@ fn draw_drop_item(game: &mut GameState, ui: &mut UiState) {
     if hero.smoke_bombs > 0 {
         names.push(format!("Bombas de Humo: {}", hero.smoke_bombs));
         slots.push(InventorySlot::SmokeBomb);
+    }
+    if hero.reagent_case_uses > 0 {
+        names.push(format!(
+            "Estuche de Reactivos: {} usos",
+            hero.reagent_case_uses
+        ));
+        slots.push(InventorySlot::ReagentCase);
+    }
+    for (i, reagent) in hero.reagents.iter().enumerate() {
+        let label = crate::game::alchemy::ReagentKind::from_id(reagent)
+            .map(|r| r.name().to_string())
+            .unwrap_or_else(|| reagent.clone());
+        names.push(format!("Reactivo: {label}"));
+        slots.push(InventorySlot::Reagent(i));
     }
     if names.is_empty() {
         ui.status = "No llevas nada que tirar.".to_string();
@@ -2918,7 +3035,8 @@ fn draw_shop(game: &mut GameState, ui: &mut UiState) {
             crate::game::shop::ShopEffect::Tools
             | crate::game::shop::ShopEffect::Bandolier
             | crate::game::shop::ShopEffect::Abrojos
-            | crate::game::shop::ShopEffect::SmokeBomb => super::item_icons::ItemIcon::Tools,
+            | crate::game::shop::ShopEffect::SmokeBomb
+            | crate::game::shop::ShopEffect::ReagentCase => super::item_icons::ItemIcon::Tools,
             crate::game::shop::ShopEffect::HolyWater => super::item_icons::ItemIcon::HolyWater,
             crate::game::shop::ShopEffect::Potion(_) => super::item_icons::ItemIcon::Potion,
         };
@@ -3068,6 +3186,7 @@ fn shop_matches(filter: super::state::ShopFilter, item: &crate::game::shop::Shop
                 | ShopEffect::HolyWater
                 | ShopEffect::Abrojos
                 | ShopEffect::SmokeBomb
+                | ShopEffect::ReagentCase
         ),
     }
 }

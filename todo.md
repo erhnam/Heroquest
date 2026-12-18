@@ -11,13 +11,13 @@ verde.
 - [ ] Equipo especial:
   - [x] `Abrojos`.
   - [x] `Bomba de Humo`.
-  - [ ] `Estuche de Reactivos`.
-  - [ ] Inventario y acciones de uso para estos objetos.
-- [ ] Sistema de Alquimia completo:
-  - [ ] Mazo de Alquimia real.
-  - [ ] Reactivos y elaboración de pociones.
-  - [ ] Banco de Alquimista y Estuche (5 usos).
-  - [ ] `Poción de Destino Imprevisible` desde el mazo real (hoy elige entre
+  - [x] `Estuche de Reactivos`.
+  - [x] Inventario y acciones de uso para estos objetos.
+- [x] Sistema de Alquimia completo:
+  - [x] Mazo de Alquimia real.
+  - [x] Reactivos y elaboración de pociones.
+  - [x] Banco de Alquimista y Estuche (5 usos).
+  - [x] `Poción de Destino Imprevisible` desde el mazo real (hoy elige entre
         20 efectos implementados).
 - [ ] Artefactos con efectos únicos aproximados o pendientes:
   - [ ] `Capa Élfica de Paso` (3 usos para atravesar paredes; atrapado si

@@ -73,8 +73,8 @@ Furniture, 2, 4, 4, Mesa, T, 3, 2, giro=0
 Treasure, 26, Manto viejo con insignia, 0
 # NOTA E: 800 monedas, dos Pociones al azar, Agua Bendita y Brazaletes.
 Treasure, 12, Despensa del carcelero, 800
-Treasure, 12, Poción al azar (primera), 0, Poción curativa
-Treasure, 12, Poción al azar (segunda), 0, Poción curativa
+Treasure, 12, Poción al azar (primera), 0, Alquimia
+Treasure, 12, Poción al azar (segunda), 0, Alquimia
 Treasure, 12, Frasco de Agua Bendita, 0
 Armor, 12, Brazaletes de la despensa, bracers
 # NOTA F: amuleto en forma de estrella del Elfo herido.

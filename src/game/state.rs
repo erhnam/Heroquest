@@ -659,7 +659,10 @@ impl GameState {
         deck: TreasureDeck,
         card_pool: CardPool,
     ) -> Self {
-        let board = Board::new(map);
+        let mut dice = dice;
+        let mut board = Board::new(map);
+        board.alchemy_deck = crate::game::alchemy::AlchemyDeck::from_pool(&card_pool);
+        board.alchemy_deck.shuffle(&mut *dice);
         let hero_order = board.heroes_in_order();
         let mut state = Self {
             board,
@@ -1114,6 +1117,18 @@ impl GameState {
             }
             crate::game::Action::UseAbrojos { target } => {
                 events.extend(self.board.use_abrojos(hero_id, target));
+            }
+            crate::game::Action::UseReagent { reagent } => {
+                events.extend(self.board.consume_reagent(hero_id, reagent));
+            }
+            crate::game::Action::CraftPotion { reagent, choice } => {
+                events.extend(self.board.craft_potion(
+                    hero_id,
+                    reagent,
+                    choice,
+                    &mut self.turn,
+                    &mut *self.dice,
+                ));
             }
             crate::game::Action::PickUp => {
                 // Con el oro de la mina, G lo suelta (y desaparece).
@@ -2406,6 +2421,7 @@ impl GameState {
             bool,
             u32,
             u32,
+            u8,
         );
         let mut carried: std::collections::HashMap<String, Carried> =
             std::collections::HashMap::new();
@@ -2435,10 +2451,13 @@ impl GameState {
                     entity.pool_bonus_body,
                     entity.abrojos,
                     entity.smoke_bombs,
+                    entity.reagent_case_uses,
                 ),
             );
         }
         let mut board = Board::new(map);
+        board.alchemy_deck = crate::game::alchemy::AlchemyDeck::from_pool(&self.card_pool);
+        board.alchemy_deck.shuffle(&mut *self.dice);
         if !self.lost_heroes.is_empty() {
             board.entities.retain(|e| {
                 !(e.is_hero()
@@ -2467,6 +2486,7 @@ impl GameState {
                 pool_body,
                 abrojos,
                 smoke_bombs,
+                reagent_case_uses,
             )) = carried.remove(&entity.identity.class)
             {
                 entity.gold = gold;
@@ -2502,6 +2522,7 @@ impl GameState {
                 entity.holy_water = holy;
                 entity.abrojos = abrojos;
                 entity.smoke_bombs = smoke_bombs;
+                entity.reagent_case_uses = reagent_case_uses;
                 entity.raptor_called = false;
                 entity.raptor_disabled_missions = if raptor_disabled > 0 {
                     raptor_disabled.saturating_sub(1)

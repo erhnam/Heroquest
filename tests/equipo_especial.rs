@@ -280,3 +280,263 @@ fn mapa_de_luna_entrega_abrojos_en_el_cofre() {
     assert_eq!(special.equipment.as_deref(), Some("abrojos"));
     assert_eq!(special.equipment_count, 1);
 }
+
+// --- Alquimia: mazo, Reactivos, Estuche y Destino Imprevisible ---
+
+use rolegame::game::TreasureDeck;
+use rolegame::game::alchemy::{AlchemyDeck, ReagentKind};
+
+#[test]
+fn mazo_de_alquimia_tiene_las_20_pociones_de_luna() {
+    let full = AlchemyDeck::full();
+    assert_eq!(full.remaining(), 20);
+    let luna = CardPool::for_campaign("luna");
+    let from_pool = AlchemyDeck::from_pool(&luna);
+    assert_eq!(from_pool.remaining(), 20);
+    assert!(
+        from_pool
+            .ids()
+            .iter()
+            .any(|id| id == "luna_pocion_destino_imprevisible")
+    );
+    assert_eq!(
+        AlchemyDeck::from_pool(&CardPool::base_only()).remaining(),
+        0
+    );
+
+    let mut deck = AlchemyDeck::full();
+    let mut dice = ScriptedDice::new(vec![]).with_fallback_d6(3);
+    deck.shuffle(&mut dice);
+    assert_eq!(deck.remaining(), 20);
+    assert!(deck.draw().is_some());
+    assert_eq!(deck.remaining(), 19);
+}
+
+#[test]
+fn estuche_de_reactivos_en_tienda_y_compra() {
+    let pool = CardPool::for_campaign("luna");
+    let catalog = shop::catalog_for_pool(false, &pool);
+    let item = catalog
+        .iter()
+        .find(|i| i.id == "luna_estuche_reactivos")
+        .expect("Estuche de Reactivos debe estar en la tienda con el pool de Luna");
+    assert_eq!(item.price, 400);
+    assert!(matches!(item.effect, shop::ShopEffect::ReagentCase));
+    let mut hero = new_hero("H", "Mage", None, Position::new(1, 1), 1);
+    hero.gold = 400;
+    assert!(shop::apply_purchase(&mut hero, item).is_ok());
+    assert_eq!(hero.reagent_case_uses, 5);
+    assert_eq!(hero.gold, 0);
+
+    // No se puede comprar un segundo estuche mientras conserve usos.
+    hero.gold = 400;
+    assert!(shop::apply_purchase(&mut hero, item).is_err());
+    assert_eq!(hero.gold, 400);
+}
+
+fn alchemy_board() -> Board {
+    let map = Map::parse(
+        "[TILES]\n\
+         ########\n\
+         #111111#\n\
+         #111111#\n\
+         #111111#\n\
+         ########\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Furniture, 2, 1, 1, Banco del alquimista, B, 3, 2",
+    )
+    .unwrap();
+    Board::new(map)
+}
+
+#[test]
+fn estuche_elabora_pociones_junto_al_banco_y_gasta_usos() {
+    let mut board = alchemy_board();
+    let hero = hero_id(&board);
+    board.entity_mut(hero).unwrap().reagents = vec![
+        ReagentKind::MysteriousFlower.id().to_string(),
+        ReagentKind::SacredPlant.id().to_string(),
+        ReagentKind::UnknownIngredient.id().to_string(),
+    ];
+    board.entity_mut(hero).unwrap().reagent_case_uses = 2;
+
+    let mut dice = ScriptedDice::new(vec![]).with_fallback_d6(1);
+    let mut turn = turn_with(4);
+    let events = board.craft_potion(hero, 0, 0, &mut turn, &mut dice);
+    assert!(
+        events
+            .iter()
+            .any(|e| e.text().contains("Poción de Destreza"))
+    );
+    assert_eq!(board.entity(hero).unwrap().reagent_case_uses, 1);
+    assert!(turn.action_taken);
+    assert_eq!(board.entity(hero).unwrap().reagents.len(), 2);
+    assert!(
+        board
+            .entity(hero)
+            .unwrap()
+            .potions
+            .iter()
+            .any(|p| p.name == "Poción de Destreza")
+    );
+
+    // Sin acción disponible no se puede volver a elaborar.
+    let events = board.craft_potion(hero, 0, 0, &mut turn, &mut dice);
+    assert!(events.iter().any(|e| e.text().contains("Ya has realizado")));
+    assert_eq!(board.entity(hero).unwrap().reagent_case_uses, 1);
+
+    // Nueva acción: Planta Sagrada -> Agua Bendita; gasta el último uso.
+    let mut turn = turn_with(4);
+    let events = board.craft_potion(hero, 0, 1, &mut turn, &mut dice);
+    assert!(events.iter().any(|e| e.text().contains("Agua Bendita")));
+    assert_eq!(board.entity(hero).unwrap().holy_water, 1);
+    assert_eq!(board.entity(hero).unwrap().reagent_case_uses, 0);
+    assert!(events.iter().any(|e| e.text().contains("se ha agotado")));
+}
+
+#[test]
+fn ingrediente_desconocido_y_destino_imprevisible_roban_del_mazo() {
+    let mut board = alchemy_board();
+    let hero = hero_id(&board);
+    board.entity_mut(hero).unwrap().reagents =
+        vec![ReagentKind::UnknownIngredient.id().to_string()];
+    board.entity_mut(hero).unwrap().reagent_case_uses = 5;
+    board.alchemy_deck = AlchemyDeck::from_ids(vec!["luna_pocion_defensa".to_string()]);
+    let mut dice = ScriptedDice::new(vec![]);
+    let mut turn = turn_with(4);
+    let events = board.craft_potion(hero, 0, 0, &mut turn, &mut dice);
+    assert!(
+        events
+            .iter()
+            .any(|e| e.text().contains("Poción de Defensa"))
+    );
+    assert!(board.alchemy_deck.is_empty());
+    assert!(
+        board
+            .entity(hero)
+            .unwrap()
+            .potions
+            .iter()
+            .any(|p| p.name == "Poción de Defensa")
+    );
+
+    let mut board = alchemy_board();
+    let hero = hero_id(&board);
+    let unpredictable =
+        rolegame::game::alchemy::potion_from_catalog("Poción de Destino Imprevisible").unwrap();
+    board.entity_mut(hero).unwrap().potions.push(unpredictable);
+    board.alchemy_deck = AlchemyDeck::from_ids(vec!["luna_pocion_destreza".to_string()]);
+    let mut turn = turn_with(4);
+    let events = board.drink_potion(hero, 0, &mut turn, &mut dice);
+    assert!(
+        events
+            .iter()
+            .any(|e| e.text().contains("Poción de Destreza"))
+    );
+    assert!(board.entity(hero).unwrap().dexterity_ready);
+    assert!(board.entity(hero).unwrap().potions.is_empty());
+    assert!(board.alchemy_deck.is_empty());
+}
+
+#[test]
+fn consumir_reactivo_y_buscar_pocion_al_azar() {
+    let mut board = alchemy_board();
+    let hero = hero_id(&board);
+    board.entity_mut(hero).unwrap().reagents = vec![
+        ReagentKind::MysteriousFlower.id().to_string(),
+        ReagentKind::SacredPlant.id().to_string(),
+    ];
+    board.entity_mut(hero).unwrap().vitality.body = 2;
+    board.entity_mut(hero).unwrap().vitality.max_body = 5;
+    board.entity_mut(hero).unwrap().vitality.mind = 1;
+    board.entity_mut(hero).unwrap().vitality.max_mind = 3;
+    let events = board.consume_reagent(hero, 0);
+    assert!(events.iter().any(|e| e.text().contains("Flor Misteriosa")));
+    assert_eq!(board.entity(hero).unwrap().vitality.body, 3);
+    let events = board.consume_reagent(hero, 0);
+    assert!(events.iter().any(|e| e.text().contains("Planta Sagrada")));
+    assert_eq!(board.entity(hero).unwrap().vitality.mind, 2);
+
+    // Tesoro "Poción al azar" y directiva Reagent.
+    let map = Map::parse(
+        "[TILES]\n\
+         #####\n\
+         #111#\n\
+         #####\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Treasure, 1, Poción al azar (primera), 0, Alquimia\n\
+         Reagent, 1, Flor del alijo, flor_misteriosa",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    board.alchemy_deck = AlchemyDeck::from_ids(vec!["luna_pocion_heroica".to_string()]);
+    let mut dice = ScriptedDice::new(vec![]);
+    let mut deck = TreasureDeck::full();
+    let mut turn = turn_with(4);
+    let events = board.search_treasure(hero, &mut turn, &mut dice, &mut deck);
+    assert!(events.iter().any(|e| e.text().contains("Alquimia")));
+    assert!(
+        board
+            .entity(hero)
+            .unwrap()
+            .potions
+            .iter()
+            .any(|p| p.name == "Poción Heroica")
+    );
+    let mut turn = turn_with(4);
+    board.search_treasure(hero, &mut turn, &mut dice, &mut deck);
+    // Un segundo tesoro de la misma sala exige otro héroe/búsqueda: se
+    // comprueba la directiva Reagent en un tablero aparte.
+    let map = Map::parse(
+        "[TILES]\n\
+         #####\n\
+         #111#\n\
+         #####\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Reagent, 1, Flor del alijo, flor_misteriosa",
+    )
+    .unwrap();
+    assert_eq!(
+        map.special_treasures[0].reagent.as_deref(),
+        Some("flor_misteriosa")
+    );
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    let mut turn = turn_with(4);
+    board.search_treasure(hero, &mut turn, &mut dice, &mut deck);
+    assert_eq!(
+        board.entity(hero).unwrap().reagents,
+        vec!["flor_misteriosa".to_string()]
+    );
+}
+
+#[test]
+fn estuche_exige_banco_de_alquimista() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #####\n\
+         #111#\n\
+         #####\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    board.entity_mut(hero).unwrap().reagents = vec![ReagentKind::MysteriousFlower.id().to_string()];
+    board.entity_mut(hero).unwrap().reagent_case_uses = 5;
+    let mut dice = ScriptedDice::new(vec![]);
+    let mut turn = turn_with(4);
+    let events = board.craft_potion(hero, 0, 0, &mut turn, &mut dice);
+    assert!(
+        events
+            .iter()
+            .any(|e| e.text().contains("Banco de Alquimista"))
+    );
+    assert_eq!(board.entity(hero).unwrap().reagent_case_uses, 5);
+    assert_eq!(board.entity(hero).unwrap().reagents.len(), 1);
+}

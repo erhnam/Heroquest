@@ -105,7 +105,7 @@ se cargan desde `cartas.txt` con `potion::from_card`.
 | `Poción de Rejuvenecimiento` | Restaura 1 dado rojo de PC (máx. 6). |
 | `Antídoto contra Venenos` / `Antídoto de Veneno` | Cura la parálisis por veneno. |
 | `Grog Ogro` | Tira 1 dado de Combate: calavera = pierde 1 PM. |
-| `Poción de Destino Imprevisible` | Aplica un efecto aleatorio del mazo de Alquimia (20 efectos). |
+| `Poción de Destino Imprevisible` | Roba una carta real del mazo de Alquimia (20 pociones de La Luna del Terror) y aplica su efecto. |
 
 ## Pergaminos (`Scroll`)
 

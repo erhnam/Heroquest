@@ -96,16 +96,16 @@ Treasure, 16, Amuleto Lunar de la estatua, 0
 Treasure, 12, Amuleto Lunar de la escalera, 0
 # NOTA B: Amuleto Lunar y Poción al azar.
 Treasure, 3, Amuleto Lunar del altar, 0
-Treasure, 3, Poción al azar del altar, 0, Poción curativa
+Treasure, 3, Poción al azar del altar, 0, Alquimia
 # NOTA C: Escamas de Eletthom (trampa de 2 PC si no hay Amuleto).
 Treasure, 4, Escamas de Eletthom, 0
 # NOTA F: Amuleto Lunar y Poción al azar.
 Treasure, 6, Amuleto Lunar de la grieta, 0
-Treasure, 6, Poción al azar de la grieta, 0, Poción curativa
+Treasure, 6, Poción al azar de la grieta, 0, Alquimia
 # NOTA G: ilusión de la Biblioteca.
 Treasure, 16, Biblioteca ilusoria, 0
 # NOTA H: Poción al azar y Cenizas de Fénix.
-Treasure, 20, Poción al azar del Reflejo, 0, Poción curativa
+Treasure, 20, Poción al azar del Reflejo, 0, Alquimia
 Treasure, 20, Cenizas de Fénix, 0
 Wandering, Asesina
 

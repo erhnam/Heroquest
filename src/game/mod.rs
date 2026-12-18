@@ -1,4 +1,5 @@
 pub mod ai;
+pub mod alchemy;
 pub mod board;
 pub mod card_pool;
 pub mod cartas;

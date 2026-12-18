@@ -80,6 +80,12 @@ pub struct Entity {
     /// Casillas por las que ha pasado el héroe en la misión (para Abrojos).
     #[serde(default)]
     pub passed_squares: Vec<Position>,
+    /// Reactivos en posesión (ids canónicos de `alchemy::ReagentKind`).
+    #[serde(default)]
+    pub reagents: Vec<String>,
+    /// Usos restantes del Estuche de Reactivos (0 = no lo lleva; máx. 5).
+    #[serde(default)]
+    pub reagent_case_uses: u8,
     /// Poción de Sabiduría ya usada en esta misión (límite 1).
     pub wisdom_used: bool,
     /// Parada con Escudo preparada (Caballero): cancela el próximo daño a un aliado adyacente.
@@ -642,7 +648,7 @@ impl Entity {
         Some((potion.name, text))
     }
 
-    fn apply_potion_effect(
+    pub(crate) fn apply_potion_effect(
         &mut self,
         effect: &crate::entity::shared::PotionEffect,
         dice: &mut dyn crate::dice::Dice,
@@ -806,33 +812,9 @@ impl Entity {
             }
             PotionEffect::CureLycanthropy => "cura la licantropía".into(),
             PotionEffect::UnpredictableFate => {
-                let choices = [
-                    PotionEffect::Heroic,
-                    PotionEffect::Defense,
-                    PotionEffect::Strength,
-                    PotionEffect::Speed,
-                    PotionEffect::Battle,
-                    PotionEffect::Celerity,
-                    PotionEffect::Dexterity,
-                    PotionEffect::FrostStrength,
-                    PotionEffect::BattleFury,
-                    PotionEffect::FrozenSkin,
-                    PotionEffect::MagicResistance,
-                    PotionEffect::Warmth,
-                    PotionEffect::Restore(2),
-                    PotionEffect::RestoreRedDie,
-                    PotionEffect::RestoreBodyMind(1, 1),
-                    PotionEffect::RestoreSpells(3),
-                    PotionEffect::RestoreSpells(1),
-                    PotionEffect::Vision,
-                    PotionEffect::Grog,
-                    PotionEffect::SpiderSteps,
-                ];
-                let pick =
-                    ((dice.d6() as usize - 1) * 6 + (dice.d6() as usize - 1)) % choices.len();
-                let chosen = choices[pick].clone();
-                let text = self.apply_potion_effect(&chosen, dice);
-                format!("Destino Imprevisible ({:?}): {text}", chosen)
+                // El tablero intercepta esta poción para robar del mazo de
+                // Alquimia real; si se aplica directamente no hay mazo.
+                "requiere robar una carta del mazo de Alquimia".into()
             }
         }
     }

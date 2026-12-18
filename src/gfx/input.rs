@@ -223,6 +223,17 @@ pub fn poll(state: &mut UiState, game: &GameState, layout: &BoardLayout) -> Opti
     if is_key_pressed(KeyCode::Space) || is_key_pressed(KeyCode::Enter) {
         return Some(Action::EndTurn);
     }
+    if is_key_pressed(KeyCode::L) {
+        let has_alchemy = game
+            .current_hero()
+            .is_some_and(|h| !h.reagents.is_empty() || h.reagent_case_uses > 0);
+        if has_alchemy {
+            state.modal = Modal::Alchemy;
+        } else {
+            state.status = "No llevas Reactivos ni Estuche de Reactivos.".to_string();
+        }
+        return None;
+    }
     if is_key_pressed(KeyCode::N) {
         let has = game.current_hero().is_some_and(|h| h.smoke_bombs > 0);
         if has {

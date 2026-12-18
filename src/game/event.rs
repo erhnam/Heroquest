@@ -45,6 +45,8 @@ pub enum InventorySlot {
     HolyWater,
     Abrojos,
     SmokeBomb,
+    ReagentCase,
+    Reagent(usize),
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -88,6 +90,16 @@ pub enum Action {
     /// Usar los Abrojos (coloca una ficha en una casilla ya transitada; gratis).
     UseAbrojos {
         target: Position,
+    },
+    /// Consumir un Reactivo directamente (Flor +1 PC, Planta +1 PM; gratis).
+    UseReagent {
+        reagent: usize,
+    },
+    /// Elaborar una Poción con el Estuche de Reactivos (acción, junto al Banco
+    /// de Alquimista). `choice` es la opción dentro del Reactivo.
+    CraftPotion {
+        reagent: usize,
+        choice: usize,
     },
     /// Recoger el botín de la casilla (gratis, no consume acción).
     PickUp,

@@ -46,6 +46,8 @@ pub enum Modal {
     PrayerChoice,
     /// Opciones de sesión (mazo, velocidad, contraste).
     Options,
+    /// Elaborar con el Estuche de Reactivos y consumir Reactivos (La Luna).
+    Alchemy,
     /// Elegir un objeto de la mochila para tirarlo.
     DropItem,
     /// Diario de misión: objetivo, pistas, notas y registro (F4).

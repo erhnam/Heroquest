@@ -85,8 +85,8 @@ Treasure, 12, Cofre de la cerradura de estrella, 700
 Treasure, 12, Poción de Curación (primera), 0, Poción curativa
 Treasure, 12, Poción de Curación (segunda), 0, Poción curativa
 # NOTA F: dos Pociones al azar en el Banco del Alquimista.
-Treasure, 10, Poción al azar (primera), 0, Poción curativa
-Treasure, 10, Poción al azar (segunda), 0, Poción curativa
+Treasure, 10, Poción al azar (primera), 0, Alquimia
+Treasure, 10, Poción al azar (segunda), 0, Alquimia
 # NOTA G: 400 monedas y una Poción de Destino Imprevisible.
 Treasure, 20, Cofre del dardo, 400
 Treasure, 20, Poción de Destino Imprevisible, 0
