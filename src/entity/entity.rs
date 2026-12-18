@@ -67,6 +67,15 @@ pub struct Entity {
     pub keys: Vec<String>,
     /// Piezas de armadura permanentes (ids de tienda: helmet, shield...).
     pub armor_items: Vec<String>,
+    /// Abrojos disponibles (objeto de un solo uso; ver carta de La Luna del Terror).
+    #[serde(default)]
+    pub abrojos: u32,
+    /// Bombas de Humo disponibles (objeto de un solo uso).
+    #[serde(default)]
+    pub smoke_bombs: u32,
+    /// Casillas por las que ha pasado el héroe en la misión (para Abrojos).
+    #[serde(default)]
+    pub passed_squares: Vec<Position>,
     /// Poción de Sabiduría ya usada en esta misión (límite 1).
     pub wisdom_used: bool,
     /// Parada con Escudo preparada (Caballero): cancela el próximo daño a un aliado adyacente.

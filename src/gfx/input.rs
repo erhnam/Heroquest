@@ -223,6 +223,17 @@ pub fn poll(state: &mut UiState, game: &GameState, layout: &BoardLayout) -> Opti
     if is_key_pressed(KeyCode::Space) || is_key_pressed(KeyCode::Enter) {
         return Some(Action::EndTurn);
     }
+    if is_key_pressed(KeyCode::F) {
+        let has = game.current_hero().is_some_and(|h| h.abrojos > 0);
+        if has {
+            state.mode = InputMode::Abrojos;
+            state.modal = Modal::None;
+            state.status = "Abrojos: haz clic en una casilla por la que hayas pasado.".to_string();
+        } else {
+            state.status = "No llevas Abrojos.".to_string();
+        }
+        return None;
+    }
     if is_key_pressed(KeyCode::A) {
         // Atacar: se arma el modo y se pulsa sobre el monstruo. Un clic
         // normal en modo Mover solo consulta la ficha del enemigo.
@@ -570,6 +581,23 @@ fn click_action(state: &mut UiState, game: &GameState) -> Option<Action> {
                 };
             }
             state.status = "Objetivo no válido.".to_string();
+            None
+        }
+        InputMode::Abrojos => {
+            if hero.abrojos == 0 {
+                state.mode = InputMode::Move;
+                state.status = "No llevas Abrojos.".to_string();
+                return None;
+            }
+            let target = crate::entity::Position::new(cx, cy);
+            if (hero.passed_squares.contains(&target) || hero.position == target)
+                && !game.board.abrojos_at(target)
+            {
+                state.mode = InputMode::Move;
+                state.status = "Abrojos colocados.".to_string();
+                return Some(Action::UseAbrojos { target });
+            }
+            state.status = "Elige una casilla por la que hayas pasado y sin Abrojos.".to_string();
             None
         }
         InputMode::Disarm | InputMode::OpenDoor | InputMode::Jump | InputMode::CutVines => {

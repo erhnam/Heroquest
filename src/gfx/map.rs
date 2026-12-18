@@ -420,6 +420,19 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
                 {
                     draw_text("$", px + tile * 0.32, py + tile * 0.68, tile * 0.45, GOLD);
                 }
+                if game.board.abrojos_at(crate::entity::Position::new(x, y)) {
+                    let drawn = super::assets::furniture_icon("abrojos")
+                        .is_some_and(|path| draw_icon(assets, path, px, py, tile));
+                    if !drawn {
+                        draw_circle_lines(
+                            px + tile / 2.0,
+                            py + tile / 2.0,
+                            tile * 0.30,
+                            2.0,
+                            Color::new(0.90, 0.75, 0.30, 1.0),
+                        );
+                    }
+                }
             }
             draw_rectangle_lines(px, py, tile, tile, 1.0, Color::new(0.0, 0.0, 0.0, 0.35));
         }
@@ -619,6 +632,22 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
     if game.phase == Phase::HeroTurn
         && let Some(hero) = game.current_hero()
     {
+        if ui.mode == super::state::InputMode::Abrojos {
+            for pos in &hero.passed_squares {
+                if !map.is_visible(pos.x, pos.y) || game.board.abrojos_at(*pos) {
+                    continue;
+                }
+                let px = layout.ox + pos.x as f32 * tile;
+                let py = layout.oy + pos.y as f32 * tile;
+                draw_rectangle(
+                    px + 2.0,
+                    py + 2.0,
+                    tile - 4.0,
+                    tile - 4.0,
+                    Color::new(0.95, 0.75, 0.25, 0.28),
+                );
+            }
+        }
         let steps = game.movement_preview_steps();
         if steps > 0 {
             for (x, y) in game.board.reachable_cells(hero.id, steps) {

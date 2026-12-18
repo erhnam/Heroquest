@@ -185,6 +185,12 @@ pub struct SpecialTreasure {
     /// Artefacto de un solo uso (p. ej. `retorno` = Anillo del Retorno).
     #[serde(default)]
     pub artifact: Option<String>,
+    /// Equipo especial (p. ej. `abrojos`, `smoke_bomb`, `reagent_case`).
+    #[serde(default)]
+    pub equipment: Option<String>,
+    /// Unidades del equipo especial encontrado.
+    #[serde(default)]
+    pub equipment_count: u32,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -1116,6 +1122,49 @@ impl Map {
                     armor: None,
                     artifact: None,
                     potion,
+                    equipment: None,
+                    equipment_count: 0,
+                });
+                continue;
+            }
+            // Equipo especial: Equipment, sala, etiqueta, id[, cantidad].
+            // (p. ej. `Equipment, 21, Abrojos del cofre, abrojos`).
+            if line.trim().to_ascii_lowercase().starts_with("equipment")
+                || line.trim().to_ascii_lowercase().starts_with("equipo")
+            {
+                let parts: Vec<&str> = line.split(',').map(str::trim).collect();
+                if parts.len() < 4 {
+                    return Err(format!(
+                        "Línea '{}' inválida: Equipment requiere sala,etiqueta,id",
+                        line
+                    ));
+                }
+                let room: u32 = parts[1]
+                    .parse()
+                    .map_err(|_| format!("Sala inválida: '{}'", parts[1]))?;
+                let Some(equipment) = crate::game::shop::special_equipment_id(parts[3]) else {
+                    return Err(format!("Equipo especial desconocido: '{}'", parts[3]));
+                };
+                let count: u32 = parts
+                    .get(4)
+                    .map(|s| {
+                        s.parse()
+                            .map_err(|_| format!("Cantidad de equipo inválida: '{}'", s))
+                    })
+                    .transpose()?
+                    .unwrap_or(1)
+                    .max(1);
+                special_treasures.push(SpecialTreasure {
+                    room,
+                    label: parts[2].to_string(),
+                    gold: 0,
+                    scroll: None,
+                    weapon: None,
+                    armor: None,
+                    artifact: None,
+                    potion: None,
+                    equipment: Some(equipment.to_string()),
+                    equipment_count: count,
                 });
                 continue;
             }
@@ -1145,6 +1194,8 @@ impl Map {
                     armor: None,
                     artifact: None,
                     potion: None,
+                    equipment: None,
+                    equipment_count: 0,
                 });
                 continue;
             }
@@ -1176,6 +1227,8 @@ impl Map {
                     armor: None,
                     artifact: Some(artifact),
                     potion: None,
+                    equipment: None,
+                    equipment_count: 0,
                 });
                 continue;
             }
@@ -1207,6 +1260,8 @@ impl Map {
                     armor: Some(armor_id),
                     artifact: None,
                     potion: None,
+                    equipment: None,
+                    equipment_count: 0,
                 });
                 continue;
             }
@@ -1236,6 +1291,8 @@ impl Map {
                     armor: None,
                     artifact: None,
                     potion: None,
+                    equipment: None,
+                    equipment_count: 0,
                 });
                 continue;
             }

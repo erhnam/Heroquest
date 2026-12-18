@@ -17,6 +17,8 @@ pub enum ShopEffect {
     /// Bandolera de la Pícara (300): herramientas + siempre armada con Daga.
     Bandolier,
     HolyWater,
+    /// Abrojos (La Luna del Terror): ficha de terreno y objeto de un uso.
+    Abrojos,
     Potion(Potion),
 }
 
@@ -318,6 +320,7 @@ fn effect_for_equipment_card(card: &CardText) -> Option<(ShopEffect, bool)> {
         "baston" | "baculo ancestral" => ShopEffect::Weapon(staff()),
         "conjunto de herramientas" | "herramientas" | "juego de herramientas" => ShopEffect::Tools,
         "bandolera" => ShopEffect::Bandolier,
+        "abrojos" => ShopEffect::Abrojos,
         "estoque" => ShopEffect::Weapon(rapier()),
         "varita" => ShopEffect::Weapon(wand()),
         "hacha de mano" => ShopEffect::Weapon(
@@ -354,6 +357,33 @@ pub fn item_from_card(card: &CardText) -> Option<ShopItem> {
         no_mage,
         effect,
     })
+}
+
+/// Equipo especial fuera de la Armería (Mercado Negro / alijos): id interno a
+/// partir del nombre de carta o de su id de catálogo.
+pub fn special_equipment_id(name: &str) -> Option<&'static str> {
+    match crate::game::cartas::normalizar(name).as_str() {
+        "abrojos" | "luna_abrojos" => Some("abrojos"),
+        _ => None,
+    }
+}
+
+pub fn special_equipment_name(id: &str) -> String {
+    match id {
+        "abrojos" => "Abrojos".to_string(),
+        other => other.to_string(),
+    }
+}
+
+/// Entrega `count` unidades de un equipo especial al héroe.
+pub fn give_special_equipment(entity: &mut crate::entity::Entity, id: &str, count: u32) -> bool {
+    match id {
+        "abrojos" => {
+            entity.abrojos = entity.abrojos.saturating_add(count.max(1));
+            true
+        }
+        _ => false,
+    }
 }
 
 /// Catálogo contextual filtrado por el pool de cartas de la partida: incluye
@@ -538,7 +568,10 @@ pub(crate) fn class_deny_reason(entity: &crate::entity::Entity, item: &ShopItem)
             };
             let other_ok = matches!(
                 item.effect,
-                ShopEffect::Tools | ShopEffect::Bandolier | ShopEffect::HolyWater
+                ShopEffect::Tools
+                    | ShopEffect::Bandolier
+                    | ShopEffect::HolyWater
+                    | ShopEffect::Abrojos
             ) || matches!(&item.effect, ShopEffect::Armor(p) if matches!(*p, "bracers"))
                 || item_name.contains("poción")
                 || item.name.to_lowercase().starts_with("poción");
@@ -558,8 +591,10 @@ pub(crate) fn class_deny_reason(entity: &crate::entity::Entity, item: &ShopItem)
                 ),
                 _ => false,
             };
-            let other_ok = matches!(item.effect, ShopEffect::Tools | ShopEffect::HolyWater)
-                || item.name.to_lowercase().starts_with("poción");
+            let other_ok = matches!(
+                item.effect,
+                ShopEffect::Tools | ShopEffect::HolyWater | ShopEffect::Abrojos
+            ) || item.name.to_lowercase().starts_with("poción");
             if weapon_ok || other_ok {
                 None
             } else {
@@ -569,6 +604,13 @@ pub(crate) fn class_deny_reason(entity: &crate::entity::Entity, item: &ShopItem)
             }
         }
         "WarriorPriest" => match item_name.as_str() {
+            _ if matches!(
+                item.effect,
+                ShopEffect::Tools | ShopEffect::HolyWater | ShopEffect::Abrojos
+            ) =>
+            {
+                None
+            }
             // Solo armas contundentes y nada de cascos.
             "bastón"
             | "baston"
@@ -709,6 +751,16 @@ pub fn apply_purchase(
         ShopEffect::HolyWater => {
             entity.gold -= item.price;
             entity.holy_water += 1;
+            Ok(format!(
+                "{} compra {} ({} de oro).",
+                entity.name(),
+                item.name,
+                item.price
+            ))
+        }
+        ShopEffect::Abrojos => {
+            entity.gold -= item.price;
+            entity.abrojos += 1;
             Ok(format!(
                 "{} compra {} ({} de oro).",
                 entity.name(),

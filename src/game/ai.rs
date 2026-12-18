@@ -38,6 +38,14 @@ impl Board {
 
     /// Turno de un solo monstruo (para escalonar la fase de Zargon en el gfx).
     pub fn act_enemy(&mut self, enemy_id: EntityId, dice: &mut dyn Dice) -> Vec<Event> {
+        let mut events = self.act_enemy_inner(enemy_id, dice);
+        if let Some(event) = self.remove_abrojos_under(enemy_id) {
+            events.push(event);
+        }
+        events
+    }
+
+    fn act_enemy_inner(&mut self, enemy_id: EntityId, dice: &mut dyn Dice) -> Vec<Event> {
         let mut events = Vec::new();
         let (
             alive,
@@ -434,6 +442,13 @@ impl Board {
                         from: current,
                         to: next,
                     });
+                    if let Some((stopped, event)) = self.abrojos_move_check(enemy_id, next, dice) {
+                        events.push(event);
+                        if stopped {
+                            remaining_movement = 0;
+                            break;
+                        }
+                    }
                     current = next;
 
                     if self.can_attack(enemy_id, target) {
@@ -914,6 +929,12 @@ impl Board {
                         from: current,
                         to: next,
                     });
+                    if let Some((stopped, event)) = self.abrojos_move_check(hero_id, next, dice) {
+                        events.push(event);
+                        if stopped {
+                            break;
+                        }
+                    }
                     current = next;
                     if self.can_attack(hero_id, prey) {
                         events.extend(self.attack_action(hero_id, prey, None, dice));
@@ -1345,6 +1366,12 @@ impl Board {
             });
             spent += cost;
             current = next;
+            if let Some((stopped, event)) = self.abrojos_move_check(enemy, next, dice) {
+                events.push(event);
+                if stopped {
+                    return spent;
+                }
+            }
         }
         spent
     }

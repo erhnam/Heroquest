@@ -1109,6 +1109,9 @@ impl GameState {
             crate::game::Action::SummonRaptor => {
                 events.extend(self.board.summon_raptor(hero_id, &mut self.turn));
             }
+            crate::game::Action::UseAbrojos { target } => {
+                events.extend(self.board.use_abrojos(hero_id, target));
+            }
             crate::game::Action::PickUp => {
                 // Con el oro de la mina, G lo suelta (y desaparece).
                 if let Some(event) = self.board.drop_mine_gold(hero_id) {
@@ -1455,6 +1458,10 @@ impl GameState {
                         "¡{name} rompe la Parálisis Mental con 3 o más calaveras; el hechizo concluye!"
                     )));
                 }
+            }
+            // Retira la Ficha de Abrojos si el héroe termina su turno sobre ella.
+            if let Some(event) = self.board.remove_abrojos_under(id) {
+                events.push(event);
             }
             if let Some(entity) = self.board.entity(id) {
                 events.push(Event::TurnEnded {
@@ -2394,6 +2401,7 @@ impl GameState {
             Vec<bool>,
             bool,
             bool,
+            u32,
         );
         let mut carried: std::collections::HashMap<String, Carried> =
             std::collections::HashMap::new();
@@ -2421,6 +2429,7 @@ impl GameState {
                     entity.spell_used.clone(),
                     entity.pool_bonus_mind,
                     entity.pool_bonus_body,
+                    entity.abrojos,
                 ),
             );
         }
@@ -2451,6 +2460,7 @@ impl GameState {
                 old_spell_used,
                 pool_mind,
                 pool_body,
+                abrojos,
             )) = carried.remove(&entity.identity.class)
             {
                 entity.gold = gold;
@@ -2484,6 +2494,7 @@ impl GameState {
                 }
                 entity.has_tools = entity.has_tools || tools;
                 entity.holy_water = holy;
+                entity.abrojos = abrojos;
                 entity.raptor_called = false;
                 entity.raptor_disabled_missions = if raptor_disabled > 0 {
                     raptor_disabled.saturating_sub(1)

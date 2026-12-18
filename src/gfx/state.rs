@@ -200,6 +200,7 @@ pub enum InputMode {
     OpenDoor,
     Jump,
     CutVines,
+    Abrojos,
 }
 
 /// Un lanzamiento pendiente de ver en la bandeja de dados.

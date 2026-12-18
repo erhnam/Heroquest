@@ -92,6 +92,9 @@ pub struct Board {
     /// Tesoros especiales ya reclamados por índice (puede haber varios por sala).
     #[serde(default)]
     pub claimed_special_idx: HashSet<usize>,
+    /// Fichas de Abrojos colocadas en el tablero.
+    #[serde(default)]
+    pub abrojos: Vec<Position>,
     /// Oro maldito de la mina ya cogido (Misión 10).
     #[serde(default)]
     pub mine_gold_taken: bool,
@@ -148,6 +151,7 @@ impl Board {
             wandering,
             claimed_special: HashSet::new(),
             claimed_special_idx: HashSet::new(),
+            abrojos: Vec::new(),
             mine_gold_taken: false,
             mine_gold_carrier: None,
             mission_started: false,
@@ -324,6 +328,106 @@ impl Board {
             entity.artifacts.retain(|a| a != "anillo_fuego");
         }
         true
+    }
+
+    /// Abrojos: coloca una ficha en cualquier casilla por la que el héroe
+    /// haya pasado. No consume acción (la carta lo permite en cualquier
+    /// momento del turno).
+    pub fn use_abrojos(&mut self, hero: EntityId, target: Position) -> Vec<Event> {
+        let mut events = Vec::new();
+        let Some(actor) = self.entity(hero) else {
+            events.push(Event::Info("Héroe no disponible.".into()));
+            return events;
+        };
+        let name = actor.name().to_string();
+        if !actor.is_hero() || !actor.is_alive() {
+            events.push(Event::Info("Solo un Héroe puede usar los Abrojos.".into()));
+            return events;
+        }
+        if actor.abrojos == 0 {
+            events.push(Event::Info(format!("{name} no lleva Abrojos.")));
+            return events;
+        }
+        let tile_ok = self.map.in_bounds(target.x, target.y)
+            && !matches!(
+                self.map.tile_at(target.x, target.y),
+                None | Some(Tile::Wall) | Some(Tile::Blocked)
+            );
+        if !tile_ok {
+            events.push(Event::Info(
+                "No puedes colocar Abrojos en esa casilla.".into(),
+            ));
+            return events;
+        }
+        let visited = actor.passed_squares.contains(&target) || actor.position == target;
+        if !visited {
+            events.push(Event::Info(
+                "Los Abrojos solo pueden colocarse en una casilla por la que hayas pasado.".into(),
+            ));
+            return events;
+        }
+        if self.abrojos.contains(&target) {
+            events.push(Event::Info(
+                "Ya hay una Ficha de Abrojos en esa casilla.".into(),
+            ));
+            return events;
+        }
+        if let Some(entity) = self.entity_mut(hero) {
+            entity.abrojos -= 1;
+        }
+        self.abrojos.push(target);
+        events.push(Event::Info(format!(
+            "{name} coloca una Ficha de Abrojos en ({},{}).",
+            target.x, target.y
+        )));
+        events
+    }
+
+    pub fn abrojos_at(&self, pos: Position) -> bool {
+        self.abrojos.contains(&pos)
+    }
+
+    /// Si el ser entra en una casilla con Abrojos, tira un Dado de Combate:
+    /// con Escudo Blanco sigue; con cualquier otro resultado su movimiento
+    /// termina. Devuelve (se_detiene, evento) si había ficha.
+    pub(crate) fn abrojos_move_check(
+        &mut self,
+        mover: EntityId,
+        to: Position,
+        dice: &mut dyn Dice,
+    ) -> Option<(bool, Event)> {
+        if !self.abrojos.contains(&to) {
+            return None;
+        }
+        let face = dice.face();
+        let name = self
+            .entity(mover)
+            .map(|e| e.name().to_string())
+            .unwrap_or_else(|| "Un ser".to_string());
+        let stopped = !face.is_white();
+        let event = Event::Info(format!(
+            "{name} pisa los Abrojos de ({},{}): saca {}{}.",
+            to.x,
+            to.y,
+            face.glyph(),
+            if stopped {
+                " — su movimiento termina"
+            } else {
+                " (Escudo Blanco): puede continuar"
+            }
+        ));
+        Some((stopped, event))
+    }
+
+    /// Retira la ficha de Abrojos si un ser termina su turno sobre ella.
+    pub fn remove_abrojos_under(&mut self, entity: EntityId) -> Option<Event> {
+        let pos = self.entity(entity)?.position;
+        let idx = self.abrojos.iter().position(|p| *p == pos)?;
+        self.abrojos.remove(idx);
+        Some(Event::Info(format!(
+            "Se retira la Ficha de Abrojos de ({},{}).",
+            pos.x, pos.y
+        )))
     }
 
     /// Delthrak: peligros al terminar el turno del Héroe (Estatua maldita de
@@ -2361,11 +2465,20 @@ impl Board {
                     if let Some(entity) = self.entity_mut(hero) {
                         entity.position = to;
                         entity.in_pit = false;
+                        if !entity.passed_squares.contains(&to) {
+                            entity.passed_squares.push(to);
+                        }
                     }
                     if !self.map.is_stairs(to.x, to.y) {
                         self.mission_started = true;
                     }
                     turn.consume_step();
+                    if let Some((stopped, event)) = self.abrojos_move_check(hero, to, dice) {
+                        events.push(event);
+                        if stopped {
+                            turn.movement_remaining = 0;
+                        }
+                    }
                     events.push(Event::Moved {
                         hero,
                         name,
@@ -2402,6 +2515,9 @@ impl Board {
                 if let Some(entity) = self.entity_mut(hero) {
                     entity.position = to;
                     entity.in_pit = false;
+                    if !entity.passed_squares.contains(&to) {
+                        entity.passed_squares.push(to);
+                    }
                 }
                 if !self.map.is_stairs(to.x, to.y) {
                     self.mission_started = true;
@@ -2409,6 +2525,12 @@ impl Board {
                 turn.consume_step();
                 if hindering {
                     turn.consume_step();
+                }
+                if let Some((stopped, event)) = self.abrojos_move_check(hero, to, dice) {
+                    events.push(event);
+                    if stopped {
+                        turn.movement_remaining = 0;
+                    }
                 }
                 let moved_remaining = turn.movement_remaining;
                 events.push(Event::Moved {
@@ -3760,6 +3882,11 @@ impl Board {
             }
             entity.apply_item_body_bonus(&artifact, true);
         }
+        if let Some(equipment) = special.equipment.clone()
+            && let Some(entity) = self.entity_mut(hero)
+        {
+            crate::game::shop::give_special_equipment(entity, &equipment, special.equipment_count);
+        }
         if let Some(scroll) = special.scroll.clone()
             && let Some(entity) = self.entity_mut(hero)
         {
@@ -4585,6 +4712,11 @@ impl Board {
                     return Err("No hay Agua Bendita que entregar.".into());
                 }
             }
+            InventorySlot::Abrojos => {
+                if source.abrojos == 0 {
+                    return Err("No hay Abrojos que entregar.".into());
+                }
+            }
         }
         Ok(())
     }
@@ -4853,6 +4985,19 @@ impl Board {
                     entity.holy_water += 1;
                 }
             }
+            InventorySlot::Abrojos => {
+                if self.entity(from).is_none_or(|e| e.abrojos == 0) {
+                    events.push(Event::Info("No hay Abrojos que entregar.".into()));
+                    return events;
+                }
+                item_name = "Abrojos".to_string();
+                if let Some(entity) = self.entity_mut(from) {
+                    entity.abrojos -= 1;
+                }
+                if let Some(entity) = self.entity_mut(to) {
+                    entity.abrojos += 1;
+                }
+            }
         }
         let to_name = self
             .entity(to)
@@ -5006,6 +5151,14 @@ impl Board {
                 if entity.holy_water > 0 {
                     entity.holy_water -= 1;
                     Some("Agua Bendita".to_string())
+                } else {
+                    None
+                }
+            }
+            InventorySlot::Abrojos => {
+                if entity.abrojos > 0 {
+                    entity.abrojos -= 1;
+                    Some("Abrojos".to_string())
                 } else {
                     None
                 }
@@ -5338,6 +5491,34 @@ impl Board {
                         name: actor_name,
                         armor: armor_name,
                     });
+                    return events;
+                }
+                if let Some(equipment) = special.equipment.clone() {
+                    if let Some(entity) = self.entity_mut(hero) {
+                        crate::game::shop::give_special_equipment(
+                            entity,
+                            &equipment,
+                            special.equipment_count,
+                        );
+                    }
+                    let count = special.equipment_count.max(1);
+                    if special.gold > 0 {
+                        if let Some(entity) = self.entity_mut(hero) {
+                            entity.gold += special.gold;
+                        }
+                        events.push(Event::GoldFound {
+                            hero,
+                            name: actor_name.clone(),
+                            amount: special.gold,
+                            card: None,
+                        });
+                    }
+                    turn.take_action();
+                    let item_name = crate::game::shop::special_equipment_name(&equipment);
+                    events.push(Event::Info(format!(
+                        "{} encuentra {}: {} x{}.",
+                        actor_name, special.label, item_name, count
+                    )));
                     return events;
                 }
                 if let Some(scroll) = special.scroll.clone() {

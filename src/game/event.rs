@@ -43,6 +43,7 @@ pub enum InventorySlot {
     Key(usize),
     Tools,
     HolyWater,
+    Abrojos,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -79,6 +80,10 @@ pub enum Action {
     UseRingOfReturn,
     /// Delthrak: usar el Brazalete Raptoguardián para invocar al aliado Raptor.
     SummonRaptor,
+    /// Usar los Abrojos (coloca una ficha en una casilla ya transitada; gratis).
+    UseAbrojos {
+        target: Position,
+    },
     /// Recoger el botín de la casilla (gratis, no consume acción).
     PickUp,
     /// Agua Bendita: en lugar de atacar, mata a un Muerto Viviente adyacente.

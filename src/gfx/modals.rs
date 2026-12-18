@@ -307,7 +307,7 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
                 "+/-: ajustar dados · S: buscar · T: tesoro".to_string(),
                 "U: puertas secretas · R: trampas · G: recoger".to_string(),
                 "V: poción · B: agua bendita · P: grupo · D/J/O/X + flecha".to_string(),
-                "E: personaje · P: grupo · F3: opciones · F4: diario · F7: dados · F6: misiones · F10: menú"
+                "F: Abrojos · E: personaje · P: grupo · F3: opciones · F4: diario · F7: dados · F6: misiones · F10: menú"
                     .to_string(),
                 "El turno empieza sin tirar movimiento: anda el mínimo gratis o pulsa M."
                     .to_string(),
@@ -1473,6 +1473,17 @@ fn draw_character_sheet(game: &mut GameState, ui: &mut UiState, assets: &Assets)
                 y += 18.0;
                 backpack_rows += 1;
             }
+            if hero.abrojos > 0 {
+                super::menu::text(
+                    &format!("  Abrojos: {} (F para colocar)", hero.abrojos),
+                    text_x,
+                    y,
+                    14.0,
+                    macroquad::prelude::WHITE,
+                );
+                y += 18.0;
+                backpack_rows += 1;
+            }
         }
         if show(super::state::ItemFilter::Mission) && !hero.keys.is_empty() {
             super::menu::text(
@@ -2146,6 +2157,12 @@ fn draw_group(game: &mut GameState, ui: &mut UiState) {
             Some(InventorySlot::HolyWater),
         ));
     }
+    if source.abrojos > 0 {
+        rows.push((
+            format!("Abrojos: {}", source.abrojos),
+            Some(InventorySlot::Abrojos),
+        ));
+    }
     item = item.min(rows.len().saturating_sub(1));
 
     let area = super::menu::modal_frame(
@@ -2454,6 +2471,10 @@ fn draw_drop_item(game: &mut GameState, ui: &mut UiState) {
     if hero.holy_water > 0 {
         names.push(format!("Agua Bendita: {}", hero.holy_water));
         slots.push(InventorySlot::HolyWater);
+    }
+    if hero.abrojos > 0 {
+        names.push(format!("Abrojos: {}", hero.abrojos));
+        slots.push(InventorySlot::Abrojos);
     }
     if names.is_empty() {
         ui.status = "No llevas nada que tirar.".to_string();
@@ -2873,9 +2894,9 @@ fn draw_shop(game: &mut GameState, ui: &mut UiState) {
             crate::game::shop::ShopEffect::Armor("helmet") => super::item_icons::ItemIcon::Helmet,
             crate::game::shop::ShopEffect::Armor("shield") => super::item_icons::ItemIcon::Shield,
             crate::game::shop::ShopEffect::Armor(_) => super::item_icons::ItemIcon::Armor,
-            crate::game::shop::ShopEffect::Tools | crate::game::shop::ShopEffect::Bandolier => {
-                super::item_icons::ItemIcon::Tools
-            }
+            crate::game::shop::ShopEffect::Tools
+            | crate::game::shop::ShopEffect::Bandolier
+            | crate::game::shop::ShopEffect::Abrojos => super::item_icons::ItemIcon::Tools,
             crate::game::shop::ShopEffect::HolyWater => super::item_icons::ItemIcon::HolyWater,
             crate::game::shop::ShopEffect::Potion(_) => super::item_icons::ItemIcon::Potion,
         };
@@ -3020,7 +3041,7 @@ fn shop_matches(filter: super::state::ShopFilter, item: &crate::game::shop::Shop
         ShopFilter::Potions => matches!(&item.effect, ShopEffect::Potion(_)),
         ShopFilter::Tools => matches!(
             &item.effect,
-            ShopEffect::Tools | ShopEffect::Bandolier | ShopEffect::HolyWater
+            ShopEffect::Tools | ShopEffect::Bandolier | ShopEffect::HolyWater | ShopEffect::Abrojos
         ),
     }
 }

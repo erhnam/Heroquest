@@ -427,6 +427,9 @@ Wandering, Raza[, Raza...]
   los héroes visibles vuelven al inicio y se consume), `estrella` (Estrella
   de Occidente: objeto de misión) y `hechizos` (Anillo de Hechizos). Requiere
   que la sala esté limpia de monstruos para encontrarlo.
+- `Equipment` guarda equipo especial de expansión (p. ej. `abrojos`). La
+  cantidad opcional multiplica las unidades; se puede escribir `Equipo` como
+  alias.
 - `Wandering` define la tabla de monstruos errantes de la misión.
 - Varios tesoros en la misma sala se reclaman en orden.
 
@@ -437,6 +440,7 @@ Scroll, 3, Altar, Bola de Fuego
 Weapon, 4, Armero, Espada larga
 Armor, 4, Armero B, borin
 Artifact, 10, Anillo del Retorno, retorno
+Equipment, 21, Abrojos del cofre, abrojos
 Wandering, Orco, Momia
 ```
 
@@ -1267,6 +1271,14 @@ Artifact, sala, etiqueta, id
 
 Ids: `retorno` (Anillo del Retorno), `estrella` (Estrella de Occidente),
 `hechizos` (Anillo de Hechizos).
+
+## Equipo especial
+
+```text
+Equipment, sala, etiqueta, id[, cantidad]
+```
+
+Ids actuales: `abrojos`.
 
 ---
 
