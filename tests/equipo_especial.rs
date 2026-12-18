@@ -1123,3 +1123,46 @@ fn manto_de_las_sombras_permite_atravesar_y_es_una_vez_por_mision() {
     );
     assert!(!turn2.action_taken);
 }
+
+// --- Botas de Conejo ---
+
+#[test]
+fn botas_de_conejos_cambian_el_fallo_del_salto_y_son_una_vez_por_turno() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #1o111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Elf, short_sword",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    board
+        .entity_mut(hero)
+        .unwrap()
+        .artifacts
+        .push("botas_conejos".to_string());
+    let mut dice = ScriptedDice::new(vec![DiceFace::Skull, DiceFace::Skull]);
+    let mut turn = turn_with(8);
+    let events = board.jump(hero, Direction::East, &mut turn, &mut dice);
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::JumpRoll { success: true, .. }))
+    );
+    assert!(events.iter().any(|e| e.text().contains("Botas de Conejo")));
+    assert_eq!(board.position_of(hero), Some(Position::new(3, 1)));
+    assert!(board.entity(hero).unwrap().rabbit_boots_used);
+
+    // Segundo salto en el mismo turno: ya usa la regla normal (Calavera falla).
+    let events = board.jump(hero, Direction::West, &mut turn, &mut dice);
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::JumpRoll { success: false, .. }))
+    );
+    assert_eq!(board.position_of(hero), Some(Position::new(2, 1)));
+    assert!(board.entity(hero).unwrap().in_pit);
+}

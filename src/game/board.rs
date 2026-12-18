@@ -3873,6 +3873,12 @@ impl Board {
         });
         let dexterity_jump =
             kind == TrapType::Pit && self.entity(hero).is_some_and(|e| e.dexterity_ready);
+        let boots_jump = self.entity(hero).is_some_and(|e| {
+            e.is_hero() && e.artifacts.iter().any(|a| a == "botas_conejos") && !e.rabbit_boots_used
+        });
+        if boots_jump && let Some(entity) = self.entity_mut(hero) {
+            entity.rabbit_boots_used = true;
+        }
         let entry = if dexterity_jump {
             if let Some(entity) = self.entity_mut(hero) {
                 entity.dexterity_ready = false;
@@ -3886,7 +3892,11 @@ impl Board {
         } else {
             dice.face()
         };
-        let skull = entry.is_skull();
+        let failed = if boots_jump {
+            entry.is_black()
+        } else {
+            entry.is_skull()
+        };
         if dexterity_jump {
             events.push(Event::Info(
                 "¡Poción de Destreza! Saltas el foso con éxito automático.".into(),
@@ -3896,17 +3906,21 @@ impl Board {
                 "¡Dragón Volador! Saltas la trampa con éxito automático (Estilo de Aire agotado)."
                     .into(),
             ));
+        } else if boots_jump {
+            events.push(Event::Info(
+                "¡Botas de Conejo! Solo fallas el salto con un Escudo Negro.".into(),
+            ));
         }
         events.push(Event::JumpRoll {
             hero,
             name: name.clone(),
             faces: vec![entry],
-            success: !skull,
+            success: !failed,
         });
         // Dados adicionales de la trampa (hacha, bloque...); la tirada de
         // salto va aparte en `JumpRoll`.
         let mut jump_faces = Vec::new();
-        if skull {
+        if failed {
             // Falla el salto: activa la trampa y termina el turno en ella.
             // Al activarse queda identificada.
             if let Some(Tile::Trap { identified, .. }) =
@@ -5725,6 +5739,7 @@ impl Board {
                         "cenizas_fenix" => "Cenizas de Fénix".to_string(),
                         "garra_cuervo" => "Garra de Cuervo".to_string(),
                         "manto_sombras" => "Manto de las Sombras".to_string(),
+                        "botas_conejos" => "Botas de Conejo".to_string(),
                         "capa_elfica_paso" => "Capa Élfica de Paso".to_string(),
                         other => other.to_string(),
                     })
@@ -6132,6 +6147,7 @@ impl Board {
                         "cenizas_fenix" => "Cenizas de Fénix",
                         "garra_cuervo" => "Garra de Cuervo",
                         "manto_sombras" => "Manto de las Sombras",
+                        "botas_conejos" => "Botas de Conejo",
                         _ => "Artefacto",
                     };
                     turn.take_action();

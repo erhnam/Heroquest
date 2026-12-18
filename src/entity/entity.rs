@@ -110,6 +110,9 @@ pub struct Entity {
     /// El próximo movimiento del Manto se consume al moverse en este turno.
     #[serde(default)]
     pub shadow_walk_ready: bool,
+    /// Botas de Conejo ya usadas para saltar una trampa en este turno.
+    #[serde(default)]
+    pub rabbit_boots_used: bool,
     /// Poción de Sabiduría ya usada en esta misión (límite 1).
     pub wisdom_used: bool,
     /// Parada con Escudo preparada (Caballero): cancela el próximo daño a un aliado adyacente.
@@ -1040,6 +1043,7 @@ impl Entity {
         self.monk_technique_used = false;
         self.cold_damage_taken = 0;
         self.warmth_used = false;
+        self.rabbit_boots_used = false;
     }
 
     /// Al terminar la ronda: limpia efectos de ronda.
