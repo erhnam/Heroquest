@@ -141,6 +141,9 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
         Modal::Alchemy => {
             draw_alchemy(game, ui);
         }
+        Modal::ArtifactTarget { kind } => {
+            draw_artifact_target(game, ui, kind);
+        }
         Modal::HolyWater => {
             holy_water_modal(game, ui);
         }
@@ -889,6 +892,48 @@ fn holy_water_modal(game: &GameState, ui: &mut UiState) {
             .collect();
         if let Some(target) = current.get(i).copied() {
             ui.push(crate::Action::UseHolyWater { target });
+        }
+    });
+}
+
+/// Elegir un Monstruo visible para un artefacto dirigido.
+fn draw_artifact_target(
+    game: &mut GameState,
+    ui: &mut UiState,
+    kind: super::state::ArtifactTargetKind,
+) {
+    let Some(hero) = game.current_hero() else {
+        ui.close_modal();
+        return;
+    };
+    let targets = game.board.visible_enemies(hero.id);
+    if targets.is_empty() {
+        ui.status = "No hay Monstruos visibles a los que apuntar.".to_string();
+        ui.close_modal();
+        return;
+    }
+    let names: Vec<String> = targets
+        .iter()
+        .filter_map(|id| game.board.entity(*id).map(|e| e.name().to_string()))
+        .collect();
+    let title = match kind {
+        super::state::ArtifactTargetKind::Telekinesis => {
+            "Vara de Telekinesis — elige un Monstruo visible"
+        }
+        super::state::ArtifactTargetKind::DedoAnillo => {
+            "Dedo con Anillo (Fuego de la Ira) — elige un Monstruo visible"
+        }
+    };
+    modal_list(ui, title, &names, |ui, i| {
+        if let Some(target) = targets.get(i).copied() {
+            match kind {
+                super::state::ArtifactTargetKind::Telekinesis => {
+                    ui.push(crate::Action::UseTelekinesis { target })
+                }
+                super::state::ArtifactTargetKind::DedoAnillo => {
+                    ui.push(crate::Action::UseDedoAnillo { target })
+                }
+            }
         }
     });
 }

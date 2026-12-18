@@ -1133,6 +1133,12 @@ impl GameState {
             crate::game::Action::UseWizardTome => {
                 events.extend(self.board.use_wizard_tome(hero_id));
             }
+            crate::game::Action::UseTelekinesis { target } => {
+                events.extend(self.board.use_telekinesis(hero_id, target, &mut *self.dice));
+            }
+            crate::game::Action::UseDedoAnillo { target } => {
+                events.extend(self.board.use_dedo_anillo(hero_id, target, &mut *self.dice));
+            }
             crate::game::Action::CraftPotion { reagent, choice } => {
                 events.extend(self.board.craft_potion(
                     hero_id,

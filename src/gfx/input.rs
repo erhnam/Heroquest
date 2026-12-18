@@ -313,6 +313,27 @@ pub fn poll(state: &mut UiState, game: &GameState, layout: &BoardLayout) -> Opti
         if raptor {
             return Some(Action::SummonRaptor);
         }
+        if let Some(hero) = game.current_hero() {
+            let tiene_monstruos = !game.board.visible_enemies(hero.id).is_empty();
+            if tiene_monstruos
+                && hero.artifacts.iter().any(|a| a == "vara_telekinesis")
+                && !hero.telekinesis_used
+            {
+                state.modal = Modal::ArtifactTarget {
+                    kind: super::state::ArtifactTargetKind::Telekinesis,
+                };
+                return None;
+            }
+            if tiene_monstruos
+                && hero.artifacts.iter().any(|a| a == "dedo_con_anillo")
+                && !hero.dedo_anillo_used
+            {
+                state.modal = Modal::ArtifactTarget {
+                    kind: super::state::ArtifactTargetKind::DedoAnillo,
+                };
+                return None;
+            }
+        }
         let tomo = game.current_hero().is_some_and(|h| {
             h.artifacts.iter().any(|a| a == "tomo_hechicero")
                 && !h.tome_used

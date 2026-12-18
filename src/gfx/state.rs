@@ -48,6 +48,10 @@ pub enum Modal {
     Options,
     /// Elaborar con el Estuche de Reactivos y consumir Reactivos (La Luna).
     Alchemy,
+    /// Elegir objetivo de un artefacto activado (Vara de Telekinesis, Dedo con Anillo).
+    ArtifactTarget {
+        kind: ArtifactTargetKind,
+    },
     /// Elegir un objeto de la mochila para tirarlo.
     DropItem,
     /// Diario de misión: objetivo, pistas, notas y registro (F4).
@@ -72,6 +76,12 @@ pub enum Modal {
     /// Delthrak (Conclusión C): elegir poción de premio.
     RewardPotion,
     GameOver,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ArtifactTargetKind {
+    Telekinesis,
+    DedoAnillo,
 }
 
 /// Esquema de teclas para mover a los héroes.

@@ -2009,3 +2009,108 @@ fn varita_magica_permite_dos_hechizos_distintos_en_el_turno() {
     let events = board2.cast_spell(h2, 1, Some(e2), Some(&mut turn2), &mut dice);
     assert!(events.iter().any(|e| matches!(e, Event::Blocked { .. })));
 }
+
+// --- Vara de Telekinesis y Dedo con Anillo ---
+
+#[test]
+fn vara_de_telekinesis_atrapa_salvo_resistencia_con_seis() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Enemy, 4, 1, 1, Orc, Warrior, -, -, mente=3, cuerpo=4",
+    )
+    .unwrap();
+    let mut board = Board::new(map.clone());
+    board.update_visibility();
+    let hero = hero_id(&board);
+    let enemy = enemy_id(&board);
+    board
+        .entity_mut(hero)
+        .unwrap()
+        .artifacts
+        .push("vara_telekinesis".to_string());
+    let mut dice = ScriptedDice::new(vec![]).with_d6(vec![1, 2, 3]);
+    let events = board.use_telekinesis(hero, enemy, &mut dice);
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::ArtifactUsed { .. }))
+    );
+    assert_eq!(board.entity(enemy).unwrap().stunned_turns, 1);
+    assert!(board.entity(hero).unwrap().telekinesis_used);
+    let mut dice = ScriptedDice::new(vec![]);
+    let events = board.use_telekinesis(hero, enemy, &mut dice);
+    assert!(
+        events
+            .iter()
+            .any(|e| e.text().contains("una vez por misión"))
+    );
+
+    let mut board = Board::new(map);
+    board.update_visibility();
+    let hero = hero_id(&board);
+    let enemy = enemy_id(&board);
+    board
+        .entity_mut(hero)
+        .unwrap()
+        .artifacts
+        .push("vara_telekinesis".to_string());
+    let mut dice = ScriptedDice::new(vec![]).with_d6(vec![1, 2, 6]);
+    let events = board.use_telekinesis(hero, enemy, &mut dice);
+    assert!(events.iter().any(|e| e.text().contains("resiste")));
+    assert_eq!(board.entity(enemy).unwrap().stunned_turns, 0);
+}
+
+#[test]
+fn dedo_con_anillo_lanza_fuego_de_la_ira_una_vez() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Enemy, 4, 1, 1, Orc, Warrior, -, -, cuerpo=3",
+    )
+    .unwrap();
+    let mut board = Board::new(map.clone());
+    board.update_visibility();
+    let hero = hero_id(&board);
+    let enemy = enemy_id(&board);
+    board
+        .entity_mut(hero)
+        .unwrap()
+        .artifacts
+        .push("dedo_con_anillo".to_string());
+    let mut dice = ScriptedDice::new(vec![]).with_d6(vec![1]);
+    let events = board.use_dedo_anillo(hero, enemy, &mut dice);
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::ArtifactUsed { .. }))
+    );
+    assert_eq!(board.entity(enemy).unwrap().vitality.body, 2);
+    assert!(board.entity(hero).unwrap().dedo_anillo_used);
+    let mut dice = ScriptedDice::new(vec![]);
+    let events = board.use_dedo_anillo(hero, enemy, &mut dice);
+    assert!(events.iter().any(|e| e.text().contains("gastado")));
+
+    // 5-6: el Monstruo resiste.
+    let mut board = Board::new(map);
+    board.update_visibility();
+    let hero = hero_id(&board);
+    let enemy = enemy_id(&board);
+    board
+        .entity_mut(hero)
+        .unwrap()
+        .artifacts
+        .push("dedo_con_anillo".to_string());
+    let mut dice = ScriptedDice::new(vec![]).with_d6(vec![5]);
+    let events = board.use_dedo_anillo(hero, enemy, &mut dice);
+    assert!(events.iter().any(|e| e.text().contains("resiste")));
+    assert_eq!(board.entity(enemy).unwrap().vitality.body, 3);
+}

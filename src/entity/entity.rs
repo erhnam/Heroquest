@@ -131,6 +131,9 @@ pub struct Entity {
     /// Vara de Telekinesis ya usada esta misión.
     #[serde(default)]
     pub telekinesis_used: bool,
+    /// Dedo con Anillo (Fuego de la Ira) ya usado.
+    #[serde(default)]
+    pub dedo_anillo_used: bool,
     /// Anillo de Hechizos: hechizo alojado (índice) y segunda carga usada.
     #[serde(default)]
     pub ring_spell: Option<usize>,

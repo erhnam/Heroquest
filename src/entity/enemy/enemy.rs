@@ -601,6 +601,7 @@ pub fn new_enemy(
         fortuna_reroll_used: false,
         ghost_blade_used: false,
         telekinesis_used: false,
+        dedo_anillo_used: false,
         ring_spell: None,
         ring_spell_extra_used: false,
         spells_cast_this_turn: 0,

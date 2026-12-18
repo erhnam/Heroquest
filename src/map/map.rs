@@ -3547,6 +3547,8 @@ fn is_known_artifact(id: &str) -> bool {
             | "brazalete_hielo"
             | "tomo_hechicero"
             | "varita_magica"
+            | "vara_telekinesis"
+            | "dedo_con_anillo"
     )
 }
 

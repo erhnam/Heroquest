@@ -518,6 +518,165 @@ impl Board {
         events
     }
 
+    /// Vara de Telekinesis: una vez por misión atrapa a un Monstruo visible;
+    /// pierde su siguiente turno salvo que saque un 6 en sus dados de Mente.
+    pub fn use_telekinesis(
+        &mut self,
+        user: EntityId,
+        target: EntityId,
+        dice: &mut dyn Dice,
+    ) -> Vec<Event> {
+        let mut events = Vec::new();
+        let Some(actor) = self.entity(user) else {
+            events.push(Event::Info("Héroe no disponible.".into()));
+            return events;
+        };
+        let actor_name = actor.name().to_string();
+        if !actor.is_hero() || !actor.is_alive() {
+            events.push(Event::Info(
+                "Solo un Héroe puede usar la Vara de Telekinesis.".into(),
+            ));
+            return events;
+        }
+        if !actor.artifacts.iter().any(|a| a == "vara_telekinesis") {
+            events.push(Event::Info("No llevas la Vara de Telekinesis.".into()));
+            return events;
+        }
+        if actor.telekinesis_used {
+            events.push(Event::Info(
+                "La Vara de Telekinesis solo puede usarse una vez por misión.".into(),
+            ));
+            return events;
+        }
+        let Some(target_entity) = self.entity(target) else {
+            events.push(Event::Info("Ese Monstruo ya no está.".into()));
+            return events;
+        };
+        if !target_entity.is_enemy() || !target_entity.is_alive() {
+            events.push(Event::Info(
+                "La Vara de Telekinesis debe usarse sobre un Monstruo vivo.".into(),
+            ));
+            return events;
+        }
+        if !self.line_of_sight(actor.position, target_entity.position) {
+            events.push(Event::Info(
+                "Debes ver al Monstruo para usar la Vara de Telekinesis.".into(),
+            ));
+            return events;
+        }
+        let target_name = target_entity.name().to_string();
+        let mind = target_entity.vitality.mind;
+        let mut rolls = Vec::new();
+        let mut resisted = false;
+        for _ in 0..mind {
+            let roll = dice.d6();
+            rolls.push(roll);
+            if roll == 6 {
+                resisted = true;
+            }
+        }
+        if let Some(entity) = self.entity_mut(user) {
+            entity.telekinesis_used = true;
+        }
+        if !resisted && let Some(entity) = self.entity_mut(target) {
+            entity.stunned_turns = entity.stunned_turns.max(1);
+        }
+        events.push(Event::ArtifactUsed {
+            hero: user,
+            name: actor_name,
+            artifact: "Vara de Telekinesis".to_string(),
+        });
+        events.push(Event::Info(if resisted {
+            format!(
+                "{target_name} resiste la Vara de Telekinesis (dados rojos: {}).",
+                rolls
+                    .iter()
+                    .map(|r| r.to_string())
+                    .collect::<Vec<_>>()
+                    .join(",")
+            )
+        } else {
+            format!(
+                "¡{target_name} queda atrapado en el campo de fuerza y pierde su siguiente turno!"
+            )
+        }));
+        events
+    }
+
+    /// Dedo con Anillo: un uso almacenado de Fuego de la Ira contra un
+    /// Monstruo visible; 1 PC salvo que saque 5-6 en 1 Dado Rojo.
+    pub fn use_dedo_anillo(
+        &mut self,
+        user: EntityId,
+        target: EntityId,
+        dice: &mut dyn Dice,
+    ) -> Vec<Event> {
+        let mut events = Vec::new();
+        let Some(actor) = self.entity(user) else {
+            events.push(Event::Info("Héroe no disponible.".into()));
+            return events;
+        };
+        let actor_name = actor.name().to_string();
+        if !actor.is_hero() || !actor.is_alive() {
+            events.push(Event::Info(
+                "Solo un Héroe puede usar el Dedo con Anillo.".into(),
+            ));
+            return events;
+        }
+        if !actor.artifacts.iter().any(|a| a == "dedo_con_anillo") {
+            events.push(Event::Info("No llevas el Dedo con Anillo.".into()));
+            return events;
+        }
+        if actor.dedo_anillo_used {
+            events.push(Event::Info(
+                "El Dedo con Anillo ya ha gastado su Fuego de la Ira.".into(),
+            ));
+            return events;
+        }
+        let Some(target_entity) = self.entity(target) else {
+            events.push(Event::Info("Ese Monstruo ya no está.".into()));
+            return events;
+        };
+        if !target_entity.is_enemy() || !target_entity.is_alive() {
+            events.push(Event::Info(
+                "Fuego de la Ira debe lanzarse sobre un Monstruo vivo.".into(),
+            ));
+            return events;
+        }
+        if !self.line_of_sight(actor.position, target_entity.position) {
+            events.push(Event::Info(
+                "Debes ver al Monstruo para lanzarle Fuego de la Ira.".into(),
+            ));
+            return events;
+        }
+        let target_name = target_entity.name().to_string();
+        if let Some(entity) = self.entity_mut(user) {
+            entity.dedo_anillo_used = true;
+        }
+        let roll = dice.d6();
+        let resisted = roll >= 5;
+        let immune = self.entity(target).is_some_and(|e| e.abilities.fire_immune);
+        if !resisted
+            && !immune
+            && let Some(entity) = self.entity_mut(target)
+        {
+            entity.take_damage(1);
+        }
+        events.push(Event::ArtifactUsed {
+            hero: user,
+            name: actor_name,
+            artifact: "Dedo con Anillo".to_string(),
+        });
+        events.push(Event::Info(if immune {
+            format!("{target_name} es inmune al Fuego de la Ira.")
+        } else if resisted {
+            format!("{target_name} resiste el Fuego de la Ira (dado rojo {roll}).")
+        } else {
+            format!("¡Fuego de la Ira alcanza a {target_name}: 1 Punto Corporal de daño! (dado rojo {roll})")
+        }));
+        events
+    }
+
     /// Tomo de Hechicero: recupera todos los hechizos gastados una vez por
     /// misión (solo si el Héroe puede lanzar hechizos).
     pub fn use_wizard_tome(&mut self, hero: EntityId) -> Vec<Event> {
@@ -5941,6 +6100,8 @@ impl Board {
                         "brazalete_hielo" => "Brazalete de Hielo".to_string(),
                         "tomo_hechicero" => "Tomo de Hechicero".to_string(),
                         "varita_magica" => "Varita Mágica".to_string(),
+                        "vara_telekinesis" => "Vara de Telekinesis".to_string(),
+                        "dedo_con_anillo" => "Dedo con Anillo".to_string(),
                         "capa_elfica_paso" => "Capa Élfica de Paso".to_string(),
                         other => other.to_string(),
                     })
@@ -6377,6 +6538,8 @@ impl Board {
                         "brazalete_hielo" => "Brazalete de Hielo",
                         "tomo_hechicero" => "Tomo de Hechicero",
                         "varita_magica" => "Varita Mágica",
+                        "vara_telekinesis" => "Vara de Telekinesis",
+                        "dedo_con_anillo" => "Dedo con Anillo",
                         _ => "Artefacto",
                     };
                     turn.take_action();

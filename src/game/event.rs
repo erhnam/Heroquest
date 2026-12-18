@@ -107,6 +107,14 @@ pub enum Action {
     UseHealingBracelet,
     /// Leer el Tomo de Hechicero (1/misión; gratis).
     UseWizardTome,
+    /// Vara de Telekinesis sobre un Monstruo visible (1/misión).
+    UseTelekinesis {
+        target: crate::entity::EntityId,
+    },
+    /// Dedo con Anillo: Fuego de la Ira sobre un Monstruo visible.
+    UseDedoAnillo {
+        target: crate::entity::EntityId,
+    },
     /// Lanzar Polvo de Desaparición sobre un Héroe (un solo uso).
     UseDisappearanceDust {
         target: crate::entity::EntityId,
