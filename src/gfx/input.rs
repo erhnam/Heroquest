@@ -313,6 +313,12 @@ pub fn poll(state: &mut UiState, game: &GameState, layout: &BoardLayout) -> Opti
         if raptor {
             return Some(Action::SummonRaptor);
         }
+        let manto = game.current_hero().is_some_and(|h| {
+            h.artifacts.iter().any(|a| a == "manto_sombras") && !h.shadow_cloak_used
+        });
+        if manto {
+            return Some(Action::UseShadowCloak);
+        }
         state.status = "No llevas un artefacto activable (Y).".to_string();
         return None;
     }

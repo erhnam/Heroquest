@@ -27,7 +27,7 @@ verde.
   - [x] `Escamas de Elethorn`.
   - [x] `Escudo del Alba`.
   - [x] `Garra de Cuervo`.
-  - [ ] `Manto de las Sombras`.
+  - [x] `Manto de las Sombras`.
   - [ ] Resto de artefactos de expansión con efecto único.
 - [ ] Armas/equipo de expansión que siguen como alias del catálogo base:
   Espada Larga de la Fortuna, Varita de Celeridad, Hacha de Batalla de Hielo,

@@ -3532,6 +3532,7 @@ fn is_known_artifact(id: &str) -> bool {
             | "capa_elfica_paso"
             | "cenizas_fenix"
             | "garra_cuervo"
+            | "manto_sombras"
     )
 }
 

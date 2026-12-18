@@ -101,6 +101,15 @@ pub struct Entity {
     /// Escudo del Alba ya usado para repetir la tirada de Ataque enemiga.
     #[serde(default)]
     pub alba_shield_used: bool,
+    /// Manto de las Sombras ya usado en esta misión.
+    #[serde(default)]
+    pub shadow_cloak_used: bool,
+    /// Manto de las Sombras: próximo movimiento con A Través de la Roca y Niebla.
+    #[serde(default)]
+    pub shadow_walk: bool,
+    /// El próximo movimiento del Manto se consume al moverse en este turno.
+    #[serde(default)]
+    pub shadow_walk_ready: bool,
     /// Poción de Sabiduría ya usada en esta misión (límite 1).
     pub wisdom_used: bool,
     /// Parada con Escudo preparada (Caballero): cancela el próximo daño a un aliado adyacente.

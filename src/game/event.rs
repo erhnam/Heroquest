@@ -101,6 +101,8 @@ pub enum Action {
         reagent: usize,
         choice: usize,
     },
+    /// Activar el Manto de las Sombras (acción, 1/misión).
+    UseShadowCloak,
     /// Usar las Cenizas de Fénix como Reactivo (0 = 5 Pociones de Curación,
     /// 1 = 1 Elixir de Vida).
     CraftWithPhoenixAshes {

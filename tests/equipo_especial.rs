@@ -1067,3 +1067,59 @@ fn garra_de_cuervo_da_dos_dados_con_daga_y_repite_escudo_negro() {
     assert_eq!(attack_faces[0], DiceFace::WhiteShield);
     assert!(!attack_faces.iter().any(|f| f.is_black()));
 }
+
+// --- Manto de las Sombras ---
+
+#[test]
+fn manto_de_las_sombras_permite_atravesar_y_es_una_vez_por_mision() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11#11#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Elfo, short_sword\n\
+         Enemy, 2, 1, 1, Orc, Warrior, -",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    board
+        .entity_mut(hero)
+        .unwrap()
+        .artifacts
+        .push("manto_sombras".to_string());
+    let mut dice = ScriptedDice::new(vec![]);
+    let mut turn = turn_with(6);
+    let events = board.use_shadow_cloak(hero, &mut turn);
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::ArtifactUsed { .. }))
+    );
+    assert!(board.entity(hero).unwrap().phase_walls);
+    assert!(board.entity(hero).unwrap().fog);
+    assert!(board.entity(hero).unwrap().shadow_cloak_used);
+    assert!(turn.action_taken);
+
+    // Atraviesa al monstruo (Niebla) y después la pared (A Través de la Roca).
+    let events = board.move_step(hero, Direction::East, &mut turn, &mut dice);
+    assert!(!events.iter().any(|e| matches!(e, Event::Blocked { .. })));
+    assert_eq!(board.position_of(hero), Some(Position::new(2, 1)));
+    let events = board.move_step(hero, Direction::East, &mut turn, &mut dice);
+    assert!(!events.iter().any(|e| matches!(e, Event::Blocked { .. })));
+    assert_eq!(board.position_of(hero), Some(Position::new(3, 1)));
+    let events = board.move_step(hero, Direction::East, &mut turn, &mut dice);
+    assert!(!events.iter().any(|e| matches!(e, Event::Blocked { .. })));
+    assert_eq!(board.position_of(hero), Some(Position::new(4, 1)));
+
+    // No se puede usar una segunda vez en la misma misión.
+    let mut turn2 = turn_with(4);
+    let events = board.use_shadow_cloak(hero, &mut turn2);
+    assert!(
+        events
+            .iter()
+            .any(|e| e.text().contains("una vez por misión"))
+    );
+    assert!(!turn2.action_taken);
+}

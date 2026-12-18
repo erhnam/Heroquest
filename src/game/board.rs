@@ -465,6 +465,65 @@ impl Board {
         })
     }
 
+    /// Manto de las Sombras (acción, 1/misión): el héroe se vuelve incorpóreo
+    /// para su próximo movimiento (A Través de la Roca + Niebla).
+    pub fn use_shadow_cloak(&mut self, hero: EntityId, turn: &mut HeroTurnState) -> Vec<Event> {
+        let mut events = Vec::new();
+        let Some(actor) = self.entity(hero) else {
+            events.push(Event::Info("Héroe no disponible.".into()));
+            return events;
+        };
+        let name = actor.name().to_string();
+        if !actor.is_hero() || !actor.is_alive() {
+            events.push(Event::Info(
+                "Solo un Héroe puede usar el Manto de las Sombras.".into(),
+            ));
+            return events;
+        }
+        if !actor.artifacts.iter().any(|a| a == "manto_sombras") {
+            events.push(Event::Info("No llevas el Manto de las Sombras.".into()));
+            return events;
+        }
+        if actor.shadow_cloak_used {
+            events.push(Event::Info(
+                "El Manto de las Sombras solo puede usarse una vez por misión.".into(),
+            ));
+            return events;
+        }
+        if let Some(blocked) = self.sharing_blocked(hero) {
+            if let Event::Blocked { reason, .. } = blocked {
+                events.push(Event::Info(reason));
+            }
+            return events;
+        }
+        if !turn.can_take_action() {
+            events.push(Event::Blocked {
+                hero,
+                name,
+                reason: "Ya has realizado tu acción este turno.".into(),
+            });
+            return events;
+        }
+        let ready_now = !turn.moved;
+        if let Some(entity) = self.entity_mut(hero) {
+            entity.shadow_cloak_used = true;
+            entity.shadow_walk = true;
+            entity.shadow_walk_ready = ready_now;
+            entity.phase_walls = true;
+            entity.fog = true;
+        }
+        turn.take_action();
+        events.push(Event::ArtifactUsed {
+            hero,
+            name,
+            artifact: "Manto de las Sombras".to_string(),
+        });
+        events.push(Event::Info(
+            "Se vuelve incorpóreo: en su próximo movimiento atravesará paredes y monstruos como con A Través de la Roca y Niebla.".into(),
+        ));
+        events
+    }
+
     /// Cenizas de Fénix como Reactivo: 5 Pociones de Curación o 1 Elixir de
     /// Vida (requiere Estuche de Reactivos, acción y Banco de Alquimista).
     pub fn craft_with_phoenix_ashes(
@@ -5665,6 +5724,7 @@ impl Board {
                         "anillo_fuego" => "Anillo de Fuego".to_string(),
                         "cenizas_fenix" => "Cenizas de Fénix".to_string(),
                         "garra_cuervo" => "Garra de Cuervo".to_string(),
+                        "manto_sombras" => "Manto de las Sombras".to_string(),
                         "capa_elfica_paso" => "Capa Élfica de Paso".to_string(),
                         other => other.to_string(),
                     })
@@ -6071,6 +6131,7 @@ impl Board {
                         "capa_elfica_paso" => "Capa Élfica de Paso",
                         "cenizas_fenix" => "Cenizas de Fénix",
                         "garra_cuervo" => "Garra de Cuervo",
+                        "manto_sombras" => "Manto de las Sombras",
                         _ => "Artefacto",
                     };
                     turn.take_action();

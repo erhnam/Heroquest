@@ -1121,6 +1121,9 @@ impl GameState {
             crate::game::Action::UseReagent { reagent } => {
                 events.extend(self.board.consume_reagent(hero_id, reagent));
             }
+            crate::game::Action::UseShadowCloak => {
+                events.extend(self.board.use_shadow_cloak(hero_id, &mut self.turn));
+            }
             crate::game::Action::CraftPotion { reagent, choice } => {
                 events.extend(self.board.craft_potion(
                     hero_id,
@@ -1485,6 +1488,18 @@ impl GameState {
                     )));
                 }
             }
+            // Consume el Manto de las Sombras si el héroe se movió tras usarlo.
+            let moved_this_turn = self.turn.moved;
+            if moved_this_turn
+                && let Some(entity) = self.board.entity_mut(id)
+                && entity.shadow_walk
+                && entity.shadow_walk_ready
+            {
+                entity.shadow_walk = false;
+                entity.shadow_walk_ready = false;
+                entity.fog = false;
+                entity.phase_walls = false;
+            }
             // Retira la Ficha de Abrojos si el héroe termina su turno sobre ella.
             if let Some(event) = self.board.remove_abrojos_under(id) {
                 events.push(event);
@@ -1705,9 +1720,16 @@ impl GameState {
         if monk_recovers {
             entity.monk_styles_exhausted = [false; 4];
         }
-        // La Niebla y el paso de muros duran hasta el siguiente turno.
-        entity.fog = false;
-        entity.phase_walls = false;
+        // La Niebla y el paso de muros duran hasta el siguiente turno; el
+        // Manto de las Sombras los mantiene hasta consumir su próximo movimiento.
+        if entity.shadow_walk {
+            entity.fog = true;
+            entity.phase_walls = true;
+            entity.shadow_walk_ready = true;
+        } else {
+            entity.fog = false;
+            entity.phase_walls = false;
+        }
         entity.air_walk = false;
         let name = entity.name().to_string();
         let poisoned = entity.poisoned;

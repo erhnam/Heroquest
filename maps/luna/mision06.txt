@@ -98,7 +98,7 @@ Furniture, 15, 16, 20, Mesa, T, 3, 2, giro=0
 Treasure, 8, Cofre de la flecha, 500
 Scroll, 8, Pergamino de Hechizo de Ráfaga, Ráfaga
 # NOTA D: Manto de las Sombras.
-Treasure, 4, Manto de las Sombras, 0
+Artifact, 4, Manto de las Sombras, manto_sombras
 # NOTA E: 500 monedas y Pergamino A Través de la Roca.
 Treasure, 13, Cofre del túnel, 500
 Scroll, 13, Pergamino de Hechizo A Través de la Roca, A Través de la Roca
