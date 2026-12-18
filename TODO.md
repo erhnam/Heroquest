@@ -181,8 +181,8 @@ Pendiente de más contenido:
 - [ ] Revisar si alguna ficha grande (templo, taberna, dragón) necesita un
       rectángulo explícito ajustado al plano original en lugar de ajustarse al
       bbox de la sala.
-- [ ] Añadir edición de `[ROOM_TILES]` al editor (hoy el editor no crea ni
-      conserva fichas al guardar una misión desde cero).
+- [x] Edición de `[ROOM_TILES]` en el editor (en Pintar: `G` asigna/cambia la
+      ficha de la sala bajo el cursor y `Ctrl+G` la borra; se guarda y valida).
 
 ## Rehacer mapas posteriores a Kellar (Fase 0 en curso)
 

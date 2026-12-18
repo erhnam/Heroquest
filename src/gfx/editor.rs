@@ -220,6 +220,7 @@ struct EditorHistory {
     monsters: Vec<EditorMonster>,
     furniture: Vec<EditorFurniture>,
     effects: Vec<MissionEffect>,
+    room_tiles: Vec<crate::map::RoomTile>,
     no_shop: bool,
 }
 
@@ -254,6 +255,7 @@ pub struct EditorState {
     pub name: String,
     pub no_shop: bool,
     pub effects: Vec<MissionEffect>,
+    pub room_tiles: Vec<crate::map::RoomTile>,
     pub effect_index: usize,
     effect_edit: Option<EffectEdit>,
     pub status: String,
@@ -291,6 +293,7 @@ impl EditorState {
             name: "mision_custom".to_string(),
             no_shop: false,
             effects: Vec::new(),
+            room_tiles: Vec::new(),
             effect_index: 0,
             effect_edit: None,
             status: "Flechas/IzqDer: tamaño. Enter: pintar.".to_string(),
@@ -360,6 +363,7 @@ impl EditorState {
         self.entries.clear();
         self.no_shop = false;
         self.effects.clear();
+        self.room_tiles.clear();
         self.effect_index = 0;
         self.effect_edit = None;
         self.undo.clear();
@@ -390,6 +394,7 @@ impl EditorState {
             monsters: self.monsters.clone(),
             furniture: self.furniture.clone(),
             effects: self.effects.clone(),
+            room_tiles: self.room_tiles.clone(),
             no_shop: self.no_shop,
         }
     }
@@ -404,6 +409,7 @@ impl EditorState {
         self.monsters = h.monsters;
         self.furniture = h.furniture;
         self.effects = h.effects;
+        self.room_tiles = h.room_tiles;
         self.no_shop = h.no_shop;
         if self.effect_index >= self.effects.len() {
             self.effect_index = self.effects.len().saturating_sub(1);
@@ -620,6 +626,49 @@ impl EditorState {
                         furniture.x, furniture.y, room, furniture.name, fw, fh, vision
                     ));
                 }
+            }
+        }
+        if !self.room_tiles.is_empty() {
+            out.push_str("\n[ROOM_TILES]\n");
+            let room_bbox = |room: u32| -> Option<(i32, i32, u32, u32)> {
+                let mut min_x = i32::MAX;
+                let mut min_y = i32::MAX;
+                let mut max_x = i32::MIN;
+                let mut max_y = i32::MIN;
+                for (y, row) in rooms.iter().enumerate() {
+                    for (x, &r) in row.iter().enumerate() {
+                        if r == room {
+                            min_x = min_x.min(x as i32);
+                            min_y = min_y.min(y as i32);
+                            max_x = max_x.max(x as i32);
+                            max_y = max_y.max(y as i32);
+                        }
+                    }
+                }
+                (max_x >= min_x).then_some((
+                    min_x,
+                    min_y,
+                    (max_x - min_x + 1) as u32,
+                    (max_y - min_y + 1) as u32,
+                ))
+            };
+            for tile in &self.room_tiles {
+                out.push_str(&format!("{}, {}", tile.room, tile.image));
+                let (x, y, w, h) = if tile.w > 0 && tile.h > 0 {
+                    (tile.x, tile.y, tile.w, tile.h)
+                } else {
+                    room_bbox(tile.room).unwrap_or((tile.x, tile.y, tile.w, tile.h))
+                };
+                if w > 0 && h > 0 {
+                    out.push_str(&format!(", x={x}, y={y}, w={w}, h={h}"));
+                }
+                if tile.rotation != 0 {
+                    out.push_str(&format!(", giro={}", tile.rotation));
+                }
+                if tile.kind == crate::map::RoomTileKind::Rotating {
+                    out.push_str(", tipo=giratoria");
+                }
+                out.push('\n');
             }
         }
         if !self.effects.is_empty() {
@@ -944,6 +993,13 @@ fn draw_panel(ed: &EditorState) {
                         }
                     ),
                 );
+                ui.label(
+                    None,
+                    &format!(
+                        "G: ficha de habitación ({} asignadas) · Ctrl+G: borrar",
+                        ed.room_tiles.len()
+                    ),
+                );
             }
             EditorStep::Entities => {
                 ui.label(
@@ -1111,6 +1167,50 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
             }
         }
         EditorStep::Paint => {
+            if is_key_pressed(KeyCode::G)
+                && let Some((cx, cy)) = cell
+            {
+                let rooms = ed.compute_rooms();
+                if let Some(&room) = rooms.get(cy as usize).and_then(|row| row.get(cx as usize))
+                    && room > 0
+                {
+                    if ctrl {
+                        ed.push_history();
+                        ed.room_tiles.retain(|t| t.room != room);
+                        ed.status = format!("Ficha de sala {room} eliminada.");
+                    } else {
+                        let images: Vec<&str> = crate::map::room_tile::ROOM_TILE_IMAGES
+                            .iter()
+                            .map(|(n, _)| *n)
+                            .collect();
+                        if let Some(pos) = ed.room_tiles.iter().position(|t| t.room == room) {
+                            ed.push_history();
+                            let current = ed.room_tiles[pos].image.clone();
+                            let next = images
+                                .iter()
+                                .position(|n| *n == current)
+                                .map(|p| images[(p + 1) % images.len()])
+                                .unwrap_or(images[0]);
+                            ed.room_tiles[pos].image = next.to_string();
+                            ed.status = format!("Sala {room}: ficha {next}");
+                        } else if !images.is_empty() {
+                            ed.push_history();
+                            ed.room_tiles.push(crate::map::RoomTile {
+                                room,
+                                image: images[0].to_string(),
+                                kind: crate::map::RoomTileKind::Normal,
+                                x: 0,
+                                y: 0,
+                                w: 0,
+                                h: 0,
+                                rotation: 0,
+                                doors: Vec::new(),
+                            });
+                            ed.status = format!("Sala {room}: ficha {}", images[0]);
+                        }
+                    }
+                }
+            }
             for (brush, _, code) in Brush::ALL {
                 if is_key_pressed(*code) {
                     ed.brush = *brush;

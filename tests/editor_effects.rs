@@ -40,3 +40,38 @@ fn editor_renders_effects_and_parser_reads_them() {
     assert_eq!(map.effects[0].room, Some(1));
     assert_eq!(map.effects[0].actions.len(), 2);
 }
+
+#[test]
+fn editor_renders_room_tiles_roundtrip() {
+    let mut ed = EditorState::new();
+    ed.width = 6;
+    ed.height = 6;
+    ed.tiles = vec![Tile::Floor; 36];
+    for t in ed.tiles.iter_mut().take(6) {
+        *t = Tile::Wall;
+    }
+    ed.heroes.push(EditorHero {
+        x: 1,
+        y: 2,
+        class: "Barbarian".to_string(),
+    });
+    // La sala inundada es la 1; colocamos una ficha de habitación.
+    ed.room_tiles.push(rolegame::map::RoomTile {
+        room: 1,
+        image: "Throne_room".to_string(),
+        kind: rolegame::map::RoomTileKind::Normal,
+        x: 0,
+        y: 0,
+        w: 0,
+        h: 0,
+        rotation: 0,
+        doors: Vec::new(),
+    });
+    let text = ed.render_map().unwrap();
+    assert!(text.contains("[ROOM_TILES]"), "{text}");
+    assert!(text.contains("1, Throne_room"), "{text}");
+    let map = Map::parse(&text).unwrap();
+    assert_eq!(map.room_tiles.len(), 1);
+    assert_eq!(map.room_tiles[0].image, "Throne_room");
+    assert_eq!(map.room_tiles[0].room, 1);
+}
