@@ -20,7 +20,7 @@ verde.
   - [x] `Poción de Destino Imprevisible` desde el mazo real (hoy elige entre
         20 efectos implementados).
 - [ ] Artefactos con efectos únicos aproximados o pendientes:
-  - [ ] `Capa Élfica de Paso` (3 usos para atravesar paredes; atrapado si
+  - [x] `Capa Élfica de Paso` (3 usos para atravesar paredes; atrapado si
         termina en roca).
   - [ ] `Paseo Aéreo` (un turno sin activar trampas y cruzando fosos).
   - [ ] `Cenizas de Fénix`.

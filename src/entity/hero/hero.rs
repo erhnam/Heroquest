@@ -323,6 +323,8 @@ pub fn new_hero(
         passed_squares: vec![position],
         reagents: Vec::new(),
         reagent_case_uses: 0,
+        capa_elfica_uses: 0,
+        trapped_forever: false,
         holy_water: 0,
         feared: false,
         cowering: false,

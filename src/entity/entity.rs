@@ -86,6 +86,12 @@ pub struct Entity {
     /// Usos restantes del Estuche de Reactivos (0 = no lo lleva; máx. 5).
     #[serde(default)]
     pub reagent_case_uses: u8,
+    /// Usos restantes de la Capa Élfica de Paso (0 = no la lleva; 3 al obtenerla).
+    #[serde(default)]
+    pub capa_elfica_uses: u8,
+    /// Atrapado para siempre en la roca tras terminar el movimiento con la Capa.
+    #[serde(default)]
+    pub trapped_forever: bool,
     /// Poción de Sabiduría ya usada en esta misión (límite 1).
     pub wisdom_used: bool,
     /// Parada con Escudo preparada (Caballero): cancela el próximo daño a un aliado adyacente.
@@ -319,6 +325,15 @@ impl Entity {
 
     pub fn is_alive(&self) -> bool {
         self.vitality.body > 0
+    }
+
+    /// ¿Es un Elfo/Elfa? (La Capa Élfica de Paso solo la puede usar una elfa.)
+    pub fn is_elf(&self) -> bool {
+        crate::entity::hero::normalize_class(&self.identity.class) == "Elfo"
+            || matches!(
+                self.identity.race.trim().to_ascii_lowercase().as_str(),
+                "elf" | "elfo" | "elfa"
+            )
     }
 
     pub fn name(&self) -> &str {

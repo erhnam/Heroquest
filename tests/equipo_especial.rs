@@ -540,3 +540,101 @@ fn estuche_exige_banco_de_alquimista() {
     assert_eq!(board.entity(hero).unwrap().reagent_case_uses, 5);
     assert_eq!(board.entity(hero).unwrap().reagents.len(), 1);
 }
+
+// --- Capa Élfica de Paso ---
+
+fn elfo_cloak_board(hero_class: &str) -> (Board, EntityId) {
+    let map = Map::parse(&format!(
+        "[TILES]\n\
+         #########\n\
+         #111#222#\n\
+         #########\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, {hero_class}, short_sword"
+    ))
+    .unwrap();
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    board
+        .entity_mut(hero)
+        .unwrap()
+        .artifacts
+        .push("capa_elfica_paso".to_string());
+    board.entity_mut(hero).unwrap().capa_elfica_uses = 3;
+    (board, hero)
+}
+
+#[test]
+fn capa_elfica_cruza_pared_gasta_usos_y_se_descarta_al_tercero() {
+    let (mut board, hero) = elfo_cloak_board("Elfo");
+    let mut dice = ScriptedDice::new(vec![]);
+    let mut turn = turn_with(10);
+    for _ in 0..3 {
+        let events = board.move_step(hero, Direction::East, &mut turn, &mut dice);
+        assert!(!events.iter().any(|e| matches!(e, Event::Blocked { .. })));
+    }
+    assert_eq!(board.position_of(hero), Some(Position::new(4, 1)));
+    assert_eq!(board.entity(hero).unwrap().capa_elfica_uses, 2);
+    let events = board.move_step(hero, Direction::East, &mut turn, &mut dice);
+    assert!(!events.iter().any(|e| matches!(e, Event::Blocked { .. })));
+    assert_eq!(board.position_of(hero), Some(Position::new(5, 1)));
+
+    // Dos cruces más (vuelta y nueva ida) agotan los tres usos.
+    for _ in 0..2 {
+        let events = board.move_step(hero, Direction::West, &mut turn, &mut dice);
+        assert!(!events.iter().any(|e| matches!(e, Event::Blocked { .. })));
+    }
+    assert_eq!(board.entity(hero).unwrap().capa_elfica_uses, 1);
+    let events = board.move_step(hero, Direction::East, &mut turn, &mut dice);
+    assert!(events.iter().any(|e| e.text().contains("último uso")));
+    assert_eq!(board.entity(hero).unwrap().capa_elfica_uses, 0);
+    assert!(
+        !board
+            .entity(hero)
+            .unwrap()
+            .artifacts
+            .iter()
+            .any(|a| a == "capa_elfica_paso")
+    );
+    // Sale del muro al suelo, pero ya no puede volver a cruzarlo.
+    let events = board.move_step(hero, Direction::West, &mut turn, &mut dice);
+    assert!(!events.iter().any(|e| matches!(e, Event::Blocked { .. })));
+    assert_eq!(board.position_of(hero), Some(Position::new(3, 1)));
+    let events = board.move_step(hero, Direction::East, &mut turn, &mut dice);
+    assert!(events.iter().any(|e| matches!(e, Event::Blocked { .. })));
+}
+
+#[test]
+fn capa_elfica_solo_la_usa_una_elfa() {
+    let (mut board, hero) = elfo_cloak_board("Barbarian");
+    let mut dice = ScriptedDice::new(vec![]);
+    let mut turn = turn_with(10);
+    for _ in 0..3 {
+        board.move_step(hero, Direction::East, &mut turn, &mut dice);
+    }
+    assert_eq!(board.position_of(hero), Some(Position::new(3, 1)));
+    let events = board.move_step(hero, Direction::East, &mut turn, &mut dice);
+    assert!(events.iter().any(|e| matches!(e, Event::Blocked { .. })));
+    assert_eq!(board.position_of(hero), Some(Position::new(3, 1)));
+    assert_eq!(board.entity(hero).unwrap().capa_elfica_uses, 3);
+}
+
+#[test]
+fn capa_elfica_queda_atrapado_si_termina_sobre_la_roca() {
+    let (mut board, hero) = elfo_cloak_board("Elfo");
+    board.entity_mut(hero).unwrap().capa_elfica_uses = 1;
+    board.entity_mut(hero).unwrap().position = Position::new(3, 1);
+    let mut dice = ScriptedDice::new(vec![]);
+    let mut turn = turn_with(1);
+    let events = board.move_step(hero, Direction::East, &mut turn, &mut dice);
+    assert!(
+        events
+            .iter()
+            .any(|e| e.text().contains("atrapado para siempre"))
+    );
+    assert_eq!(board.entity(hero).unwrap().capa_elfica_uses, 0);
+    assert!(board.entity(hero).unwrap().trapped_forever);
+    let mut turn = turn_with(4);
+    let events = board.move_step(hero, Direction::East, &mut turn, &mut dice);
+    assert!(events.iter().any(|e| e.text().contains("atrapado")));
+}

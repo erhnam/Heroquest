@@ -2422,6 +2422,7 @@ impl GameState {
             u32,
             u32,
             u8,
+            u8,
         );
         let mut carried: std::collections::HashMap<String, Carried> =
             std::collections::HashMap::new();
@@ -2452,6 +2453,7 @@ impl GameState {
                     entity.abrojos,
                     entity.smoke_bombs,
                     entity.reagent_case_uses,
+                    entity.capa_elfica_uses,
                 ),
             );
         }
@@ -2487,6 +2489,7 @@ impl GameState {
                 abrojos,
                 smoke_bombs,
                 reagent_case_uses,
+                capa_elfica_uses,
             )) = carried.remove(&entity.identity.class)
             {
                 entity.gold = gold;
@@ -2523,6 +2526,11 @@ impl GameState {
                 entity.abrojos = abrojos;
                 entity.smoke_bombs = smoke_bombs;
                 entity.reagent_case_uses = reagent_case_uses;
+                if entity.artifacts.iter().any(|a| a == "capa_elfica_paso") {
+                    entity.capa_elfica_uses = capa_elfica_uses;
+                } else {
+                    entity.capa_elfica_uses = 0;
+                }
                 entity.raptor_called = false;
                 entity.raptor_disabled_missions = if raptor_disabled > 0 {
                     raptor_disabled.saturating_sub(1)

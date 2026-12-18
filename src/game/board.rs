@@ -632,6 +632,40 @@ impl Board {
         events
     }
 
+    /// ¿Puede el héroe usar la Capa Élfica de Paso? Solo una elfa con usos.
+    pub fn can_use_elf_cloak(&self, hero: EntityId) -> bool {
+        self.entity(hero).is_some_and(|e| {
+            e.is_hero()
+                && e.is_alive()
+                && e.is_elf()
+                && e.capa_elfica_uses > 0
+                && e.artifacts.iter().any(|a| a == "capa_elfica_paso")
+        })
+    }
+
+    fn consume_elf_cloak(&mut self, hero: EntityId) -> Option<Event> {
+        let entity = self.entity(hero)?;
+        if entity.capa_elfica_uses == 0 || !entity.artifacts.iter().any(|a| a == "capa_elfica_paso")
+        {
+            return None;
+        }
+        let left = entity.capa_elfica_uses.saturating_sub(1);
+        let name = entity.name().to_string();
+        if let Some(entity) = self.entity_mut(hero) {
+            entity.capa_elfica_uses = left;
+            if left == 0 {
+                entity.artifacts.retain(|a| a != "capa_elfica_paso");
+            }
+        }
+        Some(Event::Info(if left == 0 {
+            format!(
+                "{name} usa la Capa Élfica de Paso: era su tercer y último uso y la Capa se descarta."
+            )
+        } else {
+            format!("{name} usa la Capa Élfica de Paso: quedan {left} usos.")
+        }))
+    }
+
     pub fn abrojos_at(&self, pos: Position) -> bool {
         self.abrojos.contains(&pos)
     }
@@ -1032,6 +1066,9 @@ impl Board {
                     entity.artifacts.push(artifact.clone());
                     if artifact == "anillo_fuego" {
                         entity.fire_ring_uses = 2;
+                    }
+                    if artifact == "capa_elfica_paso" {
+                        entity.capa_elfica_uses = 3;
                     }
                     entity.apply_item_body_bonus(artifact, true);
                     given = Some(hero);
@@ -1512,6 +1549,13 @@ impl Board {
                 hero,
                 name: entity.name().to_string(),
                 reason: "No puedes actuar dentro de un muro; sal a una casilla libre.".into(),
+            });
+        }
+        if entity.trapped_forever {
+            return Some(Event::Blocked {
+                hero,
+                name: entity.name().to_string(),
+                reason: "Has quedado atrapado para siempre en la roca sólida.".into(),
             });
         }
         None
@@ -2343,6 +2387,14 @@ impl Board {
             });
             return events;
         }
+        if actor.trapped_forever {
+            events.push(Event::Blocked {
+                hero,
+                name: actor.name().to_string(),
+                reason: "Has quedado atrapado para siempre en la roca sólida.".into(),
+            });
+            return events;
+        }
         // Recuperación: si el héroe comparte ilegalmente su casilla (p. ej.
         // terminó de pasar sobre otro héroe), puede apartarse a una casilla
         // libre adyacente aunque no le quede movimiento.
@@ -2368,6 +2420,10 @@ impl Board {
         let ignores_furniture =
             actor.abilities.agile || flies || actor.spider_steps || actor.ignores_wild_terrain();
         let phase_walls = actor.phase_walls;
+        let elf_cloak = actor.is_elf()
+            && actor.capa_elfica_uses > 0
+            && actor.artifacts.iter().any(|a| a == "capa_elfica_paso");
+        let mut cloak_used = false;
         let fog = actor.fog;
         let in_trapdoor = actor.in_trapdoor;
         let agile_terrain =
@@ -2504,6 +2560,11 @@ impl Board {
                             .map(|room| Event::RoomRevealed { room }),
                     );
                 }
+            } else if phase_walls {
+                // A Través de la Roca: atraviesa el muro de borde.
+            } else if elf_cloak {
+                // Capa Élfica de Paso: atraviesa la pared consumiendo un uso.
+                cloak_used = true;
             } else {
                 events.push(Event::Blocked {
                     hero,
@@ -2575,7 +2636,7 @@ impl Board {
             return events;
         }
         match tile {
-            Tile::Wall if !phase_walls => {
+            Tile::Wall if !(phase_walls || elf_cloak) => {
                 events.push(Event::Blocked {
                     hero,
                     name,
@@ -2591,7 +2652,12 @@ impl Board {
                 });
                 return events;
             }
-            Tile::Wall => {} // A Través de la Roca: se atraviesa el muro.
+            Tile::Wall => {
+                // A Través de la Roca / Capa Élfica: se atraviesa el muro.
+                if elf_cloak && !phase_walls {
+                    cloak_used = true;
+                }
+            }
             Tile::Door { open: false } => {
                 // Abrir la puerta es gratis y no entra en la casilla.
                 // Se pasan dados y turno para respetar cerraduras especiales.
@@ -2775,6 +2841,17 @@ impl Board {
                 turn.consume_step();
                 if hindering {
                     turn.consume_step();
+                }
+                if cloak_used && let Some(event) = self.consume_elf_cloak(hero) {
+                    events.push(event);
+                }
+                if matches!(tile, Tile::Wall | Tile::Blocked) && turn.movement_remaining == 0 {
+                    if let Some(entity) = self.entity_mut(hero) {
+                        entity.trapped_forever = true;
+                    }
+                    events.push(Event::Info(format!(
+                        "{name} termina su movimiento en la roca sólida y queda atrapado para siempre."
+                    )));
                 }
                 if let Some((stopped, event)) = self.abrojos_move_check(hero, to, dice) {
                     events.push(event);
@@ -3527,6 +3604,14 @@ impl Board {
             });
             return events;
         }
+        if actor.trapped_forever {
+            events.push(Event::Blocked {
+                hero,
+                name: actor.name().to_string(),
+                reason: "Has quedado atrapado para siempre en la roca sólida.".into(),
+            });
+            return events;
+        }
         if !turn.can_move() {
             events.push(Event::Blocked {
                 hero,
@@ -4129,6 +4214,9 @@ impl Board {
             entity.artifacts.push(artifact.clone());
             if artifact == "anillo_fuego" {
                 entity.fire_ring_uses = 2;
+            }
+            if artifact == "capa_elfica_paso" {
+                entity.capa_elfica_uses = 3;
             }
             entity.apply_item_body_bonus(&artifact, true);
         }
@@ -5185,21 +5273,30 @@ impl Board {
                 }
             }
             InventorySlot::Artifact(i) => {
-                let Some((artifact, fire_ring_uses)) = self.entity_mut(from).and_then(|e| {
-                    if i < e.artifacts.len() {
-                        let artifact = e.artifacts.remove(i);
-                        let uses = if artifact == "anillo_fuego" {
-                            let uses = e.fire_ring_uses;
-                            e.fire_ring_uses = 0;
-                            uses
+                let Some((artifact, fire_ring_uses, capa_uses)) =
+                    self.entity_mut(from).and_then(|e| {
+                        if i < e.artifacts.len() {
+                            let artifact = e.artifacts.remove(i);
+                            let uses = if artifact == "anillo_fuego" {
+                                let uses = e.fire_ring_uses;
+                                e.fire_ring_uses = 0;
+                                uses
+                            } else {
+                                0
+                            };
+                            let capa = if artifact == "capa_elfica_paso" {
+                                let capa = e.capa_elfica_uses;
+                                e.capa_elfica_uses = 0;
+                                capa
+                            } else {
+                                0
+                            };
+                            Some((artifact, uses, capa))
                         } else {
-                            0
-                        };
-                        Some((artifact, uses))
-                    } else {
-                        None
-                    }
-                }) else {
+                            None
+                        }
+                    })
+                else {
                     events.push(Event::Info("Ese artefacto ya no está.".into()));
                     return events;
                 };
@@ -5213,6 +5310,9 @@ impl Board {
                         // Conserva las cargas restantes del Anillo de Fuego.
                         entity.fire_ring_uses =
                             entity.fire_ring_uses.saturating_add(fire_ring_uses);
+                    }
+                    if artifact == "capa_elfica_paso" {
+                        entity.capa_elfica_uses = capa_uses;
                     }
                     entity.apply_item_body_bonus(&artifact, true);
                 }
@@ -5413,6 +5513,9 @@ impl Board {
                     if artifact == "anillo_fuego" {
                         entity.fire_ring_uses = 0;
                     }
+                    if artifact == "capa_elfica_paso" {
+                        entity.capa_elfica_uses = 0;
+                    }
                     entity.apply_item_body_bonus(&artifact, false);
                     Some(match artifact.as_str() {
                         "retorno" => "Anillo del Retorno".to_string(),
@@ -5422,6 +5525,7 @@ impl Board {
                         "craneo_zafiros" => "Cráneo de Zafiros".to_string(),
                         "brazalete_raptor" => "Brazalete Raptoguardián".to_string(),
                         "anillo_fuego" => "Anillo de Fuego".to_string(),
+                        "capa_elfica_paso" => "Capa Élfica de Paso".to_string(),
                         other => other.to_string(),
                     })
                 } else {
@@ -5802,6 +5906,9 @@ impl Board {
                         if artifact == "anillo_fuego" {
                             entity.fire_ring_uses = 2;
                         }
+                        if artifact == "capa_elfica_paso" {
+                            entity.capa_elfica_uses = 3;
+                        }
                         entity.apply_item_body_bonus(&artifact, true);
                     }
                     if special.gold > 0 {
@@ -5820,6 +5927,7 @@ impl Board {
                         "craneo_zafiros" => "Cráneo de Zafiros",
                         "brazalete_raptor" => "Brazalete Raptoguardián",
                         "anillo_fuego" => "Anillo de Fuego",
+                        "capa_elfica_paso" => "Capa Élfica de Paso",
                         _ => "Artefacto",
                     };
                     turn.take_action();
@@ -6075,8 +6183,9 @@ impl Board {
                             && !entity.artifacts.iter().any(|a| a == "capa_elfica_paso")
                         {
                             entity.artifacts.push("capa_elfica_paso".to_string());
+                            entity.capa_elfica_uses = 3;
                         }
-                        aviso.push_str("\n\nSe guarda como artefacto en la mochila.");
+                        aviso.push_str("\n\nSe guarda como artefacto en la mochila (3 usos).");
                     }
                     "espejo_paseo_aereo" => {
                         if let Some(entity) = self.entity_mut(hero) {
