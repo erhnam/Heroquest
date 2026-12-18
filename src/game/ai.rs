@@ -941,7 +941,13 @@ impl Board {
         for (index, spell) in enemy_entity.available_terror() {
             use crate::game::TerrorEffect as E;
             match spell.effect {
-                E::Fireball | E::Lightning | E::MindBurst => {
+                E::Fireball
+                | E::Lightning
+                | E::MindBurst
+                | E::Chill
+                | E::IceStorm
+                | E::MindFreeze
+                | E::AcidBreath => {
                     if damage.is_none() {
                         let ok = match spell.effect {
                             E::Lightning => self.aligned_for_lightning(enemy, target),
@@ -960,7 +966,10 @@ impl Board {
                 | E::TerrorCloud
                 | E::CreepingGrasp
                 | E::MindLock
-                | E::Subjugate => {
+                | E::Subjugate
+                | E::SpellBind
+                | E::Lycanthropy
+                | E::DreadLights => {
                     if control.is_none() {
                         control = Some(index);
                     }
@@ -970,12 +979,20 @@ impl Board {
                         damage = Some(index);
                     }
                 }
-                E::SummonUndead | E::SummonOrcs => {
+                E::SummonUndead | E::SummonOrcs | E::SummonWolves | E::SummonSpecters => {
                     if summon.is_none() {
                         summon = Some(index);
                     }
                 }
-                E::Firestorm | E::Escape => {
+                E::Firestorm
+                | E::Escape
+                | E::Skate
+                | E::Calm
+                | E::IceWall
+                | E::CounterSpell
+                | E::MagicMirror
+                | E::Reanimate
+                | E::RestoreTerror => {
                     if special.is_none() {
                         special = Some(index);
                     }

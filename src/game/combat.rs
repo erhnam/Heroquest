@@ -358,6 +358,14 @@ impl Board {
                         dice_count = dice_count.saturating_add(1);
                     }
                 }
+                // Luces del Terror: los Monstruos tiran +1 dado de Ataque.
+                if !attacker_is_hero
+                    && self
+                        .entity(target)
+                        .is_some_and(|t| t.is_hero() && t.dread_lights)
+                {
+                    dice_count = dice_count.saturating_add(1);
+                }
                 // Fuerza de Montaña (Monje, Tierra): +2 dados en un Ataque
                 // sin Arma. Agota el Estilo de Tierra y consume la técnica
                 // del turno.

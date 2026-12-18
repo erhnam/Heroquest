@@ -281,6 +281,22 @@ pub fn stats_for(race: &str) -> MonsterStats {
             body: 6,
             mind: 0,
         },
+        "wolf" | "giantwolf" | "lobogigante" => MonsterStats {
+            name: "Lobo Gigante",
+            movement: 9,
+            attack: 6,
+            defense: 3,
+            body: 5,
+            mind: 1,
+        },
+        "specter" | "spectre" | "espectro" => MonsterStats {
+            name: "Espectro",
+            movement: 8,
+            attack: 3,
+            defense: 3,
+            body: 1,
+            mind: 0,
+        },
         _ => MonsterStats {
             name: "Monstruo",
             movement: 6,
@@ -330,6 +346,8 @@ pub fn is_known_race(race: &str) -> bool {
             | "reservoirguardian"
             | "tendril"
             | "crystalcore"
+            | "wolf"
+            | "specter"
     )
 }
 
@@ -387,6 +405,8 @@ pub fn normalize_race(race: &str) -> String {
         }
         "tendril" | "zarzillo" | "zarcillo" => "tendril".into(),
         "crystalcore" | "nucleodecristal" | "núcleodecristal" => "crystalcore".into(),
+        "wolf" | "giantwolf" | "lobogigante" => "wolf".into(),
+        "specter" | "spectre" | "espectro" => "specter".into(),
         other => other.to_string(),
     }
 }
@@ -594,6 +614,8 @@ pub fn new_enemy(
         battle_fury: false,
         frozen_skin: false,
         spell_shield: false,
+        dread_lights: false,
+        werewolf: false,
         cold_damage_taken: 0,
         warmth_used: false,
         spider_steps: false,

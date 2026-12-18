@@ -39,8 +39,7 @@ El Señor de los Brujos ha observado vuestro progreso. Muchas veces ha intentado
 #   de la Guardia del Mal (8/4/6/3/3). La primera búsqueda en la sala da
 #   500 oro bajo el Trono. El Señor solo puede ser dañado por el Filo del
 #   Espíritu, Fuego de la Ira, Bola de Fuego y Daga Mágica Arrojadiza; el
-#   motor expresa solo_filo=1 (los hechizos/objetos de fuego quedan como
-#   limitación documentada).
+#   motor lo aplica con solo_filo=1, permite_fuego=1, permite_daga=1.
 # Los iconos verdes distinguen Esqueletos (calavera), Zombis (rostro
 # putrefacto), Momias (rostro vendado), Guardia del Mal (yelmo alado) y
 # Guerreros del Terror normales (yelmo alado fuera del Salón del Trono).
@@ -50,7 +49,7 @@ Hero, 3, 2, 1, Dwarf, Dwarf, short_sword
 Hero, 2, 3, 1, Elf, Elf, short_sword
 Hero, 3, 3, 1, Human, Mage, dagger
 # Sala del Trono C (habitación 12): el Señor de los Brujos
-Enemy, 14, 10, 12, ChaosSorcerer, Mage, -, -, nombre=El Señor de los Brujos, ataque=5, defensa=6, cuerpo=4, mente=5, mov=10, terror=Invocar Muertos Vivientes;Tormenta de Fuego;Tempestad;Rayo Mortífero;Miedo;Dominación, solo_filo=1
+Enemy, 14, 10, 12, ChaosSorcerer, Mage, -, -, nombre=El Señor de los Brujos, ataque=5, defensa=6, cuerpo=4, mente=5, mov=10, terror=Invocar Muertos Vivientes;Tormenta de Fuego;Tempestad;Rayo Mortífero;Miedo;Dominación, solo_filo=1, permite_fuego=1, permite_daga=1
 # Guardia del Mal en el Salón del Trono (2) y Guerreros del Terror normales (2)
 Enemy, 14, 8, 12, TerrorWarrior, Minion, -, nombre=Guardia del Mal, ataque=4, defensa=6, cuerpo=3, mente=3, mov=8
 Enemy, 14, 12, 12, TerrorWarrior, Minion, -, nombre=Guardia del Mal, ataque=4, defensa=6, cuerpo=3, mente=3, mov=8

@@ -1433,6 +1433,14 @@ impl Board {
                 | crate::game::TerrorEffect::MindBurst
                 | crate::game::TerrorEffect::MindLock
                 | crate::game::TerrorEffect::Subjugate
+                | crate::game::TerrorEffect::Chill
+                | crate::game::TerrorEffect::IceStorm
+                | crate::game::TerrorEffect::MindFreeze
+                | crate::game::TerrorEffect::SpellBind
+                | crate::game::TerrorEffect::Lycanthropy
+                | crate::game::TerrorEffect::DreadLights
+                | crate::game::TerrorEffect::CounterSpell
+                | crate::game::TerrorEffect::MagicMirror
         );
         let target_id = if targeted {
             match target {
@@ -1826,6 +1834,254 @@ impl Board {
                     text = format!(
                         "Subyugación: solo {attacker_skulls} calavera(s); el Héroe resiste"
                     );
+                }
+            }
+            crate::game::TerrorEffect::Chill => {
+                let adjacent = self
+                    .entity(caster)
+                    .zip(self.entity(target_id))
+                    .is_some_and(|(c, t)| c.position.is_orthogonal_adjacent(&t.position));
+                if !adjacent {
+                    text = "el objetivo no está adyacente".into();
+                } else if let Some(entity) = self.entity_mut(target_id) {
+                    entity.take_cold_damage(1);
+                    text = "1 Punto de Daño Corporal por congelación (sin defensa)".into();
+                }
+            }
+            crate::game::TerrorEffect::IceStorm => {
+                let tp = self
+                    .entity(target_id)
+                    .map(|e| e.position)
+                    .unwrap_or(caster_pos);
+                if self.map.room_id_at(tp.x, tp.y) == 0 {
+                    text = "no se puede usar en pasillos".into();
+                } else {
+                    let mut victims = Vec::new();
+                    for dx in 0..=1 {
+                        for dy in 0..=1 {
+                            let p = tp.offset(dx, dy);
+                            if let Some(id) = self.entity_at(p.x, p.y).map(|e| e.id) {
+                                victims.push(id);
+                            }
+                        }
+                    }
+                    let mut total = 0u8;
+                    for id in victims {
+                        let hits = crate::dice::roll_attack_faces(dice, 3)
+                            .iter()
+                            .filter(|f| f.is_skull())
+                            .count() as u8;
+                        if hits > 0
+                            && let Some(entity) = self.entity_mut(id)
+                        {
+                            entity.take_cold_damage(hits);
+                            total = total.saturating_add(hits);
+                        }
+                    }
+                    text = format!("ventisca de hielo: {total} de daño en el área");
+                }
+            }
+            crate::game::TerrorEffect::Skate => {
+                if let Some(entity) = self.entity_mut(caster) {
+                    entity.add_modifier(
+                        crate::entity::shared::Modifier::new(
+                            "Patinar",
+                            crate::entity::shared::Duration::Turn,
+                        )
+                        .movement_bonus(6),
+                    );
+                    entity.fog = true;
+                }
+                text = "patina: +6 al movimiento y atraviesa Héroes y Monstruos".into();
+            }
+            crate::game::TerrorEffect::Calm => {
+                if let Some(entity) = self.entity_mut(caster) {
+                    let before = entity.vitality.body;
+                    entity.heal(3);
+                    text = format!(
+                        "restaura {} Puntos Corporales",
+                        entity.vitality.body - before
+                    );
+                }
+            }
+            crate::game::TerrorEffect::MindFreeze => {
+                let mind = self.entity(target_id).map(|e| e.vitality.mind).unwrap_or(0);
+                let mut shield = false;
+                for _ in 0..mind {
+                    if dice.face().is_white() {
+                        shield = true;
+                    }
+                }
+                if let Some(entity) = self.entity_mut(target_id) {
+                    if shield {
+                        entity.vitality.mind = 1;
+                        text = "Congelación Mental: conserva 1 Punto Mental".into();
+                    } else {
+                        entity.vitality.mind = 0;
+                        text = "Congelación Mental: los Puntos Mentales caen a 0 (shock)".into();
+                    }
+                }
+            }
+            crate::game::TerrorEffect::IceWall => {
+                let origin = self
+                    .entity(target_id)
+                    .map(|e| e.position)
+                    .unwrap_or(caster_pos);
+                let mut placed = 0u32;
+                for (dx, dy) in [
+                    (1, 0),
+                    (-1, 0),
+                    (0, 1),
+                    (0, -1),
+                    (1, 1),
+                    (-1, -1),
+                    (1, -1),
+                    (-1, 1),
+                ] {
+                    if placed >= 4 {
+                        break;
+                    }
+                    let p = origin.offset(dx, dy);
+                    if self.map.in_bounds(p.x, p.y)
+                        && matches!(self.map.tile_at(p.x, p.y), Some(crate::map::Tile::Floor))
+                        && self.entity_at(p.x, p.y).is_none()
+                        && let Some(tile) = self.map.tile_at_mut(p.x, p.y)
+                    {
+                        *tile = crate::map::Tile::Blocked;
+                        placed += 1;
+                    }
+                }
+                text = format!("crea {placed} casilla(s) de Hielo Sólido");
+            }
+            crate::game::TerrorEffect::CounterSpell => {
+                if let Some(entity) = self.entity_mut(caster) {
+                    entity.abilities.counter_spell = true;
+                }
+                text = "prepara Contrahechizo para cancelar el próximo Hechizo de Héroe".into();
+            }
+            crate::game::TerrorEffect::MagicMirror => {
+                text = "Espejo Mágico: refleja el próximo Hechizo dirigido al lanzador".into();
+            }
+            crate::game::TerrorEffect::SpellBind => {
+                if let Some(entity) = self.entity_mut(target_id) {
+                    entity.stunned_turns = entity.stunned_turns.max(1);
+                    entity.mind_locked_by = Some(caster);
+                    entity.mind_lock_break_pending = true;
+                    text = "Estallido Mental: el Héroe queda paralizado (1 dado de Defensa)".into();
+                }
+            }
+            crate::game::TerrorEffect::SummonWolves => {
+                let roll = dice.d6();
+                let n = if roll <= 2 {
+                    1
+                } else if roll <= 4 {
+                    2
+                } else {
+                    3
+                };
+                let kinds = vec!["wolf"; n];
+                let count = self.summon_around(caster, &kinds);
+                text = format!("invoca {count} Lobo(s) Gigante(s)");
+                events.push(Event::MonstersSummoned {
+                    caster,
+                    name: caster_name.clone(),
+                    count,
+                });
+            }
+            crate::game::TerrorEffect::Lycanthropy => {
+                let roll = dice.d6();
+                if roll == 6 {
+                    text = "La Maldición del Hombre Lobo no tiene efecto (6)".into();
+                } else if let Some(entity) = self.entity_mut(target_id) {
+                    entity.werewolf = true;
+                    text = format!("sufre la maldición del Hombre Lobo (dado rojo {roll})");
+                }
+            }
+            crate::game::TerrorEffect::Reanimate => {
+                let mut count = 0;
+                for entity in self.entities.iter_mut() {
+                    if entity.is_enemy()
+                        && !entity.is_alive()
+                        && matches!(
+                            entity.identity.race.to_lowercase().as_str(),
+                            "skeleton" | "zombie" | "mummy"
+                        )
+                        && self.map.room_id_at(entity.position.x, entity.position.y) == caster_room
+                    {
+                        entity.vitality.body = entity.vitality.max_body;
+                        entity.vitality.mind = entity.vitality.max_mind;
+                        entity.active = true;
+                        count += 1;
+                    }
+                }
+                text = format!("reanima {count} no-muerto(s)");
+            }
+            crate::game::TerrorEffect::RestoreTerror => {
+                if let Some(entity) = self.entity_mut(caster) {
+                    let before = entity.vitality.body;
+                    entity.heal(6);
+                    text = format!(
+                        "restaura {} Puntos Corporales",
+                        entity.vitality.body - before
+                    );
+                }
+            }
+            crate::game::TerrorEffect::SummonSpecters => {
+                let roll = dice.d6();
+                let n = if roll <= 2 {
+                    1
+                } else if roll <= 5 {
+                    2
+                } else {
+                    3
+                };
+                let kinds = vec!["specter"; n];
+                let count = self.summon_around(caster, &kinds);
+                text = format!("invoca {count} Espectro(s)");
+                events.push(Event::MonstersSummoned {
+                    caster,
+                    name: caster_name.clone(),
+                    count,
+                });
+            }
+            crate::game::TerrorEffect::DreadLights => {
+                let roll = dice.d6();
+                if roll >= 5 {
+                    text =
+                        format!("Luces del Terror neutralizadas de inmediato (dado rojo {roll})");
+                } else if let Some(entity) = self.entity_mut(target_id) {
+                    entity.dread_lights = true;
+                    text = "Luces del Terror: los monstruos atacan con +1 dado".into();
+                }
+            }
+            crate::game::TerrorEffect::AcidBreath => {
+                if caster_room == 0 {
+                    text = "no se puede usar en pasillos".into();
+                } else {
+                    let ids: Vec<EntityId> = self
+                        .entities
+                        .iter()
+                        .filter(|e| {
+                            e.is_alive()
+                                && e.id != caster
+                                && self.map.room_id_at(e.position.x, e.position.y) == caster_room
+                        })
+                        .map(|e| e.id)
+                        .collect();
+                    let mut total = 0u8;
+                    for id in ids {
+                        let mut damage = 3u8;
+                        for _ in 0..2 {
+                            if dice.d6() >= 5 {
+                                damage = damage.saturating_sub(1);
+                            }
+                        }
+                        if let Some(entity) = self.entity_mut(id) {
+                            entity.take_damage(damage);
+                            total = total.saturating_add(damage);
+                        }
+                    }
+                    text = format!("Aliento Ácido: {total} de daño en la habitación");
                 }
             }
             crate::game::TerrorEffect::CreepingGrasp => {

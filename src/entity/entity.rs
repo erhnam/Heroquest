@@ -173,6 +173,12 @@ pub struct Entity {
     /// Poción de Resistencia Mágica: anula el siguiente hechizo hostil.
     #[serde(default)]
     pub spell_shield: bool,
+    /// Luces del Terror: los monstruos atacan con +1 dado a este Héroe.
+    #[serde(default)]
+    pub dread_lights: bool,
+    /// La Maldición del Hombre Lobo.
+    #[serde(default)]
+    pub werewolf: bool,
     /// Daño de frío recibido en el último golpe (para Poción de Calidez).
     #[serde(default)]
     pub cold_damage_taken: u8,

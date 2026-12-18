@@ -351,6 +351,8 @@ pub fn new_hero(
         battle_fury: false,
         frozen_skin: false,
         spell_shield: false,
+        dread_lights: false,
+        werewolf: false,
         cold_damage_taken: 0,
         warmth_used: false,
         spider_steps: false,

@@ -49,6 +49,26 @@ pub enum TerrorEffect {
     /// calaveras del atacante el defensor queda bajo control hasta el final
     /// del turno del lanzador.
     Subjugate,
+    /// El Horror Congelado.
+    Chill,
+    IceStorm,
+    Skate,
+    Calm,
+    MindFreeze,
+    IceWall,
+    /// La Maga del Espejo.
+    CounterSpell,
+    MagicMirror,
+    SpellBind,
+    SummonWolves,
+    Lycanthropy,
+    Reanimate,
+    RestoreTerror,
+    /// La Luna del Terror.
+    SummonSpecters,
+    DreadLights,
+    /// La Cripta de la Oscuridad Perpetua.
+    AcidBreath,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -170,6 +190,90 @@ pub fn catalog() -> Vec<TerrorSpell> {
             "Atacante y defensor tiran dados de Combate iguales a su Mente; si el atacante saca 2 o más calaveras, el defensor queda dominado hasta el final del turno del lanzador.",
             TerrorEffect::Subjugate,
         ),
+        // El Horror Congelado
+        TerrorSpell::new(
+            "Escalofrío",
+            "Causa 1 Punto de Daño Corporal a cualquier Héroe o Monstruo adyacente ortogonal; no puede defenderse.",
+            TerrorEffect::Chill,
+        ),
+        TerrorSpell::new(
+            "Tormenta de Hielo",
+            "Ventisca 2x2: ataca con 3 Dados de Combate sin defensa a todos los Héroes y Monstruos del área (no en pasillos).",
+            TerrorEffect::IceStorm,
+        ),
+        TerrorSpell::new(
+            "Patinar",
+            "Permite mover hasta 12 casillas y atravesar Héroes y Monstruos durante un turno.",
+            TerrorEffect::Skate,
+        ),
+        TerrorSpell::new(
+            "Calma",
+            "Restaura hasta 3 Puntos Corporales al lanzador o a cualquier Monstruo.",
+            TerrorEffect::Calm,
+        ),
+        TerrorSpell::new(
+            "Congelación Mental",
+            "El Héroe tira 1 Dado de Combate por cada PM: con algún Escudo Blanco conserva 1 PM; sin escudos, sus PM quedan a 0.",
+            TerrorEffect::MindFreeze,
+        ),
+        TerrorSpell::new(
+            "Muro de Hielo",
+            "Crea hasta 4 casillas de Hielo Sólido que bloquean el movimiento pero no la Línea de Visión.",
+            TerrorEffect::IceWall,
+        ),
+        // La Maga del Espejo
+        TerrorSpell::new(
+            "Contrahechizo",
+            "Intenta cancelar un Hechizo de Héroe: tira 1 Dado Rojo + PM; si supera al Héroe, el Hechizo se cancela.",
+            TerrorEffect::CounterSpell,
+        ),
+        TerrorSpell::new(
+            "Espejo Mágico",
+            "Devuelve a un Héroe el Hechizo que haya lanzado sobre el Monstruo.",
+            TerrorEffect::MagicMirror,
+        ),
+        TerrorSpell::new(
+            "Estallido Mental",
+            "Paraliza a un Héroe en Línea de Visión: no se mueve ni ataca y defiende con 1 dado; se rompe con un 6 en Dado Rojo por PM.",
+            TerrorEffect::SpellBind,
+        ),
+        TerrorSpell::new(
+            "Invocar Lobos",
+            "Invoca Lobos Gigantes (1-2: 1; 3-4: 2; 5-6: 3) junto al lanzador.",
+            TerrorEffect::SummonWolves,
+        ),
+        TerrorSpell::new(
+            "La Maldición del Hombre Lobo",
+            "El Héroe tira 1 Dado Rojo: con 6 no pasa nada; con otro resultado sufre la maldición del Hombre Lobo.",
+            TerrorEffect::Lycanthropy,
+        ),
+        TerrorSpell::new(
+            "Reanimación",
+            "Reanima a todos los Esqueletos, Momias y Zombis derrotados en la misma Habitación con todos sus PC.",
+            TerrorEffect::Reanimate,
+        ),
+        TerrorSpell::new(
+            "Restaurar Terror",
+            "Restaura hasta 6 Puntos Corporales al lanzador o a un Monstruo en su Línea de Visión.",
+            TerrorEffect::RestoreTerror,
+        ),
+        // La Luna del Terror
+        TerrorSpell::new(
+            "Invocar Espectros",
+            "Invoca Espectros junto al lanzador (1-2: 1; 3-5: 2; 6: 3).",
+            TerrorEffect::SummonSpecters,
+        ),
+        TerrorSpell::new(
+            "Luces del Terror",
+            "Un Héroe en Línea de Visión sufre +1 Dado de Ataque de todos los Monstruos; se neutraliza con 5-6 en Dado Rojo.",
+            TerrorEffect::DreadLights,
+        ),
+        // La Cripta de la Oscuridad Perpetua
+        TerrorSpell::new(
+            "Aliento Ácido (Venim)",
+            "Llena de ácido la Habitación: 3 Puntos de Daño Corporal a todos los Héroes y Monstruos (salvo el lanzador); 2 Dados Rojos reducen 1 por cada 5-6.",
+            TerrorEffect::AcidBreath,
+        ),
     ]
 }
 
@@ -201,6 +305,22 @@ pub fn by_name(name: &str) -> Option<TerrorSpell> {
         "escape" => "huída fugaz",
         "terror cloud" => "nube de terror",
         "oxidize" => "oxidación",
+        "chill" => "escalofrío",
+        "ice storm" => "tormenta de hielo",
+        "skate" => "patinar",
+        "calm" => "calma",
+        "mind freeze" => "congelación mental",
+        "ice wall" => "muro de hielo",
+        "counter spell" | "counterspell" => "contrahechizo",
+        "magic mirror" => "espejo mágico",
+        "mind bind" | "spell bind" => "estallido mental",
+        "summon wolves" => "invocar lobos",
+        "lycanthropy" | "werewolf curse" => "la maldición del hombre lobo",
+        "reanimate" => "reanimación",
+        "restore dread" => "restaurar terror",
+        "summon specters" | "summon spectres" => "invocar espectros",
+        "dread lights" => "luces del terror",
+        "acid breath" => "aliento ácido (venim)",
         other => other,
     };
     catalog().into_iter().find(|spell| {
