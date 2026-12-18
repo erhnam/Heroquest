@@ -588,6 +588,7 @@ pub fn new_enemy(
         reagent_case_uses: 0,
         capa_elfica_uses: 0,
         trapped_forever: false,
+        air_walk: false,
         holy_water: 0,
         feared: false,
         cowering: false,

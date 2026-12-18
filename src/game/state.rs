@@ -1700,6 +1700,7 @@ impl GameState {
         // La Niebla y el paso de muros duran hasta el siguiente turno.
         entity.fog = false;
         entity.phase_walls = false;
+        entity.air_walk = false;
         let name = entity.name().to_string();
         let poisoned = entity.poisoned;
         // Movimiento: Coraza = 1 dado; Velocidad/Ráfaga = doble.

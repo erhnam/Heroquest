@@ -2424,6 +2424,7 @@ impl Board {
             && actor.capa_elfica_uses > 0
             && actor.artifacts.iter().any(|a| a == "capa_elfica_paso");
         let mut cloak_used = false;
+        let air_walk = actor.air_walk;
         let fog = actor.fog;
         let in_trapdoor = actor.in_trapdoor;
         let agile_terrain =
@@ -2749,7 +2750,7 @@ impl Board {
         match tile {
             Tile::Trap {
                 kind, active: true, ..
-            } if !flies => {
+            } if !flies && !air_walk => {
                 // Al pisarla se identifica: ahora sí se sabe de cuál se trata.
                 if let Some(Tile::Trap {
                     discovered,
@@ -2775,8 +2776,38 @@ impl Board {
                 // La Exploradora (y criaturas con la habilidad) cruza fosos sin caer.
                 let crosser = self
                     .entity(hero)
-                    .map(|e| e.can_cross_pits() || e.spider_steps)
+                    .map(|e| e.can_cross_pits() || e.spider_steps || e.air_walk)
                     .unwrap_or(false);
+                if air_walk
+                    && !self
+                        .entity(hero)
+                        .is_some_and(|e| e.can_cross_pits() || e.spider_steps)
+                {
+                    // Paseo Aéreo: solo cruza si hay una casilla desocupada al otro lado.
+                    let mut landing = to;
+                    loop {
+                        landing = landing.offset(dx, dy);
+                        if !self.map.in_bounds(landing.x, landing.y) {
+                            break;
+                        }
+                        match self.map.tile_at(landing.x, landing.y) {
+                            Some(Tile::Pit { active: true, .. }) => continue,
+                            _ => break,
+                        }
+                    }
+                    let landing_ok = self.map.in_bounds(landing.x, landing.y)
+                        && self.map.is_walkable(landing.x, landing.y)
+                        && self.blocking_furniture_at(landing.x, landing.y).is_none()
+                        && !self.is_tile_occupied(landing.x, landing.y, Some(hero));
+                    if !landing_ok {
+                        events.push(Event::Blocked {
+                            hero,
+                            name,
+                            reason: "No hay una casilla desocupada al otro lado del foso para cruzar sobre el aire.".into(),
+                        });
+                        return events;
+                    }
+                }
                 if crosser {
                     if let Some(entity) = self.entity_mut(hero) {
                         entity.position = to;
@@ -6189,9 +6220,11 @@ impl Board {
                     }
                     "espejo_paseo_aereo" => {
                         if let Some(entity) = self.entity_mut(hero) {
-                            entity.spider_steps = true;
+                            entity.air_walk = true;
                         }
-                        aviso.push_str("\n\nPuedes atravesar peligros durante este turno.");
+                        aviso.push_str(
+                            "\n\nCaminas sobre una barrera de aire este turno: no activas Trampas y puedes cruzar fosos si hay una casilla desocupada al otro lado.",
+                        );
                     }
                     _ => {}
                 }

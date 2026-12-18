@@ -638,3 +638,92 @@ fn capa_elfica_queda_atrapado_si_termina_sobre_la_roca() {
     let events = board.move_step(hero, Direction::East, &mut turn, &mut dice);
     assert!(events.iter().any(|e| e.text().contains("atrapado")));
 }
+
+// --- Paseo Aéreo ---
+
+#[test]
+fn paseo_aereo_cruza_el_foso_y_no_activa_trampas() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #1P^11#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    board.entity_mut(hero).unwrap().air_walk = true;
+    let mut dice = ScriptedDice::new(vec![DiceFace::Skull]).with_fallback_face(DiceFace::Skull);
+    let mut turn = turn_with(5);
+    for _ in 0..4 {
+        let events = board.move_step(hero, Direction::East, &mut turn, &mut dice);
+        assert!(
+            !events.iter().any(|e| matches!(e, Event::Blocked { .. })),
+            "{:?}",
+            events.iter().map(|e| e.text()).collect::<Vec<_>>()
+        );
+        assert!(
+            !events
+                .iter()
+                .any(|e| matches!(e, Event::TrapTriggered { .. }))
+        );
+    }
+    assert_eq!(board.position_of(hero), Some(Position::new(5, 1)));
+    assert!(!board.entity(hero).unwrap().in_pit);
+    assert_eq!(
+        board.entity(hero).unwrap().vitality.body,
+        board.entity(hero).unwrap().vitality.max_body
+    );
+}
+
+#[test]
+fn paseo_aereo_exige_casilla_desocupada_al_otro_lado() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #1P111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Enemy, 3, 1, 1, Goblin, Minion, -",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    board.entity_mut(hero).unwrap().air_walk = true;
+    let mut dice = ScriptedDice::new(vec![]);
+    let mut turn = turn_with(4);
+    let events = board.move_step(hero, Direction::East, &mut turn, &mut dice);
+    assert!(
+        events
+            .iter()
+            .any(|e| e.text().contains("casilla desocupada al otro lado"))
+    );
+    assert_eq!(board.position_of(hero), Some(Position::new(1, 1)));
+    assert!(!board.entity(hero).unwrap().in_pit);
+}
+
+#[test]
+fn carta_paseo_aereo_activa_el_efecto_en_el_turno() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #####\n\
+         #111#\n\
+         #####\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    let mut dice = ScriptedDice::new(vec![]);
+    let mut turn = turn_with(4);
+    let mut deck = TreasureDeck::with_cards(vec![rolegame::game::TreasureCard::Special {
+        id: "espejo_paseo_aereo".to_string(),
+    }]);
+    board.search_treasure(hero, &mut turn, &mut dice, &mut deck);
+    assert!(board.entity(hero).unwrap().air_walk);
+    assert!(!board.entity(hero).unwrap().spider_steps);
+}
