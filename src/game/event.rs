@@ -101,6 +101,11 @@ pub enum Action {
         reagent: usize,
         choice: usize,
     },
+    /// Usar las Cenizas de Fénix como Reactivo (0 = 5 Pociones de Curación,
+    /// 1 = 1 Elixir de Vida).
+    CraftWithPhoenixAshes {
+        choice: usize,
+    },
     /// Recoger el botín de la casilla (gratis, no consume acción).
     PickUp,
     /// Agua Bendita: en lugar de atacar, mata a un Muerto Viviente adyacente.

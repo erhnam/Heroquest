@@ -106,7 +106,7 @@ Treasure, 6, Poción al azar de la grieta, 0, Alquimia
 Treasure, 16, Biblioteca ilusoria, 0
 # NOTA H: Poción al azar y Cenizas de Fénix.
 Treasure, 20, Poción al azar del Reflejo, 0, Alquimia
-Treasure, 20, Cenizas de Fénix, 0
+Artifact, 20, Cenizas de Fénix, cenizas_fenix
 Wandering, Asesina
 
 [STAIRS]

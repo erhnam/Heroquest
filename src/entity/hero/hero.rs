@@ -326,6 +326,7 @@ pub fn new_hero(
         capa_elfica_uses: 0,
         trapped_forever: false,
         air_walk: false,
+        phoenix_ashes_used: false,
         holy_water: 0,
         feared: false,
         cowering: false,

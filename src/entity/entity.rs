@@ -95,6 +95,9 @@ pub struct Entity {
     /// Paseo Aéreo: este turno no activa trampas y puede caminar sobre fosos.
     #[serde(default)]
     pub air_walk: bool,
+    /// Cenizas de Fénix ya usadas para salvar a un Héroe en esta misión.
+    #[serde(default)]
+    pub phoenix_ashes_used: bool,
     /// Poción de Sabiduría ya usada en esta misión (límite 1).
     pub wisdom_used: bool,
     /// Parada con Escudo preparada (Caballero): cancela el próximo daño a un aliado adyacente.

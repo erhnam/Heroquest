@@ -1130,6 +1130,14 @@ impl GameState {
                     &mut *self.dice,
                 ));
             }
+            crate::game::Action::CraftWithPhoenixAshes { choice } => {
+                events.extend(self.board.craft_with_phoenix_ashes(
+                    hero_id,
+                    choice,
+                    &mut self.turn,
+                    &mut *self.dice,
+                ));
+            }
             crate::game::Action::PickUp => {
                 // Con el oro de la mina, G lo suelta (y desaparece).
                 if let Some(event) = self.board.drop_mine_gold(hero_id) {

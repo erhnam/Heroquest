@@ -224,9 +224,11 @@ pub fn poll(state: &mut UiState, game: &GameState, layout: &BoardLayout) -> Opti
         return Some(Action::EndTurn);
     }
     if is_key_pressed(KeyCode::L) {
-        let has_alchemy = game
-            .current_hero()
-            .is_some_and(|h| !h.reagents.is_empty() || h.reagent_case_uses > 0);
+        let has_alchemy = game.current_hero().is_some_and(|h| {
+            !h.reagents.is_empty()
+                || h.reagent_case_uses > 0
+                || h.artifacts.iter().any(|a| a == "cenizas_fenix")
+        });
         if has_alchemy {
             state.modal = Modal::Alchemy;
         } else {

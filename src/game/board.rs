@@ -464,6 +464,92 @@ impl Board {
         })
     }
 
+    /// Cenizas de Fénix como Reactivo: 5 Pociones de Curación o 1 Elixir de
+    /// Vida (requiere Estuche de Reactivos, acción y Banco de Alquimista).
+    pub fn craft_with_phoenix_ashes(
+        &mut self,
+        hero: EntityId,
+        choice: usize,
+        turn: &mut HeroTurnState,
+        dice: &mut dyn Dice,
+    ) -> Vec<Event> {
+        let mut events = Vec::new();
+        let Some(actor) = self.entity(hero) else {
+            events.push(Event::Info("Héroe no disponible.".into()));
+            return events;
+        };
+        let name = actor.name().to_string();
+        if !actor.is_hero() || !actor.is_alive() {
+            events.push(Event::Info("Solo un Héroe puede elaborar Pociones.".into()));
+            return events;
+        }
+        if !turn.can_take_action() {
+            events.push(Event::Blocked {
+                hero,
+                name,
+                reason: "Ya has realizado tu acción este turno.".into(),
+            });
+            return events;
+        }
+        if actor.reagent_case_uses == 0 {
+            events.push(Event::Info(format!(
+                "{name} no lleva el Estuche de Reactivos."
+            )));
+            return events;
+        }
+        if !actor.artifacts.iter().any(|a| a == "cenizas_fenix") {
+            events.push(Event::Info("No llevas las Cenizas de Fénix.".into()));
+            return events;
+        }
+        if !self.hero_adjacent_to_alchemist(hero) {
+            events.push(Event::Info(
+                "Debes estar adyacente a un Banco de Alquimista para usar el Estuche de Reactivos."
+                    .into(),
+            ));
+            return events;
+        }
+        let (label, potions) = match choice {
+            0 => {
+                let Some(potion) = crate::game::alchemy::potion_from_catalog("Poción de Curación")
+                    .or_else(|| crate::entity::shared::potion::by_name("Poción de curación"))
+                else {
+                    events.push(Event::Info("No se encuentra la Poción de Curación.".into()));
+                    return events;
+                };
+                ("5 Pociones de Curación".to_string(), vec![potion; 5])
+            }
+            1 => {
+                let Some(potion) = crate::entity::shared::potion::by_name("Elixir de Vida") else {
+                    events.push(Event::Info("No se encuentra el Elixir de Vida.".into()));
+                    return events;
+                };
+                ("1 Elixir de Vida".to_string(), vec![potion])
+            }
+            _ => {
+                events.push(Event::Info("Opción de elaboración no válida.".into()));
+                return events;
+            }
+        };
+        let used_before = self.entity(hero).map(|e| e.reagent_case_uses).unwrap_or(0);
+        if let Some(entity) = self.entity_mut(hero) {
+            entity.artifacts.retain(|a| a != "cenizas_fenix");
+            entity.reagent_case_uses = entity.reagent_case_uses.saturating_sub(1);
+            entity.potions.extend(potions);
+        }
+        let _ = dice;
+        turn.take_action();
+        let remaining = used_before.saturating_sub(1);
+        events.push(Event::Info(format!(
+            "{name} usa las Cenizas de Fénix como Reactivo: elabora {label}. Usos restantes del Estuche: {remaining}."
+        )));
+        if remaining == 0 {
+            events.push(Event::Info(
+                "El Estuche de Reactivos se ha agotado y se pierde.".into(),
+            ));
+        }
+        events
+    }
+
     /// Consumir un Reactivo por su efecto inmediato (Flor +1 PC, Planta +1 PM).
     /// No consume acción.
     pub fn consume_reagent(&mut self, hero: EntityId, index: usize) -> Vec<Event> {
@@ -5304,7 +5390,7 @@ impl Board {
                 }
             }
             InventorySlot::Artifact(i) => {
-                let Some((artifact, fire_ring_uses, capa_uses)) =
+                let Some((artifact, fire_ring_uses, capa_uses, phoenix_used)) =
                     self.entity_mut(from).and_then(|e| {
                         if i < e.artifacts.len() {
                             let artifact = e.artifacts.remove(i);
@@ -5322,7 +5408,14 @@ impl Board {
                             } else {
                                 0
                             };
-                            Some((artifact, uses, capa))
+                            let phoenix = if artifact == "cenizas_fenix" {
+                                let used = e.phoenix_ashes_used;
+                                e.phoenix_ashes_used = false;
+                                used
+                            } else {
+                                false
+                            };
+                            Some((artifact, uses, capa, phoenix))
                         } else {
                             None
                         }
@@ -5344,6 +5437,9 @@ impl Board {
                     }
                     if artifact == "capa_elfica_paso" {
                         entity.capa_elfica_uses = capa_uses;
+                    }
+                    if artifact == "cenizas_fenix" {
+                        entity.phoenix_ashes_used = phoenix_used;
                     }
                     entity.apply_item_body_bonus(&artifact, true);
                 }
@@ -5547,6 +5643,9 @@ impl Board {
                     if artifact == "capa_elfica_paso" {
                         entity.capa_elfica_uses = 0;
                     }
+                    if artifact == "cenizas_fenix" {
+                        entity.phoenix_ashes_used = false;
+                    }
                     entity.apply_item_body_bonus(&artifact, false);
                     Some(match artifact.as_str() {
                         "retorno" => "Anillo del Retorno".to_string(),
@@ -5556,6 +5655,7 @@ impl Board {
                         "craneo_zafiros" => "Cráneo de Zafiros".to_string(),
                         "brazalete_raptor" => "Brazalete Raptoguardián".to_string(),
                         "anillo_fuego" => "Anillo de Fuego".to_string(),
+                        "cenizas_fenix" => "Cenizas de Fénix".to_string(),
                         "capa_elfica_paso" => "Capa Élfica de Paso".to_string(),
                         other => other.to_string(),
                     })
@@ -5959,6 +6059,7 @@ impl Board {
                         "brazalete_raptor" => "Brazalete Raptoguardián",
                         "anillo_fuego" => "Anillo de Fuego",
                         "capa_elfica_paso" => "Capa Élfica de Paso",
+                        "cenizas_fenix" => "Cenizas de Fénix",
                         _ => "Artefacto",
                     };
                     turn.take_action();
@@ -6434,6 +6535,58 @@ impl Board {
     pub fn remove_dead(&mut self, dice: &mut dyn Dice) -> Vec<Event> {
         let mut events = Vec::new();
         let killer = self.last_killer.take();
+        // Cenizas de Fénix: una vez por misión, cuando cualquier Héroe queda
+        // a 0 PC puede quedar a 1; tras usarlas se tira 1 Dado Rojo y con 5-6
+        // se pierden.
+        let ash_holder = self
+            .entities
+            .iter()
+            .find(|e| {
+                e.is_hero()
+                    && !e.sacrificed
+                    && e.artifacts.iter().any(|a| a == "cenizas_fenix")
+                    && !e.phoenix_ashes_used
+            })
+            .map(|e| e.id);
+        let dying_hero = self
+            .entities
+            .iter()
+            .find(|e| e.is_hero() && !e.is_alive() && !e.sacrificed)
+            .map(|e| e.id);
+        if let (Some(holder), Some(dying)) = (ash_holder, dying_hero) {
+            let holder_name = self
+                .entity(holder)
+                .map(|e| e.name().to_string())
+                .unwrap_or_default();
+            let dying_name = self
+                .entity(dying)
+                .map(|e| e.name().to_string())
+                .unwrap_or_default();
+            if let Some(entity) = self.entity_mut(dying) {
+                entity.vitality.body = 1;
+            }
+            if let Some(entity) = self.entity_mut(holder) {
+                entity.phoenix_ashes_used = true;
+            }
+            let roll = dice.d6();
+            let lost = roll >= 5;
+            if lost && let Some(entity) = self.entity_mut(holder) {
+                entity.artifacts.retain(|a| a != "cenizas_fenix");
+            }
+            events.push(Event::ArtifactUsed {
+                hero: holder,
+                name: holder_name,
+                artifact: "Cenizas de Fénix".to_string(),
+            });
+            events.push(Event::Info(format!(
+                "¡Las Cenizas de Fénix salvan a {dying_name} con 1 PC! Dado Rojo: {roll}: {}",
+                if lost {
+                    "las Cenizas se pierden."
+                } else {
+                    "conservas las Cenizas."
+                }
+            )));
+        }
         // Salvación a 0 Puntos: beber una poción curativa de inmediato.
         let dying: Vec<EntityId> = self
             .entities

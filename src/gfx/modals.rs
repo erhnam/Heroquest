@@ -933,6 +933,21 @@ fn draw_alchemy(game: &mut GameState, ui: &mut UiState) {
             ));
         }
     }
+    if hero.artifacts.iter().any(|a| a == "cenizas_fenix") {
+        let suffix = if hero.reagent_case_uses == 0 {
+            " (requiere Estuche de Reactivos)"
+        } else {
+            ""
+        };
+        options.push((
+            format!("elaborar 5 Pociones de Curación con Cenizas de Fénix{suffix}"),
+            crate::Action::CraftWithPhoenixAshes { choice: 0 },
+        ));
+        options.push((
+            format!("elaborar 1 Elixir de Vida con Cenizas de Fénix{suffix}"),
+            crate::Action::CraftWithPhoenixAshes { choice: 1 },
+        ));
+    }
     if options.is_empty() {
         ui.status = "No llevas Reactivos. Búscalos en la misión o empieza con ellos.".to_string();
         ui.close_modal();

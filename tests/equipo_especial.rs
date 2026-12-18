@@ -727,3 +727,134 @@ fn carta_paseo_aereo_activa_el_efecto_en_el_turno() {
     assert!(board.entity(hero).unwrap().air_walk);
     assert!(!board.entity(hero).unwrap().spider_steps);
 }
+
+// --- Cenizas de Fénix ---
+
+#[test]
+fn cenizas_de_fenix_salvan_a_un_heroe_y_pueden_perderse() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #####\n\
+         #111#\n\
+         #####\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Hero, 2, 1, 1, Human, Elf, short_sword",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let holders: Vec<EntityId> = board
+        .entities
+        .iter()
+        .filter(|e| e.is_hero())
+        .map(|e| e.id)
+        .collect();
+    let holder = holders[0];
+    let ally = holders[1];
+    board
+        .entity_mut(holder)
+        .unwrap()
+        .artifacts
+        .push("cenizas_fenix".to_string());
+    board.entity_mut(ally).unwrap().vitality.body = 0;
+    let mut dice = ScriptedDice::new(vec![]).with_fallback_d6(6);
+    let events = board.remove_dead(&mut dice);
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::ArtifactUsed { .. }))
+    );
+    assert_eq!(board.entity(ally).unwrap().vitality.body, 1);
+    assert!(board.entity(holder).unwrap().phoenix_ashes_used);
+    assert!(
+        !board
+            .entity(holder)
+            .unwrap()
+            .artifacts
+            .iter()
+            .any(|a| a == "cenizas_fenix"),
+        "con 5-6 las Cenizas se pierden"
+    );
+
+    // Con 4 se conserva, pero no puede volver a usarse en la misma misión.
+    let mut board = Board::new(
+        Map::parse(
+            "[TILES]\n\
+         #####\n\
+         #111#\n\
+         #####\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword",
+        )
+        .unwrap(),
+    );
+    let hero = hero_id(&board);
+    board
+        .entity_mut(hero)
+        .unwrap()
+        .artifacts
+        .push("cenizas_fenix".to_string());
+    board.entity_mut(hero).unwrap().vitality.body = 0;
+    let mut dice = ScriptedDice::new(vec![]).with_fallback_d6(4);
+    board.remove_dead(&mut dice);
+    assert_eq!(board.entity(hero).unwrap().vitality.body, 1);
+    assert!(
+        board
+            .entity(hero)
+            .unwrap()
+            .artifacts
+            .iter()
+            .any(|a| a == "cenizas_fenix")
+    );
+    board.entity_mut(hero).unwrap().vitality.body = 0;
+    board.remove_dead(&mut dice);
+    assert!(
+        board.entity(hero).is_none_or(|e| !e.is_alive()),
+        "las Cenizas ya usadas no pueden volver a salvar en la misma misión"
+    );
+}
+
+#[test]
+fn cenizas_de_fenix_como_reactivo_elabora_curaciones_o_elixir() {
+    let mut board = alchemy_board();
+    let hero = hero_id(&board);
+    board
+        .entity_mut(hero)
+        .unwrap()
+        .artifacts
+        .push("cenizas_fenix".to_string());
+    board.entity_mut(hero).unwrap().reagent_case_uses = 5;
+    let mut dice = ScriptedDice::new(vec![]);
+    let mut turn = turn_with(4);
+    let events = board.craft_with_phoenix_ashes(hero, 0, &mut turn, &mut dice);
+    assert!(events.iter().any(|e| e.text().contains("5 Pociones")));
+    assert_eq!(board.entity(hero).unwrap().potions.len(), 5);
+    assert_eq!(board.entity(hero).unwrap().reagent_case_uses, 4);
+    assert!(
+        !board
+            .entity(hero)
+            .unwrap()
+            .artifacts
+            .iter()
+            .any(|a| a == "cenizas_fenix")
+    );
+
+    let mut board = alchemy_board();
+    let hero = hero_id(&board);
+    board
+        .entity_mut(hero)
+        .unwrap()
+        .artifacts
+        .push("cenizas_fenix".to_string());
+    board.entity_mut(hero).unwrap().reagent_case_uses = 1;
+    let mut turn = turn_with(4);
+    let events = board.craft_with_phoenix_ashes(hero, 1, &mut turn, &mut dice);
+    assert!(events.iter().any(|e| e.text().contains("Elixir de Vida")));
+    let potions = &board.entity(hero).unwrap().potions;
+    assert_eq!(potions.len(), 1);
+    assert!(matches!(
+        potions[0].effect,
+        rolegame::entity::shared::PotionEffect::Revive
+    ));
+    assert_eq!(board.entity(hero).unwrap().reagent_case_uses, 0);
+}

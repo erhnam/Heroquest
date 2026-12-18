@@ -23,7 +23,7 @@ verde.
   - [x] `Capa Élfica de Paso` (3 usos para atravesar paredes; atrapado si
         termina en roca).
   - [x] `Paseo Aéreo` (un turno sin activar trampas y cruzando fosos).
-  - [ ] `Cenizas de Fénix`.
+  - [x] `Cenizas de Fénix`.
   - [ ] `Escamas de Elethorn`.
   - [ ] `Escudo del Alba`.
   - [ ] `Garra de Cuervo`.
