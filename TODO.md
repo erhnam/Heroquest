@@ -244,7 +244,10 @@ Pendiente de más contenido:
       Arrojadiza (impacto automático de 1 daño sin defensa, se pierde).
 - [ ] Fase 1: comprobar y corregir cartas/efectos que falten o estén
       aproximados tras el índice de cartas (quedan artefactos/objetos
-      especiales, hechizos de hielo de El Horror Congelado, equipo especial).
+      especiales, hechizos de Terror de El Horror/Espejo/Luna, equipo especial).
+      Hechos los pergaminos de hielo de El Horror (Escalofrío, Tormenta de
+      Hielo, Puente de Hielo, Recuperación Psíquica, Patinar, Calidez) y Rayo
+      Mortífero de pergamino.
 - [ ] Fase 2: reconstruir mapas por expansión desde el plano real y sus notas
       emparejadas. Hechos: `trowl/mision10` (plano `p07a`) y
       `congelado/mision01` (plano `p15a`). Siguiente: resto de `congelado` y

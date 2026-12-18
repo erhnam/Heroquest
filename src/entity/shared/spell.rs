@@ -21,6 +21,8 @@ pub enum SpellElement {
     Style,
     /// Plegarias del Sacerdote Guerrero (elige 3 por misión).
     Prayer,
+    /// Hechizos que solo aparecen en pergaminos de expansión.
+    Scroll,
 }
 
 impl SpellElement {
@@ -43,6 +45,7 @@ impl SpellElement {
             SpellElement::Deed => "Hazaña",
             SpellElement::Elven => "Élfico",
             SpellElement::Prayer => "Plegaria",
+            SpellElement::Scroll => "Pergamino",
         }
     }
 }
@@ -194,6 +197,21 @@ pub enum SpellEffect {
     /// Monje — Toque de Infierno Infinito (Fuego): 1 daño adyacente y 2 más
     /// al final del siguiente turno del objetivo.
     MonkInfernalTouch,
+    /// Escalofrío (pergamino de El Horror Congelado): 1 daño corporal a un
+    /// monstruo adyacente ortogonal, sin defensa.
+    Frostbite,
+    /// Tormenta de Hielo (pergamino): área 2x2, 3 dados de Combate sin defensa.
+    IceStorm,
+    /// Puente de Hielo (pergamino): puente permanente sobre fosos/trampas.
+    IceBridge,
+    /// Recuperación Psíquica (pergamino): restaura todos los PM del objetivo.
+    PsychicRecovery,
+    /// Patinar (pergamino): +6 al movimiento y atraviesa Héroes/Monstruos.
+    Skate,
+    /// Calidez (pergamino): restaura hasta 3 PC al objetivo.
+    Calidez,
+    /// Rayo Mortífero (pergamino): 2 daños en línea recta hasta pared/puerta.
+    LightningLine,
 }
 
 impl SpellEffect {
@@ -567,6 +585,49 @@ pub fn catalog() -> Vec<Spell> {
             "Sin enemigos a la vista, recupera un uso de otra plegaria. Una vez por misión.",
             SpellElement::Prayer,
             SpellEffect::PrayerOration,
+        ),
+        // Pergaminos de expansión (El Horror Congelado / La Cripta).
+        Spell::new(
+            "Escalofrío",
+            "Causa 1 Punto de Daño Corporal a un Monstruo adyacente ortogonal; no puede defenderse.",
+            SpellElement::Scroll,
+            SpellEffect::Frostbite,
+        ),
+        Spell::new(
+            "Tormenta de Hielo",
+            "Ventisca 2x2: ataca con 3 Dados de Combate sin defensa a todos los Héroes y Monstruos del área (no en pasillos).",
+            SpellElement::Scroll,
+            SpellEffect::IceStorm,
+        ),
+        Spell::new(
+            "Puente de Hielo",
+            "Crea un puente permanente de Hielo Mágico sobre fosos, trampas, abismos, grietas o casillas heladas.",
+            SpellElement::Scroll,
+            SpellEffect::IceBridge,
+        ),
+        Spell::new(
+            "Recuperación Psíquica",
+            "Restaura todos los Puntos Mentales del Héroe objetivo.",
+            SpellElement::Scroll,
+            SpellEffect::PsychicRecovery,
+        ),
+        Spell::new(
+            "Patinar",
+            "Añade 6 al movimiento y permite atravesar Héroes y Monstruos durante este turno.",
+            SpellElement::Scroll,
+            SpellEffect::Skate,
+        ),
+        Spell::new(
+            "Calidez",
+            "Restaura hasta 3 Puntos Corporales al Héroe objetivo.",
+            SpellElement::Scroll,
+            SpellEffect::Calidez,
+        ),
+        Spell::new(
+            "Rayo Mortífero",
+            "Línea horizontal, vertical o diagonal: 2 Puntos de Daño a todos los Héroes o Monstruos hasta una pared o puerta cerrada.",
+            SpellElement::Scroll,
+            SpellEffect::LightningLine,
         ),
     ]
 }

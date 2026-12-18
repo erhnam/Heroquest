@@ -3232,6 +3232,35 @@ impl GameState {
                 .filter(|id| *id == hero_id || self.board.can_see(hero_id, *id))
                 .collect(),
             SpellEffect::HealingSong | SpellEffect::HealingHands => self.board.living_heroes(),
+            SpellEffect::Frostbite => {
+                let Some(hp) = self.board.entity(hero_id).map(|e| e.position) else {
+                    return Vec::new();
+                };
+                self.board
+                    .living_enemies()
+                    .into_iter()
+                    .filter(|enemy| {
+                        self.board
+                            .entity(*enemy)
+                            .is_some_and(|e| hp.is_orthogonal_adjacent(&e.position))
+                    })
+                    .collect()
+            }
+            SpellEffect::IceStorm | SpellEffect::LightningLine => self
+                .board
+                .living_enemies()
+                .into_iter()
+                .filter(|enemy| self.board.can_see(hero_id, *enemy))
+                .collect(),
+            SpellEffect::IceBridge
+            | SpellEffect::PsychicRecovery
+            | SpellEffect::Skate
+            | SpellEffect::Calidez => self
+                .board
+                .living_heroes()
+                .into_iter()
+                .filter(|id| *id == hero_id || self.board.can_see(hero_id, *id))
+                .collect(),
             SpellEffect::PrayerHeal => self
                 .board
                 .living_heroes()
@@ -3289,6 +3318,8 @@ impl GameState {
     fn tipo_carta_lanzable(spell: &crate::entity::shared::Spell) -> &'static str {
         if spell.element.is_ability() {
             "Habilidad"
+        } else if spell.element == crate::entity::shared::SpellElement::Scroll {
+            "Pergamino de Hechizo"
         } else {
             "Hechizo de Héroe"
         }

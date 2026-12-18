@@ -1142,6 +1142,158 @@ impl Board {
                     };
                 }
             }
+            SpellEffect::Frostbite => {
+                let adjacent =
+                    self.entity(caster)
+                        .zip(self.entity(target_id))
+                        .is_some_and(|(c, t)| {
+                            t.is_enemy() && c.position.is_orthogonal_adjacent(&t.position)
+                        });
+                if !adjacent {
+                    valid_target = false;
+                } else {
+                    if let Some(entity) = self.entity_mut(target_id) {
+                        entity.take_cold_damage(1);
+                    }
+                    text = "1 Punto de Daño Corporal por congelación (sin defensa)".into();
+                }
+            }
+            SpellEffect::IceStorm => {
+                if !target_is_enemy {
+                    valid_target = false;
+                } else {
+                    let room = self.map.room_id_at(target_pos.x, target_pos.y);
+                    if room == 0 {
+                        valid_target = false;
+                        text = "no se puede usar en pasillos".into();
+                    } else {
+                        let mut victims = Vec::new();
+                        for dx in 0..=1 {
+                            for dy in 0..=1 {
+                                let p = target_pos.offset(dx, dy);
+                                if let Some(id) = self.entity_at(p.x, p.y).map(|e| e.id) {
+                                    victims.push(id);
+                                }
+                            }
+                        }
+                        let mut total = 0u8;
+                        for id in victims {
+                            let hits = crate::dice::roll_attack_faces(dice, 3)
+                                .iter()
+                                .filter(|f| f.is_skull())
+                                .count() as u8;
+                            if hits > 0
+                                && let Some(entity) = self.entity_mut(id)
+                            {
+                                entity.take_cold_damage(hits);
+                                total = total.saturating_add(hits);
+                            }
+                        }
+                        text = format!("ventisca de hielo: {total} de daño en el área");
+                    }
+                }
+            }
+            SpellEffect::IceBridge => {
+                if !target_is_hero {
+                    valid_target = false;
+                } else {
+                    let origin = self.entity(caster).map(|e| e.position);
+                    let Some(origin) = origin else {
+                        return events;
+                    };
+                    let mut bridged = 0u32;
+                    let width = self.map.width as i32;
+                    let height = self.map.height as i32;
+                    for y in 0..height {
+                        for x in 0..width {
+                            if !self.line_of_sight(origin, Position::new(x, y)) {
+                                continue;
+                            }
+                            let dist = (x - origin.x).abs().max((y - origin.y).abs());
+                            if dist > 6 {
+                                continue;
+                            }
+                            let replace = matches!(
+                                self.map.tile_at(x, y),
+                                Some(Tile::Pit { .. }) | Some(Tile::Trap { .. })
+                            );
+                            if replace && let Some(tile) = self.map.tile_at_mut(x, y) {
+                                *tile = Tile::Floor;
+                                bridged += 1;
+                            }
+                        }
+                    }
+                    text = format!("puente de Hielo Mágico: {bridged} casilla(s) aseguradas");
+                }
+            }
+            SpellEffect::PsychicRecovery => {
+                if !target_is_hero {
+                    valid_target = false;
+                } else if let Some(entity) = self.entity_mut(target_id) {
+                    let missing = entity
+                        .vitality
+                        .max_mind
+                        .saturating_sub(entity.vitality.mind);
+                    entity.vitality.mind = entity.vitality.max_mind;
+                    text = format!("recupera {missing} Puntos Mentales");
+                }
+            }
+            SpellEffect::Skate => {
+                if target_id != caster || !target_is_hero {
+                    valid_target = false;
+                } else if let Some(entity) = self.entity_mut(target_id) {
+                    entity.add_modifier(
+                        crate::entity::shared::Modifier::new(
+                            "Patinar",
+                            crate::entity::shared::Duration::Turn,
+                        )
+                        .movement_bonus(6),
+                    );
+                    entity.fog = true;
+                    text = "patina: +6 al movimiento y atraviesa Héroes y Monstruos".into();
+                }
+            }
+            SpellEffect::Calidez => {
+                if !target_is_hero {
+                    valid_target = false;
+                } else if let Some(entity) = self.entity_mut(target_id) {
+                    let before = entity.vitality.body;
+                    entity.heal(3);
+                    text = format!(
+                        "restaura {} Puntos Corporales",
+                        entity.vitality.body - before
+                    );
+                }
+            }
+            SpellEffect::LightningLine => {
+                if !target_is_enemy {
+                    valid_target = false;
+                } else if let Some(origin) = self.entity(caster).map(|e| e.position) {
+                    let dx = (target_pos.x - origin.x).signum();
+                    let dy = (target_pos.y - origin.y).signum();
+                    if dx == 0 && dy == 0 {
+                        valid_target = false;
+                    } else {
+                        let mut cur = origin.offset(dx, dy);
+                        let mut damaged = 0u8;
+                        while self.map.in_bounds(cur.x, cur.y) {
+                            if self.map.edge_blocked(cur.x - dx, cur.y - dy, cur.x, cur.y) {
+                                break;
+                            }
+                            if let Some(id) = self.entity_at(cur.x, cur.y).map(|e| e.id)
+                                && id != caster
+                                && let Some(entity) = self.entity_mut(id)
+                                && entity.is_alive()
+                            {
+                                entity.take_damage(2);
+                                damaged = damaged.saturating_add(2);
+                            }
+                            cur = cur.offset(dx, dy);
+                        }
+                        text = format!("rayo mortífero: {damaged} de daño en la línea");
+                    }
+                }
+            }
         }
 
         if !valid_target {
