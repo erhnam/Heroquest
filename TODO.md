@@ -209,16 +209,23 @@ Pendiente de más contenido:
       `docs/fuentes` y los PDF (especialmente La Maga del Espejo).
 - [x] `cartas.txt` + `src/game/cartas.rs` + `tests/cartas.rs`: fichero de texto
       con nombre y descripción completa de cartas, cargado por el juego y usado
-      al mostrar descripciones. **440 bloques**: base oficial + Fimir (83), FM
+      al mostrar descripciones. **455 bloques**: base oficial + Fimir (83), FM
       de carpeta base (45), trowl oficial (14), Kellar (15 + FM), Telor (10),
       Tormento (8), trowl FM (7), Nuevos Comienzos FM (7), Horror Congelado
       (36 + Extra FM + Jefes FM), Maga del Espejo (34 + FM), Luna del Terror
       (56), Delthrak (35), Cripta (18), Horda del Ogro (14) y Mazo de Eventos
-      opcional (46). Reimpresiones exactas no duplicadas; Pícara/Monje y
-      hechizos mentales de Horda quedan pendientes por texto dudoso/ausente en
-      las fuentes. Título y texto de carta enlazados en hechizos/pergaminos,
-      habilidades, pociones, hallazgos (avisos modales), artefactos, eventos,
-      tienda, inventario y registro.
+      opcional (46) y Héroes HQ21 Pícaro/Monje (15). Reimpresiones exactas no
+      duplicadas; los perfiles de Pícaro/Pícara y Monje se releyeron del PDF/PNG
+      a alta resolución y las cartas de héroe/habilidades/hechizos de héroe se
+      incluyen siempre en cualquier pool. Quedan pendientes los hechizos
+      mentales de Horda (sin PDF de cartas). Título y texto de carta enlazados
+      en hechizos/pergaminos, habilidades, pociones, hallazgos (avisos
+      modales), artefactos, eventos, tienda, inventario y registro.
+- [x] `src/game/card_pool.rs`: pool de cartas por campaña (Base + expansión)
+      y selector de cartas por categoría para misiones personalizadas (gfx y
+      TUI), persistido en `SaveData.card_pool`; `TreasureDeck::from_pool`
+      construye el mazo de Tesoro real desde el pool (incluye cartas de
+      expansión y cartas de héroe siempre disponibles).
 - [ ] Fase 1: comprobar y corregir cartas/efectos que falten o estén
       aproximados tras el índice de cartas.
 - [ ] Fase 2: reconstruir mapas por expansión desde el plano real y sus notas

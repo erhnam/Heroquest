@@ -586,6 +586,7 @@ impl Board {
                 hero: attacker,
                 name: name.clone(),
                 amount: gold,
+                card: None,
             });
         }
         if let Some(weapon) = loot_weapon {

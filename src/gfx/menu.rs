@@ -1509,6 +1509,312 @@ pub fn draw_heroes(p: &mut HeroPicker, campaign: &str, assets: &Assets) -> Optio
     None
 }
 
+// ---------------------------------------------------------------------------
+// Selección de cartas para misiones personalizadas
+// ---------------------------------------------------------------------------
+
+pub struct CardPoolPicker {
+    pub mission_title: String,
+    pub pool: crate::game::CardPool,
+    pub category: usize,
+    pub index: usize,
+    pub scroll: usize,
+}
+
+impl CardPoolPicker {
+    pub fn new(path: &str) -> Self {
+        Self {
+            mission_title: map_title(path),
+            // Por defecto Base; el jugador añade las cartas/expansiones que quiera.
+            pool: crate::game::CardPool::base_only(),
+            category: 0,
+            index: 0,
+            scroll: 0,
+        }
+    }
+}
+
+pub enum CardPoolChoice {
+    Start(crate::game::CardPool),
+    Back,
+}
+
+fn category_cards(
+    category: crate::game::CardCategory,
+) -> Vec<&'static crate::game::cartas::CardText> {
+    crate::game::cartas::todas()
+        .iter()
+        .filter(|card| category.matches(card))
+        .collect()
+}
+
+pub fn draw_card_pool(p: &mut CardPoolPicker, _assets: &Assets) -> Option<CardPoolChoice> {
+    use crate::game::{CardCategory, cartas};
+
+    let (w, h) = (screen_width(), screen_height());
+    draw_rectangle(0.0, 0.0, w, h, BG);
+    title("CARTAS DE LA MISIÓN", w / 2.0, 56.0, 40.0);
+    text_centered(
+        &format!(
+            "{} — elige por categorías las cartas que quieres incluir",
+            p.mission_title
+        ),
+        w / 2.0,
+        82.0,
+        16.0,
+        MUTED,
+    );
+
+    let cats = CardCategory::ALL;
+    if p.category >= cats.len() {
+        p.category = 0;
+    }
+    let top = 104.0;
+    let bottom = h - 76.0;
+    let left_x = 32.0;
+    let left_w = 250.0;
+    let mid_x = left_x + left_w + 16.0;
+    let right_w = 340.0_f32.min((w * 0.28).max(240.0));
+    let mid_w = (w - mid_x - right_w - 32.0).max(280.0);
+    let right_x = mid_x + mid_w + 16.0;
+    let mouse = mouse_position();
+    let mp = vec2(mouse.0, mouse.1);
+    let clicked = is_mouse_button_pressed(MouseButton::Left);
+    let mut result = None;
+
+    // --- Categorías (izquierda) ---
+    let cat_h = ((bottom - top) / cats.len() as f32).clamp(26.0, 36.0);
+    text("CATEGORÍAS", left_x, top - 8.0, 15.0, GOLD);
+    for (i, cat) in cats.iter().enumerate() {
+        let r = Rect::new(left_x, top + 6.0 + i as f32 * cat_h, left_w, cat_h - 4.0);
+        let hover = point_in(r, mp);
+        let selected = i == p.category;
+        panel(r, hover, selected);
+        let total = category_cards(*cat).len();
+        let count = p.pool.count_in_category(*cat);
+        text(
+            cat.label(),
+            r.x + 10.0,
+            r.y + cat_h * 0.68,
+            14.0,
+            if selected { GOLD } else { WHITE },
+        );
+        text(
+            &format!("{count}/{total}"),
+            r.x + left_w - 58.0,
+            r.y + cat_h * 0.68,
+            13.0,
+            MUTED,
+        );
+        if hover && clicked {
+            p.category = i;
+            p.index = 0;
+            p.scroll = 0;
+        }
+    }
+
+    // --- Lista de cartas de la categoría ---
+    let cat = cats[p.category];
+    let all = category_cards(cat);
+    let total = all.len();
+    if total == 0 {
+        p.index = 0;
+        p.scroll = 0;
+    } else if p.index >= total {
+        p.index = total - 1;
+    }
+    let row_h = 28.0;
+    let visible = (((bottom - top - 8.0) / row_h).floor() as usize).max(1);
+    let list_top = top + 8.0;
+    let list_h = visible as f32 * row_h;
+    let track = Rect::new(mid_x + mid_w + 4.0, list_top, 10.0, list_h);
+    let mut scroll = p.scroll;
+    scroll_list(&mut scroll, &mut false, total, visible, track, mp, clicked);
+    p.scroll = scroll;
+    text(
+        &format!(
+            "{} — {} cartas ({}/{} marcadas)",
+            cat.label(),
+            total,
+            p.pool.count_in_category(cat),
+            total
+        ),
+        mid_x,
+        top - 8.0,
+        15.0,
+        GOLD,
+    );
+    ensure_visible(p.index.min(total.saturating_sub(1)), &mut p.scroll, visible);
+    if total == 0 {
+        text(
+            "(Esta categoría no tiene cartas en el catálogo)",
+            mid_x,
+            list_top + 24.0,
+            16.0,
+            MUTED,
+        );
+    }
+    for slot in 0..visible {
+        let i = p.scroll + slot;
+        let Some(card) = all.get(i) else {
+            break;
+        };
+        let r = Rect::new(mid_x, list_top + slot as f32 * row_h, mid_w, row_h - 3.0);
+        let hover = point_in(r, mp);
+        let selected_row = i == p.index;
+        let locked = crate::game::CardPool::is_locked(&card.id);
+        let included = locked || p.pool.contains_id(&card.id);
+        panel(r, hover, selected_row);
+        let mark = if included { "[X]" } else { "[ ]" };
+        let mark_color = if included { GOLD } else { MUTED };
+        text(mark, r.x + 8.0, r.y + 19.0, 14.0, mark_color);
+        let name_w = (mid_w * 0.48).max(120.0);
+        text(
+            &ellipsis(&card.nombre, name_w, 14),
+            r.x + 42.0,
+            r.y + 19.0,
+            14.0,
+            if included { WHITE } else { MUTED },
+        );
+        let exp_x = r.x + 42.0 + name_w;
+        text(
+            &ellipsis(
+                &format!("{} · {}", card.expansion, card.tipo),
+                r.x + mid_w - exp_x - 8.0,
+                12,
+            ),
+            exp_x,
+            r.y + 18.0,
+            12.0,
+            MUTED,
+        );
+        if hover && clicked {
+            p.index = i;
+            p.pool.toggle(&card.id);
+        }
+    }
+    draw_scrollbar(p.scroll, total, visible, track);
+
+    // --- Detalle de la carta seleccionada (derecha) ---
+    let detail = Rect::new(right_x, top - 24.0, w - right_x - 32.0, bottom - top + 24.0);
+    draw_rectangle(detail.x, detail.y, detail.w, detail.h, PANEL);
+    draw_rectangle_lines(detail.x, detail.y, detail.w, detail.h, 1.0, EDGE);
+    if let Some(card) = all
+        .get(p.index.min(total.saturating_sub(1)))
+        .or_else(|| all.first())
+    {
+        let locked = crate::game::CardPool::is_locked(&card.id);
+        let included = locked || p.pool.contains_id(&card.id);
+        text(
+            &ellipsis(
+                &format!("{} {}", if included { "[X]" } else { "[ ]" }, card.nombre),
+                detail.w - 24.0,
+                18,
+            ),
+            detail.x + 12.0,
+            detail.y + 28.0,
+            18.0,
+            GOLD,
+        );
+        text(
+            &format!(
+                "{} · {}{}",
+                card.expansion,
+                card.tipo,
+                if locked { " · siempre incluida" } else { "" }
+            ),
+            detail.x + 12.0,
+            detail.y + 50.0,
+            13.0,
+            MUTED,
+        );
+        let lines = wrap_all(&card.texto, detail.w - 24.0, 14);
+        let mut y = detail.y + 78.0;
+        for line in lines {
+            if y > detail.y + detail.h - 12.0 {
+                break;
+            }
+            text(&line, detail.x + 12.0, y, 14.0, WHITE);
+            y += 19.0;
+        }
+    } else {
+        text(
+            "Sin cartas en esta categoría.",
+            detail.x + 12.0,
+            detail.y + 30.0,
+            14.0,
+            MUTED,
+        );
+    }
+
+    // --- Botones / teclado ---
+    let start_btn = Rect::new(w - 250.0, h - 62.0, 210.0, 40.0);
+    let hover_start = point_in(start_btn, mp);
+    panel(start_btn, hover_start, true);
+    text_centered(
+        "Comenzar (Enter)",
+        start_btn.x + start_btn.w / 2.0,
+        start_btn.y + 26.0,
+        16.0,
+        if hover_start { GOLD } else { WHITE },
+    );
+    if hover_start && clicked {
+        result = Some(CardPoolChoice::Start(p.pool.clone()));
+    }
+    if let Some(card) = all.get(p.index.min(total.saturating_sub(1)))
+        && is_key_pressed(KeyCode::Space)
+    {
+        p.pool.toggle(&card.id);
+    }
+    if is_key_pressed(KeyCode::Up) && p.index > 0 {
+        p.index -= 1;
+    }
+    if is_key_pressed(KeyCode::Down) && p.index + 1 < total {
+        p.index += 1;
+    }
+    if is_key_pressed(KeyCode::Left) && p.category > 0 {
+        p.category -= 1;
+        p.index = 0;
+        p.scroll = 0;
+    }
+    if is_key_pressed(KeyCode::Right) && p.category + 1 < cats.len() {
+        p.category += 1;
+        p.index = 0;
+        p.scroll = 0;
+    }
+    if is_key_pressed(KeyCode::A) {
+        for card in &all {
+            p.pool.set(&card.id, true);
+        }
+    }
+    if is_key_pressed(KeyCode::N) {
+        for card in &all {
+            p.pool.set(&card.id, false);
+        }
+    }
+    if is_key_pressed(KeyCode::T) {
+        p.pool = crate::game::CardPool::all();
+    }
+    if is_key_pressed(KeyCode::B) {
+        p.pool = crate::game::CardPool::base_only();
+    }
+    if is_key_pressed(KeyCode::Enter) {
+        result = Some(CardPoolChoice::Start(p.pool.clone()));
+    }
+    if is_key_pressed(KeyCode::Escape) {
+        result = Some(CardPoolChoice::Back);
+    }
+    let _ = cartas::todas();
+    text_centered(
+        "↑↓ carta · ←→ categoría · Espacio marcar · A toda · N ninguna · T todo · B solo Base · Enter comenzar · Esc volver",
+        w / 2.0,
+        h - 12.0,
+        13.0,
+        MUTED,
+    );
+    result
+}
+
 /// Ajuste de texto completo (sin truncar).
 pub fn wrap_all(s: &str, max_w: f32, size: u16) -> Vec<String> {
     let mut lines = Vec::new();

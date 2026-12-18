@@ -2720,3 +2720,103 @@ id: evento_windsofmagic
 tipo: Evento
 expansion: Mazo de Eventos (opcional)
 texto: Vientos mágicos permiten que cada héroe recupere una carta de hechizo ya utilizada.
+
+=== Pícaro ===
+id: hq21_picaro
+tipo: Carta de Héroe
+expansion: Héroes HQ21 (Pícaro y Monje)
+texto: Eres el Pícaro, un escaramuzador ágil mortal con cuchillas pequeñas, pero te falta la capacidad de usar Armaduras Metálicas y Escudos. Equipado con tu Bandolera de confianza, siempre estás preparado para el peligro.
+
+=== Pícara ===
+id: hq21_picara
+tipo: Carta de Héroe
+expansion: Héroes HQ21 (Pícaro y Monje)
+texto: Eres la Pícara, una escaramuzadora ágil mortal con cuchillas pequeñas, pero te falta la capacidad de usar Armaduras Metálicas y Escudos. Equipado con tu Bandolera de confianza, siempre estás preparada para el peligro.
+
+=== Monje ===
+id: hq21_monje
+tipo: Carta de Héroe
+expansion: Héroes HQ21 (Pícaro y Monje)
+texto: Eres el Monje, estudiante de Técnicas de combate sin armas formadas en reverencia a los Elementos. Reniegas de usar Armaduras y Escudos, prefiriendo confiar en tu gallardía y agilidad. Solo puedes empuñar Dagas, Ballestas, Hachas de Mano, Espadas Cortas y Bastones.
+
+=== Bandolera ===
+id: hq21_bandolera
+tipo: Carta de Equipo
+expansion: Héroes HQ21 (Pícaro y Monje)
+grupo: Objeto
+precio: 300
+texto: Funciona como un Conjunto de Herramientas para desactivar Trampas y además siempre estarás armada con una Daga. Solo puede ser utilizado por la Pícara.
+
+=== Ambidiestra ===
+id: hq21_ambidiestra
+tipo: Habilidad
+expansion: Héroes HQ21 (Pícaro y Monje)
+texto: Una vez por turno, cuando atacas con una Espada Corta o una Daga podrás realizar un ataque adicional con una Daga. No se descarta después de usar.
+
+=== Ataque de Oportunidad ===
+id: hq21_ataque_oportunidad
+tipo: Habilidad
+expansion: Héroes HQ21 (Pícaro y Monje)
+texto: Una vez por turno, puedes lanzar 1 Dado de Combate adicional cuando ataques a un Monstruo que esté junto a otro Héroe. No se descarta después de usar.
+
+=== Movilidad de Combate ===
+id: hq21_movilidad_combate
+tipo: Habilidad
+expansion: Héroes HQ21 (Pícaro y Monje)
+texto: Puedes moverte sin ser vista a través de espacios ocupados por Monstruos. No se descarta después de usar.
+
+=== Ojo de la Tormenta ===
+id: hq21_ojo_tormenta
+tipo: Habilidad
+expansion: Héroes HQ21 (Pícaro y Monje)
+grupo: Aire
+texto: Como una Acción, realiza un Ataque sin Arma contra todos los Enemigos Adyacentes. Esta técnica te permite Atacar en Diagonal. Tras utilizarse, el Estilo Elemental de Aire se agota.
+
+=== Dragón Volador ===
+id: hq21_dragon_volador
+tipo: Habilidad
+expansion: Héroes HQ21 (Pícaro y Monje)
+grupo: Aire
+texto: Tienes éxito automático cuando intentes Saltar por encima de una Trampa. Tras utilizarse, el Estilo Elemental de Aire se agota.
+
+=== Hablar con la Piedra ===
+id: hq21_hablar_piedra
+tipo: Habilidad
+expansion: Héroes HQ21 (Pícaro y Monje)
+grupo: Tierra
+texto: Busca Puertas Secretas y Trampas con una misma acción. Tras utilizarse, el Estilo Elemental de Tierra se agota.
+
+=== Fuerza de Montaña ===
+id: hq21_fuerza_montana
+tipo: Habilidad
+expansion: Héroes HQ21 (Pícaro y Monje)
+grupo: Tierra
+texto: Tira 2 Dados de Ataque adicionales en un Ataque sin Arma. Tras utilizarse, el Estilo Elemental de Tierra se agota.
+
+=== Espíritu Ardiente ===
+id: hq21_espiritu_ardiente
+tipo: Habilidad
+expansion: Héroes HQ21 (Pícaro y Monje)
+grupo: Fuego
+texto: Como una Acción, emite un brillante rayo de energía desde el centro de tu alma. Este rayo puede ir Recto o en Diagonal y continúa hasta encontrarse con una Pared o una Puerta cerrada. Cada Enemigo impactado por el rayo sufre un Daño de 2 Puntos Corporales. Tras utilizarse, el Estilo Elemental de Fuego se agota. Los Estilos Elementales de Aire, Agua y Tierra deben estar agotados antes de activar el Estilo Elemental de Fuego.
+
+=== Toque de Infierno Infinito ===
+id: hq21_toque_infierno
+tipo: Habilidad
+expansion: Héroes HQ21 (Pícaro y Monje)
+grupo: Fuego
+texto: Como una Acción, inflige un Daño de 1 Punto Corporal a un Enemigo Adyacente. El objetivo sufrirá un Daño adicional de 2 Puntos Corporales al final de su siguiente turno. Tras utilizarse, el Estilo Elemental de Fuego se agota. Los Estilos Elementales de Aire, Agua y Tierra deben estar agotados antes de activar el Estilo Elemental de Fuego.
+
+=== Torrente Giratorio ===
+id: hq21_torrente_giratorio
+tipo: Habilidad
+expansion: Héroes HQ21 (Pícaro y Monje)
+grupo: Agua
+texto: Activa esta Técnica cuando sufras Daño para cancelar dicho Daño, aunque sea durante el Turno de un Monstruo. Tras utilizarse, el Estilo Elemental de Agua se agota.
+
+=== Marejada ===
+id: hq21_marejada
+tipo: Habilidad
+expansion: Héroes HQ21 (Pícaro y Monje)
+grupo: Agua
+texto: Activa esta Técnica en tu Turno para repartir tu tirada total de Movimiento entre antes y después de realizar tu Acción. Tras utilizarse, el Estilo Elemental de Agua se agota.

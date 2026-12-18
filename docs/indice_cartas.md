@@ -23,7 +23,7 @@ de Héroe y de Terror; dos `Oro!`, dos `Peligro!` y dos `El Señor de los Brujos
 con `id` explícito). Solo se añaden cartas cotejadas; las dudosas se marcan y no
 se inventan.
 
-Estado actual del `cartas.txt`: **440 bloques**, todos con texto. Desglose:
+Estado actual del `cartas.txt`: **455 bloques**, todos con texto. Desglose:
 
 | Expansión (`expansion`) | Bloques | Contenido volcado |
 |---|---:|---|
@@ -49,6 +49,7 @@ Estado actual del `cartas.txt`: **440 bloques**, todos con texto. Desglose:
 | `La Cripta de la Oscuridad Perpetua` | 18 | 4 pociones, 3 artefactos, Lanza de dragón, 2 pergaminos, Aliento Ácido (Venim), 7 monstruos/jefes |
 | `La Horda del Ogro` | 14 | 13 monstruos/jefes y Lobo aliado (textos del libreto, sin PDF de cartas) |
 | `Mazo de Eventos (opcional)` | 46 | Las 46 cartas del mazo de eventos de `src/game/dungeon.rs` / `docs/eventos.md` (texto del motor) |
+| `Héroes HQ21 (Pícaro y Monje)` | 15 | Pícaro, Pícara y Monje; Bandolera; 3 Habilidades de Pícaro y las 8 Técnicas de Estilo Elemental del Monje |
 
 Criterios aplicados al volcado:
 
@@ -94,13 +95,51 @@ cartas impresas):
   `id` propio.
 - **Delthrak:** el libreto no trae cartas físicas ni textos de los hechizos de
   Terror; se volcaron las cartas de equipo/tesoro/pociones/artefactos y los
-  perfiles de monstruos/jefes literales del libreto. Las cartas de héroe de
-  `Pícara` y del `Monje` tienen texto total o parcialmente `[DUDOSO]/[ILEGIBLE]`
-  y no se volcaron enteras; quedan pendientes.
+  perfiles de monstruos/jefes literales del libreto.
+- **Pícaro/Pícara y Monje (HQ21):** releídos directamente del PDF
+  `HQ21 Rogue print ES V1.0.pdf` renderizado a 150 dpi y de los PNG de
+  `HQ21 Monjes ES v1.0/` a tamaño completo. Corrige los `[DUDOSO]/[ILEGIBLE]`
+  de `docs/fuentes/nuevos-heroes-delthrak.md`: el PDF de Pícara trae Pícaro
+  (M) y Pícara (F), Bandolera (300), Daga y 3 Habilidades (Ambidiestra, Ataque
+  de Oportunidad, Movilidad de Combate); no trae cartas de Capa/Ballesta/
+  Herramientas. El Monje tiene Cuerpo 6 (no 7) y 8 Técnicas reales en 4
+  Estilos Elementales (Aire: Ojo de la Tormenta/Dragón Volador; Tierra:
+  Hablar con la Piedra/Fuerza de Montaña; Agua: Torrente Giratorio/Marejada;
+  Fuego: Espíritu Ardiente/Toque de Infierno Infinito), con la regla de que
+  Fuego exige haber agotado Aire, Agua y Tierra. Las cartas de héroe (y sus
+  habilidades/hechizos propios + el pack HQ21) están siempre incluidas en
+  cualquier `CardPool`.
 - **Horda del Ogro:** no hay PDF de cartas; se volcaron los perfiles de
   monstruos/jefe/aliado con mecánica literal del libreto. Los hechizos mentales
   (`Parálisis Mental`, `Subyugación`, `Explosión Mental`) se citan en el libro
   de forma fragmentaria y no se volcaron como carta completa (pendiente).
+
+## Selección de cartas por expansión o misión personalizada
+
+El módulo `src/game/card_pool.rs` (`CardPool`, `CardCategory`) define qué
+cartas están activas en una partida:
+
+- **Campañas oficiales:** `CardPool::for_campaign(clave)` incluye siempre
+  Base (oficial + Fimir extra) más la expansión de la campaña (`ltdk`, `ttp`,
+  `tsqt`, `trowl`, `toh`, `congelado`, `espejo`, `luna`, `delthrak`, `cripta`,
+  misiones online `nc/rogar/xorxel/norte/caida/reinabruja`). Los packs FM de la
+  expansión se incluyen con ella.
+- **Cartas de héroe siempre disponibles:** todas las cartas de tipo
+  `Carta de Héroe`, `Habilidad` y `Hechizo de Héroe` (más todo el pack
+  `Héroes HQ21 (Pícaro y Monje)`) se añaden a cualquier pool, sea Base o una
+  expansión; no se pueden desmarcar en el selector.
+- **Misiones personalizadas:** antes de elegir héroes se abre el selector
+  `CardPoolPicker` (gfx) o preguntas de consola (TUI) con las categorías
+  Tesoro, Artefactos, Hechizos de Terror/Caos, Hechizos de Héroe, Pergaminos,
+  Equipo, Pociones, Monstruos, Héroes, Habilidades, Reactivos, Mercenarios,
+  Aliados y Eventos. Permite marcar/desmarcar cartas, activar/desactivar una
+  categoría entera o aplicar atajos (solo Base, todo, etc.). La selección se
+  guarda en `SaveData.card_pool` (y por tanto en perfiles).
+- **Uso real:** `TreasureDeck::from_pool` construye el mazo de Tesoro con las
+  cartas de tipo Tesoro incluidas (Base + expansión o selección personalizada),
+  respetando `copias`; las cartas especiales de expansión se conservan con su
+  id y texto real. El resto de categorías quedan disponibles para catálogos y
+  selectores del juego a través del mismo pool.
 
 ## Inventario por expansión
 
@@ -120,7 +159,8 @@ cartas impresas):
 | `espejo` Alquimia | `08.1.2 - La Maga del Espejo - Cartas (Alquimia).pdf` | 8 | Reimpresión de las mismas planchas de `Cartas.pdf` | Sin cartas nuevas que duplicar |
 | `espejo` FM | `08.1.2 - La Maga del Espejo - Cartas - Jefes Finales (FM).pdf` | 2 | Tormuk (×3 arte), Alquimista (×2), Sinestra (×2) | Volcado (3 bloques; Alquimista FM discrepante del libro) |
 | `luna` | `09.2.2 - Luna del Terror -  Cartas.pdf` | 14 | 7 planchas de anverso revisadas visualmente | Volcado (56 bloques; 20 pociones, no 18) |
-| `delthrak` | — (libreto `HQ21 Las Junglas de Delthrak`) | 52 | Cartas de equipo/tesoro/pociones/artefactos y perfiles de monstruos | Volcado (35 bloques); Pícara y Monje pendientes por `[DUDOSO]` |
+| `delthrak` | — (libreto `HQ21 Las Junglas de Delthrak`) + HQ21 Rogue/Monjes | 52 | Cartas de equipo/tesoro/pociones/artefactos y perfiles de monstruos | Volcado (35 bloques) |
+| `HQ21` | `HQ21 Rogue print ES V1.0.pdf` + `HQ21 Monjes ES v1.0/*.png` | 4 + 17 PNG | Pícaro/Pícara, Monje, Bandolera, 3 habilidades de Pícaro, 8 técnicas de Monje | Volcado (15 bloques, revisado a alta resolución); siempre disponibles en cualquier pool |
 | `cripta` | `11.1.2 ... Cartas - Druida.pdf` y `... - Venim.pdf` | 2+2 | Druida, Daga, 3 hechizos; Aliento Ácido, Venim; resto del libro | Volcado (18 bloques; Druida/Daga/hechizos reimpresos ya en Mythic) |
 | `nc` FM | `01.1.1 - Nuevos Comienzos - Cartas - Jefes Finales.pdf` | 2 | 6 monstruos/jefes + Guanteletes | Volcado (7 bloques) |
 

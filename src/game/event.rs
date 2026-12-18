@@ -299,6 +299,9 @@ pub enum Event {
         hero: crate::entity::EntityId,
         name: String,
         amount: u32,
+        /// Aviso completo (título + texto de carta) si viene del mazo de Tesoro.
+        #[serde(default)]
+        card: Option<String>,
     },
     PotionFound {
         hero: crate::entity::EntityId,
@@ -338,6 +341,9 @@ pub enum Event {
         name: String,
         hazard: String,
         damage: u8,
+        /// Aviso completo (título + texto de carta) si viene del mazo de Tesoro.
+        #[serde(default)]
+        card: Option<String>,
     },
     WanderingMonster {
         enemy: crate::entity::EntityId,
@@ -693,8 +699,14 @@ impl Event {
             Event::HeroDied { name, .. } => format!("¡{name} ha muerto!"),
             Event::EnemyDied { name, .. } => format!("{name} ha sido derrotado."),
             Event::SearchResult(text) => text.clone(),
-            Event::GoldFound { name, amount, .. } => {
-                format!("{name} encuentra {amount} monedas de oro.")
+            Event::GoldFound {
+                name, amount, card, ..
+            } => {
+                if let Some(card) = card {
+                    format!("{name} encuentra un tesoro: {card} (+{amount} de oro)")
+                } else {
+                    format!("{name} encuentra {amount} monedas de oro.")
+                }
             }
             Event::PotionFound { name, potion, .. } => {
                 let titulo = crate::game::cartas::titulo_o(potion, potion);
@@ -753,9 +765,14 @@ impl Event {
                 name,
                 hazard,
                 damage,
+                card,
                 ..
             } => {
-                format!("{name} sufre {hazard}: {damage} de daño.")
+                if let Some(card) = card {
+                    format!("{name} sufre una carta de peligro: {card} ({damage} de daño)")
+                } else {
+                    format!("{name} sufre {hazard}: {damage} de daño.")
+                }
             }
             Event::WanderingMonster { name, pos, .. } => format!(
                 "¡Monstruo errante! {name} aparece en ({},{}).",

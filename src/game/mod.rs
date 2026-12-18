@@ -1,5 +1,6 @@
 pub mod ai;
 pub mod board;
+pub mod card_pool;
 pub mod cartas;
 pub mod combat;
 pub mod difficulty;
@@ -14,6 +15,7 @@ pub mod terror;
 pub mod treasure;
 
 pub use board::{Board, EffectContext};
+pub use card_pool::{CardCategory, CardPool};
 pub use difficulty::Difficulty;
 pub use dungeon::{DungeonCard, DungeonDeck, PendingEvent};
 pub use event::{Action, Direction, Event, EventTone};

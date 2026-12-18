@@ -32,7 +32,7 @@ impl CardText {
     }
 }
 
-fn normalizar(nombre: &str) -> String {
+pub(crate) fn normalizar(nombre: &str) -> String {
     nombre
         .trim()
         .to_lowercase()

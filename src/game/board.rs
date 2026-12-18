@@ -351,6 +351,7 @@ impl Board {
                     name,
                     hazard: format!("Estatua maldita (dado rojo {roll})"),
                     damage: 1,
+                    card: None,
                 });
             }
         }
@@ -376,6 +377,7 @@ impl Board {
                 name,
                 hazard: "Forja de los Enanos".into(),
                 damage: 1,
+                card: None,
             });
         }
         events
@@ -555,6 +557,7 @@ impl Board {
                         hero,
                         name: hero_name.unwrap_or_else(|| "El héroe".into()),
                         amount: *amount,
+                        card: None,
                     });
                 } else {
                     events.push(Event::Info(format!(
@@ -2423,6 +2426,7 @@ impl Board {
                             name: name.clone(),
                             hazard: "Fogata".into(),
                             damage: 1,
+                            card: None,
                         });
                         events.push(Event::Info(format!(
                             "{name} atraviesa la fogata y pierde 1 PC."
@@ -2468,6 +2472,7 @@ impl Board {
                             name: name.clone(),
                             hazard: format!("Cuchillas giratorias ({faces_text})"),
                             damage: 1,
+                            card: None,
                         });
                     } else {
                         events.push(Event::Info(format!(
@@ -3416,6 +3421,7 @@ impl Board {
                     hero,
                     name: name.clone(),
                     amount: furniture.gold_on_destroy,
+                    card: None,
                 });
             }
             if let Some(potion_name) = furniture.potion_on_destroy.clone()
@@ -3563,6 +3569,7 @@ impl Board {
                     .map(|e| e.name().to_string())
                     .unwrap_or_default(),
                 amount: special.gold,
+                card: None,
             });
         }
     }
@@ -3639,6 +3646,7 @@ impl Board {
                 name,
                 hazard: "Beber de nuevo del Estanque Sagrado".into(),
                 damage: 3,
+                card: None,
             });
             events.push(Event::Info(
                 "Las bendiciones anteriores se revierten y pierdes 3 PC.".into(),
@@ -3837,6 +3845,7 @@ impl Board {
                     name,
                     hazard: trap_name,
                     damage,
+                    card: None,
                 });
             }
             return events;
@@ -4923,6 +4932,7 @@ impl Board {
                         name: victim_name,
                         hazard: format!("trampa en {furniture_name} ({trap_name})"),
                         damage,
+                        card: None,
                     });
                 }
             } else {
@@ -4934,6 +4944,7 @@ impl Board {
                     name: actor_name,
                     hazard: format!("trampa en {furniture_name} ({trap_name})"),
                     damage,
+                    card: None,
                 });
             }
             turn.take_action();
@@ -5024,6 +5035,7 @@ impl Board {
                             hero,
                             name: actor_name.clone(),
                             amount: special.gold,
+                            card: None,
                         });
                     }
                     let artifact_name = match artifact.as_str() {
@@ -5059,6 +5071,7 @@ impl Board {
                             hero,
                             name: actor_name.clone(),
                             amount: special.gold,
+                            card: None,
                         });
                     }
                     turn.take_action();
@@ -5149,6 +5162,7 @@ impl Board {
             None
         };
         let describe = card.describe();
+        let card_title = card.titulo();
         match card {
             crate::game::TreasureCard::Gold { amount, .. } => {
                 if let Some(entity) = self.entity_mut(hero) {
@@ -5159,6 +5173,7 @@ impl Board {
                     hero,
                     name: actor_name,
                     amount,
+                    card: Some(describe),
                 });
             }
             crate::game::TreasureCard::Potion(potion) => {
@@ -5181,8 +5196,9 @@ impl Board {
                 events.push(Event::HazardDrawn {
                     hero,
                     name: actor_name,
-                    hazard: describe,
+                    hazard: card_title,
                     damage,
+                    card: Some(describe),
                 });
             }
             crate::game::TreasureCard::WanderingMonster => {
@@ -5200,6 +5216,45 @@ impl Board {
             crate::game::TreasureCard::Nothing => {
                 turn.take_action();
                 events.push(Event::SearchResult(describe));
+            }
+            crate::game::TreasureCard::Special { id } => {
+                turn.take_action();
+                let mut aviso = describe;
+                match id.as_str() {
+                    "congelado_veneno" | "luna_veneno" => {
+                        let face = dice.face();
+                        let outcome = if face.is_skull() {
+                            if let Some(entity) = self.entity_mut(hero) {
+                                entity.vitality.mind = entity.vitality.mind.saturating_sub(1);
+                            }
+                            format!(
+                                "{} saca {} y pierde 1 Punto Mental.",
+                                actor_name,
+                                face.glyph()
+                            )
+                        } else {
+                            format!("{} saca {} y no sufre daño.", actor_name, face.glyph())
+                        };
+                        aviso.push_str("\n\n");
+                        aviso.push_str(&outcome);
+                    }
+                    "espejo_capa_elfica_paso" => {
+                        if let Some(entity) = self.entity_mut(hero)
+                            && !entity.artifacts.iter().any(|a| a == "capa_elfica_paso")
+                        {
+                            entity.artifacts.push("capa_elfica_paso".to_string());
+                        }
+                        aviso.push_str("\n\nSe guarda como artefacto en la mochila.");
+                    }
+                    "espejo_paseo_aereo" => {
+                        if let Some(entity) = self.entity_mut(hero) {
+                            entity.spider_steps = true;
+                        }
+                        aviso.push_str("\n\nPuedes atravesar peligros durante este turno.");
+                    }
+                    _ => {}
+                }
+                events.push(Event::SearchResult(aviso));
             }
         }
         if let Some(card) = returned {

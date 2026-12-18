@@ -48,8 +48,22 @@ pub fn push_log(ui: &mut UiState, events: &[Event]) {
 pub fn push_notices(ui: &mut UiState, game: &GameState, events: &[Event]) {
     for event in events {
         let line = match event {
-            Event::GoldFound { name, amount, .. } => {
-                format!("{name} encuentra {amount} monedas de oro.")
+            Event::GoldFound {
+                name, amount, card, ..
+            } => {
+                if let Some(card) = card {
+                    format!("{name} encuentra un tesoro:\n\n{card}\n\n+{amount} monedas de oro.")
+                } else {
+                    format!("{name} encuentra {amount} monedas de oro.")
+                }
+            }
+            Event::HazardDrawn {
+                name,
+                damage,
+                card: Some(card),
+                ..
+            } => {
+                format!("{name} sufre una carta de peligro:\n\n{card}\n\nDaño: {damage}.")
             }
             Event::PotionFound { potion, .. } => {
                 let titulo = crate::game::cartas::titulo_o(potion, potion);

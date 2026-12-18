@@ -25,8 +25,12 @@ enum Starter {
     Missions {
         missions: Vec<String>,
         from: usize,
+        card_pool: crate::game::CardPool,
     },
-    Mission(String),
+    Mission {
+        path: String,
+        card_pool: crate::game::CardPool,
+    },
 }
 
 struct GameScreen {
@@ -47,11 +51,19 @@ impl GameScreen {
         events: bool,
     ) -> Result<Self, String> {
         let game = match &starter {
-            Starter::Missions { missions, from } => {
-                GameState::from_missions(missions.clone(), *from, classes)?
+            Starter::Missions {
+                missions,
+                from,
+                card_pool,
+            } => GameState::from_missions_with_pool(
+                missions.clone(),
+                *from,
+                classes,
+                card_pool.clone(),
+            )?,
+            Starter::Mission { path, card_pool } => {
+                GameState::single_mission_with_heroes_and_pool(path, classes, card_pool.clone())?
             }
-            Starter::Mission(path) if classes.is_empty() => GameState::single_mission(path)?,
-            Starter::Mission(path) => GameState::single_mission_with_heroes(path, classes)?,
         };
         let mut game = game;
         game.set_dungeon_events(events);
@@ -81,7 +93,7 @@ impl GameScreen {
                 .unwrap_or_default()
         );
         // Las campañas crean un perfil de grupo; las misiones sueltas no.
-        let is_campaign = !matches!(starter, Starter::Mission(_));
+        let is_campaign = !matches!(starter, Starter::Mission { .. });
         let (profile_path, profile_name) = if is_campaign {
             let name = profile::next_group_name();
             match profile::save_profile(&game, &name) {
@@ -165,6 +177,10 @@ enum Screen {
     Profiles(menu::ProfilePicker),
     Campaigns(menu::CampaignPicker),
     Missions(menu::MissionBrowser),
+    CardPool {
+        path: String,
+        picker: menu::CardPoolPicker,
+    },
     Heroes {
         starter: Starter,
         picker: menu::HeroPicker,
@@ -235,6 +251,7 @@ pub async fn run() {
             Screen::Profiles(p) => profiles_frame(p, &assets),
             Screen::Campaigns(p) => campaigns_frame(p, &assets),
             Screen::Missions(b) => missions_frame(b, &assets),
+            Screen::CardPool { path, picker } => card_pool_frame(path, picker, &assets),
             Screen::Heroes { starter, picker } => heroes_frame(starter, picker, &assets),
             Screen::Game(game) => game_frame(game, &assets),
             Screen::Editor(ed) => editor_frame(ed),
@@ -248,7 +265,7 @@ pub async fn run() {
 
 fn campaign_label(starter: &Starter) -> String {
     match starter {
-        Starter::Missions { missions, from } => {
+        Starter::Missions { missions, from, .. } => {
             let key =
                 profile::campaign_key_from_path(missions.first().map(String::as_str).unwrap_or(""));
             format!(
@@ -257,7 +274,9 @@ fn campaign_label(starter: &Starter) -> String {
                 from + 1
             )
         }
-        Starter::Mission(path) => format!("Misión suelta · {}", menu::map_title(path)),
+        Starter::Mission { path, .. } => {
+            format!("Misión suelta · {}", menu::map_title(path))
+        }
     }
 }
 
@@ -334,6 +353,7 @@ fn starter_from_game(game: &GameState) -> Starter {
     Starter::Missions {
         missions: game.missions.clone(),
         from: game.mission_index,
+        card_pool: game.card_pool.clone(),
     }
 }
 
@@ -395,12 +415,26 @@ fn missions_frame(b: &mut menu::MissionBrowser, assets: &assets::Assets) -> Opti
     let origin = b.origin;
     match menu::draw_missions(b, assets)? {
         MissionChoice::Pick(path) => {
+            let custom = profile::is_custom_mission_path(&path);
+            if custom {
+                return Some(Screen::CardPool {
+                    picker: menu::CardPoolPicker::new(&path),
+                    path,
+                });
+            }
             let starter = match (origin, &b.campaign) {
-                (MissionOrigin::Standalone, _) | (_, None) => Starter::Mission(path),
+                (MissionOrigin::Standalone, _) | (_, None) => Starter::Mission {
+                    card_pool: crate::game::CardPool::for_mission_path(&path),
+                    path,
+                },
                 (_, Some(key)) => {
                     let missions = menu::campaign_missions(key);
                     let from = missions.iter().position(|p| *p == path).unwrap_or(0);
-                    Starter::Missions { missions, from }
+                    Starter::Missions {
+                        missions,
+                        from,
+                        card_pool: crate::game::CardPool::for_campaign(key),
+                    }
                 }
             };
             Some(heroes_screen(starter))
@@ -420,6 +454,21 @@ fn missions_frame(b: &mut menu::MissionBrowser, assets: &assets::Assets) -> Opti
             })),
             MissionOrigin::InGame => Some(Screen::Menu(fresh_menu())),
         },
+    }
+}
+
+fn card_pool_frame(
+    path: &str,
+    picker: &mut menu::CardPoolPicker,
+    assets: &assets::Assets,
+) -> Option<Screen> {
+    use menu::CardPoolChoice;
+    match menu::draw_card_pool(picker, assets)? {
+        CardPoolChoice::Start(card_pool) => Some(heroes_screen(Starter::Mission {
+            path: path.to_string(),
+            card_pool,
+        })),
+        CardPoolChoice::Back => Some(Screen::Menu(fresh_menu())),
     }
 }
 
@@ -885,7 +934,7 @@ fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen
             Starter::Missions { missions, .. } => Some(profile::campaign_key_from_path(
                 missions.first().map(String::as_str).unwrap_or(""),
             )),
-            Starter::Mission(_) => None,
+            Starter::Mission { .. } => None,
         };
         return Some(Screen::Missions(menu::MissionBrowser {
             index: 0,
@@ -1165,6 +1214,9 @@ fn editor_frame(ed: &mut editor::EditorState) -> Option<Screen> {
     match handle_editor(ed) {
         EditorOutcome::Continue => None,
         EditorOutcome::Exit => Some(Screen::Menu(fresh_menu())),
-        EditorOutcome::Play(path) => Some(heroes_screen(Starter::Mission(path))),
+        EditorOutcome::Play(path) => Some(Screen::CardPool {
+            picker: menu::CardPoolPicker::new(&path),
+            path,
+        }),
     }
 }

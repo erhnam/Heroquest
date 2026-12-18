@@ -5,6 +5,7 @@ use crate::entity::hero::normalize_class;
 use crate::entity::shared::SpellEffect;
 use crate::entity::{Entity, EntityId};
 use crate::game::board::{Board, EffectContext};
+use crate::game::card_pool::CardPool;
 use crate::game::dungeon::{DungeonDeck, PendingEvent};
 use crate::game::event::{Event, EventTone};
 use crate::game::treasure::TreasureDeck;
@@ -313,6 +314,8 @@ pub struct GameState {
     pub stats: MissionStats,
     pub mission_index: usize,
     pub missions: Vec<String>,
+    /// Cartas activas (Base + expansión oficial o selección personalizada).
+    pub card_pool: CardPool,
     pub deck: TreasureDeck,
     /// Mazo de eventos de mazmorra (regla opcional).
     pub dungeon: DungeonDeck,
@@ -353,6 +356,10 @@ pub struct SaveData {
     pub turn: HeroTurnState,
     pub round: u32,
     pub deck: TreasureDeck,
+    /// Pool de cartas activo. `None` en guardados antiguos: se deriva de la
+    /// campaña/misiones al cargar.
+    #[serde(default)]
+    pub card_pool: Option<CardPool>,
     #[serde(default)]
     pub dungeon: DungeonDeck,
     #[serde(default)]
@@ -407,14 +414,6 @@ impl GameState {
         crate::game::shop::catalog_for(self.uses_delthrak_potions())
     }
 
-    fn deck_for_mission(path: &str) -> TreasureDeck {
-        if Self::is_delthrak_path(path) {
-            TreasureDeck::delthrak()
-        } else {
-            TreasureDeck::full()
-        }
-    }
-
     /// Pociones que pueden elegirse como premio de la Conclusión C (todas
     /// las de la tienda del alquimista). Variante histórica sin contexto de
     /// campaña: conserva las dos variantes de curación para compatibilidad.
@@ -460,7 +459,8 @@ impl GameState {
     pub fn new() -> Result<Self, String> {
         let missions: Vec<String> = CAMPAIGN.iter().map(|s| s.to_string()).collect();
         let map = Map::load(&missions[0])?;
-        let mut deck = TreasureDeck::full();
+        let card_pool = CardPool::base_only();
+        let mut deck = TreasureDeck::from_pool(&card_pool);
         let mut dice = RandomDice::new();
         deck.shuffle(&mut dice);
         // Mazo personalizado si el usuario aporta maps/treasure.txt.
@@ -471,16 +471,20 @@ impl GameState {
             missions,
             0,
             custom.unwrap_or(deck),
+            card_pool,
         ))
     }
 
     pub fn with_dice(map: Map, dice: Box<dyn Dice>) -> Self {
+        let card_pool = CardPool::base_only();
+        let deck = TreasureDeck::from_pool(&card_pool);
         Self::with_missions(
             map,
             dice,
             vec!["maps/level1.txt".to_string()],
             0,
-            TreasureDeck::full(),
+            deck,
+            card_pool,
         )
     }
 
@@ -492,10 +496,21 @@ impl GameState {
     /// Misión suelta con héroes elegidos (1-4 clases, sin duplicados).
     /// Si `classes` está vacío se usan los héroes definidos en el mapa.
     pub fn single_mission_with_heroes(path: &str, classes: &[String]) -> Result<Self, String> {
+        let pool = CardPool::for_mission_path(path);
+        Self::single_mission_with_heroes_and_pool(path, classes, pool)
+    }
+
+    /// Misión suelta con héroes y un pool de cartas explícito (misiones
+    /// personalizadas: Base + las cartas que elija el jugador).
+    pub fn single_mission_with_heroes_and_pool(
+        path: &str,
+        classes: &[String],
+        card_pool: CardPool,
+    ) -> Result<Self, String> {
         let mut map = Map::load(path)?;
         apply_hero_selection(&mut map, classes)?;
         let mut dice = RandomDice::new();
-        let mut deck = Self::deck_for_mission(path);
+        let mut deck = TreasureDeck::from_pool(&card_pool);
         deck.shuffle(&mut dice);
         let custom = Self::load_custom_deck(&mut dice);
         Ok(Self::with_missions(
@@ -504,6 +519,7 @@ impl GameState {
             vec![path.to_string()],
             0,
             custom.unwrap_or(deck),
+            card_pool,
         ))
     }
 
@@ -594,6 +610,18 @@ impl GameState {
         start: usize,
         classes: &[String],
     ) -> Result<Self, String> {
+        let first_path = missions.first().map(String::as_str).unwrap_or("");
+        let pool = CardPool::for_mission_path(first_path);
+        Self::from_missions_with_pool(missions, start, classes, pool)
+    }
+
+    /// Campaña/misiones con un pool de cartas explícito.
+    pub fn from_missions_with_pool(
+        missions: Vec<String>,
+        start: usize,
+        classes: &[String],
+        card_pool: CardPool,
+    ) -> Result<Self, String> {
         if missions.is_empty() {
             return Err("La campaña no tiene misiones.".to_string());
         }
@@ -601,8 +629,7 @@ impl GameState {
         let mut map = Map::load(&missions[start])?;
         apply_hero_selection(&mut map, classes)?;
         let mut dice = RandomDice::new();
-        let first_path = missions.first().map(String::as_str).unwrap_or("");
-        let mut deck = Self::deck_for_mission(first_path);
+        let mut deck = TreasureDeck::from_pool(&card_pool);
         deck.shuffle(&mut dice);
         let custom = Self::load_custom_deck(&mut dice);
         Ok(Self::with_missions(
@@ -611,6 +638,7 @@ impl GameState {
             missions,
             start,
             custom.unwrap_or(deck),
+            card_pool,
         ))
     }
 
@@ -629,6 +657,7 @@ impl GameState {
         missions: Vec<String>,
         mission_index: usize,
         deck: TreasureDeck,
+        card_pool: CardPool,
     ) -> Self {
         let board = Board::new(map);
         let hero_order = board.heroes_in_order();
@@ -646,6 +675,7 @@ impl GameState {
             stats: MissionStats::default(),
             mission_index,
             missions,
+            card_pool,
             deck,
             dungeon: DungeonDeck::default(),
             pending_event: None,
@@ -718,6 +748,7 @@ impl GameState {
                     cards.push(TreasureCard::Gold {
                         amount,
                         label: parts[2].to_string(),
+                        card_id: None,
                     });
                 }
                 Some("potion") => {
@@ -743,6 +774,7 @@ impl GameState {
                         name: parts[1].to_string(),
                         description: parts[2].to_string(),
                         damage,
+                        card_id: None,
                     });
                 }
                 Some("wandering") => cards.push(TreasureCard::WanderingMonster),
@@ -1442,6 +1474,7 @@ impl GameState {
                     name,
                     hazard: "Engendros adheridos".into(),
                     damage: spawnling_damage,
+                    card: None,
                 });
                 events.extend(self.board.remove_dead(&mut *self.dice));
                 let mission_before = self.mission_index;
@@ -2474,7 +2507,7 @@ impl GameState {
             entity.bear_form = false;
             entity.dark_wings = false;
         }
-        let mut deck = Self::deck_for_mission(path);
+        let mut deck = TreasureDeck::from_pool(&self.card_pool);
         deck.shuffle(&mut *self.dice);
         self.board = board;
         self.deck = deck;
@@ -2534,6 +2567,7 @@ impl GameState {
             turn: self.turn,
             round: self.round,
             deck: self.deck.clone(),
+            card_pool: Some(self.card_pool.clone()),
             dungeon: self.dungeon.clone(),
             pending_event: self.pending_event.clone(),
             shop_phase: self.phase == Phase::Shop,
@@ -2577,6 +2611,10 @@ impl GameState {
         }
         let saved_phase = data.phase;
         let legacy_shop_phase = data.shop_phase;
+        let mut card_pool = data.card_pool.clone().unwrap_or_else(|| {
+            CardPool::for_mission_path(data.missions.first().map(String::as_str).unwrap_or(""))
+        });
+        card_pool.ensure_always_included();
         let mut state = Self {
             board: data.board,
             dice: Box::new(RandomDice::new()),
@@ -2591,6 +2629,7 @@ impl GameState {
             stats: data.stats,
             mission_index: data.mission_index,
             missions: data.missions,
+            card_pool,
             deck: data.deck,
             dungeon: data.dungeon,
             pending_event: data.pending_event,

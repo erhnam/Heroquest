@@ -40,11 +40,14 @@ pub fn run() -> Result<(), String> {
                 run_game(game)?;
             }
             MenuAction::Mission(path, classes) => {
-                let game = if classes.is_empty() {
-                    GameState::single_mission(&path)
+                let game = if crate::game::profile::is_custom_mission_path(&path) {
+                    let pool = choose_card_pool_tui()?;
+                    GameState::single_mission_with_heroes_and_pool(&path, &classes, pool)?
+                } else if classes.is_empty() {
+                    GameState::single_mission(&path)?
                 } else {
-                    GameState::single_mission_with_heroes(&path, &classes)
-                }?;
+                    GameState::single_mission_with_heroes(&path, &classes)?
+                };
                 run_game(game)?;
             }
             MenuAction::Load => match GameState::load_from("savegame.json") {
@@ -261,10 +264,135 @@ fn create_mission_flow() -> Result<(), String> {
     }
     // Valida y juega directamente.
     let classes = choose_heroes().unwrap_or_default();
-    let game = GameState::single_mission_with_heroes(&path, &classes)
+    let pool = choose_card_pool_tui()?;
+    let game = GameState::single_mission_with_heroes_and_pool(&path, &classes, pool)
         .map_err(|e| format!("La misión tiene errores: {e}"))?;
     run_game(game)?;
     Ok(())
+}
+
+/// Selector de cartas para misiones personalizadas en la TUI:
+/// Base + expansiones y, opcionalmente, ajuste carta a carta por categoría.
+fn choose_card_pool_tui() -> Result<crate::game::CardPool, String> {
+    use crate::game::{CardCategory, CardPool, cartas};
+    println!("\nCartas de la misión: se incluye Base por defecto.");
+    let mut expansions: Vec<String> = Vec::new();
+    for card in cartas::todas() {
+        if !expansions.contains(&card.expansion) {
+            expansions.push(card.expansion.clone());
+        }
+    }
+    for (i, exp) in expansions.iter().enumerate() {
+        println!("  {}) {}", i + 1, exp);
+    }
+    let line = read_line_trimmed(
+        "Añadir expansiones (números separados por comas; vacío = solo Base; * = todas): ",
+    );
+    let mut chosen = vec!["Base".to_string(), "Base (Extra FM)".to_string()];
+    if line.trim() == "*" {
+        chosen = expansions.clone();
+    } else if !line.trim().is_empty() {
+        for part in line.split([',', ' ']) {
+            let part = part.trim();
+            if part.is_empty() {
+                continue;
+            }
+            let n: usize = part
+                .parse()
+                .map_err(|_| format!("Número inválido: '{part}'."))?;
+            if n == 0 || n > expansions.len() {
+                return Err(format!("Expansión fuera de rango: {n}."));
+            }
+            let name = expansions[n - 1].clone();
+            if !chosen.contains(&name) {
+                chosen.push(name);
+            }
+        }
+    }
+    let refs: Vec<&str> = chosen.iter().map(String::as_str).collect();
+    let mut pool = CardPool::for_expansions(&refs);
+
+    if read_line_trimmed("¿Ajustar cartas por categoría? (s/N): ")
+        .trim()
+        .eq_ignore_ascii_case("s")
+    {
+        loop {
+            println!("\nCategorías:");
+            println!("  0) Terminar");
+            for (i, cat) in CardCategory::ALL.iter().enumerate() {
+                let total = cartas::todas().iter().filter(|c| cat.matches(c)).count();
+                if total == 0 {
+                    continue;
+                }
+                println!(
+                    "  {}) {} ({}/{})",
+                    i + 1,
+                    cat.label(),
+                    pool.count_in_category(*cat),
+                    total
+                );
+            }
+            let input = read_line_trimmed("Categoría (vacío = terminar): ");
+            let input = input.trim();
+            if input.is_empty() || input == "0" {
+                break;
+            }
+            let n: usize = input
+                .parse()
+                .map_err(|_| format!("Categoría inválida: '{input}'."))?;
+            if n == 0 || n > CardCategory::ALL.len() {
+                return Err(format!("Categoría fuera de rango: {n}."));
+            }
+            let cat = CardCategory::ALL[n - 1];
+            let cards: Vec<_> = cartas::todas().iter().filter(|c| cat.matches(c)).collect();
+            if cards.is_empty() {
+                println!("(sin cartas)");
+                continue;
+            }
+            for (j, card) in cards.iter().enumerate() {
+                let mark = if pool.contains_id(&card.id) { "X" } else { " " };
+                println!(
+                    "  {:2}. [{}] {} — {} ({})",
+                    j + 1,
+                    mark,
+                    card.nombre,
+                    card.expansion,
+                    card.tipo
+                );
+            }
+            let sel = read_line_trimmed("Números a alternar (t=todas, n=ninguna, vacío=volver): ");
+            let sel = sel.trim();
+            if sel == "t" {
+                for card in &cards {
+                    pool.set(&card.id, true);
+                }
+            } else if sel == "n" {
+                for card in &cards {
+                    pool.set(&card.id, false);
+                }
+            } else {
+                for part in sel.split([',', ' ']) {
+                    let part = part.trim();
+                    if part.is_empty() {
+                        continue;
+                    }
+                    let j: usize = part
+                        .parse()
+                        .map_err(|_| format!("Número inválido: '{part}'."))?;
+                    if j == 0 || j > cards.len() {
+                        return Err(format!("Carta fuera de rango: {j}."));
+                    }
+                    pool.toggle(&cards[j - 1].id);
+                }
+            }
+        }
+    }
+    println!(
+        "Cartas activas: {} de {}.",
+        pool.ids.len(),
+        cartas::todas().len()
+    );
+    Ok(pool)
 }
 
 fn run_game(game: GameState) -> Result<(), String> {

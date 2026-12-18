@@ -81,6 +81,23 @@ pub fn campaign_key(game: &GameState) -> String {
     campaign_key_from_path(game.missions.first().map(String::as_str).unwrap_or(""))
 }
 
+/// ¿Es una misión personalizada (creada en el editor o en la TUI) fuera de
+/// las carpetas de campañas oficiales? Las sueltas de `maps/level*.txt` son
+/// la campaña corta integrada, no personalizadas.
+pub fn is_custom_mission_path(path: &str) -> bool {
+    let normalized = path.replace('\\', "/");
+    let Some(rest) = normalized.strip_prefix("maps/") else {
+        return false;
+    };
+    if rest.contains('/') {
+        return false;
+    }
+    if rest.starts_with("level") {
+        return false;
+    }
+    rest.ends_with(".txt")
+}
+
 pub fn campaign_label(key: &str) -> String {
     match key {
         "nc" => "Nuevos Comienzos".to_string(),

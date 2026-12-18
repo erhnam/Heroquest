@@ -31,7 +31,7 @@ fn cartas_txt_contiene_bloque_trowl_completo() {
             .count(),
         14
     );
-    assert_eq!(cards.len(), 440);
+    assert_eq!(cards.len(), 455);
     for (expansion, esperado) in [
         ("Base", 82),
         ("Base (Extra FM)", 1),
@@ -55,6 +55,7 @@ fn cartas_txt_contiene_bloque_trowl_completo() {
         ("La Cripta de la Oscuridad Perpetua", 18),
         ("La Horda del Ogro", 14),
         ("Mazo de Eventos (opcional)", 46),
+        ("Héroes HQ21 (Pícaro y Monje)", 15),
     ] {
         assert_eq!(
             cards.iter().filter(|c| c.expansion == expansion).count(),
@@ -204,6 +205,27 @@ fn expansiones_verificadas_visualmente_tienen_sus_cartas() {
     assert_eq!(
         cartas::por_id("nc_fm_guanteletes").unwrap().precio,
         Some(550)
+    );
+    for (id, nombre) in [
+        ("hq21_picaro", "Pícaro"),
+        ("hq21_picara", "Pícara"),
+        ("hq21_monje", "Monje"),
+    ] {
+        let card = cartas::por_id(id).unwrap();
+        assert_eq!(card.nombre, nombre);
+        assert_eq!(card.tipo, "Carta de Héroe");
+    }
+    assert!(
+        cartas::por_id("hq21_ojo_tormenta")
+            .unwrap()
+            .texto
+            .contains("Ataque sin Arma")
+    );
+    assert!(
+        cartas::por_id("hq21_marejada")
+            .unwrap()
+            .texto
+            .contains("tirada total de Movimiento")
     );
 
     // Mazo de eventos opcional: las 46 cartas del motor están en cartas.txt.

@@ -35,6 +35,7 @@ fn mission_stats_record_key_events() {
         hero: EntityId(2),
         name: "Bárbaro".into(),
         amount: 100,
+        card: None,
     });
     stats.record(&Event::ArmorFound {
         hero: EntityId(2),
