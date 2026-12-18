@@ -316,6 +316,8 @@ Enemy, 11, 17, 4, Orc, Warrior, -, -, nombre=Grak
   - `botin=azote` (suelta el Azote de Orcos al morir; también acepta
     `botin=espada_corta` etc.)
   - `solo_filo=1` (solo el Filo del Espíritu puede dañarlo; Señor de los Brujos)
+  - `permite_fuego=1` / `permite_daga=1` (con `solo_filo=1`: permite además Fuego
+    de la Ira / Bola de Fuego y la Daga Mágica Arrojadiza, como en trowl M10)
 - Ejemplo completo:
 
 ```text
@@ -1286,6 +1288,8 @@ Se escriben como `clave=valor` después dos campos posicionales:
 | `inerte=1` | Gárgola-estatua inerte |
 | `botin=arma` | Suelta esa arma al morir |
 | `solo_filo=1` | Solo el Filo del Espíritu le daña |
+| `permite_fuego=1` | Con `solo_filo=1`: también Fuego de la Ira y Bola de Fuego |
+| `permite_daga=1` | Con `solo_filo=1`: también Daga Mágica Arrojadiza |
 
 Ejemplo:
 

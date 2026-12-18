@@ -3131,7 +3131,14 @@ impl Board {
                 && e.identity.class == "Monk"
                 && e.monk_style_available(crate::entity::shared::spell::MonkStyle::Air)
         });
-        let entry = if dragon_flight {
+        let dexterity_jump =
+            kind == TrapType::Pit && self.entity(hero).is_some_and(|e| e.dexterity_ready);
+        let entry = if dexterity_jump {
+            if let Some(entity) = self.entity_mut(hero) {
+                entity.dexterity_ready = false;
+            }
+            crate::dice::DiceFace::WhiteShield
+        } else if dragon_flight {
             if let Some(entity) = self.entity_mut(hero) {
                 entity.use_monk_style(crate::entity::shared::spell::MonkStyle::Air);
             }
@@ -3140,7 +3147,11 @@ impl Board {
             dice.face()
         };
         let skull = entry.is_skull();
-        if dragon_flight {
+        if dexterity_jump {
+            events.push(Event::Info(
+                "¡Poción de Destreza! Saltas el foso con éxito automático.".into(),
+            ));
+        } else if dragon_flight {
             events.push(Event::Info(
                 "¡Dragón Volador! Saltas la trampa con éxito automático (Estilo de Aire agotado)."
                     .into(),
@@ -6845,10 +6856,12 @@ impl Board {
             return events;
         }
         let name = actor.name().to_string();
-        let vision = self
+        let effect = self
             .entity(hero)
             .and_then(|e| e.potions.get(index))
-            .is_some_and(|p| matches!(p.effect, crate::entity::shared::PotionEffect::Vision));
+            .map(|p| p.effect.clone());
+        let vision = matches!(effect, Some(crate::entity::shared::PotionEffect::Vision));
+        let celerity = matches!(effect, Some(crate::entity::shared::PotionEffect::Celerity));
         match self
             .entity_mut(hero)
             .and_then(|e| e.drink_potion(index, dice))
@@ -6863,6 +6876,13 @@ impl Board {
                 if vision {
                     events.extend(self.reveal_visible_secrets(hero));
                 }
+                if celerity {
+                    let used = turn.movement_total.saturating_sub(turn.movement_remaining);
+                    turn.pending_move = None;
+                    turn.movement_total = 12;
+                    turn.movement_remaining = 12u8.saturating_sub(used);
+                }
+                self.refresh_los_potion_effects(hero);
             }
             None => {
                 events.push(Event::Blocked {
@@ -6873,6 +6893,16 @@ impl Board {
             }
         }
         events
+    }
+
+    /// Las pociones de Furia de Batalla y Piel Congelada duran mientras el
+    /// héroe tenga Monstruos en su Línea de Visión.
+    pub fn refresh_los_potion_effects(&mut self, hero: EntityId) {
+        let has_foes = !self.visible_enemies(hero).is_empty();
+        if !has_foes && let Some(entity) = self.entity_mut(hero) {
+            entity.battle_fury = false;
+            entity.frozen_skin = false;
+        }
     }
 
     /// Poción de Visión: revela trampas y puertas secretas en la Línea de

@@ -214,3 +214,41 @@ fn pociones_de_expansion_conservan_texto_y_efecto() {
     let pot = potion::from_card(recuerdo).unwrap();
     assert!(matches!(pot.effect, PotionEffect::RestoreSpells(1)));
 }
+
+#[test]
+fn pociones_de_expansion_completas() {
+    use rolegame::entity::shared::PotionEffect;
+    use rolegame::entity::shared::potion;
+    let effects = [
+        ("Poción de Destreza", PotionEffect::Dexterity),
+        ("Poción de Fuerza Gélida", PotionEffect::FrostStrength),
+        ("Poción Furia de Batalla", PotionEffect::BattleFury),
+        ("Poción de Piel Congelada", PotionEffect::FrozenSkin),
+        (
+            "Poción de Resistencia Mágica",
+            PotionEffect::MagicResistance,
+        ),
+        ("Poción de Calidez", PotionEffect::Warmth),
+        (
+            "Poción de Destino Imprevisible",
+            PotionEffect::UnpredictableFate,
+        ),
+    ];
+    for (name, expected) in effects {
+        let card = cartas::por_nombre(name).unwrap_or_else(|| panic!("falta la carta {name}"));
+        let pot = potion::from_card(card).unwrap_or_else(|| panic!("sin efecto {name}"));
+        let same = std::mem::discriminant(&pot.effect) == std::mem::discriminant(&expected);
+        assert!(same, "{name}: efecto inesperado {:?}", pot.effect);
+    }
+    let superior = cartas::por_nombre("Poción de Restauración Superior").unwrap();
+    assert!(matches!(
+        potion::from_card(superior).unwrap().effect,
+        PotionEffect::SupremeRestore
+    ));
+    let maldicion =
+        cartas::por_nombre("Poción de Curación de la Maldición del Hombre Lobo").unwrap();
+    assert!(matches!(
+        potion::from_card(maldicion).unwrap().effect,
+        PotionEffect::CureLycanthropy
+    ));
+}

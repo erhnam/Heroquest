@@ -3185,6 +3185,63 @@ fn witch_lord_is_only_hurt_by_spirit_blade() {
     );
 }
 
+#[test]
+fn witch_lord_m10_allows_fire_and_magic_dagger() {
+    let map_text = "[TILES]\n\
+         #######\n\
+         #1111##\n\
+         #1111##\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Enemy, 2, 1, 1, ChaosSorcerer, Mage, -, -, solo_filo=1, permite_fuego=1, permite_daga=1";
+    let map = Map::parse(map_text).unwrap();
+    let boss_map = map
+        .entity_placements
+        .iter()
+        .find(|p| p.entity.is_enemy())
+        .unwrap();
+    assert!(boss_map.entity.vulnerable_fire);
+    assert!(boss_map.entity.vulnerable_dagger);
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    let enemy = enemy_id(&board);
+    let body_before = board.entity(enemy).unwrap().vitality.body;
+    if let Some(e) = board.entity_mut(hero) {
+        e.weapon = Some(rolegame::entity::shared::weapon::magic_throwing_dagger());
+    }
+    let mut turn = turn_with(6);
+    let mut dice = ScriptedDice::new(vec![DiceFace::Skull; 6]);
+    let events = board.attack_action(hero, enemy, Some(&mut turn), &mut dice);
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::AttackResolved { damage: 1, .. })),
+        "la Daga Mágica Arrojadiza debe causar 1 daño sin defensa: {events:?}"
+    );
+    assert_eq!(board.entity(enemy).unwrap().vitality.body, body_before - 1);
+    assert!(
+        board.entity(hero).unwrap().weapon.is_none(),
+        "la daga se pierde"
+    );
+
+    // Sin permite_daga, la misma daga es rechazada.
+    let map = Map::parse(&map_text.replace(", permite_daga=1", "")).unwrap();
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    let enemy = enemy_id(&board);
+    if let Some(e) = board.entity_mut(hero) {
+        e.weapon = Some(rolegame::entity::shared::weapon::magic_throwing_dagger());
+    }
+    let mut turn = turn_with(6);
+    let mut dice = ScriptedDice::new(vec![DiceFace::Skull; 6]);
+    let events = board.attack_action(hero, enemy, Some(&mut turn), &mut dice);
+    assert!(events.iter().any(|e| matches!(
+        e,
+        Event::Blocked { reason, .. } if reason.contains("Filo del Espíritu")
+    )));
+}
+
 // §8: la UI puede aplazar la fase de Zargon para que el jugador termine de
 // ver su ataque antes de que los monstruos se muevan o contraataquen.
 #[test]

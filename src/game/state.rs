@@ -1146,8 +1146,8 @@ impl GameState {
                         .saturating_sub(self.turn.movement_remaining);
                     let bonus = self
                         .board
-                        .entity(hero_id)
-                        .map(|e| e.movement_roll_bonus())
+                        .entity_mut(hero_id)
+                        .map(|e| e.consume_movement_bonus())
                         .unwrap_or(0);
                     let (turn, move_faces) = if !faces.is_empty()
                         && faces.len() <= 8
@@ -1214,8 +1214,8 @@ impl GameState {
                     self.turn.pending_move = None;
                     let total = self
                         .board
-                        .entity(hero_id)
-                        .map(|e| 8u8.saturating_add(e.movement_roll_bonus()))
+                        .entity_mut(hero_id)
+                        .map(|e| 8u8.saturating_add(e.consume_movement_bonus()))
                         .unwrap_or(8);
                     self.turn.movement_total = total;
                     self.turn.movement_remaining = total;
@@ -1290,6 +1290,9 @@ impl GameState {
         }
         events.extend(self.board.remove_dead(&mut *self.dice));
         self.process_room_effects(&mut events);
+        if let Some(hero_id) = self.active_hero {
+            self.board.refresh_los_potion_effects(hero_id);
+        }
         self.check_end(&mut events);
         if !self.is_finished()
             && self.phase == Phase::HeroTurn
@@ -1327,8 +1330,8 @@ impl GameState {
             self.turn.pending_move = None;
             let total = self
                 .board
-                .entity(hero_id)
-                .map(|e| 8u8.saturating_add(e.movement_roll_bonus()))
+                .entity_mut(hero_id)
+                .map(|e| 8u8.saturating_add(e.consume_movement_bonus()))
                 .unwrap_or(8);
             self.turn.movement_total = total;
             self.turn.movement_remaining = total;
@@ -1650,17 +1653,22 @@ impl GameState {
         let no_foes = !self.board.has_visible_enemies();
         // Monje: si al comienzo de su turno no hay Monstruos en su Línea de
         // visión, recupera todos los Estilos Elementales agotados.
+        let no_los_foes = self.board.visible_enemies(id).is_empty();
         let monk_recovers = self
             .board
             .entity(id)
             .is_some_and(|e| e.is_hero() && e.identity.class == "Monk")
-            && self.board.visible_enemies(id).is_empty();
+            && no_los_foes;
         let Some(entity) = self.board.entity_mut(id) else {
             self.hero_cursor += 1;
             self.start_or_enemy(events);
             return;
         };
         entity.start_turn_effects();
+        if no_los_foes {
+            entity.battle_fury = false;
+            entity.frozen_skin = false;
+        }
         if monk_recovers {
             entity.monk_styles_exhausted = [false; 4];
         }

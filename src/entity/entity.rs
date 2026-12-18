@@ -158,6 +158,24 @@ pub struct Entity {
     /// Poción de Batalla/Combate: puede repetir una tirada de Ataque floja.
     #[serde(default)]
     pub attack_reroll_ready: bool,
+    /// Poción de Destreza: +5 a la próxima tirada de movimiento o salto de foso.
+    #[serde(default)]
+    pub dexterity_ready: bool,
+    /// Poción de Fuerza Gélida: doble daño en el próximo ataque con arma.
+    #[serde(default)]
+    pub double_damage_attack: bool,
+    /// Poción de Furia de Batalla/Combate: 2 ataques con monstruos a la vista.
+    #[serde(default)]
+    pub battle_fury: bool,
+    /// Poción de Piel Congelada: +2 defensa con monstruos a la vista.
+    #[serde(default)]
+    pub frozen_skin: bool,
+    /// Poción de Resistencia Mágica: anula el siguiente hechizo hostil.
+    #[serde(default)]
+    pub spell_shield: bool,
+    /// Daño de frío recibido en el último golpe (para Poción de Calidez).
+    #[serde(default)]
+    pub cold_damage_taken: u8,
     /// Pasos de Araña: ignora fosos, trampas, muebles y monstruos.
     pub spider_steps: bool,
     /// Envenenado: sin moverse este turno (termina al final del turno).
@@ -188,6 +206,13 @@ pub struct Entity {
     /// Solo el Filo del Espíritu puede dañar a esta entidad (Señor de los Brujos).
     #[serde(default)]
     pub only_spirit_blade: bool,
+    /// El Señor de los Brujos de trowl M10 también puede ser dañado por
+    /// Fuego de la Ira y Bola de Fuego.
+    #[serde(default)]
+    pub vulnerable_fire: bool,
+    /// ... y por la Daga Mágica Arrojadiza.
+    #[serde(default)]
+    pub vulnerable_dagger: bool,
     /// Turnos que el monstruo pierde (hechizos).
     pub stunned_turns: u8,
     /// Parálisis Mental: lanzador que mantiene el hechizo activo. Mientras
@@ -282,7 +307,10 @@ impl Entity {
 
     /// Número de ataques por turno (1 por defecto; expansiones/objetos pueden subirlo).
     pub fn attacks_per_turn(&self) -> u8 {
-        (1 + self.abilities.extra_attacks + self.modifier_extra_attacks()).max(1)
+        (1 + self.abilities.extra_attacks
+            + self.modifier_extra_attacks()
+            + u8::from(self.battle_fury))
+        .max(1)
     }
 
     /// Dados de ataque efectivos (arma/habilidad natural + bonus - foso).
@@ -373,6 +401,7 @@ impl Entity {
             + i32::from(self.rock_skin)
             + i32::from(self.stone_skin)
             + i32::from(self.bear_form)
+            + 2 * i32::from(self.frozen_skin)
             + self.modifier_sum(|m| i32::from(m.defense_bonus));
         // Pasiva del Bardo: +1 defensa si va ligero (sin escudo ni metal).
         if self.is_hero() && self.identity.class == "Bard" {
@@ -462,6 +491,17 @@ impl Entity {
         }
     }
 
+    /// Bonificación de la próxima tirada de movimiento, consumiendo la
+    /// Poción de Destreza (+5) si está activa.
+    pub fn consume_movement_bonus(&mut self) -> u8 {
+        let mut bonus = self.movement_roll_bonus();
+        if self.dexterity_ready {
+            bonus = bonus.saturating_add(5);
+            self.dexterity_ready = false;
+        }
+        bonus
+    }
+
     /// Los Brazales de la Naturaleza permiten ignorar muebles/peligros.
     pub fn ignores_wild_terrain(&self) -> bool {
         self.armor_items.iter().any(|i| i == "wild_bracers")
@@ -544,12 +584,6 @@ impl Entity {
         if index >= self.potions.len() {
             return None;
         }
-        if self.is_hero() && self.identity.class == "Mage" && self.potions.len() > index {
-            // (sin restricción: el Mago puede beber pociones)
-        }
-        if index >= self.potions.len() {
-            return None;
-        }
         if matches!(
             self.potions[index].effect,
             crate::entity::shared::PotionEffect::Wisdom
@@ -557,14 +591,31 @@ impl Entity {
         {
             return None;
         }
+        // Restricciones de clase explícitas en el texto de la carta
+        // (p. ej. «Solo el Bárbaro puede beber...» de El Horror Congelado).
+        let desc = crate::game::cartas::normalizar(&self.potions[index].description);
+        if self.is_hero() && self.identity.class != "Barbarian" && desc.contains("solo el barbaro")
+        {
+            return None;
+        }
         let potion = self.potions.remove(index);
-        let text = match &potion.effect {
-            crate::entity::shared::PotionEffect::Restore(n) => {
+        let text = self.apply_potion_effect(&potion.effect, dice);
+        Some((potion.name, text))
+    }
+
+    fn apply_potion_effect(
+        &mut self,
+        effect: &crate::entity::shared::PotionEffect,
+        dice: &mut dyn crate::dice::Dice,
+    ) -> String {
+        use crate::entity::shared::PotionEffect;
+        match effect {
+            PotionEffect::Restore(n) => {
                 let before = self.vitality.body;
                 self.heal(*n);
                 format!("restaura {} Puntos Corporales", self.vitality.body - before)
             }
-            crate::entity::shared::PotionEffect::RestoreRedDie => {
+            PotionEffect::RestoreRedDie => {
                 let roll = dice.d6();
                 let before = self.vitality.body;
                 self.heal(roll);
@@ -573,28 +624,28 @@ impl Entity {
                     self.vitality.body - before
                 )
             }
-            crate::entity::shared::PotionEffect::FullRestore => {
+            PotionEffect::FullRestore => {
                 let missing = self.vitality.max_body.saturating_sub(self.vitality.body);
                 self.vitality.body = self.vitality.max_body;
                 format!("restaura {missing} Puntos Corporales")
             }
-            crate::entity::shared::PotionEffect::Heroic => {
+            PotionEffect::Heroic => {
                 self.add_modifier(Modifier::new("Heroica", Duration::Turn).extra_attacks(1));
                 "hará dos ataques en lugar de uno".into()
             }
-            crate::entity::shared::PotionEffect::Defense => {
+            PotionEffect::Defense => {
                 self.add_modifier(Modifier::new("Defensa", Duration::Turn).defense_bonus(2));
                 "+2 dados la próxima vez que se defienda".into()
             }
-            crate::entity::shared::PotionEffect::Strength => {
+            PotionEffect::Strength => {
                 self.add_modifier(Modifier::new("Fuerza", Duration::Turn).attack_bonus(2));
                 "+2 dados la próxima vez que ataque".into()
             }
-            crate::entity::shared::PotionEffect::Speed => {
+            PotionEffect::Speed => {
                 self.double_move = true;
                 "tirará el doble de dados al moverse".into()
             }
-            crate::entity::shared::PotionEffect::Magic => {
+            PotionEffect::Magic => {
                 let mut restored = 0;
                 for used in self.spell_used.iter_mut() {
                     if restored >= 3 {
@@ -607,7 +658,7 @@ impl Entity {
                 }
                 format!("recupera {restored} hechizos")
             }
-            crate::entity::shared::PotionEffect::Wisdom => {
+            PotionEffect::Wisdom => {
                 self.wisdom_used = true;
                 let mut restored = 0;
                 for used in self.spell_used.iter_mut() {
@@ -618,21 +669,21 @@ impl Entity {
                 }
                 format!("recupera {restored} hechizos y habilidades")
             }
-            crate::entity::shared::PotionEffect::SpiderSteps => {
+            PotionEffect::SpiderSteps => {
                 self.spider_steps = true;
                 "ignora fosos, trampas, muebles y monstruos".into()
             }
-            crate::entity::shared::PotionEffect::SnakeBlood => {
+            PotionEffect::SnakeBlood => {
                 self.poisoned = false;
                 "cura la parálisis del veneno".into()
             }
-            crate::entity::shared::PotionEffect::Revive => {
+            PotionEffect::Revive => {
                 let missing = self.vitality.max_body.saturating_sub(self.vitality.body);
                 self.vitality.body = self.vitality.max_body;
                 self.vitality.mind = self.vitality.max_mind;
                 format!("restaura {missing} Puntos Corporales y toda la Mente")
             }
-            crate::entity::shared::PotionEffect::RestoreBodyMind(body, mind) => {
+            PotionEffect::RestoreBodyMind(body, mind) => {
                 let before_body = self.vitality.body;
                 let before_mind = self.vitality.mind;
                 self.vitality.body = (self.vitality.body + body).min(self.vitality.max_body);
@@ -643,7 +694,7 @@ impl Entity {
                     self.vitality.mind - before_mind
                 )
             }
-            crate::entity::shared::PotionEffect::RestoreSpells(limit) => {
+            PotionEffect::RestoreSpells(limit) => {
                 let mut restored = 0u8;
                 for used in self.spell_used.iter_mut() {
                     if restored >= *limit {
@@ -656,16 +707,15 @@ impl Entity {
                 }
                 format!("recupera {restored} hechizo(s)")
             }
-            crate::entity::shared::PotionEffect::Battle => {
+            PotionEffect::Battle => {
                 self.attack_reroll_ready = true;
                 "puede repetir una tirada de Ataque floja".into()
             }
-            crate::entity::shared::PotionEffect::Celerity => {
+            PotionEffect::Celerity => {
                 self.add_modifier(Modifier::new("Celeridad", Duration::Turn).extra_attacks(1));
-                self.double_move = true;
                 "puede moverse hasta 12 casillas y atacar dos veces".into()
             }
-            crate::entity::shared::PotionEffect::Grog => {
+            PotionEffect::Grog => {
                 let face = dice.face();
                 if face.is_skull() {
                     self.vitality.mind = self.vitality.mind.saturating_sub(1);
@@ -674,11 +724,77 @@ impl Entity {
                     format!("saca {} y no sufre daño", face.glyph())
                 }
             }
-            crate::entity::shared::PotionEffect::Vision => {
+            PotionEffect::Vision => {
                 "revela las puertas secretas y trampas en su Línea de Visión".into()
             }
-        };
-        Some((potion.name, text))
+            PotionEffect::Dexterity => {
+                self.dexterity_ready = true;
+                "+5 a la próxima tirada de movimiento o salto de foso automático".into()
+            }
+            PotionEffect::FrostStrength => {
+                self.double_damage_attack = true;
+                "el próximo ataque con arma causará el doble de daño".into()
+            }
+            PotionEffect::BattleFury => {
+                self.battle_fury = true;
+                "hará dos ataques mientras haya monstruos en su Línea de Visión".into()
+            }
+            PotionEffect::FrozenSkin => {
+                self.frozen_skin = true;
+                "+2 dados de defensa mientras haya monstruos en su Línea de Visión".into()
+            }
+            PotionEffect::MagicResistance => {
+                self.spell_shield = true;
+                "anulará el siguiente hechizo hostil que le afecte".into()
+            }
+            PotionEffect::Warmth => {
+                let heal = if self.cold_damage_taken > 0 { 2 } else { 1 };
+                self.cold_damage_taken = 0;
+                let before = self.vitality.body;
+                self.heal(heal);
+                format!(
+                    "restaura {} Punto(s) Corporal(es)",
+                    self.vitality.body - before
+                )
+            }
+            PotionEffect::SupremeRestore => {
+                let missing_b = self.vitality.max_body.saturating_sub(self.vitality.body);
+                let missing_m = self.vitality.max_mind.saturating_sub(self.vitality.mind);
+                self.vitality.body = self.vitality.max_body;
+                self.vitality.mind = self.vitality.max_mind;
+                format!("restaura {missing_b} Cuerpo y {missing_m} Mente")
+            }
+            PotionEffect::CureLycanthropy => "cura la licantropía".into(),
+            PotionEffect::UnpredictableFate => {
+                let choices = [
+                    PotionEffect::Heroic,
+                    PotionEffect::Defense,
+                    PotionEffect::Strength,
+                    PotionEffect::Speed,
+                    PotionEffect::Battle,
+                    PotionEffect::Celerity,
+                    PotionEffect::Dexterity,
+                    PotionEffect::FrostStrength,
+                    PotionEffect::BattleFury,
+                    PotionEffect::FrozenSkin,
+                    PotionEffect::MagicResistance,
+                    PotionEffect::Warmth,
+                    PotionEffect::Restore(2),
+                    PotionEffect::RestoreRedDie,
+                    PotionEffect::RestoreBodyMind(1, 1),
+                    PotionEffect::RestoreSpells(3),
+                    PotionEffect::RestoreSpells(1),
+                    PotionEffect::Vision,
+                    PotionEffect::Grog,
+                    PotionEffect::SpiderSteps,
+                ];
+                let pick =
+                    ((dice.d6() as usize - 1) * 6 + (dice.d6() as usize - 1)) % choices.len();
+                let chosen = choices[pick].clone();
+                let text = self.apply_potion_effect(&chosen, dice);
+                format!("Destino Imprevisible ({:?}): {text}", chosen)
+            }
+        }
     }
 
     /// ¿Puede el Monje activar una técnica de este Estilo Elemental ahora?
@@ -779,6 +895,8 @@ impl Entity {
             return;
         }
         if amount > 0 {
+            self.cold_damage_taken = 0;
+            self.modifiers.retain(|m| m.label != "Celeridad");
             if self.dark_wings {
                 // Alas Oscuras: el daño se anula una vez.
                 self.dark_wings = false;
@@ -816,6 +934,17 @@ impl Entity {
         self.vitality.heal_body(amount);
     }
 
+    /// Aplica daño de frío y recuerda cuánto se perdió para la Poción de
+    /// Calidez. (Llamar en lugar de `take_damage` en fuentes de frío).
+    pub fn take_cold_damage(&mut self, amount: u8) {
+        let before = self.vitality.body;
+        self.take_damage(amount);
+        let lost = before.saturating_sub(self.vitality.body);
+        if lost > 0 {
+            self.cold_damage_taken = lost;
+        }
+    }
+
     /// Añade un modificador (objeto, carta, hechizo...).
     pub fn add_modifier(&mut self, modifier: Modifier) {
         self.modifiers.push(modifier);
@@ -836,6 +965,7 @@ impl Entity {
         self.rope_rolled = false;
         self.off_balance = false;
         self.monk_technique_used = false;
+        self.cold_damage_taken = 0;
     }
 
     /// Al terminar la ronda: limpia efectos de ronda.

@@ -76,6 +76,12 @@ pub fn dagger() -> Weapon {
     Weapon::new("Daga", 1, false, AttackType::Ranged, 6).throwable()
 }
 
+/// Daga Mágica Arrojadiza: al lanzarse causa siempre 1 de daño y el monstruo
+/// no se defiende; se pierde al usarla.
+pub fn magic_throwing_dagger() -> Weapon {
+    Weapon::new("Daga Mágica Arrojadiza", 1, false, AttackType::Ranged, 6).throwable()
+}
+
 pub fn dwarven_axe() -> Weapon {
     // El Hacha Enana puede lanzarse a lo visible, pero se pierde.
     Weapon::new("Hacha Enana", 2, false, AttackType::Ranged, 6).throwable()
@@ -165,7 +171,7 @@ pub fn by_name(name: &str) -> Option<Weapon> {
         "filo del espíritu" | "filo del espiritu" | "spirit blade" => Some(filo_del_espiritu()),
         // Armas de expansión aproximadas al catálogo base.
         "espada larga de la fortuna" => Some(long_sword()),
-        "daga mágica arrojadiza" | "daga magica arrojadiza" => Some(dagger()),
+        "daga mágica arrojadiza" | "daga magica arrojadiza" => Some(magic_throwing_dagger()),
         "varita de celeridad" => Some(wand()),
         "hacha de batalla de hielo" => Some(battle_axe()),
         "lanza de dragón" | "lanza de dragon" => Some(long_sword()),

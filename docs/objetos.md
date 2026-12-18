@@ -66,42 +66,46 @@ El parser también acepta estos nombres y los aproxima:
 
 ## Pociones
 
+Los efectos propios están en `src/entity/shared/potion.rs` (`PotionEffect`) y
+se cargan desde `cartas.txt` con `potion::from_card`.
+
 ### Base
 
 | Nombre | Efecto |
 |---|---|
 | `Poción curativa` | Restaura 1 dado rojo de PC. |
-| `Poción de curación` | Restaura 2 PC (aproximación de tienda). |
-| `Gran poción curativa` / `Poción de curación mayor` | Restauración completa. |
+| `Poción de curación` (200) | Restaura 2 PC. |
+| `Gran poción curativa` / `Poción de curación mayor` | Restaura todos los PC. |
 | `Poción heroica` | Dos ataques en el turno. |
 | `Poción de defensa` | +2 dados a la próxima defensa. |
 | `Poción de fuerza` | +2 dados al próximo ataque. |
-| `Poción de velocidad` | Doble movimiento. |
+| `Poción de velocidad` (200) | Doble de dados en el próximo movimiento. |
 | `Poción de magia` | Recupera 3 hechizos usados. |
-| `Poción de sabiduría` | Recupera todos los hechizos (1/misión). |
-| `Elixir de pasos de araña` | Ignora fosos, trampas, muebles y monstruos. |
+| `Poción de sabiduría` / `de la Sabiduría Ancestral` | Recupera todo lo usado (1/misión). |
+| `Elixir de pasos de araña` | Ignora fosos, trampas, muebles y monstruos hasta sufrir daño. |
 | `Poción de sangre de serpiente` | Cura la parálisis por veneno. |
 
 ### Expansiones
 
-| Nombre | Aproximación en el motor |
+| Nombre | Efecto en el motor |
 |---|---|
-| `Poción de Restablecimiento` | Restauración completa. |
-| `Poción de Restauración` | Restauración completa. |
-| `Elixir de Vida` | Restauración completa. |
-| `Poción de Calidez` | Restaura 2 PC. |
-| `Poción de Resistencia Mágica` | +2 defensa al siguiente ataque. |
-| `Poción de Furia de Batalla` | Dos ataques (solo Bárbaro). |
-| `Poción de Fuerza Gélida` | +2 dados al siguiente ataque. |
-| `Poción de Rejuvenecimiento` | Restaura 1 dado rojo de PC. |
-| `Poción de Piel Congelada` | +2 defensa. |
-| `Poción de Curación de la Maldición` | Restauración completa. |
-| `Poción de Destreza` | Doble movimiento. |
-| `Poción de Visión` | Recupera 3 hechizos. |
-| `Poción de sabiduría` | Recupera todos los hechizos. |
-
-> Las pociones con efectos que el motor no modela exactamente se aproximan al
-> efecto más cercano. Está indicado en el texto del objeto.
+| `Poción de Restablecimiento` / `Poción de Restauración` (500) | Restaura 1 PC y 1 PM. |
+| `Poción de Restauración Superior` (800) | Restaura todos los PC y PM. |
+| `Poción de Curación de la Maldición del Hombre Lobo` | Cura la licantropía (estado sin modelar). |
+| `Poción de Batalla` / `Poción de Combate` | Repite 1 vez una tirada de ataque sin impactos. |
+| `Poción de Destreza` | +5 a la próxima tirada de movimiento o salto de foso automático. |
+| `Poción de Fuerza Gélida` | Doble daño en el próximo ataque con arma. |
+| `Poción Furia de Batalla` / `de Furia de Combate` | Dos ataques mientras haya monstruos en LdV. |
+| `Poción de Piel Congelada` | +2 dados de defensa mientras haya monstruos en LdV. |
+| `Poción de Resistencia Mágica` | Anula el siguiente hechizo hostil. |
+| `Poción de Calidez` | Restaura 2 PC si el último daño fue de frío; si no, 1 PC. |
+| `Poción de Velocidad` (500, Espejo) / `Celeridad` | 12 casillas de movimiento y dos ataques en el turno; termina al sufrir daño. |
+| `Poción de Visión` / `de la Visión` | Revela trampas y puertas secretas en LdC. |
+| `Poción del Recuerdo` | Recupera 1 hechizo usado. |
+| `Poción de Rejuvenecimiento` | Restaura 1 dado rojo de PC (máx. 6). |
+| `Antídoto contra Venenos` / `Antídoto de Veneno` | Cura la parálisis por veneno. |
+| `Grog Ogro` | Tira 1 dado de Combate: calavera = pierde 1 PM. |
+| `Poción de Destino Imprevisible` | Aplica un efecto aleatorio del mazo de Alquimia (20 efectos). |
 
 ## Pergaminos (`Scroll`)
 

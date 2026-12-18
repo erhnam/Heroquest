@@ -144,15 +144,31 @@ impl Board {
             )));
         }
         if self.entity(target).is_some_and(|t| t.only_spirit_blade) {
-            let has_blade = self
+            let (has_blade, allows_dagger) = self
                 .entity(attacker)
-                .and_then(|e| e.weapon.as_ref())
-                .is_some_and(|w| w.name == "Filo del Espíritu");
-            if !has_blade {
+                .map(|e| {
+                    let weapon = e.weapon.as_ref();
+                    (
+                        weapon.is_some_and(|w| w.name == "Filo del Espíritu"),
+                        self.entity(target).is_some_and(|t| t.vulnerable_dagger)
+                            && weapon.is_some_and(|w| {
+                                w.name == "Daga Mágica Arrojadiza" && w.is_ranged()
+                            }),
+                    )
+                })
+                .unwrap_or((false, false));
+            if !has_blade && !allows_dagger {
+                let extra = self
+                    .entity(target)
+                    .is_some_and(|t| t.vulnerable_fire || t.vulnerable_dagger);
                 events.push(Event::Blocked {
                     hero: attacker,
                     name: attacker_name,
-                    reason: "Solo el Filo del Espíritu puede dañar al Señor de los Brujos.".into(),
+                    reason: if extra {
+                        "Solo el Filo del Espíritu, Fuego de la Ira, Bola de Fuego o la Daga Mágica Arrojadiza pueden dañar al Señor de los Brujos.".into()
+                    } else {
+                        "Solo el Filo del Espíritu puede dañar al Señor de los Brujos.".into()
+                    },
                 });
                 return events;
             }
@@ -163,6 +179,56 @@ impl Board {
                 name: attacker_name,
                 reason: "El objetivo está fuera de alcance o sin línea de visión.".into(),
             });
+            return events;
+        }
+        // Daga Mágica Arrojadiza: impacto automático de 1 de daño sin
+        // defensa del monstruo; se pierde al lanzarla.
+        let magic_dagger = attacker_is_hero
+            && self
+                .entity(attacker)
+                .and_then(|e| e.weapon.as_ref())
+                .is_some_and(|w| w.name == "Daga Mágica Arrojadiza" && w.is_ranged())
+            && self.entity(target).is_some_and(|t| t.is_enemy());
+        if magic_dagger {
+            let defender_name = self
+                .entity(target)
+                .map(|e| e.name().to_string())
+                .unwrap_or_default();
+            if let Some(defender) = self.entity_mut(target) {
+                defender.take_damage(1);
+            }
+            let killed = self.entity(target).map(|t| !t.is_alive()).unwrap_or(true);
+            if killed {
+                self.last_killer = Some(attacker);
+                self.grant_direct_loot(attacker, target, &mut events);
+            }
+            events.push(Event::AttackResolved {
+                attacker,
+                attacker_name: attacker_name.clone(),
+                defender: target,
+                defender_name,
+                attack_dice: 0,
+                attack_hits: 1,
+                attack_faces: Vec::new(),
+                defense_dice: 0,
+                defense_blocks: 0,
+                defense_faces: Vec::new(),
+                defender_is_hero: false,
+                damage: 1,
+                killed,
+                blunt: false,
+                stunned: false,
+            });
+            if let Some(turn) = turn {
+                turn.take_action();
+            }
+            if let Some(entity) = self.entity_mut(attacker) {
+                entity.weapon = None;
+                entity.combat.attack = 1;
+            }
+            events.push(Event::Info(format!(
+                "{attacker_name} lanza la Daga Mágica Arrojadiza: 1 de daño sin defensa."
+            )));
             return events;
         }
 
@@ -392,6 +458,19 @@ impl Board {
                 damage = 0;
                 events.push(Event::Info(
                     "¡Parada con Escudo! El daño queda cancelado.".into(),
+                ));
+            }
+            // Poción de Fuerza Gélida: doble daño en el próximo ataque con arma.
+            let frost_attack = self
+                .entity(attacker)
+                .is_some_and(|e| e.is_hero() && e.double_damage_attack && e.weapon.is_some());
+            if frost_attack {
+                if let Some(entity) = self.entity_mut(attacker) {
+                    entity.double_damage_attack = false;
+                }
+                damage = damage.saturating_mul(2);
+                events.push(Event::Info(
+                    "¡Poción de Fuerza Gélida! El daño se duplica.".into(),
                 ));
             }
 

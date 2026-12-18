@@ -1286,6 +1286,8 @@ impl Map {
                     dormant,
                     loot_weapon,
                     only_spirit_blade,
+                    vulnerable_fire,
+                    vulnerable_dagger,
                     is_ally,
                     is_npc,
                     agile,
@@ -1362,6 +1364,12 @@ impl Map {
                     }
                     if only_spirit_blade.unwrap_or(false) {
                         entity.only_spirit_blade = true;
+                    }
+                    if vulnerable_fire.unwrap_or(false) {
+                        entity.vulnerable_fire = true;
+                    }
+                    if vulnerable_dagger.unwrap_or(false) {
+                        entity.vulnerable_dagger = true;
                     }
                     if agile.unwrap_or(false) {
                         entity.abilities.agile = true;
@@ -2682,6 +2690,10 @@ enum EntityKind {
         loot_weapon: Option<crate::entity::Weapon>,
         /// Solo el Filo del Espíritu le daña.
         only_spirit_blade: Option<bool>,
+        /// Permite también Fuego de la Ira / Bola de Fuego (trowl M10).
+        vulnerable_fire: Option<bool>,
+        /// Permite también la Daga Mágica Arrojadiza (trowl M10).
+        vulnerable_dagger: Option<bool>,
         /// Línea `Ally`: aliado combatiente/rescatable.
         is_ally: bool,
         /// Línea `Npc`: PNJ no combatiente.
@@ -2773,6 +2785,8 @@ fn parse_entity_line(
             let mut ov_dormant = None;
             let mut ov_loot_weapon = None;
             let mut ov_only_spirit_blade = None;
+            let mut ov_vulnerable_fire = None;
+            let mut ov_vulnerable_dagger = None;
             let mut ov_agile = None;
             let mut ov_strategist = None;
             let mut ov_poisonous = None;
@@ -2853,6 +2867,12 @@ fn parse_entity_line(
                         }
                         "solo_filo" | "solo_espiritu" | "solo_espíritu" => {
                             ov_only_spirit_blade = Some(parse_bool(value)?);
+                        }
+                        "permite_fuego" | "vulnerable_fuego" => {
+                            ov_vulnerable_fire = Some(parse_bool(value)?);
+                        }
+                        "permite_daga" | "vulnerable_daga" => {
+                            ov_vulnerable_dagger = Some(parse_bool(value)?);
                         }
                         "agil" | "ágil" | "agile" => ov_agile = Some(parse_bool(value)?),
                         "estratega" | "cunning" | "astuto" => {
@@ -2975,6 +2995,8 @@ fn parse_entity_line(
                     dormant: ov_dormant,
                     loot_weapon: ov_loot_weapon,
                     only_spirit_blade: ov_only_spirit_blade,
+                    vulnerable_fire: ov_vulnerable_fire,
+                    vulnerable_dagger: ov_vulnerable_dagger,
                     is_ally,
                     is_npc,
                     agile: ov_agile,

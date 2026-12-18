@@ -233,12 +233,18 @@ Pendiente de más contenido:
       Marejada). Pruebas en `tests/monk.rs`.
 - [x] Tienda y pociones por pool: `shop::catalog_for_pool` filtra por
       `CardPool` y añade equipo/pociones con precio de la expansión;
-      `potion::from_card` implementa Restauración Cuerpo+Mente, Recuperar
-      hechizos, Batalla (repite tirada sin impactos), Celeridad, Grog Ogro y
-      Visión (revela trampas/puertas secretas en LdC); armadura Guanteletes.
+      `potion::from_card` implementa todos los efectos de poción del catálogo:
+      restauración Cuerpo/Mente/Superior, Recuperar hechizos, Batalla,
+      Celeridad/Velocidad 500, Grog Ogro, Visión, Destreza (+5/salto),
+      Fuerza Gélida (doble daño), Furia de Batalla/Combate, Piel Congelada,
+      Resistencia Mágica (anula hechizo), Calidez, Destino Imprevisible y
+      curación de licantropía; armadura Guanteletes.
+- [x] Señor de los Brujos (trowl M10): `permite_fuego=1` y `permite_daga=1`
+      amplían `solo_filo=1` a Fuego de la Ira, Bola de Fuego y Daga Mágica
+      Arrojadiza (impacto automático de 1 daño sin defensa, se pierde).
 - [ ] Fase 1: comprobar y corregir cartas/efectos que falten o estén
-      aproximados tras el índice de cartas (quedan aproximaciones en pociones
-      de frío/velocidad y efectos de artefactos/objetos especiales).
+      aproximados tras el índice de cartas (quedan artefactos/objetos
+      especiales, hechizos de hielo de El Horror Congelado, equipo especial).
 - [ ] Fase 2: reconstruir mapas por expansión desde el plano real y sus notas
       emparejadas. Hechos: `trowl/mision10` (plano `p07a`) y
       `congelado/mision01` (plano `p15a`). Siguiente: resto de `congelado` y

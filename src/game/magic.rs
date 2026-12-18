@@ -151,6 +151,24 @@ impl Board {
             || (target_entity.is_enemy() && target_entity.vitality.mind == 0);
         let target_only_spirit = target_entity.only_spirit_blade;
         let target_counter = target_entity.abilities.counter_spell && target_entity.is_enemy();
+        let target_shield = target_entity.spell_shield && !caster_is_hero && target_is_hero;
+        if target_shield {
+            if let Some(entity) = self.entity_mut(target_id) {
+                entity.spell_shield = false;
+            }
+            if caster_is_hero && let Some(turn) = turn {
+                turn.take_action();
+            }
+            events.push(Event::SpellCast {
+                caster,
+                caster_name,
+                spell: spell.name,
+                target_name: Some(target_name),
+                target_pos: Some(target_pos),
+                text: "¡Resistencia Mágica! El hechizo queda anulado".into(),
+            });
+            return events;
+        }
         if target_counter && caster_is_hero && !target_only_spirit {
             if let Some(entity) = self.entity_mut(target_id) {
                 entity.abilities.counter_spell = false;
@@ -169,19 +187,24 @@ impl Board {
             return events;
         }
         if target_only_spirit {
-            // Ningún hechizo afecta al Señor de los Brujos.
-            if caster_is_hero && let Some(turn) = turn {
-                turn.take_action();
+            let fire_allowed = target_entity.vulnerable_fire
+                && matches!(spell.effect, SpellEffect::WrathFire | SpellEffect::Fireball);
+            if !fire_allowed {
+                // Ningún hechizo afecta al Señor de los Brujos salvo los de
+                // fuego cuando la misión lo permite (trowl M10).
+                if caster_is_hero && let Some(turn) = turn {
+                    turn.take_action();
+                }
+                events.push(Event::SpellCast {
+                    caster,
+                    caster_name,
+                    spell: spell.name,
+                    target_name: Some(target_name),
+                    target_pos: Some(target_pos),
+                    text: "el Señor de los Brujos es inmune a la hechicería".into(),
+                });
+                return events;
             }
-            events.push(Event::SpellCast {
-                caster,
-                caster_name,
-                spell: spell.name,
-                target_name: Some(target_name),
-                target_pos: Some(target_pos),
-                text: "el Señor de los Brujos es inmune a la hechicería".into(),
-            });
-            return events;
         }
         let mut text = String::new();
         let mut valid_target = true;
@@ -1288,6 +1311,33 @@ impl Board {
             .map(|e| e.name().to_string())
             .unwrap_or_default();
         let target_pos = self.entity(target_id).map(|e| e.position);
+        if targeted
+            && self
+                .entity(target_id)
+                .is_some_and(|e| e.is_hero() && e.spell_shield)
+        {
+            if let Some(entity) = self.entity_mut(target_id) {
+                entity.spell_shield = false;
+            }
+            if !spell.at_will
+                && let Some(entity) = self.entity_mut(caster)
+            {
+                if let Some(remaining) = entity.terror_charges.get_mut(spell_index) {
+                    *remaining = remaining.saturating_sub(1);
+                } else if let Some(used) = entity.terror_used.get_mut(spell_index) {
+                    *used = true;
+                }
+            }
+            events.push(Event::SpellCast {
+                caster,
+                caster_name,
+                spell: spell.name,
+                target_name: Some(target_name),
+                target_pos,
+                text: "¡Resistencia Mágica! El hechizo queda anulado".into(),
+            });
+            return events;
+        }
         // Delthrak: inmunidad a hechizos que hagan dormir o perder el turno.
         if matches!(
             spell.effect,

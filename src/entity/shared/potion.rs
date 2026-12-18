@@ -40,6 +40,27 @@ pub enum PotionEffect {
     Grog,
     /// Poción de Visión: revela trampas y puertas secretas en línea de visión.
     Vision,
+    /// Poción de Destreza: +5 a la próxima tirada de movimiento o salto de
+    /// foso automático.
+    Dexterity,
+    /// Poción de Fuerza Gélida: doble daño en el próximo ataque con arma.
+    FrostStrength,
+    /// Poción de Furia de Batalla/Combate: dos ataques mientras haya monstruos
+    /// en la línea de visión.
+    BattleFury,
+    /// Poción de Piel Congelada: +2 dados de defensa mientras haya monstruos
+    /// en la línea de visión.
+    FrozenSkin,
+    /// Poción de Resistencia Mágica: anula el siguiente hechizo hostil.
+    MagicResistance,
+    /// Poción de Calidez: restaura 2 PC si el último daño fue de frío; si no, 1.
+    Warmth,
+    /// Poción de Restauración Superior: restaura todos los PC y PM.
+    SupremeRestore,
+    /// Poción de Curación de la Maldición del Hombre Lobo.
+    CureLycanthropy,
+    /// Poción de Destino Imprevisible: efecto aleatorio del mazo de Alquimia.
+    UnpredictableFate,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -88,6 +109,15 @@ impl Potion {
             PotionEffect::Celerity => "movimiento 12 y dos ataques".into(),
             PotionEffect::Grog => "prueba de veneno (1 PM si calavera)".into(),
             PotionEffect::Vision => "revela trampas y puertas secretas".into(),
+            PotionEffect::Dexterity => "+5 movimiento o salto de foso".into(),
+            PotionEffect::FrostStrength => "doble daño en el próximo ataque".into(),
+            PotionEffect::BattleFury => "dos ataques con monstruos a la vista".into(),
+            PotionEffect::FrozenSkin => "+2 defensa con monstruos a la vista".into(),
+            PotionEffect::MagicResistance => "anula el siguiente hechizo hostil".into(),
+            PotionEffect::Warmth => "restaura daño de frío (o 1 PC)".into(),
+            PotionEffect::SupremeRestore => "restaura todos los PC y PM".into(),
+            PotionEffect::CureLycanthropy => "cura la licantropía".into(),
+            PotionEffect::UnpredictableFate => "efecto aleatorio de Alquimia".into(),
         }
     }
 
@@ -99,6 +129,8 @@ impl Potion {
                 | PotionEffect::RestoreRedDie
                 | PotionEffect::FullRestore
                 | PotionEffect::RestoreBodyMind(_, _)
+                | PotionEffect::SupremeRestore
+                | PotionEffect::Warmth
         )
     }
 }
@@ -382,7 +414,13 @@ pub fn from_card(card: &crate::game::cartas::CardText) -> Option<Potion> {
         "pocion heroica" => PotionEffect::Heroic,
         "pocion de defensa" => PotionEffect::Defense,
         "pocion de fuerza" => PotionEffect::Strength,
-        "pocion de velocidad" => PotionEffect::Speed,
+        "pocion de velocidad" => {
+            if price >= 500 {
+                PotionEffect::Celerity
+            } else {
+                PotionEffect::Speed
+            }
+        }
         "pocion de magia" => PotionEffect::RestoreSpells(3),
         "pocion del recuerdo" => PotionEffect::RestoreSpells(1),
         "pocion de curacion mayor" => PotionEffect::Restore(4),
@@ -397,29 +435,31 @@ pub fn from_card(card: &crate::game::cartas::CardText) -> Option<Potion> {
         "pocion de restablecimiento" => PotionEffect::RestoreBodyMind(1, 1),
         "pocion de restauracion" => {
             if price >= 800 {
-                PotionEffect::FullRestore
+                PotionEffect::SupremeRestore
             } else {
                 PotionEffect::RestoreBodyMind(1, 1)
             }
         }
-        "pocion de restauracion superior" => PotionEffect::FullRestore,
-        "pocion de curacion de la maldicion del hombre lobo" => PotionEffect::FullRestore,
+        "pocion de restauracion superior" => PotionEffect::SupremeRestore,
+        "pocion de curacion de la maldicion del hombre lobo" => PotionEffect::CureLycanthropy,
         "antidoto contra venenos" | "antidoto de veneno" | "pocion de sangre de serpiente" => {
             PotionEffect::SnakeBlood
         }
         "pocion de batalla" | "pocion de combate" => PotionEffect::Battle,
-        "pocion de furia de batalla" | "pocion de furia de combate" => PotionEffect::Heroic,
-        "pocion de fuerza gelida" => PotionEffect::Strength,
-        "pocion de piel congelada" | "pocion de resistencia magica" => PotionEffect::Defense,
-        "pocion de calidez" => PotionEffect::Restore(2),
-        "pocion de destreza" => PotionEffect::Speed,
+        "pocion furia de batalla" | "pocion de furia de combate" => PotionEffect::BattleFury,
+        "pocion de fuerza gelida" => PotionEffect::FrostStrength,
+        "pocion de piel congelada" => PotionEffect::FrozenSkin,
+        "pocion de resistencia magica" => PotionEffect::MagicResistance,
+        "pocion de calidez" => PotionEffect::Warmth,
+        "pocion de destreza" => PotionEffect::Dexterity,
         "pocion de vision" | "pocion de la vision" => PotionEffect::Vision,
         "pocion de la sabiduria ancestral" => PotionEffect::Wisdom,
         "elixir de pasos de arana" => PotionEffect::SpiderSteps,
-        "pocion elfica curativa" => PotionEffect::FullRestore,
+        "pocion elfica curativa" => PotionEffect::SupremeRestore,
         "celeridad" => PotionEffect::Celerity,
         "grog ogro" => PotionEffect::Grog,
         "elixir de vida" => PotionEffect::Revive,
+        "pocion de destino imprevisible" => PotionEffect::UnpredictableFate,
         _ => return None,
     };
     Some(Potion::new(
