@@ -292,6 +292,23 @@ impl Board {
                         dice_count = dice_count.saturating_add(1);
                     }
                 }
+                // Fuerza de Montaña (Monje, Tierra): +2 dados en un Ataque
+                // sin Arma. Agota el Estilo de Tierra y consume la técnica
+                // del turno.
+                if self.entity(attacker).is_some_and(|e| {
+                    e.is_hero()
+                        && e.identity.class == "Monk"
+                        && e.weapon.is_none()
+                        && e.monk_style_available(crate::entity::shared::spell::MonkStyle::Earth)
+                }) {
+                    if let Some(entity) = self.entity_mut(attacker) {
+                        entity.use_monk_style(crate::entity::shared::spell::MonkStyle::Earth);
+                    }
+                    dice_count = dice_count.saturating_add(2);
+                    events.push(Event::Info(
+                        "¡Fuerza de Montaña! +2 Dados de Ataque en el ataque sin arma.".into(),
+                    ));
+                }
                 dice_count
             };
             let (defense_dice, defender_is_hero, defender_name, defender_asleep) = {

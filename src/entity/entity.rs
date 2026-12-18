@@ -146,6 +146,15 @@ pub struct Entity {
     pub counter_air: bool,
     /// Piel de Piedra de Estilo: +1 defensa hasta el próximo turno.
     pub stone_skin: bool,
+    /// Monje: Estilos Elementales agotados [Aire, Tierra, Agua, Fuego].
+    #[serde(default)]
+    pub monk_styles_exhausted: [bool; 4],
+    /// Monje: ya activó una Técnica en este turno (o ciclo de turno).
+    #[serde(default)]
+    pub monk_technique_used: bool,
+    /// Toque de Infierno Infinito: daño diferido al final de su próximo turno.
+    #[serde(default)]
+    pub monk_delayed_damage: u8,
     /// Pasos de Araña: ignora fosos, trampas, muebles y monstruos.
     pub spider_steps: bool,
     /// Envenenado: sin moverse este turno (termina al final del turno).
@@ -624,6 +633,35 @@ impl Entity {
         Some((potion.name, text))
     }
 
+    /// ¿Puede el Monje activar una técnica de este Estilo Elemental ahora?
+    /// Una técnica por turno; un estilo agotado no se puede usar; Fuego exige
+    /// que Aire, Tierra y Agua estén ya agotados.
+    pub fn monk_style_available(&self, style: crate::entity::shared::spell::MonkStyle) -> bool {
+        use crate::entity::shared::spell::MonkStyle;
+        if !(self.is_hero() && self.identity.class == "Monk") || self.monk_technique_used {
+            return false;
+        }
+        if self.monk_styles_exhausted[style.index()] {
+            return false;
+        }
+        if style == MonkStyle::Fire {
+            return [MonkStyle::Air, MonkStyle::Earth, MonkStyle::Water]
+                .into_iter()
+                .all(|s| self.monk_styles_exhausted[s.index()]);
+        }
+        true
+    }
+
+    /// Marca un Estilo Elemental como usado/agotado.
+    pub fn use_monk_style(&mut self, style: crate::entity::shared::spell::MonkStyle) -> bool {
+        if !self.monk_style_available(style) {
+            return false;
+        }
+        self.monk_styles_exhausted[style.index()] = true;
+        self.monk_technique_used = true;
+        true
+    }
+
     pub fn available_spells(&self) -> Vec<(usize, &Spell)> {
         self.spells
             .iter()
@@ -641,6 +679,14 @@ impl Entity {
             .iter()
             .enumerate()
             .filter(|(i, s)| {
+                if s.element == crate::entity::shared::spell::SpellElement::Style {
+                    if s.effect.monk_automatic() {
+                        return false;
+                    }
+                    return s
+                        .monk_style()
+                        .is_some_and(|style| self.monk_style_available(style));
+                }
                 s.element.is_ability()
                     && (s.mind_cost > 0 || !self.spell_used.get(*i).copied().unwrap_or(true))
             })
@@ -672,6 +718,16 @@ impl Entity {
 
     pub fn take_damage(&mut self, amount: u8) {
         if self.dormant {
+            return;
+        }
+        // Torrente Giratorio (Monje, Agua): cancela el Daño sufrido, aunque
+        // sea durante el turno de un Monstruo. Agota el Estilo de Agua.
+        if amount > 0
+            && self.is_hero()
+            && self.identity.class == "Monk"
+            && self.monk_style_available(crate::entity::shared::spell::MonkStyle::Water)
+        {
+            self.use_monk_style(crate::entity::shared::spell::MonkStyle::Water);
             return;
         }
         if amount > 0 {
@@ -731,6 +787,7 @@ impl Entity {
         self.offhand_used = false;
         self.rope_rolled = false;
         self.off_balance = false;
+        self.monk_technique_used = false;
     }
 
     /// Al terminar la ronda: limpia efectos de ronda.

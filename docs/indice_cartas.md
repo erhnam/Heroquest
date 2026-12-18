@@ -141,6 +141,26 @@ cartas están activas en una partida:
   id y texto real. El resto de categorías quedan disponibles para catálogos y
   selectores del juego a través del mismo pool.
 
+## Monje HQ21: reglas implementadas en el motor
+
+- Carta de héroe: Ataque 1* (2 dados al atacar sin arma), Defensa 3,
+  Corporales 6, Mentales 4, Movimiento 2 Dados Rojos, sin arma inicial.
+- 4 Estilos Elementales × 2 Técnicas: Aire (Ojo de la Tormenta / Dragón
+  Volador), Tierra (Hablar con la Piedra / Fuerza de Montaña), Agua (Torrente
+  Giratorio / Marejada), Fuego (Espíritu Ardiente / Toque de Infierno
+  Infinito). Una Técnica por turno; al usarla su Estilo queda agotado.
+- Fuego solo se desbloquea cuando Aire, Tierra y Agua están agotados.
+- Al comienzo del turno del Monje, si no hay Monstruos en su Línea de visión,
+  recupera todos los Estilos agotados.
+- Automáticas: Dragón Volador (éxito automático al saltar una trampa), Fuerza
+  de Montaña (+2 dados en ataque sin arma) y Torrente Giratorio (cancela el
+  Daño, incluso en turno de monstruo). Marejada permite mover antes y después
+  de la acción sin cerrar el turno.
+- Implementación: `SpellEffect::Monk*` en `spell.rs`, estado
+  `monk_styles_exhausted`/`monk_technique_used` en `Entity`, lógica en
+  `magic.rs`, `combat.rs`, `board.rs`, `ai.rs` y recuperación en `state.rs`.
+  Pruebas en `tests/monk.rs`.
+
 ## Inventario por expansión
 
 | Expansión | PDF | Páginas | Contenido revisado | Estado |

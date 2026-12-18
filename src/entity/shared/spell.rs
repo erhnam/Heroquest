@@ -47,6 +47,42 @@ impl SpellElement {
     }
 }
 
+/// Estilos Elementales del Monje (HQ21).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum MonkStyle {
+    Air,
+    Earth,
+    Water,
+    Fire,
+}
+
+impl MonkStyle {
+    pub const ALL: [MonkStyle; 4] = [
+        MonkStyle::Air,
+        MonkStyle::Earth,
+        MonkStyle::Water,
+        MonkStyle::Fire,
+    ];
+
+    pub fn index(self) -> usize {
+        match self {
+            MonkStyle::Air => 0,
+            MonkStyle::Earth => 1,
+            MonkStyle::Water => 2,
+            MonkStyle::Fire => 3,
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            MonkStyle::Air => "Aire",
+            MonkStyle::Earth => "Tierra",
+            MonkStyle::Water => "Agua",
+            MonkStyle::Fire => "Fuego",
+        }
+    }
+}
+
 impl fmt::Display for SpellElement {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(self.name())
@@ -136,6 +172,56 @@ pub enum SpellEffect {
     PrayerJustice,
     /// Oración: recupera un uso de otra plegaria (sin enemigos a la vista).
     PrayerOration,
+    /// Monje — Ojo de la Tormenta (Aire): ataque sin arma a todos los enemigos
+    /// adyacentes, incluidos los diagonales.
+    MonkStormEye,
+    /// Monje — Dragón Volador (Aire): éxito automático al saltar una trampa.
+    MonkDragonFlight,
+    /// Monje — Hablar con la Piedra (Tierra): buscar puertas secretas y
+    /// trampas con una misma acción.
+    MonkSpeakStone,
+    /// Monje — Fuerza de Montaña (Tierra): +2 dados de Ataque adicionales en
+    /// un ataque sin arma.
+    MonkMountainStrength,
+    /// Monje — Torrente Giratorio (Agua): cancela el próximo Daño sufrido.
+    MonkWhirlpool,
+    /// Monje — Marejada (Agua): reparte el movimiento antes y después de la
+    /// acción.
+    MonkTide,
+    /// Monje — Espíritu Ardiente (Fuego): rayo recto o diagonal de 2 puntos
+    /// de Daño a cada enemigo hasta pared o puerta cerrada.
+    MonkBlazingSpirit,
+    /// Monje — Toque de Infierno Infinito (Fuego): 1 daño adyacente y 2 más
+    /// al final del siguiente turno del objetivo.
+    MonkInfernalTouch,
+}
+
+impl SpellEffect {
+    /// Estilo elemental del que depende esta técnica del Monje.
+    pub fn monk_style(self) -> Option<MonkStyle> {
+        match self {
+            SpellEffect::MonkStormEye | SpellEffect::MonkDragonFlight => Some(MonkStyle::Air),
+            SpellEffect::MonkSpeakStone | SpellEffect::MonkMountainStrength => {
+                Some(MonkStyle::Earth)
+            }
+            SpellEffect::MonkWhirlpool | SpellEffect::MonkTide => Some(MonkStyle::Water),
+            SpellEffect::MonkBlazingSpirit | SpellEffect::MonkInfernalTouch => {
+                Some(MonkStyle::Fire)
+            }
+            _ => None,
+        }
+    }
+
+    /// Técnicas que se activan automáticamente en su disparador y no desde el
+    /// menú de habilidades como acción.
+    pub fn monk_automatic(self) -> bool {
+        matches!(
+            self,
+            SpellEffect::MonkDragonFlight
+                | SpellEffect::MonkMountainStrength
+                | SpellEffect::MonkWhirlpool
+        )
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -175,6 +261,16 @@ impl Spell {
     pub fn mind_cost(mut self, cost: u8) -> Self {
         self.mind_cost = cost;
         self
+    }
+}
+
+impl Spell {
+    pub fn monk_style(&self) -> Option<MonkStyle> {
+        if self.element == SpellElement::Style {
+            self.effect.monk_style()
+        } else {
+            None
+        }
     }
 }
 
@@ -315,57 +411,55 @@ pub fn catalog() -> Vec<Spell> {
             SpellElement::Nature,
             SpellEffect::FairyReveal,
         ),
-        // Estilos del Monje (1 Punto Mental por uso; textos en
-        // docs/fuentes/nuevos-heroes-delthrak.md §3.3).
+        // Estilos Elementales del Monje (HQ21): 4 estilos x 2 técnicas.
         Spell::new(
-            "Contraataque de Aire",
-            "Interrumpe un ataque visible: responde con 3 dados.",
+            "Ojo de la Tormenta",
+            "Como una Acción, realiza un Ataque sin Arma contra todos los Enemigos Adyacentes. Esta técnica te permite Atacar en Diagonal. Tras utilizarse, el Estilo Elemental de Aire se agota.",
             SpellElement::Style,
-            SpellEffect::CounterAir,
-        )
-        .mind_cost(1),
+            SpellEffect::MonkStormEye,
+        ),
         Spell::new(
-            "Senda Aérea",
-            "Aparece junto a un enemigo visible y atácalo con +1 dado.",
+            "Dragón Volador",
+            "Tienes éxito automático cuando intentes Saltar por encima de una Trampa. Tras utilizarse, el Estilo Elemental de Aire se agota.",
             SpellElement::Style,
-            SpellEffect::WindPath,
-        )
-        .mind_cost(1),
+            SpellEffect::MonkDragonFlight,
+        ),
         Spell::new(
-            "Golpe Sísmico",
-            "Ataca a todos los enemigos adyacentes con 3 dados.",
+            "Hablar con la Piedra",
+            "Busca Puertas Secretas y Trampas con una misma acción. Tras utilizarse, el Estilo Elemental de Tierra se agota.",
             SpellElement::Style,
-            SpellEffect::Seismic,
-        )
-        .mind_cost(1),
+            SpellEffect::MonkSpeakStone,
+        ),
         Spell::new(
-            "Piel de Piedra",
-            "+1 defensa hasta el comienzo de tu próximo turno.",
+            "Fuerza de Montaña",
+            "Tira 2 Dados de Ataque adicionales en un Ataque sin Arma. Tras utilizarse, el Estilo Elemental de Tierra se agota.",
             SpellElement::Style,
-            SpellEffect::StoneSkin,
-        )
-        .mind_cost(1),
+            SpellEffect::MonkMountainStrength,
+        ),
         Spell::new(
-            "Puños de Fuego",
-            "+2 dados al atacar sin armas.",
+            "Torrente Giratorio",
+            "Activa esta Técnica cuando sufras Daño para cancelar dicho Daño, aunque sea durante el Turno de un Monstruo. Tras utilizarse, el Estilo Elemental de Agua se agota.",
             SpellElement::Style,
-            SpellEffect::FireFists,
-        )
-        .mind_cost(1),
+            SpellEffect::MonkWhirlpool,
+        ),
         Spell::new(
-            "Patada Voladora",
-            "Muévete junto a un enemigo visible, atácalo +1; si lo derrotas ocupa su casilla.",
+            "Marejada",
+            "Activa esta Técnica en tu Turno para repartir tu tirada total de Movimiento entre antes y después de realizar tu Acción. Tras utilizarse, el Estilo Elemental de Agua se agota.",
             SpellElement::Style,
-            SpellEffect::FlyingKick,
-        )
-        .mind_cost(1),
+            SpellEffect::MonkTide,
+        ),
         Spell::new(
-            "Manos Curativas",
-            "Un héroe adyacente (no tú) recupera 2 Puntos Corporales.",
+            "Espíritu Ardiente",
+            "Como una Acción, emite un brillante rayo de energía desde el centro de tu alma. Este rayo puede ir Recto o en Diagonal y continúa hasta encontrarse con una Pared o una Puerta cerrada. Cada Enemigo impactado por el rayo sufre un Daño de 2 Puntos Corporales. Tras utilizarse, el Estilo Elemental de Fuego se agota. Los Estilos Elementales de Aire, Agua y Tierra deben estar agotados antes de activar el Estilo Elemental de Fuego.",
             SpellElement::Style,
-            SpellEffect::HealingHands,
-        )
-        .mind_cost(1),
+            SpellEffect::MonkBlazingSpirit,
+        ),
+        Spell::new(
+            "Toque de Infierno Infinito",
+            "Como una Acción, inflige un Daño de 1 Punto Corporal a un Enemigo Adyacente. El objetivo sufrirá un Daño adicional de 2 Puntos Corporales al final de su siguiente turno. Tras utilizarse, el Estilo Elemental de Fuego se agota. Los Estilos Elementales de Aire, Agua y Tierra deben estar agotados antes de activar el Estilo Elemental de Fuego.",
+            SpellElement::Style,
+            SpellEffect::MonkInfernalTouch,
+        ),
         // Hazañas del Caballero (1 uso por misión; textos en
         // docs/fuentes/expansiones-07-11.md §09.2).
         Spell::new(

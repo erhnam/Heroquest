@@ -54,6 +54,7 @@ fn turn_with(movement: u8) -> HeroTurnState {
         turn_over: false,
         must_leave: false,
         door_crossed: false,
+        allow_split_move: false,
         pending_move: None,
     }
 }
@@ -540,7 +541,16 @@ fn spells_and_abilities_are_split() {
     assert_eq!(knight.available_abilities().len(), 2);
     let monk = new_hero("H", "Monk", None, pos, 0);
     assert!(monk.available_spells().is_empty());
-    assert_eq!(monk.available_abilities().len(), 7);
+    // Estilos Elementales reales (HQ21): 8 técnicas; al inicio Fuego está
+    // bloqueado y las 3 automáticas no se listan como acciones.
+    assert_eq!(
+        rolegame::entity::shared::spell::by_element(
+            rolegame::entity::shared::spell::SpellElement::Style
+        )
+        .len(),
+        8
+    );
+    assert_eq!(monk.available_abilities().len(), 3);
     let mage = new_hero("H", "Mage", None, pos, 0);
     // El Mago elige sus 3 grupos al empezar la misión.
     assert!(mage.spells.is_empty());

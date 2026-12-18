@@ -11,6 +11,24 @@ impl Board {
         let mut events = vec![Event::MonsterTurnStarted];
         for enemy_id in self.enemies_in_order() {
             events.extend(self.act_enemy(enemy_id, dice));
+            // Toque de Infierno Infinito: daño diferido al final del
+            // siguiente turno del enemigo objetivo.
+            if self
+                .entity(enemy_id)
+                .is_some_and(|e| e.is_alive() && e.monk_delayed_damage > 0)
+            {
+                let (name, damage) = self
+                    .entity(enemy_id)
+                    .map(|e| (e.name().to_string(), e.monk_delayed_damage))
+                    .unwrap_or_default();
+                if let Some(entity) = self.entity_mut(enemy_id) {
+                    entity.monk_delayed_damage = 0;
+                    entity.take_damage(damage);
+                }
+                events.push(Event::Info(format!(
+                    "¡Toque de Infierno Infinito! {name} sufre {damage} de daño al final de su turno."
+                )));
+            }
         }
         events.extend(self.act_dominated_heroes(dice));
         events.extend(self.expire_end_of_caster_turn());

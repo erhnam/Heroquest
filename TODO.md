@@ -226,6 +226,11 @@ Pendiente de más contenido:
       TUI), persistido en `SaveData.card_pool`; `TreasureDeck::from_pool`
       construye el mazo de Tesoro real desde el pool (incluye cartas de
       expansión y cartas de héroe siempre disponibles).
+- [x] Monje HQ21: 8 Técnicas reales de los 4 Estilos Elementales, una técnica
+      por turno, agotamiento de estilo, Fuego bloqueado hasta agotar Aire/
+      Tierra/Agua, recuperación sin monstruos en línea de visión y técnicas
+      automáticas (Dragón Volador, Fuerza de Montaña, Torrente Giratorio y
+      Marejada). Pruebas en `tests/monk.rs`.
 - [ ] Fase 1: comprobar y corregir cartas/efectos que falten o estén
       aproximados tras el índice de cartas.
 - [ ] Fase 2: reconstruir mapas por expansión desde el plano real y sus notas

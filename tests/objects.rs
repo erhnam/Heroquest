@@ -31,6 +31,7 @@ fn turn() -> HeroTurnState {
         turn_over: false,
         must_leave: false,
         door_crossed: false,
+        allow_split_move: false,
         pending_move: None,
     }
 }

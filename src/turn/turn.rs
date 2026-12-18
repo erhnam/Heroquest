@@ -23,6 +23,10 @@ pub struct HeroTurnState {
     /// Ya cruzó una puerta mágica este turno (misión 10: solo una por turno).
     #[serde(default)]
     pub door_crossed: bool,
+    /// Monje (Marejada): permite mover antes y después de la acción sin
+    /// cerrar el turno al actuar.
+    #[serde(default)]
+    pub allow_split_move: bool,
 }
 
 impl HeroTurnState {
@@ -46,6 +50,7 @@ impl HeroTurnState {
             turn_over: false,
             must_leave: false,
             door_crossed: false,
+            allow_split_move: false,
             pending_move: Some(dice_count),
         }
     }
@@ -63,6 +68,7 @@ impl HeroTurnState {
                 turn_over: false,
                 must_leave: false,
                 door_crossed: false,
+                allow_split_move: false,
                 pending_move: None,
             },
             faces,
@@ -99,7 +105,7 @@ impl HeroTurnState {
         if !self.action_taken {
             self.action_taken = true;
         }
-        if self.moved {
+        if self.moved && !self.allow_split_move {
             self.turn_over = true;
         }
     }

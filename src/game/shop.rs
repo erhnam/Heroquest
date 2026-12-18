@@ -417,7 +417,8 @@ pub(crate) fn armor_deny_reason(entity: &crate::entity::Entity, armor_id: &str) 
 
 /// Restricciones de equipo por clase (textos en docs/fuentes):
 /// Pícara (solo dagas, honda y ballesta; cuero, sin escudos/cascos/metal),
-/// Monje (solo dagas, sin armaduras/escudos/cascos) y Druida (sin metal).
+/// Monje (dagas, ballestas, hachas de mano, espadas cortas y bastones; sin
+/// armaduras/escudos/cascos) y Druida (sin metal).
 pub(crate) fn class_deny_reason(entity: &crate::entity::Entity, item: &ShopItem) -> Option<String> {
     let class = entity.identity.class.as_str();
     let name = entity.name().to_string();
@@ -430,9 +431,12 @@ pub(crate) fn class_deny_reason(entity: &crate::entity::Entity, item: &ShopItem)
             )),
         },
         "Monk" => match item.id {
-            "dagger" | "tools" | "holy_water" => None,
+            "dagger" | "crossbow" | "short_sword" | "staff" | "hand_axe" | "tools"
+            | "holy_water" => None,
             _ if item.id.starts_with("potion") => None,
-            _ => Some(format!("{name} solo usa dagas y va sin armadura.")),
+            _ => Some(format!(
+                "{name} solo puede usar dagas, ballestas, hachas de mano, espadas cortas y bastones, sin armaduras ni escudos."
+            )),
         },
         "WarriorPriest" => match item.id {
             // Solo armas contundentes y nada de cascos.

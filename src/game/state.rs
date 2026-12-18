@@ -1163,6 +1163,7 @@ impl GameState {
                                 turn_over: false,
                                 must_leave: false,
                                 door_crossed: false,
+                                allow_split_move: false,
                                 pending_move: None,
                             },
                             Vec::new(),
@@ -1647,12 +1648,22 @@ impl GameState {
         // préstamo mutable de la entidad): solo cuentan los enemigos en
         // casillas descubiertas.
         let no_foes = !self.board.has_visible_enemies();
+        // Monje: si al comienzo de su turno no hay Monstruos en su Línea de
+        // visión, recupera todos los Estilos Elementales agotados.
+        let monk_recovers = self
+            .board
+            .entity(id)
+            .is_some_and(|e| e.is_hero() && e.identity.class == "Monk")
+            && self.board.visible_enemies(id).is_empty();
         let Some(entity) = self.board.entity_mut(id) else {
             self.hero_cursor += 1;
             self.start_or_enemy(events);
             return;
         };
         entity.start_turn_effects();
+        if monk_recovers {
+            entity.monk_styles_exhausted = [false; 4];
+        }
         // La Niebla y el paso de muros duran hasta el siguiente turno.
         entity.fog = false;
         entity.phase_walls = false;
@@ -2937,6 +2948,39 @@ impl GameState {
                 "Tenacidad: una vez por misión, si vas a caer a 0 PC te quedas con 1.".to_string(),
                 "Parada con Escudo y Reto del Caballero se lanzan desde C.".to_string(),
             ],
+            "Monk" => {
+                use crate::entity::shared::spell::{MonkStyle, SpellElement, by_element};
+                let mut lines = vec![
+                    "Estilos Elementales: una Técnica por turno; al usarla, su Estilo se agota.".to_string(),
+                    "El Estilo de Fuego exige agotar antes Aire, Tierra y Agua.".to_string(),
+                    "Sin monstruos en tu Línea de visión al inicio del turno recuperas todos los Estilos.".to_string(),
+                    "Automáticas: Dragón Volador (saltar), Fuerza de Montaña (+2 ataque sin arma) y Torrente Giratorio (cancela Daño).".to_string(),
+                ];
+                for style in MonkStyle::ALL {
+                    let estado = if hero.monk_style_available(style) {
+                        "disponible"
+                    } else if hero.monk_styles_exhausted[style.index()] {
+                        "agotado"
+                    } else if style == MonkStyle::Fire {
+                        "bloqueado"
+                    } else {
+                        "no disponible"
+                    };
+                    let style_spells = by_element(SpellElement::Style);
+                    let tecnicas: Vec<&str> = style_spells
+                        .iter()
+                        .filter(|spell| spell.monk_style() == Some(style))
+                        .map(|spell| spell.name.as_str())
+                        .collect();
+                    lines.push(format!(
+                        "{} [{}]: {}",
+                        style.label(),
+                        estado,
+                        tecnicas.join(" / ")
+                    ));
+                }
+                lines
+            }
             _ => Vec::new(),
         }
     }
@@ -3158,7 +3202,13 @@ impl GameState {
             | SpellEffect::Vanish
             | SpellEffect::TimeStop
             | SpellEffect::MirrorImage
-            | SpellEffect::FairyReveal => self
+            | SpellEffect::FairyReveal
+            | SpellEffect::MonkStormEye
+            | SpellEffect::MonkSpeakStone
+            | SpellEffect::MonkTide
+            | SpellEffect::MonkDragonFlight
+            | SpellEffect::MonkMountainStrength
+            | SpellEffect::MonkWhirlpool => self
                 .board
                 .living_heroes()
                 .into_iter()
@@ -3183,6 +3233,38 @@ impl GameState {
             | SpellEffect::PrayerRighteousness
             | SpellEffect::PrayerJustice
             | SpellEffect::PrayerOration => vec![hero_id],
+            SpellEffect::MonkBlazingSpirit => {
+                let Some(hp) = self.board.entity(hero_id).map(|e| e.position) else {
+                    return Vec::new();
+                };
+                self.board
+                    .living_enemies()
+                    .into_iter()
+                    .filter(|enemy| {
+                        let Some(ep) = self.board.entity(*enemy).map(|e| e.position) else {
+                            return false;
+                        };
+                        let dx = (ep.x - hp.x).abs();
+                        let dy = (ep.y - hp.y).abs();
+                        let aligned = dx == 0 || dy == 0 || dx == dy;
+                        aligned && self.board.can_see(hero_id, *enemy)
+                    })
+                    .collect()
+            }
+            SpellEffect::MonkInfernalTouch => {
+                let Some(hp) = self.board.entity(hero_id).map(|e| e.position) else {
+                    return Vec::new();
+                };
+                self.board
+                    .living_enemies()
+                    .into_iter()
+                    .filter(|enemy| {
+                        self.board
+                            .entity(*enemy)
+                            .is_some_and(|e| hp.is_orthogonal_adjacent(&e.position))
+                    })
+                    .collect()
+            }
         }
     }
 

@@ -3078,8 +3078,26 @@ impl Board {
             return events;
         }
 
-        let entry = dice.face();
+        let dragon_flight = self.entity(hero).is_some_and(|e| {
+            e.is_hero()
+                && e.identity.class == "Monk"
+                && e.monk_style_available(crate::entity::shared::spell::MonkStyle::Air)
+        });
+        let entry = if dragon_flight {
+            if let Some(entity) = self.entity_mut(hero) {
+                entity.use_monk_style(crate::entity::shared::spell::MonkStyle::Air);
+            }
+            crate::dice::DiceFace::WhiteShield
+        } else {
+            dice.face()
+        };
         let skull = entry.is_skull();
+        if dragon_flight {
+            events.push(Event::Info(
+                "¡Dragón Volador! Saltas la trampa con éxito automático (Estilo de Aire agotado)."
+                    .into(),
+            ));
+        }
         events.push(Event::JumpRoll {
             hero,
             name: name.clone(),

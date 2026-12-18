@@ -68,10 +68,10 @@ pub const HERO_ARCHETYPES: &[HeroArchetype] = &[
     HeroArchetype {
         class: "Monk",
         display: "Monje",
-        body: 7,
+        body: 6,
         mind: 4,
         defense: 3,
-        special: "¡Tú eres el arma! (+1 dado sin armas). 7 Estilos de 1 mente: Contraataque, Senda, Sísmico, Piel de Piedra, Puños, Patada, Manos.",
+        special: "Combate sin armas (+1 dado). Estilos Elementales (Aire, Tierra, Agua y Fuego): una técnica por turno; al usarla su estilo se agota; Fuego exige agotar antes Aire, Tierra y Agua; sin monstruos en la línea de visión al inicio del turno se recuperan todos.",
     },
     HeroArchetype {
         class: "Bard",
@@ -340,6 +340,9 @@ pub fn new_hero(
         tangled: false,
         counter_air: false,
         stone_skin: false,
+        monk_styles_exhausted: [false; 4],
+        monk_technique_used: false,
+        monk_delayed_damage: 0,
         spider_steps: false,
         poisoned: false,
         wisdom_used: false,

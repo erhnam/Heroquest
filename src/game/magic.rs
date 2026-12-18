@@ -1,5 +1,6 @@
-use crate::entity::EntityId;
+use crate::entity::shared::spell::MonkStyle;
 use crate::entity::shared::{SpellEffect, SpellElement};
+use crate::entity::{EntityId, Position};
 use crate::game::board::Board;
 use crate::game::event::Event;
 use crate::map::Tile;
@@ -48,13 +49,48 @@ impl Board {
             .entity(caster)
             .and_then(|e| e.spell_used.get(spell_index).copied())
             .unwrap_or(true);
-        // Los Estilos del Monje cuestan mente y se reutilizan: no se bloquean.
-        if already_used && spell.mind_cost == 0 {
+        // Los Estilos del Monje no se marcan como usados: se controlan por
+        // Estilo Elemental agotado / una técnica por turno.
+        if already_used && spell.mind_cost == 0 && spell.element != SpellElement::Style {
             events.push(Event::Info(format!(
                 "{} ya ha sido lanzado en esta misión.",
                 spell.name
             )));
             return events;
+        }
+        // Validación de Estilos Elementales del Monje.
+        let style = spell.monk_style();
+        if let Some(style) = style {
+            let is_monk = self
+                .entity(caster)
+                .is_some_and(|e| e.is_hero() && e.identity.class == "Monk");
+            if !is_monk {
+                events.push(Event::Info(
+                    "Solo el Monje puede usar Estilos Elementales.".into(),
+                ));
+                return events;
+            }
+            if spell.effect.monk_automatic() {
+                events.push(Event::Info(format!(
+                    "{} se activa automáticamente en su disparador; no gasta tu acción.",
+                    spell.name
+                )));
+                return events;
+            }
+            if let Some(entity) = self
+                .entity(caster)
+                .filter(|e| !e.monk_style_available(style))
+            {
+                let reason = if entity.monk_technique_used {
+                    "Ya has activado una Técnica en este turno.".to_string()
+                } else if entity.monk_styles_exhausted[style.index()] {
+                    format!("El Estilo Elemental de {} está agotado.", style.label())
+                } else {
+                    "El Estilo de Fuego exige haber agotado antes Aire, Tierra y Agua.".to_string()
+                };
+                events.push(Event::Info(reason));
+                return events;
+            }
         }
 
         // Objetivo por defecto: el propio lanzador para efectos beneficiosos.
@@ -70,6 +106,8 @@ impl Board {
             | SpellEffect::Regression
             | SpellEffect::DeepSleep
             | SpellEffect::FlyingKick
+            | SpellEffect::MonkBlazingSpirit
+            | SpellEffect::MonkInfernalTouch
             | SpellEffect::PrayerLight => match target {
                 Some(id) => id,
                 None => {
@@ -147,6 +185,7 @@ impl Board {
         }
         let mut text = String::new();
         let mut valid_target = true;
+        let mut style_used = false;
 
         match spell.effect {
             SpellEffect::WrathFire => {
@@ -469,6 +508,173 @@ impl Board {
                         }
                     }
                     text = format!("el Hada revela {found} trampas y puertas");
+                }
+            }
+            // --- Estilos Elementales del Monje (HQ21) ---
+            SpellEffect::MonkStormEye => {
+                if target_id != caster || !target_is_hero {
+                    valid_target = false;
+                } else {
+                    let cpos = self.entity(caster).map(|e| e.position);
+                    let foes: Vec<EntityId> = cpos
+                        .map(|p| {
+                            self.living_enemies()
+                                .into_iter()
+                                .filter(|id| {
+                                    self.entity(*id).is_some_and(|e| {
+                                        e.position.is_orthogonal_adjacent(&p)
+                                            || e.position.is_diagonal(&p)
+                                    })
+                                })
+                                .collect()
+                        })
+                        .unwrap_or_default();
+                    if foes.is_empty() {
+                        events.push(Event::Info(
+                            "Ojo de la Tormenta: no hay enemigos adyacentes.".into(),
+                        ));
+                        return events;
+                    }
+                    if !self
+                        .entity_mut(caster)
+                        .is_some_and(|e| e.use_monk_style(MonkStyle::Air))
+                    {
+                        events.push(Event::Info("El Estilo de Aire no está disponible.".into()));
+                        return events;
+                    }
+                    style_used = true;
+                    let saved_weapon = self.entity(caster).and_then(|e| e.weapon.clone());
+                    let saved_diagonal = self
+                        .entity(caster)
+                        .map(|e| e.abilities.can_attack_diagonal)
+                        .unwrap_or(false);
+                    if let Some(entity) = self.entity_mut(caster) {
+                        entity.weapon = None;
+                        entity.abilities.can_attack_diagonal = true;
+                    }
+                    let mut count = 0;
+                    for foe in foes {
+                        if self.entity(foe).is_some_and(|e| e.is_alive()) {
+                            let mut tmp_turn = HeroTurnState::default();
+                            let evs = self.attack_action(caster, foe, Some(&mut tmp_turn), dice);
+                            count += evs
+                                .iter()
+                                .filter(|ev| matches!(ev, Event::AttackResolved { .. }))
+                                .count();
+                            events.extend(evs);
+                        }
+                    }
+                    if let Some(entity) = self.entity_mut(caster) {
+                        entity.weapon = saved_weapon;
+                        entity.abilities.can_attack_diagonal = saved_diagonal;
+                    }
+                    text = format!("Ojo de la Tormenta alcanza a {count} enemigo(s)");
+                }
+            }
+            SpellEffect::MonkDragonFlight
+            | SpellEffect::MonkMountainStrength
+            | SpellEffect::MonkWhirlpool => {
+                events.push(Event::Info(format!(
+                    "{} se activa automáticamente cuando corresponde.",
+                    spell.name
+                )));
+                return events;
+            }
+            SpellEffect::MonkSpeakStone => {
+                if target_id != caster || !target_is_hero {
+                    valid_target = false;
+                } else if !self.visible_enemies(caster).is_empty() {
+                    events.push(Event::Info(
+                        "No puedes buscar con monstruos visibles.".into(),
+                    ));
+                    return events;
+                } else {
+                    let mut tmp1 = HeroTurnState::default();
+                    events.extend(self.search_traps(caster, &mut tmp1));
+                    let mut tmp2 = HeroTurnState::default();
+                    events.extend(self.search_secret_doors(caster, &mut tmp2));
+                    text = "Hablar con la Piedra: puertas secretas y trampas".into();
+                }
+            }
+            SpellEffect::MonkTide => {
+                if target_id != caster || !target_is_hero {
+                    valid_target = false;
+                } else if let Some(t) = turn.as_deref_mut() {
+                    t.allow_split_move = true;
+                    text = "Marejada: reparte tu movimiento antes y después de la acción".into();
+                }
+            }
+            SpellEffect::MonkBlazingSpirit => {
+                if !target_is_enemy {
+                    valid_target = false;
+                } else {
+                    let (Some(cpos), Some(tpos)) = (
+                        self.entity(caster).map(|e| e.position),
+                        self.entity(target_id).map(|e| e.position),
+                    ) else {
+                        return events;
+                    };
+                    let dx = tpos.x - cpos.x;
+                    let dy = tpos.y - cpos.y;
+                    if !(dx == 0 || dy == 0 || dx.abs() == dy.abs()) {
+                        events.push(Event::Info(
+                            "Espíritu Ardiente solo puede ir en línea recta o diagonal.".into(),
+                        ));
+                        return events;
+                    }
+                    let sx = dx.signum();
+                    let sy = dy.signum();
+                    let mut x = cpos.x + sx;
+                    let mut y = cpos.y + sy;
+                    let mut hits = 0u8;
+                    while self.map.in_bounds(x, y) {
+                        if (sx == 0 || sy == 0) && self.map.edge_blocked(x - sx, y - sy, x, y) {
+                            break;
+                        }
+                        if !self.map.is_walkable(x, y) {
+                            break;
+                        }
+                        let here: Vec<EntityId> = self
+                            .living_enemies()
+                            .into_iter()
+                            .filter(|id| {
+                                self.entity(*id)
+                                    .is_some_and(|e| e.position == Position::new(x, y))
+                            })
+                            .collect();
+                        for foe in here {
+                            let fname = self
+                                .entity(foe)
+                                .map(|e| e.name().to_string())
+                                .unwrap_or_default();
+                            if let Some(entity) = self.entity_mut(foe) {
+                                entity.take_damage(2);
+                            }
+                            hits = hits.saturating_add(1);
+                            events.push(Event::Info(format!(
+                                "Espíritu Ardiente alcanza a {fname} (2 de daño)."
+                            )));
+                        }
+                        x += sx;
+                        y += sy;
+                    }
+                    text = format!("Espíritu Ardiente alcanza a {hits} enemigo(s)");
+                }
+            }
+            SpellEffect::MonkInfernalTouch => {
+                if !target_is_enemy
+                    || !self
+                        .entity(caster)
+                        .is_some_and(|c| c.position.is_orthogonal_adjacent(&target_pos))
+                {
+                    valid_target = false;
+                } else {
+                    if let Some(entity) = self.entity_mut(target_id) {
+                        entity.take_damage(1);
+                        entity.monk_delayed_damage = entity.monk_delayed_damage.saturating_add(2);
+                    }
+                    text = "Toque de Infierno Infinito: 1 de daño ahora y 2 al final de su turno"
+                        .into();
                 }
             }
             // --- Estilos del Monje y Hazañas del Caballero ---
@@ -922,9 +1128,22 @@ impl Board {
             return events;
         }
 
-        // Coste en Puntos Mentales (Estilos del Monje): se pagan al lanzar y
-        // el hechizo NO se marca como usado (se reutiliza mientras haya mente).
-        if spell.mind_cost > 0 {
+        // Estilos del Monje: agotan su Estilo Elemental (no gastan Mente ni
+        // se marcan como hechizo usado). El resto: coste normal de Mente o un
+        // solo uso por misión.
+        if let Some(style) = style {
+            if !style_used && valid_target {
+                let used = self
+                    .entity_mut(caster)
+                    .is_some_and(|e| e.use_monk_style(style));
+                if !used {
+                    events.push(Event::Info(
+                        "Ese Estilo Elemental ya no está disponible.".into(),
+                    ));
+                    return events;
+                }
+            }
+        } else if spell.mind_cost > 0 {
             let mind = self.entity(caster).map(|e| e.vitality.mind).unwrap_or(0);
             if mind < spell.mind_cost {
                 events.push(Event::Info("No te queda mente suficiente.".into()));
@@ -939,8 +1158,12 @@ impl Board {
             *used = true;
         }
         if caster_is_hero && let Some(turn) = turn {
-            // Furia de Sigmar permite atacar en el mismo turno.
-            if !matches!(spell.effect, SpellEffect::PrayerFury) {
+            if spell.element == SpellElement::Style {
+                if !matches!(spell.effect, SpellEffect::MonkTide) {
+                    turn.take_action();
+                }
+            } else if !matches!(spell.effect, SpellEffect::PrayerFury) {
+                // Furia de Sigmar permite atacar en el mismo turno.
                 turn.take_action();
             }
         }
