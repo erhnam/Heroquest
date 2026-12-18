@@ -313,6 +313,14 @@ pub fn poll(state: &mut UiState, game: &GameState, layout: &BoardLayout) -> Opti
         if raptor {
             return Some(Action::SummonRaptor);
         }
+        let brazalete = game.current_hero().is_some_and(|h| {
+            h.artifacts.iter().any(|a| a == "brazalete_curacion")
+                && !h.healing_bracelet_used
+                && h.vitality.body < h.vitality.max_body
+        });
+        if brazalete {
+            return Some(Action::UseHealingBracelet);
+        }
         let manto = game.current_hero().is_some_and(|h| {
             h.artifacts.iter().any(|a| a == "manto_sombras") && !h.shadow_cloak_used
         });

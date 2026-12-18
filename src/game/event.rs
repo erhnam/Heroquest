@@ -103,6 +103,8 @@ pub enum Action {
     },
     /// Activar el Manto de las Sombras (acción, 1/misión).
     UseShadowCloak,
+    /// Usar el Brazalete de Curación (1/misión; gratis).
+    UseHealingBracelet,
     /// Usar las Cenizas de Fénix como Reactivo (0 = 5 Pociones de Curación,
     /// 1 = 1 Elixir de Vida).
     CraftWithPhoenixAshes {

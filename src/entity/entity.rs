@@ -113,6 +113,9 @@ pub struct Entity {
     /// Botas de Conejo ya usadas para saltar una trampa en este turno.
     #[serde(default)]
     pub rabbit_boots_used: bool,
+    /// Brazalete de Curación ya usado en esta misión.
+    #[serde(default)]
+    pub healing_bracelet_used: bool,
     /// Poción de Sabiduría ya usada en esta misión (límite 1).
     pub wisdom_used: bool,
     /// Parada con Escudo preparada (Caballero): cancela el próximo daño a un aliado adyacente.

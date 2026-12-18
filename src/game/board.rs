@@ -465,6 +465,56 @@ impl Board {
         })
     }
 
+    /// Brazalete de Curación: restaura 2 PC perdidos (1/misión; gratis).
+    pub fn use_healing_bracelet(&mut self, hero: EntityId) -> Vec<Event> {
+        let mut events = Vec::new();
+        let Some(actor) = self.entity(hero) else {
+            events.push(Event::Info("Héroe no disponible.".into()));
+            return events;
+        };
+        let name = actor.name().to_string();
+        if !actor.is_hero() || !actor.is_alive() {
+            events.push(Event::Info(
+                "Solo un Héroe puede usar el Brazalete de Curación.".into(),
+            ));
+            return events;
+        }
+        if !actor.artifacts.iter().any(|a| a == "brazalete_curacion") {
+            events.push(Event::Info("No llevas el Brazalete de Curación.".into()));
+            return events;
+        }
+        if actor.healing_bracelet_used {
+            events.push(Event::Info(
+                "El Brazalete de Curación solo puede usarse una vez por misión.".into(),
+            ));
+            return events;
+        }
+        if actor.vitality.body >= actor.vitality.max_body {
+            events.push(Event::Info(
+                "No tienes Puntos Corporales perdidos que restaurar.".into(),
+            ));
+            return events;
+        }
+        let before = actor.vitality.body;
+        if let Some(entity) = self.entity_mut(hero) {
+            entity.heal(2);
+            entity.healing_bracelet_used = true;
+        }
+        let healed = self
+            .entity(hero)
+            .map(|e| e.vitality.body.saturating_sub(before))
+            .unwrap_or(0);
+        events.push(Event::ArtifactUsed {
+            hero,
+            name,
+            artifact: "Brazalete de Curación".to_string(),
+        });
+        events.push(Event::Info(format!(
+            "El Brazalete de Curación restaura {healed} Punto(s) Corporal(es)."
+        )));
+        events
+    }
+
     /// Manto de las Sombras (acción, 1/misión): el héroe se vuelve incorpóreo
     /// para su próximo movimiento (A Través de la Roca + Niebla).
     pub fn use_shadow_cloak(&mut self, hero: EntityId, turn: &mut HeroTurnState) -> Vec<Event> {
@@ -5740,6 +5790,7 @@ impl Board {
                         "garra_cuervo" => "Garra de Cuervo".to_string(),
                         "manto_sombras" => "Manto de las Sombras".to_string(),
                         "botas_conejos" => "Botas de Conejo".to_string(),
+                        "brazalete_curacion" => "Brazalete de Curación".to_string(),
                         "capa_elfica_paso" => "Capa Élfica de Paso".to_string(),
                         other => other.to_string(),
                     })
@@ -6148,6 +6199,7 @@ impl Board {
                         "garra_cuervo" => "Garra de Cuervo",
                         "manto_sombras" => "Manto de las Sombras",
                         "botas_conejos" => "Botas de Conejo",
+                        "brazalete_curacion" => "Brazalete de Curación",
                         _ => "Artefacto",
                     };
                     turn.take_action();
@@ -6623,6 +6675,37 @@ impl Board {
     pub fn remove_dead(&mut self, dice: &mut dyn Dice) -> Vec<Event> {
         let mut events = Vec::new();
         let killer = self.last_killer.take();
+        // Brazalete de Curación: si su portador cae a 0 PC, se usa de inmediato
+        // para recuperar 2 PC (una vez por misión).
+        let bracelet_hero = self
+            .entities
+            .iter()
+            .find(|e| {
+                e.is_hero()
+                    && !e.is_alive()
+                    && !e.sacrificed
+                    && e.artifacts.iter().any(|a| a == "brazalete_curacion")
+                    && !e.healing_bracelet_used
+            })
+            .map(|e| e.id);
+        if let Some(id) = bracelet_hero {
+            let name = self
+                .entity(id)
+                .map(|e| e.name().to_string())
+                .unwrap_or_default();
+            if let Some(entity) = self.entity_mut(id) {
+                entity.healing_bracelet_used = true;
+                entity.vitality.body = 2.min(entity.vitality.max_body);
+            }
+            events.push(Event::ArtifactUsed {
+                hero: id,
+                name: name.clone(),
+                artifact: "Brazalete de Curación".to_string(),
+            });
+            events.push(Event::Info(format!(
+                "¡El Brazalete de Curación salva a {name} y le restaura 2 PC!"
+            )));
+        }
         // Cenizas de Fénix: una vez por misión, cuando cualquier Héroe queda
         // a 0 PC puede quedar a 1; tras usarlas se tira 1 Dado Rojo y con 5-6
         // se pierden.

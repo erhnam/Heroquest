@@ -30,7 +30,7 @@
 # Alineación: se conservan sobre el tablero común los overrides de entrada, pasillo y nicho documentados en el resumen.
 # Notas del libro: A) la guardia son TRES Guerreros del Terror de la Guardia
 #   del Mal (8/4/6/3/3) en la sala A; la primera búsqueda da 240 oro y el
-#   Brazalete de Curación (artefacto sin id en el motor; no se inventa).
+#   Brazalete de Curación (artefacto).
 #   B) un Guerrero del Terror más en la sala B y dos Dagas Mágicas Arrojadizas
 #   en el Estante de Armas (el motor solo tiene Daga normal, usada como
 #   aproximación). C) Kessandria usa Hechicero del Caos con stats 6/4/6/3/4;
@@ -92,6 +92,7 @@ Furniture, 17, 12, 16, Estante de armas, E, 3, 1, giro=0
 Furniture, 23, 16, 24, Tumba real, T, 1, 3, giro=0
 # Tesoros
 Treasure, 4, Cofre A, 240
+Artifact, 4, Brazalete de Curación, brazalete_curacion
 Weapon, 16, Estante de Armas, Daga
 Weapon, 16, Estante de Armas, Daga
 Wandering, TerrorWarrior

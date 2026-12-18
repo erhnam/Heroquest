@@ -1166,3 +1166,75 @@ fn botas_de_conejos_cambian_el_fallo_del_salto_y_son_una_vez_por_turno() {
     assert_eq!(board.position_of(hero), Some(Position::new(2, 1)));
     assert!(board.entity(hero).unwrap().in_pit);
 }
+
+// --- Brazalete de Curación ---
+
+#[test]
+fn brazalete_de_curacion_cura_dos_y_salva_una_vez_por_mision() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #####\n\
+         #111#\n\
+         #####\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    board
+        .entity_mut(hero)
+        .unwrap()
+        .artifacts
+        .push("brazalete_curacion".to_string());
+    board.entity_mut(hero).unwrap().vitality.max_body = 5;
+    board.entity_mut(hero).unwrap().vitality.body = 1;
+    let events = board.use_healing_bracelet(hero);
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::ArtifactUsed { .. }))
+    );
+    assert_eq!(board.entity(hero).unwrap().vitality.body, 3);
+    assert!(board.entity(hero).unwrap().healing_bracelet_used);
+    let events = board.use_healing_bracelet(hero);
+    assert!(
+        events
+            .iter()
+            .any(|e| e.text().contains("una vez por misión"))
+    );
+    assert_eq!(board.entity(hero).unwrap().vitality.body, 3);
+
+    // A 0 PC se activa de inmediato y restaura 2 PC.
+    let map = Map::parse(
+        "[TILES]\n\
+         #####\n\
+         #111#\n\
+         #####\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    board
+        .entity_mut(hero)
+        .unwrap()
+        .artifacts
+        .push("brazalete_curacion".to_string());
+    board.entity_mut(hero).unwrap().vitality.body = 0;
+    let mut dice = ScriptedDice::new(vec![]).with_fallback_d6(2);
+    let events = board.remove_dead(&mut dice);
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::ArtifactUsed { .. }))
+    );
+    assert_eq!(board.entity(hero).unwrap().vitality.body, 2);
+    assert!(board.entity(hero).unwrap().healing_bracelet_used);
+
+    // Segunda vez en la misma misión ya no salva.
+    board.entity_mut(hero).unwrap().vitality.body = 0;
+    board.remove_dead(&mut dice);
+    assert!(board.entity(hero).is_none_or(|e| !e.is_alive()));
+}

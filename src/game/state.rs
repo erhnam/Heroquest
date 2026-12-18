@@ -1124,6 +1124,9 @@ impl GameState {
             crate::game::Action::UseShadowCloak => {
                 events.extend(self.board.use_shadow_cloak(hero_id, &mut self.turn));
             }
+            crate::game::Action::UseHealingBracelet => {
+                events.extend(self.board.use_healing_bracelet(hero_id));
+            }
             crate::game::Action::CraftPotion { reagent, choice } => {
                 events.extend(self.board.craft_potion(
                     hero_id,
