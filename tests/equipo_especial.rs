@@ -1894,3 +1894,118 @@ fn arco_elfico_de_la_venganza_mata_salvo_escudo_negro_y_tiene_cuatro_flechas() {
             .any(|w| w.name == "Arco Élfico de la Venganza")
     );
 }
+
+// --- Anillo de Hechizos y Varita Mágica ---
+
+#[test]
+fn anillo_de_hechizos_permite_lanzar_el_hechizo_alojado_dos_veces() {
+    use rolegame::entity::shared::spell;
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Mage, dagger\n\
+         Enemy, 4, 1, 1, Orc, Warrior, -, -, cuerpo=6",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    board.update_visibility();
+    let hero = hero_id(&board);
+    let enemy = enemy_id(&board);
+    let spell = spell::by_name("Bola de Fuego").unwrap();
+    {
+        let entity = board.entity_mut(hero).unwrap();
+        entity.artifacts.push("hechizos".to_string());
+        entity.spells.push(spell);
+        entity.spell_used.push(false);
+    }
+    let mut dice = ScriptedDice::new(vec![]).with_fallback_d6(1);
+    let mut turn = turn_with(4);
+    let events = board.cast_spell(hero, 0, Some(enemy), Some(&mut turn), &mut dice);
+    assert!(events.iter().any(|e| matches!(e, Event::SpellCast { .. })));
+    assert_eq!(board.entity(hero).unwrap().ring_spell, Some(0));
+    let mut turn2 = turn_with(4);
+    let events = board.cast_spell(hero, 0, Some(enemy), Some(&mut turn2), &mut dice);
+    assert!(events.iter().any(|e| matches!(e, Event::SpellCast { .. })));
+    assert!(board.entity(hero).unwrap().ring_spell_extra_used);
+    let mut turn3 = turn_with(4);
+    let events = board.cast_spell(hero, 0, Some(enemy), Some(&mut turn3), &mut dice);
+    assert!(
+        events
+            .iter()
+            .any(|e| e.text().contains("ya ha sido lanzado"))
+    );
+    assert!(!turn3.action_taken);
+}
+
+#[test]
+fn varita_magica_permite_dos_hechizos_distintos_en_el_turno() {
+    use rolegame::entity::shared::spell;
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Mage, dagger\n\
+         Enemy, 4, 1, 1, Orc, Warrior, -, -, cuerpo=6",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    board.update_visibility();
+    let hero = hero_id(&board);
+    let enemy = enemy_id(&board);
+    {
+        let entity = board.entity_mut(hero).unwrap();
+        entity.artifacts.push("varita_magica".to_string());
+        entity.spells.push(spell::by_name("Bola de Fuego").unwrap());
+        entity.spell_used.push(false);
+        entity.spells.push(spell::by_name("Dormir").unwrap());
+        entity.spell_used.push(false);
+    }
+    let mut dice = ScriptedDice::new(vec![]).with_fallback_d6(1);
+    let mut turn = turn_with(4);
+    let events = board.cast_spell(hero, 0, Some(enemy), Some(&mut turn), &mut dice);
+    assert!(events.iter().any(|e| matches!(e, Event::SpellCast { .. })));
+    assert!(turn.action_taken);
+    let events = board.cast_spell(hero, 1, Some(enemy), Some(&mut turn), &mut dice);
+    assert!(events.iter().any(|e| matches!(e, Event::SpellCast { .. })));
+    assert_eq!(board.entity(hero).unwrap().spells_cast_this_turn, 2);
+    // Un tercer hechizo en el mismo turno queda bloqueado.
+    {
+        let entity = board.entity_mut(hero).unwrap();
+        entity.spells.push(spell::by_name("Miedo").unwrap());
+        entity.spell_used.push(false);
+    }
+    let events = board.cast_spell(hero, 2, Some(enemy), Some(&mut turn), &mut dice);
+    assert!(events.iter().any(|e| matches!(e, Event::Blocked { .. })));
+    // Sin la Varita, un segundo hechizo no está permitido.
+    let mut board2 = Board::new(
+        Map::parse(
+            "[TILES]\n\
+             #######\n\
+             #11111#\n\
+             #######\n\
+             [ENTITIES]\n\
+             Hero, 1, 1, 1, Human, Mage, dagger\n\
+             Enemy, 4, 1, 1, Orc, Warrior, -, -, cuerpo=6",
+        )
+        .unwrap(),
+    );
+    board2.update_visibility();
+    let h2 = hero_id(&board2);
+    let e2 = enemy_id(&board2);
+    {
+        let entity = board2.entity_mut(h2).unwrap();
+        entity.spells.push(spell::by_name("Bola de Fuego").unwrap());
+        entity.spell_used.push(false);
+        entity.spells.push(spell::by_name("Dormir").unwrap());
+        entity.spell_used.push(false);
+    }
+    let mut turn2 = turn_with(4);
+    board2.cast_spell(h2, 0, Some(e2), Some(&mut turn2), &mut dice);
+    let events = board2.cast_spell(h2, 1, Some(e2), Some(&mut turn2), &mut dice);
+    assert!(events.iter().any(|e| matches!(e, Event::Blocked { .. })));
+}

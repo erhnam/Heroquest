@@ -131,6 +131,14 @@ pub struct Entity {
     /// Vara de Telekinesis ya usada esta misión.
     #[serde(default)]
     pub telekinesis_used: bool,
+    /// Anillo de Hechizos: hechizo alojado (índice) y segunda carga usada.
+    #[serde(default)]
+    pub ring_spell: Option<usize>,
+    #[serde(default)]
+    pub ring_spell_extra_used: bool,
+    /// Hechizos lanzados este turno (Varita Mágica permite dos distintos).
+    #[serde(default)]
+    pub spells_cast_this_turn: u8,
     /// Poción de Sabiduría ya usada en esta misión (límite 1).
     pub wisdom_used: bool,
     /// Parada con Escudo preparada (Caballero): cancela el próximo daño a un aliado adyacente.
@@ -1109,6 +1117,7 @@ impl Entity {
         self.cold_damage_taken = 0;
         self.warmth_used = false;
         self.rabbit_boots_used = false;
+        self.spells_cast_this_turn = 0;
     }
 
     /// Al terminar la ronda: limpia efectos de ronda.

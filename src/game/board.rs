@@ -5940,6 +5940,7 @@ impl Board {
                         "anillo_calidez" => "Anillo de Calidez".to_string(),
                         "brazalete_hielo" => "Brazalete de Hielo".to_string(),
                         "tomo_hechicero" => "Tomo de Hechicero".to_string(),
+                        "varita_magica" => "Varita Mágica".to_string(),
                         "capa_elfica_paso" => "Capa Élfica de Paso".to_string(),
                         other => other.to_string(),
                     })
@@ -6375,6 +6376,7 @@ impl Board {
                         "anillo_calidez" => "Anillo de Calidez",
                         "brazalete_hielo" => "Brazalete de Hielo",
                         "tomo_hechicero" => "Tomo de Hechicero",
+                        "varita_magica" => "Varita Mágica",
                         _ => "Artefacto",
                     };
                     turn.take_action();

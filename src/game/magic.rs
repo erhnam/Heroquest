@@ -22,15 +22,26 @@ impl Board {
         };
         let caster_name = caster_entity.name().to_string();
         let caster_is_hero = caster_entity.is_hero();
+        let mut second_spell_with_wand = false;
         if caster_is_hero {
             let can_act = turn.as_ref().map(|t| t.can_take_action()).unwrap_or(false);
             if !can_act {
-                events.push(Event::Blocked {
-                    hero: caster,
-                    name: caster_name,
-                    reason: "Ya has realizado tu acción.".into(),
-                });
-                return events;
+                let wand_second = turn.as_ref().is_some_and(|t| !t.turn_over && !t.must_leave)
+                    && self.entity(caster).is_some_and(|e| {
+                        e.is_hero()
+                            && e.artifacts.iter().any(|a| a == "varita_magica")
+                            && e.spells_cast_this_turn == 1
+                    });
+                if wand_second {
+                    second_spell_with_wand = true;
+                } else {
+                    events.push(Event::Blocked {
+                        hero: caster,
+                        name: caster_name,
+                        reason: "Ya has realizado tu acción.".into(),
+                    });
+                    return events;
+                }
             }
             if let Some(blocked) = self.sharing_blocked(caster) {
                 events.push(blocked);
@@ -51,12 +62,29 @@ impl Board {
             .unwrap_or(true);
         // Los Estilos del Monje no se marcan como usados: se controlan por
         // Estilo Elemental agotado / una técnica por turno.
+        // Anillo de Hechizos: el hechizo alojado puede lanzarse dos veces.
+        let ring_owner = self
+            .entity(caster)
+            .is_some_and(|e| e.is_hero() && e.artifacts.iter().any(|a| a == "hechizos"));
+        let ring_recast = already_used
+            && ring_owner
+            && self.entity(caster).is_some_and(|e| {
+                !e.ring_spell_extra_used && e.ring_spell.is_none_or(|i| i == spell_index)
+            });
         if already_used && spell.mind_cost == 0 && spell.element != SpellElement::Style {
-            events.push(Event::Info(format!(
-                "{} ya ha sido lanzado en esta misión.",
-                spell.name
-            )));
-            return events;
+            if second_spell_with_wand {
+                events.push(Event::Info(
+                    "La Varita Mágica exige dos Hechizos distintos.".into(),
+                ));
+                return events;
+            }
+            if !ring_recast {
+                events.push(Event::Info(format!(
+                    "{} ya ha sido lanzado en esta misión.",
+                    spell.name
+                )));
+                return events;
+            }
         }
         // Validación de Estilos Elementales del Monje.
         let style = spell.monk_style();
@@ -1330,10 +1358,19 @@ impl Board {
             if let Some(entity) = self.entity_mut(caster) {
                 entity.vitality.mind = entity.vitality.mind.saturating_sub(spell.mind_cost);
             }
-        } else if let Some(entity) = self.entity_mut(caster)
-            && let Some(used) = entity.spell_used.get_mut(spell_index)
-        {
-            *used = true;
+        } else if let Some(entity) = self.entity_mut(caster) {
+            if ring_recast {
+                entity.ring_spell = Some(spell_index);
+                entity.ring_spell_extra_used = true;
+            } else if let Some(used) = entity.spell_used.get_mut(spell_index) {
+                *used = true;
+            }
+            if ring_owner && entity.ring_spell.is_none() {
+                entity.ring_spell = Some(spell_index);
+            }
+        }
+        if caster_is_hero && let Some(entity) = self.entity_mut(caster) {
+            entity.spells_cast_this_turn = entity.spells_cast_this_turn.saturating_add(1);
         }
         if caster_is_hero && let Some(turn) = turn {
             if spell.element == SpellElement::Style {
