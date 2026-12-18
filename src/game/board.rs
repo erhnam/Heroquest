@@ -465,6 +465,59 @@ impl Board {
         })
     }
 
+    /// Polvo de Desaparición: se lanza sobre cualquier Héroe para que pueda
+    /// atravesar monstruos durante su siguiente turno (un solo uso).
+    pub fn use_disappearance_dust(&mut self, user: EntityId, target: EntityId) -> Vec<Event> {
+        let mut events = Vec::new();
+        let Some(actor) = self.entity(user) else {
+            events.push(Event::Info("Héroe no disponible.".into()));
+            return events;
+        };
+        let actor_name = actor.name().to_string();
+        if !actor.is_hero() || !actor.is_alive() {
+            events.push(Event::Info(
+                "Solo un Héroe puede usar el Polvo de Desaparición.".into(),
+            ));
+            return events;
+        }
+        let Some(index) = actor
+            .artifacts
+            .iter()
+            .position(|a| a == "polvo_desaparicion")
+        else {
+            events.push(Event::Info("No llevas Polvo de Desaparición.".into()));
+            return events;
+        };
+        let Some(target_entity) = self.entity(target) else {
+            events.push(Event::Info("El Héroe objetivo ya no está.".into()));
+            return events;
+        };
+        if !target_entity.is_hero() || !target_entity.is_alive() {
+            events.push(Event::Info(
+                "El Polvo de Desaparición solo puede lanzarse sobre un Héroe vivo.".into(),
+            ));
+            return events;
+        }
+        let target_name = target_entity.name().to_string();
+        if let Some(entity) = self.entity_mut(user)
+            && index < entity.artifacts.len()
+        {
+            entity.artifacts.remove(index);
+        }
+        if let Some(entity) = self.entity_mut(target) {
+            entity.dust_next_turn = true;
+        }
+        events.push(Event::ArtifactUsed {
+            hero: user,
+            name: actor_name,
+            artifact: "Polvo de Desaparición".to_string(),
+        });
+        events.push(Event::Info(format!(
+            "{target_name} podrá atravesar monstruos durante su siguiente turno."
+        )));
+        events
+    }
+
     /// Brazalete de Curación: restaura 2 PC perdidos (1/misión; gratis).
     pub fn use_healing_bracelet(&mut self, hero: EntityId) -> Vec<Event> {
         let mut events = Vec::new();
@@ -5793,6 +5846,7 @@ impl Board {
                         "brazalete_curacion" => "Brazalete de Curación".to_string(),
                         "aguja_veneno" => "Aguja contra el Veneno".to_string(),
                         "pluma_veneno" => "Pluma Anti Veneno".to_string(),
+                        "polvo_desaparicion" => "Polvo de Desaparición".to_string(),
                         "capa_elfica_paso" => "Capa Élfica de Paso".to_string(),
                         other => other.to_string(),
                     })
@@ -6204,6 +6258,7 @@ impl Board {
                         "brazalete_curacion" => "Brazalete de Curación",
                         "aguja_veneno" => "Aguja contra el Veneno",
                         "pluma_veneno" => "Pluma Anti Veneno",
+                        "polvo_desaparicion" => "Polvo de Desaparición",
                         _ => "Artefacto",
                     };
                     turn.take_action();

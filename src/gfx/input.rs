@@ -313,6 +313,12 @@ pub fn poll(state: &mut UiState, game: &GameState, layout: &BoardLayout) -> Opti
         if raptor {
             return Some(Action::SummonRaptor);
         }
+        if let Some(hero) = game.current_hero()
+            && hero.artifacts.iter().any(|a| a == "polvo_desaparicion")
+            && !hero.dust_next_turn
+        {
+            return Some(Action::UseDisappearanceDust { target: hero.id });
+        }
         let brazalete = game.current_hero().is_some_and(|h| {
             h.artifacts.iter().any(|a| a == "brazalete_curacion")
                 && !h.healing_bracelet_used

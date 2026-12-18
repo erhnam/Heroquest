@@ -105,6 +105,10 @@ pub enum Action {
     UseShadowCloak,
     /// Usar el Brazalete de Curación (1/misión; gratis).
     UseHealingBracelet,
+    /// Lanzar Polvo de Desaparición sobre un Héroe (un solo uso).
+    UseDisappearanceDust {
+        target: crate::entity::EntityId,
+    },
     /// Usar las Cenizas de Fénix como Reactivo (0 = 5 Pociones de Curación,
     /// 1 = 1 Elixir de Vida).
     CraftWithPhoenixAshes {

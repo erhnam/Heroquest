@@ -31,8 +31,7 @@ La entrada a la fortaleza del Señor de los Brujos no es difícil de encontrar; 
 #   bandera "falsa" en el motor; no se colocan). C) al entrar en una de las
 #   cuatro Habitaciones se activan todos sus monstruos y se abren sus puertas
 #   (emboscada no modelada; los monstruos ya están presentes).
-#   D) las dos bolsas de Polvo de Desaparición de la repisa no tienen objeto
-#   equivalente en el catálogo del motor; se conserva la etiqueta y 0 oro.
+#   D) las dos bolsas de Polvo de Desaparición de la repisa.
 # La Puerta de Salida de Madera se marca en el borde este: 25, 2, E (fichero).
 # Héroes en la entrada este (flecha del plano)
 Hero, 26, 10, 0, Human, Barbarian, broad_sword
@@ -81,7 +80,8 @@ Furniture, 18, 11, 16, Sarcofago, S, 3, 2, giro=0
 Furniture, 22, 18, 24, Mesa, T, 3, 2, giro=0
 # Tesoros
 Treasure, 6, Cofre B, 200
-Treasure, 7, Repisa de la Chimenea (2 Polvos de Desaparición), 0
+Artifact, 7, Repisa de la Chimenea (2 Polvos de Desaparición), polvo_desaparicion
+Artifact, 7, Repisa de la Chimenea (segunda bolsa), polvo_desaparicion
 Wandering, TerrorWarrior
 
 

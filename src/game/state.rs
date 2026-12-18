@@ -1127,6 +1127,9 @@ impl GameState {
             crate::game::Action::UseHealingBracelet => {
                 events.extend(self.board.use_healing_bracelet(hero_id));
             }
+            crate::game::Action::UseDisappearanceDust { target } => {
+                events.extend(self.board.use_disappearance_dust(hero_id, target));
+            }
             crate::game::Action::CraftPotion { reagent, choice } => {
                 events.extend(self.board.craft_potion(
                     hero_id,
@@ -1725,12 +1728,18 @@ impl GameState {
         }
         // La Niebla y el paso de muros duran hasta el siguiente turno; el
         // Manto de las Sombras los mantiene hasta consumir su próximo movimiento.
-        if entity.shadow_walk {
+        let dust_turn = entity.dust_next_turn;
+        if dust_turn {
+            entity.dust_next_turn = false;
+            entity.fog = true;
+        } else if entity.shadow_walk {
             entity.fog = true;
             entity.phase_walls = true;
             entity.shadow_walk_ready = true;
         } else {
             entity.fog = false;
+        }
+        if !entity.shadow_walk {
             entity.phase_walls = false;
         }
         entity.air_walk = false;

@@ -1311,3 +1311,72 @@ fn aguja_contra_el_veneno_anula_la_paralisis_y_se_consume() {
     )));
     assert!(!board.entity(hero).unwrap().poisoned);
 }
+
+// --- Polvo de Desaparición ---
+
+#[test]
+fn polvo_de_desaparicion_se_lanza_sobre_un_heroe_y_actua_en_su_siguiente_turno() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #########\n\
+         #111#222#\n\
+         #########\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Hero, 2, 1, 1, Human, Elf, short_sword\n\
+         Enemy, 6, 1, 2, Orc, Warrior, -",
+    )
+    .unwrap();
+    let mut board = Board::new(map.clone());
+    let heroes: Vec<EntityId> = board
+        .entities
+        .iter()
+        .filter(|e| e.is_hero())
+        .map(|e| e.id)
+        .collect();
+    board
+        .entity_mut(heroes[0])
+        .unwrap()
+        .artifacts
+        .push("polvo_desaparicion".to_string());
+    let events = board.use_disappearance_dust(heroes[0], heroes[1]);
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::ArtifactUsed { .. }))
+    );
+    assert!(board.entity(heroes[1]).unwrap().dust_next_turn);
+    assert!(
+        !board
+            .entity(heroes[0])
+            .unwrap()
+            .artifacts
+            .iter()
+            .any(|a| a == "polvo_desaparicion")
+    );
+
+    // Al empezar el siguiente turno del objetivo se activa Niebla (pasar monstruos).
+    let mut game = rolegame::game::GameState::with_dice(map, Box::new(ScriptedDice::new(vec![])));
+    let h1 = game.current_hero_id().unwrap();
+    let h2 = game
+        .board
+        .entities
+        .iter()
+        .find(|e| e.is_hero() && e.id != h1)
+        .map(|e| e.id)
+        .unwrap();
+    game.board
+        .entity_mut(h1)
+        .unwrap()
+        .artifacts
+        .push("polvo_desaparicion".to_string());
+    game.apply(rolegame::game::Action::UseDisappearanceDust { target: h2 });
+    assert!(game.board.entity(h2).unwrap().dust_next_turn);
+    game.apply(rolegame::game::Action::EndTurn);
+    assert_eq!(game.current_hero_id(), Some(h2));
+    assert!(
+        game.board.entity(h2).unwrap().fog,
+        "Niebla debe activarse en el siguiente turno del Héroe objetivo"
+    );
+    assert!(!game.board.entity(h2).unwrap().dust_next_turn);
+}

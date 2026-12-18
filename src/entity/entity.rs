@@ -116,6 +116,9 @@ pub struct Entity {
     /// Brazalete de Curación ya usado en esta misión.
     #[serde(default)]
     pub healing_bracelet_used: bool,
+    /// Polvo de Desaparición: en su siguiente turno podrá atravesar monstruos.
+    #[serde(default)]
+    pub dust_next_turn: bool,
     /// Poción de Sabiduría ya usada en esta misión (límite 1).
     pub wisdom_used: bool,
     /// Parada con Escudo preparada (Caballero): cancela el próximo daño a un aliado adyacente.

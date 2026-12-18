@@ -596,6 +596,7 @@ pub fn new_enemy(
         shadow_walk_ready: false,
         rabbit_boots_used: false,
         healing_bracelet_used: false,
+        dust_next_turn: false,
         holy_water: 0,
         feared: false,
         cowering: false,
