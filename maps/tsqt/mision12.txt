@@ -61,6 +61,7 @@ Furniture, 8, 14, 13, Cofre, C, 1, 1, giro=0
 # Tesoros especiales
 Treasure, 13, Cofre de la Capa, 240
 Treasure, 13, Cofre de la Capa, 0, Poción de Velocidad
+Artifact, 13, Capa de Mago, capa_mago
 Wandering, Momia
 
 [STAIRS]

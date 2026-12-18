@@ -429,7 +429,7 @@ fn m09_notas() {
     }
     assert_eq!(
         treasure(&map, 16, "Corona de las Sombras").armor.as_deref(),
-        Some("helmet"),
+        Some("corona_sombras"),
         "nota C: Corona de las Sombras"
     );
     assert!(

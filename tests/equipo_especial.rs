@@ -1490,3 +1490,58 @@ fn botas_elficas_dan_tercer_dado_y_se_inutilizan_con_tres_iguales() {
             .any(|a| a == "botas_elficas")
     );
 }
+
+// --- Capa de Mago y Corona de las Sombras ---
+
+#[test]
+fn capa_de_mago_y_corona_de_sombras() {
+    use rolegame::entity::hero::new_hero;
+    let mage = new_hero("M", "Mage", None, Position::new(1, 1), 1);
+    assert!(Board::artifact_deny_reason(&mage, "capa_mago").is_none());
+    let barbarian = new_hero("B", "Barbarian", None, Position::new(1, 1), 1);
+    assert!(Board::artifact_deny_reason(&barbarian, "capa_mago").is_some());
+
+    let map = Map::parse(
+        "[TILES]\n\
+         #####\n\
+         #111#\n\
+         #####\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Mage, dagger",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    let before = board.entity(hero).unwrap().defense_dice();
+    board
+        .entity_mut(hero)
+        .unwrap()
+        .artifacts
+        .push("capa_mago".to_string());
+    assert_eq!(board.entity(hero).unwrap().defense_dice(), before + 1);
+
+    // Corona de las Sombras: +1 defensa (como yelmo) y conflicto con Tiara.
+    assert_eq!(
+        rolegame::game::shop::armor_item("corona_sombras")
+            .unwrap()
+            .name,
+        "Corona de las Sombras"
+    );
+    let mut entity = board.entity(hero).unwrap().clone();
+    entity.armor_items.clear();
+    entity.armor_items.push("corona_sombras".to_string());
+    assert_eq!(entity.defense_dice(), 4, "Mago 2 + Corona 1 + Capa 1");
+    entity.armor_items.push("tiara_gema".to_string());
+    assert!(
+        rolegame::game::shop::armor_conflict(&entity, "corona_sombras").is_some()
+            || rolegame::game::shop::armor_conflict(
+                &{
+                    let mut e = entity.clone();
+                    e.armor_items.retain(|i| i != "corona_sombras");
+                    e
+                },
+                "corona_sombras"
+            )
+            .is_some()
+    );
+}

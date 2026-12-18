@@ -478,6 +478,11 @@ impl Entity {
             + i32::from(self.stone_skin)
             + i32::from(self.bear_form)
             + 2 * i32::from(self.frozen_skin)
+            + i32::from(
+                self.is_hero()
+                    && matches!(self.identity.class.as_str(), "Mage" | "Warlock")
+                    && self.artifacts.iter().any(|a| a == "capa_mago"),
+            )
             + self.modifier_sum(|m| i32::from(m.defense_bonus));
         // Pasiva del Bardo: +1 defensa si va ligero (sin escudo ni metal).
         if self.is_hero() && self.identity.class == "Bard" {
@@ -514,6 +519,7 @@ impl Entity {
         for item in &self.armor_items {
             match item.as_str() {
                 "helmet" if !is_mage && !has_tiara => bonus += 1,
+                "corona_sombras" if !has_tiara => bonus += 1,
                 "shield" | "escudo_alba" if !is_mage && !shield_blocked => bonus += 1,
                 "mail" if !is_mage => bonus += 1,
                 "bracers" | "wild_bracers" | "tiara_gema" | "gauntlets" | "elethorn" => bonus += 1,

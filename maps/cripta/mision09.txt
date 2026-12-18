@@ -63,7 +63,7 @@ Furniture, 23, 10, 16, Trono grande, C, 2, 1, giro=0
 Furniture, 13, 4, 9, Cofre, B, 1, 1, giro=0
 Treasure, 16, Trono de Kedrick, 0
 Treasure, 2, Cofre B, 500, Poción de velocidad
-Armor, 16, Corona de las Sombras, helmet
+Armor, 16, Corona de las Sombras, corona_sombras
 Wandering, Guerrero del Terror
 
 [STAIRS]

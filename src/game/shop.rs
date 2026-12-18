@@ -504,6 +504,12 @@ pub fn armor_item(id: &str) -> Option<ShopItem> {
             "+1 dado de defensa; se combina con Yelmo y/o Escudo.",
             false,
         ),
+        "corona_sombras" => (
+            "corona_sombras",
+            "Corona de las Sombras",
+            "+1 dado de defensa; permite ver normalmente en la oscuridad. No se combina con la Tiara de la Gema.",
+            false,
+        ),
         "elethorn" => (
             "elethorn",
             "Escamas de Elethorn",
@@ -569,7 +575,18 @@ pub fn armor_conflict(entity: &crate::entity::Entity, armor_id: &str) -> Option<
             entity.name()
         ));
     }
-    if armor_id == "tiara_gema" && entity.armor_items.iter().any(|i| i == "helmet") {
+    if armor_id == "corona_sombras" && entity.armor_items.iter().any(|i| i == "tiara_gema") {
+        return Some(format!(
+            "{} lleva Tiara de la Gema: no puede combinar con la Corona de las Sombras.",
+            entity.name()
+        ));
+    }
+    if armor_id == "tiara_gema"
+        && entity
+            .armor_items
+            .iter()
+            .any(|i| matches!(i.as_str(), "helmet" | "corona_sombras"))
+    {
         return Some(format!(
             "{} lleva Casco: no puede combinar con la Tiara de la Gema.",
             entity.name()

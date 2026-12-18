@@ -896,6 +896,12 @@ impl Board {
                 "{} no puede usar ese artefacto élfico: solo una elfa.",
                 entity.name()
             )),
+            "capa_mago" if !matches!(entity.identity.class.as_str(), "Mage" | "Warlock") => {
+                Some(format!(
+                    "{} no puede usar la Capa de Mago: solo el Mago.",
+                    entity.name()
+                ))
+            }
             _ => None,
         }
     }
@@ -5559,6 +5565,7 @@ impl Board {
                     "plate" => "Coraza",
                     "borin" => "Armadura de Borin",
                     "elethorn" => "Escamas de Elethorn",
+                    "corona_sombras" => "Corona de las Sombras",
                     other => other,
                 };
                 item_name = display.to_string();
@@ -5870,6 +5877,7 @@ impl Board {
                         "brazaletes_elficos" => "Brazaletes Élficos".to_string(),
                         "talisman_sabiduria" => "Talismán de la Sabiduría".to_string(),
                         "botas_elficas" => "Botas Élficas".to_string(),
+                        "capa_mago" => "Capa de Mago".to_string(),
                         "capa_elfica_paso" => "Capa Élfica de Paso".to_string(),
                         other => other.to_string(),
                     })
@@ -6296,6 +6304,7 @@ impl Board {
                         "brazaletes_elficos" => "Brazaletes Élficos",
                         "talisman_sabiduria" => "Talismán de la Sabiduría",
                         "botas_elficas" => "Botas Élficas",
+                        "capa_mago" => "Capa de Mago",
                         _ => "Artefacto",
                     };
                     turn.take_action();
