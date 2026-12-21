@@ -811,12 +811,22 @@ Derrota al Señor de los Brujos con el Filo del Espíritu.
 - **5 Tesoros**: añade (`A`) y edita tesoros especiales (`Treasure`, `Scroll`,
   `Weapon`, `Armor`, `Artifact`, `Equipment`, `Reagent`) con `1` sala,
   `2` etiqueta, `3` tipo, `4` valor y `5` opción extra; `Supr`/`X` borra.
+  Sala, tipo, valor principal y poción abren un **selector** con todo el
+  catálogo disponible (hechizos, armas, armaduras, artefactos, equipo,
+  reactivos y pociones) para elegirlo con Enter o clic; el oro, la etiqueta y
+  la cantidad de equipo se escriben a mano. `M` abre un **selector múltiple**:
+  marca con Espacio una o varias cosas y Enter añade cada una como tesoro
+  nuevo en la sala/etiqueta del tesoro seleccionado.
 - **6 Misión**: edita el **Título** (`# Misión - ...`), la **Descripción**
   (`[MISSION]`), el **Objetivo** (`[OBJECTIVE]`) y las **Notas** (`[NOTES]`).
   En Descripción/Notas, Mayús+Enter añade una línea nueva.
 - Para recolocar elementos ya colocados: en **Entidades**, haz clic sobre un
   héroe, monstruo, mueble o capa para seleccionarlo; arrastra con el ratón para
   moverlo, `R` lo gira (muebles/capas/overlays) y `Supr`/`Backspace` lo borra.
+  Con un mueble seleccionado (también en **Pintar** con clic derecho), `P`
+  abre el selector de **trampa** del objeto (`Sin trampa` o el catálogo de
+  trampas de cofre/mobiliario) y después el daño (1-6 PC); se guarda como
+  `trampa=Nombre:daño` conservando las demás opciones del mueble.
   En **Pintar**, el clic derecho selecciona (o deselecciona) cualquier
   elemento colocado (puerta, mueble/capa, héroe, monstruo o ficha de
   habitación) para arrastrarlo, girarlo con `R` o borrarlo con `Supr`. El clic

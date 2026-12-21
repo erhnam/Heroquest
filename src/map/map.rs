@@ -3581,46 +3581,49 @@ fn parse_bool(value: &str) -> Result<bool, String> {
     }
 }
 
+/// Ids canónicos de todos los artefactos reconocidos por el formato.
+pub(crate) const KNOWN_ARTIFACTS: &[&str] = &[
+    "retorno",
+    "estrella",
+    "hechizos",
+    "anillo_fortaleza",
+    "craneo_zafiros",
+    "brazalete_raptor",
+    "anillo_fuego",
+    "capa_elfica_paso",
+    "cenizas_fenix",
+    "garra_cuervo",
+    "manto_sombras",
+    "botas_conejos",
+    "brazalete_curacion",
+    "aguja_veneno",
+    "pluma_veneno",
+    "polvo_desaparicion",
+    "amuleto_norte",
+    "brazaletes_elficos",
+    "talisman_sabiduria",
+    "botas_elficas",
+    "capa_mago",
+    "anillo_calidez",
+    "brazalete_hielo",
+    "tomo_hechicero",
+    "varita_magica",
+    "vara_telekinesis",
+    "dedo_con_anillo",
+    "familiar_mago",
+    "esfera_celestial",
+    "pergamino_hechizado",
+    "varita_hueso",
+    "baculo_ancestral",
+    "raquetas_nieve",
+    "vial_unguento",
+    "aceite_inmunidad",
+    "cuerno_guerra",
+];
+
 pub(crate) fn is_known_artifact(id: &str) -> bool {
-    matches!(
-        id.trim().to_ascii_lowercase().as_str(),
-        "retorno"
-            | "estrella"
-            | "hechizos"
-            | "anillo_fortaleza"
-            | "craneo_zafiros"
-            | "brazalete_raptor"
-            | "anillo_fuego"
-            | "capa_elfica_paso"
-            | "cenizas_fenix"
-            | "garra_cuervo"
-            | "manto_sombras"
-            | "botas_conejos"
-            | "brazalete_curacion"
-            | "aguja_veneno"
-            | "pluma_veneno"
-            | "polvo_desaparicion"
-            | "amuleto_norte"
-            | "brazaletes_elficos"
-            | "talisman_sabiduria"
-            | "botas_elficas"
-            | "capa_mago"
-            | "anillo_calidez"
-            | "brazalete_hielo"
-            | "tomo_hechicero"
-            | "varita_magica"
-            | "vara_telekinesis"
-            | "dedo_con_anillo"
-            | "familiar_mago"
-            | "esfera_celestial"
-            | "pergamino_hechizado"
-            | "varita_hueso"
-            | "baculo_ancestral"
-            | "raquetas_nieve"
-            | "vial_unguento"
-            | "aceite_inmunidad"
-            | "cuerno_guerra"
-    )
+    let lower = id.trim().to_ascii_lowercase();
+    KNOWN_ARTIFACTS.contains(&lower.as_str())
 }
 
 fn parse_effect_trigger(value: &str) -> Result<EffectTrigger, String> {
