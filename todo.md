@@ -1,6 +1,7 @@
 # TODO — pendiente
 
-Estado de partida: último commit `1b13c47`; `cargo fmt`, `cargo clippy
+Estado de partida: últimos commits de terreno de El Horror Congelado e Hielo
+Mágico (`bd5b967`, `e86f514` y siguientes); `cargo fmt`, `cargo clippy
 --all-targets -- -D warnings`, `cargo build --all-targets` y `cargo test` en
 verde.
 
@@ -38,10 +39,12 @@ verde.
         Hechizos, Varita Mágica, Vara de Telekinesis, Dedo con Anillo,
         Familiar de Mago, Esfera Celestial, Báculo Ancestral, Pergamino
         Hechizado y Varita de Hueso.
-- [ ] Armas/equipo de expansión que siguen como alias del catálogo base:
-  Espada Larga de la Fortuna, Varita de Celeridad, Hacha de Batalla de Hielo,
-  Lanza de Dragón, Filo del Fantasma, Báculo Ancestral, Arco Élfico de la
-  Venganza, Espada Larga de Hueso, Maza…
+- [x] Armas/equipo de expansión revisados: Espada Larga de la Fortuna,
+      Daga Mágica Arrojadiza, Hacha de Batalla de Hielo, Lanza de Dragón
+      (3 dados; 5 contra Dragón), Filo/Hoja Fantasma, Arco Élfico de la
+      Venganza, Espada Larga de Hueso (nombre propio), Lanza de la Reina de
+      Hielo, Varita de Telor (2 dados) y Varita de Mythic (3 dados); `Varita
+      de Celeridad`/`Maza` quedan como alias documentados en `docs/objetos.md`.
 - [ ] Eventos de mazmorra y efectos de misión que aún usan aproximaciones.
 
 ## 2. Fichas y reglas de terreno restantes
@@ -97,17 +100,20 @@ verde.
 
 ## 5. UX y mejoras
 
-- [ ] Resumen de misión al terminar: rondas, pasos, % explorado, monstruos,
-      trampas, puertas secretas, oro, bajas y objetos.
-- [ ] Diario de misión en `F4` (Objetivo / Pistas / Notas / Registro) con pista
-      contextual de Mentor.
-- [ ] Deshacer 1–3 pasos en la UI de partida mediante snapshots del estado
-      (el editor ya tiene deshacer/rehacer).
-- [ ] Opciones de reglas caseras en `F3`.
-- [ ] Previsión de combate con probabilidades y resaltado de movimiento/amenaza.
-- [ ] Ajustes finos de accesibilidad si aparece feedback de uso.
-- [ ] Audio opcional: ya implementado pero desactivado por defecto hasta su
-      fase.
+- [x] Resumen de misión al terminar (`MissionSummary`): rondas, pasos,
+      % explorado, monstruos, trampas, puertas secretas, daño, oro, bajas y
+      objetos.
+- [x] Diario de misión en `F4` (Objetivo / Pistas / Notas / Registro) con
+      pistas contextuales de Mentor.
+- [x] Deshacer la última acción en la UI de partida con instantáneas (tecla Z).
+- [x] Opciones en `F3`: mazo de eventos, velocidad de Zargon, dificultad,
+      tamaño de texto, daltonismo, reducir animaciones, alto contraste,
+      controles, volumen/silencio/música y muebles atravesables.
+- [x] Previsión de combate con probabilidades (herir/daño medio/matar) en la
+      ficha del objetivo y resaltado de movimiento/amenaza.
+- [x] Ajustes de accesibilidad: texto grande, paleta para daltonismo, alto
+      contraste y reducción de animaciones.
+- [x] Audio implementado y configurable en `F3` (volumen, silencio y música).
 
 ## Notas de estado
 

@@ -198,6 +198,24 @@ pub fn lanza_de_dragon() -> Weapon {
     Weapon::new("Lanza de Dragón", 3, true, AttackType::Melee, 1)
 }
 
+/// Espada Larga de Hueso (Horda del Ogro): idéntica a la Espada Larga, pero
+/// las armas de hueso no tienen valor en oro. Se conserva el nombre de carta.
+pub fn espada_larga_hueso() -> Weapon {
+    Weapon::new("Espada Larga de Hueso", 3, true, AttackType::Melee, 1)
+}
+
+/// Hacha de Batalla de Hielo (Tierras del Norte): mismo perfil que el Hacha
+/// de Batalla del catálogo base (4 dados, no combina con Escudo, no Mago).
+pub fn hacha_batalla_hielo() -> Weapon {
+    Weapon::new("Hacha de Batalla de Hielo", 4, false, AttackType::Melee, 1)
+}
+
+/// Varita de la Bruja de La Profecía de Telor: 2 dados a distancia (la del
+/// catálogo Mythic tiene 3 dados).
+pub fn varita_telor() -> Weapon {
+    Weapon::new("Varita", 2, false, AttackType::Ranged, 99)
+}
+
 /// Lanza de la Reina de Hielo (Horror Congelado Extra): 2 dados en diagonal,
 /// 3 contra un Oso de Guerra Polar; no Mago.
 pub fn lanza_reina_hielo() -> Weapon {
@@ -250,7 +268,7 @@ pub fn by_name(name: &str) -> Option<Weapon> {
         "espada larga de la fortuna" => Some(espada_larga_fortuna()),
         "daga mágica arrojadiza" | "daga magica arrojadiza" => Some(magic_throwing_dagger()),
         "varita de celeridad" => Some(wand()),
-        "hacha de batalla de hielo" => Some(battle_axe()),
+        "hacha de batalla de hielo" => Some(hacha_batalla_hielo()),
         "filo del fantasma" => Some(filo_del_fantasma()),
         "báculo ancestral" | "baculo ancestral" => Some(staff()),
         "hoja fantasma" => Some(hoja_fantasma()),
@@ -260,7 +278,7 @@ pub fn by_name(name: &str) -> Option<Weapon> {
         }
         "lanza de dragón" | "lanza de dragon" => Some(lanza_de_dragon()),
         "lanza de la reina de hielo" => Some(lanza_reina_hielo()),
-        "espada larga de hueso" => Some(long_sword()),
+        "espada larga de hueso" => Some(espada_larga_hueso()),
         _ => None,
     }
 }

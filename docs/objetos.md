@@ -38,20 +38,33 @@ parser o se está aproximando con otro id.
 | `Filo del Espíritu` | 3 | 4 dados contra muertos vivientes. |
 | `Martillo de Guerra` | 3 | Contundente: escudos y aturdimiento. |
 
-### Alias de armas de expansión
+### Armas de expansión y alias
 
-El parser también acepta estos nombres y los aproxima:
+El parser reconoce estos nombres; la mayoría ya tiene perfil propio en
+`src/entity/shared/weapon.rs`:
 
-- `Espada larga de la Fortuna` → `Espada Larga`.
-- `Daga Mágica Arrojadiza` → `Daga`.
-- `Varita de Celeridad` → `Varita`.
-- `Hacha de Batalla de Hielo` → `Hacha de Batalla`.
-- `Lanza de Dragón` → `Espada Larga`.
-- `Filo del Fantasma` → `Filo del Espíritu`.
-- `Báculo Ancestral` → `Bastón`.
-- `Arco Élfico de la Venganza` → `Arco`.
-- `Espada Larga de Hueso` → `Espada Larga`.
-- `Maza` → `Martillo de Guerra`.
+- `Espada larga de la Fortuna` → arma propia: 3 dados, diagonal; 1/misión
+  repite 1 Dado de Ataque; no Mago.
+- `Daga Mágica Arrojadiza` → arma propia arrojadiza: 1 daño directo sin
+  defensa; se pierde.
+- `Varita de Celeridad` → alias de `Varita` (3 dados a distancia, Bruja).
+- `Hacha de Batalla de Hielo` → arma propia con el perfil del Hacha de Batalla
+  (4 dados; no combina con Escudo; no Mago).
+- `Lanza de Dragón` → arma propia: 3 dados, 5 contra Dragón, diagonal; no Mago.
+- `Filo del Fantasma` / `Hoja Fantasma` → armas propias de 1 dado; 1/misión
+  ignoran la defensa del objetivo.
+- `Báculo Ancestral` → alias de `Bastón` como arma; su carta de Artefacto es
+  el artefacto de La Maga del Espejo que refleja Hechizos del Terror (5 usos).
+- `Arco Élfico de la Venganza` → arma propia de la Elfa con 4 flechas que
+  matan salvo Escudo Negro en 1 Dado de Combate.
+- `Espada Larga de Hueso` → arma propia idéntica a la Espada Larga (3 dados,
+  diagonal; sin valor en oro).
+- `Varita de Telor` (`ttp_varita`) → 2 dados a distancia, solo Bruja (la
+  Varita de Mythic tiene 3 dados).
+- `Maza` → alias de `Martillo de Guerra` (3 dados, contundente; no Mago).
+- `Lanza de la Reina de Hielo` → arma propia: 2 dados (3 contra Oso de Guerra
+  Polar), diagonal; no Mago.
+- `Hacha de Mano` → arma arrojadiza de 2 dados que se pierde al lanzarse.
 
 ## Armaduras (`Armor`)
 
@@ -63,6 +76,9 @@ El parser también acepta estos nombres y los aproxima:
 | `bracers` | Brazaletes | +1 defensa. |
 | `plate` | Coraza | +2 defensa; 1 dado de movimiento. |
 | `borin` | Armadura de Borin | +2 defensa sin ralentizar; no Mago. |
+| `gauntlets` | Guanteletes | +1 defensa; combina con Yelmo/Escudo. |
+| `hierro_frio` | Armadura de Hierro Frío | +2 defensa; 1 dado rojo de movimiento; no Mago. |
+| `escudo_pinchos` | Escudo con Pinchos | +1 defensa; puede atacar con 2 dados; no Mago. |
 
 ## Pociones
 

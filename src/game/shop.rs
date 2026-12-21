@@ -2,7 +2,8 @@ use crate::entity::shared::Potion;
 use crate::entity::shared::potion;
 use crate::entity::shared::weapon::{
     AttackType, Weapon, battle_axe, bow, broad_sword, crossbow, dagger, dwarven_axe,
-    lanza_reina_hielo, long_sword, rapier, short_sword, staff, wand, war_hammer,
+    lanza_de_dragon, lanza_reina_hielo, long_sword, rapier, short_sword, staff, varita_telor, wand,
+    war_hammer,
 };
 use crate::game::card_pool::CardPool;
 use crate::game::cartas::CardText;
@@ -328,14 +329,21 @@ fn effect_for_equipment_card(card: &CardText) -> Option<(ShopEffect, bool)> {
         "bomba de humo" => ShopEffect::SmokeBomb,
         "estuche de reactivos" => ShopEffect::ReagentCase,
         "estoque" => ShopEffect::Weapon(rapier()),
-        "varita" => ShopEffect::Weapon(wand()),
+        "varita" => {
+            let text = crate::game::cartas::normalizar(&card.texto);
+            if text.contains("2 dados de combate") {
+                ShopEffect::Weapon(varita_telor())
+            } else {
+                ShopEffect::Weapon(wand())
+            }
+        }
         "hacha de mano" => ShopEffect::Weapon(
             Weapon::new(card.nombre.clone(), 2, false, AttackType::Ranged, 6).throwable(),
         ),
         "armadura de hierro frio" => ShopEffect::Armor("hierro_frio"),
         "escudo con pinchos" => ShopEffect::Armor("escudo_pinchos"),
         "lanza de la reina de hielo" => ShopEffect::Weapon(lanza_reina_hielo()),
-        "lanza de dragon" => ShopEffect::Weapon(lanza_reina_hielo()),
+        "lanza de dragon" => ShopEffect::Weapon(lanza_de_dragon()),
         _ => return None,
     };
     Some((effect, no_mage))
@@ -799,7 +807,10 @@ pub fn apply_purchase(
                     .as_ref()
                     .map(|w| w.name.as_str())
                     .unwrap_or("");
-                if matches!(weapon_name, "Bastón" | "Hacha de Batalla") {
+                if matches!(
+                    weapon_name,
+                    "Bastón" | "Hacha de Batalla" | "Hacha de Batalla de Hielo"
+                ) {
                     return Err("El Escudo no se combina con esa arma.".into());
                 }
             }

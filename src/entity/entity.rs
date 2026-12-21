@@ -562,7 +562,10 @@ impl Entity {
     pub fn armor_bonus(&self) -> u8 {
         let is_mage = matches!(self.identity.class.as_str(), "Mage" | "Warlock");
         let weapon_name = self.weapon.as_ref().map(|w| w.name.as_str()).unwrap_or("");
-        let shield_blocked = matches!(weapon_name, "Bastón" | "Hacha de Batalla");
+        let shield_blocked = matches!(
+            weapon_name,
+            "Bastón" | "Hacha de Batalla" | "Hacha de Batalla de Hielo"
+        );
         let mut bonus = 0u8;
         let has_tiara = self.armor_items.iter().any(|i| i == "tiara_gema");
         for item in &self.armor_items {
