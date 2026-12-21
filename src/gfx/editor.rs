@@ -3719,7 +3719,7 @@ fn footer_help(step: EditorStep) -> &'static str {
             "T: misión/campaña · Flechas: tamaño · C/F tableros · F9 cambiar misión · F5 guardar · F6 probar"
         }
         EditorStep::Paint => {
-            "Clic: pintar/colocar · Clic der.: elegir puerta o ficha · arrastrar: mover · R girar · Supr borrar"
+            "Clic: pintar/colocar · Clic der.: elegir cualquier elemento · arrastrar: mover · R girar · Supr borrar"
         }
         EditorStep::Entities => {
             "Clic: colocar o elegir · arrastrar: mover · R girar · Supr borrar · clic der.: borrar · Tab cambiar"
@@ -5603,11 +5603,15 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                 }
             }
             if is_mouse_button_pressed(MouseButton::Right) && !over_panel {
+                // Clic derecho en Pintar: elige cualquier elemento ya colocado.
+                // Prioridad: puerta en el borde, entidad/mueble/capa y, si no,
+                // la ficha de habitación que haya debajo.
                 let hit = door_hit_at_pixel(ed, mx, my)
                     .map(|i| EditorSelection {
                         kind: SelectionKind::Door,
                         index: i,
                     })
+                    .or_else(|| cell.and_then(|(cx, cy)| ed.placed_hit_at(cx, cy)))
                     .or_else(|| {
                         cell.and_then(|(cx, cy)| {
                             room_tile_index_at_cell(ed, cx, cy).map(|i| EditorSelection {
