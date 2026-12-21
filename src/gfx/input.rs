@@ -79,12 +79,13 @@ pub fn poll(state: &mut UiState, game: &GameState, layout: &BoardLayout) -> Opti
         // En modales de dirección, las flechas (o el teclado numérico según
         // el esquema) actúan directamente.
         match state.modal {
-            Modal::Jump | Modal::Disarm | Modal::OpenDoor | Modal::CutVines => {
+            Modal::Jump | Modal::Disarm | Modal::OpenDoor | Modal::CutVines | Modal::Familiar => {
                 if let Some(dir) = pressed_direction(state.control_scheme) {
                     let action = match state.modal {
                         Modal::Jump => Action::Jump(dir),
                         Modal::Disarm => Action::Disarm(dir),
                         Modal::CutVines => Action::CutVines(dir),
+                        Modal::Familiar => Action::UseFamiliar { dir },
                         _ => Action::OpenDoor(dir),
                     };
                     state.close_modal();
@@ -334,6 +335,15 @@ pub fn poll(state: &mut UiState, game: &GameState, layout: &BoardLayout) -> Opti
                 return None;
             }
         }
+        if game
+            .current_hero()
+            .is_some_and(|h| h.artifacts.iter().any(|a| a == "familiar_mago"))
+        {
+            state.modal = Modal::Familiar;
+            state.status =
+                "Familiar de Mago: elige la dirección de una puerta cerrada.".to_string();
+            return None;
+        }
         let tomo = game.current_hero().is_some_and(|h| {
             h.artifacts.iter().any(|a| a == "tomo_hechicero")
                 && !h.tome_used
@@ -557,6 +567,7 @@ fn click_as_direction(state: &UiState, game: &GameState) -> Option<Action> {
         Modal::Jump => Action::Jump(dir),
         Modal::Disarm => Action::Disarm(dir),
         Modal::CutVines => Action::CutVines(dir),
+        Modal::Familiar => Action::UseFamiliar { dir },
         _ => Action::OpenDoor(dir),
     })
 }

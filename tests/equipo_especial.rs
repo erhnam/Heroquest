@@ -2114,3 +2114,52 @@ fn dedo_con_anillo_lanza_fuego_de_la_ira_una_vez() {
     assert!(events.iter().any(|e| e.text().contains("resiste")));
     assert_eq!(board.entity(enemy).unwrap().vitality.body, 3);
 }
+
+// --- Familiar de Mago ---
+
+#[test]
+fn familiar_de_mago_revela_lo_que_hay_tras_una_puerta_cerrada() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #########\n\
+         #1112222#\n\
+         #########\n\
+         [ENTITIES]\n\
+         Hero, 3, 1, 1, Human, Elf, short_sword\n\
+         Enemy, 5, 1, 2, Orc, Warrior, -\n\
+         Furniture, 6, 1, 2, Cofre, C, 1, 1\n\
+         [DOORS]\n\
+         3, 1, E",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    board
+        .entity_mut(hero)
+        .unwrap()
+        .artifacts
+        .push("familiar_mago".to_string());
+    let events = board.use_familiar(hero, Direction::East);
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::ArtifactUsed { .. }))
+    );
+    let text: String = events
+        .iter()
+        .map(|e| e.text())
+        .collect::<Vec<_>>()
+        .join(" ");
+    assert!(text.contains("Orco"), "{text}");
+    assert!(text.contains("Cofre"), "{text}");
+    assert!(
+        !board
+            .entity(hero)
+            .unwrap()
+            .artifacts
+            .iter()
+            .any(|a| a == "familiar_mago")
+    );
+    let events = board.use_familiar(hero, Direction::East);
+    assert!(events.iter().any(|e| e.text().contains("No llevas")));
+}

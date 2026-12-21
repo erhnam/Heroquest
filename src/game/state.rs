@@ -1139,6 +1139,9 @@ impl GameState {
             crate::game::Action::UseDedoAnillo { target } => {
                 events.extend(self.board.use_dedo_anillo(hero_id, target, &mut *self.dice));
             }
+            crate::game::Action::UseFamiliar { dir } => {
+                events.extend(self.board.use_familiar(hero_id, dir));
+            }
             crate::game::Action::CraftPotion { reagent, choice } => {
                 events.extend(self.board.craft_potion(
                     hero_id,

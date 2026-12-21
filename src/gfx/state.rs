@@ -31,6 +31,7 @@ pub enum Modal {
     Disarm,
     OpenDoor,
     CutVines,
+    Familiar,
     /// Sin monstruos a la vista: tirar los dados o mover 8 sin tirar.
     MoveChoice,
     Shop {

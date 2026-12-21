@@ -518,6 +518,113 @@ impl Board {
         events
     }
 
+    /// Familiar de Mago: una vez, delante de una puerta cerrada, revela por
+    /// mensaje telepático los monstruos y muebles que hay detrás.
+    pub fn use_familiar(&mut self, hero: EntityId, dir: crate::game::Direction) -> Vec<Event> {
+        let mut events = Vec::new();
+        let Some(actor) = self.entity(hero) else {
+            events.push(Event::Info("Héroe no disponible.".into()));
+            return events;
+        };
+        let actor_name = actor.name().to_string();
+        if !actor.is_hero() || !actor.is_alive() {
+            events.push(Event::Info(
+                "Solo un Héroe puede usar al Familiar de Mago.".into(),
+            ));
+            return events;
+        }
+        let Some(index) = actor.artifacts.iter().position(|a| a == "familiar_mago") else {
+            events.push(Event::Info("No llevas al Familiar de Mago.".into()));
+            return events;
+        };
+        let (dx, dy) = dir.delta();
+        let pos = actor.position;
+        let target = pos.offset(dx, dy);
+        let mut behind: Option<Position> = None;
+        if let Some(i) = self.map.door_between(pos.x, pos.y, target.x, target.y) {
+            if self.map.doors[i].open {
+                events.push(Event::Info("Esa puerta ya está abierta.".into()));
+                return events;
+            }
+            behind = Some(target);
+        } else {
+            match self.map.tile_at(target.x, target.y) {
+                Some(crate::map::Tile::Door { open: false })
+                | Some(crate::map::Tile::SecretDoor {
+                    discovered: true,
+                    open: false,
+                }) => {
+                    behind = Some(target.offset(dx, dy));
+                }
+                _ => {}
+            }
+        }
+        let Some(behind) = behind else {
+            events.push(Event::Info(
+                "No hay ninguna puerta cerrada en esa dirección.".into(),
+            ));
+            return events;
+        };
+        let room = self.map.room_id_at(behind.x, behind.y);
+        let mut monsters: Vec<String> = Vec::new();
+        for e in self.entities.iter().filter(|e| {
+            e.is_enemy()
+                && e.is_alive()
+                && (if room > 0 {
+                    self.map.room_id_at(e.position.x, e.position.y) == room
+                } else {
+                    e.position == behind
+                })
+        }) {
+            let n = e.name().to_string();
+            if !monsters.contains(&n) {
+                monsters.push(n);
+            }
+        }
+        let mut furniture: Vec<String> = Vec::new();
+        for f in self.map.furniture.iter().filter(|f| {
+            if room > 0 {
+                f.room_id == room
+            } else {
+                f.covers(behind.x, behind.y)
+            }
+        }) {
+            if !furniture.contains(&f.name) {
+                furniture.push(f.name.clone());
+            }
+        }
+        if let Some(entity) = self.entity_mut(hero)
+            && index < entity.artifacts.len()
+        {
+            entity.artifacts.remove(index);
+        }
+        events.push(Event::ArtifactUsed {
+            hero,
+            name: actor_name,
+            artifact: "Familiar de Mago".to_string(),
+        });
+        let mut parts = Vec::new();
+        if monsters.is_empty() {
+            parts.push("ningún monstruo".to_string());
+        } else {
+            parts.push(format!("monstruos: {}", monsters.join(", ")));
+        }
+        if furniture.is_empty() {
+            parts.push("ningún mueble".to_string());
+        } else {
+            parts.push(format!("muebles: {}", furniture.join(", ")));
+        }
+        events.push(Event::Info(format!(
+            "El ratón de {hero_name} se cuela bajo la puerta y te susurra: {}.",
+            parts.join("; "),
+            hero_name = self
+                .entity(hero)
+                .map(|e| e.name().to_string())
+                .unwrap_or_default()
+        )));
+        events
+    }
+
     /// Vara de Telekinesis: una vez por misión atrapa a un Monstruo visible;
     /// pierde su siguiente turno salvo que saque un 6 en sus dados de Mente.
     pub fn use_telekinesis(
@@ -6102,6 +6209,7 @@ impl Board {
                         "varita_magica" => "Varita Mágica".to_string(),
                         "vara_telekinesis" => "Vara de Telekinesis".to_string(),
                         "dedo_con_anillo" => "Dedo con Anillo".to_string(),
+                        "familiar_mago" => "Familiar de Mago".to_string(),
                         "capa_elfica_paso" => "Capa Élfica de Paso".to_string(),
                         other => other.to_string(),
                     })
@@ -6540,6 +6648,7 @@ impl Board {
                         "varita_magica" => "Varita Mágica",
                         "vara_telekinesis" => "Vara de Telekinesis",
                         "dedo_con_anillo" => "Dedo con Anillo",
+                        "familiar_mago" => "Familiar de Mago",
                         _ => "Artefacto",
                     };
                     turn.take_action();

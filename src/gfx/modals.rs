@@ -180,11 +180,12 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
                 }
             });
         }
-        Modal::Jump | Modal::Disarm | Modal::OpenDoor | Modal::CutVines => {
+        Modal::Jump | Modal::Disarm | Modal::OpenDoor | Modal::CutVines | Modal::Familiar => {
             let title = match ui.modal {
                 Modal::Jump => "Saltar: elige dirección (flechas)",
                 Modal::Disarm => "Desactivar: elige dirección (flechas)",
                 Modal::CutVines => "Cortar enredaderas: elige dirección (flechas)",
+                Modal::Familiar => "Familiar de Mago: elige puerta cerrada (flechas)",
                 _ => "Abrir puerta: elige dirección (flechas)",
             };
             super::menu::message_modal("Dirección", &[title.to_string()], "Cancelar (Esc)");

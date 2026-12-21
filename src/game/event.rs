@@ -115,6 +115,10 @@ pub enum Action {
     UseDedoAnillo {
         target: crate::entity::EntityId,
     },
+    /// Familiar de Mago: escuchar tras una puerta cerrada adyacente.
+    UseFamiliar {
+        dir: Direction,
+    },
     /// Lanzar Polvo de Desaparición sobre un Héroe (un solo uso).
     UseDisappearanceDust {
         target: crate::entity::EntityId,
