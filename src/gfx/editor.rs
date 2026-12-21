@@ -1067,6 +1067,9 @@ pub struct EditorState {
     load_files: Vec<String>,
     load_index: usize,
     load_scroll: usize,
+    load_hold_dir: i8,
+    load_hold_since: f64,
+    load_repeat_at: f64,
     pub status: String,
 }
 
@@ -1127,8 +1130,19 @@ impl EditorState {
             load_files: Vec::new(),
             load_index: 0,
             load_scroll: 0,
+            load_hold_dir: 0,
+            load_hold_since: 0.0,
+            load_repeat_at: 0.0,
             status: "Flechas/IzqDer: tamaño. Enter: pintar.".to_string(),
         }
+    }
+
+    /// Entrada desde el menú principal: abre directamente la lista de
+    /// misiones para crear una nueva o editar cualquiera guardada.
+    pub fn new_editor() -> Self {
+        let mut ed = Self::new();
+        ed.open_load_dialog();
+        ed
     }
 
     /// Carga el tablero común como punto de partida. El autor puede borrar
@@ -1260,18 +1274,14 @@ impl EditorState {
     }
 
     pub fn open_load_dialog(&mut self) {
-        let files = Self::mission_files();
-        if files.is_empty() {
-            self.load_open = false;
-            self.load_files.clear();
-            self.status = "No hay misiones guardadas en maps/.".to_string();
-            return;
-        }
-        self.load_files = files;
+        self.load_files = Self::mission_files();
         self.load_index = 0;
         self.load_scroll = 0;
+        self.load_hold_dir = 0;
+        self.load_hold_since = 0.0;
+        self.load_repeat_at = 0.0;
         self.load_open = true;
-        self.status = "Elige una misión para cargar y editar.".to_string();
+        self.status = "Elige Nueva misión o una misión guardada para editarla.".to_string();
     }
 
     fn set_target_from_path(&mut self, path: &str) {
@@ -3198,16 +3208,16 @@ fn palette_card_rect(grid: Rect, card_w: f32, card_h: f32, row: usize, col: usiz
 fn footer_help(step: EditorStep) -> &'static str {
     match step {
         EditorStep::Size => {
-            "T: misión/campaña · Flechas: tamaño · C/F tableros · L/F9 cargar · F5 guardar · F6 probar"
+            "T: misión/campaña · Flechas: tamaño · C/F tableros · F9 cambiar misión · F5 guardar · F6 probar"
         }
         EditorStep::Paint => {
             "Clic/arrastrar: pintar · R girar 90º · Clic ficha: colocarla · G ficha · L cargar · Ctrl+Z/Y"
         }
         EditorStep::Entities => {
-            "Clic: colocar · R: girar 90º · Clic der.: borrar · Tab: cambiar · L cargar · Enter efectos"
+            "Clic: colocar · R: girar 90º · Clic der.: borrar · Tab: cambiar · F9 misión · Enter efectos"
         }
         EditorStep::Effects => {
-            "A añadir · Supr borrar · 1-6 editar · ↑↓ elegir · L cargar · Enter guardar · Esc atrás"
+            "A añadir · Supr borrar · 1-6 editar · ↑↓ elegir · F9 misión · Enter guardar · Esc atrás"
         }
         EditorStep::Save => {
             "Enter/F5 guardar y jugar · F6 probar · F9 cargar · ←→ nº misión · Esc menú"
@@ -3243,7 +3253,8 @@ fn load_row_rect(area: Rect, row: usize) -> Rect {
 }
 
 fn clamp_load_scroll(ed: &mut EditorState, rows: usize) {
-    let max_scroll = ed.load_files.len().saturating_sub(rows);
+    let total = ed.load_files.len() + 1;
+    let max_scroll = total.saturating_sub(rows);
     ed.load_scroll = ed.load_scroll.min(max_scroll);
     if ed.load_index < ed.load_scroll {
         ed.load_scroll = ed.load_index;
@@ -3258,63 +3269,110 @@ fn handle_load_dialog(ed: &mut EditorState) {
     use macroquad::prelude::*;
     let area = load_dialog_rect();
     let rows = load_visible_rows(area);
-    let count = ed.load_files.len();
+    let total = ed.load_files.len() + 1;
     let mut load_now = false;
     if is_key_pressed(KeyCode::Escape) {
         ed.load_open = false;
-        ed.status = "Carga cancelada.".to_string();
+        ed.load_hold_dir = 0;
+        ed.status = "Selección cerrada: misión nueva en blanco.".to_string();
         return;
     }
-    if count > 0 {
-        if is_key_pressed(KeyCode::Up) {
-            ed.load_index = ed.load_index.saturating_sub(1);
-        }
-        if is_key_pressed(KeyCode::Down) {
-            ed.load_index = (ed.load_index + 1).min(count - 1);
-        }
-        if is_key_pressed(KeyCode::PageUp) {
-            ed.load_index = ed.load_index.saturating_sub(rows);
-        }
-        if is_key_pressed(KeyCode::PageDown) {
-            ed.load_index = (ed.load_index + rows).min(count - 1);
-        }
-        if is_key_pressed(KeyCode::Home) {
-            ed.load_index = 0;
-        }
-        if is_key_pressed(KeyCode::End) {
-            ed.load_index = count - 1;
-        }
-        let wheel = mouse_wheel().1;
-        if wheel.abs() > 0.01 {
-            if wheel > 0.0 {
-                ed.load_index = ed.load_index.saturating_sub(1);
+    let now = get_time();
+    let up_pressed = is_key_pressed(KeyCode::Up);
+    let down_pressed = is_key_pressed(KeyCode::Down);
+    let up_held = is_key_down(KeyCode::Up);
+    let down_held = is_key_down(KeyCode::Down);
+    let mut delta: i16 = 0;
+    if up_pressed {
+        ed.load_hold_dir = -1;
+        ed.load_hold_since = now;
+        ed.load_repeat_at = now + 0.28;
+        delta = -1;
+    } else if down_pressed {
+        ed.load_hold_dir = 1;
+        ed.load_hold_since = now;
+        ed.load_repeat_at = now + 0.28;
+        delta = 1;
+    } else {
+        let held = if up_held && !down_held {
+            -1
+        } else if down_held && !up_held {
+            1
+        } else {
+            0
+        };
+        if held == 0 {
+            ed.load_hold_dir = 0;
+        } else if held != ed.load_hold_dir {
+            ed.load_hold_dir = held;
+            ed.load_hold_since = now;
+            ed.load_repeat_at = now + 0.28;
+            delta = held as i16;
+        } else if now >= ed.load_repeat_at {
+            delta = held as i16;
+            let interval = if now - ed.load_hold_since > 1.1 {
+                0.022
             } else {
-                ed.load_index = (ed.load_index + 1).min(count - 1);
-            }
-        }
-        clamp_load_scroll(ed, rows);
-        if is_mouse_button_pressed(MouseButton::Left) {
-            let (mx, my) = mouse_position();
-            let mp = vec2(mx, my);
-            for row in 0..rows {
-                let idx = ed.load_scroll + row;
-                if idx >= count {
-                    break;
-                }
-                if point_in_rect(load_row_rect(area, row), mp) {
-                    ed.load_index = idx;
-                    load_now = true;
-                    break;
-                }
-            }
-        }
-        if is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::Space) {
-            load_now = true;
+                0.048
+            };
+            ed.load_repeat_at = now + interval;
         }
     }
-    if load_now && let Some(path) = ed.load_files.get(ed.load_index).cloned() {
+    if delta < 0 {
+        ed.load_index = ed.load_index.saturating_sub((-delta) as usize);
+    } else if delta > 0 {
+        ed.load_index = (ed.load_index + delta as usize).min(total - 1);
+    }
+    if is_key_pressed(KeyCode::PageUp) {
+        ed.load_index = ed.load_index.saturating_sub(rows);
+    }
+    if is_key_pressed(KeyCode::PageDown) {
+        ed.load_index = (ed.load_index + rows).min(total - 1);
+    }
+    if is_key_pressed(KeyCode::Home) {
+        ed.load_index = 0;
+    }
+    if is_key_pressed(KeyCode::End) {
+        ed.load_index = total - 1;
+    }
+    let wheel = mouse_wheel().1;
+    if wheel.abs() > 0.01 {
+        if wheel > 0.0 {
+            ed.load_index = ed.load_index.saturating_sub(1);
+        } else {
+            ed.load_index = (ed.load_index + 1).min(total - 1);
+        }
+    }
+    clamp_load_scroll(ed, rows);
+    if is_mouse_button_pressed(MouseButton::Left) {
+        let (mx, my) = mouse_position();
+        let mp = vec2(mx, my);
+        for row in 0..rows {
+            let idx = ed.load_scroll + row;
+            if idx >= total {
+                break;
+            }
+            if point_in_rect(load_row_rect(area, row), mp) {
+                ed.load_index = idx;
+                load_now = true;
+                break;
+            }
+        }
+    }
+    if is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::Space) {
+        load_now = true;
+    }
+    if load_now {
+        let index = ed.load_index;
         ed.load_open = false;
-        if let Err(err) = ed.load_map(&path) {
+        ed.load_hold_dir = 0;
+        if index == 0 {
+            *ed = EditorState::new();
+            ed.status =
+                "Nueva misión en blanco. Flechas/IzqDer: tamaño. Enter: pintar.".to_string();
+        } else if let Some(path) = ed.load_files.get(index - 1).cloned()
+            && let Err(err) = ed.load_map(&path)
+        {
             ed.status = err;
         }
     }
@@ -3324,7 +3382,7 @@ fn draw_load_dialog(ed: &EditorState) {
     use macroquad::prelude::*;
     let area = load_dialog_rect();
     let rows = load_visible_rows(area);
-    let count = ed.load_files.len();
+    let total = ed.load_files.len() + 1;
     draw_rectangle(
         0.0,
         0.0,
@@ -3335,27 +3393,18 @@ fn draw_load_dialog(ed: &EditorState) {
     draw_rectangle(area.x, area.y, area.w, area.h, crate::gfx::menu::PANEL);
     draw_rectangle_lines(area.x, area.y, area.w, area.h, 2.0, crate::gfx::menu::GOLD);
     crate::gfx::menu::text(
-        &format!("CARGAR MISIÓN ({count} disponibles)"),
+        &format!("EDITOR DE MISIONES — {} guardadas", ed.load_files.len()),
         area.x + 16.0,
         area.y + 30.0,
         17.0,
         crate::gfx::menu::GOLD,
     );
-    if count == 0 {
-        crate::gfx::menu::text(
-            "No hay misiones guardadas en maps/.",
-            area.x + 16.0,
-            area.y + 62.0,
-            14.0,
-            crate::gfx::menu::MUTED,
-        );
-    }
-    let scroll = ed.load_scroll.min(count.saturating_sub(rows));
+    let scroll = ed.load_scroll.min(total.saturating_sub(rows));
     for row in 0..rows {
         let idx = scroll + row;
-        let Some(path) = ed.load_files.get(idx) else {
+        if idx >= total {
             break;
-        };
+        }
         let rect = load_row_rect(area, row);
         let selected = idx == ed.load_index;
         if selected {
@@ -3368,25 +3417,27 @@ fn draw_load_dialog(ed: &EditorState) {
             );
             draw_rectangle_lines(rect.x, rect.y, rect.w, rect.h, 1.0, crate::gfx::menu::GOLD);
         }
-        let label = crate::gfx::menu::ellipsis(path, rect.w - 16.0, 14);
-        crate::gfx::menu::text(
-            &label,
-            rect.x + 8.0,
-            rect.y + 16.0,
-            14.0,
-            if selected {
-                crate::gfx::menu::GOLD
-            } else {
-                WHITE
-            },
-        );
+        let label = if idx == 0 {
+            "+ Nueva misión (desde cero)".to_string()
+        } else {
+            ed.load_files[idx - 1].clone()
+        };
+        let label = crate::gfx::menu::ellipsis(&label, rect.w - 16.0, 14);
+        let color = if selected {
+            crate::gfx::menu::GOLD
+        } else if idx == 0 {
+            Color::new(0.85, 0.80, 0.55, 1.0)
+        } else {
+            WHITE
+        };
+        crate::gfx::menu::text(&label, rect.x + 8.0, rect.y + 16.0, 14.0, color);
     }
-    if count > rows {
+    if total > rows {
         crate::gfx::menu::text(
             &format!(
-                "Mostrando {}-{} de {count}",
+                "Mostrando {}-{} de {total}",
                 scroll + 1,
-                (scroll + rows).min(count)
+                (scroll + rows).min(total)
             ),
             area.x + 16.0,
             area.y + area.h - 34.0,
@@ -3395,7 +3446,7 @@ fn draw_load_dialog(ed: &EditorState) {
         );
     }
     crate::gfx::menu::text(
-        "↑↓/rueda mover · Enter o clic cargar · Esc cancelar",
+        "↑↓ mantener pulsado para desplazar rápido · rueda · Enter/clic abrir · Esc cerrar",
         area.x + 16.0,
         area.y + area.h - 14.0,
         13.0,
@@ -3972,7 +4023,7 @@ fn draw_panel(ed: &EditorState, assets: &Assets) {
         crate::gfx::menu::EDGE,
     );
     crate::gfx::menu::text(
-        "CREAR MISIÓN",
+        "EDITOR DE MISIONES",
         layout.header.x,
         layout.header.y + 20.0,
         20.0,
@@ -4396,7 +4447,7 @@ fn draw_size_body(ed: &EditorState, body: Rect) {
     for text_line in [
         "T o clic: tipo de contenido (misión suelta o campaña/expansión).",
         "Flechas izquierda/derecha: ancho (8-28). Arriba/abajo: alto (8-21).",
-        "L o F9: cargar cualquier misión guardada para editarla.",
+        "Al entrar se muestra la lista para nueva misión o editar. F9: cambiar de misión.",
         "C: cargar tablero común · F: cargar plantilla First Light.",
         "B: guardar con [BASE] + máscara o con [TILES] completo.",
         "F6: probar el borrador sin guardar · F5: guardar y jugar.",
@@ -6581,6 +6632,18 @@ mod tests {
             .filter(|&(x, y)| board.map.room_id_at(x, y) == 1 && board.map.is_visible(x, y))
             .count();
         assert_eq!(visible_in_room, 12, "la sala 1 (4x3) debe verse entera");
+    }
+
+    #[test]
+    fn editor_entry_opens_picker_with_new_mission_first() {
+        let ed = EditorState::new_editor();
+        assert!(
+            ed.load_open,
+            "al entrar debe mostrarse la lista de misiones"
+        );
+        assert_eq!(ed.load_index, 0, "Nueva misión es la primera opción");
+        assert!(!ed.load_files.is_empty());
+        assert!(ed.load_files.iter().any(|f| f == "maps/base/mision01.txt"));
     }
 
     #[test]

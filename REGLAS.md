@@ -351,14 +351,14 @@ Horde (cuchilla). Se ajustarán con los textos oficiales en `docs/fuentes/`.
   las caras reales, con el resultado debajo. Nada se registra hasta verlos.
 - Menú inicial: Campaña (3 misiones) / Campaña base (14 misiones oficiales en
   `maps/base/mision01-14.txt`) / Misión (`maps/*.txt` y `maps/base/*.txt`) /
-  Cargar / Crear misión / Salir. La Misión 1 es La Prueba
+  Cargar / Editor de Misiones / Salir. La Misión 1 es La Prueba
   (docs/fuentes/mision-01-la-prueba.md).
 - Toda partida nueva pasa por **selección de 1 a 4 héroes** (sin duplicados;
   con menos de 4 la misión es más difícil, como en el reglamento).
 - Editor de misiones (gfx): tamaño → pintar (teclas 1-0, `-`) → entidades
   (`H` héroe, `M` monstruo, `F` mueble, `Tab` cambia clase, `X`/click-dcho borra)
   → guardar con nombre y jugar. Las salas se calculan por inundación.
-  En TUI: Crear misión genera plantilla editable con `$EDITOR`.
+  En TUI: Editor de Misiones genera plantilla editable con `$EDITOR`.
 - Diseño y verificación en `docs/fuentes/macroquad.md`. El motor no se toca
   (`src/gfx/*` solo lee estado y emite `Action`).
 

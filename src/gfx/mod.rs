@@ -349,7 +349,7 @@ fn start_frame(m: &mut menu::StartMenu, assets: &assets::Assets) -> Option<Scree
                 None
             }
         },
-        StartChoice::Editor => Some(Screen::Editor(editor::EditorState::new())),
+        StartChoice::Editor => Some(Screen::Editor(editor::EditorState::new_editor())),
     }
 }
 

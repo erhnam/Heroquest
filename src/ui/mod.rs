@@ -149,7 +149,7 @@ fn text_menu() -> Result<MenuAction, String> {
     } else {
         load_index = None;
     }
-    println!("{next}) Crear misión (plantilla + editor)");
+    println!("{next}) Editor de Misiones (plantilla + editor)");
     let create_index = next;
     next += 1;
     println!("{next}) Salir");

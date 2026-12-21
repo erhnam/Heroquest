@@ -43,8 +43,11 @@ Texto de introducción que ve el jugador.
 ```
 
 - `[TILES]` es obligatoria.
-- En el editor, `L` o `F9` abre la lista de misiones guardadas en `maps/`
-  (sueltas, de campaña o expansiones) para cargar cualquiera y editarla; `C`
+- Al entrar en **Editor de Misiones** se abre directamente la lista de
+  misiones guardadas en `maps/` (sueltas, de campaña o expansiones) con
+  **Nueva misión (desde cero)** en primer lugar; mantener pulsado ↑/↓ desplaza
+  rápido el listado y Enter/clic abre la misión elegida. `F9` (o `L` fuera del
+  campo de nombre) reabre la lista. `C`
   carga el tablero común y `F` la plantilla de First Light; `O` coloca
   superposiciones (lava, agua, niebla...) que no bloquean el paso; `E` marca
   una casilla de entrada exterior y `B` alterna guardar con `[BASE]` + máscara
@@ -629,8 +632,9 @@ Notas de comportamiento:
   dispararse.
 - El editor gráfico incluye un paso **Efectos** para añadir, borrar y editar
   efectos (id, disparador, sala, mensaje, objetivo y repetir) y `F5` guarda y
-  prueba la misión directamente. Al cargar cualquier misión guardada con
-  `L`/`F9` se conservan también las secciones y opciones que el editor no
+  prueba la misión directamente. Al cargar cualquier misión guardada desde
+  la lista de entrada (o con `F9`) se conservan también las secciones y
+  opciones que el editor no
   edita (misión, objetivo, notas, etiquetas, cerraduras, refuerzos, túneles,
   estadísticas especiales de enemigos, tesoros...).
 
@@ -784,10 +788,10 @@ interfaz:
 Derrota al Señor de los Brujos con el Filo del Espíritu.
 ```
 
-- En el editor, `N` activa/desactiva `[NO_SHOP]`. `L` o `F9` abre la lista
-  de misiones de `maps/` para cargar y modificar cualquier misión existente;
-  al guardarla se actualiza su archivo original (misión suelta o
-  `maps/<campaña>/misionNN.txt`).
+- En el editor, `N` activa/desactiva `[NO_SHOP]`. Al entrar se muestra la
+  lista de misiones de `maps/` para crear una nueva o modificar cualquier
+  misión existente; `F9`/`L` la reabre. Al guardar se actualiza su archivo
+  original (misión suelta o `maps/<campaña>/misionNN.txt`).
 - Las puertas de borde tienen una sola brocha `Puerta` (tecla `3`) y una sola
   `P. secreta` (tecla `4`); `R` gira 90º el borde de colocación (E → S → O → N).
 - `E` marca la entrada exterior (`[ENTRY]`), `S` marca la salida / fin de
