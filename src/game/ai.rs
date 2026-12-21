@@ -6,23 +6,66 @@ use crate::map::Tile;
 use std::collections::VecDeque;
 
 impl Board {
-    /// Turno de Zargon: todos los monstruos activos se mueven y/o atacan.
+    /// Turno de Zargon completo de una vez (motor puro y tests).
     pub fn enemy_turn(&mut self, dice: &mut dyn Dice) -> Vec<Event> {
         let mut events = vec![Event::MonsterTurnStarted];
         self.enemy_turn_queue = self.enemies_in_order();
         self.enemy_turn_active = true;
-        self.continue_enemy_turn(dice, &mut events);
+        while !self.enemy_turn_queue.is_empty() {
+            events.extend(self.step_one_enemy(dice));
+            if self.pending_enemy_spell.is_some() {
+                return events;
+            }
+        }
+        events.extend(self.step_one_enemy(dice));
         events
     }
 
-    fn continue_enemy_turn(&mut self, dice: &mut dyn Dice, events: &mut Vec<Event>) {
-        while !self.enemy_turn_queue.is_empty() {
-            let enemy_id = self.enemy_turn_queue.remove(0);
+    /// Inicia la cola de Zargon para ejecutar sus monstruos de uno en uno
+    /// (la UI intercala animaciones y tiradas entre cada enemigo).
+    pub fn begin_enemy_turn(&mut self) -> Vec<Event> {
+        self.pending_enemy_spell = None;
+        self.enemy_turn_queue = self.enemies_in_order();
+        self.enemy_turn_active = true;
+        vec![Event::MonsterTurnStarted]
+    }
+
+    /// ¿Queda el turno de Zargon en curso (incluida la cola vacía pendiente de
+    /// emitir el cierre)?
+    pub fn enemy_turn_is_active(&self) -> bool {
+        self.enemy_turn_active
+    }
+
+    /// Ejecuta como máximo un monstruo de la cola. Si la cola está vacía,
+    /// cierra el turno de Zargon (dominados, caducidad y `MonsterTurnEnded`).
+    /// Si el monstruo va a lanzar un Hechizo de Terror con cartas diferidas,
+    /// deja `pending_enemy_spell` activo y devuelve la carta para mostrar.
+    pub fn step_one_enemy(&mut self, dice: &mut dyn Dice) -> Vec<Event> {
+        let mut events = Vec::new();
+        if !self.enemy_turn_active {
+            return events;
+        }
+        if self.pending_enemy_spell.is_some() {
+            return events;
+        }
+        if let Some(enemy_id) = self.enemy_turn_queue.first().copied() {
+            self.enemy_turn_queue.remove(0);
             events.extend(self.act_enemy(enemy_id, dice));
-            if self.pending_enemy_spell.is_some() {
-                return;
+            if self.pending_enemy_spell.is_none() {
+                self.after_enemy_turn(enemy_id, &mut events);
+                if self.enemy_turn_queue.is_empty() {
+                    self.close_enemy_turn(dice, &mut events);
+                }
             }
-            self.after_enemy_turn(enemy_id, events);
+            return events;
+        }
+        self.close_enemy_turn(dice, &mut events);
+        events
+    }
+
+    fn close_enemy_turn(&mut self, dice: &mut dyn Dice, events: &mut Vec<Event>) {
+        if !self.enemy_turn_active {
+            return;
         }
         events.extend(self.act_dominated_heroes(dice));
         events.extend(self.expire_end_of_caster_turn());
@@ -79,8 +122,8 @@ impl Board {
         events.extend(self.cast_terror(pending.enemy, pending.spell_index, pending.target, dice));
         self.cleanup_enemy_turn(pending.enemy, &mut events);
         self.after_enemy_turn(pending.enemy, &mut events);
-        if self.enemy_turn_active && self.pending_enemy_spell.is_none() {
-            self.continue_enemy_turn(dice, &mut events);
+        if self.pending_enemy_spell.is_none() && self.enemy_turn_queue.is_empty() {
+            self.close_enemy_turn(dice, &mut events);
         }
         events
     }

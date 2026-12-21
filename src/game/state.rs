@@ -856,7 +856,10 @@ impl GameState {
                 crate::game::Action::ResolveCard => {
                     events.extend(self.board.resume_pending_enemy_spell(&mut *self.dice));
                     if self.board.pending_enemy_spell.is_none() {
-                        self.finish_enemy_phase(&mut events);
+                        self.pending_enemy_phase = self.board.enemy_turn_is_active();
+                        if !self.pending_enemy_phase {
+                            self.finish_enemy_phase(&mut events);
+                        }
                     }
                 }
                 _ => events.push(Event::Info(
@@ -2031,13 +2034,35 @@ impl GameState {
             return;
         }
         self.phase = Phase::EnemyTurn;
-        events.extend(self.board.apply_reinforcements(&mut *self.dice));
-        events.extend(
-            self.board
-                .fire_effects(EffectTrigger::ZargonTurn, EffectContext::default()),
-        );
-        events.extend(self.board.enemy_turn(&mut *self.dice));
+        if !self.defer_enemy_phase {
+            events.extend(self.board.apply_reinforcements(&mut *self.dice));
+            events.extend(
+                self.board
+                    .fire_effects(EffectTrigger::ZargonTurn, EffectContext::default()),
+            );
+            events.extend(self.board.enemy_turn(&mut *self.dice));
+            if self.board.pending_enemy_spell.is_some() {
+                return;
+            }
+            self.finish_enemy_phase(events);
+            return;
+        }
+        // Flujo de interfaz: un monstruo por lote. Entre cada uno se animan
+        // sus pasos y se resuelven sus tiradas antes de pasar al siguiente.
+        if !self.board.enemy_turn_is_active() {
+            events.extend(self.board.apply_reinforcements(&mut *self.dice));
+            events.extend(
+                self.board
+                    .fire_effects(EffectTrigger::ZargonTurn, EffectContext::default()),
+            );
+            events.extend(self.board.begin_enemy_turn());
+        }
+        events.extend(self.board.step_one_enemy(&mut *self.dice));
         if self.board.pending_enemy_spell.is_some() {
+            return;
+        }
+        if self.board.enemy_turn_is_active() {
+            self.pending_enemy_phase = true;
             return;
         }
         self.finish_enemy_phase(events);

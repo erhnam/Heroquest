@@ -811,6 +811,9 @@ fn resolve_batch(game: &mut GameState, ui: &mut UiState, action: Option<crate::A
                 | crate::game::Action::SearchTraps
         )
     });
+    let resolving_card = action
+        .as_ref()
+        .is_some_and(|a| matches!(a, crate::Action::ResolveCard));
     let events = match action {
         Some(action) => game.apply(action),
         None => game.run_pending_enemy_phase(),
@@ -830,8 +833,10 @@ fn resolve_batch(game: &mut GameState, ui: &mut UiState, action: Option<crate::A
     }
     if events
         .iter()
-        .any(|e| matches!(e, Event::MonsterTurnStarted))
+        .any(|e| matches!(e, Event::MonsterTurnStarted | Event::MonsterMoved { .. }))
     {
+        // Cada lote de Zargon puede traer los pasos de un solo monstruo:
+        // reiniciar aquí evita que una tirada se adelante a su movimiento.
         ui.enemy_steps_done = 0;
     }
     for event in &events {
@@ -879,7 +884,9 @@ fn resolve_batch(game: &mut GameState, ui: &mut UiState, action: Option<crate::A
             ui.status = panels::clean(&event.text());
         }
         panels::push_log(ui, &events);
-        panels::push_notices(ui, game, &events);
+        if !resolving_card {
+            panels::push_notices(ui, game, &events);
+        }
         panels::push_events(ui, game, &events);
     } else {
         ui.dice_history.extend(rolls.iter().cloned());
@@ -888,6 +895,7 @@ fn resolve_batch(game: &mut GameState, ui: &mut UiState, action: Option<crate::A
             ui.dice_history.drain(0..excess);
         }
         ui.dice_queue.append(&mut rolls);
+        ui.pending_commit_silent = resolving_card;
         ui.pending_commit.extend(events);
     }
     if ui.dice_queue.is_empty() {
@@ -925,6 +933,7 @@ fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen
             screen.ui.close_modal();
             screen.ui.dice_queue.clear();
             screen.ui.pending_commit.clear();
+            screen.ui.pending_commit_silent = false;
             screen.ui.dead_ghosts.clear();
             screen.ui.enemy_queue.clear();
             screen.ui.enemy_anim = None;
@@ -1079,6 +1088,7 @@ fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen
                     ui.close_modal();
                     ui.dice_queue.clear();
                     ui.pending_commit.clear();
+                    ui.pending_commit_silent = false;
                     ui.dead_ghosts.clear();
                     ui.enemy_queue.clear();
                     ui.enemy_anim = None;

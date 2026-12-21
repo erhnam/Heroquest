@@ -383,6 +383,9 @@ pub struct UiState {
     pub dice_land_at: f64,
     /// Eventos con log/flash diferidos hasta ver los dados.
     pub pending_commit: Vec<Event>,
+    /// El lote de `pending_commit` viene de resolver una carta ya mostrada:
+    /// no debe abrir avisos modales duplicados.
+    pub pending_commit_silent: bool,
     last_hero: Option<crate::entity::EntityId>,
 }
 
@@ -441,6 +444,7 @@ impl Default for UiState {
             dice_rolling: false,
             dice_land_at: 0.0,
             pending_commit: Vec::new(),
+            pending_commit_silent: false,
             last_hero: None,
         }
     }

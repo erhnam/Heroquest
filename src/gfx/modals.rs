@@ -832,12 +832,15 @@ fn draw_dice_tray(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
         if ui.dice_queue.is_empty() {
             ui.close_modal();
             ui.dead_ghosts.clear();
+            let silent = std::mem::take(&mut ui.pending_commit_silent);
             let pending = std::mem::take(&mut ui.pending_commit);
             for event in &pending {
                 ui.status = super::panels::clean(&event.text());
             }
             super::panels::push_log(ui, &pending);
-            super::panels::push_notices(ui, game, &pending);
+            if !silent {
+                super::panels::push_notices(ui, game, &pending);
+            }
             super::panels::push_events(ui, game, &pending);
             super::open_ready_modal(game, ui);
         }
