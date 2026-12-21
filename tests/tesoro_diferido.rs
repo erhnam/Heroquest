@@ -179,3 +179,51 @@ fn carta_pendiente_se_conserva_en_guardado() {
             .all(|e| e.potions.is_empty())
     );
 }
+
+#[test]
+fn tesoro_tras_moverse_no_cierra_el_turno_antes_de_confirmar() {
+    use rolegame::game::Direction;
+    let mut state = state_with(
+        TreasureCard::Gold {
+            amount: 25,
+            label: "Joyas".into(),
+            card_id: None,
+        },
+        None,
+    );
+    state.set_defer_enemy_phase(true);
+    let hero = hero_id(&state);
+    let start = state.board.entity(hero).unwrap().position;
+    state.apply(Action::Step(Direction::East));
+    let moved = state.board.entity(hero).unwrap().position;
+    assert_ne!(
+        (moved.x, moved.y),
+        (start.x, start.y),
+        "el Héroe se mueve antes de buscar"
+    );
+    let events = state.apply(Action::SearchTreasure);
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::TreasureCardShown { .. }))
+    );
+    assert!(state.pending_treasure.is_some());
+    assert_eq!(state.phase, rolegame::game::Phase::HeroTurn);
+    assert!(
+        !state.has_pending_enemy_phase(),
+        "no debe abrirse la fase de Zargon con la carta sin confirmar"
+    );
+    let events = state.apply(Action::ResolveCard);
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::GoldFound { amount: 25, .. }))
+    );
+    assert!(state.pending_treasure.is_none());
+    assert_eq!(state.board.entity(hero).unwrap().gold, 25);
+    // Ahora sí termina su turno y pasa a Zargon (aplazado en la UI).
+    assert!(
+        state.has_pending_enemy_phase(),
+        "tras confirmar se cierra el turno"
+    );
+}

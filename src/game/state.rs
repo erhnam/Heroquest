@@ -1027,7 +1027,11 @@ impl GameState {
         // Si el turno ya terminó (p. ej. héroe aturdido), se avanza. Pero un
         // paso de recuperación (héroe compartiendo casilla que aún puede
         // apartarse) tiene prioridad: se ejecuta antes de avanzar.
-        if self.turn.turn_over {
+        // Una carta de tesoro pendiente debe resolverse antes de cerrar el
+        // turno aunque el Héroe ya se hubiera movido (acción = buscar).
+        let resolving_pending_treasure =
+            self.pending_treasure.is_some() && matches!(&action, crate::game::Action::ResolveCard);
+        if self.turn.turn_over && !resolving_pending_treasure {
             if let crate::game::Action::Step(dir) = action
                 && self.board.can_recover_from_sharing(hero_id)
             {
@@ -1544,7 +1548,12 @@ impl GameState {
                 reason: "No puedes terminar el turno sobre el estanque o la fogata: muévete a una casilla adyacente.".into(),
             });
         }
-        if !self.is_finished() && self.phase == Phase::HeroTurn && self.turn.turn_over {
+        if !self.is_finished()
+            && self.phase == Phase::HeroTurn
+            && self.turn.turn_over
+            && self.pending_treasure.is_none()
+            && self.pending_cast.is_none()
+        {
             self.finish_hero_turn(&mut events);
         }
         self.commit(events);
