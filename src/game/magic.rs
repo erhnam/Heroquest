@@ -1244,17 +1244,42 @@ impl Board {
                             if dist > 6 {
                                 continue;
                             }
-                            let replace = matches!(
+                            let hazard_tile = matches!(
                                 self.map.tile_at(x, y),
-                                Some(Tile::Pit { .. }) | Some(Tile::Trap { .. })
+                                Some(Tile::Pit { .. })
+                                    | Some(Tile::Trap { .. })
+                                    | Some(Tile::Blocked)
                             );
-                            if replace && let Some(tile) = self.map.tile_at_mut(x, y) {
-                                *tile = Tile::Floor;
+                            let hazard_ice = self.map.room_tile_at_cell(x, y).is_some_and(|rt| {
+                                matches!(
+                                    rt.image.as_str(),
+                                    "Ice_room_2x3"
+                                        | "Ice_room_2_2x3"
+                                        | "Ice_room_1x2"
+                                        | "Ice_ledge_room"
+                                        | "Flooded_corridor_1x2"
+                                        | "Flooded_corridor_1x3"
+                                        | "Flooded_corridor_1x4"
+                                        | "Flooded_corridor_1x5"
+                                        | "River_ice"
+                                        | "Bottomless_chasm_room"
+                                )
+                            });
+                            if (hazard_tile || hazard_ice)
+                                && self.place_ice_cell(
+                                    x,
+                                    y,
+                                    crate::game::board::IceKind::Bridge,
+                                    None,
+                                )
+                            {
                                 bridged += 1;
                             }
                         }
                     }
-                    text = format!("puente de Hielo Mágico: {bridged} casilla(s) aseguradas");
+                    text = format!(
+                        "puente permanente de Hielo Mágico: {bridged} casilla(s) para cruzar"
+                    );
                 }
             }
             SpellEffect::PsychicRecovery => {
@@ -2128,9 +2153,13 @@ impl Board {
                     if self.map.in_bounds(p.x, p.y)
                         && matches!(self.map.tile_at(p.x, p.y), Some(crate::map::Tile::Floor))
                         && self.entity_at(p.x, p.y).is_none()
-                        && let Some(tile) = self.map.tile_at_mut(p.x, p.y)
+                        && self.place_ice_cell(
+                            p.x,
+                            p.y,
+                            crate::game::board::IceKind::Solid,
+                            Some(caster),
+                        )
                     {
-                        *tile = crate::map::Tile::Blocked;
                         placed += 1;
                     }
                 }

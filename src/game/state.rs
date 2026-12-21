@@ -1077,6 +1077,15 @@ impl GameState {
                     &mut *self.dice,
                 ));
             }
+            crate::game::Action::AttackIce { x, y } => {
+                events.extend(self.board.attack_ice(
+                    hero_id,
+                    x,
+                    y,
+                    Some(&mut self.turn),
+                    &mut *self.dice,
+                ));
+            }
             crate::game::Action::Cast { spell, target } => {
                 events.extend(self.board.cast_spell(
                     hero_id,

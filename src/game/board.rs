@@ -85,6 +85,37 @@ pub struct EffectContext<'a> {
     pub dead_enemy_race: Option<&'a str>,
 }
 
+/// Ficha de Hielo Mágico colocada por Muro de Hielo o Puente de Hielo.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum IceKind {
+    /// Bloquea el paso pero no la Línea de Visión (Muro de Hielo).
+    Solid,
+    /// Puente de Hielo Mágico: los Héroes lo atraviesan como si no existiera.
+    Bridge,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct IceCell {
+    pub x: i32,
+    pub y: i32,
+    pub kind: IceKind,
+    /// Calaveras acumuladas en ataques contra la ficha (se destruye a 5).
+    #[serde(default)]
+    pub skulls: u8,
+    /// Lanzador de Muro de Hielo: la ficha desaparece si muere.
+    #[serde(default)]
+    pub caster: Option<EntityId>,
+}
+
+impl IceCell {
+    pub fn name(&self) -> &'static str {
+        match self.kind {
+            IceKind::Solid => "Hielo Sólido",
+            IceKind::Bridge => "Puente de Hielo Mágico",
+        }
+    }
+}
+
 #[derive(Clone, Serialize, Deserialize)]
 pub struct Board {
     pub map: Map,
@@ -104,6 +135,9 @@ pub struct Board {
     /// Fichas de Abrojos colocadas en el tablero.
     #[serde(default)]
     pub abrojos: Vec<Position>,
+    /// Fichas de Hielo Mágico / Hielo Sólido en el tablero.
+    #[serde(default)]
+    pub ice_cells: Vec<IceCell>,
     /// Mazo de Alquimia (Pociones de La Luna del Terror).
     #[serde(default = "crate::game::alchemy::AlchemyDeck::full")]
     pub alchemy_deck: crate::game::alchemy::AlchemyDeck,
@@ -169,6 +203,7 @@ impl Board {
             claimed_special: HashSet::new(),
             claimed_special_idx: HashSet::new(),
             abrojos: Vec::new(),
+            ice_cells: Vec::new(),
             alchemy_deck: crate::game::alchemy::AlchemyDeck::full(),
             mine_gold_taken: false,
             mine_gold_carrier: None,
@@ -1341,6 +1376,133 @@ impl Board {
         } else {
             format!("{name} usa la Capa Élfica de Paso: quedan {left} usos.")
         }))
+    }
+
+    pub fn ice_cell_at(&self, x: i32, y: i32) -> Option<&IceCell> {
+        self.ice_cells.iter().find(|c| c.x == x && c.y == y)
+    }
+
+    pub fn ice_cell_at_mut(&mut self, x: i32, y: i32) -> Option<&mut IceCell> {
+        self.ice_cells.iter_mut().find(|c| c.x == x && c.y == y)
+    }
+
+    pub fn is_solid_ice(&self, x: i32, y: i32) -> bool {
+        self.ice_cell_at(x, y)
+            .is_some_and(|c| c.kind == IceKind::Solid)
+    }
+
+    pub fn is_ice_bridge(&self, x: i32, y: i32) -> bool {
+        self.ice_cell_at(x, y)
+            .is_some_and(|c| c.kind == IceKind::Bridge)
+    }
+
+    pub(crate) fn place_ice_cell(
+        &mut self,
+        x: i32,
+        y: i32,
+        kind: IceKind,
+        caster: Option<EntityId>,
+    ) -> bool {
+        if self.ice_cell_at(x, y).is_some() {
+            return false;
+        }
+        self.ice_cells.push(IceCell {
+            x,
+            y,
+            kind,
+            skulls: 0,
+            caster,
+        });
+        true
+    }
+
+    /// ¿Puede el Héroe atacar una ficha de Hielo Mágico en `(x, y)`?
+    pub fn can_attack_ice(&self, attacker: EntityId, x: i32, y: i32) -> bool {
+        let Some(a) = self.entity(attacker) else {
+            return false;
+        };
+        if !a.is_hero() || !a.is_alive() || self.ice_cell_at(x, y).is_none() {
+            return false;
+        }
+        if !self.map.in_bounds(x, y) || !self.map.is_visible(x, y) {
+            return false;
+        }
+        let target = Position::new(x, y);
+        if a.has_ranged_attack() {
+            let distance = a.position.manhattan(&target) as u32;
+            let min_range = a.weapon.as_ref().map(|w| w.min_range).unwrap_or(1);
+            return distance >= min_range
+                && distance <= a.attack_range()
+                && self.line_of_sight(a.position, target);
+        }
+        let dx = (a.position.x - x).abs();
+        let dy = (a.position.y - y).abs();
+        dx.max(dy) == 1 && self.line_of_sight(a.position, target)
+    }
+
+    /// Ataque con arma contra una ficha de Hielo Mágico/Sólido: tira 3
+    /// Dados de Combate; acumula Calaveras y la destruye al llegar a 5.
+    pub fn attack_ice(
+        &mut self,
+        attacker: EntityId,
+        x: i32,
+        y: i32,
+        turn: Option<&mut HeroTurnState>,
+        dice: &mut dyn Dice,
+    ) -> Vec<Event> {
+        let mut events = Vec::new();
+        let Some(entity) = self.entity(attacker) else {
+            return events;
+        };
+        let name = entity.name().to_string();
+        if !entity.is_hero() {
+            return events;
+        }
+        if let Some(t) = turn.as_ref()
+            && !t.can_take_action()
+        {
+            events.push(Event::Blocked {
+                hero: attacker,
+                name,
+                reason: "Ya has realizado tu acción.".into(),
+            });
+            return events;
+        }
+        if !self.can_attack_ice(attacker, x, y) {
+            events.push(Event::Blocked {
+                hero: attacker,
+                name,
+                reason: "No hay Hielo Mágico al alcance y a la vista.".into(),
+            });
+            return events;
+        }
+        let faces = crate::dice::roll_attack_faces(dice, 3);
+        let hits = faces.iter().filter(|f| f.is_skull()).count() as u8;
+        let cell_name = self
+            .ice_cell_at(x, y)
+            .map(|c| c.name().to_string())
+            .unwrap_or_else(|| "Hielo Mágico".to_string());
+        let (total, destroyed) = if let Some(cell) = self.ice_cell_at_mut(x, y) {
+            cell.skulls = cell.skulls.saturating_add(hits);
+            (cell.skulls, cell.skulls >= 5)
+        } else {
+            (0, false)
+        };
+        if destroyed {
+            self.ice_cells.retain(|c| c.x != x || c.y != y);
+        }
+        if let Some(t) = turn {
+            t.take_action();
+        }
+        events.push(Event::Info(format!(
+            "{name} ataca {cell_name} en ({x},{y}): {hits} calavera(s), total {total}/5.{}",
+            if destroyed {
+                " ¡La ficha se destruye!"
+            } else {
+                ""
+            }
+        )));
+        events
     }
 
     pub fn abrojos_at(&self, pos: Position) -> bool {
@@ -3303,7 +3465,20 @@ impl Board {
             }
         }
 
-        let tile = *self.map.tile_at(to.x, to.y).unwrap_or(&Tile::Wall);
+        if self.is_solid_ice(to.x, to.y) {
+            events.push(Event::Blocked {
+                hero,
+                name,
+                reason: "Hay un bloque de Hielo Sólido en esa casilla.".into(),
+            });
+            return events;
+        }
+        let mut tile = *self.map.tile_at(to.x, to.y).unwrap_or(&Tile::Wall);
+        let on_bridge = self.is_ice_bridge(to.x, to.y);
+        if on_bridge {
+            // El Puente de Hielo permite cruzar fosos, trampas y abismos.
+            tile = Tile::Floor;
+        }
         let hindering = self.hindering_at(to.x, to.y) && !agile_terrain;
         if hindering && turn.movement_remaining < 2 {
             events.push(Event::Blocked {
@@ -3313,7 +3488,7 @@ impl Board {
             });
             return events;
         }
-        let river_ice = self.river_ice_at(to.x, to.y);
+        let river_ice = self.river_ice_at(to.x, to.y) && !on_bridge;
         if river_ice && turn.movement_remaining < 2 {
             events.push(Event::Blocked {
                 hero,
@@ -4253,6 +4428,9 @@ impl Board {
         dice: &mut dyn Dice,
         events: &mut Vec<Event>,
     ) {
+        if self.is_ice_bridge(to.x, to.y) {
+            return;
+        }
         let Some((image, room)) = self
             .map
             .room_tile_at_cell(to.x, to.y)
@@ -4548,6 +4726,7 @@ impl Board {
         if !self.map.in_bounds(landing.x, landing.y)
             || !self.map.is_walkable(landing.x, landing.y)
             || self.is_tile_occupied(landing.x, landing.y, Some(hero))
+            || self.is_solid_ice(landing.x, landing.y)
             || matches!(
                 self.map.tile_at(landing.x, landing.y),
                 Some(Tile::Trap { active: true, .. }) | Some(Tile::Pit { active: true, .. })
@@ -7497,6 +7676,17 @@ impl Board {
     pub fn remove_dead(&mut self, dice: &mut dyn Dice) -> Vec<Event> {
         let mut events = Vec::new();
         let killer = self.last_killer.take();
+        // Muro de Hielo: las fichas creadas por un lanzador desaparecen al morir.
+        let dead: HashSet<EntityId> = self
+            .entities
+            .iter()
+            .filter(|e| !e.is_alive())
+            .map(|e| e.id)
+            .collect();
+        if !dead.is_empty() {
+            self.ice_cells
+                .retain(|c| c.caster.is_none_or(|id| !dead.contains(&id)));
+        }
         // Brazalete de Curación: si su portador cae a 0 PC, se usa de inmediato
         // para recuperar 2 PC (una vez por misión).
         let bracelet_hero = self

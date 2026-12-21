@@ -336,3 +336,142 @@ fn sala_del_cetro_y_abismo_insondable() {
     assert_eq!(turn.movement_remaining, 0);
     assert!(turn.turn_over);
 }
+
+#[test]
+fn puente_de_hielo_crea_fichas_permanentes_sobre_fosos_atacables() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #1P11P#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Mage, dagger",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    board.update_visibility();
+    let hero = hero_id(&board);
+    board
+        .entity_mut(hero)
+        .unwrap()
+        .scrolls
+        .push("Puente de Hielo".to_string());
+    let mut turn = turn_with(4);
+    let mut dice = ScriptedDice::new(vec![]);
+    let events = board.cast_scroll(hero, 0, Some(hero), Some(&mut turn), &mut dice);
+    assert!(
+        events
+            .iter()
+            .any(|e| e.text().contains("Hielo Mágico") && e.text().contains("2 casilla")),
+        "eventos: {:?}",
+        events.iter().map(|e| e.text()).collect::<Vec<_>>()
+    );
+    assert!(board.is_ice_bridge(2, 1));
+    assert!(board.is_ice_bridge(5, 1));
+    // El foso sigue debajo hasta que se destruya la ficha de Hielo Mágico.
+    assert!(matches!(
+        board.map.tile_at(2, 1),
+        Some(rolegame::map::Tile::Pit { .. })
+    ));
+
+    // Se puede cruzar el puente sin caer al foso.
+    let mut turn = turn_with(4);
+    let mut dice = ScriptedDice::new(vec![]);
+    board.move_step(hero, Direction::East, &mut turn, &mut dice);
+    assert_eq!(board.position_of(hero), Some(Position::new(2, 1)));
+    assert!(!board.entity(hero).unwrap().in_pit);
+    // Se aparta a la casilla contigua para atacar la ficha de Hielo Mágico.
+    board.move_step(hero, Direction::West, &mut turn, &mut dice);
+    assert_eq!(board.position_of(hero), Some(Position::new(1, 1)));
+
+    // Ataque al Hielo Mágico: 3 dados por ataque, se destruye con 5
+    // Calaveras acumuladas (3 + 2).
+    let mut turn = turn_with(4);
+    let mut dice = ScriptedDice::new(vec![DiceFace::Skull, DiceFace::Skull, DiceFace::Skull]);
+    board.attack_ice(hero, 2, 1, Some(&mut turn), &mut dice);
+    assert_eq!(board.ice_cell_at(2, 1).unwrap().skulls, 3);
+    assert!(turn.action_taken);
+    let mut turn = turn_with(4);
+    let mut dice = ScriptedDice::new(vec![
+        DiceFace::Skull,
+        DiceFace::Skull,
+        DiceFace::WhiteShield,
+    ]);
+    let events = board.attack_ice(hero, 2, 1, Some(&mut turn), &mut dice);
+    assert!(events.iter().any(|e| e.text().contains("destruye")));
+    assert!(board.ice_cell_at(2, 1).is_none());
+
+    // Sin puente, el mismo paso cae al foso.
+    board.move_step(hero, Direction::East, &mut turn, &mut dice);
+    assert!(board.entity(hero).unwrap().in_pit);
+}
+
+#[test]
+fn muro_de_hielo_bloquea_sin_tapar_vision_y_es_atacable() {
+    use rolegame::game::terror;
+    let map = Map::parse(
+        "[TILES]\n\
+         #####\n\
+         #111#\n\
+         #####\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Enemy, 3, 1, 1, ChaosSorcerer, Mage, -, -, terror=Muro de Hielo\n",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    board.update_visibility();
+    let hero = hero_id(&board);
+    let enemy = enemy_id(&board);
+    let _ = terror::by_name("Muro de Hielo").unwrap();
+    let caster = board.entity(enemy).unwrap().id;
+    let mut dice = ScriptedDice::new(vec![]);
+    board.cast_terror(caster, 0, Some(hero), &mut dice);
+    assert!(
+        board.is_solid_ice(2, 1),
+        "el Muro de Hielo ocupa la casilla adyacente"
+    );
+    // No impide la Línea de Visión.
+    assert!(board.line_of_sight(Position::new(1, 1), Position::new(3, 1)));
+
+    // Bloquea el movimiento del Héroe.
+    let mut turn = turn_with(4);
+    let events = board.move_step(hero, Direction::East, &mut turn, &mut dice);
+    assert!(events.iter().any(|e| matches!(e, Event::Blocked { .. })));
+    assert_eq!(board.position_of(hero), Some(Position::new(1, 1)));
+
+    // El Héroe puede atacarlo y destruirlo con 5 Calaveras acumuladas.
+    let mut turn = turn_with(4);
+    let mut attack_dice =
+        ScriptedDice::new(vec![DiceFace::Skull, DiceFace::Skull, DiceFace::Skull]);
+    board.attack_ice(hero, 2, 1, Some(&mut turn), &mut attack_dice);
+    assert_eq!(board.ice_cell_at(2, 1).unwrap().skulls, 3);
+    let mut turn = turn_with(4);
+    let mut attack_dice =
+        ScriptedDice::new(vec![DiceFace::Skull, DiceFace::Skull, DiceFace::Skull]);
+    board.attack_ice(hero, 2, 1, Some(&mut turn), &mut attack_dice);
+    assert!(board.ice_cell_at(2, 1).is_none());
+
+    // Al morir el lanzador, un Muro de Hielo restante desaparece.
+    let mut board = Board::new(
+        Map::parse(
+            "[TILES]\n\
+             #####\n\
+             #111#\n\
+             #####\n\
+             [ENTITIES]\n\
+             Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+             Enemy, 3, 1, 1, ChaosSorcerer, Mage, -, -, terror=Muro de Hielo\n",
+        )
+        .unwrap(),
+    );
+    board.update_visibility();
+    let hero = hero_id(&board);
+    let enemy = enemy_id(&board);
+    let mut dice = ScriptedDice::new(vec![]);
+    board.cast_terror(enemy, 0, Some(hero), &mut dice);
+    assert!(board.is_solid_ice(2, 1));
+    board.entity_mut(enemy).unwrap().vitality.body = 0;
+    board.remove_dead(&mut dice);
+    assert!(board.ice_cell_at(2, 1).is_none());
+}

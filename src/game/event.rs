@@ -61,6 +61,11 @@ pub enum Action {
     Jump(Direction),
     OpenDoor(Direction),
     Attack(crate::entity::EntityId),
+    /// Atacar una ficha de Hielo Mágico/Sólido en una casilla (3 dados; 5 Calaveras la destruyen).
+    AttackIce {
+        x: i32,
+        y: i32,
+    },
     Cast {
         spell: usize,
         target: Option<crate::entity::EntityId>,

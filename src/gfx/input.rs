@@ -264,7 +264,7 @@ pub fn poll(state: &mut UiState, game: &GameState, layout: &BoardLayout) -> Opti
         // normal en modo Mover solo consulta la ficha del enemigo.
         state.mode = InputMode::Attack;
         state.modal = Modal::None;
-        state.status = "Atacar: haz clic en un enemigo al alcance.".to_string();
+        state.status = "Atacar: haz clic en un enemigo o Hielo Mágico al alcance.".to_string();
         return None;
     }
     if is_key_pressed(KeyCode::C) {
@@ -631,6 +631,10 @@ fn click_action(state: &mut UiState, game: &GameState) -> Option<Action> {
             {
                 state.close_modal();
                 return Some(Action::Attack(entity.id));
+            }
+            if game.board.can_attack_ice(hero.id, cx, cy) {
+                state.close_modal();
+                return Some(Action::AttackIce { x: cx, y: cy });
             }
             state.status = "Objetivo no válido.".to_string();
             None

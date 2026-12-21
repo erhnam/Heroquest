@@ -433,6 +433,31 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
                         );
                     }
                 }
+                if let Some(ice) = game.board.ice_cell_at(x, y) {
+                    let fill = match ice.kind {
+                        crate::game::board::IceKind::Solid => Color::new(0.75, 0.92, 1.0, 0.62),
+                        crate::game::board::IceKind::Bridge => Color::new(0.55, 0.90, 0.98, 0.48),
+                    };
+                    draw_rectangle(px + 1.0, py + 1.0, tile - 2.0, tile - 2.0, fill);
+                    draw_rectangle_lines(
+                        px + 1.0,
+                        py + 1.0,
+                        tile - 2.0,
+                        tile - 2.0,
+                        2.0,
+                        Color::new(0.85, 0.98, 1.0, 0.95),
+                    );
+                    if ice.skulls > 0 {
+                        let label = format!("{}/5", ice.skulls);
+                        draw_text(
+                            &label,
+                            px + tile * 0.14,
+                            py + tile * 0.62,
+                            tile * 0.30,
+                            Color::new(0.05, 0.20, 0.35, 1.0),
+                        );
+                    }
+                }
             }
             draw_rectangle_lines(px, py, tile, tile, 1.0, Color::new(0.0, 0.0, 0.0, 0.35));
         }

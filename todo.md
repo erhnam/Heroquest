@@ -68,9 +68,13 @@ verde.
       `Bottomless_chasm_room` = se pierde para siempre y se puede saltar como
       foso), pero falta marcar la grieta en `maps/congelado/mision10.txt`.
 - [ ] `Sanctasanctórum`.
-- [ ] `Hielo Mágico` atacable (5 Calaveras).
-- [ ] `Tobogán de Hielo`.
-- [ ] `Puente de Hielo` real (hoy aproximado).
+- [x] `Hielo Mágico` atacable con armas (`A` + clic en la ficha): 3 dados
+      por ataque, se destruye al acumular 5 Calaveras; `Muro de Hielo` crea
+      Hielo Sólido (bloquea el paso pero no la visión y desaparece al morir el
+      lanzador) y `Puente de Hielo` crea un puente permanente de Hielo Mágico
+      sobre fosos, trampas, Hielo Sólido/helado y el Abismo, que puede
+      destruirse con 5 Calaveras.
+- [ ] `Tobogán de Hielo` (no hay ficha/imagen ni mapa que lo use).
 - [ ] Revisar si alguna ficha grande (templo, taberna, dragón) necesita
       rectángulo explícito ajustado al plano.
 - [ ] Decidir el diseño del ala este sellada de `maps/tsqt/mision04.txt`.

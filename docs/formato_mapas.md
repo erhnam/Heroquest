@@ -960,6 +960,13 @@ dos fichas con el mismo rectángulo en el mismo mapa.
 
 ### Reglas automatizadas
 
+- **Hielo Mágico / Puente de Hielo / Muro de Hielo**: el motor guarda fichas
+  dinámicas (`Board.ice_cells`) que no viven en `[TILES]`. `Puente de Hielo`
+  coloca puentes de Hielo Mágico sobre fosos, trampas, Hielo Sólido/terreno
+  helado y el Abismo; `Muro de Hielo` coloca Hielo Sólido (bloquea el paso,
+  no la Línea de Visión y desaparece al morir el lanzador). En modo Ataque,
+  hacer clic en una ficha de hielo tira 3 Dados de Combate y acumula
+  Calaveras; al llegar a 5 la ficha se destruye.
 - **Sala Giratoria** (`Rotating_room`, `El Retorno del Señor de los Brujos`
   M2-A): cuando un Héroe intenta salir del rectángulo de la ficha, se tira 1
   Dado Rojo: `1-2` sale por la Puerta 1, `3` por la Puerta 2, `4-5` por la

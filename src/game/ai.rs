@@ -1163,6 +1163,9 @@ impl Board {
         if !self.map.in_bounds(pos.x, pos.y) {
             return false;
         }
+        if self.ice_cell_at(pos.x, pos.y).is_some() {
+            return false;
+        }
         if !self.monster_tile_walkable(pos) {
             return false;
         }
