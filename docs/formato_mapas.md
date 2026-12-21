@@ -43,10 +43,12 @@ Texto de introducción que ve el jugador.
 ```
 
 - `[TILES]` es obligatoria.
-- En el editor, `C` carga el tablero común y `F` la plantilla de First Light;
-  `O` coloca superposiciones (lava, agua, niebla...) que no bloquean el paso;
-  `E` marca una casilla de entrada exterior y `B` alterna guardar con
-  `[BASE]` + máscara o con `[TILES]` completo.
+- En el editor, `L` o `F9` abre la lista de misiones guardadas en `maps/`
+  (sueltas, de campaña o expansiones) para cargar cualquiera y editarla; `C`
+  carga el tablero común y `F` la plantilla de First Light; `O` coloca
+  superposiciones (lava, agua, niebla...) que no bloquean el paso; `E` marca
+  una casilla de entrada exterior y `B` alterna guardar con `[BASE]` + máscara
+  o con `[TILES]` completo.
 - Debe haber al menos un `Hero` en `[ENTITIES]`.
 - Las líneas que empiezan por `#` dentro de `[TILES]` son muros; no son
   comentarios dentro de `[ENTITIES]` (allí `#` inicia un comentario de línea).
@@ -625,10 +627,12 @@ Notas de comportamiento:
   a las 32 salas para evitar bucles de contenido.
 - Los efectos no repetibles se guardan con la partida: al cargar no vuelven a
   dispararse.
-- El editor gráfico crea misiones desde cero y todavía no edita ni conserva
-  `[EFFECT]`; el editor incluye un paso **Efectos** para añadir, borrar y
-  editar efectos (id, disparador, sala, mensaje, objetivo y repetir) y `F5`
-  guarda y prueba la misión directamente.
+- El editor gráfico incluye un paso **Efectos** para añadir, borrar y editar
+  efectos (id, disparador, sala, mensaje, objetivo y repetir) y `F5` guarda y
+  prueba la misión directamente. Al cargar cualquier misión guardada con
+  `L`/`F9` se conservan también las secciones y opciones que el editor no
+  edita (misión, objetivo, notas, etiquetas, cerraduras, refuerzos, túneles,
+  estadísticas especiales de enemigos, tesoros...).
 
 ## 7. Extensiones: teletransporte y oro de la mina
 
@@ -780,7 +784,10 @@ interfaz:
 Derrota al Señor de los Brujos con el Filo del Espíritu.
 ```
 
-- En el editor, `N` activa/desactiva `[NO_SHOP]`.
+- En el editor, `N` activa/desactiva `[NO_SHOP]`. `L` o `F9` abre la lista
+  de misiones de `maps/` para cargar y modificar cualquier misión existente;
+  al guardarla se actualiza su archivo original (misión suelta o
+  `maps/<campaña>/misionNN.txt`).
 - Las puertas de borde tienen una sola brocha `Puerta` (tecla `3`) y una sola
   `P. secreta` (tecla `4`); `R` gira 90º el borde de colocación (E → S → O → N).
 - `E` marca la entrada exterior (`[ENTRY]`), `S` marca la salida / fin de

@@ -3288,7 +3288,7 @@ fn parse_entity_line(
 /// Las opciones son `clave=valor` (`bloquea`, `vision`, `giro`, `trampa`).
 /// El símbolo no se escribe: se deriva del nombre para la TUI.
 /// Objetos altos que tapian la visión aunque no se indique `vision=si`.
-fn inferred_blocks_vision(name: &str) -> bool {
+pub(crate) fn inferred_blocks_vision(name: &str) -> bool {
     let n = name.trim().to_lowercase();
     n.contains("librer")
         || n.contains("estanter")

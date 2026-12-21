@@ -291,6 +291,15 @@ pub struct EditorMonster {
     pub race: String,
 }
 
+/// Metadatos de una línea de monstruo cargada de un mapa: tipo de entidad
+/// (Enemy/Ally/Npc), clase y campos extra (arma, opciones, overrides...).
+#[derive(Debug, Clone)]
+struct MonsterMeta {
+    kind: String,
+    class: String,
+    extra: String,
+}
+
 #[derive(Debug, Clone)]
 pub struct EditorFurniture {
     pub x: i32,
@@ -968,9 +977,18 @@ struct EditorHistory {
     monsters: Vec<EditorMonster>,
     furniture: Vec<EditorFurniture>,
     furniture_rotations: HashMap<(i32, i32), u16>,
+    furniture_footprints: HashMap<(i32, i32), (u32, u32)>,
+    furniture_extras: HashMap<(i32, i32), String>,
+    furniture_explicit_rotation: HashSet<(i32, i32)>,
+    hero_extras: HashMap<(i32, i32, String), String>,
+    monster_meta: HashMap<(i32, i32, String), MonsterMeta>,
     effects: Vec<MissionEffect>,
     room_tiles: Vec<crate::map::RoomTile>,
     no_shop: bool,
+    wandering: Vec<String>,
+    exit_suffix: String,
+    extra_sections: Vec<String>,
+    extra_entity_lines: Vec<String>,
 }
 
 #[derive(Clone)]
@@ -998,6 +1016,24 @@ pub struct EditorState {
     pub monsters: Vec<EditorMonster>,
     pub furniture: Vec<EditorFurniture>,
     furniture_rotations: HashMap<(i32, i32), u16>,
+    /// Huella base (sin rotar) de muebles cargados con tamaño propio.
+    furniture_footprints: HashMap<(i32, i32), (u32, u32)>,
+    /// Opciones extra de muebles cargados (trampas, engendros, botín...).
+    furniture_extras: HashMap<(i32, i32), String>,
+    /// Muebles con `giro=` explícito (aunque sea 0).
+    furniture_explicit_rotation: HashSet<(i32, i32)>,
+    /// Campos extra de héroes cargados (arma, hechizos...).
+    hero_extras: HashMap<(i32, i32, String), String>,
+    /// Tipo/clase/opciones de monstruos cargados (Enemy/Ally/Npc, overrides).
+    monster_meta: HashMap<(i32, i32, String), MonsterMeta>,
+    /// Monstruos errantes de la misión (línea `Wandering`).
+    wandering: Vec<String>,
+    /// Campos extra de la sección `[EXIT]` (p. ej. `requiere=kill_all`).
+    exit_suffix: String,
+    /// Secciones no editables por el editor que se conservan tal cual.
+    extra_sections: Vec<String>,
+    /// Directivas especiales de `[ENTITIES]` (tesoros, objetos, etc.).
+    extra_entity_lines: Vec<String>,
     pub entries: Vec<(i32, i32)>,
     pub exit: Option<(i32, i32)>,
     /// Tipo de contenido a crear al guardar.
@@ -1026,6 +1062,11 @@ pub struct EditorState {
     pub room_tiles: Vec<crate::map::RoomTile>,
     pub effect_index: usize,
     effect_edit: Option<EffectEdit>,
+    /// Diálogo de carga de misiones guardadas.
+    load_open: bool,
+    load_files: Vec<String>,
+    load_index: usize,
+    load_scroll: usize,
     pub status: String,
 }
 
@@ -1052,6 +1093,15 @@ impl EditorState {
             monsters: Vec::new(),
             furniture: Vec::new(),
             furniture_rotations: HashMap::new(),
+            furniture_footprints: HashMap::new(),
+            furniture_extras: HashMap::new(),
+            furniture_explicit_rotation: HashSet::new(),
+            hero_extras: HashMap::new(),
+            monster_meta: HashMap::new(),
+            wandering: vec!["Goblin".to_string()],
+            exit_suffix: String::new(),
+            extra_sections: Vec::new(),
+            extra_entity_lines: Vec::new(),
             entries: Vec::new(),
             exit: None,
             kind: EditorKind::Mission,
@@ -1073,6 +1123,10 @@ impl EditorState {
             room_tiles: Vec::new(),
             effect_index: 0,
             effect_edit: None,
+            load_open: false,
+            load_files: Vec::new(),
+            load_index: 0,
+            load_scroll: 0,
             status: "Flechas/IzqDer: tamaño. Enter: pintar.".to_string(),
         }
     }
@@ -1139,6 +1193,15 @@ impl EditorState {
         self.monsters.clear();
         self.furniture.clear();
         self.furniture_rotations.clear();
+        self.furniture_footprints.clear();
+        self.furniture_extras.clear();
+        self.furniture_explicit_rotation.clear();
+        self.hero_extras.clear();
+        self.monster_meta.clear();
+        self.wandering = vec!["Goblin".to_string()];
+        self.exit_suffix.clear();
+        self.extra_sections.clear();
+        self.extra_entity_lines.clear();
         self.entries.clear();
         self.exit = None;
         self.no_shop = false;
@@ -1149,9 +1212,359 @@ impl EditorState {
         self.effect_index = 0;
         self.effect_edit = None;
         self.palette_scroll = 0;
+        self.load_open = false;
         self.undo.clear();
         self.redo.clear();
         self.status = "Tablero común cargado: borra las zonas que no uses.".to_string();
+        Ok(())
+    }
+
+    /// Lista recursiva de misiones guardadas en `maps/` (excluye plantillas).
+    pub fn mission_files() -> Vec<String> {
+        fn walk(dir: &std::path::Path, root: &std::path::Path, out: &mut Vec<String>) {
+            let Ok(entries) = std::fs::read_dir(dir) else {
+                return;
+            };
+            let mut items: Vec<_> = entries.flatten().collect();
+            items.sort_by_key(|e| e.file_name());
+            for entry in items {
+                let path = entry.path();
+                if path.is_dir() {
+                    if path.file_name().and_then(|n| n.to_str()) == Some("templates") {
+                        continue;
+                    }
+                    walk(&path, root, out);
+                } else if path.extension().and_then(|e| e.to_str()) == Some("txt") {
+                    let rel = path
+                        .strip_prefix(root)
+                        .unwrap_or(&path)
+                        .to_string_lossy()
+                        .replace('\\', "/");
+                    out.push(rel);
+                }
+            }
+        }
+        let project = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let maps = project.join("maps");
+        let mut out = Vec::new();
+        if maps.is_dir() {
+            walk(&maps, project, &mut out);
+        } else {
+            let local = std::path::PathBuf::from("maps");
+            if local.is_dir() {
+                walk(&local, std::path::Path::new("."), &mut out);
+            }
+        }
+        out.sort();
+        out
+    }
+
+    pub fn open_load_dialog(&mut self) {
+        let files = Self::mission_files();
+        if files.is_empty() {
+            self.load_open = false;
+            self.load_files.clear();
+            self.status = "No hay misiones guardadas en maps/.".to_string();
+            return;
+        }
+        self.load_files = files;
+        self.load_index = 0;
+        self.load_scroll = 0;
+        self.load_open = true;
+        self.status = "Elige una misión para cargar y editar.".to_string();
+    }
+
+    fn set_target_from_path(&mut self, path: &str) {
+        let p = std::path::Path::new(path);
+        let stem = p
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or("mision_custom");
+        let parent = p
+            .parent()
+            .and_then(|d| d.file_name())
+            .and_then(|s| s.to_str())
+            .unwrap_or("");
+        if let Some(rest) = stem.strip_prefix("mision")
+            && rest.len() == 2
+            && rest.chars().all(|c| c.is_ascii_digit())
+            && !parent.is_empty()
+            && parent != "maps"
+        {
+            self.kind = EditorKind::Campaign;
+            self.mission_slot = rest.parse::<u32>().unwrap_or(1).clamp(1, 99);
+            self.name = parent.chars().take(24).collect();
+            return;
+        }
+        self.kind = EditorKind::Mission;
+        self.mission_slot = 1;
+        self.name = stem.chars().take(24).collect();
+    }
+
+    /// Carga cualquier misión guardada (suelta, de campaña o expansión) en
+    /// el editor conservando terreno, salas, entidades, objetos, efectos y
+    /// secciones extra que el editor no edita directamente.
+    pub fn load_map(&mut self, path: &str) -> Result<(), String> {
+        let resolved = resolve_existing_map(path)
+            .ok_or_else(|| format!("No se encuentra la misión '{path}'."))?;
+        let content = std::fs::read_to_string(&resolved)
+            .map_err(|e| format!("No se pudo leer '{path}': {e}"))?;
+        let mission_path = resolved.to_string_lossy().to_string();
+        let map = crate::map::Map::parse_with_base(&content, &mission_path)
+            .map_err(|e| format!("Mapa inválido: {e}"))?;
+
+        let blocks = split_raw_sections(&content);
+        let base_path = raw_base_path(&content);
+        let mut base_tiles = None;
+        let mut base_rooms = None;
+        if let Some(base) = &base_path {
+            let template = read_base_template_text(base, &mission_path)?;
+            let (bw, bh, bt, br) = parse_template_grid(&template)?;
+            if bw != map.width || bh != map.height {
+                return Err(format!(
+                    "La plantilla [BASE] {base} ({bw}x{bh}) no coincide con el mapa ({}x{}).",
+                    map.width, map.height
+                ));
+            }
+            base_tiles = Some(bt);
+            base_rooms = Some(br);
+        }
+
+        self.width = map.width;
+        self.height = map.height;
+        self.tiles = map.tiles.clone();
+        self.room_ids = map.room_ids.clone();
+        self.doors = map.doors.clone();
+        self.teleports = map
+            .teleport_cells
+            .iter()
+            .map(|t| (t.number, t.x, t.y))
+            .collect();
+        self.mine_gold = map.mine_gold.as_ref().map(|m| (m.room, m.amount));
+        self.entries = map.entries.clone();
+        self.exit = map.exit;
+        self.exit_suffix.clear();
+        self.no_shop = map.no_shop;
+        self.effects = map.effects.clone();
+        self.room_tiles = map.room_tiles.clone();
+        self.use_base = base_path.is_some();
+        self.base_path = base_path;
+        self.base_tiles = base_tiles;
+        self.base_rooms = base_rooms;
+        self.heroes.clear();
+        self.monsters.clear();
+        self.furniture.clear();
+        self.furniture_rotations.clear();
+        self.furniture_footprints.clear();
+        self.furniture_extras.clear();
+        self.furniture_explicit_rotation.clear();
+        self.hero_extras.clear();
+        self.monster_meta.clear();
+        self.wandering.clear();
+        self.extra_sections.clear();
+        self.extra_entity_lines.clear();
+
+        for (key, block) in &blocks {
+            match key.as_str() {
+                "ENTITIES" => {
+                    for raw in block.lines().skip(1) {
+                        let line = raw.trim();
+                        if line.is_empty() || line.starts_with('#') {
+                            continue;
+                        }
+                        let parts: Vec<&str> = line.split(',').map(str::trim).collect();
+                        if parts.is_empty() {
+                            continue;
+                        }
+                        let head = parts[0].to_ascii_lowercase();
+                        if head == "wandering" {
+                            let races: Vec<String> = parts
+                                .iter()
+                                .skip(1)
+                                .filter(|s| !is_default_field(s))
+                                .map(|s| s.to_string())
+                                .collect();
+                            if !races.is_empty() {
+                                self.wandering = races;
+                            }
+                            continue;
+                        }
+                        if matches!(
+                            head.as_str(),
+                            "hero" | "enemy" | "ally" | "aliado" | "npc" | "pnj"
+                        ) {
+                            if parts.len() < 6 {
+                                return Err(format!("Línea de entidad inválida: '{line}'"));
+                            }
+                            let x: i32 = parts[1]
+                                .parse()
+                                .map_err(|_| format!("Coordenada x inválida: '{}'", parts[1]))?;
+                            let y: i32 = parts[2]
+                                .parse()
+                                .map_err(|_| format!("Coordenada y inválida: '{}'", parts[2]))?;
+                            let extra = if parts.len() > 6 {
+                                parts[6..].join(", ")
+                            } else {
+                                "-".to_string()
+                            };
+                            if head == "hero" {
+                                self.heroes.push(EditorHero {
+                                    x,
+                                    y,
+                                    class: parts[5].to_string(),
+                                });
+                                self.hero_extras.insert((x, y, parts[5].to_string()), extra);
+                            } else {
+                                self.monsters.push(EditorMonster {
+                                    x,
+                                    y,
+                                    race: parts[4].to_string(),
+                                });
+                                self.monster_meta.insert(
+                                    (x, y, parts[4].to_string()),
+                                    MonsterMeta {
+                                        kind: parts[0].to_string(),
+                                        class: parts[5].to_string(),
+                                        extra,
+                                    },
+                                );
+                            }
+                            continue;
+                        }
+                        if matches!(
+                            head.as_str(),
+                            "furniture"
+                                | "mueble"
+                                | "overlay"
+                                | "superposicion"
+                                | "superposición"
+                                | "objeto"
+                        ) {
+                            continue;
+                        }
+                        self.extra_entity_lines.push(line.to_string());
+                    }
+                }
+                "EXIT" | "SALIDA" => {
+                    for raw in block.lines().skip(1) {
+                        let line = raw.trim();
+                        if line.is_empty() || line.starts_with('#') {
+                            continue;
+                        }
+                        let parts: Vec<&str> = line.split(',').map(str::trim).collect();
+                        if parts.len() > 2 {
+                            self.exit_suffix = parts[2..].join(", ");
+                        }
+                    }
+                }
+                key if is_regenerated_section(key) => {}
+                _ => self.extra_sections.push(block.trim_end().to_string()),
+            }
+        }
+
+        // Respaldo por si el mapa usa una sintaxis de entidad no estándar.
+        if self.heroes.is_empty() {
+            for placement in &map.entity_placements {
+                let e = &placement.entity;
+                let pos = e.position;
+                if e.is_hero() {
+                    self.heroes.push(EditorHero {
+                        x: pos.x,
+                        y: pos.y,
+                        class: e.identity.class.clone(),
+                    });
+                    self.hero_extras
+                        .insert((pos.x, pos.y, e.identity.class.clone()), "-".to_string());
+                } else {
+                    self.monsters.push(EditorMonster {
+                        x: pos.x,
+                        y: pos.y,
+                        race: e.identity.race.clone(),
+                    });
+                    let kind = match e.entity_type {
+                        crate::entity::EntityType::Ally => "Ally",
+                        crate::entity::EntityType::Npc => "Npc",
+                        _ => "Enemy",
+                    };
+                    self.monster_meta.insert(
+                        (pos.x, pos.y, e.identity.race.clone()),
+                        MonsterMeta {
+                            kind: kind.to_string(),
+                            class: e.identity.class.clone(),
+                            extra: "-".to_string(),
+                        },
+                    );
+                }
+            }
+        }
+        if self.wandering.is_empty() {
+            self.wandering = map.wandering.clone();
+        }
+        for f in &map.furniture {
+            let rotation = f.rotation.map(|q| (q as u16 * 90) % 360).unwrap_or(0);
+            if rotation != 0 {
+                self.furniture_rotations.insert((f.x, f.y), rotation);
+            }
+            if f.rotation.is_some() {
+                self.furniture_explicit_rotation.insert((f.x, f.y));
+            }
+            let (bw, bh) = if matches!(rotation, 90 | 270) {
+                (f.height, f.width)
+            } else {
+                (f.width, f.height)
+            };
+            self.furniture_footprints.insert((f.x, f.y), (bw, bh));
+            let mut opts = Vec::new();
+            if let Some(trap) = &f.trap {
+                opts.push(format!("trampa={}:{}", trap.name, trap.damage));
+            }
+            if f.spawnlings_on_destroy > 0 {
+                opts.push(format!("engendros={}", f.spawnlings_on_destroy));
+            }
+            if f.gold_on_destroy > 0 {
+                opts.push(format!("oro={}", f.gold_on_destroy));
+            }
+            if let Some(potion) = &f.potion_on_destroy {
+                opts.push(format!("pocion={potion}"));
+            }
+            if let Some(monster) = &f.monster_on_destroy {
+                opts.push(format!("spawn={monster}"));
+            }
+            if f.end_turn_on_destroy {
+                opts.push("fin_turno=si".to_string());
+            }
+            if !opts.is_empty() {
+                self.furniture_extras.insert((f.x, f.y), opts.join(", "));
+            }
+            self.furniture.push(EditorFurniture {
+                x: f.x,
+                y: f.y,
+                name: f.name.clone(),
+                symbol: f.symbol,
+                blocks_movement: f.blocks_movement,
+                blocks_vision: f.blocks_vision,
+            });
+        }
+
+        self.set_target_from_path(path);
+        self.room_tile_choice = None;
+        self.rotation = 0;
+        self.effect_index = 0;
+        self.effect_edit = None;
+        self.palette_scroll = 0;
+        self.load_open = false;
+        self.load_index = 0;
+        self.load_scroll = 0;
+        self.undo.clear();
+        self.redo.clear();
+        set_editor_step(self, EditorStep::Paint);
+        self.status = format!(
+            "Misión cargada: {path} ({}x{}, {} héroes, {} monstruos).",
+            self.width,
+            self.height,
+            self.heroes.len(),
+            self.monsters.len()
+        );
         Ok(())
     }
 
@@ -1179,9 +1592,18 @@ impl EditorState {
             monsters: self.monsters.clone(),
             furniture: self.furniture.clone(),
             furniture_rotations: self.furniture_rotations.clone(),
+            furniture_footprints: self.furniture_footprints.clone(),
+            furniture_extras: self.furniture_extras.clone(),
+            furniture_explicit_rotation: self.furniture_explicit_rotation.clone(),
+            hero_extras: self.hero_extras.clone(),
+            monster_meta: self.monster_meta.clone(),
             effects: self.effects.clone(),
             room_tiles: self.room_tiles.clone(),
             no_shop: self.no_shop,
+            wandering: self.wandering.clone(),
+            exit_suffix: self.exit_suffix.clone(),
+            extra_sections: self.extra_sections.clone(),
+            extra_entity_lines: self.extra_entity_lines.clone(),
         }
     }
 
@@ -1197,9 +1619,18 @@ impl EditorState {
         self.monsters = h.monsters;
         self.furniture = h.furniture;
         self.furniture_rotations = h.furniture_rotations;
+        self.furniture_footprints = h.furniture_footprints;
+        self.furniture_extras = h.furniture_extras;
+        self.furniture_explicit_rotation = h.furniture_explicit_rotation;
+        self.hero_extras = h.hero_extras;
+        self.monster_meta = h.monster_meta;
         self.effects = h.effects;
         self.room_tiles = h.room_tiles;
         self.no_shop = h.no_shop;
+        self.wandering = h.wandering;
+        self.exit_suffix = h.exit_suffix;
+        self.extra_sections = h.extra_sections;
+        self.extra_entity_lines = h.extra_entity_lines;
         if self.effect_index >= self.effects.len() {
             self.effect_index = self.effects.len().saturating_sub(1);
         }
@@ -1621,6 +2052,7 @@ impl EditorState {
                 .unwrap_or("maps/templates/board.txt");
             out.push_str(&format!("\n[BASE]\n{base}\n"));
         }
+        let mut trap_lines: Vec<String> = Vec::new();
         out.push_str("\n[TILES]\n");
         for y in 0..self.height {
             for x in 0..self.width {
@@ -1644,9 +2076,33 @@ impl EditorState {
                 } else {
                     Self::tile_char(tile, room)
                 };
+                // Escaleras, trampas y fosos con sala se escriben como suelo
+                // de esa sala en [TILES] y las secciones [STAIRS]/[TRAPS] los
+                // convierten después; así las entidades de la casilla validan
+                // su sala y se conserva la sala real del tile.
+                let trap_line = (room > 0)
+                    .then(|| trap_line_for(x as i32, y as i32, tile))
+                    .flatten();
+                let is_room_special =
+                    (matches!(tile, Tile::Stairs) && room > 0) || trap_line.is_some();
+                let ch = if is_room_special {
+                    room_char(room, Self::tile_char(tile, room))
+                } else {
+                    ch
+                };
+                if let Some(line) = trap_line {
+                    trap_lines.push(line);
+                }
                 out.push(ch);
             }
             out.push('\n');
+        }
+        if !trap_lines.is_empty() {
+            out.push_str("\n[TRAPS]\n");
+            for line in trap_lines {
+                out.push_str(&line);
+                out.push('\n');
+            }
         }
         if !self.entries.is_empty() {
             out.push_str("\n[ENTRY]\n");
@@ -1656,7 +2112,11 @@ impl EditorState {
         }
         if let Some((x, y)) = self.exit {
             out.push_str("\n[EXIT]\n");
-            out.push_str(&format!("{x}, {y}\n"));
+            if self.exit_suffix.trim().is_empty() {
+                out.push_str(&format!("{x}, {y}\n"));
+            } else {
+                out.push_str(&format!("{x}, {y}, {}\n", self.exit_suffix.trim()));
+            }
         }
         let mut stairs: Vec<(i32, i32, u32)> = Vec::new();
         for y in 0..self.height {
@@ -1680,9 +2140,15 @@ impl EditorState {
                 "Elfo" | "Elf" => "Elf",
                 _ => "Human",
             };
+            let extra = self
+                .hero_extras
+                .get(&(hero.x, hero.y, hero.class.clone()))
+                .map(|v| v.trim())
+                .filter(|v| !v.is_empty())
+                .unwrap_or("-");
             out.push_str(&format!(
-                "Hero, {}, {}, {}, {}, {}, -\n",
-                hero.x, hero.y, room, race, hero.class
+                "Hero, {}, {}, {}, {}, {}, {}\n",
+                hero.x, hero.y, room, race, hero.class, extra
             ));
         }
         for monster in &self.monsters {
@@ -1690,12 +2156,30 @@ impl EditorState {
                 continue;
             }
             let room = room_of(monster.x, monster.y);
+            let (kind, class, fallback_extra) = self
+                .monster_meta
+                .get(&(monster.x, monster.y, monster.race.clone()))
+                .map(|m| (m.kind.as_str(), m.class.as_str(), m.extra.as_str()))
+                .unwrap_or(("Enemy", "Minion", "-"));
+            let extra = if fallback_extra.trim().is_empty() {
+                "-"
+            } else {
+                fallback_extra.trim()
+            };
             out.push_str(&format!(
-                "Enemy, {}, {}, {}, {}, Minion, -\n",
-                monster.x, monster.y, room, monster.race
+                "{}, {}, {}, {}, {}, {}, {}\n",
+                kind, monster.x, monster.y, room, monster.race, class, extra
             ));
         }
-        out.push_str("Wandering, Goblin\n");
+        if self.wandering.is_empty() {
+            out.push_str("Wandering, Goblin\n");
+        } else {
+            out.push_str(&format!("Wandering, {}\n", self.wandering.join(", ")));
+        }
+        for line in &self.extra_entity_lines {
+            out.push_str(line.trim_end());
+            out.push('\n');
+        }
         if !self.furniture.is_empty() {
             out.push_str("\n[OBJECTS]\n");
             for furniture in &self.furniture {
@@ -1708,9 +2192,12 @@ impl EditorState {
                     .get(&(furniture.x, furniture.y))
                     .copied()
                     .unwrap_or(0);
-                let (bw, bh) = editor_furniture_base_size(&furniture.name);
+                let (bw, bh) = self.base_footprint(furniture);
                 let (fw, fh) = rotated_footprint(bw, bh, rotation);
-                let turn = if rotation != 0 {
+                let explicit_rot = self
+                    .furniture_explicit_rotation
+                    .contains(&(furniture.x, furniture.y));
+                let turn = if rotation != 0 || explicit_rot {
                     format!(", giro={rotation}")
                 } else {
                     String::new()
@@ -1721,19 +2208,26 @@ impl EditorState {
                     Some((cw, ch)) if (fw, fh) == (cw, ch) || (fw, fh) == (ch, cw) => String::new(),
                     _ => format!(", tamano={fw}x{fh}"),
                 };
+                let extra_opt = self
+                    .furniture_extras
+                    .get(&(furniture.x, furniture.y))
+                    .map(|v| v.trim().trim_start_matches(',').trim())
+                    .filter(|v| !v.is_empty())
+                    .map(|v| format!(", {v}"))
+                    .unwrap_or_default();
+                let inferred_vision = crate::map::map::inferred_blocks_vision(&furniture.name);
                 if furniture.blocks_movement {
-                    out.push_str(&format!(
-                        "Furniture, {}, {}, {}, {}, {}, {}{}{}\n",
-                        furniture.x, furniture.y, room, furniture.name, fw, fh, turn, size_opt
-                    ));
-                } else {
-                    let vision = if furniture.blocks_vision {
-                        ", vision=si"
+                    let vision = if furniture.blocks_vision != inferred_vision {
+                        if furniture.blocks_vision {
+                            ", vision=si"
+                        } else {
+                            ", vision=no"
+                        }
                     } else {
                         ""
                     };
                     out.push_str(&format!(
-                        "Overlay, {}, {}, {}, {}, {}, {}, bloquea=no{}{}{}\n",
+                        "Furniture, {}, {}, {}, {}, {}, {}{}{}{}{}\n",
                         furniture.x,
                         furniture.y,
                         room,
@@ -1742,7 +2236,29 @@ impl EditorState {
                         fh,
                         vision,
                         turn,
-                        size_opt
+                        size_opt,
+                        extra_opt
+                    ));
+                } else {
+                    let vision = if furniture.blocks_vision {
+                        ", vision=si"
+                    } else if inferred_vision {
+                        ", vision=no"
+                    } else {
+                        ""
+                    };
+                    out.push_str(&format!(
+                        "Overlay, {}, {}, {}, {}, {}, {}, bloquea=no{}{}{}{}\n",
+                        furniture.x,
+                        furniture.y,
+                        room,
+                        furniture.name,
+                        fw,
+                        fh,
+                        vision,
+                        turn,
+                        size_opt,
+                        extra_opt
                     ));
                 }
             }
@@ -1784,8 +2300,20 @@ impl EditorState {
                 if tile.rotation != 0 {
                     out.push_str(&format!(", giro={}", tile.rotation));
                 }
-                if tile.kind == crate::map::RoomTileKind::Rotating {
-                    out.push_str(", tipo=giratoria");
+                match tile.kind {
+                    crate::map::RoomTileKind::Normal => {}
+                    crate::map::RoomTileKind::Rotating => out.push_str(", tipo=giratoria"),
+                    crate::map::RoomTileKind::Sanctum => out.push_str(", tipo=sanctasanctorum"),
+                    crate::map::RoomTileKind::IceSlide => out.push_str(", tipo=tobogan"),
+                }
+                if !tile.doors.is_empty() {
+                    out.push_str(", puertas=");
+                    for (i, (dx, dy)) in tile.doors.iter().enumerate() {
+                        if i > 0 {
+                            out.push(';');
+                        }
+                        out.push_str(&format!("{dx}:{dy}"));
+                    }
                 }
                 out.push('\n');
             }
@@ -1870,6 +2398,14 @@ impl EditorState {
             let dir = if door.dir == 0 { "E" } else { "S" };
             let secret = if door.secret { ", secreta" } else { "" };
             out.push_str(&format!("{}, {}, {}{}\n", door.x, door.y, dir, secret));
+        }
+        for section in &self.extra_sections {
+            let text = section.trim();
+            if !text.is_empty() {
+                out.push('\n');
+                out.push_str(text);
+                out.push('\n');
+            }
         }
         Ok(out)
     }
@@ -2142,6 +2678,7 @@ impl EditorState {
         self.push_history();
         if self.exit == Some((x, y)) {
             self.exit = None;
+            self.exit_suffix.clear();
             self.status = "Salida / fin de misión quitada.".to_string();
             return;
         }
@@ -2154,6 +2691,7 @@ impl EditorState {
             self.reconcile_room_components();
         }
         self.exit = Some((x, y));
+        self.exit_suffix.clear();
         self.status = format!("Salida / fin de misión en ({x}, {y}).");
     }
 
@@ -2272,8 +2810,17 @@ impl EditorState {
         self.furniture_rotations.get(&(x, y)).copied().unwrap_or(0)
     }
 
+    /// Huella base (sin rotar) del mueble: la cargada del mapa si existe,
+    /// o la derivada del PNG/tabla canónica para los colocados en el editor.
+    fn base_footprint(&self, f: &EditorFurniture) -> (u32, u32) {
+        self.furniture_footprints
+            .get(&(f.x, f.y))
+            .copied()
+            .unwrap_or_else(|| editor_furniture_base_size(&f.name))
+    }
+
     fn furniture_covers(&self, f: &EditorFurniture, x: i32, y: i32) -> bool {
-        let (bw, bh) = editor_furniture_base_size(&f.name);
+        let (bw, bh) = self.base_footprint(f);
         let (w, h) = rotated_footprint(bw, bh, self.furniture_rotation_at(f.x, f.y));
         x >= f.x && y >= f.y && x < f.x + w as i32 && y < f.y + h as i32
     }
@@ -2292,10 +2839,11 @@ impl EditorState {
         let anchor = (self.furniture[pos].x, self.furniture[pos].y);
         let current = self.furniture_rotation_at(anchor.0, anchor.1);
         let next = (current + 90) % 360;
+        let name = self.furniture[pos].name.clone();
+        let (bw, bh) = self.base_footprint(&self.furniture[pos]);
         self.push_history();
         self.furniture_rotations.insert(anchor, next);
-        let name = self.furniture[pos].name.clone();
-        let (bw, bh) = editor_furniture_base_size(&name);
+        self.furniture_explicit_rotation.insert(anchor);
         let (w, h) = rotated_footprint(bw, bh, next);
         self.status = format!("{name} girado a {next}º ({w}x{h})");
         true
@@ -2360,6 +2908,57 @@ impl EditorState {
             .map_err(|e| format!("Mapa inválido: {e}"))?;
         std::fs::write(&path, content).map_err(|e| format!("No se pudo probar: {e}"))?;
         Ok(path)
+    }
+}
+
+/// Línea de `[TRAPS]` para una trampa/foso que necesita conservar su sala.
+fn trap_line_for(x: i32, y: i32, tile: Tile) -> Option<String> {
+    let flags = |discovered: bool, active: bool, identified: bool| {
+        let mut s = String::new();
+        if discovered {
+            s.push_str(", descubierta");
+        }
+        if identified {
+            s.push_str(", identificada");
+        }
+        if !active {
+            s.push_str(", inactiva");
+        }
+        s
+    };
+    match tile {
+        Tile::Pit {
+            discovered,
+            active,
+            identified,
+        } => Some(format!(
+            "{x}, {y}, foso{}",
+            flags(discovered, active, identified)
+        )),
+        Tile::Trap {
+            kind,
+            discovered,
+            active,
+            identified,
+        } => {
+            let name = match kind {
+                TrapType::Spear => "lanza",
+                TrapType::FallingBlock => "bloque",
+                TrapType::SwingingAxe => "hacha",
+                TrapType::SwingingBlade => "cuchilla",
+                TrapType::Acid => "acido",
+                TrapType::Vine => "enredadera",
+                TrapType::Stalactite => "estalactita",
+                TrapType::WanderingMonster => "errante",
+                TrapType::Pit => "foso",
+                TrapType::MovingBlock => return None,
+            };
+            Some(format!(
+                "{x}, {y}, {name}{}",
+                flags(discovered, active, identified)
+            ))
+        }
+        _ => None,
     }
 }
 
@@ -2599,25 +3198,218 @@ fn palette_card_rect(grid: Rect, card_w: f32, card_h: f32, row: usize, col: usiz
 fn footer_help(step: EditorStep) -> &'static str {
     match step {
         EditorStep::Size => {
-            "T: misión/campaña · Flechas: tamaño · C/F tableros · F5 guardar+jugar · F6 probar"
+            "T: misión/campaña · Flechas: tamaño · C/F tableros · L/F9 cargar · F5 guardar · F6 probar"
         }
         EditorStep::Paint => {
-            "Clic/arrastrar: pintar · R girar 90º · Clic ficha: colocarla · G ficha · Ctrl+Z/Y · Enter entidades"
+            "Clic/arrastrar: pintar · R girar 90º · Clic ficha: colocarla · G ficha · L cargar · Ctrl+Z/Y"
         }
         EditorStep::Entities => {
-            "Clic: colocar · R: girar 90º · Clic der.: borrar · Tab: cambiar · Enter efectos · Esc pintar"
+            "Clic: colocar · R: girar 90º · Clic der.: borrar · Tab: cambiar · L cargar · Enter efectos"
         }
         EditorStep::Effects => {
-            "A añadir · Supr borrar · 1-6 editar · ↑↓ elegir · Enter guardar · Esc atrás"
+            "A añadir · Supr borrar · 1-6 editar · ↑↓ elegir · L cargar · Enter guardar · Esc atrás"
         }
-        EditorStep::Save => "Enter/F5 guardar y jugar · F6 probar · ←→ nº misión · Esc menú",
+        EditorStep::Save => {
+            "Enter/F5 guardar y jugar · F6 probar · F9 cargar · ←→ nº misión · Esc menú"
+        }
     }
+}
+
+const LOAD_ROW_H: f32 = 23.0;
+
+fn load_dialog_rect() -> Rect {
+    use macroquad::prelude::*;
+    let w = (screen_width() - 80.0).clamp(360.0, 660.0);
+    let h = (screen_height() - 60.0).clamp(300.0, 540.0);
+    Rect::new(
+        (screen_width() - w) / 2.0,
+        (screen_height() - h) / 2.0,
+        w,
+        h,
+    )
+}
+
+fn load_visible_rows(area: Rect) -> usize {
+    (((area.h - 84.0) / LOAD_ROW_H).floor() as usize).max(4)
+}
+
+fn load_row_rect(area: Rect, row: usize) -> Rect {
+    Rect::new(
+        area.x + 14.0,
+        area.y + 48.0 + row as f32 * LOAD_ROW_H,
+        area.w - 28.0,
+        LOAD_ROW_H - 3.0,
+    )
+}
+
+fn clamp_load_scroll(ed: &mut EditorState, rows: usize) {
+    let max_scroll = ed.load_files.len().saturating_sub(rows);
+    ed.load_scroll = ed.load_scroll.min(max_scroll);
+    if ed.load_index < ed.load_scroll {
+        ed.load_scroll = ed.load_index;
+    }
+    if ed.load_index >= ed.load_scroll + rows {
+        ed.load_scroll = ed.load_index + 1 - rows;
+    }
+    ed.load_scroll = ed.load_scroll.min(max_scroll);
+}
+
+fn handle_load_dialog(ed: &mut EditorState) {
+    use macroquad::prelude::*;
+    let area = load_dialog_rect();
+    let rows = load_visible_rows(area);
+    let count = ed.load_files.len();
+    let mut load_now = false;
+    if is_key_pressed(KeyCode::Escape) {
+        ed.load_open = false;
+        ed.status = "Carga cancelada.".to_string();
+        return;
+    }
+    if count > 0 {
+        if is_key_pressed(KeyCode::Up) {
+            ed.load_index = ed.load_index.saturating_sub(1);
+        }
+        if is_key_pressed(KeyCode::Down) {
+            ed.load_index = (ed.load_index + 1).min(count - 1);
+        }
+        if is_key_pressed(KeyCode::PageUp) {
+            ed.load_index = ed.load_index.saturating_sub(rows);
+        }
+        if is_key_pressed(KeyCode::PageDown) {
+            ed.load_index = (ed.load_index + rows).min(count - 1);
+        }
+        if is_key_pressed(KeyCode::Home) {
+            ed.load_index = 0;
+        }
+        if is_key_pressed(KeyCode::End) {
+            ed.load_index = count - 1;
+        }
+        let wheel = mouse_wheel().1;
+        if wheel.abs() > 0.01 {
+            if wheel > 0.0 {
+                ed.load_index = ed.load_index.saturating_sub(1);
+            } else {
+                ed.load_index = (ed.load_index + 1).min(count - 1);
+            }
+        }
+        clamp_load_scroll(ed, rows);
+        if is_mouse_button_pressed(MouseButton::Left) {
+            let (mx, my) = mouse_position();
+            let mp = vec2(mx, my);
+            for row in 0..rows {
+                let idx = ed.load_scroll + row;
+                if idx >= count {
+                    break;
+                }
+                if point_in_rect(load_row_rect(area, row), mp) {
+                    ed.load_index = idx;
+                    load_now = true;
+                    break;
+                }
+            }
+        }
+        if is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::Space) {
+            load_now = true;
+        }
+    }
+    if load_now && let Some(path) = ed.load_files.get(ed.load_index).cloned() {
+        ed.load_open = false;
+        if let Err(err) = ed.load_map(&path) {
+            ed.status = err;
+        }
+    }
+}
+
+fn draw_load_dialog(ed: &EditorState) {
+    use macroquad::prelude::*;
+    let area = load_dialog_rect();
+    let rows = load_visible_rows(area);
+    let count = ed.load_files.len();
+    draw_rectangle(
+        0.0,
+        0.0,
+        screen_width(),
+        screen_height(),
+        Color::new(0.0, 0.0, 0.0, 0.68),
+    );
+    draw_rectangle(area.x, area.y, area.w, area.h, crate::gfx::menu::PANEL);
+    draw_rectangle_lines(area.x, area.y, area.w, area.h, 2.0, crate::gfx::menu::GOLD);
+    crate::gfx::menu::text(
+        &format!("CARGAR MISIÓN ({count} disponibles)"),
+        area.x + 16.0,
+        area.y + 30.0,
+        17.0,
+        crate::gfx::menu::GOLD,
+    );
+    if count == 0 {
+        crate::gfx::menu::text(
+            "No hay misiones guardadas en maps/.",
+            area.x + 16.0,
+            area.y + 62.0,
+            14.0,
+            crate::gfx::menu::MUTED,
+        );
+    }
+    let scroll = ed.load_scroll.min(count.saturating_sub(rows));
+    for row in 0..rows {
+        let idx = scroll + row;
+        let Some(path) = ed.load_files.get(idx) else {
+            break;
+        };
+        let rect = load_row_rect(area, row);
+        let selected = idx == ed.load_index;
+        if selected {
+            draw_rectangle(
+                rect.x,
+                rect.y,
+                rect.w,
+                rect.h,
+                Color::new(0.23, 0.19, 0.14, 1.0),
+            );
+            draw_rectangle_lines(rect.x, rect.y, rect.w, rect.h, 1.0, crate::gfx::menu::GOLD);
+        }
+        let label = crate::gfx::menu::ellipsis(path, rect.w - 16.0, 14);
+        crate::gfx::menu::text(
+            &label,
+            rect.x + 8.0,
+            rect.y + 16.0,
+            14.0,
+            if selected {
+                crate::gfx::menu::GOLD
+            } else {
+                WHITE
+            },
+        );
+    }
+    if count > rows {
+        crate::gfx::menu::text(
+            &format!(
+                "Mostrando {}-{} de {count}",
+                scroll + 1,
+                (scroll + rows).min(count)
+            ),
+            area.x + 16.0,
+            area.y + area.h - 34.0,
+            12.0,
+            crate::gfx::menu::MUTED,
+        );
+    }
+    crate::gfx::menu::text(
+        "↑↓/rueda mover · Enter o clic cargar · Esc cancelar",
+        area.x + 16.0,
+        area.y + area.h - 14.0,
+        13.0,
+        crate::gfx::menu::MUTED,
+    );
 }
 
 /// Dibuja el editor: rejilla + paleta lateral con miniaturas reales.
 pub fn draw_editor(ed: &EditorState, assets: &Assets) {
     draw_grid(ed, assets);
     draw_panel(ed, assets);
+    if ed.load_open {
+        draw_load_dialog(ed);
+    }
 }
 
 fn tile_px(ed: &EditorState, panel_w: f32) -> (f32, f32, f32) {
@@ -2949,7 +3741,7 @@ fn draw_grid(ed: &EditorState, assets: &Assets) {
     }
     for furniture in &ed.furniture {
         let rotation = ed.furniture_rotation_at(furniture.x, furniture.y);
-        let (bw, bh) = editor_furniture_base_size(&furniture.name);
+        let (bw, bh) = ed.base_footprint(furniture);
         let (w, h) = rotated_footprint(bw, bh, rotation);
         let px = ox + furniture.x as f32 * tile;
         let py = oy + furniture.y as f32 * tile;
@@ -3604,6 +4396,7 @@ fn draw_size_body(ed: &EditorState, body: Rect) {
     for text_line in [
         "T o clic: tipo de contenido (misión suelta o campaña/expansión).",
         "Flechas izquierda/derecha: ancho (8-28). Arriba/abajo: alto (8-21).",
+        "L o F9: cargar cualquier misión guardada para editarla.",
         "C: cargar tablero común · F: cargar plantilla First Light.",
         "B: guardar con [BASE] + máscara o con [TILES] completo.",
         "F6: probar el borrador sin guardar · F5: guardar y jugar.",
@@ -3904,6 +4697,16 @@ fn handle_panel_input(ed: &mut EditorState, mp: Vec2, left_click: bool, wheel: f
 pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
     use macroquad::prelude::*;
     ed.ensure_room_grid();
+    if ed.load_open {
+        handle_load_dialog(ed);
+        return EditorOutcome::Continue;
+    }
+    if is_key_pressed(KeyCode::F9)
+        || (is_key_pressed(KeyCode::L) && ed.step != EditorStep::Save && ed.effect_edit.is_none())
+    {
+        ed.open_load_dialog();
+        return EditorOutcome::Continue;
+    }
     // Hover para pintar/colocar; el panel lateral nunca pinta en el mapa.
     let (mx, my) = mouse_position();
     let mp = vec2(mx, my);
@@ -4569,6 +5372,10 @@ pub fn erase_at(ed: &mut EditorState, x: i32, y: i32) {
     ed.entries.retain(|&(ex, ey)| !(ex == x && ey == y));
     ed.heroes.retain(|e| !(e.x == x && e.y == y));
     ed.monsters.retain(|e| !(e.x == x && e.y == y));
+    ed.hero_extras
+        .retain(|(hx, hy, _), _| !(*hx == x && *hy == y));
+    ed.monster_meta
+        .retain(|(mx, my, _), _| !(*mx == x && *my == y));
     let covers: Vec<bool> = ed
         .furniture
         .iter()
@@ -4588,7 +5395,229 @@ pub fn erase_at(ed: &mut EditorState, x: i32, y: i32) {
     });
     for anchor in removed_anchors {
         ed.furniture_rotations.remove(&anchor);
+        ed.furniture_footprints.remove(&anchor);
+        ed.furniture_extras.remove(&anchor);
+        ed.furniture_explicit_rotation.remove(&anchor);
     }
+}
+
+fn resolve_existing_map(path: &str) -> Option<std::path::PathBuf> {
+    let direct = std::path::Path::new(path);
+    if direct.is_file() {
+        return Some(direct.to_path_buf());
+    }
+    let in_project = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(path);
+    in_project.is_file().then_some(in_project)
+}
+
+fn is_default_field(value: &str) -> bool {
+    matches!(
+        value.trim().to_ascii_lowercase().as_str(),
+        "" | "-" | "none" | "default" | "ninguno"
+    )
+}
+
+fn raw_base_path(content: &str) -> Option<String> {
+    let lines: Vec<&str> = content.lines().collect();
+    for (i, line) in lines.iter().enumerate() {
+        let t = line.trim();
+        if !t.to_ascii_uppercase().starts_with("[BASE]") {
+            continue;
+        }
+        let inline = t
+            .split_once(']')
+            .map(|(_, rest)| rest.trim().to_string())
+            .unwrap_or_default();
+        if !inline.is_empty() {
+            return Some(inline);
+        }
+        for next in lines.iter().skip(i + 1) {
+            let cand = next.trim();
+            if cand.is_empty() || cand.starts_with('#') {
+                continue;
+            }
+            if cand.starts_with('[') {
+                break;
+            }
+            return Some(cand.to_string());
+        }
+    }
+    None
+}
+
+fn read_base_template_text(base_path: &str, mission_path: &str) -> Result<String, String> {
+    let mut candidates = Vec::new();
+    let mission = std::path::Path::new(mission_path);
+    if let Some(parent) = mission.parent() {
+        candidates.push(parent.join(base_path));
+    }
+    candidates.push(std::path::PathBuf::from(base_path));
+    candidates.push(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(base_path));
+    for candidate in candidates {
+        if let Ok(text) = std::fs::read_to_string(&candidate) {
+            return Ok(text);
+        }
+    }
+    Err(format!(
+        "No se encuentra la plantilla [BASE] '{base_path}'."
+    ))
+}
+
+type TemplateGrid = (usize, usize, Vec<Tile>, Vec<Vec<u32>>);
+
+fn parse_template_grid(text: &str) -> Result<TemplateGrid, String> {
+    let mut rows: Vec<String> = Vec::new();
+    let mut inside = false;
+    for line in text.lines() {
+        let trimmed = line.trim();
+        if trimmed.eq_ignore_ascii_case("[TILES]") {
+            inside = true;
+            continue;
+        }
+        if inside {
+            if trimmed.starts_with('[') {
+                break;
+            }
+            if !trimmed.is_empty() {
+                rows.push(trimmed.to_string());
+            }
+        }
+    }
+    let height = rows.len();
+    let width = rows.first().map(String::len).unwrap_or(0);
+    if height == 0 || width == 0 || rows.iter().any(|r| r.len() != width) {
+        return Err("La plantilla [BASE] no tiene un [TILES] rectangular.".into());
+    }
+    let mut tiles = Vec::with_capacity(width * height);
+    let mut rooms = vec![vec![0u32; width]; height];
+    for (y, row) in rows.iter().enumerate() {
+        for (x, c) in row.chars().enumerate() {
+            tiles.push(match c {
+                '#' => Tile::Wall,
+                'X' => Tile::Blocked,
+                '<' => Tile::Stairs,
+                _ => Tile::Floor,
+            });
+            rooms[y][x] = room_id_from_char(c);
+        }
+    }
+    Ok((width, height, tiles, rooms))
+}
+
+fn section_key(line: &str) -> Option<String> {
+    let t = line.trim();
+    if !t.starts_with('[') {
+        return None;
+    }
+    let end = t.find(']')?;
+    let inner = t[1..end].trim().to_ascii_uppercase();
+    const KEYS: &[&str] = &[
+        "TILES",
+        "ENTITIES",
+        "OBJECTS",
+        "OBJETOS",
+        "ROOM_TILES",
+        "TILES_HABITACION",
+        "TILES_HABITACIÓN",
+        "DOORS",
+        "STAIRS",
+        "TRAPS",
+        "TRAMPAS",
+        "TELEPORT",
+        "TELETRANSPORTE",
+        "MINE_GOLD",
+        "ORO_MINA",
+        "TRAPDOOR",
+        "TRAMPILLA",
+        "TUNNEL",
+        "TUNEL",
+        "EXIT",
+        "SALIDA",
+        "ROOM_NOTE",
+        "NOTA_SALA",
+        "LOCK",
+        "CERRADURA",
+        "EFFECT",
+        "EFECTO",
+        "ENTRY",
+        "ENTRADA",
+        "LABEL",
+        "LETRA",
+        "MISSION",
+        "OBJECTIVE",
+        "OBJETIVO",
+        "RIFT",
+        "FISURA",
+        "HEART",
+        "CORAZON",
+        "CORAZÓN",
+        "NO_SHOP",
+        "OBJECTIVE_ENDS",
+        "OBJETIVO_FINAL",
+        "REFUERZOS",
+        "REINFORCEMENTS",
+        "FORJA",
+        "FORGE",
+        "BASE",
+    ];
+    if inner == "BASE" {
+        return Some(inner);
+    }
+    if !KEYS.contains(&inner.as_str()) {
+        return None;
+    }
+    if !t[end + 1..].trim().is_empty() {
+        return None;
+    }
+    Some(inner)
+}
+
+fn split_raw_sections(content: &str) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    let mut current: Option<(String, Vec<&str>)> = None;
+    for line in content.lines() {
+        if let Some(key) = section_key(line) {
+            if let Some((k, lines)) = current.take() {
+                out.push((k, lines.join("\n")));
+            }
+            current = Some((key, vec![line]));
+        } else if let Some((_, lines)) = current.as_mut() {
+            lines.push(line);
+        }
+    }
+    if let Some((k, lines)) = current {
+        out.push((k, lines.join("\n")));
+    }
+    out
+}
+
+fn is_regenerated_section(key: &str) -> bool {
+    matches!(
+        key,
+        "TILES"
+            | "ENTRY"
+            | "ENTRADA"
+            | "EXIT"
+            | "SALIDA"
+            | "STAIRS"
+            | "ENTITIES"
+            | "OBJECTS"
+            | "OBJETOS"
+            | "ROOM_TILES"
+            | "TILES_HABITACION"
+            | "TILES_HABITACIÓN"
+            | "EFFECT"
+            | "EFECTO"
+            | "NO_SHOP"
+            | "TELEPORT"
+            | "TELETRANSPORTE"
+            | "MINE_GOLD"
+            | "ORO_MINA"
+            | "DOORS"
+            | "BASE"
+            | "TRAPS"
+            | "TRAMPAS"
+    )
 }
 
 #[cfg(test)]
@@ -5552,5 +6581,111 @@ mod tests {
             .filter(|&(x, y)| board.map.room_id_at(x, y) == 1 && board.map.is_visible(x, y))
             .count();
         assert_eq!(visible_in_room, 12, "la sala 1 (4x3) debe verse entera");
+    }
+
+    #[test]
+    fn editor_loads_any_saved_mission_and_roundtrips_render() {
+        let files = EditorState::mission_files();
+        assert!(files.iter().any(|f| f == "maps/base/mision01.txt"));
+        assert!(files.iter().any(|f| f == "maps/congelado/mision01.txt"));
+        assert!(
+            !files.iter().any(|f| f.contains("/templates/")),
+            "las plantillas no son misiones"
+        );
+        for path in &files {
+            let original = crate::map::Map::load(path)
+                .unwrap_or_else(|e| panic!("{path}: mapa original inválido: {e}"));
+            let mut ed = EditorState::new();
+            ed.load_map(path)
+                .unwrap_or_else(|e| panic!("{path}: no se pudo cargar en el editor: {e}"));
+            assert_eq!(
+                (ed.width, ed.height),
+                (original.width, original.height),
+                "{path}"
+            );
+            assert_eq!(
+                ed.heroes.len(),
+                original.hero_spawns.len(),
+                "{path}: héroes"
+            );
+            let text = ed
+                .render_map()
+                .unwrap_or_else(|e| panic!("{path}: render: {e}"));
+            let roundtrip = crate::map::Map::parse_with_base(&text, path)
+                .unwrap_or_else(|e| panic!("{path}: render inválido: {e}"));
+            assert_eq!(roundtrip.width, original.width, "{path}");
+            assert_eq!(roundtrip.height, original.height, "{path}");
+            assert_eq!(
+                roundtrip.entity_placements.len(),
+                original.entity_placements.len(),
+                "{path}: entidades"
+            );
+            assert_eq!(
+                roundtrip.furniture.len(),
+                original.furniture.len(),
+                "{path}: muebles"
+            );
+            assert_eq!(
+                roundtrip.doors.len(),
+                original.doors.len(),
+                "{path}: puertas"
+            );
+            assert_eq!(
+                roundtrip.effects.len(),
+                original.effects.len(),
+                "{path}: efectos"
+            );
+            assert_eq!(
+                roundtrip.room_tiles.len(),
+                original.room_tiles.len(),
+                "{path}: fichas"
+            );
+            assert_eq!(roundtrip.room_ids, original.room_ids, "{path}: salas");
+            assert_eq!(roundtrip.wandering, original.wandering, "{path}: errantes");
+            assert_eq!(roundtrip.exit, original.exit, "{path}: salida");
+            assert_eq!(
+                roundtrip.exit_requires, original.exit_requires,
+                "{path}: requisito salida"
+            );
+            assert_eq!(roundtrip.entries, original.entries, "{path}: entradas");
+        }
+    }
+
+    #[test]
+    fn editor_load_preserves_base_campaign_metadata_and_entities() {
+        let path = "maps/base/mision02.txt";
+        let original = crate::map::Map::load(path).unwrap();
+        let mut ed = EditorState::new();
+        ed.load_map(path).unwrap();
+        assert_eq!(ed.kind, EditorKind::Campaign);
+        assert_eq!(ed.name, "base");
+        assert_eq!(ed.mission_slot, 2);
+        assert!(ed.use_base, "la misión usa [BASE]");
+        assert_eq!(ed.target_path().unwrap(), path);
+        let text = ed.render_map().unwrap();
+        let got = crate::map::Map::parse_with_base(&text, path).unwrap();
+        assert_eq!(got.objective, original.objective);
+        assert_eq!(got.intro, original.intro);
+        assert_eq!(
+            got.special_treasures.len(),
+            original.special_treasures.len()
+        );
+        assert_eq!(
+            got.entity_placements.len(),
+            original.entity_placements.len()
+        );
+        assert!(
+            got.entity_placements
+                .iter()
+                .any(|p| p.entity.is_ally() && p.entity.identity.name.contains("Ragnar")),
+            "el aliado Sir Ragnar y sus opciones deben conservarse"
+        );
+        assert!(text.contains("Ally, 6, 12, 14"), "{text}");
+        assert!(
+            got.furniture
+                .iter()
+                .any(|f| f.trap.as_ref().is_some_and(|t| t.name.contains("Aguja"))),
+            "la trampa del cofre debe conservarse"
+        );
     }
 }
