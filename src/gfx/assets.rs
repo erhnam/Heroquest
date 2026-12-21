@@ -64,10 +64,27 @@ pub fn monster_icon(normalized_race: &str) -> Option<&'static str> {
         "lizardman" | "lizardmanwarrior" => "images/Monsters/Lizardman_warrior.png",
         "lizardmanspear" => "images/Monsters/Lizardman_spear.png",
         "skeletonwarrior" => "images/Monsters/Skeleton_Warrior.png",
-        "elvisharcher" | "elvenarcher" => "images/Monsters/Elvish_archer.png",
-        "elvishwarrior" | "elvenwarrior" => "images/Monsters/Elvish_warrior.png",
+        "elvisharcher" | "elvenarcher" | "elfarcher" => "images/Monsters/Elvish_archer.png",
+        "elvishwarrior" | "elvenwarrior" | "elfwarrior" => "images/Monsters/Elvish_warrior.png",
         "ogreshaman" | "orcshaman" => "images/Monsters/Orc_Shaman.png",
         "ape" | "giantape" => "images/Monsters/Giant_Ape.png",
+        // Aliases normalizados por `enemy::normalize_race`.
+        "wolf" => "images/Monsters/Giant_Wolf.png",
+        "magicguard" | "magicguardian" => "images/Monsters/Magic_guardian.png",
+        "arcanemummy" => "images/Monsters/Mummy.png",
+        "terrorapparition" => "images/Monsters/Dread_Wraith.png",
+        "stonesentry" => "images/Monsters/Golem.png",
+        "plant" | "tendril" => "images/Monsters/Saprolite.png",
+        "artificier" => "images/Monsters/Artificier.png",
+        "gremlin" | "gremlinice" => "images/Monsters/Gremlin_Ice.png",
+        "frozenhorror" => "images/Monsters/Frozen_Horror.png",
+        "beastlord" => "images/Monsters/Beast_Lord.png",
+        "beastshaman" => "images/Monsters/Beast_Shaman.png",
+        "insatiable" => "images/Monsters/Insatiable.png",
+        "saprolite" => "images/Monsters/Saprolite.png",
+        "stormmaster" => "images/Monsters/Storm_master.png",
+        "taumaturga" => "images/Monsters/Taumaturga.png",
+        "trollcavern" => "images/Monsters/Troll_Cavern.png",
         // Delthrak (nombres normalizados por enemy::normalize_race).
         "blightcrawler" => "images/Monsters/Giant_Spider.png",
         "blightweaver" => "images/Monsters/Dread_Cultist.png",
@@ -101,7 +118,7 @@ pub fn tile_icon(kind: TileIcon) -> &'static str {
             crate::map::TrapType::SwingingBlade => "images/Traps/Axe_White.png",
             crate::map::TrapType::Acid => "images/Traps/Acid_Pit.png",
             crate::map::TrapType::Pit => "images/Traps/PitTrap.png",
-            crate::map::TrapType::MovingBlock => "images/Traps/FallingRock.png",
+            crate::map::TrapType::MovingBlock => "images/Items/stone.png",
             crate::map::TrapType::Vine => "images/Traps/Vine_trap.png",
             crate::map::TrapType::Stalactite => "images/Traps/Stalactite.png",
             crate::map::TrapType::WanderingMonster => "images/Traps/Wandering_monster.png",
@@ -224,59 +241,93 @@ pub fn hero_icon(class: &str) -> Option<&'static str> {
     })
 }
 
+/// Normaliza un nombre de pieza para comparar alias: minúsculas, sin tildes
+/// y con espacios simples.
+pub(crate) fn normalize_piece_name(name: &str) -> String {
+    let mut out = String::new();
+    let mut prev_space = false;
+    for ch in name.trim().to_lowercase().chars() {
+        let mapped = match ch {
+            'á' | 'à' | 'ä' | 'â' => 'a',
+            'é' | 'è' | 'ë' | 'ê' => 'e',
+            'í' | 'ì' | 'ï' | 'î' => 'i',
+            'ó' | 'ò' | 'ö' | 'ô' => 'o',
+            'ú' | 'ù' | 'ü' | 'û' => 'u',
+            'ñ' => 'n',
+            'ç' => 'c',
+            other => other,
+        };
+        if mapped.is_whitespace() {
+            if !out.is_empty() && !prev_space {
+                out.push(' ');
+                prev_space = true;
+            }
+        } else {
+            out.push(mapped);
+            prev_space = false;
+        }
+    }
+    out.trim_end().to_string()
+}
+
 /// Nombre de mueble (minúsculas, sin tildes) → PNG.
 /// Primero `images/Furniture/` (mesas, cofres, trono...), luego piezas
 /// sueltas de `images/Items/` para expansiones. Sin PNG: Token del símbolo.
 pub fn furniture_icon(name: &str) -> Option<&'static str> {
-    Some(match name.trim().to_lowercase().as_str() {
+    Some(match normalize_piece_name(name).as_str() {
         // Muebles del sistema base y expansiones (images/Furniture/).
         "mesa" => "images/Furniture/Table.png",
         // No hay Altar como tal: lo más parecido es la mesa de hechicero.
         "altar" | "mesa de hechicero" | "mesa del hechicero" | "mesa del brujo" => {
             "images/Furniture/SorcerersTable.png"
         }
-        "mesa arcana" => "images/Furniture/ArcaneSorcerersTable.png",
+        "mesa arcana" | "altar arcano" => "images/Furniture/ArcaneSorcerersTable.png",
         "cofre" => "images/Furniture/Chest.png",
-        "sarcofago" | "tumba" | "ataud" | "tumba real" | "sarcofago real" | "sarcófago real" => {
+        "sarcofago" | "tumba" | "ataud" | "tumba real" | "sarcofago real" => {
             "images/Furniture/Tomb.png"
         }
         "trono" => "images/Furniture/Throne.png",
         "trono grande" => "images/Furniture/Throne_Large.png",
         "chimenea" | "hoguera" => "images/Furniture/Fireplace.png",
-        "fogata" | "bonfire" => "images/Items/Bonfire.png",
+        "fogata" | "bonfire" | "brasero" => "images/Items/Bonfire.png",
+        // Cama de campaña: sin arte propio; se aproxima con el ataúd de madera.
+        "cama" => "images/Items/coffin-fixed.png",
         "arena" => "images/Items/jungle_bones.png",
         "jungla" | "terreno peligroso" | "terreno_peligroso" => "images/Items/jungle_magic.png",
-        "armario" | "aparador" => "images/Furniture/Cupboard.png",
-        "estante" | "estanteria" | "estantería" | "libreria" | "librería" | "biblioteca" => {
-            "images/Furniture/Bookcase.png"
-        }
+        "armario" | "aparador" | "alacena" => "images/Furniture/Cupboard.png",
+        "estante" | "estanteria" | "libreria" | "biblioteca" => "images/Furniture/Bookcase.png",
         "potro" | "potro de tortura" => "images/Furniture/torture_rack.png",
         "armero" | "armeria" | "estante de armas" => "images/Furniture/WeaponsRack.png",
-        "altar arcano" => "images/Furniture/ArcaneSorcerersTable.png",
         // Sin arte en el lote (no hay Tonel ni Banco): bloque neutro.
         "banco" | "banca" | "tonel" | "barril" | "barrica" => return None,
-        "prision arcana" | "prisión arcana" => "images/Furniture/Arcane_prison.png",
+        "prision arcana" => "images/Furniture/Arcane_prison.png",
         "banco del alquimista" | "mesa del alquimista" => "images/Furniture/alchemists_bench.png",
         // Piezas sueltas de expansiones (images/Items/).
-        "columna" | "columna inestable" => "images/Items/Column.png",
+        "columna" | "columna inestable" | "pilar" => "images/Items/Column.png",
         "estatua" => "images/Items/Statue.png",
-        "estatua del anciano" | "estatua anciano" => "images/Items/Statue_oldman.png",
+        "estatua maldita" | "estatua del anciano" | "estatua anciano" => {
+            "images/Items/Statue_oldman.png"
+        }
         "pozo" => "images/Items/Water_well.png",
-        "telarana" | "telaraña" | "red" => "images/Items/jungle_web.png",
-        "capullo" | "crisalida" | "crisálida" => "images/Items/Cocoon.png",
+        "telarana" | "red" => "images/Items/jungle_web.png",
+        "capullo" | "crisalida" => "images/Items/Cocoon.png",
         "escombros" => "images/Items/rubble_1x1.png",
         "portal" => "images/Items/Portal.png",
         "palanca" => "images/Items/Switch_lever.png",
-        "forja" => "images/Items/forge.png",
+        "forja" | "forja enana" => "images/Items/forge.png",
         "yunque" => "images/Items/Anvil.png",
         "espejo arquera" | "arquera del espejo" => "images/Items/Mirror_Archer.png",
         "espejo princesa" | "princesa del espejo" => "images/Items/Mirror_Princess.png",
-        "desconocido" | "extraño" | "extrano" => "images/Items/Stranger.png",
+        "desconocido" | "extrano" => "images/Items/Stranger.png",
         "piedra" | "roca" => "images/Items/stone.png",
         "borde" | "borde de acantilado" | "acantilado" => "images/Items/cliff_edge.png",
         "escalera corta" => "images/Items/stairway_short.png",
         "escalera larga" => "images/Items/stairway_long.png",
-        "forja enana" => "images/Items/forge.png",
+        "puerta" => "images/Doors/Door.png",
+        "rastrillo" => "images/Doors/Dungeon_Grate.png",
+        "cuchillas giratorias" => "images/Traps/Axe_White.png",
+        "puente de cuerda" => "images/Tiles/f69246520.png",
+        "estanque sagrado" => "images/Items/Water_well.png",
         "lava" => "images/Items/Lava.png",
         "agua" | "estanque" => "images/Items/Water.png",
         "inundado" | "cuenca" => "images/Items/Flooded.png",
@@ -286,8 +337,8 @@ pub fn furniture_icon(name: &str) -> Option<&'static str> {
         "muro de fuego" => "images/Items/wall_of_fire.png",
         "muro de hielo" => "images/Items/wall_of_ice.png",
         "muro de piedra" => "images/Items/wall_of_stone.png",
-        "nucleo de cristal" | "núcleo de cristal" => "images/Items/Cristal_Core.png",
-        "nucleo de fuego" | "núcleo de fuego" => "images/Items/Fire_Core.png",
+        "nucleo de cristal" => "images/Items/Cristal_Core.png",
+        "nucleo de fuego" => "images/Items/Fire_Core.png",
         "pico" => "images/Items/Pickaxe.png",
         "abrojos" => "images/Items/Abrojos.png",
         _ => return None,
@@ -362,6 +413,23 @@ impl Assets {
             "elvishwarrior",
             "orcshaman",
             "giantape",
+            "wolf",
+            "magicguard",
+            "terrorapparition",
+            "arcanemummy",
+            "stonesentry",
+            "plant",
+            "tendril",
+            "artificier",
+            "gremlinice",
+            "frozenhorror",
+            "beastlord",
+            "beastshaman",
+            "insatiable",
+            "saprolite",
+            "stormmaster",
+            "taumaturga",
+            "trollcavern",
         ] {
             if let Some(p) = monster_icon(race)
                 && !paths.contains(&p)
@@ -583,6 +651,37 @@ impl Assets {
                 furniture_icon(name)
             };
             if let Some(p) = found
+                && !assets.tex.contains_key(p)
+                && !assets.failed.contains(p)
+            {
+                match load_texture(p).await {
+                    Ok(t) => {
+                        assets.tex.insert(p, t);
+                    }
+                    Err(_) => {
+                        assets.failed.insert(p);
+                    }
+                }
+            }
+        }
+        // Todas las piezas de la paleta del editor (muebles y capas).
+        for (name, _) in crate::gfx::editor::FURNITURE_KINDS {
+            if let Some(p) = furniture_icon(name)
+                && !assets.tex.contains_key(p)
+                && !assets.failed.contains(p)
+            {
+                match load_texture(p).await {
+                    Ok(t) => {
+                        assets.tex.insert(p, t);
+                    }
+                    Err(_) => {
+                        assets.failed.insert(p);
+                    }
+                }
+            }
+        }
+        for (name, _, _) in crate::gfx::editor::OVERLAY_KINDS {
+            if let Some(p) = furniture_icon(name)
                 && !assets.tex.contains_key(p)
                 && !assets.failed.contains(p)
             {

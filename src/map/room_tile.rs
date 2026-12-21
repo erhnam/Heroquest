@@ -92,6 +92,101 @@ pub fn room_tile_path(name: &str) -> Option<&'static str> {
         .map(|(_, p)| *p)
 }
 
+/// Píxeles por casilla del arte de `images/Tiles/` (fuente: las imágenes
+/// miden exactamente 72 px por casilla; p. ej. `Throne_room.png` es 358×430
+/// ≈ 5×6 casillas y `Church_room.png` es 864×648 = 12×9).
+pub const ROOM_TILE_PX_PER_CELL: f32 = 72.0;
+
+/// Tamaño nominal en casillas (ancho × alto, sin girar) de cada ficha de
+/// habitación. Se obtiene de las dimensiones reales de cada PNG divididas
+/// entre [`ROOM_TILE_PX_PER_CELL`] y redondeadas; coincide con la tabla de
+/// `docs/formato_mapas.md`.
+pub fn room_tile_size(name: &str) -> Option<(u32, u32)> {
+    let name = name.trim();
+    let stem = name.rsplit_once('/').map(|(_, s)| s).unwrap_or(name);
+    let stem = stem.strip_suffix(".png").unwrap_or(stem);
+    let normalized = ROOM_TILE_SIZES
+        .iter()
+        .find(|(n, _, _)| n.eq_ignore_ascii_case(stem))?;
+    Some((normalized.1, normalized.2))
+}
+
+/// Dimensiones `(w, h)` de la huella de una ficha tras girarla `rotation`
+/// grados en sentido horario. A 90° y 270° se intercambian ancho y alto.
+pub fn rotated_room_tile_footprint(w: u32, h: u32, rotation: u16) -> (u32, u32) {
+    match rotation % 360 {
+        90 | 270 => (h, w),
+        _ => (w, h),
+    }
+}
+
+/// Como [`room_tile_size`], aplicando ya la rotación horaria.
+pub fn rotated_room_tile_size(name: &str, rotation: u16) -> Option<(u32, u32)> {
+    let (w, h) = room_tile_size(name)?;
+    Some(rotated_room_tile_footprint(w, h, rotation))
+}
+
+const ROOM_TILE_SIZES: &[(&str, u32, u32)] = &[
+    ("Alchemy_room", 6, 5),
+    ("Arena_room", 5, 4),
+    ("Artificie_room", 6, 6),
+    ("Battle_room", 4, 4),
+    ("Bottomless_chasm_room", 4, 4),
+    ("Carpet_room", 4, 4),
+    ("Cell_room", 4, 4),
+    ("Church_room", 12, 9),
+    ("Circle_room", 4, 4),
+    ("Cloak_room", 4, 4),
+    ("Crater_room", 7, 8),
+    ("Crypt_room", 6, 9),
+    ("Dragon_room", 11, 8),
+    ("Eye_room", 4, 4),
+    ("Flooded_corridor_1x2", 1, 2),
+    ("Flooded_corridor_1x3", 1, 3),
+    ("Flooded_corridor_1x4", 1, 4),
+    ("Flooded_corridor_1x5", 1, 5),
+    ("Forest_room", 7, 8),
+    ("Frozen_crypt_room", 5, 3),
+    ("Ice_cave_room", 5, 6),
+    ("Ice_ledge_room", 3, 5),
+    ("Ice_room_1x2", 1, 2),
+    ("Ice_room_2_2x3", 2, 3),
+    ("Ice_room_2x3", 2, 3),
+    ("Ice_vault", 3, 4),
+    ("Jungle1", 4, 5),
+    ("Jungle2", 4, 4),
+    ("Jungle3", 7, 8),
+    ("Jungle4", 2, 7),
+    ("Jungle5", 4, 4),
+    ("Jungle6", 7, 2),
+    ("Jungle8", 7, 8),
+    ("Lava_room", 6, 5),
+    ("Living_fog_room", 4, 4),
+    ("Mage_room", 5, 6),
+    ("Moria_room", 8, 8),
+    ("Pit_room", 4, 5),
+    ("Rotating_room", 4, 4),
+    ("Sand_room", 5, 6),
+    ("Scepter_room", 4, 4),
+    ("Shelter_room", 4, 5),
+    ("Square_room", 6, 5),
+    ("Tavern_room", 6, 9),
+    ("Telor_room", 8, 8),
+    ("The_seat_of_power_room", 6, 5),
+    ("Throne_room", 5, 6),
+    ("Tomb_room", 4, 8),
+    ("Treasure_room", 3, 4),
+    ("Water_room_2x3", 2, 3),
+    ("Water_room_3x4", 3, 4),
+    ("Water_room_3x5", 3, 5),
+    ("Water_room_4x4", 4, 4),
+    ("Water_room_4x5", 4, 5),
+    ("Waterfall_room", 6, 7),
+    ("Wicked_well_room", 4, 8),
+    ("f104466152", 2, 2),
+    ("f69246520", 4, 1),
+];
+
 /// Devuelve la sub-recta UV `(x0, y0, x1, y1)` de la imagen original que se
 /// muestra en una celda local `(lx, ly)` de un rectángulo de `w × h` casillas,
 /// aplicando una rotación horaria de `rotation` grados (0, 90, 180 o 270).

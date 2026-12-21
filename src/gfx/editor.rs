@@ -2,12 +2,14 @@ use crate::entity::hero::HERO_ARCHETYPES;
 use crate::gfx::assets::Assets;
 use crate::map::{EffectAction, EffectCondition, EffectTrigger, MissionEffect, Tile, TrapType};
 use macroquad::prelude::*;
+use std::collections::{HashMap, HashSet};
 
 /// Brocha de pintado.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Brush {
     Wall,
     Floor,
+    Blocked,
     Door,
     SecretDoor,
     Spear,
@@ -16,6 +18,9 @@ pub enum Brush {
     Axe,
     Blade,
     Acid,
+    Vine,
+    Stalactite,
+    WanderingMonster,
     Stairs,
     MovingBlock,
     Entry,
@@ -31,6 +36,7 @@ impl Brush {
     pub const ALL: &'static [(Self, &'static str, KeyCode)] = &[
         (Brush::Wall, "1 Muro", KeyCode::Key1),
         (Brush::Floor, "2 Suelo", KeyCode::Key2),
+        (Brush::Blocked, "B Roca", KeyCode::B),
         (Brush::Door, "3 Puerta", KeyCode::Key3),
         (Brush::SecretDoor, "4 P.Secreta", KeyCode::Key4),
         (Brush::Spear, "5 Lanza", KeyCode::Key5),
@@ -39,6 +45,9 @@ impl Brush {
         (Brush::Axe, "8 Hacha", KeyCode::Key8),
         (Brush::Blade, "9 Cuchilla", KeyCode::Key9),
         (Brush::Acid, "0 Ácido", KeyCode::Key0),
+        (Brush::Vine, "V Enredadera", KeyCode::V),
+        (Brush::Stalactite, "T Estalactita", KeyCode::T),
+        (Brush::WanderingMonster, "W Errante", KeyCode::W),
         (Brush::Stairs, "- Escalera", KeyCode::Minus),
         (Brush::MovingBlock, "= Movedizo", KeyCode::Equal),
         (Brush::Entry, "E Entrada exterior", KeyCode::E),
@@ -54,6 +63,7 @@ impl Brush {
         match self {
             Brush::Wall => Tile::Wall,
             Brush::Floor => Tile::Floor,
+            Brush::Blocked => Tile::Blocked,
             Brush::Door => Tile::Door { open: false },
             Brush::SecretDoor => Tile::SecretDoor {
                 discovered: false,
@@ -94,6 +104,24 @@ impl Brush {
                 active: true,
                 identified: false,
             },
+            Brush::Vine => Tile::Trap {
+                kind: TrapType::Vine,
+                discovered: false,
+                active: true,
+                identified: false,
+            },
+            Brush::Stalactite => Tile::Trap {
+                kind: TrapType::Stalactite,
+                discovered: false,
+                active: true,
+                identified: false,
+            },
+            Brush::WanderingMonster => Tile::Trap {
+                kind: TrapType::WanderingMonster,
+                discovered: false,
+                active: true,
+                identified: false,
+            },
             Brush::Stairs => Tile::Stairs,
             Brush::Entry => Tile::Floor,
             Brush::MovingBlock => Tile::Trap {
@@ -129,7 +157,8 @@ impl Brush {
         match self {
             Brush::Wall => "Muro",
             Brush::Floor => "Suelo",
-            Brush::Door => "Puerta",
+            Brush::Blocked => "Bloqueo",
+            Brush::Door => "Puerta casilla",
             Brush::SecretDoor => "P. secreta",
             Brush::Spear => "Lanza",
             Brush::Pit => "Foso",
@@ -137,6 +166,9 @@ impl Brush {
             Brush::Axe => "Hacha",
             Brush::Blade => "Cuchilla",
             Brush::Acid => "Ácido",
+            Brush::Vine => "Enredadera",
+            Brush::Stalactite => "Estalactita",
+            Brush::WanderingMonster => "Errante",
             Brush::Stairs => "Escalera",
             Brush::MovingBlock => "Movedizo",
             Brush::Entry => "Entrada",
@@ -154,6 +186,7 @@ impl Brush {
         match self {
             Brush::Wall => "1",
             Brush::Floor => "2",
+            Brush::Blocked => "B",
             Brush::Door => "3",
             Brush::SecretDoor => "4",
             Brush::Spear => "5",
@@ -162,6 +195,9 @@ impl Brush {
             Brush::Axe => "8",
             Brush::Blade => "9",
             Brush::Acid => "0",
+            Brush::Vine => "V",
+            Brush::Stalactite => "T",
+            Brush::WanderingMonster => "W",
             Brush::Stairs => "-",
             Brush::MovingBlock => "=",
             Brush::Entry => "E",
@@ -177,7 +213,10 @@ impl Brush {
     pub fn description(self) -> &'static str {
         match self {
             Brush::Wall => "Muro: bloquea el paso y la visión. Úsalo para cerrar salas y pasillos.",
-            Brush::Floor => "Suelo transitable. Las salas se separan con muros y puertas.",
+            Brush::Floor => {
+                "Suelo transitable. Si pintas en zona vacía hereda la sala vecina o crea una nueva; R rota la pieza activa."
+            }
+            Brush::Blocked => "Roca/bloqueo: bloquea el paso y la visión.",
             Brush::Door => "Puerta de casilla cerrada. Al cruzarla se abre.",
             Brush::SecretDoor => "Puerta secreta de casilla: se descubre al buscar.",
             Brush::Spear => "Trampa de lanzas: hiere al héroe que la pisa.",
@@ -186,13 +225,24 @@ impl Brush {
             Brush::Axe => "Trampa de hacha oscilante.",
             Brush::Blade => "Trampa de cuchilla oscilante.",
             Brush::Acid => "Charco de ácido: daña al cruzarlo.",
+            Brush::Vine => "Trampa de enredadera (Delthrak): puede atrapar al héroe.",
+            Brush::Stalactite => "Trampa de estalactita (El Horror Congelado).",
+            Brush::WanderingMonster => "Trampa de Monstruo Errante (El Horror Congelado).",
             Brush::Stairs => "Escalera hacia otra planta o nivel.",
             Brush::MovingBlock => "Bloque movedizo que se desplaza por la sala.",
             Brush::Entry => "Marca la entrada exterior de la misión (se guarda en [ENTRY]).",
-            Brush::DoorEdgeE => "Puerta en el borde este de la casilla (se guarda en [DOORS]).",
-            Brush::DoorEdgeS => "Puerta en el borde sur de la casilla (se guarda en [DOORS]).",
-            Brush::SecretEdgeE => "Puerta secreta en el borde este (se guarda en [DOORS]).",
-            Brush::SecretEdgeS => "Puerta secreta en el borde sur (se guarda en [DOORS]).",
+            Brush::DoorEdgeE => {
+                "Puerta en el borde este de la casilla (se guarda en [DOORS]); R gira 90º."
+            }
+            Brush::DoorEdgeS => {
+                "Puerta en el borde sur de la casilla (se guarda en [DOORS]); R gira 90º."
+            }
+            Brush::SecretEdgeE => {
+                "Puerta secreta en el borde este (se guarda en [DOORS]); R gira 90º."
+            }
+            Brush::SecretEdgeS => {
+                "Puerta secreta en el borde sur (se guarda en [DOORS]); R gira 90º."
+            }
             Brush::Teleport => "Casilla de teletransporte (se guarda en [TELEPORT]).",
             Brush::MineGold => "Marca la sala como mina de oro (se guarda en [MINE_GOLD]).",
         }
@@ -204,6 +254,7 @@ impl Brush {
         match self {
             Brush::Wall => "images/Items/SingleBlockedSquare.png",
             Brush::Floor => "images/Tiles/Square_room.png",
+            Brush::Blocked => "images/Items/DoubleBlockedSquare.png",
             Brush::Door => tile_icon(TileIcon::DoorClosed),
             Brush::SecretDoor => tile_icon(TileIcon::SecretClosed),
             Brush::Spear => tile_icon(TileIcon::Trap(TrapType::Spear)),
@@ -212,6 +263,9 @@ impl Brush {
             Brush::Axe => tile_icon(TileIcon::Trap(TrapType::SwingingAxe)),
             Brush::Blade => tile_icon(TileIcon::Trap(TrapType::SwingingBlade)),
             Brush::Acid => tile_icon(TileIcon::Trap(TrapType::Acid)),
+            Brush::Vine => tile_icon(TileIcon::Trap(TrapType::Vine)),
+            Brush::Stalactite => tile_icon(TileIcon::Trap(TrapType::Stalactite)),
+            Brush::WanderingMonster => tile_icon(TileIcon::Trap(TrapType::WanderingMonster)),
             Brush::Stairs => tile_icon(TileIcon::Stairs),
             Brush::MovingBlock => tile_icon(TileIcon::Trap(TrapType::MovingBlock)),
             Brush::Entry => tile_icon(TileIcon::DoorOpen),
@@ -282,22 +336,137 @@ pub const MONSTER_RACES: &[(&str, &str)] = &[
 pub const FURNITURE_KINDS: &[(&str, char)] = &[
     ("Mesa", 'T'),
     ("Altar", 'A'),
+    ("Mesa de hechicero", 'H'),
+    ("Mesa arcana", 'K'),
     ("Cofre", 'C'),
     ("Tumba", 'U'),
+    ("Tumba real", 'u'),
     ("Trono", 'R'),
+    ("Trono grande", 'r'),
+    ("Chimenea", 'F'),
+    ("Hoguera", 'O'),
+    ("Armario", 'B'),
     ("Librería", 'L'),
-    ("Escalera larga", 'E'),
-    ("Escalera corta", 'e'),
+    ("Potro", 'P'),
+    ("Armero", 'W'),
+    ("Prisión arcana", 'J'),
+    ("Banco del alquimista", 'Q'),
+    ("Forja", 'f'),
+    ("Roca", 'o'),
+    ("Escombros", 'e'),
+    ("Borde", 'b'),
+    ("Escalera corta", 's'),
+    ("Escalera larga", 'S'),
+    ("Columna", 'N'),
+    ("Columna inestable", 'n'),
+    ("Estatua", 'E'),
+    ("Estatua maldita", 'e'),
+    ("Cama", 'c'),
+    ("Brasero", 'p'),
+    ("Rastrillo", 'G'),
+    ("Puerta", 'D'),
+    ("Crisálida", 'X'),
+    ("Portal", 'O'),
+    ("Palanca", 'V'),
+    ("Yunque", 'Y'),
+    ("Pozo", 'Z'),
+    ("Espejo arquera", 'z'),
+    ("Espejo princesa", 'q'),
+    ("Núcleo de cristal", 'k'),
+    ("Núcleo de fuego", 'h'),
+    ("Pico", 'I'),
 ];
 
 /// Superposiciones que se dibujan sobre el suelo sin bloquear el paso.
 pub const OVERLAY_KINDS: &[(&str, char, bool)] = &[
     ("Lava", 'L', false),
     ("Agua", 'W', false),
+    ("Inundado", 'I', false),
+    ("Estanque sagrado", 'S', false),
     ("Niebla", 'N', true),
-    ("Telaraña", 'W', false),
+    ("Muerte brumosa", 'M', true),
+    ("Telaraña", 'T', false),
     ("Huesos", 'H', false),
+    ("Abrojos", 'A', false),
+    ("Muro de fuego", 'F', true),
+    ("Muro de hielo", 'Y', true),
+    ("Muro de piedra", 'P', true),
+    ("Cuchillas giratorias", 'C', false),
+    ("Puente de cuerda", 'U', false),
+    ("Jungla", 'J', false),
 ];
+
+/// Nombre canónico de la paleta para un mueble (acepta alias de los mapas).
+pub fn canonical_furniture_name(name: &str) -> Option<&'static str> {
+    use crate::gfx::assets::normalize_piece_name;
+    Some(match normalize_piece_name(name).as_str() {
+        "mesa" => "Mesa",
+        "altar" => "Altar",
+        "mesa de hechicero" | "mesa del hechicero" | "mesa del brujo" => "Mesa de hechicero",
+        "mesa arcana" | "altar arcano" => "Mesa arcana",
+        "cofre" => "Cofre",
+        "tumba" | "sarcofago" | "ataud" => "Tumba",
+        "tumba real" | "sarcofago real" => "Tumba real",
+        "trono" => "Trono",
+        "trono grande" => "Trono grande",
+        "chimenea" => "Chimenea",
+        "hoguera" | "fogata" | "bonfire" => "Hoguera",
+        "armario" | "aparador" | "alacena" => "Armario",
+        "libreria" | "estante" | "estanteria" | "biblioteca" => "Librería",
+        "potro" | "potro de tortura" => "Potro",
+        "armero" | "armeria" | "estante de armas" => "Armero",
+        "prision arcana" => "Prisión arcana",
+        "banco del alquimista" | "mesa del alquimista" => "Banco del alquimista",
+        "forja" | "forja enana" => "Forja",
+        "roca" | "piedra" => "Roca",
+        "escombros" => "Escombros",
+        "borde" | "borde de acantilado" | "acantilado" => "Borde",
+        "escalera corta" => "Escalera corta",
+        "escalera larga" => "Escalera larga",
+        "columna" | "pilar" => "Columna",
+        "columna inestable" => "Columna inestable",
+        "estatua" => "Estatua",
+        "estatua maldita" | "estatua del anciano" | "estatua anciano" => "Estatua maldita",
+        "cama" => "Cama",
+        "brasero" => "Brasero",
+        "rastrillo" => "Rastrillo",
+        "puerta" => "Puerta",
+        "crisalida" | "capullo" => "Crisálida",
+        "portal" => "Portal",
+        "palanca" => "Palanca",
+        "yunque" => "Yunque",
+        "pozo" => "Pozo",
+        "espejo arquera" | "arquera del espejo" => "Espejo arquera",
+        "espejo princesa" | "princesa del espejo" => "Espejo princesa",
+        "nucleo de cristal" => "Núcleo de cristal",
+        "nucleo de fuego" => "Núcleo de fuego",
+        "pico" => "Pico",
+        _ => return None,
+    })
+}
+
+/// Nombre canónico de la paleta para una capa/overlay.
+pub fn canonical_overlay_name(name: &str) -> Option<&'static str> {
+    use crate::gfx::assets::normalize_piece_name;
+    Some(match normalize_piece_name(name).as_str() {
+        "lava" => "Lava",
+        "agua" | "estanque" => "Agua",
+        "inundado" | "cuenca" => "Inundado",
+        "estanque sagrado" => "Estanque sagrado",
+        "niebla" | "niebla del caos" => "Niebla",
+        "muerte brumosa" | "bruma mortal" => "Muerte brumosa",
+        "telarana" | "red" => "Telaraña",
+        "huesos" | "huesos de la jungla" => "Huesos",
+        "abrojos" => "Abrojos",
+        "muro de fuego" => "Muro de fuego",
+        "muro de hielo" => "Muro de hielo",
+        "muro de piedra" => "Muro de piedra",
+        "cuchillas giratorias" => "Cuchillas giratorias",
+        "puente de cuerda" => "Puente de cuerda",
+        "jungla" | "terreno peligroso" | "terreno_peligroso" => "Jungla",
+        _ => return None,
+    })
+}
 
 /// Categorías visuales de la paleta lateral del editor.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -383,7 +552,7 @@ impl PaletteCategory {
 
     pub fn for_brush(brush: Brush) -> Self {
         match brush {
-            Brush::Wall | Brush::Floor | Brush::Entry => Self::Terrain,
+            Brush::Wall | Brush::Floor | Brush::Blocked | Brush::Entry => Self::Terrain,
             Brush::Door
             | Brush::SecretDoor
             | Brush::DoorEdgeE
@@ -396,6 +565,9 @@ impl PaletteCategory {
             | Brush::Axe
             | Brush::Blade
             | Brush::Acid
+            | Brush::Vine
+            | Brush::Stalactite
+            | Brush::WanderingMonster
             | Brush::MovingBlock => Self::Traps,
             Brush::Stairs | Brush::Teleport | Brush::MineGold => Self::Special,
         }
@@ -467,7 +639,7 @@ pub fn palette_entries(category: PaletteCategory) -> Vec<PaletteEntry> {
                 action: PaletteAction::RoomTile(i),
                 label: name,
                 image: Some(path),
-                description: "Ficha de habitación. Pulsa G sobre una casilla de la sala para aplicarla; Ctrl+G la quita.",
+                description: "Ficha de habitación. Un clic en el mapa la coloca desde su esquina superior izquierda; R gira 90º.",
                 shortcut: Some("G"),
             })
             .collect(),
@@ -500,7 +672,7 @@ pub fn palette_entries(category: PaletteCategory) -> Vec<PaletteEntry> {
                 action: PaletteAction::Furniture(i),
                 label: name,
                 image: furniture_icon(name),
-                description: "Mueble sólido: ocupa su huella y bloquea el paso.",
+                description: "Mueble sólido: ocupa su huella, bloquea el paso y R lo gira 90º.",
                 shortcut: Some("F"),
             })
             .collect(),
@@ -512,9 +684,9 @@ pub fn palette_entries(category: PaletteCategory) -> Vec<PaletteEntry> {
                 label: name,
                 image: furniture_icon(name),
                 description: if *vision {
-                    "Superposición sobre el suelo: bloquea la visión pero no el paso."
+                    "Superposición sobre el suelo: bloquea la visión pero no el paso; R la gira 90º."
                 } else {
-                    "Superposición sobre el suelo: no bloquea el paso."
+                    "Superposición sobre el suelo: no bloquea el paso; R la gira 90º."
                 },
                 shortcut: Some("O"),
             })
@@ -546,12 +718,16 @@ pub fn apply_palette_action(ed: &mut EditorState, action: PaletteAction) {
     match action {
         PaletteAction::Brush(brush) => {
             ed.brush = brush;
+            ed.room_tile_choice = None;
+            ed.rotation = 0;
             ed.palette_category = PaletteCategory::for_brush(brush);
-            ed.status = format!("Brocha: {}", brush.label());
+            ed.status = format!("Brocha: {} · R gira 90º", brush.label());
         }
         PaletteAction::Hero(i) => {
             if let Some(arch) = HERO_ARCHETYPES.get(i) {
                 ed.tool = EntTool::Hero(i);
+                ed.room_tile_choice = None;
+                ed.rotation = 0;
                 ed.palette_category = PaletteCategory::Heroes;
                 ed.status = format!("Héroe: {}", arch.display);
             }
@@ -559,6 +735,8 @@ pub fn apply_palette_action(ed: &mut EditorState, action: PaletteAction) {
         PaletteAction::Monster(i) => {
             if let Some((name, _)) = MONSTER_RACES.get(i) {
                 ed.tool = EntTool::Monster(i);
+                ed.room_tile_choice = None;
+                ed.rotation = 0;
                 ed.palette_category = PaletteCategory::Monsters;
                 ed.status = format!("Monstruo: {name}");
             }
@@ -566,26 +744,37 @@ pub fn apply_palette_action(ed: &mut EditorState, action: PaletteAction) {
         PaletteAction::Furniture(i) => {
             if let Some((name, _)) = FURNITURE_KINDS.get(i) {
                 ed.tool = EntTool::Furniture(i);
+                ed.room_tile_choice = None;
+                ed.rotation = 0;
+                let (fw, fh) = editor_furniture_base_size(name);
                 ed.palette_category = PaletteCategory::Furniture;
-                ed.status = format!("Mueble: {name}");
+                ed.status = format!("Mueble: {name} ({fw}x{fh}) · R rota 90º");
             }
         }
         PaletteAction::Overlay(i) => {
             if let Some((name, _, _)) = OVERLAY_KINDS.get(i) {
                 ed.tool = EntTool::Overlay(i);
+                ed.room_tile_choice = None;
+                ed.rotation = 0;
+                let (fw, fh) = editor_furniture_base_size(name);
                 ed.palette_category = PaletteCategory::Overlays;
-                ed.status = format!("Capa: {name}");
+                ed.status = format!("Capa: {name} ({fw}x{fh}) · R rota 90º");
             }
         }
         PaletteAction::RoomTile(i) => {
             if let Some((name, _)) = crate::map::room_tile::ROOM_TILE_IMAGES.get(i) {
                 ed.room_tile_choice = Some(i);
+                ed.rotation = 0;
                 ed.palette_category = PaletteCategory::RoomTiles;
-                ed.status = format!("Ficha {name}: pulsa G sobre una sala.");
+                let (w, h) = crate::map::room_tile::room_tile_size(name).unwrap_or((1, 1));
+                ed.status =
+                    format!("Ficha {name} ({w}x{h}): clic en el mapa para colocarla; R gira 90º");
             }
         }
         PaletteAction::Eraser => {
             ed.tool = EntTool::Eraser;
+            ed.room_tile_choice = None;
+            ed.rotation = 0;
             ed.palette_category = PaletteCategory::Eraser;
             ed.status = "Borrador: clic en una casilla para quitar entidades.".to_string();
         }
@@ -607,17 +796,19 @@ pub fn selected_piece(ed: &EditorState, category: PaletteCategory) -> PieceInfo 
             .room_tile_choice
             .and_then(|i| crate::map::room_tile::ROOM_TILE_IMAGES.get(i))
         {
+            let (bw, bh) = crate::map::room_tile::room_tile_size(name).unwrap_or((1, 1));
+            let (w, h) = crate::map::room_tile::rotated_room_tile_footprint(bw, bh, ed.rotation);
             return PieceInfo {
                 label: name.replace('_', " "),
-                description: "Ficha de habitación. Pulsa G sobre una casilla de la sala para aplicarla; Ctrl+G la quita.".to_string(),
+                description: "Ficha de habitación: un clic la coloca con la casilla clicada como esquina superior izquierda (se ajusta si toca el borde). R gira 90º; G también la coloca y Ctrl+G la quita.".to_string(),
                 image: Some(path),
-                hint: Some("Tecla G".to_string()),
+                hint: Some(format!("Huella {w}x{h} · giro {}º · Tecla G", ed.rotation)),
             };
         }
         return PieceInfo {
             label: "Fichas de habitación".to_string(),
             description:
-                "Elige una ficha de la cuadrícula y pulsa G sobre una sala para aplicarla."
+                "Elige una ficha de la cuadrícula y haz un clic en el mapa para colocarla ocupando su huella completa; R gira 90º."
                     .to_string(),
             image: crate::map::room_tile::ROOM_TILE_IMAGES
                 .first()
@@ -629,11 +820,21 @@ pub fn selected_piece(ed: &EditorState, category: PaletteCategory) -> PieceInfo 
         };
     }
     if ed.step == EditorStep::Paint {
+        let mut hint = format!("Tecla {}", ed.brush.shortcut());
+        if ed.brush.edge_dir().is_some() {
+            let base = ed.brush.edge_dir().unwrap_or(0);
+            let side = (base + (ed.rotation / 90) as u8) % 4;
+            hint = format!(
+                "Borde {} · giro {}º · R rota",
+                edge_side_label(side),
+                ed.rotation
+            );
+        }
         return PieceInfo {
             label: ed.brush.label().to_string(),
             description: ed.brush.description().to_string(),
             image: Some(ed.brush.icon()),
-            hint: Some(format!("Tecla {}", ed.brush.shortcut())),
+            hint: Some(hint),
         };
     }
     match ed.tool {
@@ -678,12 +879,16 @@ pub fn selected_piece(ed: &EditorState, category: PaletteCategory) -> PieceInfo 
         }
         EntTool::Furniture(i) => {
             if let Some((name, _)) = FURNITURE_KINDS.get(i) {
-                let (fw, fh) = crate::map::furniture_size(name).unwrap_or((1, 1));
+                let (bw, bh) = editor_furniture_base_size(name);
+                let (fw, fh) = rotated_footprint(bw, bh, ed.rotation);
                 PieceInfo {
                     label: (*name).to_string(),
-                    description: "Mueble sólido: ocupa su huella y bloquea el paso.".to_string(),
+                    description: "Mueble sólido: ocupa su huella y bloquea el paso. R lo gira 90º (también sobre un mueble ya colocado).".to_string(),
                     image: furniture_icon(name),
-                    hint: Some(format!("Huella {fw}x{fh} · Tecla F")),
+                    hint: Some(format!(
+                        "Huella {fw}x{fh} · giro {}º · Tecla F",
+                        ed.rotation
+                    )),
                 }
             } else {
                 PieceInfo {
@@ -696,17 +901,19 @@ pub fn selected_piece(ed: &EditorState, category: PaletteCategory) -> PieceInfo 
         }
         EntTool::Overlay(i) => {
             if let Some((name, _, vision)) = OVERLAY_KINDS.get(i) {
+                let (bw, bh) = editor_furniture_base_size(name);
+                let (fw, fh) = rotated_footprint(bw, bh, ed.rotation);
                 PieceInfo {
                     label: (*name).to_string(),
                     description: if *vision {
-                        "Superposición sobre el suelo: bloquea la visión pero no el paso."
-                            .to_string()
+                        "Superposición sobre el suelo: bloquea la visión pero no el paso. R la gira 90º.".to_string()
                     } else {
-                        "Superposición sobre el suelo: no bloquea el paso.".to_string()
+                        "Superposición sobre el suelo: no bloquea el paso. R la gira 90º.".to_string()
                     },
                     image: furniture_icon(name),
                     hint: Some(format!(
-                        "Bloquea visión: {} · Tecla O",
+                        "Huella {fw}x{fh} · giro {}º · bloquea visión: {} · Tecla O",
+                        ed.rotation,
                         if *vision { "sí" } else { "no" }
                     )),
                 }
@@ -740,6 +947,7 @@ pub enum EditorStep {
 #[derive(Clone)]
 struct EditorHistory {
     tiles: Vec<Tile>,
+    room_ids: Vec<Vec<u32>>,
     doors: Vec<crate::map::map::DoorEdge>,
     entries: Vec<(i32, i32)>,
     teleports: Vec<(u8, i32, i32)>,
@@ -747,6 +955,7 @@ struct EditorHistory {
     heroes: Vec<EditorHero>,
     monsters: Vec<EditorMonster>,
     furniture: Vec<EditorFurniture>,
+    furniture_rotations: HashMap<(i32, i32), u16>,
     effects: Vec<MissionEffect>,
     room_tiles: Vec<crate::map::RoomTile>,
     no_shop: bool,
@@ -763,6 +972,10 @@ pub struct EditorState {
     pub width: usize,
     pub height: usize,
     pub tiles: Vec<Tile>,
+    /// Sala lógica actual de cada casilla (0 = pasillo/sin sala). Se carga
+    /// de la plantilla y se conserva al editar para que `[BASE]` mantenga las
+    /// letras originales de cada habitación.
+    pub room_ids: Vec<Vec<u32>>,
     pub doors: Vec<crate::map::map::DoorEdge>,
     pub teleports: Vec<(u8, i32, i32)>,
     pub mine_gold: Option<(u32, u32)>,
@@ -771,6 +984,7 @@ pub struct EditorState {
     pub heroes: Vec<EditorHero>,
     pub monsters: Vec<EditorMonster>,
     pub furniture: Vec<EditorFurniture>,
+    furniture_rotations: HashMap<(i32, i32), u16>,
     pub entries: Vec<(i32, i32)>,
     /// Se cargó el tablero común y se guardará como [BASE] + máscara.
     pub use_base: bool,
@@ -786,6 +1000,8 @@ pub struct EditorState {
     pub palette_scroll: usize,
     /// Ficha de habitación elegida en la paleta (si hay alguna).
     pub room_tile_choice: Option<usize>,
+    /// Orientación activa en grados (0, 90, 180, 270) para la pieza a colocar.
+    pub rotation: u16,
     pub name: String,
     pub no_shop: bool,
     pub effects: Vec<MissionEffect>,
@@ -808,6 +1024,7 @@ impl EditorState {
             width,
             height,
             tiles: vec![Tile::Wall; width * height],
+            room_ids: vec![vec![0u32; width]; height],
             doors: Vec::new(),
             teleports: Vec::new(),
             mine_gold: None,
@@ -816,6 +1033,7 @@ impl EditorState {
             heroes: Vec::new(),
             monsters: Vec::new(),
             furniture: Vec::new(),
+            furniture_rotations: HashMap::new(),
             entries: Vec::new(),
             use_base: false,
             base_path: None,
@@ -827,6 +1045,7 @@ impl EditorState {
             palette_category: PaletteCategory::Terrain,
             palette_scroll: 0,
             room_tile_choice: None,
+            rotation: 0,
             name: "mision_custom".to_string(),
             no_shop: false,
             effects: Vec::new(),
@@ -885,23 +1104,26 @@ impl EditorState {
             }
         }
         self.base_tiles = Some(tiles.clone());
-        self.base_rooms = Some(rooms);
+        self.base_rooms = Some(rooms.clone());
         self.base_path = Some(path.to_string());
         self.use_base = true;
         self.width = width;
         self.height = height;
         self.tiles = tiles;
+        self.room_ids = rooms;
         self.doors.clear();
         self.teleports.clear();
         self.mine_gold = None;
         self.heroes.clear();
         self.monsters.clear();
         self.furniture.clear();
+        self.furniture_rotations.clear();
         self.entries.clear();
         self.no_shop = false;
         self.effects.clear();
         self.room_tiles.clear();
         self.room_tile_choice = None;
+        self.rotation = 0;
         self.effect_index = 0;
         self.effect_edit = None;
         self.palette_scroll = 0;
@@ -925,6 +1147,7 @@ impl EditorState {
     fn snapshot(&self) -> EditorHistory {
         EditorHistory {
             tiles: self.tiles.clone(),
+            room_ids: self.room_ids.clone(),
             doors: self.doors.clone(),
             entries: self.entries.clone(),
             teleports: self.teleports.clone(),
@@ -932,6 +1155,7 @@ impl EditorState {
             heroes: self.heroes.clone(),
             monsters: self.monsters.clone(),
             furniture: self.furniture.clone(),
+            furniture_rotations: self.furniture_rotations.clone(),
             effects: self.effects.clone(),
             room_tiles: self.room_tiles.clone(),
             no_shop: self.no_shop,
@@ -940,6 +1164,7 @@ impl EditorState {
 
     fn restore(&mut self, h: EditorHistory) {
         self.tiles = h.tiles;
+        self.room_ids = h.room_ids;
         self.doors = h.doors;
         self.entries = h.entries;
         self.teleports = h.teleports;
@@ -947,6 +1172,7 @@ impl EditorState {
         self.heroes = h.heroes;
         self.monsters = h.monsters;
         self.furniture = h.furniture;
+        self.furniture_rotations = h.furniture_rotations;
         self.effects = h.effects;
         self.room_tiles = h.room_tiles;
         self.no_shop = h.no_shop;
@@ -980,8 +1206,15 @@ impl EditorState {
         }
     }
 
-    /// Calcula salas por inundación (las puertas separan habitaciones).
-    fn compute_rooms(&self) -> Vec<Vec<u32>> {
+    fn room_grid_shape_ok(&self) -> bool {
+        self.room_ids.len() == self.height
+            && self.room_ids.iter().all(|row| row.len() == self.width)
+    }
+
+    /// Fallback de compatibilidad: si un test o una carga externa cambia
+    /// `tiles`/`width`/`height` sin mantener `room_ids`, se reconstruyen salas
+    /// por inundación como antes (solo para mapas sin asignación de salas).
+    fn compute_rooms_legacy(&self) -> Vec<Vec<u32>> {
         let mut rooms = vec![vec![0u32; self.width]; self.height];
         let mut next_room = 1u32;
         let passable = |t: Tile| {
@@ -999,7 +1232,6 @@ impl EditorState {
                 if rooms[y][x] != 0 || !passable(self.tiles[y * self.width + x]) {
                     continue;
                 }
-                // Nueva sala: inundar sin cruzar puertas/muros.
                 let mut stack = vec![(x as i32, y as i32)];
                 while let Some((cx, cy)) = stack.pop() {
                     if cx < 0 || cy < 0 || cx >= self.width as i32 || cy >= self.height as i32 {
@@ -1022,6 +1254,276 @@ impl EditorState {
             }
         }
         rooms
+    }
+
+    fn has_any_room_id(&self) -> bool {
+        self.room_ids.iter().flatten().any(|&r| r > 0)
+    }
+
+    fn has_any_passable_tile(&self) -> bool {
+        self.tiles.iter().any(|t| {
+            matches!(
+                t,
+                Tile::Floor | Tile::Trap { .. } | Tile::Pit { .. } | Tile::Stairs
+            )
+        })
+    }
+
+    /// Matriz de salas efectiva para leer/dibujar/exportar sin mutar.
+    fn effective_room_ids(&self) -> Vec<Vec<u32>> {
+        if self.room_grid_shape_ok() && (self.has_any_room_id() || !self.has_any_passable_tile()) {
+            self.room_ids.clone()
+        } else {
+            self.compute_rooms_legacy()
+        }
+    }
+
+    /// Asegura que `room_ids` tenga la forma actual antes de editar.
+    pub fn ensure_room_grid(&mut self) {
+        if !self.room_grid_shape_ok() || (!self.has_any_room_id() && self.has_any_passable_tile()) {
+            self.room_ids = self.compute_rooms_legacy();
+        }
+    }
+
+    pub fn room_id_at(&self, x: i32, y: i32) -> u32 {
+        if x < 0 || y < 0 || x >= self.width as i32 || y >= self.height as i32 {
+            return 0;
+        }
+        if self.room_grid_shape_ok() && (self.has_any_room_id() || !self.has_any_passable_tile()) {
+            self.room_ids[y as usize][x as usize]
+        } else {
+            self.effective_room_ids()[y as usize][x as usize]
+        }
+    }
+
+    fn allocate_room_id(&self) -> u32 {
+        let max = self.room_ids.iter().flatten().copied().max().unwrap_or(0);
+        if max < 61 {
+            return max + 1;
+        }
+        for candidate in 1..=61 {
+            if !self.room_ids.iter().flatten().any(|&r| r == candidate) {
+                return candidate;
+            }
+        }
+        max + 1
+    }
+
+    fn is_room_tile(tile: Tile) -> bool {
+        matches!(
+            tile,
+            Tile::Floor | Tile::Trap { .. } | Tile::Pit { .. } | Tile::Stairs
+        )
+    }
+
+    fn is_walkable_for_inherit(tile: Tile) -> bool {
+        matches!(
+            tile,
+            Tile::Floor
+                | Tile::Stairs
+                | Tile::Trap { .. }
+                | Tile::Pit { .. }
+                | Tile::Door { open: true }
+                | Tile::SecretDoor {
+                    discovered: true,
+                    open: true
+                }
+        )
+    }
+
+    /// Sala que hereda una casilla de suelo nueva: la vecina de sala
+    /// mayoritaria; si no hay vecinas de una sala, crea una sala nueva.
+    fn floor_room_for(&self, x: i32, y: i32) -> u32 {
+        let mut counts: HashMap<u32, usize> = HashMap::new();
+        for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+            let (nx, ny) = (x + dx, y + dy);
+            let Some(idx) = self.idx(nx, ny) else {
+                continue;
+            };
+            let tile = self.tiles[idx];
+            if !matches!(
+                tile,
+                Tile::Floor | Tile::Stairs | Tile::Trap { .. } | Tile::Pit { .. }
+            ) {
+                continue;
+            }
+            let r = self.room_ids[ny as usize][nx as usize];
+            if r > 0 {
+                *counts.entry(r).or_insert(0) += 1;
+            }
+        }
+        if let Some((&r, _)) = counts
+            .iter()
+            .max_by_key(|(r, n)| (**n, std::cmp::Reverse(**r)))
+        {
+            return r;
+        }
+        self.allocate_room_id()
+    }
+
+    /// Misma herencia de sala que aplica el parser a trampas/fosos/escaleras
+    /// dentro de una habitación (solo si todas las vecinas transitables son
+    /// de la misma sala no pasillo).
+    fn inherit_room_for_special(&self, x: i32, y: i32) -> u32 {
+        let mut counts: HashMap<u32, usize> = HashMap::new();
+        let mut walkable_neighbors = 0usize;
+        for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+            let (nx, ny) = (x + dx, y + dy);
+            let Some(idx) = self.idx(nx, ny) else {
+                continue;
+            };
+            if !Self::is_walkable_for_inherit(self.tiles[idx]) {
+                continue;
+            }
+            walkable_neighbors += 1;
+            let r = self.room_ids[ny as usize][nx as usize];
+            if r != 0 {
+                *counts.entry(r).or_insert(0) += 1;
+            }
+        }
+        counts
+            .into_iter()
+            .filter(|(_, n)| walkable_neighbors > 0 && *n == walkable_neighbors)
+            .max_by_key(|(r, n)| (*n, *r))
+            .map(|(r, _)| r)
+            .unwrap_or(0)
+    }
+
+    /// Si un muro/puerta divide una sala, separa sus componentes conexas:
+    /// la mayor conserva el id original y las demás reciben ids nuevos.
+    /// Las salas no tocadas mantienen su letra.
+    fn reconcile_room_components(&mut self) {
+        self.ensure_room_grid();
+        for y in 0..self.height {
+            for x in 0..self.width {
+                let idx = y * self.width + x;
+                if !Self::is_room_tile(self.tiles[idx]) {
+                    self.room_ids[y][x] = 0;
+                }
+            }
+        }
+        let mut components: HashMap<u32, Vec<Vec<(i32, i32)>>> = HashMap::new();
+        let mut seen = vec![vec![false; self.width]; self.height];
+        for y in 0..self.height {
+            for x in 0..self.width {
+                let room = self.room_ids[y][x];
+                if room == 0 || seen[y][x] || !Self::is_room_tile(self.tiles[y * self.width + x]) {
+                    continue;
+                }
+                let mut cells = Vec::new();
+                let mut stack = vec![(x as i32, y as i32)];
+                seen[y][x] = true;
+                while let Some((cx, cy)) = stack.pop() {
+                    cells.push((cx, cy));
+                    for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                        let (nx, ny) = (cx + dx, cy + dy);
+                        if nx < 0 || ny < 0 || nx >= self.width as i32 || ny >= self.height as i32 {
+                            continue;
+                        }
+                        let (ux, uy) = (nx as usize, ny as usize);
+                        if seen[uy][ux]
+                            || self.room_ids[uy][ux] != room
+                            || !Self::is_room_tile(self.tiles[uy * self.width + ux])
+                        {
+                            continue;
+                        }
+                        seen[uy][ux] = true;
+                        stack.push((nx, ny));
+                    }
+                }
+                components.entry(room).or_default().push(cells);
+            }
+        }
+        let mut keys: Vec<u32> = components.keys().copied().collect();
+        keys.sort_unstable();
+        let mut max_id = self.room_ids.iter().flatten().copied().max().unwrap_or(0);
+        for room in keys {
+            let Some(mut parts) = components.remove(&room) else {
+                continue;
+            };
+            if parts.len() <= 1 {
+                continue;
+            }
+            parts.sort_by(|a, b| {
+                b.len().cmp(&a.len()).then_with(|| {
+                    let min_a = a.iter().min();
+                    let min_b = b.iter().min();
+                    min_a.cmp(&min_b)
+                })
+            });
+            for part in parts.into_iter().skip(1) {
+                max_id += 1;
+                let new_id = if max_id <= 61 {
+                    max_id
+                } else {
+                    let mut candidate = 1;
+                    while self.room_ids.iter().flatten().any(|&r| r == candidate) {
+                        candidate += 1;
+                    }
+                    candidate
+                };
+                for (cx, cy) in part {
+                    self.room_ids[cy as usize][cx as usize] = new_id;
+                }
+            }
+        }
+    }
+
+    /// Pinta una casilla con una brocha de terreno y mantiene las salas.
+    pub fn paint_tile_at(&mut self, x: i32, y: i32, brush: Brush) {
+        self.ensure_room_grid();
+        let Some(i) = self.idx(x, y) else {
+            return;
+        };
+        let new_tile = brush.to_tile();
+        let old_tile = self.tiles[i];
+        let old_room = self.room_ids[y as usize][x as usize];
+        let mut new_room = old_room;
+        let mut changed = false;
+        match brush {
+            Brush::Floor => {
+                if old_tile != Tile::Floor {
+                    changed = true;
+                    new_room = self.floor_room_for(x, y);
+                }
+            }
+            Brush::Wall | Brush::Blocked | Brush::Door | Brush::SecretDoor => {
+                new_room = 0;
+                changed = old_tile != new_tile || old_room != 0;
+            }
+            Brush::Spear
+            | Brush::Pit
+            | Brush::FallingBlock
+            | Brush::Axe
+            | Brush::Blade
+            | Brush::Acid
+            | Brush::Vine
+            | Brush::Stalactite
+            | Brush::WanderingMonster
+            | Brush::Stairs
+            | Brush::MovingBlock => {
+                changed = old_tile != new_tile;
+                new_room = old_room;
+            }
+            _ => {
+                changed = old_tile != new_tile;
+            }
+        }
+        if !changed {
+            return;
+        }
+        self.push_history();
+        self.tiles[i] = new_tile;
+        self.room_ids[y as usize][x as usize] = new_room;
+        if matches!(
+            new_tile,
+            Tile::Trap { .. } | Tile::Pit { .. } | Tile::Stairs
+        ) {
+            self.room_ids[y as usize][x as usize] = self.inherit_room_for_special(x, y);
+        }
+        if !matches!(brush, Brush::Floor) {
+            self.reconcile_room_components();
+        }
     }
 
     fn tile_char(tile: Tile, room: u32) -> char {
@@ -1056,12 +1558,16 @@ impl EditorState {
         if self.heroes.is_empty() {
             return Err("Coloca al menos un héroe (paso Entidades).".to_string());
         }
-        let rooms = self.compute_rooms();
+        let rooms = self.effective_room_ids();
         let room_of = |x: i32, y: i32| {
             if self.entries.contains(&(x, y)) {
                 0
             } else {
-                rooms[y as usize][x as usize]
+                rooms
+                    .get(y as usize)
+                    .and_then(|row| row.get(x as usize))
+                    .copied()
+                    .unwrap_or(0)
             }
         };
         for hero in &self.heroes {
@@ -1093,10 +1599,9 @@ impl EditorState {
                         let bi = y * self.width + x;
                         let base_tile = bt.get(bi).copied().unwrap_or(Tile::Wall);
                         let base_room = br.get(y).and_then(|r| r.get(x)).copied().unwrap_or(0);
-                        if matches!(tile, Tile::Floor)
-                            && matches!(base_tile, Tile::Floor)
-                            && base_room == room
-                        {
+                        let unchanged = tile == base_tile
+                            && (!matches!(tile, Tile::Floor) || base_room == room);
+                        if unchanged {
                             ':'
                         } else {
                             Self::tile_char(tile, room)
@@ -1148,11 +1653,22 @@ impl EditorState {
                     continue;
                 }
                 let room = room_of(furniture.x, furniture.y);
-                let (fw, fh) = crate::map::furniture_size(&furniture.name).unwrap_or((1, 1));
+                let rotation = self
+                    .furniture_rotations
+                    .get(&(furniture.x, furniture.y))
+                    .copied()
+                    .unwrap_or(0);
+                let (bw, bh) = editor_furniture_base_size(&furniture.name);
+                let (fw, fh) = rotated_footprint(bw, bh, rotation);
+                let turn = if rotation != 0 {
+                    format!(", giro={rotation}")
+                } else {
+                    String::new()
+                };
                 if furniture.blocks_movement {
                     out.push_str(&format!(
-                        "Furniture, {}, {}, {}, {}, {}, {}\n",
-                        furniture.x, furniture.y, room, furniture.name, fw, fh
+                        "Furniture, {}, {}, {}, {}, {}, {}{}\n",
+                        furniture.x, furniture.y, room, furniture.name, fw, fh, turn
                     ));
                 } else {
                     let vision = if furniture.blocks_vision {
@@ -1161,8 +1677,8 @@ impl EditorState {
                         ""
                     };
                     out.push_str(&format!(
-                        "Overlay, {}, {}, {}, {}, {}, {}, bloquea=no{}\n",
-                        furniture.x, furniture.y, room, furniture.name, fw, fh, vision
+                        "Overlay, {}, {}, {}, {}, {}, {}, bloquea=no{}{}\n",
+                        furniture.x, furniture.y, room, furniture.name, fw, fh, vision, turn
                     ));
                 }
             }
@@ -1291,6 +1807,391 @@ impl EditorState {
         Ok(out)
     }
 
+    /// Gira 90º la orientación activa y devuelve el nuevo ángulo.
+    pub fn rotate_active(&mut self) -> u16 {
+        self.rotation = (self.rotation + 90) % 360;
+        let msg = if self.step == EditorStep::Paint {
+            if let Some(base) = self.brush.edge_dir() {
+                let side = (base + (self.rotation / 90) as u8) % 4;
+                format!(
+                    "Giro {}º · {} (borde {})",
+                    self.rotation,
+                    self.brush.label(),
+                    edge_side_label(side)
+                )
+            } else if let Some(i) = self.room_tile_choice {
+                if let Some((name, _)) = crate::map::room_tile::ROOM_TILE_IMAGES.get(i) {
+                    let (bw, bh) = crate::map::room_tile::room_tile_size(name).unwrap_or((1, 1));
+                    let (w, h) = rotated_footprint(bw, bh, self.rotation);
+                    format!("Giro {}º · Ficha {name} ({w}x{h})", self.rotation)
+                } else {
+                    format!("Giro {}º", self.rotation)
+                }
+            } else {
+                format!("Giro {}º · {}", self.rotation, self.brush.label())
+            }
+        } else if self.step == EditorStep::Entities {
+            match self.tool {
+                EntTool::Furniture(i) => {
+                    if let Some((name, _)) = FURNITURE_KINDS.get(i) {
+                        let (bw, bh) = editor_furniture_base_size(name);
+                        let (w, h) = rotated_footprint(bw, bh, self.rotation);
+                        format!("Giro {}º · {name} ({w}x{h})", self.rotation)
+                    } else {
+                        format!("Giro {}º", self.rotation)
+                    }
+                }
+                EntTool::Overlay(i) => {
+                    if let Some((name, _, _)) = OVERLAY_KINDS.get(i) {
+                        let (bw, bh) = editor_furniture_base_size(name);
+                        let (w, h) = rotated_footprint(bw, bh, self.rotation);
+                        format!("Giro {}º · {name} ({w}x{h})", self.rotation)
+                    } else {
+                        format!("Giro {}º", self.rotation)
+                    }
+                }
+                _ => format!("Giro {}º (esta pieza no usa orientación)", self.rotation),
+            }
+        } else {
+            format!("Giro {}º", self.rotation)
+        };
+        self.status = msg;
+        self.rotation
+    }
+
+    fn room_tile_placement_for(
+        &self,
+        name: &str,
+        rotation: u16,
+        click_x: i32,
+        click_y: i32,
+    ) -> Result<RoomTilePlacement, String> {
+        if self.idx(click_x, click_y).is_none() {
+            return Err("Haz clic dentro del tablero.".to_string());
+        }
+        let (bw, bh) = crate::map::room_tile::room_tile_size(name)
+            .ok_or_else(|| format!("La ficha '{name}' no tiene tamaño conocido."))?;
+        let (w, h) = rotated_footprint(bw, bh, rotation);
+        if w as usize > self.width || h as usize > self.height {
+            return Err(format!(
+                "La ficha {name} ({w}x{h}) no cabe en el tablero ({}x{}).",
+                self.width, self.height
+            ));
+        }
+        let x = click_x.clamp(0, self.width as i32 - w as i32);
+        let y = click_y.clamp(0, self.height as i32 - h as i32);
+        let rooms = self.effective_room_ids();
+        let mut room = rooms
+            .get(click_y as usize)
+            .and_then(|row| row.get(click_x as usize))
+            .copied()
+            .unwrap_or(0);
+        if room == 0 {
+            // Si la esquina cae sobre un muro, busca la sala más cercana
+            // dentro de la huella de la ficha.
+            let mut best: Option<(i32, u32)> = None;
+            for fy in y..y + h as i32 {
+                for fx in x..x + w as i32 {
+                    let r = rooms
+                        .get(fy as usize)
+                        .and_then(|row| row.get(fx as usize))
+                        .copied()
+                        .unwrap_or(0);
+                    if r == 0 {
+                        continue;
+                    }
+                    let dist = (fx - click_x).abs() + (fy - click_y).abs();
+                    if best.is_none_or(|(bd, _)| dist < bd) {
+                        best = Some((dist, r));
+                    }
+                }
+            }
+            room = best.map(|(_, r)| r).unwrap_or(0);
+        }
+        if room == 0 {
+            return Err("La ficha debe apoyarse en una sala (no en pasillo o muro).".to_string());
+        }
+        let overlaps = self.room_tiles.iter().any(|rt| {
+            if rt.room == room {
+                return false;
+            }
+            let (ox, oy, ow, oh) = if rt.w > 0 && rt.h > 0 {
+                (rt.x, rt.y, rt.w, rt.h)
+            } else {
+                room_bbox_from_rooms(&rooms, rt.room).unwrap_or((rt.x, rt.y, rt.w, rt.h))
+            };
+            if ow == 0 || oh == 0 {
+                return false;
+            }
+            x < ox + ow as i32 && x + w as i32 > ox && y < oy + oh as i32 && y + h as i32 > oy
+        });
+        if overlaps {
+            return Err("La ficha se solapa con otra ficha de habitación.".to_string());
+        }
+        Ok(RoomTilePlacement {
+            x,
+            y,
+            w,
+            h,
+            rotation,
+            room,
+        })
+    }
+
+    fn room_tile_preview_at(&self, x: i32, y: i32) -> Option<RoomTilePlacement> {
+        let i = self.room_tile_choice?;
+        let (name, _) = crate::map::room_tile::ROOM_TILE_IMAGES.get(i)?;
+        self.room_tile_placement_for(name, self.rotation, x, y).ok()
+    }
+
+    /// Coloca la ficha de habitación elegida con un solo clic, ocupando toda
+    /// su huella (esquina superior izquierda en la casilla clicada, ajustada
+    /// al tablero si toca el borde).
+    pub fn place_room_tile_at(&mut self, x: i32, y: i32) -> Result<(), String> {
+        self.ensure_room_grid();
+        let Some(i) = self.room_tile_choice else {
+            let msg = "Elige una ficha de habitación en la paleta.".to_string();
+            self.status = msg.clone();
+            return Err(msg);
+        };
+        let Some((name, _)) = crate::map::room_tile::ROOM_TILE_IMAGES.get(i) else {
+            let msg = "Ficha de habitación inválida.".to_string();
+            self.status = msg.clone();
+            return Err(msg);
+        };
+        let name = *name;
+        let placement = match self.room_tile_placement_for(name, self.rotation, x, y) {
+            Ok(p) => p,
+            Err(err) => {
+                self.status = err.clone();
+                return Err(err);
+            }
+        };
+        self.push_history();
+        self.room_tiles.retain(|t| t.room != placement.room);
+        self.room_tiles.push(crate::map::RoomTile {
+            room: placement.room,
+            image: name.to_string(),
+            kind: crate::map::RoomTileKind::Normal,
+            x: placement.x,
+            y: placement.y,
+            w: placement.w,
+            h: placement.h,
+            rotation: placement.rotation,
+            doors: Vec::new(),
+        });
+        self.status = format!(
+            "Ficha {name} en sala {}: ({}, {}) {}x{}, giro {}º",
+            placement.room, placement.x, placement.y, placement.w, placement.h, placement.rotation
+        );
+        Ok(())
+    }
+
+    /// Gira 90º una ficha ya colocada bajo la casilla indicada. Intercambia
+    /// ancho y alto de su rectángulo y la mantiene dentro del tablero.
+    pub fn rotate_room_tile_at(&mut self, x: i32, y: i32) -> bool {
+        self.ensure_room_grid();
+        let Some(pos) = self.room_tiles.iter().position(|rt| rt.contains(x, y)) else {
+            return false;
+        };
+        let old = self.room_tiles[pos].clone();
+        let new_rotation = (old.rotation + 90) % 360;
+        let (base_x, base_y, base_w, base_h) = if old.w > 0 && old.h > 0 {
+            (old.x, old.y, old.w, old.h)
+        } else {
+            let rooms = self.effective_room_ids();
+            room_bbox_from_rooms(&rooms, old.room).unwrap_or((old.x, old.y, old.w, old.h))
+        };
+        let (w, h) = if base_w > 0 && base_h > 0 {
+            (base_h, base_w)
+        } else {
+            (base_w, base_h)
+        };
+        if w as usize > self.width || h as usize > self.height {
+            self.status = format!("La ficha {} no cabe girada en el tablero.", old.image);
+            return false;
+        }
+        let nx = base_x.clamp(0, self.width as i32 - w as i32);
+        let ny = base_y.clamp(0, self.height as i32 - h as i32);
+        let rooms = self.effective_room_ids();
+        let overlaps = self.room_tiles.iter().enumerate().any(|(i, rt)| {
+            if i == pos {
+                return false;
+            }
+            let (ox, oy, ow, oh) = if rt.w > 0 && rt.h > 0 {
+                (rt.x, rt.y, rt.w, rt.h)
+            } else {
+                room_bbox_from_rooms(&rooms, rt.room).unwrap_or((rt.x, rt.y, rt.w, rt.h))
+            };
+            ow > 0
+                && oh > 0
+                && nx < ox + ow as i32
+                && nx + w as i32 > ox
+                && ny < oy + oh as i32
+                && ny + h as i32 > oy
+        });
+        if overlaps {
+            self.status = "No se puede girar: la ficha se solaparía con otra.".to_string();
+            return false;
+        }
+        self.push_history();
+        let tile = &mut self.room_tiles[pos];
+        tile.rotation = new_rotation;
+        tile.x = nx;
+        tile.y = ny;
+        tile.w = w;
+        tile.h = h;
+        self.status = format!(
+            "Ficha {} girada a {}º ({}x{})",
+            tile.image, tile.rotation, tile.w, tile.h
+        );
+        true
+    }
+
+    fn edge_for_cell_side(&self, x: i32, y: i32, side: u8) -> Option<(i32, i32, u8)> {
+        let (ex, ey, dir) = match side % 4 {
+            0 => (x, y, 0u8),
+            1 => (x, y, 1u8),
+            2 => (x - 1, y, 0u8),
+            3 => (x, y - 1, 1u8),
+            _ => return None,
+        };
+        self.edge_cells_in_bounds(ex, ey, dir)
+            .then_some((ex, ey, dir))
+    }
+
+    fn edge_cells_in_bounds(&self, ex: i32, ey: i32, dir: u8) -> bool {
+        if self.idx(ex, ey).is_none() {
+            return false;
+        }
+        let (nx, ny) = if dir == 0 { (ex + 1, ey) } else { (ex, ey + 1) };
+        self.idx(nx, ny).is_some()
+    }
+
+    /// Coloca o quita una puerta de borde en el lado indicado alrededor de la
+    /// casilla `(x, y)`. `rotation` usa 0=E, 90=S, 180=O, 270=N y normaliza
+    /// los bordes Oeste/Norte a la casilla vecina.
+    pub fn toggle_door_edge_at(
+        &mut self,
+        x: i32,
+        y: i32,
+        secret: bool,
+        rotation: u16,
+    ) -> Result<(), String> {
+        let side = ((rotation / 90) % 4) as u8;
+        let Some((ex, ey, dir)) = self.edge_for_cell_side(x, y, side) else {
+            let msg = "La puerta quedaría fuera del tablero.".to_string();
+            self.status = msg.clone();
+            return Err(msg);
+        };
+        if let Some(pos) = self
+            .doors
+            .iter()
+            .position(|d| d.x == ex && d.y == ey && d.dir == dir)
+        {
+            self.push_history();
+            self.doors.remove(pos);
+            self.status = format!(
+                "Puerta quitada en ({ex},{ey}) borde {}",
+                edge_side_label(if dir == 0 { 0 } else { 1 })
+            );
+        } else {
+            self.push_history();
+            self.doors.push(crate::map::map::DoorEdge {
+                x: ex,
+                y: ey,
+                dir,
+                open: false,
+                secret,
+            });
+            self.status = format!(
+                "Puerta {} en ({ex},{ey}) borde {}",
+                if secret { "secreta" } else { "normal" },
+                edge_side_label(if dir == 0 { 0 } else { 1 })
+            );
+        }
+        Ok(())
+    }
+
+    /// Gira 90º (horario) una puerta existente alrededor de la casilla
+    /// indicada, normalizando el lado Oeste/Norte a la casilla vecina.
+    pub fn rotate_door_at(&mut self, x: i32, y: i32) -> bool {
+        let mut found: Option<(usize, u8)> = None;
+        for side in 0..4u8 {
+            let Some((ex, ey, dir)) = self.edge_for_cell_side(x, y, side) else {
+                continue;
+            };
+            if let Some(pos) = self
+                .doors
+                .iter()
+                .position(|d| d.x == ex && d.y == ey && d.dir == dir)
+            {
+                found = Some((pos, side));
+                break;
+            }
+        }
+        let Some((pos, side)) = found else {
+            return false;
+        };
+        let new_side = (side + 1) % 4;
+        let Some((nx, ny, ndir)) = self.edge_for_cell_side(x, y, new_side) else {
+            self.status = "No se puede girar: la puerta quedaría fuera del tablero.".to_string();
+            return false;
+        };
+        let duplicate = self
+            .doors
+            .iter()
+            .enumerate()
+            .any(|(i, d)| i != pos && d.x == nx && d.y == ny && d.dir == ndir);
+        if duplicate {
+            self.status = "Ya hay una puerta en ese borde.".to_string();
+            return false;
+        }
+        self.push_history();
+        let door = &mut self.doors[pos];
+        door.x = nx;
+        door.y = ny;
+        door.dir = ndir;
+        self.status = format!(
+            "Puerta girada a borde {} en ({nx},{ny})",
+            edge_side_label(new_side)
+        );
+        true
+    }
+
+    pub fn furniture_rotation_at(&self, x: i32, y: i32) -> u16 {
+        self.furniture_rotations.get(&(x, y)).copied().unwrap_or(0)
+    }
+
+    fn furniture_covers(&self, f: &EditorFurniture, x: i32, y: i32) -> bool {
+        let (bw, bh) = editor_furniture_base_size(&f.name);
+        let (w, h) = rotated_footprint(bw, bh, self.furniture_rotation_at(f.x, f.y));
+        x >= f.x && y >= f.y && x < f.x + w as i32 && y < f.y + h as i32
+    }
+
+    fn furniture_index_at(&self, x: i32, y: i32) -> Option<usize> {
+        self.furniture
+            .iter()
+            .position(|f| self.furniture_covers(f, x, y))
+    }
+
+    /// Gira 90º un mueble/capa ya colocado bajo la casilla indicada.
+    pub fn rotate_furniture_at(&mut self, x: i32, y: i32) -> bool {
+        let Some(pos) = self.furniture_index_at(x, y) else {
+            return false;
+        };
+        let anchor = (self.furniture[pos].x, self.furniture[pos].y);
+        let current = self.furniture_rotation_at(anchor.0, anchor.1);
+        let next = (current + 90) % 360;
+        self.push_history();
+        self.furniture_rotations.insert(anchor, next);
+        let name = self.furniture[pos].name.clone();
+        let (bw, bh) = editor_furniture_base_size(&name);
+        let (w, h) = rotated_footprint(bw, bh, next);
+        self.status = format!("{name} girado a {next}º ({w}x{h})");
+        true
+    }
+
     pub fn save(&self) -> Result<String, String> {
         let slug: String = self
             .name
@@ -1315,6 +2216,74 @@ impl EditorState {
         std::fs::write(&path, content).map_err(|e| format!("No se pudo guardar: {e}"))?;
         Ok(path)
     }
+}
+
+#[derive(Debug, Clone, Copy)]
+struct RoomTilePlacement {
+    x: i32,
+    y: i32,
+    w: u32,
+    h: u32,
+    rotation: u16,
+    room: u32,
+}
+
+fn rotated_footprint(w: u32, h: u32, rotation: u16) -> (u32, u32) {
+    match rotation % 360 {
+        90 | 270 => (h, w),
+        _ => (w, h),
+    }
+}
+
+fn edge_side_label(side: u8) -> &'static str {
+    match side % 4 {
+        0 => "E",
+        1 => "S",
+        2 => "O",
+        3 => "N",
+        _ => "?",
+    }
+}
+
+/// Tamaño base de un mueble/capa en el editor. Usa la tabla canónica del
+/// parser y, para piezas de mapas sin tamaño canónico, un valor razonable.
+fn editor_furniture_base_size(name: &str) -> (u32, u32) {
+    if let Some(size) = crate::map::furniture_size(name) {
+        return size;
+    }
+    use crate::gfx::assets::normalize_piece_name;
+    match normalize_piece_name(name).as_str() {
+        "cama" => (3, 2),
+        "portal" => (2, 2),
+        "espejo arquera" | "espejo princesa" => (1, 2),
+        "estanque sagrado" | "puente de cuerda" => (2, 1),
+        "columna inestable" | "estatua maldita" | "crisalida" | "nucleo de cristal"
+        | "nucleo de fuego" | "pico" => (1, 1),
+        _ => (1, 1),
+    }
+}
+
+fn room_bbox_from_rooms(rooms: &[Vec<u32>], room: u32) -> Option<(i32, i32, u32, u32)> {
+    let mut min_x = i32::MAX;
+    let mut min_y = i32::MAX;
+    let mut max_x = i32::MIN;
+    let mut max_y = i32::MIN;
+    for (y, row) in rooms.iter().enumerate() {
+        for (x, &r) in row.iter().enumerate() {
+            if r == room {
+                min_x = min_x.min(x as i32);
+                min_y = min_y.min(y as i32);
+                max_x = max_x.max(x as i32);
+                max_y = max_y.max(y as i32);
+            }
+        }
+    }
+    (max_x >= min_x).then_some((
+        min_x,
+        min_y,
+        (max_x - min_x + 1) as u32,
+        (max_y - min_y + 1) as u32,
+    ))
 }
 
 fn room_id_from_char(c: char) -> u32 {
@@ -1483,10 +2452,10 @@ fn footer_help(step: EditorStep) -> &'static str {
             "Flechas: tamaño · C tablero · F First Light · B [BASE] · Enter pintar · Esc menú"
         }
         EditorStep::Paint => {
-            "Clic/arrastrar: pintar · Ctrl+Z/Y · N tienda · G ficha · Enter entidades · Esc atrás"
+            "Clic/arrastrar: pintar · R girar 90º · Clic ficha: colocarla · G ficha · Ctrl+Z/Y · Enter entidades"
         }
         EditorStep::Entities => {
-            "Clic: colocar · Clic der.: borrar · Tab: cambiar · Enter efectos · Esc pintar"
+            "Clic: colocar · R: girar 90º · Clic der.: borrar · Tab: cambiar · Enter efectos · Esc pintar"
         }
         EditorStep::Effects => {
             "A añadir · Supr borrar · 1-6 editar · ↑↓ elegir · Enter guardar · Esc atrás"
@@ -1551,10 +2520,128 @@ fn tile_editor_icon(tile: Tile) -> Option<&'static str> {
     }
 }
 
+fn room_tint_color(room: u32) -> Color {
+    const TINTS: [[f32; 3]; 12] = [
+        [0.95, 0.55, 0.35],
+        [0.35, 0.75, 0.95],
+        [0.45, 0.85, 0.45],
+        [0.85, 0.75, 0.30],
+        [0.75, 0.45, 0.90],
+        [0.30, 0.85, 0.75],
+        [0.95, 0.45, 0.65],
+        [0.60, 0.65, 0.95],
+        [0.90, 0.65, 0.30],
+        [0.45, 0.80, 0.60],
+        [0.80, 0.55, 0.55],
+        [0.55, 0.70, 0.45],
+    ];
+    let t = TINTS[(room as usize * 5) % TINTS.len()];
+    Color::new(t[0], t[1], t[2], 0.16)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn draw_room_tile_rect(
+    ed: &EditorState,
+    assets: &Assets,
+    image: &str,
+    x: i32,
+    y: i32,
+    w: u32,
+    h: u32,
+    rotation: u16,
+    ox: f32,
+    oy: f32,
+    tile: f32,
+    alpha: f32,
+    floor_only: bool,
+) -> bool {
+    if w == 0 || h == 0 {
+        return false;
+    }
+    let Some(path) = crate::map::room_tile::room_tile_path(image) else {
+        return false;
+    };
+    let Some(tex) = assets.get(path) else {
+        return false;
+    };
+    let tw = tex.width();
+    let th = tex.height();
+    let mut drawn = false;
+    for ly in 0..h as i32 {
+        for lx in 0..w as i32 {
+            let cx = x + lx;
+            let cy = y + ly;
+            if ed.idx(cx, cy).is_none() {
+                continue;
+            }
+            if floor_only && !matches!(ed.tile_at(cx, cy), Tile::Floor) {
+                continue;
+            }
+            let Some((u0, v0, u1, v1)) =
+                crate::map::room_tile::rotated_source_uv(rotation, w, h, lx, ly)
+            else {
+                continue;
+            };
+            let px = ox + cx as f32 * tile;
+            let py = oy + cy as f32 * tile;
+            draw_texture_ex(
+                tex,
+                px,
+                py,
+                Color::new(1.0, 1.0, 1.0, alpha),
+                DrawTextureParams {
+                    dest_size: Some(vec2(tile, tile)),
+                    source: Some(Rect::new(u0 * tw, v0 * th, (u1 - u0) * tw, (v1 - v0) * th)),
+                    ..Default::default()
+                },
+            );
+            drawn = true;
+        }
+    }
+    drawn
+}
+
+fn editor_edge_blocked(
+    ed: &EditorState,
+    rooms: &[Vec<u32>],
+    ax: i32,
+    ay: i32,
+    bx: i32,
+    by: i32,
+) -> bool {
+    if ed.idx(bx, by).is_none() {
+        return true;
+    }
+    let ta = ed.tile_at(ax, ay);
+    let tb = ed.tile_at(bx, by);
+    if matches!(ta, Tile::Wall | Tile::Blocked) || matches!(tb, Tile::Wall | Tile::Blocked) {
+        return true;
+    }
+    let door_cell = |t: Tile| matches!(t, Tile::Door { .. } | Tile::SecretDoor { .. });
+    if door_cell(ta) || door_cell(tb) {
+        return false;
+    }
+    let ra = rooms
+        .get(ay as usize)
+        .and_then(|row| row.get(ax as usize))
+        .copied()
+        .unwrap_or(0);
+    let rb = rooms
+        .get(by as usize)
+        .and_then(|row| row.get(bx as usize))
+        .copied()
+        .unwrap_or(0);
+    if ra == rb {
+        return false;
+    }
+    (ra != 0) || (rb != 0)
+}
+
 fn draw_grid(ed: &EditorState, assets: &Assets) {
-    use crate::gfx::assets::draw_icon;
+    use crate::gfx::assets::{draw_furniture, draw_icon};
     use macroquad::prelude::*;
     let (ox, oy, tile) = tile_px(ed, PANEL_W);
+    let rooms = ed.effective_room_ids();
     for y in 0..ed.height as i32 {
         for x in 0..ed.width as i32 {
             let px = ox + x as f32 * tile;
@@ -1564,12 +2651,91 @@ fn draw_grid(ed: &EditorState, assets: &Assets) {
                 || ed.furniture.iter().any(|e| e.x == x && e.y == y);
             let kind = ed.tile_at(x, y);
             draw_rectangle(px, py, tile, tile, cell_color(kind, has_entity));
+            let room = rooms
+                .get(y as usize)
+                .and_then(|row| row.get(x as usize))
+                .copied()
+                .unwrap_or(0);
+            if room > 0
+                && matches!(
+                    kind,
+                    Tile::Floor | Tile::Trap { .. } | Tile::Pit { .. } | Tile::Stairs
+                )
+            {
+                draw_rectangle(px, py, tile, tile, room_tint_color(room));
+            }
             if tile >= 14.0
                 && let Some(path) = tile_editor_icon(kind)
             {
                 draw_icon(assets, path, px + 1.0, py + 1.0, tile - 2.0);
             }
             draw_rectangle_lines(px, py, tile, tile, 1.0, BLACK);
+        }
+    }
+    // Fichas de habitación existentes (debajo de muros/entidades).
+    for rt in &ed.room_tiles {
+        let (x, y, w, h) = if rt.w > 0 && rt.h > 0 {
+            (rt.x, rt.y, rt.w, rt.h)
+        } else {
+            room_bbox_from_rooms(&rooms, rt.room).unwrap_or((rt.x, rt.y, rt.w, rt.h))
+        };
+        draw_room_tile_rect(
+            ed,
+            assets,
+            &rt.image,
+            x,
+            y,
+            w,
+            h,
+            rt.rotation,
+            ox,
+            oy,
+            tile,
+            1.0,
+            true,
+        );
+    }
+    // Muros de borde entre salas/pasillos y puertas de borde.
+    let wall_w = (tile * 0.11).max(2.0);
+    let wall_col = Color::new(0.18, 0.15, 0.20, 1.0);
+    for y in 0..ed.height as i32 {
+        for x in 0..ed.width as i32 {
+            let px = ox + x as f32 * tile;
+            let py = oy + y as f32 * tile;
+            for dir in 0..2u8 {
+                let (nx, ny) = crate::map::Map::edge_neighbor(x, y, dir);
+                if ed.idx(nx, ny).is_none() {
+                    continue;
+                }
+                if let Some(d) = ed
+                    .doors
+                    .iter()
+                    .find(|d| d.x == x && d.y == y && d.dir == dir)
+                {
+                    let color = if d.secret {
+                        Color::new(0.62, 0.38, 0.82, 1.0)
+                    } else if d.open {
+                        Color::new(0.62, 0.50, 0.30, 1.0)
+                    } else {
+                        Color::new(0.92, 0.70, 0.28, 1.0)
+                    };
+                    let (dx, dy, dw, dh) = if dir == 0 {
+                        (px + tile - wall_w, py + 2.0, wall_w * 2.0, tile - 4.0)
+                    } else {
+                        (px + 2.0, py + tile - wall_w, tile - 4.0, wall_w * 2.0)
+                    };
+                    draw_rectangle(dx, dy, dw, dh, color);
+                    draw_rectangle_lines(dx, dy, dw, dh, 1.0, Color::new(0.2, 0.1, 0.1, 1.0));
+                    continue;
+                }
+                if editor_edge_blocked(ed, &rooms, x, y, nx, ny) {
+                    if dir == 0 {
+                        draw_rectangle(px + tile - wall_w / 2.0, py, wall_w, tile, wall_col);
+                    } else {
+                        draw_rectangle(px, py + tile - wall_w / 2.0, tile, wall_w, wall_col);
+                    }
+                }
+            }
         }
     }
     for &(ex, ey) in &ed.entries {
@@ -1609,43 +2775,175 @@ fn draw_grid(ed: &EditorState, assets: &Assets) {
         }
     }
     for furniture in &ed.furniture {
-        let (px, py) = (
-            ox + furniture.x as f32 * tile,
-            oy + furniture.y as f32 * tile,
-        );
+        let rotation = ed.furniture_rotation_at(furniture.x, furniture.y);
+        let (bw, bh) = editor_furniture_base_size(&furniture.name);
+        let (w, h) = rotated_footprint(bw, bh, rotation);
+        let px = ox + furniture.x as f32 * tile;
+        let py = oy + furniture.y as f32 * tile;
+        let fw = w as f32 * tile;
+        let fh = h as f32 * tile;
         let drawn = crate::gfx::assets::furniture_icon(&furniture.name).is_some_and(|path| {
-            draw_icon(
-                assets,
-                path,
-                px + tile * 0.08,
-                py + tile * 0.08,
-                tile * 0.84,
-            )
+            draw_furniture(assets, path, px, py, fw, fh, (rotation / 90) as u8)
         });
         if !drawn {
             draw_rectangle(
                 px + tile * 0.15,
                 py + tile * 0.15,
-                tile * 0.7,
-                tile * 0.7,
+                (fw - tile * 0.3).max(2.0),
+                (fh - tile * 0.3).max(2.0),
                 YELLOW,
             );
         }
     }
-    // Hover (solo sobre la rejilla, nunca sobre el panel lateral).
+    // Indicador de sala: etiqueta con la letra/número en la primera casilla
+    // visible de cada habitación (la tinta tenue por sala ya se pintó arriba).
+    let mut seen_rooms: HashSet<u32> = HashSet::new();
+    for y in 0..ed.height as i32 {
+        for x in 0..ed.width as i32 {
+            let room = rooms
+                .get(y as usize)
+                .and_then(|row| row.get(x as usize))
+                .copied()
+                .unwrap_or(0);
+            if room == 0
+                || !matches!(
+                    ed.tile_at(x, y),
+                    Tile::Floor | Tile::Trap { .. } | Tile::Pit { .. } | Tile::Stairs
+                )
+                || !seen_rooms.insert(room)
+            {
+                continue;
+            }
+            let px = ox + x as f32 * tile;
+            let py = oy + y as f32 * tile;
+            let badge = (tile * 0.42).clamp(8.0, 16.0);
+            draw_rectangle(
+                px + 1.0,
+                py + 1.0,
+                badge,
+                badge,
+                Color::new(0.05, 0.04, 0.08, 0.78),
+            );
+            draw_rectangle_lines(
+                px + 1.0,
+                py + 1.0,
+                badge,
+                badge,
+                1.0,
+                crate::gfx::menu::GOLD,
+            );
+            let label = room_char(room, '?').to_string();
+            crate::gfx::menu::text_centered(
+                &label,
+                px + 1.0 + badge / 2.0,
+                py + 1.0 + badge * 0.78,
+                (badge * 0.78).max(8.0),
+                crate::gfx::menu::GOLD,
+            );
+        }
+    }
+    // Hover y previsualización de la pieza activa.
     let (mx, my) = mouse_position();
     let mp = vec2(mx, my);
     if !point_in_rect(panel_rect(), mp)
         && let Some((cx, cy)) = pixel_to_cell_editor(ed, mx, my, PANEL_W)
     {
-        draw_rectangle_lines(
-            ox + cx as f32 * tile,
-            oy + cy as f32 * tile,
-            tile,
-            tile,
-            2.0,
-            YELLOW,
-        );
+        let mut previewed = false;
+        if ed.step == EditorStep::Paint && ed.room_tile_choice.is_some() {
+            if let Some(i) = ed.room_tile_choice
+                && let Some((name, _)) = crate::map::room_tile::ROOM_TILE_IMAGES.get(i)
+            {
+                let valid = ed.room_tile_preview_at(cx, cy).is_some();
+                let (bw, bh) = crate::map::room_tile::room_tile_size(name).unwrap_or((1, 1));
+                let (w, h) = rotated_footprint(bw, bh, ed.rotation);
+                let x = cx.clamp(0, (ed.width as i32 - w as i32).max(0));
+                let y = cy.clamp(0, (ed.height as i32 - h as i32).max(0));
+                draw_room_tile_rect(
+                    ed,
+                    assets,
+                    name,
+                    x,
+                    y,
+                    w,
+                    h,
+                    ed.rotation,
+                    ox,
+                    oy,
+                    tile,
+                    0.55,
+                    false,
+                );
+                let color = if valid { GOLD } else { RED };
+                draw_rectangle_lines(
+                    ox + x as f32 * tile,
+                    oy + y as f32 * tile,
+                    w as f32 * tile,
+                    h as f32 * tile,
+                    2.0,
+                    color,
+                );
+                previewed = true;
+            }
+        } else if ed.step == EditorStep::Paint
+            && let Some(base) = ed.brush.edge_dir()
+        {
+            let side = (base + (ed.rotation / 90) as u8) % 4;
+            let valid = ed.edge_for_cell_side(cx, cy, side).is_some();
+            let color = if valid { GOLD } else { RED };
+            let px = ox + cx as f32 * tile;
+            let py = oy + cy as f32 * tile;
+            let thick = (tile * 0.18).max(3.0);
+            match side {
+                0 => draw_rectangle(px + tile - thick / 2.0, py, thick, tile, color),
+                1 => draw_rectangle(px, py + tile - thick / 2.0, tile, thick, color),
+                2 => draw_rectangle(px - thick / 2.0, py, thick, tile, color),
+                3 => draw_rectangle(px, py - thick / 2.0, tile, thick, color),
+                _ => {}
+            }
+            previewed = true;
+        } else if ed.step == EditorStep::Entities {
+            let name_opt = match ed.tool {
+                EntTool::Furniture(i) => FURNITURE_KINDS.get(i).map(|(n, _)| *n),
+                EntTool::Overlay(i) => OVERLAY_KINDS.get(i).map(|(n, _, _)| *n),
+                _ => None,
+            };
+            if let Some(name) = name_opt {
+                let (bw, bh) = editor_furniture_base_size(name);
+                let (w, h) = rotated_footprint(bw, bh, ed.rotation);
+                let fits = cx >= 0
+                    && cy >= 0
+                    && cx + w as i32 <= ed.width as i32
+                    && cy + h as i32 <= ed.height as i32;
+                let px = ox + cx as f32 * tile;
+                let py = oy + cy as f32 * tile;
+                draw_rectangle(
+                    px,
+                    py,
+                    w as f32 * tile,
+                    h as f32 * tile,
+                    Color::new(1.0, 1.0, 1.0, 0.10),
+                );
+                draw_rectangle_lines(
+                    px,
+                    py,
+                    w as f32 * tile,
+                    h as f32 * tile,
+                    2.0,
+                    if fits { GOLD } else { RED },
+                );
+                previewed = true;
+            }
+        }
+        if !previewed {
+            draw_rectangle_lines(
+                ox + cx as f32 * tile,
+                oy + cy as f32 * tile,
+                tile,
+                tile,
+                2.0,
+                YELLOW,
+            );
+        }
     }
 }
 
@@ -2340,6 +3638,7 @@ fn handle_panel_input(ed: &mut EditorState, mp: Vec2, left_click: bool, wheel: f
 /// Teclas y ratón del editor. Devuelve el resultado del frame.
 pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
     use macroquad::prelude::*;
+    ed.ensure_room_grid();
     // Hover para pintar/colocar; el panel lateral nunca pinta en el mapa.
     let (mx, my) = mouse_position();
     let mp = vec2(mx, my);
@@ -2377,6 +3676,7 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
             if is_key_pressed(KeyCode::Left) && ed.width > 8 {
                 ed.width -= 1;
                 ed.tiles = vec![crate::map::Tile::Wall; ed.width * ed.height];
+                ed.room_ids = vec![vec![0u32; ed.width]; ed.height];
                 ed.base_path = None;
                 ed.base_tiles = None;
                 ed.base_rooms = None;
@@ -2384,10 +3684,17 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                 ed.heroes.clear();
                 ed.monsters.clear();
                 ed.furniture.clear();
+                ed.furniture_rotations.clear();
+                ed.doors.clear();
+                ed.entries.clear();
+                ed.teleports.clear();
+                ed.mine_gold = None;
+                ed.room_tiles.clear();
             }
             if is_key_pressed(KeyCode::Right) && ed.width < 28 {
                 ed.width += 1;
                 ed.tiles = vec![crate::map::Tile::Wall; ed.width * ed.height];
+                ed.room_ids = vec![vec![0u32; ed.width]; ed.height];
                 ed.base_path = None;
                 ed.base_tiles = None;
                 ed.base_rooms = None;
@@ -2395,10 +3702,17 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                 ed.heroes.clear();
                 ed.monsters.clear();
                 ed.furniture.clear();
+                ed.furniture_rotations.clear();
+                ed.doors.clear();
+                ed.entries.clear();
+                ed.teleports.clear();
+                ed.mine_gold = None;
+                ed.room_tiles.clear();
             }
             if is_key_pressed(KeyCode::Up) && ed.height > 8 {
                 ed.height -= 1;
                 ed.tiles = vec![crate::map::Tile::Wall; ed.width * ed.height];
+                ed.room_ids = vec![vec![0u32; ed.width]; ed.height];
                 ed.base_path = None;
                 ed.base_tiles = None;
                 ed.base_rooms = None;
@@ -2406,10 +3720,17 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                 ed.heroes.clear();
                 ed.monsters.clear();
                 ed.furniture.clear();
+                ed.furniture_rotations.clear();
+                ed.doors.clear();
+                ed.entries.clear();
+                ed.teleports.clear();
+                ed.mine_gold = None;
+                ed.room_tiles.clear();
             }
             if is_key_pressed(KeyCode::Down) && ed.height < 21 {
                 ed.height += 1;
                 ed.tiles = vec![crate::map::Tile::Wall; ed.width * ed.height];
+                ed.room_ids = vec![vec![0u32; ed.width]; ed.height];
                 ed.base_path = None;
                 ed.base_tiles = None;
                 ed.base_rooms = None;
@@ -2417,6 +3738,12 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                 ed.heroes.clear();
                 ed.monsters.clear();
                 ed.furniture.clear();
+                ed.furniture_rotations.clear();
+                ed.doors.clear();
+                ed.entries.clear();
+                ed.teleports.clear();
+                ed.mine_gold = None;
+                ed.room_tiles.clear();
             }
             if is_key_pressed(KeyCode::C)
                 && let Err(err) = ed.load_common_board()
@@ -2444,17 +3771,32 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
             }
         }
         EditorStep::Paint => {
+            if is_key_pressed(KeyCode::R) {
+                let rotated_existing = if let Some((cx, cy)) = cell {
+                    if ed.room_tiles.iter().any(|rt| rt.contains(cx, cy)) {
+                        ed.rotate_room_tile_at(cx, cy)
+                    } else {
+                        ed.rotate_door_at(cx, cy)
+                    }
+                } else {
+                    false
+                };
+                if !rotated_existing {
+                    ed.rotate_active();
+                }
+            }
             if is_key_pressed(KeyCode::G)
                 && let Some((cx, cy)) = cell
             {
-                let rooms = ed.compute_rooms();
-                if let Some(&room) = rooms.get(cy as usize).and_then(|row| row.get(cx as usize))
-                    && room > 0
-                {
+                ed.ensure_room_grid();
+                let room = ed.room_id_at(cx, cy);
+                if room > 0 {
                     if ctrl {
                         ed.push_history();
                         ed.room_tiles.retain(|t| t.room != room);
                         ed.status = format!("Ficha de sala {room} eliminada.");
+                    } else if ed.room_tile_choice.is_some() {
+                        let _ = ed.place_room_tile_at(cx, cy);
                     } else {
                         let images = crate::map::room_tile::ROOM_TILE_IMAGES;
                         let chosen = ed
@@ -2493,35 +3835,29 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                             ed.status = format!("Sala {room}: ficha {chosen}");
                         }
                     }
+                } else {
+                    ed.status = "Esa casilla no pertenece a ninguna sala.".to_string();
                 }
             }
             for (brush, _, code) in Brush::ALL {
                 if is_key_pressed(*code) {
                     ed.brush = *brush;
-                    ed.status = format!("Brocha: {}", brush.label());
+                    ed.room_tile_choice = None;
+                    ed.rotation = 0;
+                    ed.status = format!("Brocha: {} · R gira 90º", brush.label());
                     sync_palette_to_brush(ed);
                 }
             }
-            if is_mouse_button_down(MouseButton::Left)
+            let mut room_tile_clicked = false;
+            if is_mouse_button_pressed(MouseButton::Left)
                 && let Some((x, y)) = cell
             {
-                if let Some(dir) = ed.brush.edge_dir() {
-                    ed.push_history();
-                    if let Some(pos) = ed
-                        .doors
-                        .iter()
-                        .position(|d| d.x == x && d.y == y && d.dir == dir)
-                    {
-                        ed.doors.remove(pos);
-                    } else {
-                        ed.doors.push(crate::map::map::DoorEdge {
-                            x,
-                            y,
-                            dir,
-                            open: false,
-                            secret: ed.brush.edge_secret(),
-                        });
-                    }
+                if ed.room_tile_choice.is_some() {
+                    let _ = ed.place_room_tile_at(x, y);
+                    room_tile_clicked = true;
+                } else if let Some(base) = ed.brush.edge_dir() {
+                    let side = (base + (ed.rotation / 90) as u8) % 4;
+                    let _ = ed.toggle_door_edge_at(x, y, ed.brush.edge_secret(), side as u16 * 90);
                 } else if ed.brush == Brush::Teleport {
                     ed.push_history();
                     if let Some(pos) = ed.teleports.iter().position(|t| t.1 == x && t.2 == y) {
@@ -2531,11 +3867,13 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                         ed.teleports.push((n, x, y));
                     }
                 } else if ed.brush == Brush::MineGold {
+                    ed.ensure_room_grid();
+                    let room = ed.room_id_at(x, y);
                     ed.push_history();
-                    let rooms = ed.compute_rooms();
-                    let room = rooms[y as usize][x as usize];
                     ed.mine_gold = Some((room, 5000));
+                    ed.status = format!("Mina de oro en sala {room}.");
                 } else if ed.brush == Brush::Entry {
+                    ed.ensure_room_grid();
                     ed.push_history();
                     if let Some(pos) = ed.entries.iter().position(|&(ex, ey)| ex == x && ey == y) {
                         ed.entries.remove(pos);
@@ -2544,13 +3882,27 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                         if let Some(i) = ed.idx(x, y) {
                             ed.tiles[i] = Tile::Floor;
                         }
+                        ed.room_ids[y as usize][x as usize] = 0;
+                        ed.reconcile_room_components();
                     }
-                } else if let Some(i) = ed.idx(x, y)
-                    && ed.tiles[i] != ed.brush.to_tile()
-                {
-                    ed.push_history();
-                    ed.tiles[i] = ed.brush.to_tile();
                 }
+            }
+            if !room_tile_clicked
+                && ed.room_tile_choice.is_none()
+                && is_mouse_button_down(MouseButton::Left)
+                && let Some((x, y)) = cell
+                && !matches!(
+                    ed.brush,
+                    Brush::DoorEdgeE
+                        | Brush::DoorEdgeS
+                        | Brush::SecretEdgeE
+                        | Brush::SecretEdgeS
+                        | Brush::Teleport
+                        | Brush::MineGold
+                        | Brush::Entry
+                )
+            {
+                ed.paint_tile_at(x, y, ed.brush);
             }
             if is_key_pressed(KeyCode::N) {
                 ed.push_history();
@@ -2569,24 +3921,35 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
             }
         }
         EditorStep::Entities => {
+            if is_key_pressed(KeyCode::R) {
+                let rotated_existing = cell.is_some_and(|(cx, cy)| ed.rotate_furniture_at(cx, cy));
+                if !rotated_existing {
+                    ed.rotate_active();
+                }
+            }
             if is_key_pressed(KeyCode::H) {
                 ed.tool = EntTool::Hero(0);
+                ed.rotation = 0;
                 sync_palette_to_tool(ed);
             }
             if is_key_pressed(KeyCode::M) {
                 ed.tool = EntTool::Monster(0);
+                ed.rotation = 0;
                 sync_palette_to_tool(ed);
             }
             if is_key_pressed(KeyCode::F) {
                 ed.tool = EntTool::Furniture(0);
+                ed.rotation = 0;
                 sync_palette_to_tool(ed);
             }
             if is_key_pressed(KeyCode::O) {
                 ed.tool = EntTool::Overlay(0);
+                ed.rotation = 0;
                 sync_palette_to_tool(ed);
             }
             if is_key_pressed(KeyCode::X) {
                 ed.tool = EntTool::Eraser;
+                ed.rotation = 0;
                 sync_palette_to_tool(ed);
             }
             if is_key_pressed(KeyCode::E) {
@@ -2830,29 +4193,19 @@ fn cycle_tool(ed: &mut EditorState) {
     }
 }
 
-fn place_at(ed: &mut EditorState, x: i32, y: i32) {
-    erase_at(ed, x, y);
+pub fn place_at(ed: &mut EditorState, x: i32, y: i32) {
+    ed.ensure_room_grid();
     match ed.tool {
-        EntTool::Hero(i) => {
-            if let Some(arch) = HERO_ARCHETYPES.get(i % HERO_ARCHETYPES.len().max(1)) {
-                ed.heroes.push(EditorHero {
-                    x,
-                    y,
-                    class: arch.class.to_string(),
-                });
-            }
-        }
-        EntTool::Monster(i) => {
-            if let Some((_, race)) = MONSTER_RACES.get(i % MONSTER_RACES.len().max(1)) {
-                ed.monsters.push(EditorMonster {
-                    x,
-                    y,
-                    race: race.to_string(),
-                });
-            }
-        }
         EntTool::Furniture(i) => {
             if let Some((name, symbol)) = FURNITURE_KINDS.get(i % FURNITURE_KINDS.len().max(1)) {
+                let (bw, bh) = editor_furniture_base_size(name);
+                let (w, h) = rotated_footprint(bw, bh, ed.rotation);
+                if x + w as i32 > ed.width as i32 || y + h as i32 > ed.height as i32 {
+                    ed.status = format!("El mueble {name} ({w}x{h}) no cabe en ({x},{y}).");
+                    return;
+                }
+                erase_at(ed, x, y);
+                ed.furniture_rotations.insert((x, y), ed.rotation);
                 ed.furniture.push(EditorFurniture {
                     x,
                     y,
@@ -2861,11 +4214,23 @@ fn place_at(ed: &mut EditorState, x: i32, y: i32) {
                     blocks_movement: true,
                     blocks_vision: false,
                 });
+                ed.status = format!(
+                    "Mueble {name} colocado en ({x},{y}) {}x{}, giro {}º",
+                    w, h, ed.rotation
+                );
             }
         }
         EntTool::Overlay(i) => {
             if let Some((name, symbol, vision)) = OVERLAY_KINDS.get(i % OVERLAY_KINDS.len().max(1))
             {
+                let (bw, bh) = editor_furniture_base_size(name);
+                let (w, h) = rotated_footprint(bw, bh, ed.rotation);
+                if x + w as i32 > ed.width as i32 || y + h as i32 > ed.height as i32 {
+                    ed.status = format!("La capa {name} ({w}x{h}) no cabe en ({x},{y}).");
+                    return;
+                }
+                erase_at(ed, x, y);
+                ed.furniture_rotations.insert((x, y), ed.rotation);
                 ed.furniture.push(EditorFurniture {
                     x,
                     y,
@@ -2874,17 +4239,64 @@ fn place_at(ed: &mut EditorState, x: i32, y: i32) {
                     blocks_movement: false,
                     blocks_vision: *vision,
                 });
+                ed.status = format!(
+                    "Capa {name} colocada en ({x},{y}) {}x{}, giro {}º",
+                    w, h, ed.rotation
+                );
             }
         }
-        EntTool::Eraser => {}
+        _ => {
+            erase_at(ed, x, y);
+            match ed.tool {
+                EntTool::Hero(i) => {
+                    if let Some(arch) = HERO_ARCHETYPES.get(i % HERO_ARCHETYPES.len().max(1)) {
+                        ed.heroes.push(EditorHero {
+                            x,
+                            y,
+                            class: arch.class.to_string(),
+                        });
+                    }
+                }
+                EntTool::Monster(i) => {
+                    if let Some((_, race)) = MONSTER_RACES.get(i % MONSTER_RACES.len().max(1)) {
+                        ed.monsters.push(EditorMonster {
+                            x,
+                            y,
+                            race: race.to_string(),
+                        });
+                    }
+                }
+                EntTool::Eraser => {}
+                EntTool::Furniture(_) | EntTool::Overlay(_) => {}
+            }
+        }
     }
 }
 
-fn erase_at(ed: &mut EditorState, x: i32, y: i32) {
+pub fn erase_at(ed: &mut EditorState, x: i32, y: i32) {
     ed.entries.retain(|&(ex, ey)| !(ex == x && ey == y));
     ed.heroes.retain(|e| !(e.x == x && e.y == y));
     ed.monsters.retain(|e| !(e.x == x && e.y == y));
-    ed.furniture.retain(|e| !(e.x == x && e.y == y));
+    let covers: Vec<bool> = ed
+        .furniture
+        .iter()
+        .map(|f| ed.furniture_covers(f, x, y))
+        .collect();
+    let mut removed_anchors = Vec::new();
+    for (i, f) in ed.furniture.iter().enumerate() {
+        if covers[i] {
+            removed_anchors.push((f.x, f.y));
+        }
+    }
+    let mut idx = 0usize;
+    ed.furniture.retain(|_| {
+        let keep = !covers[idx];
+        idx += 1;
+        keep
+    });
+    for anchor in removed_anchors {
+        ed.furniture_rotations.remove(&anchor);
+    }
 }
 
 #[cfg(test)]
@@ -3004,5 +4416,471 @@ mod tests {
         let piece = selected_piece(&ed, PaletteCategory::Monsters);
         assert_eq!(piece.label, "Goblin");
         assert!(piece.image.is_some());
+    }
+
+    fn normalize_label(s: &str) -> String {
+        crate::gfx::assets::normalize_piece_name(s)
+    }
+
+    fn collect_txt_files(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
+        let Ok(entries) = std::fs::read_dir(dir) else {
+            return;
+        };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                collect_txt_files(&path, out);
+            } else if path.extension().and_then(|e| e.to_str()) == Some("txt") {
+                out.push(path);
+            }
+        }
+    }
+
+    fn png_size(path: &Path) -> (u32, u32) {
+        let bytes = std::fs::read(path).expect("leer PNG");
+        assert!(bytes.len() >= 24, "PNG demasiado corto: {}", path.display());
+        assert_eq!(&bytes[..8], b"\x89PNG\r\n\x1a\n");
+        let w = u32::from_be_bytes([bytes[16], bytes[17], bytes[18], bytes[19]]);
+        let h = u32::from_be_bytes([bytes[20], bytes[21], bytes[22], bytes[23]]);
+        (w, h)
+    }
+
+    #[test]
+    fn palette_has_no_duplicate_pieces_and_covers_map_objects() {
+        let mut seen = HashSet::new();
+        for category in all_categories() {
+            for entry in palette_entries(category) {
+                let key = normalize_label(entry.label);
+                assert!(
+                    seen.insert(key.clone()),
+                    "pieza duplicada en la paleta: '{}' ({category:?})",
+                    entry.label
+                );
+                let image = entry.image.expect("miniatura");
+                assert!(
+                    Path::new(env!("CARGO_MANIFEST_DIR")).join(image).exists(),
+                    "no existe {image} para {}",
+                    entry.label
+                );
+            }
+        }
+        for (name, _) in FURNITURE_KINDS {
+            assert_eq!(canonical_furniture_name(name), Some(*name), "{name}");
+            let image = crate::gfx::assets::furniture_icon(name)
+                .unwrap_or_else(|| panic!("mueble sin icono: {name}"));
+            assert!(
+                Path::new(env!("CARGO_MANIFEST_DIR")).join(image).exists(),
+                "no existe {image} para {name}"
+            );
+        }
+        for (name, _, _) in OVERLAY_KINDS {
+            assert_eq!(canonical_overlay_name(name), Some(*name), "{name}");
+            let image = crate::gfx::assets::furniture_icon(name)
+                .unwrap_or_else(|| panic!("capa sin icono: {name}"));
+            assert!(
+                Path::new(env!("CARGO_MANIFEST_DIR")).join(image).exists(),
+                "no existe {image} para {name}"
+            );
+        }
+        for (name, _) in crate::map::room_tile::ROOM_TILE_IMAGES {
+            assert!(
+                crate::map::room_tile::room_tile_size(name).is_some(),
+                "ficha sin tamaño nominal: {name}"
+            );
+        }
+        // Todos los muebles/objetos usados en los mapas deben estar cubiertos
+        // por la paleta y tener icono existente.
+        let maps_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("maps");
+        let mut files = Vec::new();
+        collect_txt_files(&maps_dir, &mut files);
+        assert!(!files.is_empty(), "no se encontraron mapas");
+        for file in files {
+            let text = std::fs::read_to_string(&file).expect("leer mapa");
+            for raw in text.lines() {
+                let line = raw.trim();
+                if line.starts_with('#') {
+                    continue;
+                }
+                let (is_overlay, rest) = if let Some(rest) = line.strip_prefix("Overlay,") {
+                    (true, rest)
+                } else if let Some(rest) = line.strip_prefix("Furniture,") {
+                    (false, rest)
+                } else {
+                    continue;
+                };
+                let parts: Vec<&str> = rest.split(',').map(str::trim).collect();
+                let Some(name) = parts.get(3) else {
+                    continue;
+                };
+                let canonical = if is_overlay {
+                    canonical_overlay_name(name)
+                } else {
+                    canonical_furniture_name(name)
+                };
+                assert!(
+                    canonical.is_some(),
+                    "objeto de {} sin entrada en la paleta: '{name}'",
+                    file.display()
+                );
+                let image = crate::gfx::assets::furniture_icon(name)
+                    .unwrap_or_else(|| panic!("objeto sin icono: '{name}' en {}", file.display()));
+                assert!(
+                    Path::new(env!("CARGO_MANIFEST_DIR")).join(image).exists(),
+                    "no existe {image} para '{name}'"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn room_tile_sizes_match_png_dimensions_and_rotation_swaps_axes() {
+        for (name, path) in crate::map::room_tile::ROOM_TILE_IMAGES {
+            let (px_w, px_h) = png_size(&Path::new(env!("CARGO_MANIFEST_DIR")).join(path));
+            let expected = (
+                (px_w as f32 / crate::map::room_tile::ROOM_TILE_PX_PER_CELL).round() as u32,
+                (px_h as f32 / crate::map::room_tile::ROOM_TILE_PX_PER_CELL).round() as u32,
+            );
+            assert_eq!(
+                crate::map::room_tile::room_tile_size(name),
+                Some(expected),
+                "tamaño de {name}"
+            );
+        }
+        assert_eq!(
+            crate::map::room_tile::room_tile_size("Throne_room"),
+            Some((5, 6))
+        );
+        assert_eq!(rotated_footprint(5, 6, 0), (5, 6));
+        assert_eq!(rotated_footprint(5, 6, 90), (6, 5));
+        assert_eq!(rotated_footprint(5, 6, 180), (5, 6));
+        assert_eq!(rotated_footprint(5, 6, 270), (6, 5));
+    }
+
+    fn floor_editor(width: usize, height: usize, room: u32) -> EditorState {
+        let mut ed = EditorState::new();
+        ed.width = width;
+        ed.height = height;
+        ed.tiles = vec![Tile::Floor; width * height];
+        ed.room_ids = vec![vec![room; width]; height];
+        ed.heroes.push(EditorHero {
+            x: 1,
+            y: 1,
+            class: "Barbarian".to_string(),
+        });
+        ed
+    }
+
+    #[test]
+    fn editor_places_room_tile_with_one_click_and_roundtrips() {
+        let mut ed = floor_editor(14, 12, 1);
+        let idx = crate::map::room_tile::ROOM_TILE_IMAGES
+            .iter()
+            .position(|(n, _)| *n == "Throne_room")
+            .expect("Throne_room");
+        ed.room_tile_choice = Some(idx);
+        ed.rotation = 90;
+        ed.place_room_tile_at(2, 1).expect("colocar ficha");
+        assert_eq!(ed.room_tiles.len(), 1);
+        let tile = &ed.room_tiles[0];
+        assert_eq!(
+            (tile.room, tile.x, tile.y, tile.w, tile.h, tile.rotation),
+            (1, 2, 1, 6, 5, 90)
+        );
+        let text = ed.render_map().expect("render");
+        assert!(
+            text.contains("1, Throne_room, x=2, y=1, w=6, h=5, giro=90"),
+            "{text}"
+        );
+        let map = crate::map::Map::parse(&text).expect("parse");
+        let rt = map.room_tile_for(1).expect("ficha");
+        assert_eq!((rt.x, rt.y, rt.w, rt.h, rt.rotation), (2, 1, 6, 5, 90));
+
+        // Un clic junto al borde ajusta el ancla para no salir del tablero.
+        ed.rotation = 0;
+        ed.place_room_tile_at(13, 11).expect("ficha junto al borde");
+        let tile = ed.room_tiles.iter().find(|t| t.room == 1).unwrap();
+        assert_eq!(
+            (tile.x, tile.y, tile.w, tile.h, tile.rotation),
+            (9, 6, 5, 6, 0)
+        );
+        let map = crate::map::Map::parse(&ed.render_map().unwrap()).expect("parse borde");
+        let rt = map.room_tile_for(1).unwrap();
+        assert!(rt.x >= 0 && rt.y >= 0);
+        assert!(rt.x + rt.w as i32 <= 14 && rt.y + rt.h as i32 <= 12);
+
+        // Girar la ficha existente intercambia ancho/alto y sigue siendo válida.
+        assert!(ed.rotate_room_tile_at(10, 7));
+        let tile = ed.room_tiles.iter().find(|t| t.room == 1).unwrap();
+        assert_eq!(tile.rotation, 90);
+        assert_eq!((tile.w, tile.h), (6, 5));
+        assert!(tile.x + tile.w as i32 <= 14 && tile.y + tile.h as i32 <= 12);
+        let map = crate::map::Map::parse(&ed.render_map().unwrap()).expect("parse girada");
+        assert_eq!(map.room_tile_for(1).unwrap().rotation, 90);
+
+        // Sin sala válida no se guarda una ficha inválida.
+        let mut walls = EditorState::new();
+        walls.tiles = vec![Tile::Wall; walls.width * walls.height];
+        walls.room_ids = vec![vec![0; walls.width]; walls.height];
+        walls.room_tile_choice = Some(idx);
+        assert!(walls.place_room_tile_at(0, 0).is_err());
+        assert!(walls.room_tiles.is_empty());
+    }
+
+    #[test]
+    fn editor_rotates_doors_and_normalizes_edges() {
+        let mut ed = floor_editor(10, 10, 1);
+        ed.doors.push(crate::map::map::DoorEdge {
+            x: 2,
+            y: 2,
+            dir: 0,
+            open: false,
+            secret: false,
+        });
+        assert!(ed.rotate_door_at(2, 2));
+        assert_eq!((ed.doors[0].x, ed.doors[0].y, ed.doors[0].dir), (2, 2, 1));
+        assert!(ed.rotate_door_at(2, 2));
+        assert_eq!((ed.doors[0].x, ed.doors[0].y, ed.doors[0].dir), (1, 2, 0));
+        assert!(ed.rotate_door_at(2, 2));
+        assert_eq!((ed.doors[0].x, ed.doors[0].y, ed.doors[0].dir), (2, 1, 1));
+        assert!(ed.rotate_door_at(2, 2));
+        assert_eq!((ed.doors[0].x, ed.doors[0].y, ed.doors[0].dir), (2, 2, 0));
+        let text = ed.render_map().expect("render puertas");
+        assert!(text.contains("[DOORS]\n2, 2, E"), "{text}");
+        let map = crate::map::Map::parse(&text).expect("parse puertas");
+        assert!(map.doors.iter().any(|d| d.x == 2 && d.y == 2 && d.dir == 0));
+
+        // Girar contra el borde no crea puertas fuera del tablero.
+        ed.doors = vec![crate::map::map::DoorEdge {
+            x: 0,
+            y: 0,
+            dir: 1,
+            open: false,
+            secret: false,
+        }];
+        assert!(!ed.rotate_door_at(0, 0));
+        assert_eq!((ed.doors[0].x, ed.doors[0].y, ed.doors[0].dir), (0, 0, 1));
+
+        // Colocación en las cuatro orientaciones normaliza Oeste/Norte.
+        let mut place = floor_editor(10, 10, 1);
+        place.toggle_door_edge_at(3, 3, false, 0).unwrap();
+        place.toggle_door_edge_at(3, 3, false, 90).unwrap();
+        place.toggle_door_edge_at(3, 3, false, 180).unwrap();
+        place.toggle_door_edge_at(3, 3, false, 270).unwrap();
+        assert!(
+            place
+                .doors
+                .iter()
+                .any(|d| d.x == 3 && d.y == 3 && d.dir == 0)
+        );
+        assert!(
+            place
+                .doors
+                .iter()
+                .any(|d| d.x == 3 && d.y == 3 && d.dir == 1)
+        );
+        assert!(
+            place
+                .doors
+                .iter()
+                .any(|d| d.x == 2 && d.y == 3 && d.dir == 0)
+        );
+        assert!(
+            place
+                .doors
+                .iter()
+                .any(|d| d.x == 3 && d.y == 2 && d.dir == 1)
+        );
+        place.toggle_door_edge_at(3, 3, false, 0).unwrap();
+        assert!(
+            !place
+                .doors
+                .iter()
+                .any(|d| d.x == 3 && d.y == 3 && d.dir == 0)
+        );
+        assert!(place.toggle_door_edge_at(0, 0, true, 180).is_err());
+    }
+
+    #[test]
+    fn editor_rotates_furniture_and_persists_giro() {
+        let mut ed = floor_editor(10, 10, 1);
+        let mesa = FURNITURE_KINDS
+            .iter()
+            .position(|(n, _)| *n == "Mesa")
+            .expect("Mesa");
+        ed.tool = EntTool::Furniture(mesa);
+        ed.rotation = 90;
+        place_at(&mut ed, 2, 2);
+        assert_eq!(ed.furniture.len(), 1);
+        assert_eq!(ed.furniture_rotation_at(2, 2), 90);
+        let text = ed.render_map().expect("render mesa girada");
+        assert!(
+            text.contains("Furniture, 2, 2, 1, Mesa, 2, 3, giro=90"),
+            "{text}"
+        );
+        let map = crate::map::Map::parse(&text).expect("parse mesa girada");
+        let mesa_f = map.furniture.iter().find(|f| f.name == "Mesa").unwrap();
+        assert_eq!(
+            (mesa_f.width, mesa_f.height, mesa_f.rotation),
+            (2, 3, Some(1))
+        );
+
+        assert!(ed.rotate_furniture_at(2, 2));
+        assert_eq!(ed.furniture_rotation_at(2, 2), 180);
+        let text = ed.render_map().expect("render mesa 180");
+        assert!(
+            text.contains("Furniture, 2, 2, 1, Mesa, 3, 2, giro=180"),
+            "{text}"
+        );
+        let map = crate::map::Map::parse(&text).expect("parse mesa 180");
+        let mesa_f = map.furniture.iter().find(|f| f.name == "Mesa").unwrap();
+        assert_eq!(
+            (mesa_f.width, mesa_f.height, mesa_f.rotation),
+            (3, 2, Some(2))
+        );
+    }
+
+    #[test]
+    fn editor_common_board_preserves_rooms_and_base_mask() {
+        let mut ed = EditorState::new();
+        ed.load_common_board().expect("tablero común");
+        assert_eq!((ed.width, ed.height), (28, 21));
+        let distinct: HashSet<u32> = ed
+            .room_ids
+            .iter()
+            .flatten()
+            .copied()
+            .filter(|r| *r > 0)
+            .collect();
+        assert!(distinct.len() >= 10, "pocas salas distintas: {distinct:?}");
+        assert_eq!(ed.room_ids[2][2], 1);
+        assert_eq!(ed.room_ids[2][7], 9);
+        assert_eq!(ed.room_ids[2][11], 3);
+        assert_eq!(ed.room_ids[1][1], 0);
+        ed.heroes.push(EditorHero {
+            x: 2,
+            y: 2,
+            class: "Barbarian".to_string(),
+        });
+        let text = ed.render_map().expect("render tablero común");
+        assert!(text.contains("[BASE]"));
+        assert!(text.contains("maps/templates/board.txt"));
+        let map =
+            crate::map::Map::parse_with_base(&text, "maps/test_board.txt").expect("parse base");
+        assert_eq!((map.width, map.height), (28, 21));
+        for y in 0..ed.height {
+            for x in 0..ed.width {
+                assert_eq!(
+                    map.room_id_at(x as i32, y as i32),
+                    ed.room_ids[y][x],
+                    "sala en ({x},{y})"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn editor_room_tiles_and_entities_use_real_rooms() {
+        let mut ed = EditorState::new();
+        ed.load_common_board().expect("tablero común");
+        // Sala 1 es el bloque 4x4 de (2,2); Battle_room es 4x4.
+        let idx = crate::map::room_tile::ROOM_TILE_IMAGES
+            .iter()
+            .position(|(n, _)| *n == "Battle_room")
+            .unwrap();
+        ed.room_tile_choice = Some(idx);
+        ed.rotation = 0;
+        ed.place_room_tile_at(2, 2).expect("ficha en sala 1");
+        assert_eq!(ed.room_tiles[0].room, 1);
+        assert_eq!(
+            (
+                ed.room_tiles[0].x,
+                ed.room_tiles[0].y,
+                ed.room_tiles[0].w,
+                ed.room_tiles[0].h
+            ),
+            (2, 2, 4, 4)
+        );
+        ed.heroes.push(EditorHero {
+            x: 2,
+            y: 2,
+            class: "Barbarian".to_string(),
+        });
+        ed.monsters.push(EditorMonster {
+            x: 6,
+            y: 2,
+            race: "Goblin".to_string(),
+        });
+        ed.furniture.push(EditorFurniture {
+            x: 3,
+            y: 3,
+            name: "Mesa".to_string(),
+            symbol: 'T',
+            blocks_movement: true,
+            blocks_vision: false,
+        });
+        let text = ed.render_map().expect("render");
+        let map = crate::map::Map::parse_with_base(&text, "maps/test_rooms.txt").expect("parse");
+        let rt = map.room_tile_for(1).expect("ficha sala 1");
+        assert_eq!(rt.image, "Battle_room");
+        assert!(map.entity_placements.iter().any(|p| {
+            p.entity.position.x == 2 && p.entity.position.y == 2 && p.declared_room == 1
+        }));
+        assert!(map.entity_placements.iter().any(|p| {
+            p.entity.position.x == 6 && p.entity.position.y == 2 && p.declared_room == 9
+        }));
+        let mesa = map.furniture.iter().find(|f| f.name == "Mesa").unwrap();
+        assert_eq!(mesa.room_id, 1);
+    }
+
+    #[test]
+    fn editor_painting_floor_keeps_existing_rooms_and_splits_on_walls() {
+        let mut ed = EditorState::new();
+        ed.load_common_board().expect("tablero común");
+        ed.paint_tile_at(0, 0, Brush::Floor);
+        assert_eq!(ed.tile_at(0, 0), Tile::Floor);
+        let new_room = ed.room_ids[0][0];
+        assert!(new_room > 0);
+        assert_eq!(ed.room_ids[2][2], 1);
+        assert_eq!(ed.room_ids[2][7], 9);
+        assert_eq!(ed.room_ids[2][11], 3);
+
+        // Pintar muro dentro de una sala no cambia las demás salas.
+        ed.paint_tile_at(4, 3, Brush::Wall);
+        assert_eq!(ed.tile_at(4, 3), Tile::Wall);
+        assert_eq!(ed.room_ids[2][2], 1);
+        assert_eq!(ed.room_ids[2][7], 9);
+
+        // Sala sintética que se parte en dos con un muro: una conserva su id
+        // y la otra recibe uno nuevo; la sala 9 intacta no cambia.
+        let mut split = EditorState::new();
+        split.width = 7;
+        split.height = 5;
+        split.tiles = vec![Tile::Floor; 35];
+        split.room_ids = vec![vec![0; 7]; 5];
+        for y in 0..5 {
+            for x in 0..5 {
+                split.room_ids[y][x] = 7;
+            }
+            split.room_ids[y][6] = 9;
+        }
+        for y in 0..5 {
+            split.paint_tile_at(2, y, Brush::Wall);
+        }
+        let left = split.room_ids[0][0];
+        let right = split.room_ids[0][3];
+        assert_eq!(left, 7);
+        assert_ne!(right, 7);
+        assert!(right > 0);
+        assert_eq!(split.room_ids[0][6], 9);
+        // Suelo nuevo junto a una sala existente hereda su sala.
+        let mut inherit = EditorState::new();
+        inherit.width = 5;
+        inherit.height = 5;
+        inherit.tiles = vec![Tile::Wall; 25];
+        inherit.room_ids = vec![vec![0; 5]; 5];
+        inherit.tiles[2 * 5 + 2] = Tile::Floor;
+        inherit.room_ids[2][2] = 5;
+        inherit.paint_tile_at(2, 3, Brush::Floor);
+        assert_eq!(inherit.room_ids[3][2], 5);
     }
 }
