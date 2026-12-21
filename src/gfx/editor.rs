@@ -230,7 +230,7 @@ impl Brush {
         use crate::gfx::assets::{TileIcon, tile_icon};
         match self {
             Brush::Wall => "images/Items/wall_of_stone.png",
-            Brush::Floor => "images/Tiles/Square_room.png",
+            Brush::Floor => "images/Tiles/floor_yellow.png",
             Brush::Blocked => tile_icon(TileIcon::Blocked),
             Brush::Door => tile_icon(TileIcon::DoorClosed),
             Brush::SecretDoor => tile_icon(TileIcon::SecretClosed),
@@ -571,7 +571,7 @@ impl PaletteCategory {
     pub fn icon(self) -> Option<&'static str> {
         use crate::gfx::assets::{TileIcon, tile_icon};
         Some(match self {
-            Self::Terrain => "images/Tiles/Square_room.png",
+            Self::Terrain => "images/Tiles/floor_yellow.png",
             Self::Doors => tile_icon(TileIcon::DoorClosed),
             Self::Traps => tile_icon(TileIcon::Trap(TrapType::Spear)),
             Self::Special => tile_icon(TileIcon::Stairs),
@@ -7069,6 +7069,17 @@ mod tests {
         inherit.room_ids[2][2] = 5;
         inherit.paint_tile_at(2, 3, Brush::Floor);
         assert_eq!(inherit.room_ids[3][2], 5);
+    }
+
+    #[test]
+    fn floor_palette_icon_is_the_yellow_square() {
+        assert_eq!(Brush::Floor.icon(), "images/Tiles/floor_yellow.png");
+        assert_eq!(
+            PaletteCategory::Terrain.icon(),
+            Some("images/Tiles/floor_yellow.png")
+        );
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(Brush::Floor.icon());
+        assert!(path.is_file(), "falta {}", path.display());
     }
 
     #[test]
