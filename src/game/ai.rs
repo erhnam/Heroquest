@@ -1166,6 +1166,13 @@ impl Board {
         if self.ice_cell_at(pos.x, pos.y).is_some() {
             return false;
         }
+        if self
+            .map
+            .room_tile_at_cell(pos.x, pos.y)
+            .is_some_and(|rt| rt.kind == crate::map::RoomTileKind::Sanctum)
+        {
+            return false;
+        }
         if !self.monster_tile_walkable(pos) {
             return false;
         }

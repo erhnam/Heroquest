@@ -113,5 +113,6 @@ Wandering, TerrorWarrior, TerrorWarrior
 4, Tras el Rastrillo está la Princesa Millandriell. El primer Héroe que entre en la celda recibe su ficha.
 
 [ROOM_TILES]
-# Cámara de Sinestra en el Reino del Reflejo.
-16, Mage_room
+# Cámara de Sinestra / Sanctasanctórum en el Reino del Reflejo: solo entra
+# un Héroe con la Esfera Celestial; los Monstruos no pueden entrar.
+16, Mage_room, tipo=sanctasanctorum

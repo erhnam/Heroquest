@@ -350,6 +350,9 @@ pub enum RoomTileKind {
     /// Sala Giratoria (El Retorno del Señor de los Brujos): al salir se tira
     /// 1 Dado Rojo para decidir por cuál de las cuatro puertas se sale.
     Rotating,
+    /// Sanctasanctórum (La Maga del Espejo): solo puede entrar un Héroe que
+    /// lleve la Esfera Celestial; los Monstruos no pueden entrar.
+    Sanctum,
 }
 
 /// Tile de habitación de expansión (ficha de cartón superpuesta al tablero).
@@ -2143,6 +2146,9 @@ impl Map {
                     "tipo" | "kind" | "tile" => match value.to_ascii_lowercase().as_str() {
                         "normal" => kind = RoomTileKind::Normal,
                         "giratoria" | "rotating" => kind = RoomTileKind::Rotating,
+                        "sanctasanctorum" | "sanctasanctórum" | "sanctum" => {
+                            kind = RoomTileKind::Sanctum
+                        }
                         other => {
                             return Err(format!(
                                 "Tipo de tile de habitación desconocido '{other}' en '{line}'"

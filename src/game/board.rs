@@ -3473,6 +3473,22 @@ impl Board {
             });
             return events;
         }
+        if self
+            .map
+            .room_tile_at_cell(to.x, to.y)
+            .is_some_and(|rt| rt.kind == RoomTileKind::Sanctum)
+            && !self
+                .entity(hero)
+                .is_some_and(|e| e.artifacts.iter().any(|a| a == "esfera_celestial"))
+        {
+            events.push(Event::Blocked {
+                hero,
+                name,
+                reason: "Solo puede entrar en el Sanctasanctórum un Héroe que lleve la Esfera Celestial."
+                    .into(),
+            });
+            return events;
+        }
         let mut tile = *self.map.tile_at(to.x, to.y).unwrap_or(&Tile::Wall);
         let on_bridge = self.is_ice_bridge(to.x, to.y);
         if on_bridge {

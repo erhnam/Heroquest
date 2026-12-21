@@ -915,8 +915,11 @@ Formato de cada línea:
   `Scepter_room`, `Jungle3`, `Water_room_4x4`). El catálogo completo está en
   `src/map/room_tile.rs`; una imagen desconocida invalida el mapa. Se puede
   escribir también la ruta `images/Tiles/<nombre>.png`.
-- **`tipo=normal|giratoria`** (o `kind=`): `normal` por defecto. `giratoria`
-  activa la regla de la Sala Giratoria; exige exactamente cuatro puertas.
+- **`tipo=normal|giratoria|sanctasanctorum`** (o `kind=`): `normal` por
+  defecto. `giratoria` activa la regla de la Sala Giratoria y exige
+  exactamente cuatro puertas. `sanctasanctorum` (alias `sanctum`) marca la
+  Habitación especial de La Maga del Espejo: solo puede entrar un Héroe que
+  lleve la Esfera Celestial y los Monstruos no pueden entrar.
 - **`x`, `y`, `w`, `h`** (o `ancho`/`alto`): rectángulo explícito en casillas.
   Si se omite, se usa el rectángulo que envuelve a la sala indicada. Sirve para
   fichas que ocupan varias salas o un fragmento de sala.
@@ -949,7 +952,7 @@ Ejemplo con rotación y rectángulo explícito:
 4. Si la ficha abarca varias salas o solo una parte, usa `x`, `y`, `w`, `h`
    con el rectángulo exacto en casillas (deben estar los cuatro). La sala
    indicada sigue siendo la referencia lógica.
-5. Añade `tipo=...` si tiene regla (`giratoria`), `giro=...` si el arte va
+5. Añade `tipo=...` si tiene regla (`giratoria`, `sanctasanctorum`), `giro=...` si el arte va
    rotado y `puertas=...` solo para la Sala Giratoria.
 6. No se puede declarar dos veces la misma sala, ni dos fichas con el mismo
    rectángulo, ni una ficha fuera del tablero; una imagen desconocida o una
@@ -973,6 +976,9 @@ dos fichas con el mismo rectángulo en el mismo mapa.
   Puerta 3 y `6` por la Puerta 4. La casilla de salida debe estar libre; si
   está ocupada o bloqueada, el movimiento se bloquea sin gastar movimiento.
   Entrar en la ficha o moverse dentro de ella no tira el dado.
+- **Sanctasanctórum** (`tipo=sanctasanctorum`, La Maga del Espejo): un Héroe
+  sin la Esfera Celestial no puede entrar (el movimiento se bloquea) y los
+  Monstruos no pueden entrar en la habitación.
 - **Salón del Trono** (`Throne_room`): ficha decorativa de la sala (M6/M10 de
   `trowl`); la regla de misión del trono y del jefe sigue en `[ENTITIES]`.
 - Las demás fichas especiales (`Scepter_room`, `Living_fog_room`,

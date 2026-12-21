@@ -70,7 +70,9 @@ verde.
 - [ ] `Abismo Insondable`: la regla de caída ya está implementada (foso en
       `Bottomless_chasm_room` = se pierde para siempre y se puede saltar como
       foso), pero falta marcar la grieta en `maps/congelado/mision10.txt`.
-- [ ] `Sanctasanctórum`.
+- [x] `Sanctasanctórum`: `tipo=sanctasanctorum` (solo entra un Héroe con la
+      Esfera Celestial; los Monstruos no pueden entrar) y asignado a la cámara
+      de Sinestra en `maps/espejo/mision10.txt`.
 - [x] `Hielo Mágico` atacable con armas (`A` + clic en la ficha): 3 dados
       por ataque, se destruye al acumular 5 Calaveras; `Muro de Hielo` crea
       Hielo Sólido (bloquea el paso pero no la visión y desaparece al morir el
