@@ -989,7 +989,7 @@ emplea el atajo `campaña/mNN:sX` = `maps/<campaña>/misionNN.txt`, sala `X`.
 | `Arena_room` | 5×4 | Arena de Misildia (decorativa) | `ttp/m10:s5` |
 | `Artificie_room` | 6×6 | Sala del Artífice (decorativa) | `espejo/m04:s12` |
 | `Battle_room` | 4×4 | Arena del Torneo del Fin del Mundo (decorativa) | `toh/m01:s8` |
-| `Bottomless_chasm_room` | 4×4 | Abismo Insondable (regla de libro pendiente) | `congelado/m10:s6` |
+| `Bottomless_chasm_room` | 4×4 | Abismo Insondable: fosos que caen para siempre al Héroe; se saltan como foso (falta marcar la grieta en M10) | `congelado/m10:s6` |
 | `Carpet_room` | 4×4 | Sala de la alfombra / torneo (decorativa) | `toh/m02:s8` |
 | `Cell_room` | 4×4 | Celda de prisión (decorativa) | `luna/m04:s21` |
 | `Church_room` | 12×9 | Templo / iglesia (decorativa) | `luna/m07:s12`, `ttp/m06:s12` |
@@ -1006,11 +1006,11 @@ emplea el atajo `campaña/mNN:sX` = `maps/<campaña>/misionNN.txt`, sala `X`.
 | `Forest_room` | 7×8 | Pantano / bosque (decorativa) | `cripta/m03:s13` |
 | `Frozen_crypt_room` | 5×3 | Cripta congelada (decorativa) | `congelado/m01:s9`, `congelado/m05:s9` |
 | `Ice_cave_room` | 5×6 | Cueva de hielo (decorativa) | `congelado/m02:s26` |
-| `Ice_ledge_room` | 3×5 | Cornisa de hielo (regla de caída pendiente) | `congelado/m04:s8`, `congelado/m06:s21`, `congelado/m08:s8` |
-| `Ice_room_1x2` | 1×2 | Placa de hielo de 1×2 (regla pendiente) | `congelado/m04:s4` |
-| `Ice_room_2_2x3` | 2×3 | Hielo mágico/resbaladizo de 2×3, variante 2 (regla pendiente) | `congelado/m06:s15` |
-| `Ice_room_2x3` | 2×3 | Hielo mágico/resbaladizo de 2×3 (regla pendiente) | `congelado/m02:s9` |
-| `Ice_vault` | 3×4 | Bóveda de Hielo (regla de búsqueda pendiente) | `congelado/m07:s26`, `congelado/m09:s23` |
+| `Ice_ledge_room` | 3×5 | Cornisa de Hielo (M4-E: tirada al entrar y al empezar turno en la sala; automatizada) | `congelado/m04:s8`, `congelado/m06:s21`, `congelado/m08:s8` |
+| `Ice_room_1x2` | 1×2 | Hielo Resbaladizo 1×2 (automatizado) | `congelado/m04:s4` |
+| `Ice_room_2_2x3` | 2×3 | Hielo Resbaladizo 2×3, variante 2 (automatizado) | `congelado/m06:s15` |
+| `Ice_room_2x3` | 2×3 | Hielo Resbaladizo 2×3 (automatizado) | `congelado/m02:s9` |
+| `Ice_vault` | 3×4 | Bóveda de Hielo: tirada de frío al entrar y al empezar turno (automatizado) | `congelado/m07:s26`, `congelado/m09:s23` |
 | `Jungle1` | 4×5 | Jungla de Delthrak, claro con estanque (terreno) | `delthrak/m02:s20` |
 | `Jungle2` | 4×4 | Jungla de Delthrak, roca (terreno) | `delthrak/m03:s6` |
 | `Jungle3` | 7×8 | Jungla de Delthrak, claro con flores (terreno) | `delthrak/m02:s13` |
@@ -1019,13 +1019,13 @@ emplea el atajo `campaña/mNN:sX` = `maps/<campaña>/misionNN.txt`, sala `X`.
 | `Jungle6` | 7×2 | Jungla de Delthrak, corredor de troncos 7×2 (terreno) | `delthrak/m02:s11` |
 | `Jungle8` | 7×8 | Jungla de Delthrak, claro nocturno (terreno) | `delthrak/m14:s12` |
 | `Lava_room` | 6×5 | Forja / lava (decorativa) | `cripta/m08:s12` |
-| `Living_fog_room` | 4×4 | Habitación de Niebla Viviente (ilusión pendiente) | `congelado/m07:s8`, `congelado/m09:s26` |
+| `Living_fog_room` | 4×4 | Habitación de Niebla Viviente: ilusión al atacar (M7-D, automatizada) | `congelado/m07:s8`, `congelado/m09:s26` |
 | `Mage_room` | 5×6 | Cámara de mago / Sinestra (decorativa) | `espejo/m10:s16`, `ttp/m04:s12` |
 | `Moria_room` | 8×8 | Mina / túneles de Moria (decorativa) | `cripta/m08:s8` |
 | `Pit_room` | 4×5 | Foso (decorativa) | `toh/m08:s5` |
 | `Rotating_room` | 4×4 | ESPECIAL: Sala Giratoria (dado rojo al salir; automatizada) | `trowl/m02:s9` |
 | `Sand_room` | 5×6 | Arena de arena / torneo (decorativa) | `toh/m03:s12` |
-| `Scepter_room` | 4×4 | Sala del Cetro (regla de entrada pendiente) | `congelado/m08:s11` |
+| `Scepter_room` | 4×4 | Sala del Cetro (tirada al entrar, automatizada) | `congelado/m08:s11` |
 | `Shelter_room` | 4×5 | Escondite / refugio (decorativa) | `luna/m02:s4` |
 | `Square_room` | 6×5 | Plaza (decorativa) | `luna/m02:s12` |
 | `Tavern_room` | 6×9 | Taberna «La Rata y la Vela» (decorativa) | `cripta/m01:s12` |
@@ -1033,7 +1033,7 @@ emplea el atajo `campaña/mNN:sX` = `maps/<campaña>/misionNN.txt`, sala `X`.
 | `The_seat_of_power_room` | 6×5 | Sede del Poder (decorativa) | `congelado/m09:s12`, `congelado/m10:s20` |
 | `Throne_room` | 5×6 | Salón del Trono (decorativa; jefe/trono en entidades) | `trowl/m06:s10`, `trowl/m10:s17` |
 | `Tomb_room` | 4×8 | Tumba (decorativa) | `ttp/m11:s13` |
-| `Treasure_room` | 3×4 | Habitación del Tesoro (decorativa) | `congelado/m10:s26` |
+| `Treasure_room` | 3×4 | Habitación del Tesoro del Gremlin de Hielo (decorativa; sin tirada propia) | `congelado/m10:s26` |
 | `Water_room_2x3` | 2×3 | Sala inundada de 2×3 (agua; decorativa) | `luna/m04:s14` |
 | `Water_room_3x4` | 3×4 | Sala inundada de 3×4 (agua; decorativa) | `luna/m01:s23` |
 | `Water_room_3x5` | 3×5 | Sala inundada de 3×5 (agua; decorativa) | `luna/m01:s8` |

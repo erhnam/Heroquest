@@ -46,13 +46,31 @@ verde.
 
 ## 2. Fichas y reglas de terreno restantes
 
-- [ ] `Abismo Insondable`.
-- [ ] `Niebla Venenosa` / `Niebla Viviente` (ilusión).
+- [x] Reglas de hielo según el PDF (páginas 5–6 y M4-E), corregidas:
+  - [x] `Hielo Resbaladizo`: Escudo Blanco = cae y termina el turno;
+        cualquier otro resultado permite seguir; Raquetas lo anulan.
+  - [x] `Bóveda de Hielo`: tirada al entrar y al empezar turno; Calavera =
+        1 PC; protecciones de frío lo evitan.
+  - [x] `Río Helado`: cuesta 2 de movimiento por casilla; Escudo Blanco =
+        1 PC; Monstruos no sufren limitaciones ni daño.
+  - [x] `Cornisa de Hielo` (M4-E): una tirada al entrar (Calavera/Escudo
+        Blanco seguro); Escudo Negro = 1 PC + segunda tirada (otro negro =
+        desaparece; si no, vuelve a la casilla anterior).
+  - [x] `Sala del Cetro` (solo Escudo Negro permite continuar al entrar).
+  - [x] `Habitación del Tesoro del Gremlin`: sin tirada de daño propia al
+        buscar (se quitó la regla errónea de `Treasure_room`).
+- [x] `Niebla Viviente` (M7-D): al atacar a un Monstruo tira 1 Dado;
+      Escudo Negro o Calavera = ilusión y pierde el ataque; solo Escudo
+      Blanco ataca al Monstruo real. Los Monstruos sí ven a los Héroes.
+- [x] Monstruos en `Río Helado` / `Hielo Resbaladizo`: confirmado en el PDF
+      que los Monstruos no se ven afectados (no requieren tirada).
+- [ ] `Abismo Insondable`: la regla de caída ya está implementada (foso en
+      `Bottomless_chasm_room` = se pierde para siempre y se puede saltar como
+      foso), pero falta marcar la grieta en `maps/congelado/mision10.txt`.
 - [ ] `Sanctasanctórum`.
 - [ ] `Hielo Mágico` atacable (5 Calaveras).
 - [ ] `Tobogán de Hielo`.
 - [ ] `Puente de Hielo` real (hoy aproximado).
-- [ ] Monstruos entrando en `Río Helado` y otras casillas de hielo.
 - [ ] Revisar si alguna ficha grande (templo, taberna, dragón) necesita
       rectángulo explícito ajustado al plano.
 - [ ] Decidir el diseño del ala este sellada de `maps/tsqt/mision04.txt`.

@@ -1747,19 +1747,33 @@ impl GameState {
             .entity(id)
             .is_some_and(|e| e.is_hero() && e.identity.class == "Monk")
             && no_los_foes;
+        {
+            let Some(entity) = self.board.entity_mut(id) else {
+                self.hero_cursor += 1;
+                self.start_or_enemy(events);
+                return;
+            };
+            entity.start_turn_effects();
+            if no_los_foes {
+                entity.battle_fury = false;
+                entity.frozen_skin = false;
+            }
+            if monk_recovers {
+                entity.monk_styles_exhausted = [false; 4];
+            }
+        }
+        // Reglas de terreno al comenzar el turno (Bóveda de Hielo, Cornisa).
+        let (terrain_events, terrain_ends_turn) =
+            self.board.start_hero_terrain(id, &mut *self.dice);
+        events.extend(terrain_events);
+        if terrain_ends_turn {
+            skip_turn = true;
+        }
         let Some(entity) = self.board.entity_mut(id) else {
             self.hero_cursor += 1;
             self.start_or_enemy(events);
             return;
         };
-        entity.start_turn_effects();
-        if no_los_foes {
-            entity.battle_fury = false;
-            entity.frozen_skin = false;
-        }
-        if monk_recovers {
-            entity.monk_styles_exhausted = [false; 4];
-        }
         // La Niebla y el paso de muros duran hasta el siguiente turno; el
         // Manto de las Sombras los mantiene hasta consumir su próximo movimiento.
         let dust_turn = entity.dust_next_turn;

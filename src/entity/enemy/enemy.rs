@@ -547,6 +547,7 @@ pub fn new_enemy(
         room_id,
         active: false,
         in_pit: false,
+        ice_fallen: false,
         has_tools: false,
         carrying_mine_gold: false,
         direct_loot: false,

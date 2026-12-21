@@ -284,6 +284,7 @@ pub fn new_hero(
         room_id,
         active: true,
         in_pit: false,
+        ice_fallen: false,
         has_tools,
         carrying_mine_gold: false,
         direct_loot: false,

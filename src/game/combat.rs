@@ -63,7 +63,7 @@ impl Board {
         &mut self,
         attacker: EntityId,
         target: EntityId,
-        turn: Option<&mut HeroTurnState>,
+        mut turn: Option<&mut HeroTurnState>,
         dice: &mut dyn Dice,
     ) -> Vec<Event> {
         let mut events = Vec::new();
@@ -195,6 +195,52 @@ impl Board {
                 reason: "El objetivo está fuera de alcance o sin línea de visión.".into(),
             });
             return events;
+        }
+        // Habitación de Niebla Viviente (Horror Congelado M7-D): al atacar a
+        // un Monstruo, tira primero 1 Dado de Combate. Escudo Negro o
+        // Calavera = ataca a una ilusión y pierde el ataque; solo el Escudo
+        // Blanco permite atacar al Monstruo real. Los Monstruos sí ven a los
+        // Héroes.
+        if attacker_is_hero
+            && self.entity(target).is_some_and(|t| t.is_enemy())
+            && self.position_of(target).is_some_and(|tp| {
+                self.map
+                    .room_tile_at_cell(tp.x, tp.y)
+                    .is_some_and(|rt| rt.image == "Living_fog_room")
+            })
+        {
+            let face = dice.face();
+            if !face.is_white() {
+                if let Some(turn_state) = turn.as_deref_mut() {
+                    turn_state.take_action();
+                }
+                let defender_name = self
+                    .entity(target)
+                    .map(|e| e.name().to_string())
+                    .unwrap_or_default();
+                events.push(Event::AttackResolved {
+                    attacker,
+                    attacker_name: attacker_name.clone(),
+                    defender: target,
+                    defender_name: defender_name.clone(),
+                    attack_dice: 1,
+                    attack_hits: 0,
+                    attack_faces: vec![face],
+                    defense_dice: 0,
+                    defense_blocks: 0,
+                    defense_faces: Vec::new(),
+                    defender_is_hero: false,
+                    damage: 0,
+                    killed: false,
+                    blunt: false,
+                    stunned: false,
+                });
+                events.push(Event::Info(format!(
+                    "{attacker_name} ataca a una ilusión de la Niebla Viviente ({}): pierde el ataque contra {defender_name}.",
+                    face.glyph()
+                )));
+                return events;
+            }
         }
         // Arco Élfico de la Venganza: solo Elfa; 4 flechas; mata al
         // Monstruo salvo que saque un Escudo Negro en 1 Dado de Combate.

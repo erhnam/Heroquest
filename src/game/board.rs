@@ -3313,6 +3313,15 @@ impl Board {
             });
             return events;
         }
+        let river_ice = self.river_ice_at(to.x, to.y);
+        if river_ice && turn.movement_remaining < 2 {
+            events.push(Event::Blocked {
+                hero,
+                name,
+                reason: "El Río Helado cuesta 2 casillas de movimiento.".into(),
+            });
+            return events;
+        }
         // El Estanque y la Fogata son atravesables, pero no se puede terminar
         // el turno en su casilla: hace falta movimiento para entrar y salir.
         if (self.water_at(to.x, to.y) || self.bonfire_at(to.x, to.y)) && turn.movement_remaining < 2
@@ -3528,23 +3537,50 @@ impl Board {
                     self.finish_must_leave_step(hero, turn, &mut events);
                     return events;
                 }
-                if let Some(entity) = self.entity_mut(hero) {
-                    entity.position = to;
-                    entity.in_pit = true;
-                    entity.take_damage(1);
+                let abyss = self
+                    .map
+                    .room_tile_at_cell(to.x, to.y)
+                    .is_some_and(|rt| rt.image == "Bottomless_chasm_room");
+                if abyss {
+                    if let Some(entity) = self.entity_mut(hero) {
+                        entity.position = to;
+                        entity.in_pit = true;
+                        entity.trapped_forever = true;
+                        entity.vitality.body = 0;
+                    }
+                    turn.consume_step();
+                    turn.end_turn();
+                    events.push(Event::TrapTriggered {
+                        hero,
+                        name: name.clone(),
+                        pos: to,
+                        kind: TrapType::Pit,
+                        damage: 1,
+                        dodged: false,
+                        faces: Vec::new(),
+                    });
+                    events.push(Event::Info(format!(
+                        "{name} cae en el Abismo Insondable y se pierde para siempre."
+                    )));
+                } else {
+                    if let Some(entity) = self.entity_mut(hero) {
+                        entity.position = to;
+                        entity.in_pit = true;
+                        entity.take_damage(1);
+                    }
+                    turn.consume_step();
+                    turn.end_turn();
+                    events.push(Event::TrapTriggered {
+                        hero,
+                        name,
+                        pos: to,
+                        kind: TrapType::Pit,
+                        damage: 1,
+                        dodged: false,
+                        faces: Vec::new(),
+                    });
+                    events.push(Event::Info("Has caído en un foso. Turno terminado.".into()));
                 }
-                turn.consume_step();
-                turn.end_turn();
-                events.push(Event::TrapTriggered {
-                    hero,
-                    name,
-                    pos: to,
-                    kind: TrapType::Pit,
-                    damage: 1,
-                    dodged: false,
-                    faces: Vec::new(),
-                });
-                events.push(Event::Info("Has caído en un foso. Turno terminado.".into()));
             }
             _ => {
                 if let Some(entity) = self.entity_mut(hero) {
@@ -3558,7 +3594,7 @@ impl Board {
                     self.mission_started = true;
                 }
                 turn.consume_step();
-                if hindering {
+                if hindering || river_ice {
                     turn.consume_step();
                 }
                 if cloak_used && let Some(event) = self.consume_elf_cloak(hero) {
@@ -3586,7 +3622,7 @@ impl Board {
                     to,
                     remaining: moved_remaining,
                 });
-                self.apply_ice_terrain(hero, to, turn, dice, &mut events);
+                self.apply_ice_terrain(hero, from, to, turn, dice, &mut events);
                 // Fogata: 1 Dado de Combate; calavera = 1 PC.
                 if self.bonfire_at(to.x, to.y) {
                     let face = dice.face();
@@ -4135,20 +4171,92 @@ impl Board {
         events
     }
 
+    /// ¿La casilla es un corredor de Río Helado de El Horror Congelado?
+    fn river_ice_at(&self, x: i32, y: i32) -> bool {
+        self.map.room_tile_at_cell(x, y).is_some_and(|rt| {
+            matches!(
+                rt.image.as_str(),
+                "Flooded_corridor_1x2"
+                    | "Flooded_corridor_1x3"
+                    | "Flooded_corridor_1x4"
+                    | "Flooded_corridor_1x5"
+                    | "River_ice"
+            )
+        })
+    }
+
+    /// ¿El movimiento entra en un tile de habitación distinto del de salida?
+    fn enters_room_tile(&self, from: crate::entity::Position, to: crate::entity::Position) -> bool {
+        let Some(to_rt) = self.map.room_tile_at_cell(to.x, to.y) else {
+            return false;
+        };
+        self.map
+            .room_tile_at_cell(from.x, from.y)
+            .is_none_or(|from_rt| from_rt.room != to_rt.room)
+    }
+
+    /// Tirada de la Cornisa de Hielo (M4-E): calavera/escudo blanco = sigue;
+    /// escudo negro = 1 PC y segunda tirada: otro negro = desaparece; si no,
+    /// vuelve a la casilla anterior y termina el turno. Devuelve `true` si el
+    /// turno del Héroe debe terminar.
+    fn resolve_ice_crevasse(
+        &mut self,
+        hero: EntityId,
+        fallback: crate::entity::Position,
+        name: &str,
+        dice: &mut dyn Dice,
+        events: &mut Vec<Event>,
+    ) -> bool {
+        let first = dice.face();
+        if !first.is_black() {
+            return false;
+        }
+        if let Some(entity) = self.entity_mut(hero) {
+            entity.take_cold_damage(1);
+        }
+        events.push(Event::Info(format!(
+            "{name} comienza a caer en la grieta ({}): pierde 1 PC. Tira de nuevo.",
+            first.glyph()
+        )));
+        let second = dice.face();
+        if second.is_black() {
+            if let Some(entity) = self.entity_mut(hero) {
+                entity.vitality.body = 0;
+                entity.trapped_forever = true;
+            }
+            events.push(Event::Info(format!(
+                "{name} saca otro Escudo Negro ({}) y se precipita en la grieta: desaparece para siempre.",
+                second.glyph()
+            )));
+        } else {
+            if let Some(entity) = self.entity_mut(hero) {
+                entity.position = fallback;
+            }
+            events.push(Event::Info(format!(
+                "{name} se agarra al borde ({}), vuelve a ({},{}) y termina su turno.",
+                second.glyph(),
+                fallback.x,
+                fallback.y
+            )));
+        }
+        true
+    }
+
     /// Reglas de las fichas de hielo de El Horror Congelado al pisar una
-    /// casilla: resbaladizo, placa, cornisa, Sala del Cetro y Río Helado.
+    /// casilla: resbaladizo, cornisa, Sala del Cetro, Bóveda y Río Helado.
     fn apply_ice_terrain(
         &mut self,
         hero: EntityId,
+        from: crate::entity::Position,
         to: crate::entity::Position,
         turn: &mut HeroTurnState,
         dice: &mut dyn Dice,
         events: &mut Vec<Event>,
     ) {
-        let Some((image, rect)) = self
+        let Some((image, room)) = self
             .map
             .room_tile_at_cell(to.x, to.y)
-            .map(|rt| (rt.image.clone(), (rt.x, rt.y, rt.w, rt.h)))
+            .map(|rt| (rt.image.clone(), rt.room))
         else {
             return;
         };
@@ -4157,66 +4265,53 @@ impl Board {
             .map(|e| e.name().to_string())
             .unwrap_or_default();
         let protected = self.entity(hero).is_some_and(|e| e.protects_from_cold());
+        let entered = self.enters_room_tile(from, to);
         match image.as_str() {
-            "Ice_room_2x3" | "Ice_room_2_2x3" => {
+            // Hielo Resbaladizo: escudo blanco = cae y termina el turno;
+            // cualquier otro resultado permite seguir. Raquetas lo anulan.
+            "Ice_room_2x3" | "Ice_room_2_2x3" | "Ice_room_1x2" => {
                 let raquetas = self.entity(hero).is_some_and(|e| e.ignores_slippery_ice());
-                if !protected && !raquetas {
+                if !raquetas {
                     let face = dice.face();
-                    if !face.is_white() {
+                    if face.is_white() {
+                        if let Some(entity) = self.entity_mut(hero) {
+                            entity.ice_fallen = true;
+                        }
                         turn.movement_remaining = 0;
-                        turn.moved = true;
+                        turn.end_turn();
                         events.push(Event::Info(format!(
-                            "{name} resbala en el hielo ({}): su movimiento termina.",
+                            "{name} resbala en el Hielo Resbaladizo ({}): cae y su turno termina; no podrá actuar ni defenderse hasta su siguiente turno.",
                             face.glyph()
                         )));
                     }
                 }
             }
-            "Ice_room_1x2" => {
-                let (rx, ry, rw, rh) = rect;
-                let mut dest = to;
-                for y in ry..ry + rh as i32 {
-                    for x in rx..rx + rw as i32 {
-                        if (x, y) != (to.x, to.y) {
-                            dest = crate::entity::Position::new(x, y);
-                        }
-                    }
-                }
-                if dest != to
-                    && self.map.is_walkable(dest.x, dest.y)
-                    && self.entity_at(dest.x, dest.y).is_none()
-                    && let Some(entity) = self.entity_mut(hero)
-                {
-                    entity.position = dest;
+            // Cornisa de Hielo: tirada al entrar en la habitación desde fuera.
+            "Ice_ledge_room" if entered => {
+                let ended = self.resolve_ice_crevasse(hero, from, &name, dice, events);
+                if ended {
                     turn.movement_remaining = 0;
-                    events.push(Event::Info(format!(
-                        "{name} se desliza por la placa de hielo."
-                    )));
-                }
-            }
-            "Ice_ledge_room" => {
-                let face = dice.face();
-                if !face.is_white() {
-                    if let Some(entity) = self.entity_mut(hero) {
-                        entity.take_cold_damage(1);
-                    }
                     turn.end_turn();
-                    events.push(Event::Info(format!(
-                        "{name} resbala de la cornisa de hielo ({}): pierde 1 PC y el turno termina.",
-                        face.glyph()
-                    )));
                 }
             }
-            "Scepter_room" => {
+            // Sala del Cetro: solo se tira al entrar en ella.
+            "Scepter_room" if entered => {
                 let face = dice.face();
                 if !face.is_black() {
                     turn.movement_remaining = 0;
+                    turn.end_turn();
                     events.push(Event::Info(format!(
-                        "{name} no supera la prueba de la Sala del Cetro ({}): movimiento detenido.",
+                        "{name} no supera la prueba de la Sala del Cetro ({}): su turno termina.",
                         face.glyph()
                     )));
                 }
             }
+            // Bóveda de Hielo: al entrar en ella, 1 dado; calavera = 1 PC.
+            "Ice_vault" if entered => {
+                events.extend(self.ice_vault_roll(hero, room, &name, dice));
+            }
+            // Río Helado: cada casilla cuesta 2 de movimiento (ya cobrado en
+            // move_step) y al entrar se tira 1 dado: escudo blanco = 1 PC.
             "Flooded_corridor_1x2"
             | "Flooded_corridor_1x3"
             | "Flooded_corridor_1x4"
@@ -4225,17 +4320,74 @@ impl Board {
                 if !protected =>
             {
                 let face = dice.face();
-                if face.is_skull() {
+                if face.is_white() {
                     if let Some(entity) = self.entity_mut(hero) {
                         entity.take_cold_damage(1);
                     }
                     events.push(Event::Info(format!(
-                        "{name} pisa el agua helada ({}): pierde 1 PC.",
+                        "{name} pisa el Río Helado ({}): pierde 1 PC por el frío.",
                         face.glyph()
                     )));
                 }
             }
             _ => {}
+        }
+    }
+
+    /// Tirada de frío de la Bóveda de Hielo (al entrar o al empezar turno).
+    fn ice_vault_roll(
+        &mut self,
+        hero: EntityId,
+        _room: u32,
+        name: &str,
+        dice: &mut dyn Dice,
+    ) -> Vec<Event> {
+        if self.entity(hero).is_some_and(|e| e.protects_from_cold()) {
+            return Vec::new();
+        }
+        let face = dice.face();
+        if !face.is_skull() {
+            return Vec::new();
+        }
+        if let Some(entity) = self.entity_mut(hero) {
+            entity.take_cold_damage(1);
+        }
+        vec![Event::Info(format!(
+            "{name} siente el frío de la Bóveda de Hielo ({}): pierde 1 PC.",
+            face.glyph()
+        ))]
+    }
+
+    /// Reglas de terreno al comienzo del turno de un Héroe: frío de la
+    /// Bóveda de Hielo y comprobación de la Cornisa de Hielo. Devuelve los
+    /// eventos y si el turno debe terminar.
+    pub fn start_hero_terrain(
+        &mut self,
+        hero: EntityId,
+        dice: &mut dyn Dice,
+    ) -> (Vec<Event>, bool) {
+        let Some(pos) = self.entity(hero).map(|e| e.position) else {
+            return (Vec::new(), false);
+        };
+        let Some((image, room)) = self
+            .map
+            .room_tile_at_cell(pos.x, pos.y)
+            .map(|rt| (rt.image.clone(), rt.room))
+        else {
+            return (Vec::new(), false);
+        };
+        let name = self
+            .entity(hero)
+            .map(|e| e.name().to_string())
+            .unwrap_or_default();
+        match image.as_str() {
+            "Ice_vault" => (self.ice_vault_roll(hero, room, &name, dice), false),
+            "Ice_ledge_room" => {
+                let mut events = Vec::new();
+                let ended = self.resolve_ice_crevasse(hero, pos, &name, dice, &mut events);
+                (events, ended)
+            }
+            _ => (Vec::new(), false),
         }
     }
 
@@ -6535,38 +6687,6 @@ impl Board {
                 ..Default::default()
             },
         ));
-
-        // Reglas de fichas de El Horror Congelado al buscar tesoro.
-        if let Some(tile) = self.map.room_tile_at_cell(origin.x, origin.y) {
-            match tile.image.as_str() {
-                "Ice_vault" => {
-                    let protected = self.entity(hero).is_some_and(|e| e.protects_from_cold());
-                    if !protected {
-                        if let Some(entity) = self.entity_mut(hero) {
-                            entity.take_cold_damage(1);
-                        }
-                        events.push(Event::Info(format!(
-                            "{actor_name} pierde 1 PC en la Bóveda de Hielo."
-                        )));
-                    }
-                }
-                "Treasure_room" => {
-                    let face = dice.face();
-                    if face.is_skull() {
-                        if let Some(entity) = self.entity_mut(hero) {
-                            entity.take_cold_damage(1);
-                        }
-                        turn.take_action();
-                        events.push(Event::SearchResult(format!(
-                            "{actor_name} busca en la Habitación del Tesoro, saca una Calavera ({}) y pierde 1 PC sin ganar nada.",
-                            face.glyph()
-                        )));
-                        return events;
-                    }
-                }
-                _ => {}
-            }
-        }
 
         // Trampa de cofre/mobiliario activa en la habitación: se dispara
         // antes de poder registrar nada (hay que desactivarla primero).

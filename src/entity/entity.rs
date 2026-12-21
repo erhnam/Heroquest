@@ -51,6 +51,9 @@ pub struct Entity {
     pub room_id: u32,
     pub active: bool,
     pub in_pit: bool,
+    /// Derribado en el Hielo Resbaladizo: sin acciones ni defensa hasta su próximo turno.
+    #[serde(default)]
+    pub ice_fallen: bool,
     pub has_tools: bool,
     /// Monedas de oro (tesoros y compras entre misiones).
     pub gold: u32,
@@ -499,9 +502,14 @@ impl Entity {
     /// El Bardo ligero (+1 sin escudo ni armadura metálica) y la Forma de Oso
     /// también suman aquí.
     pub fn defense_dice(&self) -> u8 {
-        // Hipnotizado / desequilibrado: no puede defenderse. Tampoco quien
-        // lleva el oro de la mina.
-        if self.is_npc() || self.hypnotized || self.carrying_mine_gold || self.off_balance {
+        // Hipnotizado / desequilibrado / caído en hielo: no puede defenderse.
+        // Tampoco quien lleva el oro de la mina.
+        if self.is_npc()
+            || self.hypnotized
+            || self.carrying_mine_gold
+            || self.off_balance
+            || self.ice_fallen
+        {
             return 0;
         }
         // Parálisis Mental: mientras esté congelado solo puede tirar 1 dado.
@@ -1193,6 +1201,7 @@ impl Entity {
         self.monk_technique_used = false;
         self.cold_damage_taken = 0;
         self.warmth_used = false;
+        self.ice_fallen = false;
         self.rabbit_boots_used = false;
         self.spells_cast_this_turn = 0;
     }
