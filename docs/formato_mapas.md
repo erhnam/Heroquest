@@ -967,6 +967,16 @@ Ejemplo con rotación y rectángulo explícito:
 Cada sala solo puede tener una ficha (`id duplicado` es error) y no se admiten
 dos fichas con el mismo rectángulo en el mismo mapa.
 
+### Fichas grandes (templo, taberna, dragón)
+
+Revisadas las fichas grandes (`Church_room`, `Tavern_room`, `Dragon_room`,
+`Telor_room`, `Tomb_room`, `Throne_room`): no necesitan rectángulo explícito.
+El rectángulo implícito de su sala es el área lógica que usan las reglas, y el
+arte se muestrea por casilla sobre las casillas de suelo visibles; ampliarlo
+con `x/y/w/h` haría que la ficha pisara salas o muros vecinos. Las fichas que ya
+tienen un rectángulo explícito (p. ej. `Throne_room` de `congelado/m01`) lo
+conservan porque su sala se comparte con otra zona del plano.
+
 ### Reglas automatizadas
 
 - **Hielo Mágico / Puente de Hielo / Muro de Hielo**: el motor guarda fichas

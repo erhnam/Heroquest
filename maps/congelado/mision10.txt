@@ -126,13 +126,19 @@ Wandering, PolarWarbear
 # Notas H/I/L: tres Túneles de Hielo enlazados.
 # Puerta añadida al separar la sala Q (26) / sala D (13) en el tablero común.
 6, 10, S
+[TRAPS]
+# Habitación del Abismo Insondable (sala 6): grieta central que se puede
+# saltar como foso; si un Héroe cae, se pierde para siempre.
+19, 8, foso
+
 [TUNNEL]
 10, 1, 14, 1
 17, 5, 18, 7
 24, 10, 24, 12
 
 [ROOM_TILES]
-# Sala 2 (K): Habitación del Tesoro del Gremlin de Hielo; cámara final y abismo.
+# Sala 2 (K): Habitación del Tesoro del Gremlin de Hielo; cámara final y abismo
+# (la grieta de la sala 6 está en [TRAPS]).
 26, Treasure_room
 20, The_seat_of_power_room
 6, Bottomless_chasm_room

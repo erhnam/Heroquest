@@ -7,8 +7,10 @@ verde.
 
 ## 1. Cartas, artefactos y objetos especiales
 
-- [ ] Auditoría final carta↔motor y marcar cada carta como `exacta`,
-      `aproximada` o `pendiente` en `docs/indice_cartas.md`.
+- [x] Auditoría final carta↔motor: las 458 cartas de `cartas.txt` marcadas en
+      `docs/indice_cartas.md` (444 exactas, 5 aproximadas, 9 pendientes:
+      mercenarios/contratación, Cuerno de Guerra de Mando y 3 cartas con
+      mecánicas de mesa/estado no persistentes).
 - [ ] Equipo especial:
   - [x] `Abrojos`.
   - [x] `Bomba de Humo`.
@@ -45,7 +47,12 @@ verde.
       Venganza, Espada Larga de Hueso (nombre propio), Lanza de la Reina de
       Hielo, Varita de Telor (2 dados) y Varita de Mythic (3 dados); `Varita
       de Celeridad`/`Maza` quedan como alias documentados en `docs/objetos.md`.
-- [ ] Eventos de mazmorra y efectos de misión que aún usan aproximaciones.
+- [x] Eventos de mazmorra y efectos de misión revisados: herramientas
+      (`tools`/`bandolier`) como equipo especial, llaves automáticas por
+      etiqueta, Pociones de Visión/Maldición, Elixir de Vida, botín de
+      artefactos y cartas antes de resolver; las reglas que exigen mesa o
+      cambios de tablero entre mapas quedan marcadas como aproximadas en la
+      auditoría y en cada mapa.
 
 ## 2. Fichas y reglas de terreno restantes
 
@@ -67,9 +74,9 @@ verde.
       Blanco ataca al Monstruo real. Los Monstruos sí ven a los Héroes.
 - [x] Monstruos en `Río Helado` / `Hielo Resbaladizo`: confirmado en el PDF
       que los Monstruos no se ven afectados (no requieren tirada).
-- [ ] `Abismo Insondable`: la regla de caída ya está implementada (foso en
-      `Bottomless_chasm_room` = se pierde para siempre y se puede saltar como
-      foso), pero falta marcar la grieta en `maps/congelado/mision10.txt`.
+- [x] `Abismo Insondable`: foso central añadido en la sala 6 de
+      `maps/congelado/mision10.txt` (se salta como foso; caer en
+      `Bottomless_chasm_room` pierde al Héroe para siempre).
 - [x] `Sanctasanctórum`: `tipo=sanctasanctorum` (solo entra un Héroe con la
       Esfera Celestial; los Monstruos no pueden entrar) y asignado a la cámara
       de Sinestra en `maps/espejo/mision10.txt`.
@@ -84,9 +91,13 @@ verde.
       en sentido opuesto, tira 1 dado (Escudo Blanco = 1 PC) y termina el
       turno; los Monstruos no pueden entrar. No hay aún mapa oficial que lo
       use, pero el formato y el motor lo soportan.
-- [ ] Revisar si alguna ficha grande (templo, taberna, dragón) necesita
-      rectángulo explícito ajustado al plano.
-- [ ] Decidir el diseño del ala este sellada de `maps/tsqt/mision04.txt`.
+- [x] Fichas grandes (templo, taberna, dragón, Telor, tumba, trono) revisadas:
+      no necesitan rectángulo explícito; el arte se ajusta al suelo visible de
+      su sala y ampliarlo invadiría salas/muros vecinos (documentado en
+      `docs/formato_mapas.md`).
+- [x] Ala este de `maps/tsqt/mision04.txt`: se mantiene sellada como muro
+      fuera del área jugable; no hay notas que describan acceso y no se
+      inventan salas/puertas (documentado en el mapa).
 
 ## 3. Fase 2 — mapas desde los planos reales
 

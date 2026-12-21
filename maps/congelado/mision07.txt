@@ -123,8 +123,9 @@ Wandering, Yeti
 [EXIT]
 26, 19
 
-# Nota D: la niebla de la Habitación de la Niebla Viviente se describe al
-# revelarla; la tirada para distinguir ilusión de monstruo se juega en mesa.
+# Nota D: la Habitación de la Niebla Viviente se describe al revelarla; al
+# atacar a un Monstruo se tira 1 Dado de Combate: Escudo Negro/Calavera =
+# ilusión (pierde el ataque), Escudo Blanco = Monstruo real (M7-D, implementado).
 [ROOM_NOTE]
 8, Una niebla espesa cubre esta habitación. Los Monstruos y las ilusiones de niebla están por todas partes: cada vez que un Héroe ataque a un Monstruo, tira primero un Dado de Combate para ver si ataca a una ilusión o a un Monstruo real.
 

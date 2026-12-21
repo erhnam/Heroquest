@@ -3,6 +3,9 @@
 "¡Habéis probado vuestra valía, héroes, con vuestra victoria contra la hechicera Kavra, que parecía poder combinar magia del Terror y magia Elemental! Se han llevado el cadáver de Nelath a La Fortaleza del Pantano Desolado, un lugar vil. Probablemente no serán pocas las fuerzas de Zargon que encontraréis allí. Tened cuidado con los goblins y sus trampas mientras buscáis a Udren, una guardia orca que puede ayudarnos a conocer los planes de Zargon. Encontrad el acceso al nivel inferior, ya que mis visiones sugieren que está bajo tierra".
 
 [BASE] ../templates/board.txt
+# Ala este sellada: las columnas orientales del plano quedan fuera del área
+# jugable de esta misión; se conservan como muro sin salas, puertas ni botín
+# inventados (no hay notas que describan acceso a ese ala).
 # Alineación con board.txt: se conservan overrides de alineación:
 #   - 12 casilla(s) de salas del tablero agrupadas en la sala de misión.
 #   - 2 nicho(s) del tablero (sala 2/22) absorbido(s).

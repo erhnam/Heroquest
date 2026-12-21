@@ -207,3 +207,474 @@ cartas están activas en una partida:
    `pendiente`, y enlazar los mapas que la usan.
 5. Si el texto es ilegible o ambiguo, dejarlo pendiente/dudoso; no inventar el
    efecto.
+
+---
+
+## Auditoría final carta ↔ motor (2026-12-21)
+
+Cada bloque de `cartas.txt` queda clasificado como `exacta`, `aproximada` o `pendiente`
+respecto al motor. Resumen: **aproximada**: 5, **exacta**: 444, **pendiente**: 9 (total 458).
+
+Las limitaciones que no son de una carta concreta (reglas de mesa, geometría de mapas,
+efectos de misión sin `[EFFECT]`, etc.) siguen documentadas en cada mapa y en `todo.md`.
+
+| Carta | Tipo | Expansión | Estado | Nota |
+|---|---|---|---|---|
+| Bárbaro | Carta de Héroe | Base | exacta |  |
+| Bárbara | Carta de Héroe | Base | exacta |  |
+| Enano | Carta de Héroe | Base | exacta |  |
+| Enana | Carta de Héroe | Base | exacta |  |
+| Elfa | Carta de Héroe | Base | exacta |  |
+| Elfo | Carta de Héroe | Base | exacta |  |
+| Mago | Carta de Héroe | Base | exacta |  |
+| Maga | Carta de Héroe | Base | exacta |  |
+| Goblin | Carta de Monstruo | Base | exacta |  |
+| Orco | Carta de Monstruo | Base | exacta |  |
+| Abominación | Carta de Monstruo | Base | exacta |  |
+| Zombi | Carta de Monstruo | Base | exacta |  |
+| Esqueleto | Carta de Monstruo | Base | exacta |  |
+| Momia | Carta de Monstruo | Base | exacta |  |
+| Guerrero del Terror | Carta de Monstruo | Base | exacta |  |
+| Gárgola | Carta de Monstruo | Base | exacta |  |
+| Fimir | Carta de Monstruo | Base (Extra FM) | exacta |  |
+| Tempestad | Hechizo de Héroe | Base | exacta |  |
+| Ráfaga | Hechizo de Héroe | Base | exacta |  |
+| Genio | Hechizo de Héroe | Base | exacta |  |
+| Fuego de la Ira | Hechizo de Héroe | Base | exacta |  |
+| Valentía | Hechizo de Héroe | Base | exacta |  |
+| Bola de Fuego | Hechizo de Héroe | Base | exacta |  |
+| Agua Milagrosa | Hechizo de Héroe | Base | exacta |  |
+| Niebla | Hechizo de Héroe | Base | exacta |  |
+| Dormir | Hechizo de Héroe | Base | exacta |  |
+| Piel de Roca | Hechizo de Héroe | Base | exacta |  |
+| Cura Corporal | Hechizo de Héroe | Base | exacta |  |
+| A Través de la Roca | Hechizo de Héroe | Base | exacta |  |
+| Tempestad | Hechizo de Terror | Base | exacta |  |
+| Invocar Muertos Vivientes | Hechizo de Terror | Base | exacta |  |
+| Invocar Orcos | Hechizo de Terror | Base | exacta |  |
+| Dormir | Hechizo de Terror | Base | exacta |  |
+| Oxidación | Hechizo de Terror | Base | exacta |  |
+| Rayo Mortífero | Hechizo de Terror | Base | exacta |  |
+| Bola en Llamas | Hechizo de Terror | Base | exacta |  |
+| Nube de Terror | Hechizo de Terror | Base | exacta |  |
+| Dominación | Hechizo de Terror | Base | exacta |  |
+| Huída Fugaz | Hechizo de Terror | Base | exacta |  |
+| Miedo | Hechizo de Terror | Base | exacta |  |
+| Tormenta de Fuego | Hechizo de Terror | Base | exacta |  |
+| Gema! | Tesoro | Base | exacta |  |
+| Oro! | Tesoro | Base | exacta |  |
+| Oro! | Tesoro | Base | exacta |  |
+| Joyas! | Tesoro | Base | exacta |  |
+| Poción Heroica | Tesoro | Base | exacta |  |
+| Poción de Defensa | Tesoro | Base | exacta |  |
+| Poción de Fuerza | Tesoro | Base | exacta |  |
+| Poción Curativa | Tesoro | Base | exacta |  |
+| Peligro! | Tesoro | Base | exacta |  |
+| Peligro! | Tesoro | Base | exacta |  |
+| Monstruo Errante | Tesoro | Base | exacta |  |
+| Nada! | Tesoro | Base | exacta |  |
+| Yelmo | Carta de Equipo | Base | exacta |  |
+| Escudo | Carta de Equipo | Base | exacta |  |
+| Hacha de Batalla | Carta de Equipo | Base | exacta |  |
+| Brazaletes | Carta de Equipo | Base | exacta |  |
+| Espada Larga | Carta de Equipo | Base | exacta |  |
+| Cota de Malla | Carta de Equipo | Base | exacta |  |
+| Ballesta | Carta de Equipo | Base | exacta |  |
+| Espada Ancha | Carta de Equipo | Base | exacta |  |
+| Daga | Carta de Equipo | Base | exacta |  |
+| Hacha Enana | Carta de Equipo | Base | exacta |  |
+| Agua Bendita | Carta de Equipo | Base | exacta |  |
+| Coraza | Carta de Equipo | Base | exacta |  |
+| Poción de Velocidad | Carta de Equipo | Base | exacta |  |
+| Espada Corta | Carta de Equipo | Base | exacta |  |
+| Bastón | Carta de Equipo | Base | exacta |  |
+| Conjunto de Herramientas | Carta de Equipo | Base | exacta |  |
+| Armadura de Borin | Artefacto | Base | exacta |  |
+| Vara de Telekinesis | Artefacto | Base | exacta |  |
+| Elixir de Vida | Artefacto | Base | exacta |  |
+| Espada Larga de la Fortuna | Artefacto | Base | exacta |  |
+| Azote de Orcos | Artefacto | Base | exacta |  |
+| Filo del Fantasma | Artefacto | Base | exacta |  |
+| Anillo de Retorno | Artefacto | Base | exacta |  |
+| Anillo de Fortaleza | Artefacto | Base | exacta |  |
+| Anillo de Hechizos | Artefacto | Base | exacta |  |
+| Filo del Espíritu | Artefacto | Base | exacta |  |
+| Talismán de la Sabiduría | Artefacto | Base | exacta |  |
+| Varita Mágica | Artefacto | Base | exacta |  |
+| Capa de Mago | Artefacto | Base | exacta |  |
+| Bastón del Mago | Artefacto | Base | exacta |  |
+| Bruja Demoníaca | Carta de Héroe | Base (Bruja Demoníaca y Druida Oso, FM) | exacta |  |
+| Druida Oso | Carta de Héroe | Base (Bruja Demoníaca y Druida Oso, FM) | exacta |  |
+| Bardo | Carta de Héroe | Mythic (FM) | exacta |  |
+| Bruja | Carta de Héroe | Mythic (FM) | exacta |  |
+| Druida | Carta de Héroe | Mythic (FM) | exacta |  |
+| Cuento Inspirador | Hechizo de Héroe | Mythic (FM) | exacta |  |
+| Canción de Cuna | Hechizo de Héroe | Mythic (FM) | exacta |  |
+| Canción Curativa | Hechizo de Héroe | Mythic (FM) | exacta |  |
+| Forma Demoníaca | Hechizo de Héroe | Mythic (FM) | exacta |  |
+| Miedo | Hechizo de Héroe | Mythic (FM) | exacta |  |
+| Alas Oscuras | Hechizo de Héroe | Mythic (FM) | exacta |  |
+| Cambio de Forma | Hechizo de Héroe | Mythic (FM) | exacta |  |
+| Fuerza Vital | Hechizo de Héroe | Mythic (FM) | exacta |  |
+| Hada | Hechizo de Héroe | Mythic (FM) | exacta |  |
+| Aliento Ácido | Hechizo de Terror | Mythic (FM) | exacta |  |
+| Venim | Carta de Monstruo | Mythic (FM) | exacta |  |
+| Fellmarak | Carta de Monstruo | Mythic (FM) | exacta |  |
+| Reina de Espíritus | Carta de Monstruo | Mythic (FM) | exacta |  |
+| Verag | Carta de Monstruo | Jefes Finales (FM) | exacta |  |
+| Guardián de la Tumba | Carta de Monstruo | Jefes Finales (FM) | exacta |  |
+| Sir Ragnar | Carta de Monstruo | Jefes Finales (FM) | exacta |  |
+| Ulag, el Caudillo Orco | Carta de Monstruo | Jefes Finales (FM) | exacta |  |
+| Gulthor | Carta de Monstruo | Jefes Finales (FM) | exacta |  |
+| Grak | Carta de Monstruo | Jefes Finales (FM) | exacta |  |
+| Guerrero del Terror de Piedra | Carta de Monstruo | Jefes Finales (FM) | exacta |  |
+| Wardoz | Carta de Monstruo | Jefes Finales (FM) | exacta |  |
+| Balur, el Mago de Fuego | Carta de Monstruo | Jefes Finales (FM) | exacta |  |
+| El Señor de los Brujos | Carta de Monstruo | Jefes Finales (FM) | exacta |  |
+| El Señor de los Brujos | Carta de Monstruo | Jefes Finales (FM) | exacta |  |
+| Lanza de Dragón | Artefacto | Mythic (FM) | exacta |  |
+| Corona de Sombras | Artefacto | Mythic (FM) | exacta |  |
+| Tomo de Hechicero | Artefacto | Mythic (FM) | exacta |  |
+| Dedo con Anillo | Artefacto | Mythic (FM) | exacta |  |
+| Familiar de Mago | Artefacto | Mythic (FM) | exacta |  |
+| Pergamino de Hechizo | Artefacto | Mythic (FM) | exacta |  |
+| Daga | Carta de Equipo | Mythic (FM) | exacta |  |
+| Estoque | Carta de Equipo | Mythic (FM) | exacta |  |
+| Varita | Carta de Equipo | Mythic (FM) | exacta |  |
+| Poción de Curación | Poción | Mythic (FM) | exacta |  |
+| Poción de Curación Mayor | Poción | Mythic (FM) | exacta |  |
+| Poción de Magia | Poción | Mythic (FM) | exacta |  |
+| Poción Élfica Curativa | Poción | Mythic (FM) | exacta |  |
+| Orbe de Respiración Acuática | Carta de Equipo | Mythic (FM) | aproximada | se guarda y comparte el contador de orbes; sin reglas de ahogo/agua |
+| Vial de Ungüento Protector | Carta de Equipo | Mythic (FM) | exacta |  |
+| Aceite de Inmunidad | Carta de Equipo | Mythic (FM) | exacta |  |
+| Fuego de la Ira | Pergamino de Hechizo | El Retorno del Señor de los Brujos | exacta |  |
+| Valentía | Pergamino de Hechizo | El Retorno del Señor de los Brujos | exacta |  |
+| A Través de la Roca | Pergamino de Hechizo | El Retorno del Señor de los Brujos | exacta |  |
+| Cura Corporal | Pergamino de Hechizo | El Retorno del Señor de los Brujos | exacta |  |
+| Bola de Fuego | Pergamino de Hechizo | El Retorno del Señor de los Brujos | exacta |  |
+| Botas de Conejo | Artefacto | El Retorno del Señor de los Brujos | exacta |  |
+| Aguja contra el Veneno | Artefacto | El Retorno del Señor de los Brujos | exacta |  |
+| Polvo de Desaparición | Artefacto | El Retorno del Señor de los Brujos | exacta |  |
+| Brazalete de Curación | Artefacto | El Retorno del Señor de los Brujos | exacta |  |
+| Daga Mágica Arrojadiza | Artefacto | El Retorno del Señor de los Brujos | exacta |  |
+| Poción de Restauración | Poción | El Retorno del Señor de los Brujos | exacta |  |
+| Poción de Batalla | Poción | El Retorno del Señor de los Brujos | exacta |  |
+| Poción de Destreza | Poción | El Retorno del Señor de los Brujos | exacta |  |
+| Antídoto contra Venenos | Poción | El Retorno del Señor de los Brujos | exacta |  |
+| Bola de Fuego | Pergamino de Hechizo | La Torre de Kellar | exacta |  |
+| Cura Corporal | Pergamino de Hechizo | La Torre de Kellar | exacta |  |
+| Dormir | Pergamino de Hechizo | La Torre de Kellar | exacta |  |
+| Fuego de la Ira | Pergamino de Hechizo | La Torre de Kellar | exacta |  |
+| Genio | Pergamino de Hechizo | La Torre de Kellar | exacta |  |
+| Piel de Roca | Pergamino de Hechizo | La Torre de Kellar | exacta |  |
+| Tempestad | Pergamino de Hechizo | La Torre de Kellar | exacta |  |
+| Valentía | Pergamino de Hechizo | La Torre de Kellar | exacta |  |
+| Anillo de Fuego | Artefacto | La Torre de Kellar | exacta |  |
+| Esqueleto del Antiguo Rey Enano | Carta de Monstruo | La Torre de Kellar - Jefes Finales (FM) | exacta |  |
+| Borokk | Carta de Monstruo | La Torre de Kellar - Jefes Finales (FM) | exacta |  |
+| Gragor | Carta de Monstruo | La Torre de Kellar - Jefes Finales (FM) | exacta |  |
+| Ograk | Carta de Monstruo | La Torre de Kellar - Jefes Finales (FM) | exacta |  |
+| Armadura Encantada | Carta de Monstruo | La Torre de Kellar - Jefes Finales (FM) | exacta |  |
+| Guardián del Risco de Grin | Carta de Monstruo | La Torre de Kellar - Jefes Finales (FM) | exacta |  |
+| Bruja | Carta de Héroe | La Profecía de Telor | exacta |  |
+| Fellmarak | Carta de Monstruo | La Profecía de Telor | exacta |  |
+| Varita | Carta de Equipo | La Profecía de Telor | exacta |  |
+| Forma Demoníaca | Hechizo de Héroe | La Profecía de Telor | exacta |  |
+| Miedo | Hechizo de Héroe | La Profecía de Telor | exacta |  |
+| Alas Oscuras | Hechizo de Héroe | La Profecía de Telor | exacta |  |
+| Poción de Restablecimiento | Poción | La Profecía de Telor | exacta |  |
+| Poción de Curación | Poción | La Profecía de Telor | exacta |  |
+| Poción de Magia | Poción | La Profecía de Telor | exacta |  |
+| Poción de Batalla | Poción | La Profecía de Telor | exacta |  |
+| Bardo | Carta de Héroe | El Tormento de la Reina de los Espíritus | exacta |  |
+| Estoque | Carta de Equipo | El Tormento de la Reina de los Espíritus | exacta |  |
+| Cuento Inspirador | Hechizo de Héroe | El Tormento de la Reina de los Espíritus | exacta |  |
+| Canción de Cuna | Hechizo de Héroe | El Tormento de la Reina de los Espíritus | exacta |  |
+| Canción Curativa | Hechizo de Héroe | El Tormento de la Reina de los Espíritus | exacta |  |
+| Reina de Espíritus | Carta de Monstruo | El Tormento de la Reina de los Espíritus | exacta |  |
+| Hoja Fantasma | Artefacto | El Tormento de la Reina de los Espíritus | exacta |  |
+| Pluma Anti Veneno | Artefacto | El Tormento de la Reina de los Espíritus | exacta |  |
+| Niebla Mortal | Carta de Monstruo | El Retorno del Señor de los Brujos - Jefes Finales (FM) | exacta |  |
+| Kessandria | Carta de Monstruo | El Retorno del Señor de los Brujos - Jefes Finales (FM) | exacta |  |
+| El Señor de los Brujos | Carta de Monstruo | El Retorno del Señor de los Brujos - Jefes Finales (FM) | exacta |  |
+| Bellthor | Carta de Monstruo | El Retorno del Señor de los Brujos - Jefes Finales (FM) | exacta |  |
+| Jinete Espectral | Carta de Monstruo | El Retorno del Señor de los Brujos - Jefes Finales (FM) | exacta |  |
+| Guardia del Mal | Carta de Monstruo | El Retorno del Señor de los Brujos - Jefes Finales (FM) | exacta |  |
+| Skulmar | Carta de Monstruo | El Retorno del Señor de los Brujos - Jefes Finales (FM) | exacta |  |
+| Criatura del Inframundo | Carta de Monstruo | Nuevos Comienzos - Jefes Finales (FM) | exacta |  |
+| Xor-Xel | Carta de Monstruo | Nuevos Comienzos - Jefes Finales (FM) | exacta |  |
+| Zoryana | Carta de Monstruo | Nuevos Comienzos - Jefes Finales (FM) | exacta |  |
+| Gor-Garak | Carta de Monstruo | Nuevos Comienzos - Jefes Finales (FM) | exacta |  |
+| Jracksfot Aliento de Escarcha | Carta de Monstruo | Nuevos Comienzos - Jefes Finales (FM) | exacta |  |
+| Lobo Zombi | Carta de Monstruo | Nuevos Comienzos - Jefes Finales (FM) | exacta |  |
+| Guanteletes | Carta de Equipo | Nuevos Comienzos - Jefes Finales (FM) | exacta |  |
+| Escalofrío | Pergamino de Hechizo | El Horror Congelado | exacta |  |
+| Tormenta de Hielo | Pergamino de Hechizo | El Horror Congelado | exacta |  |
+| Puente de Hielo | Pergamino de Hechizo | El Horror Congelado | exacta |  |
+| Recuperación Psíquica | Pergamino de Hechizo | El Horror Congelado | exacta |  |
+| Patinar | Pergamino de Hechizo | El Horror Congelado | exacta |  |
+| Calidez | Pergamino de Hechizo | El Horror Congelado | exacta |  |
+| Escalofrío | Hechizo de Terror | El Horror Congelado | exacta |  |
+| Tormenta de Hielo | Hechizo de Terror | El Horror Congelado | exacta |  |
+| Patinar | Hechizo de Terror | El Horror Congelado | exacta |  |
+| Calma | Hechizo de Terror | El Horror Congelado | exacta |  |
+| Congelación Mental | Hechizo de Terror | El Horror Congelado | exacta |  |
+| Muro de Hielo | Hechizo de Terror | El Horror Congelado | exacta |  |
+| Amuleto del Norte | Artefacto | El Horror Congelado | exacta |  |
+| Anillo de Calidez | Artefacto | El Horror Congelado | exacta |  |
+| Brazalete de Hielo | Artefacto | El Horror Congelado | exacta |  |
+| Raquetas de Nieve de Velocidad | Carta de Equipo | El Horror Congelado | exacta |  |
+| Poción Furia de Batalla | Poción | El Horror Congelado | exacta |  |
+| Poción de Fuerza Gélida | Poción | El Horror Congelado | exacta |  |
+| Poción de Rejuvenecimiento | Poción | El Horror Congelado | exacta |  |
+| Poción de Piel Congelada | Poción | El Horror Congelado | exacta |  |
+| Poción de Calidez | Poción | El Horror Congelado | exacta |  |
+| Poción de Resistencia mágica | Poción | El Horror Congelado | exacta |  |
+| ¡Veneno! | Tesoro | El Horror Congelado | exacta |  |
+| Bárbara | Carta de Héroe | El Horror Congelado | exacta |  |
+| El Ballestero | Carta de Mercenario | El Horror Congelado | pendiente | catálogo/perfil; falta contratación de mercenarios en partida |
+| La Alabardera | Carta de Mercenario | El Horror Congelado | pendiente | catálogo/perfil; falta contratación de mercenarios en partida |
+| El Espadachín | Carta de Mercenario | El Horror Congelado | pendiente | catálogo/perfil; falta contratación de mercenarios en partida |
+| La Exploradora | Carta de Mercenario | El Horror Congelado | pendiente | catálogo/perfil; falta contratación de mercenarios en partida |
+| Oso de Guerra Polar | Carta de Monstruo | El Horror Congelado | exacta |  |
+| Gremlin de Hielo | Carta de Monstruo | El Horror Congelado | aproximada | perfil/robo de objetos no automatizado |
+| Yeti | Carta de Monstruo | El Horror Congelado | exacta |  |
+| Horror Congelado | Carta de Monstruo | El Horror Congelado | exacta |  |
+| Krag, Guerrero del Terror | Carta de Monstruo | El Horror Congelado | exacta |  |
+| Gothar | Carta de Monstruo | El Horror Congelado | exacta |  |
+| Vilor, Brujo del Terror | Carta de Monstruo | El Horror Congelado | exacta |  |
+| Kelvinos | Carta de Monstruo | El Horror Congelado | exacta |  |
+| Armadura de Hierro Frío | Carta de Equipo | El Horror Congelado - Extra (FM) | exacta |  |
+| Escudo con Pinchos | Carta de Equipo | El Horror Congelado - Extra (FM) | exacta |  |
+| Cuerno de Guerra de Mando | Carta de Equipo | El Horror Congelado - Extra (FM) | pendiente | reconocido como objeto, sin mercenarios a los que dar órdenes |
+| Lanza de la Reina de Hielo | Carta de Equipo | El Horror Congelado - Extra (FM) | exacta |  |
+| Lobo | Aliado Animal | El Horror Congelado - Extra (FM) | aproximada | aliado animal básico; no todas las reglas de recluta/control |
+| Kelvinos | Carta de Monstruo | El Horror Congelado - Jefes Finales (FM) | exacta |  |
+| Vilor | Carta de Monstruo | El Horror Congelado - Jefes Finales (FM) | exacta |  |
+| Gothar | Carta de Monstruo | El Horror Congelado - Jefes Finales (FM) | exacta |  |
+| Krag | Carta de Monstruo | El Horror Congelado - Jefes Finales (FM) | exacta |  |
+| Arco Élfico de la Venganza | Artefacto | La Maga del Espejo | exacta |  |
+| Báculo Ancestral | Artefacto | La Maga del Espejo | exacta |  |
+| Botas Élficas | Artefacto | La Maga del Espejo | exacta |  |
+| Brazaletes Élficos | Artefacto | La Maga del Espejo | exacta |  |
+| Esfera Celestial | Artefacto | La Maga del Espejo | exacta |  |
+| Pergamino Hechizado | Artefacto | La Maga del Espejo | exacta |  |
+| Varita de Hueso | Artefacto | La Maga del Espejo | exacta |  |
+| Arquero Elfo | Carta de Monstruo | La Maga del Espejo | exacta |  |
+| Guerrero Elfo | Carta de Monstruo | La Maga del Espejo | exacta |  |
+| Lobo Gigante | Carta de Monstruo | La Maga del Espejo | exacta |  |
+| Ogro | Carta de Monstruo | La Maga del Espejo | exacta |  |
+| Poción de Restauración Superior | Poción | La Maga del Espejo | exacta |  |
+| Poción de Velocidad | Poción | La Maga del Espejo | exacta |  |
+| Poción de Visión | Poción | La Maga del Espejo | exacta |  |
+| Poción del Recuerdo | Poción | La Maga del Espejo | exacta |  |
+| Contrahechizo | Hechizo de Terror | La Maga del Espejo | exacta |  |
+| Espejo Mágico | Hechizo de Terror | La Maga del Espejo | exacta |  |
+| Estallido Mental | Hechizo de Terror | La Maga del Espejo | exacta |  |
+| Invocar Lobos | Hechizo de Terror | La Maga del Espejo | exacta |  |
+| La Maldición del Hombre Lobo | Hechizo de Terror | La Maga del Espejo | exacta |  |
+| Reanimación | Hechizo de Terror | La Maga del Espejo | exacta |  |
+| Restaurar Terror | Hechizo de Terror | La Maga del Espejo | exacta |  |
+| Desaparecer | Hechizo de Héroe | La Maga del Espejo | exacta |  |
+| Detener el Tiempo | Hechizo de Héroe | La Maga del Espejo | exacta |  |
+| Frenar | Hechizo de Héroe | La Maga del Espejo | exacta |  |
+| Fuego Hipnótico | Hechizo de Héroe | La Maga del Espejo | exacta |  |
+| Imagen Doble | Hechizo de Héroe | La Maga del Espejo | exacta |  |
+| Madera Torcida | Hechizo de Héroe | La Maga del Espejo | exacta |  |
+| Regresión | Hechizo de Héroe | La Maga del Espejo | exacta |  |
+| Sueño Profundo | Hechizo de Héroe | La Maga del Espejo | exacta |  |
+| ¡Tesoro Escondido! | Tesoro | La Maga del Espejo | exacta |  |
+| Capa Élfica de Paso | Tesoro | La Maga del Espejo | exacta |  |
+| Paseo Aéreo | Tesoro | La Maga del Espejo | exacta |  |
+| Poción de Curación de la Maldición del Hombre Lobo | Tesoro | La Maga del Espejo | exacta |  |
+| Tormuk | Carta de Monstruo | La Maga del Espejo - Jefes Finales (FM) | exacta |  |
+| Alquimista | Carta de Monstruo | La Maga del Espejo - Jefes Finales (FM) | exacta |  |
+| Sinestra | Carta de Monstruo | La Maga del Espejo - Jefes Finales (FM) | exacta |  |
+| Celeridad | Poción | La Luna del Terror | exacta |  |
+| Grog Ogro | Poción | La Luna del Terror | exacta |  |
+| Poción de Combate | Poción | La Luna del Terror | exacta |  |
+| Poción de Curación Menor | Poción | La Luna del Terror | exacta |  |
+| Poción de Curación | Poción | La Luna del Terror | exacta |  |
+| Poción de Defensa | Poción | La Luna del Terror | exacta |  |
+| Poción de Destino Imprevisible | Poción | La Luna del Terror | exacta |  |
+| Poción de Destreza | Poción | La Luna del Terror | exacta |  |
+| Poción de Fuerza Gélida | Poción | La Luna del Terror | exacta |  |
+| Poción de Fuerza | Poción | La Luna del Terror | exacta |  |
+| Poción de Furia de Combate | Poción | La Luna del Terror | exacta |  |
+| Poción de la Visión | Poción | La Luna del Terror | exacta |  |
+| Poción de Magia | Poción | La Luna del Terror | exacta |  |
+| Poción de Piel Congelada | Poción | La Luna del Terror | exacta |  |
+| Poción de Resistencia Mágica | Poción | La Luna del Terror | exacta |  |
+| Poción de Restablecimiento | Poción | La Luna del Terror | exacta |  |
+| Poción de Restauración Superior | Poción | La Luna del Terror | exacta |  |
+| Poción de Velocidad | Poción | La Luna del Terror | exacta |  |
+| Poción del Recuerdo | Poción | La Luna del Terror | exacta |  |
+| Poción Heroica | Poción | La Luna del Terror | exacta |  |
+| Cenizas de Fénix | Artefacto | La Luna del Terror | exacta |  |
+| Escamas de Elethorn | Artefacto | La Luna del Terror | exacta |  |
+| Escudo del Alba | Artefacto | La Luna del Terror | exacta |  |
+| Garra de Cuervo | Artefacto | La Luna del Terror | exacta |  |
+| Manto de las Sombras | Artefacto | La Luna del Terror | exacta |  |
+| Pergamino de Hechizo — A Través de la Roca | Artefacto | La Luna del Terror | exacta |  |
+| Pergamino de Hechizo — Ráfaga | Artefacto | La Luna del Terror | exacta |  |
+| Abrojos | Carta de Equipo | La Luna del Terror | exacta |  |
+| Bomba de Humo | Carta de Equipo | La Luna del Terror | exacta |  |
+| Estuche de Reactivos | Carta de Equipo | La Luna del Terror | exacta |  |
+| Hacha de Mano | Carta de Equipo | La Luna del Terror | exacta |  |
+| Yelmo | Carta de Equipo | La Luna del Terror | exacta |  |
+| Parada con Escudo | Habilidad | La Luna del Terror | exacta |  |
+| Reto del Caballero | Habilidad | La Luna del Terror | exacta |  |
+| Tenacidad | Habilidad | La Luna del Terror | exacta |  |
+| Canalizar el Terror | Hechizo de Terror | La Luna del Terror | exacta |  |
+| Invocar Espectros | Hechizo de Terror | La Luna del Terror | exacta |  |
+| Luces del Terror | Hechizo de Terror | La Luna del Terror | exacta |  |
+| ¡Veneno! | Tesoro | La Luna del Terror | exacta |  |
+| Flor Misteriosa | Reactivo | La Luna del Terror | exacta |  |
+| Ingrediente Desconocido | Reactivo | La Luna del Terror | exacta |  |
+| Planta Sagrada | Reactivo | La Luna del Terror | exacta |  |
+| Caballero | Carta de Héroe | La Luna del Terror | exacta |  |
+| Taladora | Carta de Mercenario | La Luna del Terror | pendiente | catálogo/perfil; falta contratación de mercenarios en partida |
+| Guja | Carta de Mercenario | La Luna del Terror | pendiente | catálogo/perfil; falta contratación de mercenarios en partida |
+| Exploradora | Carta de Mercenario | La Luna del Terror | pendiente | catálogo/perfil; falta contratación de mercenarios en partida |
+| Ballestera | Carta de Mercenario | La Luna del Terror | pendiente | catálogo/perfil; falta contratación de mercenarios en partida |
+| Asesina | Carta de Monstruo | La Luna del Terror | exacta |  |
+| Espectro | Carta de Monstruo | La Luna del Terror | exacta |  |
+| Guardia Mágico | Carta de Monstruo | La Luna del Terror | exacta |  |
+| Guerrero Élfico | Carta de Monstruo | La Luna del Terror | exacta |  |
+| Sectario del Terror | Carta de Monstruo | La Luna del Terror | exacta |  |
+| Aparición del Terror | Carta de Monstruo | La Luna del Terror | exacta |  |
+| Arquero Élfico | Carta de Monstruo | La Luna del Terror | exacta |  |
+| Sir Ragnar | Carta de Monstruo | La Luna del Terror | exacta |  |
+| Magrian, Rey Hechicero del Terror | Carta de Monstruo | La Luna del Terror | exacta |  |
+| Poción de la Sabiduría Ancestral | Poción | Las Junglas de Delthrak | exacta |  |
+| Elixir de Pasos de Araña | Poción | Las Junglas de Delthrak | exacta |  |
+| Poción de Sangre de Serpiente | Poción | Las Junglas de Delthrak | exacta |  |
+| Poción de Curación | Poción | Las Junglas de Delthrak | exacta |  |
+| Tiara de la Gema | Artefacto | Las Junglas de Delthrak | exacta |  |
+| Brazales de la Naturaleza | Artefacto | Las Junglas de Delthrak | exacta |  |
+| Brazalete Raptoguardián | Artefacto | Las Junglas de Delthrak | exacta |  |
+| El Cráneo de Zafiros | Artefacto | Las Junglas de Delthrak | exacta |  |
+| Cinturón del Poder | Artefacto | Las Junglas de Delthrak | exacta |  |
+| Antigua Reliquia Enana | Tesoro | Las Junglas de Delthrak | exacta |  |
+| Corazón Esmeralda de Delthrak | Tesoro | Las Junglas de Delthrak | exacta |  |
+| Araña de la Maldición | Carta de Monstruo | Las Junglas de Delthrak | exacta |  |
+| Sectario de la Maldición | Carta de Monstruo | Las Junglas de Delthrak | exacta |  |
+| Simio Gigante | Carta de Monstruo | Las Junglas de Delthrak | exacta |  |
+| Arquero Goblin | Carta de Monstruo | Las Junglas de Delthrak | exacta |  |
+| Raptor | Carta de Monstruo | Las Junglas de Delthrak | exacta |  |
+| Serpiente | Carta de Monstruo | Las Junglas de Delthrak | exacta |  |
+| Arquero Esqueleto | Carta de Monstruo | Las Junglas de Delthrak | exacta |  |
+| Calavera de la Maldición | Carta de Monstruo | Las Junglas de Delthrak | exacta |  |
+| Engendro | Carta de Monstruo | Las Junglas de Delthrak | exacta |  |
+| Tejemuerte la Araña Reina | Carta de Monstruo | Las Junglas de Delthrak | exacta |  |
+| Voldrung | Carta de Monstruo | Las Junglas de Delthrak | exacta |  |
+| Centinela de Piedra | Carta de Monstruo | Las Junglas de Delthrak | exacta |  |
+| Gólem Corazón de Forja | Carta de Monstruo | Las Junglas de Delthrak | exacta |  |
+| Gruulob, Hechicero Goblin de la Maldición | Carta de Monstruo | Las Junglas de Delthrak | exacta |  |
+| Gruulob, Forma de Demonio | Carta de Monstruo | Las Junglas de Delthrak | exacta |  |
+| Momia Arcana | Carta de Monstruo | Las Junglas de Delthrak | exacta |  |
+| Guardián del Estanque | Carta de Monstruo | Las Junglas de Delthrak | exacta |  |
+| Gretzl la Oradora de la Maldición | Carta de Monstruo | Las Junglas de Delthrak | exacta |  |
+| Gretzl la Araña Demoníaca | Carta de Monstruo | Las Junglas de Delthrak | exacta |  |
+| Gretzl la Simia Demoníaca | Carta de Monstruo | Las Junglas de Delthrak | exacta |  |
+| Vástago Putrefacto | Carta de Monstruo | Las Junglas de Delthrak | exacta |  |
+| Zarcillo | Carta de Monstruo | Las Junglas de Delthrak | exacta |  |
+| Bakabri el Cruel | Carta de Monstruo | Las Junglas de Delthrak | exacta |  |
+| Alegraíz | Aliado Animal | Las Junglas de Delthrak | aproximada | aliado animal básico; no todas las reglas de recluta/control |
+| Poción de Restablecimiento | Poción | La Cripta de la Oscuridad Perpetua | exacta |  |
+| Antídoto de Veneno | Poción | La Cripta de la Oscuridad Perpetua | exacta |  |
+| Poción de Destreza | Poción | La Cripta de la Oscuridad Perpetua | exacta |  |
+| Poción de Batalla | Poción | La Cripta de la Oscuridad Perpetua | exacta |  |
+| Corona de las Sombras | Artefacto | La Cripta de la Oscuridad Perpetua | exacta |  |
+| Anillo de Retorno | Artefacto | La Cripta de la Oscuridad Perpetua | exacta |  |
+| Daga Mágica Arrojadiza | Artefacto | La Cripta de la Oscuridad Perpetua | exacta |  |
+| Lanza de dragón | Carta de Equipo | La Cripta de la Oscuridad Perpetua | exacta |  |
+| Pergamino de Hechizo — Rayo Mortífero | Pergamino de Hechizo | La Cripta de la Oscuridad Perpetua | exacta |  |
+| Pergamino de Hechizo — Tempestad | Pergamino de Hechizo | La Cripta de la Oscuridad Perpetua | exacta |  |
+| Aliento Ácido (Venim) | Hechizo de Terror | La Cripta de la Oscuridad Perpetua | exacta |  |
+| Bruja del pantano | Carta de Monstruo | La Cripta de la Oscuridad Perpetua | exacta |  |
+| Esqueleto de minotauro con hacha | Carta de Monstruo | La Cripta de la Oscuridad Perpetua | exacta |  |
+| Reina goblin Buubhealxea | Carta de Monstruo | La Cripta de la Oscuridad Perpetua | exacta |  |
+| Rey momia Archaloneus | Carta de Monstruo | La Cripta de la Oscuridad Perpetua | exacta |  |
+| Momia ex-enano | Carta de Monstruo | La Cripta de la Oscuridad Perpetua | exacta |  |
+| Kedrick Gilbane, caballero de la muerte | Carta de Monstruo | La Cripta de la Oscuridad Perpetua | exacta |  |
+| Venim, dragón | Carta de Monstruo | La Cripta de la Oscuridad Perpetua | exacta |  |
+| Guerrero Ogro | Carta de Monstruo | La Horda del Ogro | exacta |  |
+| Campeón Ogro | Carta de Monstruo | La Horda del Ogro | exacta |  |
+| Comandante Ogro | Carta de Monstruo | La Horda del Ogro | exacta |  |
+| Señor de los Ogros (Ekur) | Carta de Monstruo | La Horda del Ogro | exacta |  |
+| Horror del Foso | Carta de Monstruo | La Horda del Ogro | exacta |  |
+| Doralf | Carta de Monstruo | La Horda del Ogro | exacta |  |
+| Gruzbella Mano de Martillo - Valerosa | Carta de Monstruo | La Horda del Ogro | exacta |  |
+| Gruzbella Mano de Martillo - Decidida | Carta de Monstruo | La Horda del Ogro | exacta |  |
+| Gruzbella Mano de Martillo - Temeraria | Carta de Monstruo | La Horda del Ogro | exacta |  |
+| Efigie Guardián | Carta de Monstruo | La Horda del Ogro | exacta |  |
+| Nexrael, aprendiz de Hechicero del Terror | Carta de Monstruo | La Horda del Ogro | exacta |  |
+| Festral, Hechicero del Terror | Carta de Monstruo | La Horda del Ogro | exacta |  |
+| Xenloth, Mago del Terror | Carta de Monstruo | La Horda del Ogro | exacta |  |
+| Lobo (aliado animal) | Aliado Animal | La Horda del Ogro | aproximada | aliado animal básico; no todas las reglas de recluta/control |
+| Comida Abandonada | Evento | Mazo de Eventos (opcional) | exacta |  |
+| Emboscada | Evento | Mazo de Eventos (opcional) | exacta |  |
+| Inspiración de los Ancestros | Evento | Mazo de Eventos (opcional) | exacta |  |
+| Fantasma Benévolo | Evento | Mazo de Eventos (opcional) | exacta |  |
+| Trampa de la Roca | Evento | Mazo de Eventos (opcional) | exacta |  |
+| Muro Derrumbado | Evento | Mazo de Eventos (opcional) | exacta |  |
+| Trato Demoníaco | Evento | Mazo de Eventos (opcional) | exacta |  |
+| Masacre en la Mazmorra | Evento | Mazo de Eventos (opcional) | exacta |  |
+| Locura de la Mazmorra | Evento | Mazo de Eventos (opcional) | exacta |  |
+| Pánico de la Mazmorra | Evento | Mazo de Eventos (opcional) | exacta |  |
+| Terror de la Mazmorra | Evento | Mazo de Eventos (opcional) | exacta |  |
+| Turbulencia en la Mazmorra | Evento | Mazo de Eventos (opcional) | exacta |  |
+| Doble Problema | Evento | Mazo de Eventos (opcional) | exacta |  |
+| Terremoto | Evento | Mazo de Eventos (opcional) | exacta |  |
+| Hada Amable | Evento | Mazo de Eventos (opcional) | exacta |  |
+| Fantasma Servicial | Evento | Mazo de Eventos (opcional) | exacta |  |
+| Enjambre de Ratas Hambrientas | Evento | Mazo de Eventos (opcional) | exacta |  |
+| Calor Infernal | Evento | Mazo de Eventos (opcional) | exacta |  |
+| Hedor Letal | Evento | Mazo de Eventos (opcional) | exacta |  |
+| Piedra Suelta | Evento | Mazo de Eventos (opcional) | exacta |  |
+| Piedra Suelta, con Sorpresa | Evento | Mazo de Eventos (opcional) | exacta |  |
+| Monstruos Ruidosos | Evento | Mazo de Eventos (opcional) | exacta |  |
+| Mímico | Evento | Mazo de Eventos (opcional) | exacta |  |
+| Hada Travesura | Evento | Mazo de Eventos (opcional) | exacta |  |
+| Patrulla de Monstruos | Evento | Mazo de Eventos (opcional) | exacta |  |
+| Hongo Misterioso | Evento | Mazo de Eventos (opcional) | exacta |  |
+| Poción Misteriosa | Evento | Mazo de Eventos (opcional) | exacta |  |
+| Fantasmagoría | Evento | Mazo de Eventos (opcional) | exacta |  |
+| Trampa de Gas Venenoso | Evento | Mazo de Eventos (opcional) | exacta |  |
+| Enjambre de Ratas Rabiosas | Evento | Mazo de Eventos (opcional) | exacta |  |
+| Muertos Inquietos | Evento | Mazo de Eventos (opcional) | exacta |  |
+| Trampa de Dardo Adormecedor | Evento | Mazo de Eventos (opcional) | exacta |  |
+| Ataque Sorpresa | Evento | Mazo de Eventos (opcional) | exacta |  |
+| El Rey Antiguo | Evento | Mazo de Eventos (opcional) | exacta |  |
+| El Aprendiz Goblin | Evento | Mazo de Eventos (opcional) | exacta |  |
+| El Goblin Ladrón | Evento | Mazo de Eventos (opcional) | exacta |  |
+| Matones Contratados | Evento | Mazo de Eventos (opcional) | exacta |  |
+| Los Cazadores | Evento | Mazo de Eventos (opcional) | exacta |  |
+| Los Asesinos | Evento | Mazo de Eventos (opcional) | exacta |  |
+| El Asesino | Evento | Mazo de Eventos (opcional) | exacta |  |
+| Demasiada Calma | Evento | Mazo de Eventos (opcional) | exacta |  |
+| Mapa de Trampas | Evento | Mazo de Eventos (opcional) | exacta |  |
+| Mapa del Tesoro | Evento | Mazo de Eventos (opcional) | exacta |  |
+| Frío Antinatural | Evento | Mazo de Eventos (opcional) | exacta |  |
+| Murciélago Vampiro | Evento | Mazo de Eventos (opcional) | exacta |  |
+| Vientos de Magia | Evento | Mazo de Eventos (opcional) | exacta |  |
+| Pícaro | Carta de Héroe | Héroes HQ21 (Pícaro y Monje) | exacta |  |
+| Pícara | Carta de Héroe | Héroes HQ21 (Pícaro y Monje) | exacta |  |
+| Monje | Carta de Héroe | Héroes HQ21 (Pícaro y Monje) | exacta |  |
+| Bandolera | Carta de Equipo | Héroes HQ21 (Pícaro y Monje) | exacta |  |
+| Ambidiestra | Habilidad | Héroes HQ21 (Pícaro y Monje) | exacta |  |
+| Ataque de Oportunidad | Habilidad | Héroes HQ21 (Pícaro y Monje) | exacta |  |
+| Movilidad de Combate | Habilidad | Héroes HQ21 (Pícaro y Monje) | exacta |  |
+| Ojo de la Tormenta | Habilidad | Héroes HQ21 (Pícaro y Monje) | exacta |  |
+| Dragón Volador | Habilidad | Héroes HQ21 (Pícaro y Monje) | exacta |  |
+| Hablar con la Piedra | Habilidad | Héroes HQ21 (Pícaro y Monje) | exacta |  |
+| Fuerza de Montaña | Habilidad | Héroes HQ21 (Pícaro y Monje) | exacta |  |
+| Espíritu Ardiente | Habilidad | Héroes HQ21 (Pícaro y Monje) | exacta |  |
+| Toque de Infierno Infinito | Habilidad | Héroes HQ21 (Pícaro y Monje) | exacta |  |
+| Torrente Giratorio | Habilidad | Héroes HQ21 (Pícaro y Monje) | exacta |  |
+| Marejada | Habilidad | Héroes HQ21 (Pícaro y Monje) | exacta |  |
+| Parálisis Mental | Hechizo de Terror | La Horda del Ogro | exacta |  |
+| Subyugación | Hechizo de Terror | La Horda del Ogro | exacta |  |
+| Explosión Mental | Hechizo de Terror | La Horda del Ogro | exacta |  |

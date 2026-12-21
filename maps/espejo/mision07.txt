@@ -51,7 +51,8 @@ Furniture, 16, 14, 20, Estante de armas, C, 3, 1
 Furniture, 14, 12, 12, Mesa, G, 3, 2
 Furniture, 19, 2, 7, Rastrillo, H, 1, 1
 Treasure, 19, Cofre B, 6550
-Treasure, 20, Estante de armas C, 0
+Equipment, 20, Estante de armas C, tools
+Treasure, 20, Llave de Cobre C, 0
 Treasure, 20, Mesa G, 0
 Artifact, 20, Esfera Celestial, esfera_celestial
 Treasure, 7, Cofre H, 500
@@ -63,9 +64,9 @@ Wandering, Abomination
 
 # NOTA A: los héroes empiezan en la Escalera de Caracol.
 # NOTA B: el cofre B tiene una trampa de gas venenoso; cada héroe en la habitación pierde 1 PC. Contiene 6550 Monedas de Oro.
-# NOTA C: el Estante de Armas C tiene un Juego de Herramientas y una Llave de Cobre (no hay id de herramientas en el motor; se documenta).
-# NOTA D: el Rastrillo H se abre con la Llave de Cobre; las Pociones Curativas de la Maldición del Hombre Lobo se modelan como Poción curativa.
-# NOTA E: el cofre E (junto al Rastrillo) contiene dos Pociones de Curación de la Maldición del Hombre Lobo (Poción curativa).
+# NOTA C: el Estante de Armas C tiene un Juego de Herramientas (equipo especial `tools`) y una Llave de Cobre (objeto de misión).
+# NOTA D: el Rastrillo H se abre con la Llave de Cobre; las Pociones Curativas de la Maldición del Hombre Lobo se usan con su efecto propio.
+# NOTA E: el cofre E (junto al Rastrillo) contiene dos Pociones de Curación de la Maldición del Hombre Lobo.
 # NOTA F: las dos Trampillas del mapa están conectadas por un túnel (sección [TRAPDOOR]); el daño y la tirada al atravesarla se juegan en mesa.
 # NOTA G: bajo la mesa está la Esfera Celestial. La Escalera de Caracol conduce al segundo nivel.
 # NOTA H: el cofre H tiene 500 Monedas de Oro.

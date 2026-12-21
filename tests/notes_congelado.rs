@@ -623,7 +623,15 @@ fn m10_notas() {
         .count();
     assert_eq!(stairs, 4, "nota G: escalera de vuelta a la misión 9");
     assert_eq!(map.tunnels.len(), 3, "notas H/I/L: túneles de hielo");
-    assert_eq!(count_pits(&map), 0, "notas H/I/L: los túneles no son fosos");
+    assert_eq!(
+        count_pits(&map),
+        1,
+        "Abismo Insondable: grieta en la sala 6; los túneles no son fosos"
+    );
+    assert!(matches!(
+        map.tile_at(19, 8),
+        Some(rolegame::map::Tile::Pit { .. })
+    ));
     assert_eq!(
         map.exit, None,
         "matar al Horror es el objetivo: no hay salida"

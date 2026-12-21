@@ -61,7 +61,7 @@ Treasure, 8, Cofre B, 0
 Wandering, TerrorWarrior, TerrorWarrior
 
 # NOTA A: la puerta A tiene una trampa; si se abre antes de desactivarla, el Rastrillo se eleva y los Ogros atacan. Se modela con un foso oculto en la puerta y se juega en mesa.
-# NOTA B: el Prospector está tras el Rastrillo; se necesita la Llave de Cobre (no hay id de llave en el motor).
+# NOTA B: el Prospector está tras el Rastrillo; la Llave de Cobre se entrega como objeto de misión automáticamente al encontrarla.
 # NOTA C: el cofre C tiene 800 Monedas de Oro y un Pergamino Hechizado; solo se consigue uno.
 # NOTA D: las armas del Estante están oxidadas y no tienen valor.
 # Salida: Puerta de Salida de Madera en el borde este.

@@ -391,6 +391,10 @@ pub fn special_equipment_id(name: &str) -> Option<&'static str> {
         | "orbe de respiración acuática"
         | "water_orb"
         | "orbe_respiracion" => Some("water_orb"),
+        "conjunto de herramientas" | "juego de herramientas" | "herramientas" | "tools" => {
+            Some("tools")
+        }
+        "bandolera" | "bandolier" => Some("bandolier"),
         _ => None,
     }
 }
@@ -401,6 +405,8 @@ pub fn special_equipment_name(id: &str) -> String {
         "smoke_bomb" => "Bomba de Humo".to_string(),
         "reagent_case" => "Estuche de Reactivos".to_string(),
         "water_orb" => "Orbe de Respiración Acuática".to_string(),
+        "tools" => "Conjunto de Herramientas".to_string(),
+        "bandolier" => "Bandolera".to_string(),
         other => other.to_string(),
     }
 }
@@ -424,6 +430,14 @@ pub fn give_special_equipment(entity: &mut crate::entity::Entity, id: &str, coun
             entity.water_orbs = entity
                 .water_orbs
                 .saturating_add(count.clamp(1, u8::MAX as u32) as u8);
+            true
+        }
+        "tools" => {
+            entity.has_tools = true;
+            true
+        }
+        "bandolier" => {
+            entity.bandolier = true;
             true
         }
         _ => false,

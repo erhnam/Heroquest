@@ -424,6 +424,18 @@ fn m07_notas() {
         Some("esfera_celestial")
     );
     assert_eq!(treasure(&map, 7, "Cofre H").gold, 500);
+    assert_eq!(
+        treasure(&map, 20, "Estante de armas C")
+            .equipment
+            .as_deref(),
+        Some("tools"),
+        "nota C: Juego de Herramientas"
+    );
+    assert_eq!(
+        treasure(&map, 20, "Llave de Cobre C").gold,
+        0,
+        "nota C: Llave de Cobre"
+    );
     assert_eq!(map.wandering, vec!["Abomination".to_string()]);
     assert!(furniture(&map, "Cofre", 19).trap.is_some(), "nota B: gas");
     assert_eq!(map.exit, Some((12, 18)), "salida por la segunda escalera");
@@ -475,7 +487,7 @@ fn m09_notas() {
     );
     assert_eq!(
         treasure(&map, 14, "Biblioteca D").potion.as_deref(),
-        Some("Poción de magia")
+        Some("Poción de Visión")
     );
     assert_eq!(map.wandering.len(), 2, "2 Guerreros del Terror errantes");
     assert!(treasure(&map, 4, "Llave de Cobre").gold == 0);
