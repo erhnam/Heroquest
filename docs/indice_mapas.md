@@ -98,9 +98,9 @@ por rótulos del plano y notas de misión:
 |---|---|---|---|
 | M1 El Paso de Xanon | PDF p.15a | PDF p.15b (Página 15) | Rótulos A–D del plano y notas A–D del texto; reconstruida desde el plano el 2026-12-18 (muros, 17 salas, 24 puertas —2 secretas—, trampas y mobiliario). |
 | M2 La Prueba de Hielo | PDF p.17a | PDF p.17b (Página 17) | Rótulos A–D y túnel de hielo; notas A–E. |
-| M3 El Rescate | PDF p.19a | PDF p.19b (Página 19) | Rótulos A–E y notas de Gothar. |
+| M3 El Rescate | PDF p.18a | PDF p.19b (Página 19) | Rótulos A–E y notas de Gothar (p.18a; p.19a es en realidad el plano de M5). |
 | M4 La Puerta Glacial | PDF p.20a | PDF p.20b (Página 21) | Rótulos A–E; cornisa de hielo y Gremlin enjaulado. |
-| M5 Las Letales Profundidades | PDF p.18a | PDF p.18b (Página 23) | Rótulos A–F y notas de vilor/túneles. |
+| M5 Las Letales Profundidades | PDF p.19a | PDF p.18b (Página 23) | Rótulos A–F y notas de Vilor/túneles (corregido: el plano es p.19a). |
 | M6 El Camino Congelado | PDF p.16a | PDF p.16b (Página 25) | Rótulos A–G y notas de gas/cornisa. |
 | M7 Los Salones de Kelvinos | PDF p.14a | PDF p.14b (Página 27) | Rótulos A–D y notas de Kelvinos/Niebla Viviente. |
 | M8 La Búsqueda del Cetro | PDF p.13a | PDF p.12b (Página 29) | El plano lleva A–G (túneles, estantería, cofre, cornisa, cetro); el texto está en `p12b`, no en `p13b`. |
