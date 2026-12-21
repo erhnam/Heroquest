@@ -320,7 +320,7 @@ pub fn by_name(name: &str) -> Option<TerrorSpell> {
         "restore dread" => "restaurar terror",
         "summon specters" | "summon spectres" => "invocar espectros",
         "dread lights" => "luces del terror",
-        "acid breath" => "aliento ácido (venim)",
+        "acid breath" | "aliento ácido" | "aliento acido" => "aliento ácido (venim)",
         other => other,
     };
     catalog().into_iter().find(|spell| {

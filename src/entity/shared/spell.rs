@@ -633,10 +633,18 @@ pub fn catalog() -> Vec<Spell> {
 }
 
 pub fn by_name(name: &str) -> Option<Spell> {
-    let needle = name.trim().to_lowercase();
+    let raw = name.trim().to_lowercase();
+    // Los títulos de carta pueden llevar el tipo delante:
+    // «Pergamino de Hechizo — Rayo Mortífero» / «...: Tempestad».
+    let needle = raw
+        .strip_prefix("pergamino de hechizo — ")
+        .or_else(|| raw.strip_prefix("pergamino de hechizo: "))
+        .unwrap_or(&raw)
+        .trim()
+        .to_string();
     catalog()
         .into_iter()
-        .find(|spell| spell.name.to_lowercase() == needle)
+        .find(|spell| spell.name.to_lowercase() == needle || spell.name.to_lowercase() == raw)
 }
 
 pub fn by_element(element: SpellElement) -> Vec<Spell> {

@@ -291,3 +291,20 @@ fn parser_de_cartas_rechaza_errores() {
     let err = cartas::parse(precio).unwrap_err();
     assert!(err.contains("Precio inválido"), "{err}");
 }
+
+#[test]
+fn nombres_de_cartas_de_terror_y_pergaminos_resuelven_en_el_motor() {
+    // El nombre de carta «Aliento Ácido» sin el sufijo «(Venim)».
+    let acido = rolegame::game::terror::by_name("Aliento Ácido").expect("Aliento Ácido");
+    assert_eq!(acido.name, "Aliento Ácido (Venim)");
+    // Los títulos completos de pergamino de La Cripta resuelven al hechizo base.
+    for nombre in [
+        "Pergamino de Hechizo — Rayo Mortífero",
+        "Pergamino de Hechizo — Tempestad",
+    ] {
+        assert!(
+            rolegame::entity::shared::spell::by_name(nombre).is_some(),
+            "falta resolver {nombre}"
+        );
+    }
+}
