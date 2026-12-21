@@ -4,8 +4,8 @@ use crate::map::{Tile, TrapType};
 use macroquad::prelude::*;
 
 use super::assets::{
-    TileIcon, draw_door, draw_fit, draw_furniture, draw_icon, furniture_icon, hero_icon,
-    monster_icon, tile_icon, token_icon,
+    TileIcon, draw_door, draw_fit, draw_furniture, draw_furniture_oriented, draw_icon,
+    furniture_icon, hero_icon, monster_icon, tile_icon, token_icon,
 };
 use super::state::UiState;
 
@@ -634,7 +634,7 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
             } else {
                 0
             };
-            furniture_done = draw_furniture(assets, path, px, py, fw, fh, turns);
+            furniture_done = draw_furniture_oriented(assets, path, px, py, fw, fh, turns, WHITE);
             if furniture_done
                 && furniture
                     .trap

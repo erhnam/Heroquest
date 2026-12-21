@@ -1689,10 +1689,16 @@ impl EditorState {
                 } else {
                     String::new()
                 };
+                // Si el tamaño canónico del parser no coincide con la huella
+                // PNG (ni siquiera permutado), fijarlo con `tamano=`.
+                let size_opt = match crate::map::furniture_size(&furniture.name) {
+                    Some((cw, ch)) if (fw, fh) == (cw, ch) || (fw, fh) == (ch, cw) => String::new(),
+                    _ => format!(", tamano={fw}x{fh}"),
+                };
                 if furniture.blocks_movement {
                     out.push_str(&format!(
-                        "Furniture, {}, {}, {}, {}, {}, {}{}\n",
-                        furniture.x, furniture.y, room, furniture.name, fw, fh, turn
+                        "Furniture, {}, {}, {}, {}, {}, {}{}{}\n",
+                        furniture.x, furniture.y, room, furniture.name, fw, fh, turn, size_opt
                     ));
                 } else {
                     let vision = if furniture.blocks_vision {
@@ -1701,8 +1707,16 @@ impl EditorState {
                         ""
                     };
                     out.push_str(&format!(
-                        "Overlay, {}, {}, {}, {}, {}, {}, bloquea=no{}{}\n",
-                        furniture.x, furniture.y, room, furniture.name, fw, fh, vision, turn
+                        "Overlay, {}, {}, {}, {}, {}, {}, bloquea=no{}{}{}\n",
+                        furniture.x,
+                        furniture.y,
+                        room,
+                        furniture.name,
+                        fw,
+                        fh,
+                        vision,
+                        turn,
+                        size_opt
                     ));
                 }
             }
@@ -2290,6 +2304,11 @@ fn edge_side_label(side: u8) -> &'static str {
 /// Tamaño base de un mueble/capa en el editor. Usa la tabla canónica del
 /// parser y, para piezas de mapas sin tamaño canónico, un valor razonable.
 fn editor_furniture_base_size(name: &str) -> (u32, u32) {
+    // El tamaño de un objeto sale de su PNG: 70 px por casilla, redondeo
+    // hacia abajo (p. ej. Yunque 142x70 → 2x1).
+    if let Some(size) = crate::gfx::assets::furniture_png_footprint(name) {
+        return size;
+    }
     if let Some(size) = crate::map::furniture_size(name) {
         return size;
     }
@@ -2685,7 +2704,7 @@ fn editor_edge_blocked(
 }
 
 fn draw_grid(ed: &EditorState, assets: &Assets) {
-    use crate::gfx::assets::{draw_furniture, draw_icon};
+    use crate::gfx::assets::{draw_furniture_oriented, draw_icon};
     use macroquad::prelude::*;
     let (ox, oy, tile) = tile_px(ed, PANEL_W);
     let rooms = ed.effective_room_ids();
@@ -2830,7 +2849,7 @@ fn draw_grid(ed: &EditorState, assets: &Assets) {
         let fw = w as f32 * tile;
         let fh = h as f32 * tile;
         let drawn = crate::gfx::assets::furniture_icon(&furniture.name).is_some_and(|path| {
-            draw_furniture(assets, path, px, py, fw, fh, (rotation / 90) as u8)
+            draw_furniture_oriented(assets, path, px, py, fw, fh, (rotation / 90) as u8, WHITE)
         });
         if !drawn {
             draw_rectangle(
@@ -2970,6 +2989,27 @@ fn draw_grid(ed: &EditorState, assets: &Assets) {
                     h as f32 * tile,
                     Color::new(1.0, 1.0, 1.0, 0.10),
                 );
+                let drawn = crate::gfx::assets::furniture_icon(name).is_some_and(|path| {
+                    draw_furniture_oriented(
+                        assets,
+                        path,
+                        px,
+                        py,
+                        w as f32 * tile,
+                        h as f32 * tile,
+                        (ed.rotation / 90) as u8,
+                        Color::new(1.0, 1.0, 1.0, 0.72),
+                    )
+                });
+                if !drawn {
+                    draw_rectangle(
+                        px + tile * 0.15,
+                        py + tile * 0.15,
+                        (w as f32 * tile - tile * 0.3).max(2.0),
+                        (h as f32 * tile - tile * 0.3).max(2.0),
+                        Color::new(1.0, 0.9, 0.2, 0.55),
+                    );
+                }
                 draw_rectangle_lines(
                     px,
                     py,
@@ -5065,5 +5105,82 @@ mod tests {
         ed.rotation = 0;
         assert!(!ed.rotate_at_or_active(Some((9, 9))));
         assert_eq!(ed.rotation, 90);
+    }
+
+    #[test]
+    fn furniture_sizes_come_from_png_dimensions_floor() {
+        use crate::gfx::assets::{furniture_icon, furniture_png_footprint};
+        // Ejemplo pedido: Anvil 142x70 → 142/70=2.02 → 2, 70/70=1.
+        assert_eq!(editor_furniture_base_size("Yunque"), (2, 1));
+        assert_eq!(editor_furniture_base_size("Brasero"), (2, 2));
+        assert_eq!(editor_furniture_base_size("Pico"), (2, 1));
+        assert_eq!(editor_furniture_base_size("Portal"), (1, 1));
+        assert_eq!(editor_furniture_base_size("Espejo arquera"), (1, 1));
+        assert_eq!(editor_furniture_base_size("Cama"), (1, 2));
+        assert_eq!(editor_furniture_base_size("Estanque sagrado"), (2, 2));
+        assert_eq!(editor_furniture_base_size("Puente de cuerda"), (4, 1));
+        assert_eq!(editor_furniture_base_size("Tumba real"), (3, 2));
+        for (name, _) in FURNITURE_KINDS {
+            let path = furniture_icon(name).expect("icono de mueble");
+            let (pw, ph) = png_size(&Path::new(env!("CARGO_MANIFEST_DIR")).join(path));
+            let expected = ((pw / 70).max(1), (ph / 70).max(1));
+            assert_eq!(furniture_png_footprint(name), Some(expected), "{name}");
+            assert_eq!(editor_furniture_base_size(name), expected, "{name}");
+        }
+        for (name, _, _) in OVERLAY_KINDS {
+            let path = furniture_icon(name).expect("icono de capa");
+            let (pw, ph) = png_size(&Path::new(env!("CARGO_MANIFEST_DIR")).join(path));
+            let expected = ((pw / 70).max(1), (ph / 70).max(1));
+            assert_eq!(editor_furniture_base_size(name), expected, "{name}");
+        }
+    }
+
+    #[test]
+    fn furniture_rotation_swaps_png_footprint_and_roundtrips() {
+        let mut ed = floor_editor(10, 10, 1);
+        let yunque = FURNITURE_KINDS
+            .iter()
+            .position(|(n, _)| *n == "Yunque")
+            .expect("Yunque");
+        ed.tool = EntTool::Furniture(yunque);
+        ed.rotation = 90;
+        place_at(&mut ed, 2, 2);
+        assert_eq!(ed.furniture.len(), 1);
+        assert_eq!(ed.furniture_rotation_at(2, 2), 90);
+        // La huella girada de 2x1 pasa a 1x2.
+        assert!(ed.furniture_index_at(2, 2).is_some());
+        assert!(ed.furniture_index_at(2, 3).is_some());
+        assert!(ed.furniture_index_at(3, 2).is_none());
+        let text = ed.render_map().expect("render yunque");
+        assert!(
+            text.contains("Furniture, 2, 2, 1, Yunque, 1, 2, giro=90"),
+            "{text}"
+        );
+        let map = crate::map::Map::parse(&text).expect("parse yunque");
+        let placed = map.furniture.iter().find(|f| f.name == "Yunque").unwrap();
+        assert_eq!(
+            (placed.width, placed.height, placed.rotation),
+            (1, 2, Some(1))
+        );
+
+        // Tamaño PNG distinto del canónico: el editor añade `tamano=` para
+        // conservar la huella al parsear (Tomb.png es 3x2, no 1x3).
+        let mut tr = floor_editor(10, 10, 1);
+        let tumba = FURNITURE_KINDS
+            .iter()
+            .position(|(n, _)| *n == "Tumba real")
+            .expect("Tumba real");
+        tr.tool = EntTool::Furniture(tumba);
+        place_at(&mut tr, 2, 2);
+        assert_eq!(tr.furniture.len(), 1);
+        let text = tr.render_map().expect("render tumba real");
+        assert!(text.contains("tamano=3x2"), "{text}");
+        let map = crate::map::Map::parse(&text).expect("parse tumba real");
+        let placed = map
+            .furniture
+            .iter()
+            .find(|f| f.name == "Tumba real")
+            .unwrap();
+        assert_eq!((placed.width, placed.height), (3, 2));
     }
 }

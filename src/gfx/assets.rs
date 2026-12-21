@@ -6,6 +6,8 @@
 
 use macroquad::prelude::*;
 use std::collections::{HashMap, HashSet};
+use std::io::Read;
+use std::sync::{Mutex, OnceLock};
 
 /// Raza normalizada → PNG en `images/Monsters/`.
 pub fn monster_icon(normalized_race: &str) -> Option<&'static str> {
@@ -347,6 +349,49 @@ pub fn furniture_icon(name: &str) -> Option<&'static str> {
         "abrojos" => "images/Items/Abrojos.png",
         _ => return None,
     })
+}
+
+/// Píxeles por casilla de los PNG de objetos/muebles (`images/Furniture`,
+/// `images/Items`, etc.). El tamaño en casillas de una pieza es el ancho y alto
+/// de su PNG divididos entre 70 y redondeados a la baja (mínimo 1).
+pub const OBJECT_TILE_PX: u32 = 70;
+
+fn png_pixel_size(path: &'static str) -> Option<(u32, u32)> {
+    static CACHE: OnceLock<Mutex<HashMap<&'static str, (u32, u32)>>> = OnceLock::new();
+    let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+    if let Some(size) = cache
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .get(path)
+        .copied()
+    {
+        return Some(size);
+    }
+    let full = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(path);
+    let mut bytes = [0u8; 24];
+    let mut file = std::fs::File::open(&full).ok()?;
+    file.read_exact(&mut bytes).ok()?;
+    if &bytes[..8] != b"\x89PNG\r\n\x1a\n" {
+        return None;
+    }
+    let w = u32::from_be_bytes([bytes[16], bytes[17], bytes[18], bytes[19]]);
+    let h = u32::from_be_bytes([bytes[20], bytes[21], bytes[22], bytes[23]]);
+    if w == 0 || h == 0 {
+        return None;
+    }
+    cache
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .insert(path, (w, h));
+    Some((w, h))
+}
+
+/// Huella en casillas de un objeto según las dimensiones reales de su PNG:
+/// `floor(ancho / 70) × floor(alto / 70)`, con mínimo 1 en cada eje.
+pub fn furniture_png_footprint(name: &str) -> Option<(u32, u32)> {
+    let path = furniture_icon(name)?;
+    let (w, h) = png_pixel_size(path)?;
+    Some(((w / OBJECT_TILE_PX).max(1), (h / OBJECT_TILE_PX).max(1)))
 }
 
 /// Caché de texturas cargadas una vez al arrancar el gfx.
@@ -740,6 +785,58 @@ pub fn draw_fit(assets: &Assets, path: &str, px: f32, py: f32, w: f32, h: f32) -
     } else {
         false
     }
+}
+
+/// Dibuja un mueble/objeto como bloque completo: su huella real es `fw × fh`
+/// y la imagen se gira `quarter_turns` cuartos de vuelta en sentido horario
+/// alrededor del centro, encajando dentro de la huella. Se usa en el editor
+/// y en el render del mapa para que una pieza girada se vea igual antes y
+/// después de colocarla.
+#[allow(clippy::too_many_arguments)]
+pub fn draw_furniture_oriented(
+    assets: &Assets,
+    path: &str,
+    px: f32,
+    py: f32,
+    fw: f32,
+    fh: f32,
+    quarter_turns: u8,
+    color: Color,
+) -> bool {
+    let Some(tex) = assets.get(path) else {
+        return false;
+    };
+    let (tw, th) = (tex.width(), tex.height());
+    if tw <= 0.0 || th <= 0.0 || fw <= 0.0 || fh <= 0.0 {
+        return false;
+    }
+    let q = quarter_turns % 4;
+    // Antes de girar, la imagen ocupa la huella con ancho y alto permutados
+    // cuando el giro es de 90/270 grados; así el rectángulo girado encaja
+    // exactamente en `fw × fh`.
+    let (uw, uh) = if q.is_multiple_of(2) {
+        (fw, fh)
+    } else {
+        (fh, fw)
+    };
+    let scale = (uw / tw).min(uh / th);
+    let dw = tw * scale;
+    let dh = th * scale;
+    let cx = px + fw / 2.0;
+    let cy = py + fh / 2.0;
+    draw_texture_ex(
+        tex,
+        cx - dw / 2.0,
+        cy - dh / 2.0,
+        color,
+        DrawTextureParams {
+            dest_size: Some(vec2(dw, dh)),
+            rotation: q as f32 * std::f32::consts::FRAC_PI_2,
+            pivot: Some(vec2(cx, cy)),
+            ..Default::default()
+        },
+    );
+    true
 }
 
 /// Dibuja un PNG en un rectángulo de píxeles (alias de `draw_fit`).
