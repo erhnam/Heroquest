@@ -167,6 +167,14 @@ impl IceCell {
     }
 }
 
+/// Hechizo de Terror de un monstruo listo para resolverse tras mostrar su carta.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PendingEnemySpell {
+    pub enemy: EntityId,
+    pub spell_index: usize,
+    pub target: Option<EntityId>,
+}
+
 #[derive(Clone, Serialize, Deserialize)]
 pub struct Board {
     pub map: Map,
@@ -189,6 +197,17 @@ pub struct Board {
     /// Fichas de Hielo Mágico / Hielo Sólido en el tablero.
     #[serde(default)]
     pub ice_cells: Vec<IceCell>,
+    /// Hechizo de Terror de un monstruo esperando que el jugador valide su carta.
+    #[serde(default)]
+    pub pending_enemy_spell: Option<PendingEnemySpell>,
+    /// Cola interna del turno de Zargon cuando se pausa por una carta.
+    #[serde(default)]
+    pub(crate) enemy_turn_queue: Vec<EntityId>,
+    #[serde(default)]
+    pub(crate) enemy_turn_active: bool,
+    /// La UI muestra la carta del hechizo de Terror antes de aplicar su efecto.
+    #[serde(default)]
+    pub defer_enemy_cards: bool,
     /// Mazo de Alquimia (Pociones de La Luna del Terror).
     #[serde(default = "crate::game::alchemy::AlchemyDeck::full")]
     pub alchemy_deck: crate::game::alchemy::AlchemyDeck,
@@ -255,6 +274,10 @@ impl Board {
             claimed_special_idx: HashSet::new(),
             abrojos: Vec::new(),
             ice_cells: Vec::new(),
+            pending_enemy_spell: None,
+            enemy_turn_queue: Vec::new(),
+            enemy_turn_active: false,
+            defer_enemy_cards: false,
             alchemy_deck: crate::game::alchemy::AlchemyDeck::full(),
             mine_gold_taken: false,
             mine_gold_carrier: None,

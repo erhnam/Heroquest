@@ -1,5 +1,5 @@
 //! La carta de tesoro se muestra antes de aplicar su efecto; la UI confirma
-//! con `ResolveTreasureCard` (Vale).
+//! con `ResolveCard` (Vale).
 
 use rolegame::dice::{DiceFace, ScriptedDice};
 use rolegame::entity::{EntityId, EntityType};
@@ -71,7 +71,7 @@ fn oro_se_suma_solo_al_confirmar_la_carta() {
     assert!(blocked.iter().any(|e| e.text().contains("Pulsa Vale")));
     assert!(state.pending_treasure.is_some());
 
-    let events = state.apply(Action::ResolveTreasureCard);
+    let events = state.apply(Action::ResolveCard);
     assert!(
         events
             .iter()
@@ -107,7 +107,7 @@ fn peligro_hace_dano_solo_al_confirmar_y_vuelve_al_mazo() {
     );
     assert_eq!(state.board.entity(hero).unwrap().vitality.body, body);
 
-    let events = state.apply(Action::ResolveTreasureCard);
+    let events = state.apply(Action::ResolveCard);
     assert!(
         events
             .iter()
@@ -143,7 +143,7 @@ fn monstruo_errante_aparece_y_ataca_solo_al_confirmar() {
     assert_eq!(state.board.living_enemies().len(), enemies_before);
     assert_eq!(state.board.entity(hero).unwrap().vitality.body, body);
 
-    let events = state.apply(Action::ResolveTreasureCard);
+    let events = state.apply(Action::ResolveCard);
     assert!(
         events
             .iter()

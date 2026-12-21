@@ -767,8 +767,8 @@ pub(super) fn open_ready_modal(game: &GameState, ui: &mut UiState) {
         } else {
             Modal::GameOver
         };
-    } else if game.pending_treasure.is_some() {
-        ui.modal = Modal::TreasureCard;
+    } else if game.pending_card_info().is_some() {
+        ui.modal = Modal::Card;
     } else if !ui.notices.is_empty() {
         ui.modal = Modal::Notice;
     } else if matches!(game.phase, Phase::EventChoice) {

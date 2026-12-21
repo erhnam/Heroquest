@@ -199,6 +199,20 @@ pub struct PendingTreasure {
     pub card: crate::game::TreasureCard,
 }
 
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+pub enum PendingCastKind {
+    Spell(usize),
+    Scroll(usize),
+}
+
+/// Hechizo o pergamino de un Héroe esperando que se valide su carta.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PendingCast {
+    pub caster: EntityId,
+    pub kind: PendingCastKind,
+    pub target: Option<EntityId>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct MissionOption {
     pub label: String,
@@ -330,6 +344,8 @@ pub struct GameState {
     pub pending_event: Option<PendingEvent>,
     /// Carta de tesoro mostrada y pendiente de resolver al pulsar Vale.
     pub pending_treasure: Option<PendingTreasure>,
+    /// Hechizo/pergamino del Héroe mostrado y pendiente de validar.
+    pub pending_cast: Option<PendingCast>,
     /// Héroe seleccionado en la tienda.
     pub shop_hero: Option<EntityId>,
     /// La UI difiere el turno de Zargon hasta que el jugador ha visto sus
@@ -375,6 +391,8 @@ pub struct SaveData {
     pub pending_event: Option<PendingEvent>,
     #[serde(default)]
     pub pending_treasure: Option<PendingTreasure>,
+    #[serde(default)]
+    pub pending_cast: Option<PendingCast>,
     /// La partida quedó detenida en la tienda entre misiones (guardados
     /// antiguos; se conserva por compatibilidad).
     #[serde(default)]
@@ -694,6 +712,7 @@ impl GameState {
             dungeon: DungeonDeck::default(),
             pending_event: None,
             pending_treasure: None,
+            pending_cast: None,
             shop_hero: None,
             defer_enemy_phase: false,
             pending_enemy_phase: false,
@@ -830,12 +849,29 @@ impl GameState {
 
     pub fn apply(&mut self, action: crate::game::Action) -> Vec<Event> {
         let mut events = Vec::new();
-        // Mientras se ve una carta de tesoro, solo se puede confirmar con Vale.
-        if self.pending_treasure.is_some()
-            && !matches!(action, crate::game::Action::ResolveTreasureCard)
+        // Carta de hechizo de un monstruo pendiente durante el turno de Zargon:
+        // solo se puede validar con Vale antes de continuar su turno.
+        if self.board.pending_enemy_spell.is_some() {
+            match action {
+                crate::game::Action::ResolveCard => {
+                    events.extend(self.board.resume_pending_enemy_spell(&mut *self.dice));
+                    if self.board.pending_enemy_spell.is_none() {
+                        self.finish_enemy_phase(&mut events);
+                    }
+                }
+                _ => events.push(Event::Info(
+                    "Valida la carta del hechizo para continuar.".into(),
+                )),
+            }
+            self.commit(events);
+            return self.events.clone();
+        }
+        // Mientras se ve una carta, solo se puede confirmar con Vale.
+        if (self.pending_treasure.is_some() || self.pending_cast.is_some())
+            && !matches!(action, crate::game::Action::ResolveCard)
         {
             events.push(Event::Info(
-                "Pulsa Vale en la carta de tesoro para aplicar su efecto.".into(),
+                "Pulsa Vale en la carta para aplicar su efecto.".into(),
             ));
             self.commit(events);
             return self.events.clone();
@@ -872,6 +908,59 @@ impl GameState {
                 events.extend(self.choose_mage_spells(groups));
                 self.commit(events);
                 return self.events.clone();
+            }
+            crate::game::Action::Cast { spell, target } => {
+                if self.pending_cast.is_none()
+                    && let Some(caster) = self.active_hero
+                    && let Some(entity) = self.board.entity(caster)
+                    && let Some(sp) = entity.spells.get(*spell)
+                {
+                    let name = entity.name().to_string();
+                    let title = crate::game::cartas::titulo_o(&sp.name, &sp.name).to_string();
+                    let tipo = match sp.element {
+                        crate::entity::shared::spell::SpellElement::Style
+                        | crate::entity::shared::spell::SpellElement::Deed => "Habilidad",
+                        _ => "Hechizo de Héroe",
+                    };
+                    let text = crate::game::cartas::texto_o_tipo(&sp.name, tipo, &sp.description)
+                        .to_string();
+                    self.pending_cast = Some(PendingCast {
+                        caster,
+                        kind: PendingCastKind::Spell(*spell),
+                        target: *target,
+                    });
+                    events.push(Event::CardShown { name, title, text });
+                    self.commit(events);
+                    return self.events.clone();
+                }
+            }
+            crate::game::Action::CastScroll { scroll, target } => {
+                if self.pending_cast.is_none()
+                    && let Some(caster) = self.active_hero
+                    && let Some(entity) = self.board.entity(caster)
+                    && let Some(name) = entity.scrolls.get(*scroll)
+                {
+                    let caster_name = entity.name().to_string();
+                    let title = crate::game::cartas::titulo_o(name, name).to_string();
+                    let fallback = crate::entity::shared::spell::by_name(name)
+                        .map(|sp| sp.description)
+                        .unwrap_or_default();
+                    let text =
+                        crate::game::cartas::texto_o_tipo(name, "Pergamino de Hechizo", &fallback)
+                            .to_string();
+                    self.pending_cast = Some(PendingCast {
+                        caster,
+                        kind: PendingCastKind::Scroll(*scroll),
+                        target: *target,
+                    });
+                    events.push(Event::CardShown {
+                        name: caster_name,
+                        title,
+                        text,
+                    });
+                    self.commit(events);
+                    return self.events.clone();
+                }
             }
             _ => {}
         }
@@ -954,6 +1043,24 @@ impl GameState {
             return self.events.clone();
         }
 
+        let action = if matches!(action, crate::game::Action::ResolveCard) {
+            if let Some(pending) = self.pending_cast.take() {
+                match pending.kind {
+                    PendingCastKind::Spell(spell) => crate::game::Action::Cast {
+                        spell,
+                        target: pending.target,
+                    },
+                    PendingCastKind::Scroll(scroll) => crate::game::Action::CastScroll {
+                        scroll,
+                        target: pending.target,
+                    },
+                }
+            } else {
+                action
+            }
+        } else {
+            action
+        };
         match action {
             crate::game::Action::TransferGold { .. }
             | crate::game::Action::TransferItem { .. }
@@ -1216,7 +1323,7 @@ impl GameState {
                     });
                 }
             }
-            crate::game::Action::ResolveTreasureCard => {
+            crate::game::Action::ResolveCard => {
                 if let Some(pending) = self.pending_treasure.take() {
                     events.extend(self.board.resolve_treasure_card(
                         pending.hero,
@@ -1225,10 +1332,8 @@ impl GameState {
                         &mut *self.dice,
                         &mut self.deck,
                     ));
-                } else {
-                    events.push(Event::Info(
-                        "No hay ninguna carta de tesoro pendiente.".into(),
-                    ));
+                } else if self.pending_cast.is_none() && self.board.pending_enemy_spell.is_none() {
+                    events.push(Event::Info("No hay ninguna carta pendiente.".into()));
                 }
             }
             crate::game::Action::SearchSecretDoors => {
@@ -1716,6 +1821,7 @@ impl GameState {
     /// La UI difiere la fase de Zargon hasta que no quedan dados ni modales.
     pub fn set_defer_enemy_phase(&mut self, defer: bool) {
         self.defer_enemy_phase = defer;
+        self.board.defer_enemy_cards = defer;
     }
 
     pub fn has_pending_enemy_phase(&self) -> bool {
@@ -1931,6 +2037,13 @@ impl GameState {
                 .fire_effects(EffectTrigger::ZargonTurn, EffectContext::default()),
         );
         events.extend(self.board.enemy_turn(&mut *self.dice));
+        if self.board.pending_enemy_spell.is_some() {
+            return;
+        }
+        self.finish_enemy_phase(events);
+    }
+
+    fn finish_enemy_phase(&mut self, events: &mut Vec<Event>) {
         events.extend(self.board.remove_dead(&mut *self.dice));
         events.extend(self.board.rift_spawn(&mut *self.dice));
         self.process_room_effects(events);
@@ -2753,6 +2866,8 @@ impl GameState {
         self.phase = Phase::HeroTurn;
         self.pending_event = None;
         self.pending_treasure = None;
+        self.pending_cast = None;
+        self.board.pending_enemy_spell = None;
         self.mission_choice = None;
         self.shop_hero = None;
         let mut events = Vec::new();
@@ -2782,6 +2897,59 @@ impl GameState {
         Ok(events)
     }
 
+    /// Carta pendiente visible en la interfaz: (nombre, título, texto).
+    pub fn pending_card_info(&self) -> Option<(String, String, String)> {
+        if let Some(pending) = self.pending_treasure.as_ref() {
+            let name = self
+                .board
+                .entity(pending.hero)
+                .map(|e| e.name().to_string())
+                .unwrap_or_default();
+            return Some((name, pending.card.titulo(), pending.card.texto_carta()));
+        }
+        if let Some(pending) = self.pending_cast.as_ref() {
+            let entity = self.board.entity(pending.caster)?;
+            return match pending.kind {
+                PendingCastKind::Spell(index) => {
+                    let sp = entity.spells.get(index)?;
+                    let title = crate::game::cartas::titulo_o(&sp.name, &sp.name).to_string();
+                    let tipo = match sp.element {
+                        crate::entity::shared::spell::SpellElement::Style
+                        | crate::entity::shared::spell::SpellElement::Deed => "Habilidad",
+                        _ => "Hechizo de Héroe",
+                    };
+                    let text = crate::game::cartas::texto_o_tipo(&sp.name, tipo, &sp.description)
+                        .to_string();
+                    Some((entity.name().to_string(), title, text))
+                }
+                PendingCastKind::Scroll(index) => {
+                    let scroll = entity.scrolls.get(index)?;
+                    let title = crate::game::cartas::titulo_o(scroll, scroll).to_string();
+                    let fallback = crate::entity::shared::spell::by_name(scroll)
+                        .map(|sp| sp.description)
+                        .unwrap_or_default();
+                    let text = crate::game::cartas::texto_o_tipo(
+                        scroll,
+                        "Pergamino de Hechizo",
+                        &fallback,
+                    )
+                    .to_string();
+                    Some((entity.name().to_string(), title, text))
+                }
+            };
+        }
+        if let Some(pending) = self.board.pending_enemy_spell.as_ref() {
+            let entity = self.board.entity(pending.enemy)?;
+            let sp = entity.terror_spells.get(pending.spell_index)?;
+            let title = crate::game::cartas::titulo_o(&sp.name, &sp.name).to_string();
+            let text =
+                crate::game::cartas::texto_o_tipo(&sp.name, "Hechizo de Terror", &sp.description)
+                    .to_string();
+            return Some((entity.name().to_string(), title, text));
+        }
+        None
+    }
+
     /// Instantánea completa de la partida (para guardados y perfiles).
     pub fn snapshot(&self) -> Result<SaveData, String> {
         Ok(SaveData {
@@ -2799,6 +2967,7 @@ impl GameState {
             dungeon: self.dungeon.clone(),
             pending_event: self.pending_event.clone(),
             pending_treasure: self.pending_treasure.clone(),
+            pending_cast: self.pending_cast.clone(),
             shop_phase: self.phase == Phase::Shop,
             phase: self.phase,
             log: self.log.clone(),
@@ -2863,6 +3032,7 @@ impl GameState {
             dungeon: data.dungeon,
             pending_event: data.pending_event,
             pending_treasure: data.pending_treasure,
+            pending_cast: data.pending_cast,
             shop_hero: None,
             defer_enemy_phase: false,
             pending_enemy_phase: false,
@@ -2905,6 +3075,8 @@ impl GameState {
             .is_some_and(|pending| pending.current.is_some())
         {
             state.phase = Phase::EventChoice;
+        } else if state.board.pending_enemy_spell.is_some() {
+            state.phase = Phase::EnemyTurn;
         } else if state.active_hero.is_some() {
             state.phase = Phase::HeroTurn;
         } else {

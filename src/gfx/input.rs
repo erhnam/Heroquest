@@ -74,8 +74,8 @@ pub fn poll(state: &mut UiState, game: &GameState, layout: &BoardLayout) -> Opti
             return None;
         }
         if is_key_pressed(KeyCode::Escape) {
-            if state.modal == Modal::TreasureCard {
-                state.status = "Pulsa Vale para aplicar la carta de tesoro.".to_string();
+            if state.modal == Modal::Card {
+                state.status = "Pulsa Vale para aplicar la carta.".to_string();
             } else {
                 state.close_modal();
             }

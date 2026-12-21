@@ -621,6 +621,7 @@ fn prayer_fury_allows_attacking_same_turn() {
         spell: 0,
         target: Some(hero),
     });
+    game.apply(Action::ResolveCard);
     let entity = game.board.entity(hero).unwrap();
     assert!(entity.furia_sigmar);
     assert!(

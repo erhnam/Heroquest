@@ -337,13 +337,11 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
                 }
             }
         }
-        Modal::TreasureCard => {
-            let Some(pending) = game.pending_treasure.as_ref() else {
+        Modal::Card => {
+            let Some((_caster, card_title, card_text)) = game.pending_card_info() else {
                 ui.close_modal();
                 return;
             };
-            let card_title = pending.card.titulo();
-            let card_text = pending.card.texto_carta();
             let width = (screen_width() - 40.0).min(760.0);
             let wrap_w = width - 60.0;
             let lines = super::menu::wrap_all(&card_text, wrap_w, 19);
@@ -377,7 +375,7 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
                 || is_key_pressed(KeyCode::Space)
             {
                 ui.close_modal();
-                ui.push(crate::Action::ResolveTreasureCard);
+                ui.push(crate::Action::ResolveCard);
             }
         }
         Modal::EventChoice => {

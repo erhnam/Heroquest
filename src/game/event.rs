@@ -141,7 +141,7 @@ pub enum Action {
     },
     SearchTreasure,
     /// Confirmar la carta de tesoro mostrada y aplicar su efecto.
-    ResolveTreasureCard,
+    ResolveCard,
     SearchSecretDoors,
     SearchTraps,
     /// Tirar los dados de movimiento. `faces` vacías = los tira el motor
@@ -348,9 +348,15 @@ pub enum Event {
     },
     SearchResult(String),
     /// Carta de tesoro mostrada al jugador, pendiente de pulsar Vale para
-    /// resolver su efecto (el motor la aplica en `ResolveTreasureCard`).
+    /// resolver su efecto (el motor la aplica en `ResolveCard`).
     TreasureCardShown {
         hero: crate::entity::EntityId,
+        name: String,
+        title: String,
+        text: String,
+    },
+    /// Carta de hechizo (de Héroe o de Terror) mostrada antes de resolverla.
+    CardShown {
         name: String,
         title: String,
         text: String,
@@ -767,6 +773,9 @@ impl Event {
                 name, title, text, ..
             } => {
                 format!("{name} encuentra la carta de tesoro «{title}»:\n\n{text}")
+            }
+            Event::CardShown { name, title, text } => {
+                format!("{name} usa la carta «{title}»:\n\n{text}")
             }
             Event::GoldFound {
                 name, amount, card, ..

@@ -892,10 +892,11 @@ fn altar_scroll_found_and_cast() {
     assert_eq!(scrolls, vec!["Bola de Fuego".to_string()]);
     // El Bárbaro (no lanzador) lo lanza: 2d6 sin salvación (d6=1) = 2 daño.
     let enemy = state.board.living_enemies()[0];
-    let events = state.apply(Action::CastScroll {
+    state.apply(Action::CastScroll {
         scroll: 0,
         target: Some(enemy),
     });
+    let events = state.apply(Action::ResolveCard);
     assert!(
         events.iter().any(|e| matches!(
             e,

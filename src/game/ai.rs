@@ -9,38 +9,50 @@ impl Board {
     /// Turno de Zargon: todos los monstruos activos se mueven y/o atacan.
     pub fn enemy_turn(&mut self, dice: &mut dyn Dice) -> Vec<Event> {
         let mut events = vec![Event::MonsterTurnStarted];
-        for enemy_id in self.enemies_in_order() {
+        self.enemy_turn_queue = self.enemies_in_order();
+        self.enemy_turn_active = true;
+        self.continue_enemy_turn(dice, &mut events);
+        events
+    }
+
+    fn continue_enemy_turn(&mut self, dice: &mut dyn Dice, events: &mut Vec<Event>) {
+        while !self.enemy_turn_queue.is_empty() {
+            let enemy_id = self.enemy_turn_queue.remove(0);
             events.extend(self.act_enemy(enemy_id, dice));
-            // Toque de Infierno Infinito: daño diferido al final del
-            // siguiente turno del enemigo objetivo.
-            if self
-                .entity(enemy_id)
-                .is_some_and(|e| e.is_alive() && e.monk_delayed_damage > 0)
-            {
-                let (name, damage) = self
-                    .entity(enemy_id)
-                    .map(|e| (e.name().to_string(), e.monk_delayed_damage))
-                    .unwrap_or_default();
-                if let Some(entity) = self.entity_mut(enemy_id) {
-                    entity.monk_delayed_damage = 0;
-                    entity.take_damage(damage);
-                }
-                events.push(Event::Info(format!(
-                    "¡Toque de Infierno Infinito! {name} sufre {damage} de daño al final de su turno."
-                )));
+            if self.pending_enemy_spell.is_some() {
+                return;
             }
+            self.after_enemy_turn(enemy_id, events);
         }
         events.extend(self.act_dominated_heroes(dice));
         events.extend(self.expire_end_of_caster_turn());
         events.push(Event::MonsterTurnEnded);
-        events
+        self.enemy_turn_active = false;
     }
 
-    /// Turno de un solo monstruo (para escalonar la fase de Zargon en el gfx).
-    pub fn act_enemy(&mut self, enemy_id: EntityId, dice: &mut dyn Dice) -> Vec<Event> {
-        let was_smoked = self.entity(enemy_id).is_some_and(|e| e.smoked);
-        let mut events = self.act_enemy_inner(enemy_id, dice);
-        if was_smoked {
+    fn after_enemy_turn(&mut self, enemy_id: EntityId, events: &mut Vec<Event>) {
+        // Toque de Infierno Infinito: daño diferido al final del siguiente
+        // turno del enemigo objetivo.
+        if self
+            .entity(enemy_id)
+            .is_some_and(|e| e.is_alive() && e.monk_delayed_damage > 0)
+        {
+            let (name, damage) = self
+                .entity(enemy_id)
+                .map(|e| (e.name().to_string(), e.monk_delayed_damage))
+                .unwrap_or_default();
+            if let Some(entity) = self.entity_mut(enemy_id) {
+                entity.monk_delayed_damage = 0;
+                entity.take_damage(damage);
+            }
+            events.push(Event::Info(format!(
+                "¡Toque de Infierno Infinito! {name} sufre {damage} de daño al final de su turno."
+            )));
+        }
+    }
+
+    fn cleanup_enemy_turn(&mut self, enemy_id: EntityId, events: &mut Vec<Event>) {
+        if self.entity(enemy_id).is_some_and(|e| e.smoked) {
             if let Some(enemy) = self.entity_mut(enemy_id) {
                 enemy.smoked = false;
             }
@@ -55,6 +67,31 @@ impl Board {
         if let Some(event) = self.remove_abrojos_under(enemy_id) {
             events.push(event);
         }
+    }
+
+    /// Aplica el hechizo de Terror pausado tras validar su carta y sigue con
+    /// el resto del turno de Zargon (o pausa en el siguiente hechizo).
+    pub fn resume_pending_enemy_spell(&mut self, dice: &mut dyn Dice) -> Vec<Event> {
+        let mut events = Vec::new();
+        let Some(pending) = self.pending_enemy_spell.take() else {
+            return events;
+        };
+        events.extend(self.cast_terror(pending.enemy, pending.spell_index, pending.target, dice));
+        self.cleanup_enemy_turn(pending.enemy, &mut events);
+        self.after_enemy_turn(pending.enemy, &mut events);
+        if self.enemy_turn_active && self.pending_enemy_spell.is_none() {
+            self.continue_enemy_turn(dice, &mut events);
+        }
+        events
+    }
+
+    /// Turno de un solo monstruo (para escalonar la fase de Zargon en el gfx).
+    pub fn act_enemy(&mut self, enemy_id: EntityId, dice: &mut dyn Dice) -> Vec<Event> {
+        let mut events = self.act_enemy_inner(enemy_id, dice);
+        if self.pending_enemy_spell.is_some() {
+            return events;
+        }
+        self.cleanup_enemy_turn(enemy_id, &mut events);
         events
     }
 
@@ -434,6 +471,39 @@ impl Board {
                 .is_some_and(|e| e.has_available_terror())
             && let Some((spell_index, spell_target)) = self.choose_terror(enemy_id, target)
         {
+            if self.defer_enemy_cards {
+                let (enemy_name, title, text) = self
+                    .entity(enemy_id)
+                    .and_then(|e| {
+                        e.terror_spells
+                            .get(spell_index)
+                            .map(|s| (e.name().to_string(), s))
+                    })
+                    .map(|(enemy_name, spell)| {
+                        (
+                            enemy_name,
+                            crate::game::cartas::titulo_o(&spell.name, &spell.name).to_string(),
+                            crate::game::cartas::texto_o_tipo(
+                                &spell.name,
+                                "Hechizo de Terror",
+                                &spell.description,
+                            )
+                            .to_string(),
+                        )
+                    })
+                    .unwrap_or_default();
+                self.pending_enemy_spell = Some(crate::game::board::PendingEnemySpell {
+                    enemy: enemy_id,
+                    spell_index,
+                    target: spell_target,
+                });
+                events.push(Event::CardShown {
+                    name: enemy_name,
+                    title,
+                    text,
+                });
+                return events;
+            }
             events.extend(self.cast_terror(enemy_id, spell_index, spell_target, dice));
             attacked = true;
         }
