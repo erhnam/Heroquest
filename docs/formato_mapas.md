@@ -918,11 +918,14 @@ Formato de cada línea:
   `Scepter_room`, `Jungle3`, `Water_room_4x4`). El catálogo completo está en
   `src/map/room_tile.rs`; una imagen desconocida invalida el mapa. Se puede
   escribir también la ruta `images/Tiles/<nombre>.png`.
-- **`tipo=normal|giratoria|sanctasanctorum`** (o `kind=`): `normal` por
-  defecto. `giratoria` activa la regla de la Sala Giratoria y exige
+- **`tipo=normal|giratoria|sanctasanctorum|tobogan`** (o `kind=`): `normal`
+  por defecto. `giratoria` activa la regla de la Sala Giratoria y exige
   exactamente cuatro puertas. `sanctasanctorum` (alias `sanctum`) marca la
   Habitación especial de La Maga del Espejo: solo puede entrar un Héroe que
-  lleve la Esfera Celestial y los Monstruos no pueden entrar.
+  lleve la Esfera Celestial y los Monstruos no pueden entrar. `tobogan`
+  (alias `tobogán`, `slide`, `ice_slide`) convierte el rectángulo de la ficha
+  en un Tobogán de Hielo: la dirección es la de `giro` (`0` Este, `90` Sur,
+  `180` Oeste, `270` Norte) y puede usar una imagen de hielo existente.
 - **`x`, `y`, `w`, `h`** (o `ancho`/`alto`): rectángulo explícito en casillas.
   Si se omite, se usa el rectángulo que envuelve a la sala indicada. Sirve para
   fichas que ocupan varias salas o un fragmento de sala.
@@ -982,6 +985,11 @@ dos fichas con el mismo rectángulo en el mismo mapa.
 - **Sanctasanctórum** (`tipo=sanctasanctorum`, La Maga del Espejo): un Héroe
   sin la Esfera Celestial no puede entrar (el movimiento se bloquea) y los
   Monstruos no pueden entrar en la habitación.
+- **Tobogán de Hielo** (`tipo=tobogan`, El Horror Congelado): al pisar el
+  rectángulo el Héroe se desliza de inmediato hasta la última casilla del
+  tile en la dirección de `giro` (la casilla de salida admite otro Héroe), no
+  puede entrar en dirección opuesta, tira 1 Dado de Combate (Escudo Blanco =
+  1 PC) y su turno termina. Los Monstruos no pueden entrar.
 - **Salón del Trono** (`Throne_room`): ficha decorativa de la sala (M6/M10 de
   `trowl`); la regla de misión del trono y del jefe sigue en `[ENTITIES]`.
 - Las demás fichas especiales (`Scepter_room`, `Living_fog_room`,

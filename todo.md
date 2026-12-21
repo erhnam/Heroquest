@@ -79,7 +79,11 @@ verde.
       lanzador) y `Puente de Hielo` crea un puente permanente de Hielo Mágico
       sobre fosos, trampas, Hielo Sólido/helado y el Abismo, que puede
       destruirse con 5 Calaveras.
-- [ ] `Tobogán de Hielo` (no hay ficha/imagen ni mapa que lo use).
+- [x] `Tobogán de Hielo`: `tipo=tobogan` con dirección por `giro` (0 E, 90 S,
+      180 O, 270 N); desliza a la última casilla del tile, no admite entrada
+      en sentido opuesto, tira 1 dado (Escudo Blanco = 1 PC) y termina el
+      turno; los Monstruos no pueden entrar. No hay aún mapa oficial que lo
+      use, pero el formato y el motor lo soportan.
 - [ ] Revisar si alguna ficha grande (templo, taberna, dragón) necesita
       rectángulo explícito ajustado al plano.
 - [ ] Decidir el diseño del ala este sellada de `maps/tsqt/mision04.txt`.

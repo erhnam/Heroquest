@@ -2,9 +2,9 @@
 # NOTAS (p. 23): A dos Túneles de Hielo enlazados (sección [TUNNEL]); B las dos
 # puertas se cierran al entrar todos los héroes (el motor no cierra puertas:
 # quedan como puertas normales); C puerta que aparece después de las B (se deja
-# como puerta normal); D 400 monedas y Pergamino; E Anillo de Calidez (sin id
-# propio: se usa el artefacto genérico retorno); F 2 Pociones Curativas;
-# G Vilor 8/4/3/4/5.
+# como puerta normal); D 400 monedas y Pergamino; E Anillo de Calidez
+# (`anillo_calidez`, inmunidad al Escalofrío y a Bóvedas/Ríos Helados);
+# F 2 Pociones Curativas; G Vilor 8/4/3/4/5.
 # Sus hechizos de Terror de hielo se aproximan con Rayo Mortífero, Tormenta de
 # Fuego, Dormir y Tempestad.
 [MISSION]

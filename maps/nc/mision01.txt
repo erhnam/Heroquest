@@ -40,8 +40,7 @@
 #    secreta, Sarcófago y una Momia en la sala 7.
 # H. "¡Cuidado, esto no es una estatua! ...". Gárgola Gravemente herida: 1 PC
 #    y 2 dados de Defensa; lleva el Anillo de Fortaleza. -> Gárgola con
-#    `cuerpo=1, defensa=2`. El Anillo de Fortaleza no tiene id de artefacto en
-#    el motor (solo retorno/estrella/hechizos): no se puede representar.
+#    `cuerpo=1, defensa=2` y `artefacto=anillo_fortaleza` (cae como botín).
 # I. "Qué lástima. Este prisionero y sus captores han sido reanimados...". El
 #    primer héroe que busque tesoro encontrará un anillo de boda de oro
 #    valorado en 40 monedas. -> Dos Esqueletos y tesoro de 40.
@@ -57,8 +56,8 @@
 #    `terror=Bola en Llamas`; el motor da un uso por misión, no tres. Los
 #    brazales que lleva son `bracers`.
 #
-# Otras limitaciones: el motor no tiene "Anillo de Fortaleza" ni el idioma de
-# las notas; las notas se documentan aquí y en los comentarios de cada sala.
+# Otras limitaciones: las notas de ambiente se documentan aquí y en los
+# comentarios de cada sala.
 
 [MISSION]
 MISIÓN ONLINE 0 — Nuevos Comienzos
@@ -150,7 +149,7 @@ Furniture, 15, 15, 20, Prisión arcana, P, 2, 3, giro=0
 Treasure, 20, Anillo de boda, 40
 
 # Sala 10 (H): la gárgola gravemente herida (nota H).
-Enemy, 10, 16, 19, Gargoyle, Warrior, -, -, defensa=2, cuerpo=1, nombre=Gárgola herida
+Enemy, 10, 16, 19, Gargoyle, Warrior, -, -, defensa=2, cuerpo=1, nombre=Gárgola herida, artefacto=anillo_fortaleza
 Furniture, 9, 17, 19, Mesa, T, 3, 2, giro=0
 
 # Sala 11 (L): Zoryana y su sarcófago (nota L).

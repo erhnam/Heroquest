@@ -475,3 +475,81 @@ fn muro_de_hielo_bloquea_sin_tapar_vision_y_es_atacable() {
     board.remove_dead(&mut dice);
     assert!(board.ice_cell_at(2, 1).is_none());
 }
+
+#[test]
+fn tobogan_de_hielo_desliza_hasta_el_final_y_termina_el_turno() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         [ROOM_TILES]\n\
+         1, Ice_room_1x2, tipo=tobogan, giro=0, x=2, y=1, w=3, h=1",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    board.update_visibility();
+    let hero = hero_id(&board);
+    let body = board.entity(hero).unwrap().vitality.body;
+    let mut turn = turn_with(4);
+    let mut dice = ScriptedDice::new(vec![DiceFace::WhiteShield]);
+    let events = board.move_step(hero, Direction::East, &mut turn, &mut dice);
+    assert_eq!(board.position_of(hero), Some(Position::new(4, 1)));
+    assert!(events.iter().any(|e| e.text().contains("Tobogán de Hielo")));
+    assert!(turn.turn_over);
+    assert_eq!(turn.movement_remaining, 0);
+    assert_eq!(board.entity(hero).unwrap().vitality.body, body - 1);
+
+    // No se puede entrar en dirección opuesta a la flecha (Oeste desde el este).
+    board.entity_mut(hero).unwrap().position = Position::new(5, 1);
+    let mut turn = turn_with(4);
+    let mut dice = ScriptedDice::new(vec![DiceFace::BlackShield]);
+    let events = board.move_step(hero, Direction::West, &mut turn, &mut dice);
+    assert!(events.iter().any(|e| matches!(e, Event::Blocked { .. })));
+    assert_eq!(board.position_of(hero), Some(Position::new(5, 1)));
+
+    // Un Monstruo no puede entrar en el Tobogán.
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Enemy, 2, 1, 1, Orc, Warrior, -\n\
+         [ROOM_TILES]\n\
+         1, Ice_room_1x2, tipo=tobogan, giro=0, x=2, y=1, w=3, h=1",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    board.update_visibility();
+    let enemy = enemy_id(&board);
+    // El monstruo intenta acercarse al héroe (oeste) pero está en el tobogán;
+    // al no poder entrar en ninguna casilla del tile, permanece en su sitio.
+    board.entity_mut(enemy).unwrap().position = Position::new(3, 1);
+    let mut dice = ScriptedDice::new(vec![DiceFace::Skull]).with_fallback_face(DiceFace::Skull);
+    board.act_enemy(enemy, &mut dice);
+    assert!(board.position_of(enemy).is_some_and(|p| p.x >= 2));
+}
+
+#[test]
+fn tipo_tobogan_se_parsea() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #####\n\
+         #111#\n\
+         #####\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         [ROOM_TILES]\n\
+         1, Ice_room_1x2, tipo=tobogan, giro=90, x=2, y=1, w=2, h=1",
+    )
+    .unwrap();
+    assert_eq!(
+        map.room_tiles[0].kind,
+        rolegame::map::RoomTileKind::IceSlide
+    );
+    assert_eq!(map.room_tiles[0].rotation, 90);
+}

@@ -65,8 +65,8 @@ Héroe, presta atención a mis palabras, porque tu viaje al norte ya ha estado p
 #    tiempo llamado Brazalete de Hielo. Su uso se explica en la carta de
 #    artefacto correspondiente (incluida con HeroQuest Pack de Misión El Horror
 #    Congelado).
-#    Motor: no hay id para el Brazalete de Hielo; se usa la armadura `bracers`
-#    (Brazaletes) con la etiqueta oficial.
+#    Motor: Brazalete de Hielo como artefacto `brazalete_hielo` (inmunidad a
+#    Congelación Mental/Escalofrío y reduce Tormenta de Hielo en 1).
 #
 # E. ¡Esta habitación está llena de basura! Los Gremlins de Hielo roban
 #    cualquier cosa que puedan alcanzar con sus frías manos. Todo su botín está

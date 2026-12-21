@@ -4,7 +4,7 @@
 //! verifica lo que las NOTAS A–L describen: tesoros, objetos, trampas,
 //! estadísticas de jefes y reglas especiales. Las notas que el formato no
 //! puede representar (palanca de la puerta, disparador de línea de visión,
-//! Anillo de Fortaleza, tres lanzamientos de Bola en Llamas) quedan
+//! tres lanzamientos de Bola en Llamas) quedan
 //! documentadas en `maps/nc/mision01.txt` y no se comprueban aquí.
 
 use rolegame::entity::Entity;
@@ -385,6 +385,10 @@ fn nota_h_gargola_herida() {
     assert_eq!(map.room_id_at(gargoyle.position.x, gargoyle.position.y), 19);
     let (mov, atk, def, body, mind) = stats(gargoyle);
     assert_eq!((mov, atk, def, body, mind), (6, 4, 2, 1, 4));
+    assert_eq!(
+        gargoyle.loot_artifacts,
+        vec!["anillo_fortaleza".to_string()]
+    );
 }
 
 // NOTA I: prisión con dos esqueletos y el anillo de boda de 40.

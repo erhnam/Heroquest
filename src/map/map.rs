@@ -353,6 +353,10 @@ pub enum RoomTileKind {
     /// Sanctasanctórum (La Maga del Espejo): solo puede entrar un Héroe que
     /// lleve la Esfera Celestial; los Monstruos no pueden entrar.
     Sanctum,
+    /// Tobogán de Hielo (El Horror Congelado): al entrar se desliza hasta la
+    /// última casilla del tile en la dirección de `rotation` (0 E, 90 S,
+    /// 180 O, 270 N), tira 1 dado (escudo blanco = 1 PC) y termina el turno.
+    IceSlide,
 }
 
 /// Tile de habitación de expansión (ficha de cartón superpuesta al tablero).
@@ -2150,6 +2154,9 @@ impl Map {
                         "giratoria" | "rotating" => kind = RoomTileKind::Rotating,
                         "sanctasanctorum" | "sanctasanctórum" | "sanctum" => {
                             kind = RoomTileKind::Sanctum
+                        }
+                        "tobogan" | "tobogán" | "slide" | "ice_slide" => {
+                            kind = RoomTileKind::IceSlide
                         }
                         other => {
                             return Err(format!(

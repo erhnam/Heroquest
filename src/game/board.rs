@@ -3524,6 +3524,21 @@ impl Board {
             });
             return events;
         }
+        if let Some(rt) = self.map.room_tile_at_cell(to.x, to.y)
+            && rt.kind == RoomTileKind::IceSlide
+        {
+            let (sdx, sdy) = Self::ice_slide_direction(rt.rotation).delta();
+            let (mdx, mdy) = dir.delta();
+            if mdx == -sdx && mdy == -sdy {
+                events.push(Event::Blocked {
+                    hero,
+                    name,
+                    reason: "No puedes moverte por el Tobogán de Hielo en dirección opuesta."
+                        .into(),
+                });
+                return events;
+            }
+        }
         if self
             .map
             .room_tile_at_cell(to.x, to.y)
@@ -4413,6 +4428,23 @@ impl Board {
         events
     }
 
+    /// Dirección del Tobogán de Hielo según la rotación del tile.
+    fn ice_slide_direction(rotation: u16) -> crate::game::Direction {
+        match rotation {
+            90 => crate::game::Direction::South,
+            180 => crate::game::Direction::West,
+            270 => crate::game::Direction::North,
+            _ => crate::game::Direction::East,
+        }
+    }
+
+    fn ice_slide_contains(rect: (i32, i32, u32, u32), p: crate::entity::Position) -> bool {
+        p.x >= rect.0
+            && p.y >= rect.1
+            && p.x < rect.0 + rect.2 as i32
+            && p.y < rect.1 + rect.3 as i32
+    }
+
     /// ¿La casilla es un corredor de Río Helado de El Horror Congelado?
     fn river_ice_at(&self, x: i32, y: i32) -> bool {
         self.map.room_tile_at_cell(x, y).is_some_and(|rt| {
@@ -4498,10 +4530,16 @@ impl Board {
         if self.is_ice_bridge(to.x, to.y) {
             return;
         }
-        let Some((image, room)) = self
-            .map
-            .room_tile_at_cell(to.x, to.y)
-            .map(|rt| (rt.image.clone(), rt.room))
+        let Some((image, room, kind, rotation, rect)) =
+            self.map.room_tile_at_cell(to.x, to.y).map(|rt| {
+                (
+                    rt.image.clone(),
+                    rt.room,
+                    rt.kind,
+                    rt.rotation,
+                    (rt.x, rt.y, rt.w, rt.h),
+                )
+            })
         else {
             return;
         };
@@ -4509,6 +4547,68 @@ impl Board {
             .entity(hero)
             .map(|e| e.name().to_string())
             .unwrap_or_default();
+        if kind == RoomTileKind::IceSlide {
+            let (dx, dy) = Self::ice_slide_direction(rotation).delta();
+            let mut dest = to;
+            loop {
+                let next = dest.offset(dx, dy);
+                if !Self::ice_slide_contains(rect, next) {
+                    break;
+                }
+                if !self.map.is_walkable(next.x, next.y)
+                    || self.blocking_furniture_at(next.x, next.y).is_some()
+                {
+                    break;
+                }
+                if let Some(occ) = self.entity_at(next.x, next.y) {
+                    // Más de un Héroe puede ocupar la casilla de salida; un
+                    // Monstruo no puede estar en el Tobogán.
+                    let further = next.offset(dx, dy);
+                    if !Self::ice_slide_contains(rect, further) && occ.is_hero() && occ.id != hero {
+                        dest = next;
+                    }
+                    break;
+                }
+                dest = next;
+            }
+            if dest != to {
+                if let Some(entity) = self.entity_mut(hero) {
+                    entity.position = dest;
+                    if !entity.passed_squares.contains(&dest) {
+                        entity.passed_squares.push(dest);
+                    }
+                }
+                events.push(Event::Moved {
+                    hero,
+                    name: name.clone(),
+                    from: to,
+                    to: dest,
+                    remaining: turn.movement_remaining,
+                });
+                events.push(Event::Info(format!(
+                    "{name} se desliza por el Tobogán de Hielo hasta ({},{}) y su turno termina.",
+                    dest.x, dest.y
+                )));
+            } else {
+                events.push(Event::Info(format!(
+                    "{name} pisa el Tobogán de Hielo (salida en ({},{}) bloqueada): su turno termina.",
+                    dest.x, dest.y
+                )));
+            }
+            let face = dice.face();
+            if face.is_white() {
+                if let Some(entity) = self.entity_mut(hero) {
+                    entity.take_cold_damage(1);
+                }
+                events.push(Event::Info(format!(
+                    "El Tobogán de Hielo golpea a {name} ({}): pierde 1 PC.",
+                    face.glyph()
+                )));
+            }
+            turn.movement_remaining = 0;
+            turn.end_turn();
+            return;
+        }
         let protected = self.entity(hero).is_some_and(|e| e.protects_from_cold());
         let entered = self.enters_room_tile(from, to);
         match image.as_str() {

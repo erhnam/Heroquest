@@ -331,7 +331,7 @@ fn m06_notas() {
 
 // 7. Salas de la Perdición: A y C cofres con aguja de veneno (2 PC), vacíos;
 // B cieno fosforescente (3 de daño) y Agua Bendita; D ladrillo suelto con 75
-// oro y Poción de Restablecimiento (aproximada con Poción de curación).
+// oro y Poción de Restablecimiento.
 #[test]
 fn m07_notas() {
     let map = load(7);
@@ -358,7 +358,10 @@ fn m07_notas() {
 
     let ladrillo = treasure(&map, 3, "Ladrillo suelto D");
     assert_eq!(ladrillo.gold, 75, "nota D: 75 monedas");
-    assert_eq!(ladrillo.potion.as_deref(), Some("Poción de curación"));
+    assert_eq!(
+        ladrillo.potion.as_deref(),
+        Some("Poción de Restablecimiento")
+    );
     assert_eq!(map.wandering, vec!["Guerrero del Terror".to_string()]);
     assert_eq!(map.exit, Some((26, 6)), "salida de los Salones");
     assert!(map.is_walkable(26, 6), "la salida debe ser transitable");
