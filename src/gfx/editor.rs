@@ -1843,13 +1843,16 @@ impl EditorState {
             out.push_str("\n[MINE_GOLD]\n");
             out.push_str(&format!("{room}, {amount}\n"));
         }
-        if !self.doors.is_empty() {
-            out.push_str("\n[DOORS]\n");
-            for door in &self.doors {
-                let dir = if door.dir == 0 { "E" } else { "S" };
-                let secret = if door.secret { ", secreta" } else { "" };
-                out.push_str(&format!("{}, {}, {}{}\n", door.x, door.y, dir, secret));
-            }
+        // La sección [DOORS] siempre se emite (aunque esté vacía): el motor
+        // usa el modelo de muros de borde entre salas si existe. Sin ella,
+        // un mapa del editor con varias salas y sin puertas se interpretaría
+        // como tablero antiguo de muros-casilla y las habitaciones quedarían
+        // abiertas/unidas.
+        out.push_str("\n[DOORS]\n");
+        for door in &self.doors {
+            let dir = if door.dir == 0 { "E" } else { "S" };
+            let secret = if door.secret { ", secreta" } else { "" };
+            out.push_str(&format!("{}, {}, {}{}\n", door.x, door.y, dir, secret));
         }
         Ok(out)
     }
@@ -5475,5 +5478,27 @@ mod tests {
         let map = crate::map::Map::load(&path).expect("cargar playtest");
         assert_eq!(map.exit, Some((4, 4)));
         let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn saved_map_without_doors_keeps_room_edge_walls() {
+        let mut ed = floor_editor(8, 8, 1);
+        for row in ed.room_ids.iter_mut() {
+            for (x, room) in row.iter_mut().enumerate() {
+                if x >= 4 {
+                    *room = 2;
+                }
+            }
+        }
+        ed.exit = Some((2, 2));
+        let text = ed.render_map().expect("render dos salas");
+        assert!(text.contains("\n[DOORS]\n"), "{text}");
+        let map = crate::map::Map::parse(&text).expect("parse dos salas");
+        assert!(map.edge_walls, "debe usar muros de borde entre salas");
+        assert!(
+            map.edge_blocked(3, 1, 4, 1),
+            "las salas contiguas distintas deben estar separadas por muro"
+        );
+        assert!(map.doors.is_empty());
     }
 }
