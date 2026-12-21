@@ -2462,3 +2462,97 @@ fn baculo_ancestral_refleja_el_terror_sobre_los_monstruos_de_la_sala() {
             .any(|a| a == "baculo_ancestral")
     );
 }
+
+// --- Equipo de expansión (Raquetas, Hierro Frío, Pinchos, Lanza Reina, Vial, Aceite, Orbe) ---
+
+#[test]
+fn equipo_de_expansion_efectos() {
+    use rolegame::entity::hero::new_hero;
+    let mage = new_hero("M", "Mage", None, Position::new(1, 1), 1);
+    let mut hero = new_hero("B", "Barbarian", None, Position::new(1, 1), 1);
+
+    // Raquetas: +2 movimiento y anulan Hielo Resbaladizo.
+    let base = hero.movement_roll_bonus();
+    hero.artifacts.push("raquetas_nieve".to_string());
+    assert_eq!(hero.movement_roll_bonus(), base + 2);
+    assert!(hero.ignores_slippery_ice());
+
+    // Armaduras de expansión.
+    hero.artifacts.clear();
+    let hierro = rolegame::game::shop::armor_item("hierro_frio").unwrap();
+    assert_eq!(hierro.name, "Armadura de Hierro Frío");
+    hero.armor_items.push("hierro_frio".to_string());
+    assert_eq!(hero.armor_bonus(), 2);
+    assert!(hero.has_plate());
+    assert!(
+        rolegame::game::shop::apply_purchase(
+            &mut new_hero("M", "Mage", None, Position::new(1, 1), 1),
+            &hierro
+        )
+        .is_err()
+    );
+    let pinchos = rolegame::game::shop::armor_item("escudo_pinchos").unwrap();
+    assert_eq!(pinchos.name, "Escudo con Pinchos");
+    assert!(rolegame::game::shop::armor_item("escudo_pinchos").is_some());
+    hero.armor_items = vec!["escudo_pinchos".to_string()];
+    assert_eq!(hero.armor_bonus(), 1);
+    hero.weapon = Some(rolegame::entity::shared::weapon::staff());
+    assert_eq!(
+        hero.armor_bonus(),
+        0,
+        "el Bastón anula el Escudo con Pinchos"
+    );
+
+    // Lanza de la Reina de Hielo: 2 dados, diagonal, 3 contra Oso Polar.
+    let lanza = rolegame::entity::shared::weapon::lanza_reina_hielo();
+    assert_eq!(lanza.attack_dice, 2);
+    assert!(lanza.allows_diagonal);
+    assert!(
+        rolegame::entity::shared::weapon::deny_reason(&mage, "Lanza de la Reina de Hielo")
+            .is_some()
+    );
+    let mut board = Board::new(
+        Map::parse(
+            "[TILES]\n\
+             #######\n\
+             #11111#\n\
+             #######\n\
+             [ENTITIES]\n\
+             Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+             Enemy, 2, 1, 1, PolarWarbear, Warrior, -",
+        )
+        .unwrap(),
+    );
+    board.update_visibility();
+    let hid = hero_id(&board);
+    let eid = enemy_id(&board);
+    board.entity_mut(hid).unwrap().weapon = Some(lanza);
+    let mut turn = turn_with(4);
+    let mut dice = ScriptedDice::new(vec![]).with_fallback_face(DiceFace::WhiteShield);
+    let events = board.attack_action(hid, eid, Some(&mut turn), &mut dice);
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::AttackResolved { attack_dice: 3, .. }))
+    );
+
+    // Vial y Aceite.
+    let mut hero = new_hero("B", "Barbarian", None, Position::new(1, 1), 1);
+    hero.artifacts.push("vial_unguento".to_string());
+    hero.vial_unguento_charges = 2;
+    assert_eq!(hero.absorb_heat_damage(1), 0);
+    assert_eq!(hero.vial_unguento_charges, 1);
+    assert_eq!(hero.absorb_heat_damage(2), 1);
+    assert_eq!(hero.vial_unguento_charges, 0);
+    hero.artifacts.push("aceite_inmunidad".to_string());
+    assert!(hero.immune_to_acid());
+
+    // Orbe de Respiración Acuática como equipo especial.
+    let mut hero = new_hero("B", "Barbarian", None, Position::new(1, 1), 1);
+    assert!(rolegame::game::shop::give_special_equipment(
+        &mut hero,
+        "water_orb",
+        4
+    ));
+    assert_eq!(hero.water_orbs, 4);
+}

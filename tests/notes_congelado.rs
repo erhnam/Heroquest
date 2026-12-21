@@ -377,8 +377,8 @@ fn m04_notas() {
     let map = load(4);
     assert_eq!(
         treasure(&map, 4, "Tumba A").artifact.as_deref(),
-        Some("estrella"),
-        "nota A: Raquetas (sin id propio; se usa el artefacto genérico)"
+        Some("raquetas_nieve"),
+        "nota A: Raquetas de Nieve de Velocidad"
     );
     let gremlin = map
         .entity_placements

@@ -3554,6 +3554,10 @@ fn is_known_artifact(id: &str) -> bool {
             | "pergamino_hechizado"
             | "varita_hueso"
             | "baculo_ancestral"
+            | "raquetas_nieve"
+            | "vial_unguento"
+            | "aceite_inmunidad"
+            | "cuerno_guerra"
     )
 }
 

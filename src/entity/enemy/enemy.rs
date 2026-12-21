@@ -605,6 +605,8 @@ pub fn new_enemy(
         esfera_celestial_uses: 0,
         varita_hueso_used: false,
         baculo_ancestral_uses: 0,
+        vial_unguento_charges: 0,
+        water_orbs: 0,
         skeleton_controlled: false,
         ring_spell: None,
         ring_spell_extra_used: false,

@@ -143,6 +143,12 @@ pub struct Entity {
     /// Báculo Ancestral: usos restantes para reflejar Hechizos del Terror (máx. 5).
     #[serde(default)]
     pub baculo_ancestral_uses: u8,
+    /// Vial de Ungüento Protector: daño de calor no mágico que aún absorbe (máx. 2).
+    #[serde(default)]
+    pub vial_unguento_charges: u8,
+    /// Orbes de Respiración Acuática en posesión (se pierden al acabar la misión).
+    #[serde(default)]
+    pub water_orbs: u8,
     /// Esqueleto controlado por la Varita de Hueso durante su turno.
     #[serde(default)]
     pub skeleton_controlled: bool,
@@ -555,8 +561,11 @@ impl Entity {
             match item.as_str() {
                 "helmet" if !is_mage && !has_tiara => bonus += 1,
                 "corona_sombras" if !has_tiara => bonus += 1,
-                "shield" | "escudo_alba" if !is_mage && !shield_blocked => bonus += 1,
+                "shield" | "escudo_alba" | "escudo_pinchos" if !is_mage && !shield_blocked => {
+                    bonus += 1
+                }
                 "mail" if !is_mage => bonus += 1,
+                "hierro_frio" if !is_mage => bonus += 2,
                 "bracers" | "wild_bracers" | "tiara_gema" | "gauntlets" | "elethorn" => bonus += 1,
                 "plate" if !is_mage => bonus += 2,
                 "borin" if !is_mage => bonus += 2,
@@ -668,11 +677,14 @@ impl Entity {
 
     /// Bonificación de movimiento de los Brazales de la Naturaleza (+2).
     pub fn movement_roll_bonus(&self) -> u8 {
+        let mut bonus = 0;
         if self.armor_items.iter().any(|i| i == "wild_bracers") {
-            2
-        } else {
-            0
+            bonus += 2;
         }
+        if self.artifacts.iter().any(|a| a == "raquetas_nieve") {
+            bonus += 2;
+        }
+        bonus
     }
 
     /// Bonificación de la próxima tirada de movimiento, consumiendo la
@@ -693,7 +705,29 @@ impl Entity {
 
     /// ¿Lleva la Coraza puesta? (movimiento con 1 solo dado rojo).
     pub fn has_plate(&self) -> bool {
-        self.armor_items.iter().any(|i| i == "plate")
+        self.armor_items
+            .iter()
+            .any(|i| matches!(i.as_str(), "plate" | "hierro_frio"))
+    }
+
+    /// ¿Las Raquetas de Nieve anulan el Hielo Resbaladizo?
+    pub fn ignores_slippery_ice(&self) -> bool {
+        self.artifacts.iter().any(|a| a == "raquetas_nieve")
+    }
+
+    /// ¿El Aceite de Inmunidad evita el daño por Ácido?
+    pub fn immune_to_acid(&self) -> bool {
+        self.artifacts.iter().any(|a| a == "aceite_inmunidad")
+    }
+
+    /// ¿El Vial de Ungüento absorbe daño de Horno/calor no mágico?
+    pub fn absorb_heat_damage(&mut self, amount: u8) -> u8 {
+        if !self.artifacts.iter().any(|a| a == "vial_unguento") || amount == 0 {
+            return amount;
+        }
+        let absorbed = amount.min(self.vial_unguento_charges);
+        self.vial_unguento_charges -= absorbed;
+        amount - absorbed
     }
 
     /// Puntos de movimiento de un monstruo (los héroes usan 2d6).

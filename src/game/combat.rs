@@ -507,6 +507,18 @@ impl Board {
                 {
                     dice_count = dice_count.max(5);
                 }
+                // Lanza de la Reina de Hielo: 3 dados contra un Oso de Guerra Polar.
+                if self
+                    .entity(attacker)
+                    .and_then(|e| e.weapon.as_ref())
+                    .is_some_and(|w| w.name == "Lanza de la Reina de Hielo")
+                    && self.entity(target).is_some_and(|t| {
+                        let race = crate::entity::enemy::normalize_race(&t.identity.race);
+                        race == "polarwarbear" || t.identity.name.to_lowercase().contains("polar")
+                    })
+                {
+                    dice_count = dice_count.max(3);
+                }
                 dice_count
             };
             let (defense_dice, defender_is_hero, defender_name, defender_asleep) = {

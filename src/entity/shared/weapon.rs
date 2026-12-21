@@ -198,6 +198,12 @@ pub fn lanza_de_dragon() -> Weapon {
     Weapon::new("Lanza de Dragón", 3, true, AttackType::Melee, 1)
 }
 
+/// Lanza de la Reina de Hielo (Horror Congelado Extra): 2 dados en diagonal,
+/// 3 contra un Oso de Guerra Polar; no Mago.
+pub fn lanza_reina_hielo() -> Weapon {
+    Weapon::new("Lanza de la Reina de Hielo", 2, true, AttackType::Melee, 1)
+}
+
 /// Restricciones de clase/raza para empuñar armas concretas.
 pub fn deny_reason(entity: &crate::entity::Entity, weapon_name: &str) -> Option<String> {
     let name = entity.name();
@@ -209,7 +215,12 @@ pub fn deny_reason(entity: &crate::entity::Entity, weapon_name: &str) -> Option<
         "Arco Élfico de la Venganza" if !entity.is_elf() => Some(format!(
             "{name} no puede usar el Arco Élfico de la Venganza: solo una elfa."
         )),
-        "Espada Larga de la Fortuna" | "Lanza de Dragón" | "Azote de Orcos" if is_mage => {
+        "Espada Larga de la Fortuna"
+        | "Lanza de Dragón"
+        | "Azote de Orcos"
+        | "Lanza de la Reina de Hielo"
+            if is_mage =>
+        {
             Some(format!("{name} no puede usar {weapon_name}."))
         }
         _ => None,
@@ -248,6 +259,7 @@ pub fn by_name(name: &str) -> Option<Weapon> {
             Some(arco_elfico_venganza())
         }
         "lanza de dragón" | "lanza de dragon" => Some(lanza_de_dragon()),
+        "lanza de la reina de hielo" => Some(lanza_reina_hielo()),
         "espada larga de hueso" => Some(long_sword()),
         _ => None,
     }

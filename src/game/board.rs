@@ -25,8 +25,16 @@ const MAGE_FORBIDDEN_WEAPONS: &[&str] = &[
 ];
 
 /// Armaduras de metal que el Mago no puede llevar.
-const MAGE_FORBIDDEN_ARMOR: &[&str] =
-    &["helmet", "shield", "escudo_alba", "mail", "plate", "girdle"];
+const MAGE_FORBIDDEN_ARMOR: &[&str] = &[
+    "helmet",
+    "shield",
+    "escudo_alba",
+    "escudo_pinchos",
+    "hierro_frio",
+    "mail",
+    "plate",
+    "girdle",
+];
 
 /// Botín que deja un héroe muerto: oro, pociones y arma. Otro héroe puede
 /// recogerlo gratis con la acción Recoger (no consume acción).
@@ -1744,6 +1752,9 @@ impl Board {
                     }
                     if artifact == "baculo_ancestral" {
                         entity.baculo_ancestral_uses = 5;
+                    }
+                    if artifact == "vial_unguento" {
+                        entity.vial_unguento_charges = 2;
                     }
                     entity.apply_item_body_bonus(artifact, true);
                     given = Some(hero);
@@ -3972,7 +3983,15 @@ impl Board {
                 self.finish_must_leave_step(hero, turn, &mut events);
             }
             TrapType::Acid => {
-                if let Some(entity) = self.entity_mut(hero) {
+                if self.entity(hero).is_some_and(|e| e.immune_to_acid()) {
+                    if let Some(entity) = self.entity_mut(hero) {
+                        entity.position = pos;
+                        entity.in_pit = true;
+                    }
+                    events.push(Event::Info(
+                        "El Aceite de Inmunidad evita el daño del ácido.".into(),
+                    ));
+                } else if let Some(entity) = self.entity_mut(hero) {
                     entity.position = pos;
                     entity.in_pit = true; // el ácido cubre como un foso
                     entity.take_damage(2);
@@ -4140,7 +4159,8 @@ impl Board {
         let protected = self.entity(hero).is_some_and(|e| e.protects_from_cold());
         match image.as_str() {
             "Ice_room_2x3" | "Ice_room_2_2x3" => {
-                if !protected {
+                let raquetas = self.entity(hero).is_some_and(|e| e.ignores_slippery_ice());
+                if !protected && !raquetas {
                     let face = dice.face();
                     if !face.is_white() {
                         turn.movement_remaining = 0;
@@ -4945,6 +4965,9 @@ impl Board {
             }
             if artifact == "baculo_ancestral" {
                 entity.baculo_ancestral_uses = 5;
+            }
+            if artifact == "vial_unguento" {
+                entity.vial_unguento_charges = 2;
             }
             entity.apply_item_body_bonus(&artifact, true);
         }
@@ -6328,6 +6351,10 @@ impl Board {
                         "pergamino_hechizado" => "Pergamino Hechizado".to_string(),
                         "varita_hueso" => "Varita de Hueso".to_string(),
                         "baculo_ancestral" => "Báculo Ancestral".to_string(),
+                        "raquetas_nieve" => "Raquetas de Nieve de Velocidad".to_string(),
+                        "vial_unguento" => "Vial de Ungüento Protector".to_string(),
+                        "aceite_inmunidad" => "Aceite de Inmunidad".to_string(),
+                        "cuerno_guerra" => "Cuerno de Guerra de Mando".to_string(),
                         "capa_elfica_paso" => "Capa Élfica de Paso".to_string(),
                         other => other.to_string(),
                     })
@@ -6645,14 +6672,42 @@ impl Board {
                     });
                 }
             } else {
-                if let Some(entity) = self.entity_mut(hero) {
-                    entity.take_damage(damage);
+                let mut final_damage = damage;
+                let lower_trap = trap_name.to_lowercase();
+                let lower_furniture = furniture_name.to_lowercase();
+                if (lower_trap.contains("ácido") || lower_trap.contains("acido"))
+                    && self.entity(hero).is_some_and(|e| e.immune_to_acid())
+                {
+                    final_damage = 0;
+                    events.push(Event::Info(
+                        "El Aceite de Inmunidad evita el daño del ácido.".into(),
+                    ));
+                }
+                let heat_trap = lower_trap.contains("horno")
+                    || lower_furniture.contains("horno")
+                    || lower_furniture.contains("forja");
+                if heat_trap && final_damage > 0 {
+                    let absorbed = self
+                        .entity_mut(hero)
+                        .map(|e| final_damage - e.absorb_heat_damage(final_damage))
+                        .unwrap_or(0);
+                    if absorbed > 0 {
+                        final_damage -= absorbed;
+                        events.push(Event::Info(format!(
+                            "El Vial de Ungüento Protector absorbe {absorbed} punto(s) de daño de calor."
+                        )));
+                    }
+                }
+                if final_damage > 0
+                    && let Some(entity) = self.entity_mut(hero)
+                {
+                    entity.take_damage(final_damage);
                 }
                 events.push(Event::HazardDrawn {
                     hero,
                     name: actor_name,
                     hazard: format!("trampa en {furniture_name} ({trap_name})"),
-                    damage,
+                    damage: final_damage,
                     card: None,
                 });
             }
@@ -6761,6 +6816,9 @@ impl Board {
                         if artifact == "baculo_ancestral" {
                             entity.baculo_ancestral_uses = 5;
                         }
+                        if artifact == "vial_unguento" {
+                            entity.vial_unguento_charges = 2;
+                        }
                         entity.apply_item_body_bonus(&artifact, true);
                     }
                     if special.gold > 0 {
@@ -6804,6 +6862,10 @@ impl Board {
                         "pergamino_hechizado" => "Pergamino Hechizado",
                         "varita_hueso" => "Varita de Hueso",
                         "baculo_ancestral" => "Báculo Ancestral",
+                        "raquetas_nieve" => "Raquetas de Nieve de Velocidad",
+                        "vial_unguento" => "Vial de Ungüento Protector",
+                        "aceite_inmunidad" => "Aceite de Inmunidad",
+                        "cuerno_guerra" => "Cuerno de Guerra de Mando",
                         _ => "Artefacto",
                     };
                     turn.take_action();

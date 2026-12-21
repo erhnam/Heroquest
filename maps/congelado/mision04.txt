@@ -1,6 +1,5 @@
 # Misión 4 - La Puerta Glacial
-# NOTAS (p. 21): A Raquetas de Nieve de Velocidad sobre la Tumba (sin id de
-# artefacto propio: se usa el artefacto genérico estrella); B Gremlin de Hielo
+# NOTAS (p. 21): A Raquetas de Nieve de Velocidad sobre la Tumba; B Gremlin de Hielo
 # enjaulado (inerte=1; el robo de un objeto al liberarlo no se automatiza);
 # C Pergamino en la Estantería; D cofre con Trampa Explosiva (2 PC) y 600
 # monedas; E cornisa de hielo (4 fosos P; la tirada de caída no se automatiza).
@@ -50,7 +49,7 @@ Hero, 2, 2, 1, Human, Mage, dagger
 # Sala 1 (A): la Tumba con las Raquetas de Nieve de Velocidad
 Enemy, 4, 8, 4, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 Furniture, 3, 6, 4, Tumba, T, 3, 2, giro=0
-Artifact, 4, Tumba A, estrella
+Artifact, 4, Tumba A, raquetas_nieve
 # Sala 2 (B): la jaula del Gremlin de Hielo
 Furniture, 2, 14, 26, Prisión arcana, J, 3, 2, giro=0
 Enemy, 2, 13, 26, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo, inerte=1

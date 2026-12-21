@@ -62,6 +62,7 @@ Furniture, 2, 8, 4, Mesa, T, 3, 2, giro=0
 Furniture, 22, 8, 10, Cofre, C, 1, 1, giro=0
 # Tesoros especiales
 Treasure, 4, Cofre de ungüentos, 0, Poción curativa
+Artifact, 4, Vial de Ungüento Protector, vial_unguento
 Treasure, 10, Cofre del Anillo, 300
 Artifact, 10, Cofre del Anillo, hechizos
 Wandering, TerrorWarrior

@@ -1,8 +1,8 @@
 use crate::entity::shared::Potion;
 use crate::entity::shared::potion;
 use crate::entity::shared::weapon::{
-    AttackType, Weapon, battle_axe, bow, broad_sword, crossbow, dagger, dwarven_axe, long_sword,
-    rapier, short_sword, staff, wand, war_hammer,
+    AttackType, Weapon, battle_axe, bow, broad_sword, crossbow, dagger, dwarven_axe,
+    lanza_reina_hielo, long_sword, rapier, short_sword, staff, wand, war_hammer,
 };
 use crate::game::card_pool::CardPool;
 use crate::game::cartas::CardText;
@@ -332,6 +332,10 @@ fn effect_for_equipment_card(card: &CardText) -> Option<(ShopEffect, bool)> {
         "hacha de mano" => ShopEffect::Weapon(
             Weapon::new(card.nombre.clone(), 2, false, AttackType::Ranged, 6).throwable(),
         ),
+        "armadura de hierro frio" => ShopEffect::Armor("hierro_frio"),
+        "escudo con pinchos" => ShopEffect::Armor("escudo_pinchos"),
+        "lanza de la reina de hielo" => ShopEffect::Weapon(lanza_reina_hielo()),
+        "lanza de dragon" => ShopEffect::Weapon(lanza_reina_hielo()),
         _ => return None,
     };
     Some((effect, no_mage))
@@ -375,6 +379,10 @@ pub fn special_equipment_id(name: &str) -> Option<&'static str> {
         | "luna_estuche_reactivos"
         | "reagent_case"
         | "estuche_reactivos" => Some("reagent_case"),
+        "orbe de respiracion acuatica"
+        | "orbe de respiración acuática"
+        | "water_orb"
+        | "orbe_respiracion" => Some("water_orb"),
         _ => None,
     }
 }
@@ -384,6 +392,7 @@ pub fn special_equipment_name(id: &str) -> String {
         "abrojos" => "Abrojos".to_string(),
         "smoke_bomb" => "Bomba de Humo".to_string(),
         "reagent_case" => "Estuche de Reactivos".to_string(),
+        "water_orb" => "Orbe de Respiración Acuática".to_string(),
         other => other.to_string(),
     }
 }
@@ -401,6 +410,12 @@ pub fn give_special_equipment(entity: &mut crate::entity::Entity, id: &str, coun
         }
         "reagent_case" => {
             entity.reagent_case_uses = 5;
+            true
+        }
+        "water_orb" => {
+            entity.water_orbs = entity
+                .water_orbs
+                .saturating_add(count.clamp(1, u8::MAX as u32) as u8);
             true
         }
         _ => false,
@@ -509,6 +524,18 @@ pub fn armor_item(id: &str) -> Option<ShopItem> {
             "Corona de las Sombras",
             "+1 dado de defensa; permite ver normalmente en la oscuridad. No se combina con la Tiara de la Gema.",
             false,
+        ),
+        "hierro_frio" => (
+            "hierro_frio",
+            "Armadura de Hierro Frío",
+            "+2 dados de defensa; ralentiza a 1 Dado Rojo; los Gremlins de Hielo no pueden robarla. No Mago.",
+            true,
+        ),
+        "escudo_pinchos" => (
+            "escudo_pinchos",
+            "Escudo con Pinchos",
+            "+1 dado de defensa; un Yeti no agarra a quien lo lleva. No combina con Hacha de Batalla ni Bastón. No Mago.",
+            true,
         ),
         "elethorn" => (
             "elethorn",
@@ -766,7 +793,7 @@ pub fn apply_purchase(
             if let Some(reason) = armor_conflict(entity, piece) {
                 return Err(reason);
             }
-            if matches!(*piece, "shield" | "escudo_alba") {
+            if matches!(*piece, "shield" | "escudo_alba" | "escudo_pinchos") {
                 let weapon_name = entity
                     .weapon
                     .as_ref()
