@@ -117,6 +117,7 @@ pub fn campaign_label(key: &str) -> String {
         "delthrak" => "Las Junglas de Delthrak".to_string(),
         "cripta" => "La Cripta de la Oscuridad Perpetua".to_string(),
         "reinabruja" => "El Regreso de la Reina Bruja".to_string(),
+        "custom" => "Misiones personalizadas".to_string(),
         "short" => "Campaña corta".to_string(),
         other => format!("Campaña «{other}»"),
     }
@@ -143,6 +144,7 @@ pub fn campaign_rank(key: &str) -> usize {
         "delthrak" => 14,
         "cripta" => 15,
         "reinabruja" => 16,
+        "custom" => 17,
         "short" => 90,
         _ => 100,
     }

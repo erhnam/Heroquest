@@ -482,7 +482,7 @@ struct CampaignInfo {
 
 /// Descubre campañas por carpetas: `maps/<clave>/mision*.txt`. Las
 /// expansiones futuras aparecen solas, sin tocar el menú ni el motor.
-fn discover_campaigns() -> Vec<CampaignInfo> {
+fn discover_campaigns(include_custom: bool) -> Vec<CampaignInfo> {
     let mut dirs = vec![
         std::path::PathBuf::from("maps"),
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("maps"),
@@ -490,6 +490,7 @@ fn discover_campaigns() -> Vec<CampaignInfo> {
     dirs.dedup();
     let mut found: Vec<(String, usize)> = Vec::new();
     let mut has_short = false;
+    let mut custom_names: std::collections::HashSet<String> = std::collections::HashSet::new();
     for dir in &dirs {
         let Ok(entries) = std::fs::read_dir(dir) else {
             continue;
@@ -515,8 +516,14 @@ fn discover_campaigns() -> Vec<CampaignInfo> {
                 if count > 0 && !found.iter().any(|(k, _)| k == name) {
                     found.push((name.to_string(), count));
                 }
+            } else if name.starts_with('_') {
+                continue;
             } else if name.starts_with("level") && name.ends_with(".txt") {
                 has_short = true;
+            } else if name.ends_with(".txt")
+                && crate::game::profile::is_custom_mission_path(&format!("maps/{name}"))
+            {
+                custom_names.insert(name.to_string());
             }
         }
     }
@@ -540,6 +547,13 @@ fn discover_campaigns() -> Vec<CampaignInfo> {
             hint: "3 misiones de ejemplo".to_string(),
         });
     }
+    if include_custom && !custom_names.is_empty() {
+        out.push(CampaignInfo {
+            key: "custom".to_string(),
+            title: "Misiones personalizadas".to_string(),
+            hint: format!("{} misiones creadas", custom_names.len()),
+        });
+    }
     out
 }
 
@@ -550,6 +564,39 @@ pub fn campaign_missions(key: &str) -> Vec<String> {
             .iter()
             .map(|s| s.to_string())
             .collect();
+    }
+    if key == "custom" {
+        let mut dirs = vec![
+            std::path::PathBuf::from("maps"),
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("maps"),
+        ];
+        dirs.dedup();
+        let mut names: Vec<String> = Vec::new();
+        for dir in dirs {
+            let Ok(entries) = std::fs::read_dir(&dir) else {
+                continue;
+            };
+            for entry in entries.flatten() {
+                let path = entry.path();
+                if !path.is_file() {
+                    continue;
+                }
+                let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
+                    continue;
+                };
+                if name.starts_with('_') || !name.ends_with(".txt") {
+                    continue;
+                }
+                let rel = format!("maps/{name}");
+                if crate::game::profile::is_custom_mission_path(&rel)
+                    && !names.iter().any(|n| n == &rel)
+                {
+                    names.push(rel);
+                }
+            }
+        }
+        names.sort();
+        return names;
     }
     let mut dirs = vec![
         std::path::PathBuf::from("maps").join(key),
@@ -607,7 +654,7 @@ pub fn draw_campaigns(p: &mut CampaignPicker, _assets: &Assets) -> Option<Campai
             MUTED,
         );
     }
-    let campaigns = discover_campaigns();
+    let campaigns = discover_campaigns(p.for_missions);
     if p.index >= campaigns.len() {
         p.index = 0;
     }
@@ -1014,7 +1061,7 @@ pub fn collect_entries() -> Vec<MapEntry> {
                 let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
                     continue;
                 };
-                if !name.ends_with(".txt") {
+                if !name.ends_with(".txt") || name.starts_with('_') {
                     continue;
                 }
                 let rel = format!("maps/{name}");
@@ -1023,6 +1070,8 @@ pub fn collect_entries() -> Vec<MapEntry> {
                 }
                 let group = if crate::game::CAMPAIGN.contains(&rel.as_str()) {
                     "Campaña corta".to_string()
+                } else if crate::game::profile::is_custom_mission_path(&rel) {
+                    "Misiones personalizadas".to_string()
                 } else {
                     "Otras misiones".to_string()
                 };
@@ -1122,6 +1171,9 @@ pub fn draw_missions(b: &mut MissionBrowser, assets: &Assets) -> Option<MissionC
         if let Some(key) = &b.campaign {
             if key == "short" {
                 b.entries.retain(|e| e.group == group);
+            } else if key == "custom" {
+                b.entries
+                    .retain(|e| crate::game::profile::is_custom_mission_path(&e.path));
             } else {
                 let prefix = format!("maps/{key}/");
                 b.entries.retain(|e| e.path.starts_with(&prefix));

@@ -24,10 +24,7 @@ pub enum Brush {
     Stairs,
     MovingBlock,
     Entry,
-    DoorEdgeE,
-    DoorEdgeS,
-    SecretEdgeE,
-    SecretEdgeS,
+    Exit,
     Teleport,
     MineGold,
 }
@@ -51,10 +48,7 @@ impl Brush {
         (Brush::Stairs, "- Escalera", KeyCode::Minus),
         (Brush::MovingBlock, "= Movedizo", KeyCode::Equal),
         (Brush::Entry, "E Entrada exterior", KeyCode::E),
-        (Brush::DoorEdgeE, "[ Puerta E", KeyCode::LeftBracket),
-        (Brush::DoorEdgeS, "] Puerta S", KeyCode::RightBracket),
-        (Brush::SecretEdgeE, "; P.Secreta E", KeyCode::Semicolon),
-        (Brush::SecretEdgeS, "' P.Secreta S", KeyCode::Apostrophe),
+        (Brush::Exit, "S Salida / fin", KeyCode::S),
         (Brush::Teleport, ", Teletransporte", KeyCode::Comma),
         (Brush::MineGold, ". Oro de mina", KeyCode::Period),
     ];
@@ -123,33 +117,29 @@ impl Brush {
                 identified: false,
             },
             Brush::Stairs => Tile::Stairs,
-            Brush::Entry => Tile::Floor,
+            Brush::Entry | Brush::Exit => Tile::Floor,
             Brush::MovingBlock => Tile::Trap {
                 kind: TrapType::MovingBlock,
                 discovered: true,
                 active: true,
                 identified: true,
             },
-            // Las puertas de borde se gestionan aparte (no son tiles).
-            Brush::DoorEdgeE
-            | Brush::DoorEdgeS
-            | Brush::SecretEdgeE
-            | Brush::SecretEdgeS
-            | Brush::Teleport
-            | Brush::MineGold => Tile::Floor,
+            // Puertas de borde, teletransporte y mina se gestionan aparte.
+            Brush::Teleport | Brush::MineGold => Tile::Floor,
         }
     }
 
+    /// Las puertas del editor son de borde y se colocan hacia el Este por
+    /// defecto; R las gira 90º (E → S → O → N).
     pub fn edge_dir(self) -> Option<u8> {
         match self {
-            Brush::DoorEdgeE | Brush::SecretEdgeE => Some(0),
-            Brush::DoorEdgeS | Brush::SecretEdgeS => Some(1),
+            Brush::Door | Brush::SecretDoor => Some(0),
             _ => None,
         }
     }
 
     pub fn edge_secret(self) -> bool {
-        matches!(self, Brush::SecretEdgeE | Brush::SecretEdgeS)
+        matches!(self, Brush::SecretDoor)
     }
 
     /// Nombre corto para la paleta visual.
@@ -158,7 +148,7 @@ impl Brush {
             Brush::Wall => "Muro",
             Brush::Floor => "Suelo",
             Brush::Blocked => "Bloqueo",
-            Brush::Door => "Puerta casilla",
+            Brush::Door => "Puerta",
             Brush::SecretDoor => "P. secreta",
             Brush::Spear => "Lanza",
             Brush::Pit => "Foso",
@@ -172,10 +162,7 @@ impl Brush {
             Brush::Stairs => "Escalera",
             Brush::MovingBlock => "Movedizo",
             Brush::Entry => "Entrada",
-            Brush::DoorEdgeE => "Puerta E",
-            Brush::DoorEdgeS => "Puerta S",
-            Brush::SecretEdgeE => "Secreta E",
-            Brush::SecretEdgeS => "Secreta S",
+            Brush::Exit => "Salida / fin",
             Brush::Teleport => "Teletransp.",
             Brush::MineGold => "Oro mina",
         }
@@ -201,10 +188,7 @@ impl Brush {
             Brush::Stairs => "-",
             Brush::MovingBlock => "=",
             Brush::Entry => "E",
-            Brush::DoorEdgeE => "[",
-            Brush::DoorEdgeS => "]",
-            Brush::SecretEdgeE => ";",
-            Brush::SecretEdgeS => "'",
+            Brush::Exit => "S",
             Brush::Teleport => ",",
             Brush::MineGold => ".",
         }
@@ -217,8 +201,12 @@ impl Brush {
                 "Suelo transitable. Si pintas en zona vacía hereda la sala vecina o crea una nueva; R rota la pieza activa."
             }
             Brush::Blocked => "Roca/bloqueo: bloquea el paso y la visión.",
-            Brush::Door => "Puerta de casilla cerrada. Al cruzarla se abre.",
-            Brush::SecretDoor => "Puerta secreta de casilla: se descubre al buscar.",
+            Brush::Door => {
+                "Puerta en el borde de la casilla; al cruzarla se abre. R la gira 90º (E→S→O→N)."
+            }
+            Brush::SecretDoor => {
+                "Puerta secreta en el borde: se descubre al buscar. R la gira 90º (E→S→O→N)."
+            }
             Brush::Spear => "Trampa de lanzas: hiere al héroe que la pisa.",
             Brush::Pit => "Foso: obliga a saltar o buscar otra ruta.",
             Brush::FallingBlock => "Bloque que cae del techo al pisar la casilla.",
@@ -231,18 +219,7 @@ impl Brush {
             Brush::Stairs => "Escalera hacia otra planta o nivel.",
             Brush::MovingBlock => "Bloque movedizo que se desplaza por la sala.",
             Brush::Entry => "Marca la entrada exterior de la misión (se guarda en [ENTRY]).",
-            Brush::DoorEdgeE => {
-                "Puerta en el borde este de la casilla (se guarda en [DOORS]); R gira 90º."
-            }
-            Brush::DoorEdgeS => {
-                "Puerta en el borde sur de la casilla (se guarda en [DOORS]); R gira 90º."
-            }
-            Brush::SecretEdgeE => {
-                "Puerta secreta en el borde este (se guarda en [DOORS]); R gira 90º."
-            }
-            Brush::SecretEdgeS => {
-                "Puerta secreta en el borde sur (se guarda en [DOORS]); R gira 90º."
-            }
+            Brush::Exit => "Marca la casilla de salida / fin de misión (se guarda en [EXIT]).",
             Brush::Teleport => "Casilla de teletransporte (se guarda en [TELEPORT]).",
             Brush::MineGold => "Marca la sala como mina de oro (se guarda en [MINE_GOLD]).",
         }
@@ -269,8 +246,7 @@ impl Brush {
             Brush::Stairs => tile_icon(TileIcon::Stairs),
             Brush::MovingBlock => tile_icon(TileIcon::Trap(TrapType::MovingBlock)),
             Brush::Entry => tile_icon(TileIcon::DoorOpen),
-            Brush::DoorEdgeE | Brush::DoorEdgeS => tile_icon(TileIcon::DoorClosed),
-            Brush::SecretEdgeE | Brush::SecretEdgeS => tile_icon(TileIcon::SecretClosed),
+            Brush::Exit => "images/Items/Treasure.png",
             Brush::Teleport => "images/Traps/Teletransporte_A.png",
             Brush::MineGold => "images/Items/Pickaxe.png",
         }
@@ -284,6 +260,21 @@ pub enum EntTool {
     Furniture(usize),
     Overlay(usize),
     Eraser,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EditorKind {
+    Mission,
+    Campaign,
+}
+
+impl EditorKind {
+    pub fn label(self) -> &'static str {
+        match self {
+            EditorKind::Mission => "Misión suelta",
+            EditorKind::Campaign => "Campaña / expansión",
+        }
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -388,7 +379,6 @@ pub const FURNITURE_KINDS: &[(&str, char)] = &[
     ("Cama", 'c'),
     ("Brasero", 'p'),
     ("Rastrillo", 'G'),
-    ("Puerta", 'D'),
     ("Crisálida", 'X'),
     ("Portal", 'O'),
     ("Palanca", 'V'),
@@ -576,13 +566,8 @@ impl PaletteCategory {
 
     pub fn for_brush(brush: Brush) -> Self {
         match brush {
-            Brush::Wall | Brush::Floor | Brush::Blocked | Brush::Entry => Self::Terrain,
-            Brush::Door
-            | Brush::SecretDoor
-            | Brush::DoorEdgeE
-            | Brush::DoorEdgeS
-            | Brush::SecretEdgeE
-            | Brush::SecretEdgeS => Self::Doors,
+            Brush::Wall | Brush::Floor | Brush::Blocked => Self::Terrain,
+            Brush::Door | Brush::SecretDoor => Self::Doors,
             Brush::Spear
             | Brush::Pit
             | Brush::FallingBlock
@@ -593,7 +578,9 @@ impl PaletteCategory {
             | Brush::Stalactite
             | Brush::WanderingMonster
             | Brush::MovingBlock => Self::Traps,
-            Brush::Stairs | Brush::Teleport | Brush::MineGold => Self::Special,
+            Brush::Entry | Brush::Exit | Brush::Stairs | Brush::Teleport | Brush::MineGold => {
+                Self::Special
+            }
         }
     }
 
@@ -974,6 +961,7 @@ struct EditorHistory {
     room_ids: Vec<Vec<u32>>,
     doors: Vec<crate::map::map::DoorEdge>,
     entries: Vec<(i32, i32)>,
+    exit: Option<(i32, i32)>,
     teleports: Vec<(u8, i32, i32)>,
     mine_gold: Option<(u32, u32)>,
     heroes: Vec<EditorHero>,
@@ -992,6 +980,7 @@ struct EffectEdit {
     buffer: String,
 }
 
+#[derive(Clone)]
 pub struct EditorState {
     pub width: usize,
     pub height: usize,
@@ -1010,6 +999,11 @@ pub struct EditorState {
     pub furniture: Vec<EditorFurniture>,
     furniture_rotations: HashMap<(i32, i32), u16>,
     pub entries: Vec<(i32, i32)>,
+    pub exit: Option<(i32, i32)>,
+    /// Tipo de contenido a crear al guardar.
+    pub kind: EditorKind,
+    /// Número de misión dentro de la carpeta de campaña (1..99).
+    pub mission_slot: u32,
     /// Se cargó el tablero común y se guardará como [BASE] + máscara.
     pub use_base: bool,
     base_path: Option<String>,
@@ -1059,6 +1053,9 @@ impl EditorState {
             furniture: Vec::new(),
             furniture_rotations: HashMap::new(),
             entries: Vec::new(),
+            exit: None,
+            kind: EditorKind::Mission,
+            mission_slot: 1,
             use_base: false,
             base_path: None,
             base_tiles: None,
@@ -1143,6 +1140,7 @@ impl EditorState {
         self.furniture.clear();
         self.furniture_rotations.clear();
         self.entries.clear();
+        self.exit = None;
         self.no_shop = false;
         self.effects.clear();
         self.room_tiles.clear();
@@ -1174,6 +1172,7 @@ impl EditorState {
             room_ids: self.room_ids.clone(),
             doors: self.doors.clone(),
             entries: self.entries.clone(),
+            exit: self.exit,
             teleports: self.teleports.clone(),
             mine_gold: self.mine_gold,
             heroes: self.heroes.clone(),
@@ -1191,6 +1190,7 @@ impl EditorState {
         self.room_ids = h.room_ids;
         self.doors = h.doors;
         self.entries = h.entries;
+        self.exit = h.exit;
         self.teleports = h.teleports;
         self.mine_gold = h.mine_gold;
         self.heroes = h.heroes;
@@ -1605,7 +1605,12 @@ impl EditorState {
                 ));
             }
         }
-        let mut out = String::from("# Misión creada en el editor\n");
+        let title = if self.name.trim().is_empty() {
+            "Misión creada en el editor".to_string()
+        } else {
+            self.name.trim().replace('_', " ")
+        };
+        let mut out = format!("# Misión - {title}\n");
         if self.use_base && self.base_tiles.is_some() && self.base_rooms.is_some() {
             let base = self
                 .base_path
@@ -1645,6 +1650,10 @@ impl EditorState {
             for (x, y) in &self.entries {
                 out.push_str(&format!("{x}, {y}\n"));
             }
+        }
+        if let Some((x, y)) = self.exit {
+            out.push_str("\n[EXIT]\n");
+            out.push_str(&format!("{x}, {y}\n"));
         }
         out.push_str("\n[ENTITIES]\n");
         for hero in &self.heroes {
@@ -2104,6 +2113,30 @@ impl EditorState {
         true
     }
 
+    /// Marca o quita la casilla de salida / fin de misión ([EXIT]).
+    pub fn toggle_exit_at(&mut self, x: i32, y: i32) {
+        self.ensure_room_grid();
+        if self.idx(x, y).is_none() {
+            return;
+        }
+        self.push_history();
+        if self.exit == Some((x, y)) {
+            self.exit = None;
+            self.status = "Salida / fin de misión quitada.".to_string();
+            return;
+        }
+        if let Some(i) = self.idx(x, y)
+            && matches!(self.tiles[i], Tile::Wall | Tile::Blocked)
+        {
+            self.tiles[i] = Tile::Floor;
+            let room = self.floor_room_for(x, y);
+            self.room_ids[y as usize][x as usize] = room;
+            self.reconcile_room_components();
+        }
+        self.exit = Some((x, y));
+        self.status = format!("Salida / fin de misión en ({x}, {y}).");
+    }
+
     fn edge_for_cell_side(&self, x: i32, y: i32, side: u8) -> Option<(i32, i32, u8)> {
         let (ex, ey, dir) = match side % 4 {
             0 => (x, y, 0u8),
@@ -2248,7 +2281,7 @@ impl EditorState {
         true
     }
 
-    pub fn save(&self) -> Result<String, String> {
+    pub fn slug(&self) -> Result<String, String> {
         let slug: String = self
             .name
             .chars()
@@ -2264,12 +2297,48 @@ impl EditorState {
         if slug.is_empty() {
             return Err("Ponle un nombre a la misión.".to_string());
         }
+        Ok(slug)
+    }
+
+    /// Ruta final según el tipo elegido (misión suelta o misión de campaña).
+    pub fn target_path(&self) -> Result<String, String> {
+        let slug = self.slug()?;
+        Ok(match self.kind {
+            EditorKind::Mission => format!("maps/{slug}.txt"),
+            EditorKind::Campaign => {
+                format!(
+                    "maps/{slug}/mision{:02}.txt",
+                    self.mission_slot.clamp(1, 99)
+                )
+            }
+        })
+    }
+
+    pub fn save(&self) -> Result<String, String> {
         let content = self.render_map()?;
         // Valida que el motor lo acepta.
-        let path = format!("maps/{slug}.txt");
+        let path = self.target_path()?;
         crate::map::Map::parse_with_base(&content, &path)
             .map_err(|e| format!("Mapa inválido: {e}"))?;
+        if let Some(parent) = std::path::Path::new(&path).parent() {
+            std::fs::create_dir_all(parent)
+                .map_err(|e| format!("No se pudo crear la carpeta: {e}"))?;
+        }
         std::fs::write(&path, content).map_err(|e| format!("No se pudo guardar: {e}"))?;
+        Ok(path)
+    }
+
+    /// Guarda una copia temporal del estado actual para probarlo sin
+    /// convertirlo todavía en la misión final.
+    pub fn playtest(&self) -> Result<String, String> {
+        let content = self.render_map()?;
+        let path = std::env::temp_dir()
+            .join("rolegame_editor_playtest.txt")
+            .to_string_lossy()
+            .to_string();
+        crate::map::Map::parse_with_base(&content, &path)
+            .map_err(|e| format!("Mapa inválido: {e}"))?;
+        std::fs::write(&path, content).map_err(|e| format!("No se pudo probar: {e}"))?;
         Ok(path)
     }
 }
@@ -2510,7 +2579,7 @@ fn palette_card_rect(grid: Rect, card_w: f32, card_h: f32, row: usize, col: usiz
 fn footer_help(step: EditorStep) -> &'static str {
     match step {
         EditorStep::Size => {
-            "Flechas: tamaño · C tablero · F First Light · B [BASE] · Enter pintar · Esc menú"
+            "T: misión/campaña · Flechas: tamaño · C/F tableros · F5 guardar+jugar · F6 probar"
         }
         EditorStep::Paint => {
             "Clic/arrastrar: pintar · R girar 90º · Clic ficha: colocarla · G ficha · Ctrl+Z/Y · Enter entidades"
@@ -2521,7 +2590,7 @@ fn footer_help(step: EditorStep) -> &'static str {
         EditorStep::Effects => {
             "A añadir · Supr borrar · 1-6 editar · ↑↓ elegir · Enter guardar · Esc atrás"
         }
-        EditorStep::Save => "Enter/F5 guardar y probar · Esc menú",
+        EditorStep::Save => "Enter/F5 guardar y jugar · F6 probar · ←→ nº misión · Esc menú",
     }
 }
 
@@ -2807,6 +2876,24 @@ fn draw_grid(ed: &EditorState, assets: &Assets) {
     for &(ex, ey) in &ed.entries {
         let (px, py) = (ox + ex as f32 * tile, oy + ey as f32 * tile);
         draw_rectangle_lines(px + 2.0, py + 2.0, tile - 4.0, tile - 4.0, 1.5, GOLD);
+        draw_text(
+            "IN",
+            px + 3.0,
+            py + tile - 3.0,
+            (tile * 0.32).max(8.0),
+            GOLD,
+        );
+    }
+    if let Some((ex, ey)) = ed.exit {
+        let (px, py) = (ox + ex as f32 * tile, oy + ey as f32 * tile);
+        draw_rectangle_lines(px + 1.0, py + 1.0, tile - 2.0, tile - 2.0, 2.5, GREEN);
+        draw_text(
+            "FIN",
+            px + 2.0,
+            py + tile - 3.0,
+            (tile * 0.32).max(8.0),
+            GREEN,
+        );
     }
     for hero in &ed.heroes {
         let (px, py) = (ox + hero.x as f32 * tile, oy + hero.y as f32 * tile);
@@ -3423,7 +3510,21 @@ fn draw_piece_info(ed: &EditorState, assets: &Assets, info_rect: Rect, category:
     }
 }
 
+fn editor_kind_rects(body: Rect) -> [(EditorKind, Rect); 2] {
+    let gap = 8.0;
+    let w = ((body.w - gap) / 2.0).max(40.0);
+    let y = body.y + 30.0;
+    [
+        (EditorKind::Mission, Rect::new(body.x, y, w, 28.0)),
+        (
+            EditorKind::Campaign,
+            Rect::new(body.x + w + gap, y, w, 28.0),
+        ),
+    ]
+}
+
 fn draw_size_body(ed: &EditorState, body: Rect) {
+    use macroquad::prelude::*;
     crate::gfx::menu::text(
         "TAMAÑO Y PLANTILLA",
         body.x,
@@ -3431,25 +3532,68 @@ fn draw_size_body(ed: &EditorState, body: Rect) {
         16.0,
         crate::gfx::menu::GOLD,
     );
+    let mp = vec2(mouse_position().0, mouse_position().1);
+    for (kind, rect) in editor_kind_rects(body) {
+        let active = ed.kind == kind;
+        let hover =
+            mp.x >= rect.x && mp.x <= rect.x + rect.w && mp.y >= rect.y && mp.y <= rect.y + rect.h;
+        let fill = if active {
+            Color::new(0.28, 0.23, 0.14, 1.0)
+        } else if hover {
+            crate::gfx::menu::PANEL_HOVER
+        } else {
+            Color::new(0.08, 0.07, 0.12, 1.0)
+        };
+        draw_rectangle(rect.x, rect.y, rect.w, rect.h, fill);
+        draw_rectangle_lines(
+            rect.x,
+            rect.y,
+            rect.w,
+            rect.h,
+            if active { 2.0 } else { 1.0 },
+            if active {
+                crate::gfx::menu::GOLD
+            } else {
+                crate::gfx::menu::EDGE
+            },
+        );
+        let label = match kind {
+            EditorKind::Mission => "Misión suelta",
+            EditorKind::Campaign => "Campaña / expansión",
+        };
+        crate::gfx::menu::text_centered(
+            label,
+            rect.x + rect.w / 2.0,
+            rect.y + 19.0,
+            12.0,
+            if active {
+                crate::gfx::menu::GOLD
+            } else {
+                WHITE
+            },
+        );
+    }
     crate::gfx::menu::text(
         &format!("{} × {} casillas", ed.width, ed.height),
         body.x,
-        body.y + 52.0,
+        body.y + 86.0,
         26.0,
         WHITE,
     );
-    let mut y = body.y + 78.0;
+    let mut y = body.y + 112.0;
     for text_line in [
+        "T o clic: tipo de contenido (misión suelta o campaña/expansión).",
         "Flechas izquierda/derecha: ancho (8-28). Arriba/abajo: alto (8-21).",
         "C: cargar tablero común · F: cargar plantilla First Light.",
         "B: guardar con [BASE] + máscara o con [TILES] completo.",
+        "F6: probar el borrador sin guardar · F5: guardar y jugar.",
         "Enter: pasar a pintar. Esc: volver al menú principal.",
     ] {
         for line in crate::gfx::menu::wrap_all(text_line, body.w, 13) {
             crate::gfx::menu::text(&line, body.x, y, 13.0, WHITE);
             y += 18.0;
         }
-        y += 6.0;
+        y += 4.0;
     }
     let base = match (&ed.base_path, ed.use_base) {
         (Some(path), true) => format!("Plantilla activa: {path} ([BASE] activado)."),
@@ -3575,21 +3719,33 @@ fn draw_save_body(ed: &EditorState, body: Rect) {
         2.0,
         crate::gfx::menu::GOLD,
     );
-    crate::gfx::menu::text(
-        &format!("maps/{}_.txt", ed.name),
-        field.x + 10.0,
-        field.y + 26.0,
-        16.0,
-        WHITE,
-    );
-    let mut y = field.y + field.h + 20.0;
+    let target = ed.target_path().unwrap_or_else(|e| format!("({e})"));
+    crate::gfx::menu::text(&target, field.x + 10.0, field.y + 26.0, 16.0, WHITE);
+    let mut y = body.y + 100.0;
     for line in crate::gfx::menu::wrap_all(
-        "Escribe el nombre (letras, números, _ o -). Enter o F5 guarda y prueba la misión. Esc vuelve al menú.",
+        &format!(
+            "Tipo: {}. Escribe el nombre (letras, números, _ o -). Enter/F5 guarda y juega; F6 prueba el borrador sin guardar. Esc vuelve al menú.",
+            ed.kind.label()
+        ),
         body.w,
         13,
     ) {
         crate::gfx::menu::text(&line, body.x, y, 13.0, crate::gfx::menu::MUTED);
         y += 18.0;
+    }
+    if ed.kind == EditorKind::Campaign {
+        for line in crate::gfx::menu::wrap_all(
+            &format!(
+                "Campaña: se guarda en maps/{}/mision{:02}.txt. Flechas ← → cambian el número de misión (1-99).",
+                ed.slug().unwrap_or_else(|_| "nombre".to_string()),
+                ed.mission_slot.clamp(1, 99)
+            ),
+            body.w,
+            13,
+        ) {
+            crate::gfx::menu::text(&line, body.x, y, 13.0, crate::gfx::menu::MUTED);
+            y += 18.0;
+        }
     }
 }
 
@@ -3601,6 +3757,8 @@ pub enum EditorOutcome {
     Exit,
     /// Jugar la misión recién guardada.
     Play(String),
+    /// Probar el borrador actual sin guardarlo como misión final.
+    Playtest(String),
 }
 
 fn set_editor_step(ed: &mut EditorState, step: EditorStep) {
@@ -3751,6 +3909,13 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
         }
         return EditorOutcome::Continue;
     }
+    if is_key_pressed(KeyCode::F6) {
+        match ed.playtest() {
+            Ok(path) => return EditorOutcome::Playtest(path),
+            Err(err) => ed.status = err,
+        }
+        return EditorOutcome::Continue;
+    }
     handle_panel_input(
         ed,
         mp,
@@ -3760,6 +3925,22 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
 
     match ed.step {
         EditorStep::Size => {
+            if is_key_pressed(KeyCode::T) {
+                ed.kind = match ed.kind {
+                    EditorKind::Mission => EditorKind::Campaign,
+                    EditorKind::Campaign => EditorKind::Mission,
+                };
+                ed.status = format!("Tipo: {}", ed.kind.label());
+            }
+            if is_mouse_button_pressed(MouseButton::Left) {
+                let layout = panel_layout(EditorStep::Size);
+                for (kind, rect) in editor_kind_rects(layout.body) {
+                    if point_in_rect(rect, mp) {
+                        ed.kind = kind;
+                        ed.status = format!("Tipo: {}", kind.label());
+                    }
+                }
+            }
             if is_key_pressed(KeyCode::Left) && ed.width > 8 {
                 ed.width -= 1;
                 ed.tiles = vec![crate::map::Tile::Wall; ed.width * ed.height];
@@ -3774,6 +3955,7 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                 ed.furniture_rotations.clear();
                 ed.doors.clear();
                 ed.entries.clear();
+                ed.exit = None;
                 ed.teleports.clear();
                 ed.mine_gold = None;
                 ed.room_tiles.clear();
@@ -3792,6 +3974,7 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                 ed.furniture_rotations.clear();
                 ed.doors.clear();
                 ed.entries.clear();
+                ed.exit = None;
                 ed.teleports.clear();
                 ed.mine_gold = None;
                 ed.room_tiles.clear();
@@ -3810,6 +3993,7 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                 ed.furniture_rotations.clear();
                 ed.doors.clear();
                 ed.entries.clear();
+                ed.exit = None;
                 ed.teleports.clear();
                 ed.mine_gold = None;
                 ed.room_tiles.clear();
@@ -3828,6 +4012,7 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                 ed.furniture_rotations.clear();
                 ed.doors.clear();
                 ed.entries.clear();
+                ed.exit = None;
                 ed.teleports.clear();
                 ed.mine_gold = None;
                 ed.room_tiles.clear();
@@ -3934,6 +4119,8 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                 } else if let Some(base) = ed.brush.edge_dir() {
                     let side = (base + (ed.rotation / 90) as u8) % 4;
                     let _ = ed.toggle_door_edge_at(x, y, ed.brush.edge_secret(), side as u16 * 90);
+                } else if ed.brush == Brush::Exit {
+                    ed.toggle_exit_at(x, y);
                 } else if ed.brush == Brush::Teleport {
                     ed.push_history();
                     if let Some(pos) = ed.teleports.iter().position(|t| t.1 == x && t.2 == y) {
@@ -3969,13 +4156,12 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                 && let Some((x, y)) = cell
                 && !matches!(
                     ed.brush,
-                    Brush::DoorEdgeE
-                        | Brush::DoorEdgeS
-                        | Brush::SecretEdgeE
-                        | Brush::SecretEdgeS
+                    Brush::Door
+                        | Brush::SecretDoor
                         | Brush::Teleport
                         | Brush::MineGold
                         | Brush::Entry
+                        | Brush::Exit
                 )
             {
                 ed.paint_tile_at(x, y, ed.brush);
@@ -4234,6 +4420,16 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
             }
             if is_key_pressed(KeyCode::Backspace) {
                 ed.name.pop();
+            }
+            if ed.kind == EditorKind::Campaign {
+                if is_key_pressed(KeyCode::Left) {
+                    ed.mission_slot = ed.mission_slot.saturating_sub(1).max(1);
+                    ed.status = format!("Misión de campaña nº {}", ed.mission_slot);
+                }
+                if is_key_pressed(KeyCode::Right) {
+                    ed.mission_slot = (ed.mission_slot + 1).min(99);
+                    ed.status = format!("Misión de campaña nº {}", ed.mission_slot);
+                }
             }
             if is_key_pressed(KeyCode::Enter) {
                 match ed.save() {
@@ -5182,5 +5378,102 @@ mod tests {
             .find(|f| f.name == "Tumba real")
             .unwrap();
         assert_eq!((placed.width, placed.height), (3, 2));
+    }
+
+    #[test]
+    fn doors_palette_has_only_one_normal_and_one_secret_rotatable() {
+        let entries = palette_entries(PaletteCategory::Doors);
+        assert_eq!(entries.len(), 2, "solo Puerta y Puerta secreta");
+        let labels: Vec<&str> = entries.iter().map(|e| e.label).collect();
+        assert!(labels.contains(&"Puerta"), "{labels:?}");
+        assert!(labels.contains(&"P. secreta"), "{labels:?}");
+        assert!(
+            !labels.iter().any(|l| l.ends_with(" E")
+                || l.ends_with(" S")
+                || l.contains('[')
+                || l.contains(']')),
+            "no debe haber variantes E/S: {labels:?}"
+        );
+        assert_eq!(Brush::Door.edge_dir(), Some(0));
+        assert!(!Brush::Door.edge_secret());
+        assert_eq!(Brush::SecretDoor.edge_dir(), Some(0));
+        assert!(Brush::SecretDoor.edge_secret());
+
+        // Una única brocha de puerta rota con R y coloca en las cuatro
+        // orientaciones (normalizando Oeste/Norte a la casilla vecina).
+        let mut ed = floor_editor(10, 10, 1);
+        ed.brush = Brush::Door;
+        for (turns, expected) in [
+            (0, (2, 2, 0)),
+            (90, (2, 2, 1)),
+            (180, (1, 2, 0)),
+            (270, (2, 1, 1)),
+        ] {
+            ed.rotation = turns;
+            ed.doors.clear();
+            let side =
+                ((Brush::Door.edge_dir().unwrap() + (ed.rotation / 90) as u8) % 4) as u16 * 90;
+            ed.toggle_door_edge_at(2, 2, Brush::Door.edge_secret(), side)
+                .unwrap();
+            let d = &ed.doors[0];
+            assert_eq!((d.x, d.y, d.dir), expected, "giro {turns}");
+            assert!(!d.secret);
+        }
+        // La secreta usa la misma rotación pero guarda `secreta`.
+        ed.doors.clear();
+        ed.rotation = 90;
+        let side =
+            ((Brush::SecretDoor.edge_dir().unwrap() + (ed.rotation / 90) as u8) % 4) as u16 * 90;
+        ed.toggle_door_edge_at(2, 2, Brush::SecretDoor.edge_secret(), side)
+            .unwrap();
+        assert!(ed.doors[0].secret);
+        assert_eq!((ed.doors[0].x, ed.doors[0].y, ed.doors[0].dir), (2, 2, 1));
+    }
+
+    #[test]
+    fn exit_marker_and_content_kind_paths_roundtrip() {
+        let mut ed = floor_editor(10, 10, 1);
+        ed.toggle_exit_at(3, 3);
+        assert_eq!(ed.exit, Some((3, 3)));
+        let text = ed.render_map().expect("render salida");
+        assert!(text.contains("\n[EXIT]\n3, 3\n"), "{text}");
+        let map = crate::map::Map::parse(&text).expect("parse salida");
+        assert_eq!(map.exit, Some((3, 3)));
+        ed.undo();
+        assert_eq!(ed.exit, None, "deshacer quita la salida");
+        // La brocha Salida existe en la paleta especial.
+        assert_eq!(Brush::Exit.shortcut(), "S");
+        assert!(
+            palette_entries(PaletteCategory::Special)
+                .iter()
+                .any(|e| e.action == PaletteAction::Brush(Brush::Exit))
+        );
+
+        ed.name = "Mi Aventura".to_string();
+        ed.kind = EditorKind::Mission;
+        assert_eq!(ed.target_path().unwrap(), "maps/mi_aventura.txt");
+        ed.kind = EditorKind::Campaign;
+        ed.mission_slot = 3;
+        let campaign_path = ed.target_path().unwrap();
+        assert_eq!(campaign_path, "maps/mi_aventura/mision03.txt");
+        let content = ed.render_map().expect("render campaña");
+        assert!(
+            crate::map::Map::parse_with_base(&content, &campaign_path).is_ok(),
+            "la misión de campaña debe ser válida"
+        );
+    }
+
+    #[test]
+    fn playtest_writes_a_loadable_temporary_mission() {
+        let mut ed = floor_editor(10, 10, 1);
+        ed.toggle_exit_at(4, 4);
+        let path = ed.playtest().expect("playtest");
+        assert!(
+            path.ends_with("rolegame_editor_playtest.txt"),
+            "ruta temporal: {path}"
+        );
+        let map = crate::map::Map::load(&path).expect("cargar playtest");
+        assert_eq!(map.exit, Some((4, 4)));
+        let _ = std::fs::remove_file(&path);
     }
 }

@@ -42,6 +42,8 @@ struct GameScreen {
     /// Perfil de grupo al que se autoguarda la partida (si es una campaña).
     profile_path: Option<String>,
     profile_name: Option<String>,
+    /// Estado del editor al que volver tras una prueba de misión (F6).
+    return_editor: Option<Box<editor::EditorState>>,
 }
 
 impl GameScreen {
@@ -114,6 +116,7 @@ impl GameScreen {
             events,
             profile_path,
             profile_name,
+            return_editor: None,
         })
     }
 
@@ -128,6 +131,7 @@ impl GameScreen {
         }
         fresh.profile_path = self.profile_path.clone();
         fresh.profile_name = self.profile_name.clone();
+        fresh.return_editor = self.return_editor.clone();
         fresh.autosave();
         Ok(fresh)
     }
@@ -167,6 +171,7 @@ impl GameScreen {
             events,
             profile_path: Some(data.path),
             profile_name: Some(data.name),
+            return_editor: None,
         }
     }
 }
@@ -336,6 +341,7 @@ fn start_frame(m: &mut menu::StartMenu, assets: &assets::Assets) -> Option<Scree
                     events,
                     profile_path: None,
                     profile_name: None,
+                    return_editor: None,
                 }))
             }
             Err(err) => {
@@ -1027,13 +1033,19 @@ fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen
                 return None;
             }
             if is_key_pressed(KeyCode::Q) {
-                return Some(Screen::Menu(fresh_menu()));
+                return Some(match screen.return_editor.take() {
+                    Some(ed) => Screen::Editor(*ed),
+                    None => Screen::Menu(fresh_menu()),
+                });
             }
         }
     }
     if ui.want_menu {
         ui.want_menu = false;
-        return Some(Screen::Menu(fresh_menu()));
+        return Some(match screen.return_editor.take() {
+            Some(ed) => Screen::Editor(*ed),
+            None => Screen::Menu(fresh_menu()),
+        });
     }
     if is_key_pressed(KeyCode::F9) {
         match GameState::load_from("savegame.json") {
@@ -1237,5 +1249,23 @@ fn editor_frame(ed: &mut editor::EditorState, assets: &assets::Assets) -> Option
             picker: menu::CardPoolPicker::new(&path),
             path,
         }),
+        EditorOutcome::Playtest(path) => {
+            let starter = Starter::Mission {
+                path: path.clone(),
+                card_pool: crate::game::CardPool::for_mission_path(&path),
+            };
+            match GameScreen::start_with_heroes(starter, &[], false) {
+                Ok(mut screen) => {
+                    screen.return_editor = Some(Box::new(ed.clone()));
+                    screen.ui.status =
+                        format!("Prueba de misión · F10 vuelve al editor ({}).", path);
+                    Some(Screen::Game(screen))
+                }
+                Err(err) => {
+                    ed.status = format!("No se pudo probar: {err}");
+                    None
+                }
+            }
+        }
     }
 }

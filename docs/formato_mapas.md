@@ -781,7 +781,21 @@ Derrota al Señor de los Brujos con el Filo del Espíritu.
 ```
 
 - En el editor, `N` activa/desactiva `[NO_SHOP]`.
-- Las puertas de borde normales y secretas se pintan con `[`, `]`, `;` y `'`.
+- Las puertas de borde tienen una sola brocha `Puerta` (tecla `3`) y una sola
+  `P. secreta` (tecla `4`); `R` gira 90º el borde de colocación (E → S → O → N).
+- `E` marca la entrada exterior (`[ENTRY]`), `S` marca la salida / fin de
+  misión (`[EXIT]`) y `-` pinta escaleras. En el lienzo se ven como `IN`,
+  `FIN` y el icono de escalera.
+- En el paso Tamaño, `T` o los botones superiores eligen entre **Misión
+  suelta** (`maps/<nombre>.txt`) y **Campaña / expansión**
+  (`maps/<nombre>/misionNN.txt`). En Guardar, las flechas ← → cambian el
+  número de misión de la campaña.
+- `F6` prueba el borrador actual sin guardarlo como misión final (guarda una
+  copia temporal); durante la prueba `F10` o `Q` al terminar vuelven al
+  editor conservando el estado. `F5`/Enter guardan y lanzan la misión.
+- Las misiones sueltas guardadas aparecen en el navegador **Misiones** dentro
+  del grupo **Misiones personalizadas**; las carpetas de campaña creadas
+  aparecen automáticamente en la lista de campañas/expansiones.
 - `F3` abre opciones de sesión: mazo de eventos, velocidad de Zargon y alto
   contraste. Se guardan en `settings.json`.
 - `E` abre la ficha de personaje; `X` permite tirar objetos.
