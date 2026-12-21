@@ -8,9 +8,10 @@ verde.
 ## 1. Cartas, artefactos y objetos especiales
 
 - [x] Auditoría final carta↔motor: las 458 cartas de `cartas.txt` marcadas en
-      `docs/indice_cartas.md` (444 exactas, 5 aproximadas, 9 pendientes:
-      mercenarios/contratación, Cuerno de Guerra de Mando y 3 cartas con
-      mecánicas de mesa/estado no persistentes).
+      `docs/indice_cartas.md` (444 exactas, 5 aproximadas y 9 pendientes:
+      8 cartas de mercenario sin contratación, Cuerno de Guerra de Mando;
+      aproximadas: 3 aliados animales, Orbe de Respiración Acuática y
+      Gremlin de Hielo).
 - [ ] Equipo especial:
   - [x] `Abrojos`.
   - [x] `Bomba de Humo`.
