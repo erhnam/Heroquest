@@ -1,6 +1,8 @@
 use crate::entity::hero::HERO_ARCHETYPES;
 use crate::gfx::assets::Assets;
-use crate::map::{EffectAction, EffectCondition, EffectTrigger, MissionEffect, Tile, TrapType};
+use crate::map::{
+    EffectAction, EffectCondition, EffectTrigger, MissionEffect, SpecialTreasure, Tile, TrapType,
+};
 use macroquad::prelude::*;
 use std::collections::{HashMap, HashSet};
 
@@ -1071,6 +1073,8 @@ pub enum EditorStep {
     Paint,
     Entities,
     Effects,
+    Treasures,
+    Mission,
     Save,
 }
 
@@ -1094,6 +1098,11 @@ struct EditorHistory {
     monster_meta: HashMap<(i32, i32, String), MonsterMeta>,
     effects: Vec<MissionEffect>,
     room_tiles: Vec<crate::map::RoomTile>,
+    treasures: Vec<SpecialTreasure>,
+    mission_title: String,
+    mission_description: String,
+    mission_objective: String,
+    mission_notes: String,
     no_shop: bool,
     wandering: Vec<String>,
     exit_suffix: String,
@@ -1104,6 +1113,20 @@ struct EditorHistory {
 #[derive(Clone)]
 struct EffectEdit {
     /// 0 = id, 1 = mensaje.
+    field: u8,
+    buffer: String,
+}
+
+#[derive(Clone)]
+struct TreasureEdit {
+    /// 1 = sala, 2 = etiqueta, 4 = valor principal, 5 = opción extra.
+    field: u8,
+    buffer: String,
+}
+
+#[derive(Clone)]
+struct MissionEdit {
+    /// 0 = título, 1 = descripción, 2 = objetivo, 3 = notas.
     field: u8,
     buffer: String,
 }
@@ -1173,9 +1196,23 @@ pub struct EditorState {
     /// Orientación activa en grados (0, 90, 180, 270) para la pieza a colocar.
     pub rotation: u16,
     pub name: String,
+    /// Título visible de la misión (`# Misión - Título`).
+    pub mission_title: String,
+    /// Introducción / descripción (`[MISSION]`).
+    pub mission_description: String,
+    /// Objetivo siempre visible (`[OBJECTIVE]`).
+    pub mission_objective: String,
+    /// Notas de la misión (`[NOTES]`).
+    pub mission_notes: String,
+    pub mission_field: usize,
+    mission_edit: Option<MissionEdit>,
     pub no_shop: bool,
     pub effects: Vec<MissionEffect>,
     pub room_tiles: Vec<crate::map::RoomTile>,
+    /// Tesoros especiales de misión (`Treasure`, `Scroll`, `Weapon`, ...).
+    pub treasures: Vec<SpecialTreasure>,
+    pub treasure_index: usize,
+    treasure_edit: Option<TreasureEdit>,
     pub effect_index: usize,
     effect_edit: Option<EffectEdit>,
     /// Elemento colocado actualmente seleccionado.
@@ -1243,9 +1280,18 @@ impl EditorState {
             room_paint: None,
             rotation: 0,
             name: "mision_custom".to_string(),
+            mission_title: String::new(),
+            mission_description: String::new(),
+            mission_objective: String::new(),
+            mission_notes: String::new(),
+            mission_field: 0,
+            mission_edit: None,
             no_shop: false,
             effects: Vec::new(),
             room_tiles: Vec::new(),
+            treasures: Vec::new(),
+            treasure_index: 0,
+            treasure_edit: None,
             effect_index: 0,
             effect_edit: None,
             selection: None,
@@ -1345,6 +1391,15 @@ impl EditorState {
         self.no_shop = false;
         self.effects.clear();
         self.room_tiles.clear();
+        self.treasures.clear();
+        self.treasure_index = 0;
+        self.treasure_edit = None;
+        self.mission_title.clear();
+        self.mission_description.clear();
+        self.mission_objective.clear();
+        self.mission_notes.clear();
+        self.mission_field = 0;
+        self.mission_edit = None;
         self.room_tile_choice = None;
         self.room_paint = None;
         self.rotation = 0;
@@ -1485,6 +1540,15 @@ impl EditorState {
         self.no_shop = map.no_shop;
         self.effects = map.effects.clone();
         self.room_tiles = map.room_tiles.clone();
+        self.treasures = map.special_treasures.clone();
+        self.treasure_index = 0;
+        self.treasure_edit = None;
+        self.mission_title = extract_mission_title(&content, path);
+        self.mission_description = map.intro.clone().unwrap_or_default();
+        self.mission_objective = map.objective.clone().unwrap_or_default();
+        self.mission_notes = map.notes.clone().unwrap_or_default();
+        self.mission_field = 0;
+        self.mission_edit = None;
         self.use_base = base_path.is_some();
         self.base_path = base_path;
         self.base_tiles = base_tiles;
@@ -1577,6 +1641,17 @@ impl EditorState {
                                 | "superposicion"
                                 | "superposición"
                                 | "objeto"
+                                | "treasure"
+                                | "scroll"
+                                | "weapon"
+                                | "armor"
+                                | "armadura"
+                                | "artifact"
+                                | "artefacto"
+                                | "equipment"
+                                | "equipo"
+                                | "reagent"
+                                | "reactivo"
                         ) {
                             continue;
                         }
@@ -1741,6 +1816,11 @@ impl EditorState {
             monster_meta: self.monster_meta.clone(),
             effects: self.effects.clone(),
             room_tiles: self.room_tiles.clone(),
+            treasures: self.treasures.clone(),
+            mission_title: self.mission_title.clone(),
+            mission_description: self.mission_description.clone(),
+            mission_objective: self.mission_objective.clone(),
+            mission_notes: self.mission_notes.clone(),
             no_shop: self.no_shop,
             wandering: self.wandering.clone(),
             exit_suffix: self.exit_suffix.clone(),
@@ -1768,6 +1848,16 @@ impl EditorState {
         self.monster_meta = h.monster_meta;
         self.effects = h.effects;
         self.room_tiles = h.room_tiles;
+        self.treasures = h.treasures;
+        self.mission_title = h.mission_title;
+        self.mission_description = h.mission_description;
+        self.mission_objective = h.mission_objective;
+        self.mission_notes = h.mission_notes;
+        if self.treasure_index >= self.treasures.len() {
+            self.treasure_index = self.treasures.len().saturating_sub(1);
+        }
+        self.treasure_edit = None;
+        self.mission_edit = None;
         self.no_shop = h.no_shop;
         self.wandering = h.wandering;
         self.exit_suffix = h.exit_suffix;
@@ -2196,12 +2286,29 @@ impl EditorState {
                 ));
             }
         }
-        let title = if self.name.trim().is_empty() {
+        let title = if !self.mission_title.trim().is_empty() {
+            self.mission_title.trim().to_string()
+        } else if self.name.trim().is_empty() {
             "Misión creada en el editor".to_string()
         } else {
             self.name.trim().replace('_', " ")
         };
         let mut out = format!("# Misión - {title}\n");
+        if !self.mission_description.trim().is_empty() {
+            out.push_str(&format!(
+                "\n[MISSION]\n{}\n",
+                self.mission_description.trim()
+            ));
+        }
+        if !self.mission_objective.trim().is_empty() {
+            out.push_str(&format!(
+                "\n[OBJECTIVE]\n{}\n",
+                self.mission_objective.trim()
+            ));
+        }
+        if !self.mission_notes.trim().is_empty() {
+            out.push_str(&format!("\n[NOTES]\n{}\n", self.mission_notes.trim()));
+        }
         if self.use_base && self.base_tiles.is_some() && self.base_rooms.is_some() {
             let base = self
                 .base_path
@@ -2335,6 +2442,10 @@ impl EditorState {
         }
         for line in &self.extra_entity_lines {
             out.push_str(line.trim_end());
+            out.push('\n');
+        }
+        for treasure in &self.treasures {
+            out.push_str(&treasure_directive_line(treasure));
             out.push('\n');
         }
         if !self.furniture.is_empty() {
@@ -3531,6 +3642,344 @@ impl EditorState {
     }
 }
 
+fn extract_mission_title(content: &str, path: &str) -> String {
+    let mut first_comment: Option<String> = None;
+    for raw in content.lines().take(20) {
+        let t = raw.trim();
+        if t.is_empty() {
+            continue;
+        }
+        if !t.starts_with('#') {
+            continue;
+        }
+        let text = t.trim_start_matches('#').trim();
+        if text.is_empty() {
+            continue;
+        }
+        let lower = text.to_lowercase();
+        let is_mission_line = lower.starts_with("mision") || lower.starts_with("misión");
+        let title = if let Some((_, rest)) = text.split_once(" - ") {
+            rest.trim().to_string()
+        } else {
+            text.to_string()
+        };
+        if is_mission_line {
+            return title;
+        }
+        if first_comment.is_none() {
+            first_comment = Some(title);
+        }
+    }
+    if let Some(title) = first_comment {
+        return title;
+    }
+    std::path::Path::new(path)
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .unwrap_or("Misión")
+        .replace('_', " ")
+}
+
+const TREASURE_KIND_COUNT: u8 = 7;
+
+fn treasure_kind(tr: &SpecialTreasure) -> u8 {
+    if tr.scroll.is_some() {
+        1
+    } else if tr.weapon.is_some() {
+        2
+    } else if tr.armor.is_some() {
+        3
+    } else if tr.artifact.is_some() {
+        4
+    } else if tr.equipment.is_some() {
+        5
+    } else if tr.reagent.is_some() {
+        6
+    } else {
+        0
+    }
+}
+
+fn treasure_kind_label(kind: u8) -> &'static str {
+    match kind {
+        0 => "Oro / Poción",
+        1 => "Pergamino",
+        2 => "Arma",
+        3 => "Armadura",
+        4 => "Artefacto",
+        5 => "Equipo especial",
+        6 => "Reactivo",
+        _ => "?",
+    }
+}
+
+fn set_treasure_kind(tr: &mut SpecialTreasure, kind: u8) {
+    tr.gold = 0;
+    tr.scroll = None;
+    tr.potion = None;
+    tr.weapon = None;
+    tr.armor = None;
+    tr.artifact = None;
+    tr.equipment = None;
+    tr.equipment_count = 0;
+    tr.random_potion = false;
+    tr.reagent = None;
+    match kind % TREASURE_KIND_COUNT {
+        0 => tr.gold = 50,
+        1 => tr.scroll = Some("Bola de Fuego".to_string()),
+        2 => tr.weapon = Some("Espada larga".to_string()),
+        3 => tr.armor = Some("borin".to_string()),
+        4 => tr.artifact = Some("retorno".to_string()),
+        5 => {
+            tr.equipment = Some("abrojos".to_string());
+            tr.equipment_count = 1;
+        }
+        _ => tr.reagent = Some("flor_misteriosa".to_string()),
+    }
+}
+
+fn clean_treasure_label(label: &str) -> String {
+    let trimmed = label.trim();
+    if trimmed.is_empty() {
+        "Cofre".to_string()
+    } else {
+        trimmed.replace(',', " ")
+    }
+}
+
+fn treasure_directive_line(tr: &SpecialTreasure) -> String {
+    let room = tr.room;
+    let label = clean_treasure_label(&tr.label);
+    match treasure_kind(tr) {
+        0 => {
+            let mut line = format!("Treasure, {room}, {label}, {}", tr.gold);
+            if tr.random_potion {
+                line.push_str(", Poción al azar");
+            } else if let Some(potion) = &tr.potion {
+                line.push_str(&format!(", {potion}"));
+            }
+            line
+        }
+        1 => format!(
+            "Scroll, {room}, {label}, {}",
+            tr.scroll.as_deref().unwrap_or("Bola de Fuego")
+        ),
+        2 => format!(
+            "Weapon, {room}, {label}, {}",
+            tr.weapon.as_deref().unwrap_or("Espada larga")
+        ),
+        3 => format!(
+            "Armor, {room}, {label}, {}",
+            tr.armor.as_deref().unwrap_or("borin")
+        ),
+        4 => format!(
+            "Artifact, {room}, {label}, {}",
+            tr.artifact.as_deref().unwrap_or("retorno")
+        ),
+        5 => {
+            let id = tr.equipment.as_deref().unwrap_or("abrojos");
+            let count = tr.equipment_count.max(1);
+            if count > 1 {
+                format!("Equipment, {room}, {label}, {id}, {count}")
+            } else {
+                format!("Equipment, {room}, {label}, {id}")
+            }
+        }
+        _ => format!(
+            "Reagent, {room}, {label}, {}",
+            tr.reagent.as_deref().unwrap_or("flor_misteriosa")
+        ),
+    }
+}
+
+fn treasure_summary(tr: &SpecialTreasure) -> String {
+    let label = clean_treasure_label(&tr.label);
+    let content = match treasure_kind(tr) {
+        0 => {
+            let mut s = format!("{} oro", tr.gold);
+            if tr.random_potion {
+                s.push_str(" + poción al azar");
+            } else if let Some(potion) = &tr.potion {
+                s.push_str(&format!(" + {potion}"));
+            }
+            s
+        }
+        1 => format!(
+            "Pergamino: {}",
+            tr.scroll.as_deref().unwrap_or("(sin hechizo)")
+        ),
+        2 => format!("Arma: {}", tr.weapon.as_deref().unwrap_or("(sin arma)")),
+        3 => format!(
+            "Armadura: {}",
+            tr.armor.as_deref().unwrap_or("(sin armadura)")
+        ),
+        4 => format!(
+            "Artefacto: {}",
+            tr.artifact.as_deref().unwrap_or("(sin artefacto)")
+        ),
+        5 => format!(
+            "Equipo: {} x{}",
+            tr.equipment.as_deref().unwrap_or("(sin equipo)"),
+            tr.equipment_count.max(1)
+        ),
+        _ => format!(
+            "Reactivo: {}",
+            tr.reagent.as_deref().unwrap_or("(sin reactivo)")
+        ),
+    };
+    format!("Sala {} · {} · {}", tr.room, label, content)
+}
+
+fn treasure_field_value(tr: &SpecialTreasure, field: u8) -> String {
+    match field {
+        1 => tr.room.to_string(),
+        2 => tr.label.clone(),
+        4 => match treasure_kind(tr) {
+            0 => tr.gold.to_string(),
+            1 => tr.scroll.clone().unwrap_or_default(),
+            2 => tr.weapon.clone().unwrap_or_default(),
+            3 => tr.armor.clone().unwrap_or_default(),
+            4 => tr.artifact.clone().unwrap_or_default(),
+            5 => tr.equipment.clone().unwrap_or_default(),
+            _ => tr.reagent.clone().unwrap_or_default(),
+        },
+        5 => match treasure_kind(tr) {
+            0 => {
+                if tr.random_potion {
+                    "azar".to_string()
+                } else {
+                    tr.potion.clone().unwrap_or_default()
+                }
+            }
+            5 => tr.equipment_count.max(1).to_string(),
+            _ => String::new(),
+        },
+        _ => String::new(),
+    }
+}
+
+fn treasure_edit_label(tr: &SpecialTreasure, field: u8) -> String {
+    match field {
+        1 => "Sala (1-35)".to_string(),
+        2 => "Etiqueta del tesoro (p. ej. Cofre, Armero)".to_string(),
+        4 => match treasure_kind(tr) {
+            0 => "Oro (número de monedas)".to_string(),
+            1 => "Hechizo del pergamino".to_string(),
+            2 => "Arma que entrega".to_string(),
+            3 => "Id de armadura (borin, shield, helmet...)".to_string(),
+            4 => "Id de artefacto (retorno, estrella, hechizos...)".to_string(),
+            5 => "Id de equipo (abrojos, smoke_bomb, reagent_case...)".to_string(),
+            _ => "Id de reactivo (flor_misteriosa, planta_sagrada...)".to_string(),
+        },
+        5 => match treasure_kind(tr) {
+            0 => "Poción extra (vacío = ninguna; 'azar' = aleatoria)".to_string(),
+            5 => "Cantidad de equipo".to_string(),
+            _ => "Sin opción extra".to_string(),
+        },
+        _ => String::new(),
+    }
+}
+
+fn apply_treasure_edit(tr: &mut SpecialTreasure, field: u8, text: &str) -> Result<(), String> {
+    match field {
+        1 => {
+            let room: u32 = text
+                .trim()
+                .parse()
+                .map_err(|_| "Sala inválida: escribe un número del 1 al 35.".to_string())?;
+            if !(1..=35).contains(&room) {
+                return Err("La sala debe estar entre 1 y 35.".into());
+            }
+            tr.room = room;
+        }
+        2 => {
+            let cleaned = text.trim().replace(',', " ");
+            if cleaned.is_empty() {
+                return Err("La etiqueta no puede estar vacía.".into());
+            }
+            tr.label = cleaned.chars().take(48).collect();
+        }
+        4 => match treasure_kind(tr) {
+            0 => {
+                tr.gold = text
+                    .trim()
+                    .parse()
+                    .map_err(|_| "Oro inválido: escribe un número.".to_string())?;
+            }
+            1 => {
+                let sp = crate::entity::shared::spell::by_name(text)
+                    .ok_or_else(|| format!("Hechizo desconocido: '{}'", text.trim()))?;
+                tr.scroll = Some(sp.name);
+            }
+            2 => {
+                let weapon = crate::entity::shared::weapon::by_name(text)
+                    .ok_or_else(|| format!("Arma desconocida: '{}'", text.trim()))?;
+                tr.weapon = Some(weapon.name);
+            }
+            3 => {
+                let item = crate::game::shop::armor_item(text)
+                    .ok_or_else(|| format!("Armadura desconocida: '{}'", text.trim()))?;
+                tr.armor = Some(item.id);
+            }
+            4 => {
+                let id = text.trim().to_ascii_lowercase();
+                if !crate::map::map::is_known_artifact(&id) {
+                    return Err(format!("Artefacto desconocido: '{}'", text.trim()));
+                }
+                tr.artifact = Some(id);
+            }
+            5 => {
+                let id = crate::game::shop::special_equipment_id(text)
+                    .ok_or_else(|| format!("Equipo desconocido: '{}'", text.trim()))?;
+                tr.equipment = Some(id.to_string());
+                if tr.equipment_count == 0 {
+                    tr.equipment_count = 1;
+                }
+            }
+            _ => {
+                let reagent = crate::game::alchemy::ReagentKind::from_id(text)
+                    .ok_or_else(|| format!("Reactivo desconocido: '{}'", text.trim()))?;
+                tr.reagent = Some(reagent.id().to_string());
+            }
+        },
+        5 => match treasure_kind(tr) {
+            0 => {
+                let trimmed = text.trim();
+                let norm = crate::game::cartas::normalizar(trimmed);
+                if trimmed.is_empty() || matches!(norm.as_str(), "ninguna" | "ninguno" | "no" | "-")
+                {
+                    tr.potion = None;
+                    tr.random_potion = false;
+                } else if matches!(
+                    norm.as_str(),
+                    "alquimia" | "pocion al azar" | "al azar" | "azar" | "random"
+                ) {
+                    tr.potion = None;
+                    tr.random_potion = true;
+                } else {
+                    let potion = crate::entity::shared::potion::by_name(trimmed)
+                        .ok_or_else(|| format!("Poción desconocida: '{}'", trimmed))?;
+                    tr.potion = Some(potion.name);
+                    tr.random_potion = false;
+                }
+            }
+            5 => {
+                let count: u32 = text
+                    .trim()
+                    .parse()
+                    .map_err(|_| "Cantidad inválida: escribe un número >= 1.".to_string())?;
+                if count == 0 {
+                    return Err("La cantidad debe ser como mínimo 1.".into());
+                }
+                tr.equipment_count = count;
+            }
+            _ => return Err("Este tipo de tesoro no tiene opción extra.".into()),
+        },
+        _ => {}
+    }
+    Ok(())
+}
+
 /// Línea de `[TRAPS]` para una trampa/foso que necesita conservar su sala.
 fn trap_line_for(x: i32, y: i32, tile: Tile) -> Option<String> {
     let flags = |discovered: bool, active: bool, identified: bool| {
@@ -3773,23 +4222,27 @@ fn step_label(step: EditorStep) -> &'static str {
         EditorStep::Paint => "2 Pintar",
         EditorStep::Entities => "3 Ent.",
         EditorStep::Effects => "4 Efectos",
-        EditorStep::Save => "5 Guardar",
+        EditorStep::Treasures => "5 Tesoros",
+        EditorStep::Mission => "6 Misión",
+        EditorStep::Save => "7 Guardar",
     }
 }
 
-fn step_tab_rects(header: Rect) -> [(EditorStep, Rect); 5] {
+fn step_tab_rects(header: Rect) -> [(EditorStep, Rect); 7] {
     let steps = [
         EditorStep::Size,
         EditorStep::Paint,
         EditorStep::Entities,
         EditorStep::Effects,
+        EditorStep::Treasures,
+        EditorStep::Mission,
         EditorStep::Save,
     ];
-    let gap = 4.0;
-    let w = (header.w - gap * 4.0) / 5.0;
+    let gap = 3.0;
+    let w = (header.w - gap * 6.0) / 7.0;
     let y = header.y + 28.0;
     let h = 26.0;
-    let mut out = [(EditorStep::Size, Rect::new(0.0, 0.0, 0.0, 0.0)); 5];
+    let mut out = [(EditorStep::Size, Rect::new(0.0, 0.0, 0.0, 0.0)); 7];
     for (i, step) in steps.into_iter().enumerate() {
         out[i] = (step, Rect::new(header.x + i as f32 * (w + gap), y, w, h));
     }
@@ -3840,10 +4293,16 @@ fn footer_help(step: EditorStep) -> &'static str {
             "Clic: colocar o elegir · arrastrar: mover · R girar · Supr borrar · clic der.: borrar · Tab cambiar"
         }
         EditorStep::Effects => {
-            "A añadir · Supr borrar · 1-6 editar · ↑↓ elegir · F9 misión · Enter guardar · Esc atrás"
+            "A añadir · Supr borrar · 1-6 editar · ↑↓ elegir · F9 misión · Enter tesoros · Esc atrás"
+        }
+        EditorStep::Treasures => {
+            "A añadir · Supr/X borrar · ↑↓ elegir · 1 sala · 2 etiqueta · 3 tipo · 4 valor · 5 extra · Enter misión"
+        }
+        EditorStep::Mission => {
+            "↑↓ campo · 1 Título · 2 Descripción · 3 Objetivo · 4 Notas · Enter guardar · Esc atrás"
         }
         EditorStep::Save => {
-            "Enter/F5 guardar y jugar · F6 probar · F9 cargar · ←→ nº misión · Esc menú"
+            "Enter/F5 guardar y jugar · F6 probar · F9 misión · ←→ nº misión · Esc menú"
         }
     }
 }
@@ -4837,12 +5296,12 @@ fn draw_panel(ed: &EditorState, assets: &Assets) {
                 crate::gfx::menu::EDGE
             },
         );
-        let label = crate::gfx::menu::ellipsis(step_label(step), rect.w - 4.0, 11);
+        let label = crate::gfx::menu::ellipsis(step_label(step), rect.w - 4.0, 10);
         crate::gfx::menu::text_centered(
             &label,
             rect.x + rect.w / 2.0,
             rect.y + 17.0,
-            11.0,
+            10.0,
             if selected {
                 crate::gfx::menu::GOLD
             } else if hovered {
@@ -4858,6 +5317,8 @@ fn draw_panel(ed: &EditorState, assets: &Assets) {
             draw_palette_body(ed, assets, &layout);
         }
         EditorStep::Effects => draw_effects_body(ed, layout.body),
+        EditorStep::Treasures => draw_treasures_body(ed, layout.body),
+        EditorStep::Mission => draw_mission_body(ed, layout.body),
         EditorStep::Save => draw_save_body(ed, layout.body),
     }
     if let Some(info) = layout.info {
@@ -5336,6 +5797,238 @@ fn draw_effects_body(ed: &EditorState, body: Rect) {
     }
 }
 
+fn draw_treasures_body(ed: &EditorState, body: Rect) {
+    use macroquad::prelude::*;
+    crate::gfx::menu::text(
+        "TESOROS Y OBJETOS DE MISIÓN",
+        body.x,
+        body.y + 18.0,
+        16.0,
+        crate::gfx::menu::GOLD,
+    );
+    let mut y = body.y + 40.0;
+    let help = if let Some(edit) = &ed.treasure_edit {
+        let label = ed
+            .treasures
+            .get(ed.treasure_index)
+            .map(|tr| treasure_edit_label(tr, edit.field))
+            .unwrap_or_default();
+        format!("Editando: {label} · Enter confirmar · Esc cancelar")
+    } else {
+        "A añadir · Supr/X borrar · ↑↓ elegir · 1 sala · 2 etiqueta · 3 tipo · 4 valor · 5 extra"
+            .to_string()
+    };
+    for line in crate::gfx::menu::wrap_all(&help, body.w, 12) {
+        crate::gfx::menu::text(&line, body.x, y, 12.0, crate::gfx::menu::MUTED);
+        y += 15.0;
+    }
+    y += 4.0;
+    if let Some(edit) = &ed.treasure_edit {
+        let box_rect = Rect::new(body.x, y, body.w, 78.0);
+        draw_rectangle(
+            box_rect.x,
+            box_rect.y,
+            box_rect.w,
+            box_rect.h,
+            Color::new(0.06, 0.05, 0.09, 1.0),
+        );
+        draw_rectangle_lines(
+            box_rect.x,
+            box_rect.y,
+            box_rect.w,
+            box_rect.h,
+            2.0,
+            crate::gfx::menu::GOLD,
+        );
+        let shown = format!("{}_", edit.buffer);
+        let lines = crate::gfx::menu::wrap_all(&shown, box_rect.w - 16.0, 14);
+        let max_lines = 3usize;
+        let start = lines.len().saturating_sub(max_lines);
+        let mut ty = box_rect.y + 20.0;
+        if start > 0 {
+            crate::gfx::menu::text("…", box_rect.x + 8.0, ty, 14.0, crate::gfx::menu::MUTED);
+            ty += 18.0;
+        }
+        for line in lines.iter().skip(start).take(max_lines) {
+            if ty > box_rect.y + box_rect.h - 6.0 {
+                break;
+            }
+            crate::gfx::menu::text(line, box_rect.x + 8.0, ty, 14.0, crate::gfx::menu::GOLD);
+            ty += 18.0;
+        }
+        y = box_rect.y + box_rect.h + 8.0;
+    }
+    if ed.treasures.is_empty() {
+        crate::gfx::menu::text(
+            "(sin tesoros especiales)",
+            body.x,
+            y,
+            13.0,
+            crate::gfx::menu::MUTED,
+        );
+        return;
+    }
+    let row_h = 25.0;
+    let max_rows = (((body.y + body.h - y) / row_h).floor() as usize).max(1);
+    let start = ed.treasure_index.saturating_sub(max_rows.saturating_sub(1));
+    for i in start..(start + max_rows).min(ed.treasures.len()) {
+        let tr = &ed.treasures[i];
+        let selected = i == ed.treasure_index;
+        let rect = Rect::new(body.x, y, body.w, row_h - 3.0);
+        if selected {
+            draw_rectangle(
+                rect.x,
+                rect.y,
+                rect.w,
+                rect.h,
+                Color::new(0.23, 0.19, 0.14, 1.0),
+            );
+            draw_rectangle_lines(rect.x, rect.y, rect.w, rect.h, 1.0, crate::gfx::menu::GOLD);
+        }
+        let label = format!(
+            "{} {}",
+            if selected { ">" } else { " " },
+            treasure_summary(tr)
+        );
+        let shown = crate::gfx::menu::ellipsis(&label, rect.w - 8.0, 12);
+        crate::gfx::menu::text(
+            &shown,
+            rect.x + 5.0,
+            y + 15.0,
+            12.0,
+            if selected {
+                crate::gfx::menu::GOLD
+            } else {
+                WHITE
+            },
+        );
+        y += row_h;
+    }
+}
+
+fn draw_mission_body(ed: &EditorState, body: Rect) {
+    use macroquad::prelude::*;
+    crate::gfx::menu::text(
+        "MISIÓN: TÍTULO, DESCRIPCIÓN Y NOTAS",
+        body.x,
+        body.y + 18.0,
+        16.0,
+        crate::gfx::menu::GOLD,
+    );
+    let mut y = body.y + 40.0;
+    let help = if let Some(edit) = &ed.mission_edit {
+        let name = match edit.field {
+            0 => "Título",
+            1 => "Descripción",
+            2 => "Objetivo",
+            _ => "Notas",
+        };
+        format!(
+            "Editando {name} · Enter confirmar{} · Esc cancelar",
+            if edit.field == 1 || edit.field == 3 {
+                " · Mayús+Enter nueva línea"
+            } else {
+                ""
+            }
+        )
+    } else {
+        "↑↓ elegir campo · 1 Título · 2 Descripción · 3 Objetivo · 4 Notas · Enter guardar"
+            .to_string()
+    };
+    for line in crate::gfx::menu::wrap_all(&help, body.w, 12) {
+        crate::gfx::menu::text(&line, body.x, y, 12.0, crate::gfx::menu::MUTED);
+        y += 15.0;
+    }
+    y += 6.0;
+    let labels = ["1. Título", "2. Descripción", "3. Objetivo", "4. Notas"];
+    let values = [
+        ed.mission_title.as_str(),
+        ed.mission_description.as_str(),
+        ed.mission_objective.as_str(),
+        ed.mission_notes.as_str(),
+    ];
+    let bottom = body.y + body.h - 4.0;
+    for (i, (label, value)) in labels.iter().zip(values).enumerate() {
+        if y + 24.0 > bottom {
+            break;
+        }
+        let selected = ed.mission_field == i;
+        let editing = ed.mission_edit.as_ref().filter(|e| e.field as usize == i);
+        let shown = if let Some(edit) = editing {
+            format!("{}_", edit.buffer)
+        } else if value.trim().is_empty() {
+            "(vacío)".to_string()
+        } else {
+            value.to_string()
+        };
+        let all_lines = crate::gfx::menu::wrap_all(&shown, body.w - 14.0, 13);
+        let available_lines = (((bottom - y - 26.0) / 16.0).floor() as usize).max(1);
+        let max_lines = if i == 0 { 2 } else { 5 }.min(available_lines);
+        let lines: Vec<String> = if all_lines.len() > max_lines {
+            if editing.is_some() {
+                all_lines
+                    .iter()
+                    .rev()
+                    .take(max_lines)
+                    .rev()
+                    .cloned()
+                    .collect()
+            } else {
+                let mut v: Vec<String> = all_lines
+                    .iter()
+                    .take(max_lines.saturating_sub(1))
+                    .cloned()
+                    .collect();
+                v.push("…".to_string());
+                v
+            }
+        } else {
+            all_lines
+        };
+        let block_h = 22.0 + lines.len() as f32 * 16.0 + 6.0;
+        if selected || editing.is_some() {
+            draw_rectangle(
+                body.x,
+                y - 2.0,
+                body.w,
+                block_h.min(bottom - y + 2.0),
+                Color::new(0.17, 0.15, 0.13, 1.0),
+            );
+            draw_rectangle_lines(
+                body.x,
+                y - 2.0,
+                body.w,
+                block_h.min(bottom - y + 2.0),
+                1.0,
+                crate::gfx::menu::GOLD,
+            );
+        }
+        crate::gfx::menu::text(
+            &format!("{} {}", if selected { ">" } else { " " }, label),
+            body.x + 6.0,
+            y + 15.0,
+            13.0,
+            crate::gfx::menu::GOLD,
+        );
+        y += 22.0;
+        let color = if editing.is_some() {
+            crate::gfx::menu::GOLD
+        } else if value.trim().is_empty() {
+            crate::gfx::menu::MUTED
+        } else {
+            WHITE
+        };
+        for line in lines {
+            if y > bottom - 2.0 {
+                break;
+            }
+            crate::gfx::menu::text(&line, body.x + 12.0, y + 12.0, 13.0, color);
+            y += 16.0;
+        }
+        y += 9.0;
+    }
+}
+
 fn draw_save_body(ed: &EditorState, body: Rect) {
     use macroquad::prelude::*;
     crate::gfx::menu::text(
@@ -5418,6 +6111,8 @@ fn set_editor_step(ed: &mut EditorState, step: EditorStep) {
     ed.clear_selection();
     ed.step = step;
     ed.effect_edit = None;
+    ed.treasure_edit = None;
+    ed.mission_edit = None;
     ed.palette_scroll = 0;
     match step {
         EditorStep::Paint => {
@@ -5540,7 +6235,11 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
         return EditorOutcome::Continue;
     }
     if is_key_pressed(KeyCode::F9)
-        || (is_key_pressed(KeyCode::L) && ed.step != EditorStep::Save && ed.effect_edit.is_none())
+        || (is_key_pressed(KeyCode::L)
+            && ed.step != EditorStep::Save
+            && ed.effect_edit.is_none()
+            && ed.treasure_edit.is_none()
+            && ed.mission_edit.is_none())
     {
         ed.open_load_dialog();
         return EditorOutcome::Continue;
@@ -6145,11 +6844,231 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                 }
             }
             if is_key_pressed(KeyCode::Enter) {
-                set_editor_step(ed, EditorStep::Save);
-                ed.status = "Escribe el nombre y pulsa Enter para guardar.".to_string();
+                set_editor_step(ed, EditorStep::Treasures);
+                ed.status = "Tesoros: A añadir, 1-5 editar, Enter misión.".to_string();
             }
             if is_key_pressed(KeyCode::Escape) {
                 set_editor_step(ed, EditorStep::Entities);
+            }
+        }
+        EditorStep::Treasures => {
+            if ed.treasure_index >= ed.treasures.len() {
+                ed.treasure_index = ed.treasures.len().saturating_sub(1);
+            }
+            if let Some(mut edit) = ed.treasure_edit.clone() {
+                if let Some(ch) = get_char_pressed()
+                    && !ch.is_control()
+                    && edit.buffer.chars().count() < 48
+                {
+                    edit.buffer.push(ch);
+                }
+                if is_key_pressed(KeyCode::Backspace) {
+                    edit.buffer.pop();
+                }
+                if is_key_pressed(KeyCode::Escape) {
+                    ed.treasure_edit = None;
+                    ed.status = "Edición de tesoro cancelada.".to_string();
+                } else if is_key_pressed(KeyCode::Enter) {
+                    let idx = ed.treasure_index;
+                    let result = ed
+                        .treasures
+                        .get_mut(idx)
+                        .map(|tr| apply_treasure_edit(tr, edit.field, &edit.buffer));
+                    match result {
+                        Some(Ok(())) => {
+                            ed.treasure_edit = None;
+                            ed.status = "Tesoro actualizado.".to_string();
+                        }
+                        Some(Err(err)) => {
+                            ed.status = err;
+                            ed.treasure_edit = Some(edit);
+                        }
+                        None => ed.treasure_edit = None,
+                    }
+                } else {
+                    ed.treasure_edit = Some(edit);
+                }
+                return EditorOutcome::Continue;
+            }
+            if !ed.treasures.is_empty() {
+                if is_key_pressed(KeyCode::Up) {
+                    ed.treasure_index = ed.treasure_index.saturating_sub(1);
+                }
+                if is_key_pressed(KeyCode::Down) && ed.treasure_index + 1 < ed.treasures.len() {
+                    ed.treasure_index += 1;
+                }
+            }
+            if is_key_pressed(KeyCode::A) {
+                let (room, label) = ed
+                    .treasures
+                    .get(ed.treasure_index)
+                    .map(|t| (t.room, clean_treasure_label(&t.label)))
+                    .unwrap_or_else(|| (1, "Cofre".to_string()));
+                ed.push_history();
+                ed.treasures.push(SpecialTreasure {
+                    room,
+                    label,
+                    gold: 50,
+                    scroll: None,
+                    potion: None,
+                    weapon: None,
+                    armor: None,
+                    artifact: None,
+                    equipment: None,
+                    equipment_count: 0,
+                    random_potion: false,
+                    reagent: None,
+                });
+                ed.treasure_index = ed.treasures.len() - 1;
+                ed.treasure_edit = None;
+                ed.status = "Tesoro añadido · 3 tipo · 4 valor · 2 etiqueta · 1 sala".to_string();
+            }
+            if (is_key_pressed(KeyCode::Delete) || is_key_pressed(KeyCode::X))
+                && !ed.treasures.is_empty()
+            {
+                ed.push_history();
+                ed.treasures.remove(ed.treasure_index);
+                ed.treasure_index = ed.treasure_index.min(ed.treasures.len().saturating_sub(1));
+                ed.treasure_edit = None;
+                ed.status = "Tesoro borrado.".to_string();
+            }
+            let idx = ed.treasure_index;
+            if is_key_pressed(KeyCode::Key1)
+                && let Some(tr) = ed.treasures.get(idx)
+            {
+                ed.treasure_edit = Some(TreasureEdit {
+                    field: 1,
+                    buffer: treasure_field_value(tr, 1),
+                });
+            }
+            if is_key_pressed(KeyCode::Key2)
+                && let Some(tr) = ed.treasures.get(idx)
+            {
+                ed.treasure_edit = Some(TreasureEdit {
+                    field: 2,
+                    buffer: treasure_field_value(tr, 2),
+                });
+            }
+            if is_key_pressed(KeyCode::Key3)
+                && let Some(tr) = ed.treasures.get(idx)
+            {
+                let kind = treasure_kind(tr);
+                ed.push_history();
+                let next = (kind + 1) % TREASURE_KIND_COUNT;
+                if let Some(tr) = ed.treasures.get_mut(idx) {
+                    set_treasure_kind(tr, next);
+                }
+                ed.treasure_edit = None;
+                ed.status = format!("Tipo: {}", treasure_kind_label(next));
+            }
+            if is_key_pressed(KeyCode::Key4)
+                && let Some(tr) = ed.treasures.get(idx)
+            {
+                ed.treasure_edit = Some(TreasureEdit {
+                    field: 4,
+                    buffer: treasure_field_value(tr, 4),
+                });
+            }
+            if is_key_pressed(KeyCode::Key5)
+                && let Some(tr) = ed.treasures.get(idx)
+            {
+                if matches!(treasure_kind(tr), 0 | 5) {
+                    ed.treasure_edit = Some(TreasureEdit {
+                        field: 5,
+                        buffer: treasure_field_value(tr, 5),
+                    });
+                } else {
+                    ed.status = "Este tipo de tesoro no tiene opción extra.".to_string();
+                }
+            }
+            if is_key_pressed(KeyCode::Enter) {
+                set_editor_step(ed, EditorStep::Mission);
+                ed.status = "Misión: 1 Título · 2 Descripción · 3 Objetivo · 4 Notas".to_string();
+            }
+            if is_key_pressed(KeyCode::Escape) {
+                set_editor_step(ed, EditorStep::Effects);
+            }
+        }
+        EditorStep::Mission => {
+            if let Some(mut edit) = ed.mission_edit.clone() {
+                let shift = is_key_down(KeyCode::LeftShift) || is_key_down(KeyCode::RightShift);
+                if is_key_pressed(KeyCode::Enter) {
+                    if shift && matches!(edit.field, 1 | 3) {
+                        edit.buffer.push('\n');
+                        ed.mission_edit = Some(edit);
+                    } else {
+                        let text = edit.buffer.trim_end().to_string();
+                        match edit.field {
+                            0 => {
+                                ed.mission_title =
+                                    text.lines().next().unwrap_or("").trim().to_string();
+                            }
+                            1 => ed.mission_description = text,
+                            2 => {
+                                ed.mission_objective =
+                                    text.lines().next().unwrap_or("").trim().to_string();
+                            }
+                            _ => ed.mission_notes = text,
+                        }
+                        ed.mission_edit = None;
+                        ed.status = "Texto de misión actualizado.".to_string();
+                    }
+                } else if is_key_pressed(KeyCode::Escape) {
+                    ed.mission_edit = None;
+                    ed.status = "Edición de misión cancelada.".to_string();
+                } else {
+                    if let Some(ch) = get_char_pressed()
+                        && !ch.is_control()
+                    {
+                        let limit = match edit.field {
+                            0 => 80,
+                            2 => 160,
+                            _ => 800,
+                        };
+                        if edit.buffer.chars().count() < limit {
+                            edit.buffer.push(ch);
+                        }
+                    }
+                    if is_key_pressed(KeyCode::Backspace) {
+                        edit.buffer.pop();
+                    }
+                    ed.mission_edit = Some(edit);
+                }
+                return EditorOutcome::Continue;
+            }
+            if is_key_pressed(KeyCode::Up) {
+                ed.mission_field = ed.mission_field.saturating_sub(1);
+            }
+            if is_key_pressed(KeyCode::Down) && ed.mission_field < 3 {
+                ed.mission_field += 1;
+            }
+            let start_field = if is_key_pressed(KeyCode::Key1) {
+                Some(0u8)
+            } else if is_key_pressed(KeyCode::Key2) {
+                Some(1)
+            } else if is_key_pressed(KeyCode::Key3) {
+                Some(2)
+            } else if is_key_pressed(KeyCode::Key4) {
+                Some(3)
+            } else {
+                None
+            };
+            if let Some(field) = start_field {
+                let buffer = match field {
+                    0 => ed.mission_title.clone(),
+                    1 => ed.mission_description.clone(),
+                    2 => ed.mission_objective.clone(),
+                    _ => ed.mission_notes.clone(),
+                };
+                ed.mission_field = field as usize;
+                ed.mission_edit = Some(MissionEdit { field, buffer });
+            }
+            if is_key_pressed(KeyCode::Enter) {
+                set_editor_step(ed, EditorStep::Save);
+                ed.status = "Pulsa Enter/F5 para guardar la misión.".to_string();
+            }
+            if is_key_pressed(KeyCode::Escape) {
+                set_editor_step(ed, EditorStep::Treasures);
             }
         }
         EditorStep::Save => {
@@ -6514,6 +7433,8 @@ fn section_key(line: &str) -> Option<String> {
         "MISSION",
         "OBJECTIVE",
         "OBJETIVO",
+        "NOTES",
+        "NOTAS",
         "RIFT",
         "FISURA",
         "HEART",
@@ -6563,6 +7484,11 @@ fn is_regenerated_section(key: &str) -> bool {
     matches!(
         key,
         "TILES"
+            | "MISSION"
+            | "OBJECTIVE"
+            | "OBJETIVO"
+            | "NOTES"
+            | "NOTAS"
             | "ENTRY"
             | "ENTRADA"
             | "EXIT"
@@ -7844,6 +8770,140 @@ mod tests {
     }
 
     #[test]
+    fn editor_edits_special_treasures_and_renders_all_kinds() {
+        fn empty_treasure() -> SpecialTreasure {
+            SpecialTreasure {
+                room: 1,
+                label: "Cofre".to_string(),
+                gold: 0,
+                scroll: None,
+                potion: None,
+                weapon: None,
+                armor: None,
+                artifact: None,
+                equipment: None,
+                equipment_count: 0,
+                random_potion: false,
+                reagent: None,
+            }
+        }
+        let mut gold = empty_treasure();
+        apply_treasure_edit(&mut gold, 4, "125").unwrap();
+        apply_treasure_edit(&mut gold, 5, "Poción Curativa").unwrap();
+
+        let mut scroll = empty_treasure();
+        scroll.label = "Altar".to_string();
+        set_treasure_kind(&mut scroll, 1);
+        apply_treasure_edit(&mut scroll, 4, "Agua Milagrosa").unwrap();
+
+        let mut weapon = empty_treasure();
+        weapon.label = "Armero".to_string();
+        set_treasure_kind(&mut weapon, 2);
+        apply_treasure_edit(&mut weapon, 4, "Espada larga").unwrap();
+
+        let mut armor = empty_treasure();
+        armor.label = "Armero".to_string();
+        set_treasure_kind(&mut armor, 3);
+        apply_treasure_edit(&mut armor, 4, "borin").unwrap();
+
+        let mut artifact = empty_treasure();
+        set_treasure_kind(&mut artifact, 4);
+        apply_treasure_edit(&mut artifact, 4, "retorno").unwrap();
+
+        let mut equipment = empty_treasure();
+        set_treasure_kind(&mut equipment, 5);
+        apply_treasure_edit(&mut equipment, 4, "abrojos").unwrap();
+        apply_treasure_edit(&mut equipment, 5, "3").unwrap();
+
+        let mut reagent = empty_treasure();
+        set_treasure_kind(&mut reagent, 6);
+        apply_treasure_edit(&mut reagent, 4, "planta_sagrada").unwrap();
+
+        assert!(apply_treasure_edit(&mut gold, 1, "0").is_err());
+        assert!(apply_treasure_edit(&mut gold, 2, "   ").is_err());
+        assert!(apply_treasure_edit(&mut scroll, 4, "Hechizo inexistente").is_err());
+
+        let mut ed = floor_editor(8, 8, 1);
+        ed.treasures = vec![
+            gold.clone(),
+            scroll.clone(),
+            weapon.clone(),
+            armor.clone(),
+            artifact.clone(),
+            equipment.clone(),
+            reagent.clone(),
+        ];
+        let text = ed.render_map().expect("render tesoros");
+        assert!(
+            text.contains("Treasure, 1, Cofre, 125, Poción curativa"),
+            "{text}"
+        );
+        assert!(text.contains("Scroll, 1, Altar, Agua Milagrosa"), "{text}");
+        assert!(text.contains("Weapon, 1, Armero, Espada Larga"), "{text}");
+        assert!(text.contains("Armor, 1, Armero, borin"), "{text}");
+        assert!(text.contains("Artifact, 1, Cofre, retorno"), "{text}");
+        assert!(text.contains("Equipment, 1, Cofre, abrojos, 3"), "{text}");
+        assert!(text.contains("Reagent, 1, Cofre, planta_sagrada"), "{text}");
+        let map = crate::map::Map::parse(&text).expect("parse tesoros");
+        assert_eq!(map.special_treasures.len(), 7);
+        assert_eq!(map.special_treasures[0].gold, 125);
+        assert_eq!(
+            map.special_treasures[0].potion.as_deref(),
+            Some("Poción curativa")
+        );
+        assert!(map.special_treasures[1].scroll.is_some());
+        assert_eq!(
+            map.special_treasures[2].weapon.as_deref(),
+            Some("Espada Larga")
+        );
+        assert_eq!(map.special_treasures[3].armor.as_deref(), Some("borin"));
+        assert_eq!(
+            map.special_treasures[4].artifact.as_deref(),
+            Some("retorno")
+        );
+        assert_eq!(
+            map.special_treasures[5].equipment.as_deref(),
+            Some("abrojos")
+        );
+        assert_eq!(map.special_treasures[5].equipment_count, 3);
+        assert_eq!(
+            map.special_treasures[6].reagent.as_deref(),
+            Some("planta_sagrada")
+        );
+    }
+
+    #[test]
+    fn editor_mission_metadata_roundtrips_title_description_objective_notes() {
+        let mut ed = floor_editor(8, 8, 1);
+        ed.mission_title = "La Cripta Perdida".to_string();
+        ed.mission_description = "Línea uno.\nLínea dos.".to_string();
+        ed.mission_objective = "Escapa con el tesoro.".to_string();
+        ed.mission_notes = "Nota A: trampa en la sala 1.\nNota B: jefe final.".to_string();
+        let text = ed.render_map().expect("render misión");
+        assert!(text.starts_with("# Misión - La Cripta Perdida"), "{text}");
+        assert!(text.contains("[MISSION]\nLínea uno.\nLínea dos."), "{text}");
+        assert!(
+            text.contains("[OBJECTIVE]\nEscapa con el tesoro."),
+            "{text}"
+        );
+        assert!(
+            text.contains("[NOTES]\nNota A: trampa en la sala 1.\nNota B: jefe final."),
+            "{text}"
+        );
+        let map = crate::map::Map::parse(&text).expect("parse misión");
+        assert_eq!(map.intro.as_deref(), Some("Línea uno.\nLínea dos."));
+        assert_eq!(map.objective.as_deref(), Some("Escapa con el tesoro."));
+        assert_eq!(
+            map.notes.as_deref(),
+            Some("Nota A: trampa en la sala 1.\nNota B: jefe final.")
+        );
+        assert_eq!(
+            extract_mission_title("# Misión 3 - La Guarida Orca\n", "maps/x.txt"),
+            "La Guarida Orca"
+        );
+    }
+
+    #[test]
     fn editor_loads_any_saved_mission_and_roundtrips_render() {
         let files = EditorState::mission_files();
         assert!(files.iter().any(|f| f == "maps/base/mision01.txt"));
@@ -7930,6 +8990,7 @@ mod tests {
             got.special_treasures.len(),
             original.special_treasures.len()
         );
+        assert_eq!(ed.treasures.len(), original.special_treasures.len());
         assert_eq!(
             got.entity_placements.len(),
             original.entity_placements.len()

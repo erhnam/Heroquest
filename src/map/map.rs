@@ -419,6 +419,9 @@ pub struct Map {
     /// Objetivo concreto de la misión (sección [OBJECTIVE]).
     #[serde(default)]
     pub objective: Option<String>,
+    /// Notas de la misión / notas para Zargon (sección [NOTES] o [NOTAS]).
+    #[serde(default)]
+    pub notes: Option<String>,
     /// La misión termina en cuanto se marca el objetivo (sección
     /// [OBJETIVO_FINAL] / [OBJECTIVE_ENDS]), sin volver a la escalera.
     #[serde(default)]
@@ -719,6 +722,7 @@ impl Map {
         let mut effect_lines: Vec<String> = Vec::new();
         let mut mission_lines: Vec<String> = Vec::new();
         let mut objective_lines: Vec<String> = Vec::new();
+        let mut notes_lines: Vec<String> = Vec::new();
         let mut rift_lines: Vec<String> = Vec::new();
         let mut heart_lines: Vec<String> = Vec::new();
         let mut no_shop = false;
@@ -817,6 +821,10 @@ impl Map {
                 section = "OBJECTIVE".into();
                 continue;
             }
+            if line.eq_ignore_ascii_case("[NOTES]") || line.eq_ignore_ascii_case("[NOTAS]") {
+                section = "NOTES".into();
+                continue;
+            }
             if line.eq_ignore_ascii_case("[RIFT]") || line.eq_ignore_ascii_case("[FISURA]") {
                 section = "RIFT".into();
                 continue;
@@ -871,6 +879,9 @@ impl Map {
                     mission_lines.push(raw.to_string());
                 }
                 "OBJECTIVE" => objective_lines.push(line.to_string()),
+                "NOTES" => {
+                    notes_lines.push(raw.to_string());
+                }
                 "DOORS" => {
                     if !line.starts_with('#') {
                         door_lines.push(line.to_string());
@@ -2002,6 +2013,10 @@ impl Map {
             let text = mission_lines.join("\n").trim().to_string();
             if text.is_empty() { None } else { Some(text) }
         };
+        let notes = {
+            let text = notes_lines.join("\n").trim().to_string();
+            if text.is_empty() { None } else { Some(text) }
+        };
         let rift = if rift_lines.is_empty() {
             None
         } else {
@@ -2360,6 +2375,7 @@ impl Map {
             edge_walls,
             intro,
             objective: (!objective_lines.is_empty()).then(|| objective_lines.join(" ")),
+            notes,
             objective_ends,
             teleport_cells,
             mine_gold,
@@ -3565,7 +3581,7 @@ fn parse_bool(value: &str) -> Result<bool, String> {
     }
 }
 
-fn is_known_artifact(id: &str) -> bool {
+pub(crate) fn is_known_artifact(id: &str) -> bool {
     matches!(
         id.trim().to_ascii_lowercase().as_str(),
         "retorno"

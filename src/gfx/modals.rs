@@ -3542,6 +3542,12 @@ fn draw_journal(game: &GameState, ui: &mut UiState) {
                     notes.push(text.clone());
                 }
             }
+            if let Some(mission_notes) = game.board.map.notes.as_deref() {
+                let trimmed = mission_notes.trim();
+                if !trimmed.is_empty() && !notes.iter().any(|n| n == trimmed) {
+                    notes.push(trimmed.to_string());
+                }
+            }
             if notes.is_empty() {
                 journal_block(
                     &mut y,

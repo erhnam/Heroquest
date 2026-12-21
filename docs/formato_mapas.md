@@ -14,6 +14,12 @@ Un mapa es texto plano. Las secciones empiezan por una línea entre corchetes:
 [MISSION]
 Texto de introducción que ve el jugador.
 
+[OBJECTIVE]
+Objetivo visible en el tablero.
+
+[NOTES]
+Notas de la misión (se muestran en Diario → Notas).
+
 [TILES]
 ...tablero...
 
@@ -802,6 +808,12 @@ Derrota al Señor de los Brujos con el Filo del Espíritu.
   El Suelo normal (tecla 2) sigue creando/heredando salas automáticamente.
   Dos casillas contiguas con distinto número de sala se separan solas con la
   línea negra de muro de borde (el editor emite siempre `[DOORS]`).
+- **5 Tesoros**: añade (`A`) y edita tesoros especiales (`Treasure`, `Scroll`,
+  `Weapon`, `Armor`, `Artifact`, `Equipment`, `Reagent`) con `1` sala,
+  `2` etiqueta, `3` tipo, `4` valor y `5` opción extra; `Supr`/`X` borra.
+- **6 Misión**: edita el **Título** (`# Misión - ...`), la **Descripción**
+  (`[MISSION]`), el **Objetivo** (`[OBJECTIVE]`) y las **Notas** (`[NOTES]`).
+  En Descripción/Notas, Mayús+Enter añade una línea nueva.
 - Para recolocar elementos ya colocados: en **Entidades**, haz clic sobre un
   héroe, monstruo, mueble o capa para seleccionarlo; arrastra con el ratón para
   moverlo, `R` lo gira (muebles/capas/overlays) y `Supr`/`Backspace` lo borra.
@@ -1179,6 +1191,7 @@ ancho y el tablero se numera desde `(0,0)` arriba-izquierda.
 |---|---|---|
 | `[MISSION]` | texto libre | Introducción que se muestra al empezar. |
 | `[OBJECTIVE]` / `[OBJETIVO]` | texto libre | Objetivo siempre visible. |
+| `[NOTES]` / `[NOTAS]` | texto libre | Notas de misión (Diario → Notas). |
 | `[TILES]` | filas ASCII | Geometría. Obligatoria. |
 | `[ENTITIES]` | líneas `Hero`, `Enemy`, `Ally`, `Npc`, `Furniture`, tesoros, `Wandering` | Todo lo que se coloca encima del tablero. |
 | `[DOORS]` | `x, y, E\|S[, secreta]` | Puertas en bordes entre casillas. |
