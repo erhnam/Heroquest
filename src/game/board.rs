@@ -120,6 +120,11 @@ pub struct Board {
     /// Efectos ya disparados (los que no son repetibles).
     #[serde(default)]
     pub fired_effects: HashSet<String>,
+    /// Uso interno del Báculo Ancestral: proyecta el hechizo sobre monstruos.
+    #[serde(skip)]
+    pub(crate) terror_force_monster: bool,
+    #[serde(skip)]
+    pub(crate) terror_skip_charge: bool,
     searched_treasure: HashSet<(EntityId, u32)>,
     searched_traps: HashSet<(EntityId, u32)>,
     searched_secret_doors: HashSet<(EntityId, u32)>,
@@ -164,6 +169,8 @@ impl Board {
             intangible_furniture: false,
             effect_flags: HashSet::new(),
             fired_effects: HashSet::new(),
+            terror_force_monster: false,
+            terror_skip_charge: false,
             searched_treasure: HashSet::new(),
             searched_traps: HashSet::new(),
             searched_secret_doors: HashSet::new(),
@@ -514,6 +521,69 @@ impl Board {
         });
         events.push(Event::Info(format!(
             "{target_name} podrá atravesar monstruos durante su siguiente turno."
+        )));
+        events
+    }
+
+    /// Varita de Hueso: una vez por misión controla a todos los Esqueletos
+    /// de la habitación del Héroe durante su siguiente turno.
+    pub fn use_varita_hueso(&mut self, hero: EntityId) -> Vec<Event> {
+        let mut events = Vec::new();
+        let Some(actor) = self.entity(hero) else {
+            events.push(Event::Info("Héroe no disponible.".into()));
+            return events;
+        };
+        let actor_name = actor.name().to_string();
+        if !actor.is_hero() || !actor.is_alive() {
+            events.push(Event::Info(
+                "Solo un Héroe puede usar la Varita de Hueso.".into(),
+            ));
+            return events;
+        }
+        if !actor.artifacts.iter().any(|a| a == "varita_hueso") {
+            events.push(Event::Info("No llevas la Varita de Hueso.".into()));
+            return events;
+        }
+        if actor.varita_hueso_used {
+            events.push(Event::Info(
+                "La Varita de Hueso solo funciona una vez por misión.".into(),
+            ));
+            return events;
+        }
+        let room = self.map.room_id_at(actor.position.x, actor.position.y);
+        let skeletons: Vec<EntityId> = self
+            .entities
+            .iter()
+            .filter(|e| {
+                e.is_enemy()
+                    && e.is_alive()
+                    && crate::entity::enemy::normalize_race(&e.identity.race) == "skeleton"
+                    && self.map.room_id_at(e.position.x, e.position.y) == room
+            })
+            .map(|e| e.id)
+            .collect();
+        if skeletons.is_empty() {
+            events.push(Event::Info(
+                "No hay Esqueletos en tu habitación que controlar.".into(),
+            ));
+            return events;
+        }
+        if let Some(entity) = self.entity_mut(hero) {
+            entity.varita_hueso_used = true;
+        }
+        for id in &skeletons {
+            if let Some(e) = self.entity_mut(*id) {
+                e.skeleton_controlled = true;
+            }
+        }
+        events.push(Event::ArtifactUsed {
+            hero,
+            name: actor_name,
+            artifact: "Varita de Hueso".to_string(),
+        });
+        events.push(Event::Info(format!(
+            "La Varita de Hueso somete a {} Esqueleto(s) de la habitación durante su siguiente turno.",
+            skeletons.len()
         )));
         events
     }
@@ -1671,6 +1741,9 @@ impl Board {
                     }
                     if artifact == "esfera_celestial" {
                         entity.esfera_celestial_uses = 4;
+                    }
+                    if artifact == "baculo_ancestral" {
+                        entity.baculo_ancestral_uses = 5;
                     }
                     entity.apply_item_body_bonus(artifact, true);
                     given = Some(hero);
@@ -4870,6 +4943,9 @@ impl Board {
             if artifact == "esfera_celestial" {
                 entity.esfera_celestial_uses = 4;
             }
+            if artifact == "baculo_ancestral" {
+                entity.baculo_ancestral_uses = 5;
+            }
             entity.apply_item_body_bonus(&artifact, true);
         }
         if let Some(equipment) = special.equipment.clone()
@@ -5931,43 +6007,56 @@ impl Board {
                 }
             }
             InventorySlot::Artifact(i) => {
-                let Some((artifact, fire_ring_uses, capa_uses, phoenix_used, esfera_uses)) =
-                    self.entity_mut(from).and_then(|e| {
-                        if i < e.artifacts.len() {
-                            let artifact = e.artifacts.remove(i);
-                            let uses = if artifact == "anillo_fuego" {
-                                let uses = e.fire_ring_uses;
-                                e.fire_ring_uses = 0;
-                                uses
-                            } else {
-                                0
-                            };
-                            let capa = if artifact == "capa_elfica_paso" {
-                                let capa = e.capa_elfica_uses;
-                                e.capa_elfica_uses = 0;
-                                capa
-                            } else {
-                                0
-                            };
-                            let esfera = if artifact == "esfera_celestial" {
-                                let uses = e.esfera_celestial_uses;
-                                e.esfera_celestial_uses = 0;
-                                uses
-                            } else {
-                                0
-                            };
-                            let phoenix = if artifact == "cenizas_fenix" {
-                                let used = e.phoenix_ashes_used;
-                                e.phoenix_ashes_used = false;
-                                used
-                            } else {
-                                false
-                            };
-                            Some((artifact, uses, capa, phoenix, esfera))
+                let Some((
+                    artifact,
+                    fire_ring_uses,
+                    capa_uses,
+                    phoenix_used,
+                    esfera_uses,
+                    baculo_uses,
+                )) = self.entity_mut(from).and_then(|e| {
+                    if i < e.artifacts.len() {
+                        let artifact = e.artifacts.remove(i);
+                        let uses = if artifact == "anillo_fuego" {
+                            let uses = e.fire_ring_uses;
+                            e.fire_ring_uses = 0;
+                            uses
                         } else {
-                            None
-                        }
-                    })
+                            0
+                        };
+                        let capa = if artifact == "capa_elfica_paso" {
+                            let capa = e.capa_elfica_uses;
+                            e.capa_elfica_uses = 0;
+                            capa
+                        } else {
+                            0
+                        };
+                        let esfera = if artifact == "esfera_celestial" {
+                            let uses = e.esfera_celestial_uses;
+                            e.esfera_celestial_uses = 0;
+                            uses
+                        } else {
+                            0
+                        };
+                        let baculo = if artifact == "baculo_ancestral" {
+                            let uses = e.baculo_ancestral_uses;
+                            e.baculo_ancestral_uses = 0;
+                            uses
+                        } else {
+                            0
+                        };
+                        let phoenix = if artifact == "cenizas_fenix" {
+                            let used = e.phoenix_ashes_used;
+                            e.phoenix_ashes_used = false;
+                            used
+                        } else {
+                            false
+                        };
+                        Some((artifact, uses, capa, phoenix, esfera, baculo))
+                    } else {
+                        None
+                    }
+                })
                 else {
                     events.push(Event::Info("Ese artefacto ya no está.".into()));
                     return events;
@@ -5991,6 +6080,9 @@ impl Board {
                     }
                     if artifact == "esfera_celestial" {
                         entity.esfera_celestial_uses = esfera_uses;
+                    }
+                    if artifact == "baculo_ancestral" {
+                        entity.baculo_ancestral_uses = baculo_uses;
                     }
                     entity.apply_item_body_bonus(&artifact, true);
                 }
@@ -6200,6 +6292,9 @@ impl Board {
                     if artifact == "esfera_celestial" {
                         entity.esfera_celestial_uses = 0;
                     }
+                    if artifact == "baculo_ancestral" {
+                        entity.baculo_ancestral_uses = 0;
+                    }
                     entity.apply_item_body_bonus(&artifact, false);
                     Some(match artifact.as_str() {
                         "retorno" => "Anillo del Retorno".to_string(),
@@ -6230,6 +6325,9 @@ impl Board {
                         "dedo_con_anillo" => "Dedo con Anillo".to_string(),
                         "familiar_mago" => "Familiar de Mago".to_string(),
                         "esfera_celestial" => "Esfera Celestial".to_string(),
+                        "pergamino_hechizado" => "Pergamino Hechizado".to_string(),
+                        "varita_hueso" => "Varita de Hueso".to_string(),
+                        "baculo_ancestral" => "Báculo Ancestral".to_string(),
                         "capa_elfica_paso" => "Capa Élfica de Paso".to_string(),
                         other => other.to_string(),
                     })
@@ -6445,7 +6543,7 @@ impl Board {
 
         // Trampa de cofre/mobiliario activa en la habitación: se dispara
         // antes de poder registrar nada (hay que desactivarla primero).
-        let trapped = self
+        let mut trapped = self
             .map
             .furniture
             .iter()
@@ -6457,6 +6555,33 @@ impl Board {
                     .filter(|t| t.active)
                     .map(|t| (i, f.name.clone(), t.name.clone(), t.damage))
             });
+        if let Some((index, furniture_name, ..)) = trapped.clone()
+            && furniture_name.to_lowercase().contains("cofre")
+            && self
+                .entity(hero)
+                .is_some_and(|e| e.artifacts.iter().any(|a| a == "pergamino_hechizado"))
+        {
+            for f in self.map.furniture.iter_mut() {
+                if f.room_id == room
+                    && let Some(trap) = f.trap.as_mut()
+                {
+                    trap.active = false;
+                }
+            }
+            if let Some(entity) = self.entity_mut(hero) {
+                entity.artifacts.retain(|a| a != "pergamino_hechizado");
+            }
+            events.push(Event::ArtifactUsed {
+                hero,
+                name: actor_name.clone(),
+                artifact: "Pergamino Hechizado".to_string(),
+            });
+            events.push(Event::Info(format!(
+                "El Pergamino Hechizado abre {furniture_name} sin activar su trampa y se vuelve polvo."
+            )));
+            let _ = index;
+            trapped = None;
+        }
         if let Some((index, furniture_name, trap_name, damage)) = trapped {
             if let Some(furniture) = self.map.furniture.get_mut(index)
                 && let Some(trap) = furniture.trap.as_mut()
@@ -6633,6 +6758,9 @@ impl Board {
                         if artifact == "esfera_celestial" {
                             entity.esfera_celestial_uses = 4;
                         }
+                        if artifact == "baculo_ancestral" {
+                            entity.baculo_ancestral_uses = 5;
+                        }
                         entity.apply_item_body_bonus(&artifact, true);
                     }
                     if special.gold > 0 {
@@ -6673,6 +6801,9 @@ impl Board {
                         "dedo_con_anillo" => "Dedo con Anillo",
                         "familiar_mago" => "Familiar de Mago",
                         "esfera_celestial" => "Esfera Celestial",
+                        "pergamino_hechizado" => "Pergamino Hechizado",
+                        "varita_hueso" => "Varita de Hueso",
+                        "baculo_ancestral" => "Báculo Ancestral",
                         _ => "Artefacto",
                     };
                     turn.take_action();
@@ -6834,12 +6965,39 @@ impl Board {
             }
         }
 
-        let Some(card) = deck.draw() else {
-            turn.take_action();
-            events.push(Event::SearchResult(
-                "Registras la habitación pero no encuentras ningún tesoro.".into(),
-            ));
-            return events;
+        let card = loop {
+            let Some(card) = deck.draw() else {
+                turn.take_action();
+                events.push(Event::SearchResult(
+                    "Registras la habitación pero no encuentras ningún tesoro.".into(),
+                ));
+                return events;
+            };
+            let ignored = matches!(
+                card,
+                crate::game::TreasureCard::Hazard { .. }
+                    | crate::game::TreasureCard::WanderingMonster
+            );
+            let has_parchment = self
+                .entity(hero)
+                .is_some_and(|e| e.artifacts.iter().any(|a| a == "pergamino_hechizado"));
+            if ignored && has_parchment {
+                if let Some(entity) = self.entity_mut(hero) {
+                    entity.artifacts.retain(|a| a != "pergamino_hechizado");
+                }
+                events.push(Event::ArtifactUsed {
+                    hero,
+                    name: actor_name.clone(),
+                    artifact: "Pergamino Hechizado".to_string(),
+                });
+                events.push(Event::Info(format!(
+                    "El Pergamino Hechizado ignora {} y se vuelve polvo.",
+                    card.titulo()
+                )));
+                deck.return_to_deck(card, dice);
+                continue;
+            }
+            break card;
         };
         let returned = if card.returns_to_deck() {
             Some(card.clone())

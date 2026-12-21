@@ -355,8 +355,8 @@ fn m04_notas() {
     let map = load(4);
     assert_eq!(treasure(&map, 6, "Cofre C").gold, 800);
     assert_eq!(
-        treasure(&map, 6, "Pergamino Hechizado").scroll.as_deref(),
-        Some("Bola de Fuego")
+        treasure(&map, 6, "Pergamino Hechizado").artifact.as_deref(),
+        Some("pergamino_hechizado")
     );
     assert_eq!(map.wandering.len(), 2, "2 Guerreros del Terror errantes");
     assert!(map.doors.iter().any(|d| d.x == 26 && d.y == 9));
@@ -402,8 +402,8 @@ fn m06_notas() {
     assert!(!enemy(&map, "Tormuk").terror_spells.is_empty());
     assert_eq!(treasure(&map, 10, "Cofre B").gold, 1000);
     assert_eq!(
-        treasure(&map, 10, "Báculo Ancestral").weapon.as_deref(),
-        Some("staff")
+        treasure(&map, 10, "Báculo Ancestral").artifact.as_deref(),
+        Some("baculo_ancestral")
     );
     assert_eq!(map.wandering, vec!["Abomination".to_string()]);
     assert!(
@@ -447,8 +447,8 @@ fn m08_notas() {
     let map = load(8);
     assert_eq!(treasure(&map, 13, "Cofre B").gold, 500);
     assert_eq!(
-        treasure(&map, 13, "Varita de Hueso").weapon.as_deref(),
-        Some("wand")
+        treasure(&map, 13, "Varita de Hueso").artifact.as_deref(),
+        Some("varita_hueso")
     );
     assert_eq!(enemy(&map, "Gárgola").identity.race, "Gargoyle");
     assert!(!enemy(&map, "Gárgola").terror_spells.is_empty());

@@ -3551,6 +3551,9 @@ fn is_known_artifact(id: &str) -> bool {
             | "dedo_con_anillo"
             | "familiar_mago"
             | "esfera_celestial"
+            | "pergamino_hechizado"
+            | "varita_hueso"
+            | "baculo_ancestral"
     )
 }
 

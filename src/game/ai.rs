@@ -129,6 +129,80 @@ impl Board {
             }
         }
 
+        // Varita de Hueso: el Esqueleto controlado actúa contra otros
+        // Monstruos de su habitación (nunca contra los Héroes).
+        if self.entity(enemy_id).is_some_and(|e| e.skeleton_controlled) {
+            if let Some(e) = self.entity_mut(enemy_id) {
+                e.skeleton_controlled = false;
+            }
+            let start = self.position_of(enemy_id).unwrap_or(Position::new(0, 0));
+            let room = self.map.room_id_at(start.x, start.y);
+            let target = self
+                .entities
+                .iter()
+                .filter(|e| {
+                    e.id != enemy_id
+                        && e.is_enemy()
+                        && e.is_alive()
+                        && self.map.room_id_at(e.position.x, e.position.y) == room
+                })
+                .min_by_key(|e| e.position.manhattan(&start))
+                .map(|e| e.id);
+            let Some(target) = target else {
+                events.push(Event::Info(format!(
+                    "{name} no encuentra a quién atacar bajo el control de la Varita de Hueso."
+                )));
+                return events;
+            };
+            let movement = self
+                .entity(enemy_id)
+                .map(|e| e.movement_points())
+                .unwrap_or(0);
+            let mut current = start;
+            if self
+                .position_of(target)
+                .is_some_and(|tp| !current.is_orthogonal_adjacent(&tp))
+                && let Some(path) = self.monster_path(enemy_id, target)
+            {
+                for next in path.into_iter().skip(1).take(movement as usize) {
+                    if !self.monster_can_enter(enemy_id, next, target)
+                        || self.map.edge_blocked(current.x, current.y, next.x, next.y)
+                    {
+                        break;
+                    }
+                    if let Some(e) = self.entity_mut(enemy_id) {
+                        e.position = next;
+                    }
+                    events.push(Event::MonsterMoved {
+                        enemy: enemy_id,
+                        name: name.clone(),
+                        from: current,
+                        to: next,
+                    });
+                    current = next;
+                    if self
+                        .position_of(target)
+                        .is_some_and(|tp| current.is_orthogonal_adjacent(&tp))
+                    {
+                        break;
+                    }
+                }
+            }
+            if self
+                .position_of(target)
+                .is_some_and(|tp| current.is_orthogonal_adjacent(&tp))
+            {
+                if let Some(e) = self.entity_mut(enemy_id) {
+                    e.dominated = true;
+                }
+                events.extend(self.attack_action(enemy_id, target, None, dice));
+                if let Some(e) = self.entity_mut(enemy_id) {
+                    e.dominated = false;
+                }
+            }
+            return events;
+        }
+
         // Borokk (Torre de Kellar): ataca la mente de un Héroe en su misma
         // habitación o pasillo y en línea de visión (2 dados; 1 PM por calavera).
         if mind_attack {

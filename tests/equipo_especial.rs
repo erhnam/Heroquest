@@ -2213,3 +2213,252 @@ fn esfera_celestial_absorbe_cuatro_puntos_de_dano_mental() {
             .any(|a| a == "esfera_celestial")
     );
 }
+
+// --- Pergamino Hechizado ---
+
+#[test]
+fn pergamino_hechizado_ignora_peligros_y_abre_cofres_con_trampa() {
+    use rolegame::game::TreasureCard;
+    let map = Map::parse(
+        "[TILES]\n\
+         #####\n\
+         #111#\n\
+         #####\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    board
+        .entity_mut(hero)
+        .unwrap()
+        .artifacts
+        .push("pergamino_hechizado".to_string());
+    let mut deck = TreasureDeck::with_cards(vec![
+        TreasureCard::Hazard {
+            name: "Flecha oculta".into(),
+            description: "1 PC".into(),
+            damage: 1,
+            card_id: None,
+        },
+        TreasureCard::Gold {
+            amount: 25,
+            label: "Bolsa".into(),
+            card_id: None,
+        },
+    ]);
+    let mut turn = turn_with(4);
+    let mut dice = ScriptedDice::new(vec![]);
+    let events = board.search_treasure(hero, &mut turn, &mut dice, &mut deck);
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::ArtifactUsed { .. }))
+    );
+    assert_eq!(board.entity(hero).unwrap().gold, 25);
+    assert!(
+        !board
+            .entity(hero)
+            .unwrap()
+            .artifacts
+            .iter()
+            .any(|a| a == "pergamino_hechizado")
+    );
+    assert_eq!(deck.remaining(), 1, "el peligro ignorado vuelve al mazo");
+
+    // Abrir un cofre con trampa sin sufrir daño.
+    let map = Map::parse(
+        "[TILES]\n\
+         #####\n\
+         #111#\n\
+         #####\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Furniture, 2, 1, 1, Cofre, C, 1, 1, false, Aguja envenenada:2",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    board
+        .entity_mut(hero)
+        .unwrap()
+        .artifacts
+        .push("pergamino_hechizado".to_string());
+    let body = board.entity(hero).unwrap().vitality.body;
+    let mut deck = TreasureDeck::full();
+    let mut turn = turn_with(4);
+    let _ = board.search_treasure(hero, &mut turn, &mut dice, &mut deck);
+    assert_eq!(board.entity(hero).unwrap().vitality.body, body);
+    assert!(
+        board.map.furniture[0]
+            .trap
+            .as_ref()
+            .is_some_and(|t| !t.active)
+    );
+}
+
+// --- Varita de Hueso ---
+
+#[test]
+fn varita_de_hueso_controla_esqueletos_contra_otros_monstruos() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Enemy, 1, 2, 1, Skeleton, Warrior, -\n\
+         Enemy, 2, 2, 1, Orc, Warrior, -\n\
+         Enemy, 5, 2, 1, Skeleton, Warrior, -",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    let skeletons: Vec<EntityId> = board
+        .entities
+        .iter()
+        .filter(|e| e.identity.race == "Skeleton")
+        .map(|e| e.id)
+        .collect();
+    let orc = board
+        .entities
+        .iter()
+        .find(|e| e.identity.race == "Orc")
+        .map(|e| e.id)
+        .unwrap();
+    for e in board.entities.iter_mut().filter(|e| e.is_enemy()) {
+        e.active = true;
+    }
+    board
+        .entity_mut(hero)
+        .unwrap()
+        .artifacts
+        .push("varita_hueso".to_string());
+    let events = board.use_varita_hueso(hero);
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::ArtifactUsed { .. }))
+    );
+    assert!(board.entity(hero).unwrap().varita_hueso_used);
+    assert!(
+        skeletons
+            .iter()
+            .all(|id| board.entity(*id).unwrap().skeleton_controlled)
+    );
+    let events = board.use_varita_hueso(hero);
+    assert!(
+        events
+            .iter()
+            .any(|e| e.text().contains("una vez por misión"))
+    );
+
+    // El esqueleto controlado ataca al Orco, no al Héroe.
+    let mut dice = ScriptedDice::new(vec![]).with_fallback_face(DiceFace::Skull);
+    let hero_body = board.entity(hero).unwrap().vitality.body;
+    let events = board.act_enemy(skeletons[0], &mut dice);
+    assert!(events.iter().any(|e| matches!(
+        e,
+        Event::AttackResolved { defender, .. } if *defender == orc
+    )));
+    assert_eq!(board.entity(hero).unwrap().vitality.body, hero_body);
+    assert!(!board.entity(skeletons[0]).unwrap().skeleton_controlled);
+}
+
+// --- Báculo Ancestral ---
+
+#[test]
+fn baculo_ancestral_refleja_el_terror_sobre_los_monstruos_de_la_sala() {
+    use rolegame::game::terror;
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Elf, short_sword\n\
+         Enemy, 4, 1, 1, Orc, Warrior, -\n\
+         Enemy, 5, 1, 1, Orc, Warrior, -",
+    )
+    .unwrap();
+    let mut board = Board::new(map.clone());
+    board.update_visibility();
+    let hero = hero_id(&board);
+    let casters: Vec<EntityId> = board
+        .entities
+        .iter()
+        .filter(|e| e.is_enemy())
+        .map(|e| e.id)
+        .collect();
+    board
+        .entity_mut(hero)
+        .unwrap()
+        .artifacts
+        .push("baculo_ancestral".to_string());
+    board.entity_mut(hero).unwrap().baculo_ancestral_uses = 5;
+    let fear = terror::by_name("Miedo").unwrap();
+    board
+        .entity_mut(casters[0])
+        .unwrap()
+        .terror_spells
+        .push(fear);
+    board
+        .entity_mut(casters[0])
+        .unwrap()
+        .terror_used
+        .push(false);
+    let mut dice = ScriptedDice::new(vec![]);
+    let events = board.cast_terror(casters[0], 0, Some(hero), &mut dice);
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::ArtifactUsed { .. }))
+    );
+    assert!(!board.entity(hero).unwrap().feared, "la elfa es inmune");
+    assert!(
+        board.entity(casters[0]).unwrap().feared,
+        "el lanzador sufre Miedo"
+    );
+    assert!(
+        board.entity(casters[1]).unwrap().feared,
+        "el otro Monstruo sufre Miedo"
+    );
+    assert_eq!(board.entity(hero).unwrap().baculo_ancestral_uses, 4);
+    assert!(
+        board
+            .entity(hero)
+            .unwrap()
+            .artifacts
+            .iter()
+            .any(|a| a == "baculo_ancestral")
+    );
+
+    // Al quinto uso el Báculo queda inutilizado.
+    let mut board = Board::new(map);
+    board.update_visibility();
+    let hero = hero_id(&board);
+    let caster = enemy_id(&board);
+    board
+        .entity_mut(hero)
+        .unwrap()
+        .artifacts
+        .push("baculo_ancestral".to_string());
+    board.entity_mut(hero).unwrap().baculo_ancestral_uses = 1;
+    let fear = terror::by_name("Miedo").unwrap();
+    board.entity_mut(caster).unwrap().terror_spells.push(fear);
+    board.entity_mut(caster).unwrap().terror_used.push(false);
+    let events = board.cast_terror(caster, 0, Some(hero), &mut dice);
+    assert!(events.iter().any(|e| e.text().contains("quinto uso")));
+    assert_eq!(board.entity(hero).unwrap().baculo_ancestral_uses, 0);
+    assert!(
+        !board
+            .entity(hero)
+            .unwrap()
+            .artifacts
+            .iter()
+            .any(|a| a == "baculo_ancestral")
+    );
+}

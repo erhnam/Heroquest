@@ -1490,18 +1490,107 @@ impl Board {
         } else {
             caster
         };
+        // Báculo Ancestral: si el objetivo es una elfa con el Báculo, refleja
+        // el Hechizo del Terror sobre el lanzador y los monstruos de su sala.
+        if targeted
+            && !self.terror_force_monster
+            && self.entity(target_id).is_some_and(|t| {
+                t.is_hero()
+                    && t.is_alive()
+                    && t.is_elf()
+                    && t.baculo_ancestral_uses > 0
+                    && t.artifacts.iter().any(|a| a == "baculo_ancestral")
+            })
+        {
+            let elf = target_id;
+            let elf_name = self
+                .entity(elf)
+                .map(|e| e.name().to_string())
+                .unwrap_or_default();
+            let elf_pos = self.entity(elf).map(|e| e.position);
+            let left = self
+                .entity(elf)
+                .map(|e| e.baculo_ancestral_uses.saturating_sub(1))
+                .unwrap_or(0);
+            if let Some(entity) = self.entity_mut(elf) {
+                entity.baculo_ancestral_uses = left;
+                if left == 0 {
+                    entity.artifacts.retain(|a| a != "baculo_ancestral");
+                }
+            }
+            events.push(Event::ArtifactUsed {
+                hero: elf,
+                name: elf_name.clone(),
+                artifact: "Báculo Ancestral".to_string(),
+            });
+            events.push(Event::Info(if left == 0 {
+                "¡El Báculo Ancestral refleja el hechizo y queda inutilizado tras su quinto uso!"
+                    .into()
+            } else {
+                format!("¡El Báculo Ancestral refleja el hechizo! Usos restantes: {left}.")
+            }));
+            let targets: Vec<EntityId> = self
+                .entities
+                .iter()
+                .filter(|e| {
+                    e.is_enemy()
+                        && e.is_alive()
+                        && self.map.room_id_at(e.position.x, e.position.y) == caster_room
+                })
+                .map(|e| e.id)
+                .collect();
+            let mut reflected_events = Vec::new();
+            for t in targets
+                .into_iter()
+                .filter(|id| *id != elf)
+                .collect::<Vec<_>>()
+            {
+                self.terror_force_monster = true;
+                self.terror_skip_charge = true;
+                let ev = self.cast_terror(caster, spell_index, Some(t), dice);
+                self.terror_force_monster = false;
+                self.terror_skip_charge = false;
+                reflected_events.extend(ev);
+            }
+            if !spell.at_will
+                && let Some(entity) = self.entity_mut(caster)
+            {
+                if let Some(remaining) = entity.terror_charges.get_mut(spell_index) {
+                    *remaining = remaining.saturating_sub(1);
+                } else if let Some(used) = entity.terror_used.get_mut(spell_index) {
+                    *used = true;
+                }
+            }
+            events.extend(reflected_events);
+            events.push(Event::SpellCast {
+                caster,
+                caster_name,
+                spell: spell.name,
+                target_name: Some(elf_name),
+                target_pos: elf_pos,
+                text: "¡El Báculo Ancestral lo devuelve al lanzador y a los Monstruos de su habitación!"
+                    .into(),
+            });
+            return events;
+        }
         if targeted {
-            let is_valid_target = match spell.effect {
-                // El Rayo puede apuntarse contra cualquiera en línea recta.
-                crate::game::TerrorEffect::Lightning => self
-                    .entity(target_id)
-                    .is_some_and(|t| t.is_alive() && target_id != caster),
-                _ => self
-                    .entity(target_id)
-                    .is_some_and(|t| t.is_alive() && t.is_hero()),
+            let is_valid_target = if self.terror_force_monster {
+                self.entity(target_id)
+                    .is_some_and(|t| t.is_alive() && t.is_enemy())
+            } else {
+                match spell.effect {
+                    // El Rayo puede apuntarse contra cualquiera en línea recta.
+                    crate::game::TerrorEffect::Lightning => self
+                        .entity(target_id)
+                        .is_some_and(|t| t.is_alive() && target_id != caster),
+                    _ => self
+                        .entity(target_id)
+                        .is_some_and(|t| t.is_alive() && t.is_hero()),
+                }
             };
             let ok = is_valid_target
-                && self.line_of_sight(caster_pos, self.entity(target_id).unwrap().position);
+                && (self.terror_force_monster
+                    || self.line_of_sight(caster_pos, self.entity(target_id).unwrap().position));
             if !ok {
                 return events;
             }
@@ -2254,6 +2343,7 @@ impl Board {
         }
 
         if !spell.at_will
+            && !self.terror_skip_charge
             && self.entity(caster).is_some()
             && let Some(entity) = self.entity_mut(caster)
         {

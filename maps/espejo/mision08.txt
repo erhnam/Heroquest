@@ -55,7 +55,7 @@ Furniture, 11, 15, 19, Cofre, B, 1, 1, false, Gas tóxico:1
 Furniture, 18, 16, 20, Cofre, D, 1, 1
 Furniture, 24, 15, 24, Cofre, D, 1, 1
 Treasure, 13, Cofre B, 500
-Weapon, 13, Varita de Hueso, wand
+Artifact, 13, Varita de Hueso, varita_hueso
 Treasure, 20, Cofre D, 900
 Treasure, 17, Cofre D bis, 0, Poción heroica
 Wandering, TerrorWarrior

@@ -59,7 +59,7 @@ Furniture, 11, 11, 12, Mesa, C, 3, 2
 Treasure, 2, Cofre A, 0, Poción curativa
 Treasure, 2, Cofre A bis, 0, Poción curativa
 Treasure, 10, Cofre B, 1000
-Weapon, 10, Báculo Ancestral, staff
+Artifact, 10, Báculo Ancestral, baculo_ancestral
 Treasure, 24, Cofre B bis, 1000
 Wandering, Abomination
 

@@ -19,7 +19,7 @@ verde.
   - [x] Banco de Alquimista y Estuche (5 usos).
   - [x] `Poción de Destino Imprevisible` desde el mazo real (hoy elige entre
         20 efectos implementados).
-- [ ] Artefactos con efectos únicos aproximados o pendientes:
+- [x] Artefactos con efectos únicos (todos los artefactos del catálogo):
   - [x] `Capa Élfica de Paso` (3 usos para atravesar paredes; atrapado si
         termina en roca).
   - [x] `Paseo Aéreo` (un turno sin activar trampas y cruzando fosos).
@@ -28,7 +28,16 @@ verde.
   - [x] `Escudo del Alba`.
   - [x] `Garra de Cuervo`.
   - [x] `Manto de las Sombras`.
-  - [ ] Resto de artefactos de expansión con efecto único.
+  - [x] Resto de artefactos de expansión con efecto único: Botas de Conejo,
+        Brazalete de Curación, Aguja/Pluma contra el Veneno, Polvo de
+        Desaparición, Talismán de la Sabiduría, Amuleto del Norte, Brazaletes
+        Élficos, Botas Élficas, Capa de Mago, Corona de las Sombras, Anillo de
+        Calidez, Brazalete de Hielo, Tomo de Hechicero, armas artefacto
+        (Espada Larga de la Fortuna, Filo del Fantasma, Hoja Fantasma, Bastón
+        del Mago, Arco Élfico de la Venganza, Lanza de Dragón), Anillo de
+        Hechizos, Varita Mágica, Vara de Telekinesis, Dedo con Anillo,
+        Familiar de Mago, Esfera Celestial, Báculo Ancestral, Pergamino
+        Hechizado y Varita de Hueso.
 - [ ] Armas/equipo de expansión que siguen como alias del catálogo base:
   Espada Larga de la Fortuna, Varita de Celeridad, Hacha de Batalla de Hielo,
   Lanza de Dragón, Filo del Fantasma, Báculo Ancestral, Arco Élfico de la

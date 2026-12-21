@@ -137,6 +137,15 @@ pub struct Entity {
     /// Esfera Celestial: puntos de daño Mental que aún puede absorber (máx. 4).
     #[serde(default)]
     pub esfera_celestial_uses: u8,
+    /// Varita de Hueso ya usada esta misión.
+    #[serde(default)]
+    pub varita_hueso_used: bool,
+    /// Báculo Ancestral: usos restantes para reflejar Hechizos del Terror (máx. 5).
+    #[serde(default)]
+    pub baculo_ancestral_uses: u8,
+    /// Esqueleto controlado por la Varita de Hueso durante su turno.
+    #[serde(default)]
+    pub skeleton_controlled: bool,
     /// Anillo de Hechizos: hechizo alojado (índice) y segunda carga usada.
     #[serde(default)]
     pub ring_spell: Option<usize>,
