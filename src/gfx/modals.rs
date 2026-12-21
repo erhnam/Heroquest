@@ -337,6 +337,49 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
                 }
             }
         }
+        Modal::TreasureCard => {
+            let Some(pending) = game.pending_treasure.as_ref() else {
+                ui.close_modal();
+                return;
+            };
+            let card_title = pending.card.titulo();
+            let card_text = pending.card.texto_carta();
+            let width = (screen_width() - 40.0).min(760.0);
+            let wrap_w = width - 60.0;
+            let lines = super::menu::wrap_all(&card_text, wrap_w, 19);
+            let h = (lines.len() as f32 * 25.0 + 190.0).clamp(220.0, screen_height() - 70.0);
+            let area =
+                super::menu::modal_frame(&format!("Carta de tesoro: {card_title}"), width, h);
+            let mouse = mouse_position();
+            let mp = vec2(mouse.0, mouse.1);
+            let clicked = is_mouse_button_pressed(MouseButton::Left);
+            let mut y = area.y + 18.0;
+            for line in &lines {
+                super::menu::text(line, area.x + 4.0, y, 19.0, WHITE);
+                y += 25.0;
+            }
+            y += 12.0;
+            let vale = Rect::new(area.x + area.w / 2.0 - 110.0, y, 220.0, 42.0);
+            let hover = mp.x >= vale.x
+                && mp.x <= vale.x + vale.w
+                && mp.y >= vale.y
+                && mp.y <= vale.y + vale.h;
+            super::menu::panel_public(vale, hover, true);
+            super::menu::text_centered(
+                "Vale (Enter)",
+                vale.x + vale.w / 2.0,
+                vale.y + vale.h / 2.0 + 8.0,
+                21.0,
+                super::menu::GOLD,
+            );
+            if (hover && clicked)
+                || is_key_pressed(KeyCode::Enter)
+                || is_key_pressed(KeyCode::Space)
+            {
+                ui.close_modal();
+                ui.push(crate::Action::ResolveTreasureCard);
+            }
+        }
         Modal::EventChoice => {
             let Some(card) = game.pending_event.as_ref().and_then(|p| p.current) else {
                 ui.close_modal();
@@ -798,26 +841,7 @@ fn draw_dice_tray(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
             super::panels::push_log(ui, &pending);
             super::panels::push_notices(ui, game, &pending);
             super::panels::push_events(ui, game, &pending);
-            if matches!(game.phase, crate::game::Phase::Shop) {
-                ui.modal = Modal::Shop {
-                    item: 0,
-                    hero_pos: 0,
-                    filter: super::state::ShopFilter::All,
-                };
-            } else if matches!(
-                game.phase,
-                crate::game::Phase::Victory | crate::game::Phase::Defeat
-            ) {
-                ui.modal = Modal::GameOver;
-            } else if !ui.notices.is_empty() {
-                ui.modal = Modal::Notice;
-            } else if matches!(game.phase, crate::game::Phase::EventChoice) {
-                ui.modal = Modal::EventChoice;
-                ui.modal_index = 0;
-            } else if matches!(game.phase, crate::game::Phase::MissionChoice) {
-                ui.modal = Modal::MissionChoice;
-                ui.modal_index = 0;
-            }
+            super::open_ready_modal(game, ui);
         }
     }
 }

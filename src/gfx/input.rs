@@ -74,7 +74,11 @@ pub fn poll(state: &mut UiState, game: &GameState, layout: &BoardLayout) -> Opti
             return None;
         }
         if is_key_pressed(KeyCode::Escape) {
-            state.close_modal();
+            if state.modal == Modal::TreasureCard {
+                state.status = "Pulsa Vale para aplicar la carta de tesoro.".to_string();
+            } else {
+                state.close_modal();
+            }
         }
         // En modales de dirección, las flechas (o el teclado numérico según
         // el esquema) actúan directamente.

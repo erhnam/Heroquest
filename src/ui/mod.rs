@@ -938,6 +938,14 @@ impl App {
     }
 
     fn handle_normal(&mut self, key: KeyEvent) {
+        if self.game.pending_treasure.is_some() {
+            if matches!(key.code, KeyCode::Enter | KeyCode::Char(' ')) {
+                self.dispatch(Action::ResolveTreasureCard);
+            } else {
+                self.status = "Pulsa Enter para confirmar la carta de tesoro.".into();
+            }
+            return;
+        }
         match key.code {
             KeyCode::Char('q') => self.quit = true,
             KeyCode::Char('?') => self.mode = Mode::Help,

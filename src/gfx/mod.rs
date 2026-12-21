@@ -745,6 +745,41 @@ fn dice_rolls_for(events: &[Event]) -> VecDeque<state::DiceRoll> {
     rolls
 }
 
+/// Abre el modal que toque solo cuando no hay animaciones ni dados pendientes.
+pub(super) fn open_ready_modal(game: &GameState, ui: &mut UiState) {
+    if ui.modal != Modal::None
+        || !ui.dice_queue.is_empty()
+        || !ui.spell_fx.is_empty()
+        || ui.enemy_busy()
+        || ui.hero_busy()
+    {
+        return;
+    }
+    if matches!(game.phase, Phase::Shop) {
+        ui.modal = Modal::Shop {
+            item: 0,
+            hero_pos: 0,
+            filter: crate::gfx::state::ShopFilter::All,
+        };
+    } else if matches!(game.phase, Phase::Victory | Phase::Defeat) {
+        ui.modal = if game.pending_reward_potion_hero().is_some() {
+            Modal::RewardPotion
+        } else {
+            Modal::GameOver
+        };
+    } else if game.pending_treasure.is_some() {
+        ui.modal = Modal::TreasureCard;
+    } else if !ui.notices.is_empty() {
+        ui.modal = Modal::Notice;
+    } else if matches!(game.phase, Phase::EventChoice) {
+        ui.modal = Modal::EventChoice;
+        ui.modal_index = 0;
+    } else if matches!(game.phase, Phase::MissionChoice) {
+        ui.modal = Modal::MissionChoice;
+        ui.modal_index = 0;
+    }
+}
+
 /// Resuelve una acción (o la fase de Zargon aplazada) y reparte los eventos
 /// entre la bandeja de dados, el registro y las animaciones enemigas.
 fn resolve_batch(game: &mut GameState, ui: &mut UiState, action: Option<crate::Action>) {
@@ -856,27 +891,7 @@ fn resolve_batch(game: &mut GameState, ui: &mut UiState, action: Option<crate::A
         ui.pending_commit.extend(events);
     }
     if ui.dice_queue.is_empty() {
-        if matches!(game.phase, Phase::Shop) {
-            ui.modal = Modal::Shop {
-                item: 0,
-                hero_pos: 0,
-                filter: crate::gfx::state::ShopFilter::All,
-            };
-        } else if matches!(game.phase, Phase::Victory | Phase::Defeat) {
-            ui.modal = if game.pending_reward_potion_hero().is_some() {
-                Modal::RewardPotion
-            } else {
-                Modal::GameOver
-            };
-        } else if !ui.notices.is_empty() {
-            ui.modal = Modal::Notice;
-        } else if matches!(game.phase, Phase::EventChoice) {
-            ui.modal = Modal::EventChoice;
-            ui.modal_index = 0;
-        } else if matches!(game.phase, Phase::MissionChoice) {
-            ui.modal = Modal::MissionChoice;
-            ui.modal_index = 0;
-        }
+        open_ready_modal(game, ui);
     }
 }
 
@@ -949,15 +964,8 @@ fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen
     let game = &mut screen.game;
     let ui = &mut screen.ui;
     game.board.intangible_furniture = ui.intangible_furniture;
-    // Carta de evento pendiente de decisión.
-    if matches!(game.phase, Phase::EventChoice) && ui.modal == Modal::None {
-        ui.modal = Modal::EventChoice;
-        ui.modal_index = 0;
-    }
-    if matches!(game.phase, Phase::MissionChoice) && ui.modal == Modal::None {
-        ui.modal = Modal::MissionChoice;
-        ui.modal_index = 0;
-    }
+    // Carta de evento pendiente de decisión (tras terminar animaciones/dados).
+    open_ready_modal(game, ui);
     // Al empezar la misión, el Elfo y el Sacerdote Guerrero eligen magia.
     if ui.modal == Modal::None
         && matches!(game.phase, Phase::HeroTurn)
@@ -1161,6 +1169,7 @@ fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen
     ui.tick_anims(get_frame_time());
     ui.tick_hero(get_time());
     ui.tick_enemy(get_time());
+    open_ready_modal(game, ui);
     // Los enemigos caídos por un hechizo siguen visibles hasta que el haz
     // termina; luego desaparecen.
     if ui.dice_queue.is_empty()

@@ -6968,12 +6968,67 @@ impl Board {
         events
     }
 
+    /// Buscar tesoro resolviendo la carta al instante (API directa y tests).
     pub fn search_treasure(
         &mut self,
         hero: EntityId,
         turn: &mut HeroTurnState,
         dice: &mut dyn Dice,
         deck: &mut crate::game::TreasureDeck,
+    ) -> Vec<Event> {
+        let mut pending = None;
+        self.search_treasure_inner(hero, turn, dice, deck, false, &mut pending)
+    }
+
+    /// Buscar tesoro dejando la carta robada pendiente de mostrar y resolver
+    /// cuando el jugador pulse Vale (flujo de la interfaz).
+    pub fn search_treasure_deferred(
+        &mut self,
+        hero: EntityId,
+        turn: &mut HeroTurnState,
+        dice: &mut dyn Dice,
+        deck: &mut crate::game::TreasureDeck,
+    ) -> (Vec<Event>, Option<crate::game::TreasureCard>) {
+        let mut pending = None;
+        let events = self.search_treasure_inner(hero, turn, dice, deck, true, &mut pending);
+        (events, pending)
+    }
+
+    /// Aplica el efecto de una carta de tesoro ya mostrada al jugador.
+    pub fn resolve_treasure_card(
+        &mut self,
+        hero: EntityId,
+        card: crate::game::TreasureCard,
+        turn: &mut HeroTurnState,
+        dice: &mut dyn Dice,
+        deck: &mut crate::game::TreasureDeck,
+    ) -> Vec<Event> {
+        let actor_name = self
+            .entity(hero)
+            .map(|e| e.name().to_string())
+            .unwrap_or_default();
+        let mut events = Vec::new();
+        self.resolve_treasure_card_events(
+            hero,
+            actor_name,
+            card,
+            turn,
+            dice,
+            deck,
+            true,
+            &mut events,
+        );
+        events
+    }
+
+    fn search_treasure_inner(
+        &mut self,
+        hero: EntityId,
+        turn: &mut HeroTurnState,
+        dice: &mut dyn Dice,
+        deck: &mut crate::game::TreasureDeck,
+        defer_cards: bool,
+        pending_out: &mut Option<crate::game::TreasureCard>,
     ) -> Vec<Event> {
         let mut events = Vec::new();
         let Some(actor) = self.entity(hero) else {
@@ -7528,6 +7583,46 @@ impl Board {
             }
             break card;
         };
+        if defer_cards {
+            turn.take_action();
+            *pending_out = Some(card.clone());
+            events.push(Event::TreasureCardShown {
+                hero,
+                name: actor_name,
+                title: card.titulo(),
+                text: card.texto_carta(),
+            });
+            return events;
+        }
+        let actor_name = self
+            .entity(hero)
+            .map(|e| e.name().to_string())
+            .unwrap_or_default();
+        self.resolve_treasure_card_events(
+            hero,
+            actor_name,
+            card,
+            turn,
+            dice,
+            deck,
+            false,
+            &mut events,
+        );
+        events
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn resolve_treasure_card_events(
+        &mut self,
+        hero: EntityId,
+        actor_name: String,
+        card: crate::game::TreasureCard,
+        turn: &mut HeroTurnState,
+        dice: &mut dyn Dice,
+        deck: &mut crate::game::TreasureDeck,
+        card_already_shown: bool,
+        events: &mut Vec<Event>,
+    ) {
         let returned = if card.returns_to_deck() {
             Some(card.clone())
         } else {
@@ -7545,7 +7640,11 @@ impl Board {
                     hero,
                     name: actor_name,
                     amount,
-                    card: Some(describe),
+                    card: if card_already_shown {
+                        None
+                    } else {
+                        Some(describe)
+                    },
                 });
             }
             crate::game::TreasureCard::Potion(potion) => {
@@ -7565,17 +7664,24 @@ impl Board {
                     entity.take_damage(damage);
                 }
                 turn.take_action();
+                turn.end_turn();
                 events.push(Event::HazardDrawn {
                     hero,
                     name: actor_name,
                     hazard: card_title,
                     damage,
-                    card: Some(describe),
+                    card: if card_already_shown {
+                        None
+                    } else {
+                        Some(describe)
+                    },
                 });
             }
             crate::game::TreasureCard::WanderingMonster => {
                 turn.take_action();
-                events.push(Event::SearchResult(describe));
+                if !card_already_shown {
+                    events.push(Event::SearchResult(describe));
+                }
                 let engendro = self
                     .wandering
                     .first()
@@ -7587,11 +7693,19 @@ impl Board {
             }
             crate::game::TreasureCard::Nothing => {
                 turn.take_action();
-                events.push(Event::SearchResult(describe));
+                events.push(if card_already_shown {
+                    Event::Info("No encuentras nada de valor.".into())
+                } else {
+                    Event::SearchResult(describe)
+                });
             }
             crate::game::TreasureCard::Special { id } => {
                 turn.take_action();
-                let mut aviso = describe;
+                let mut aviso = if card_already_shown {
+                    String::new()
+                } else {
+                    describe
+                };
                 match id.as_str() {
                     "congelado_veneno" | "luna_veneno" => {
                         let face = dice.face();
@@ -7633,18 +7747,20 @@ impl Board {
                             entity.air_walk = true;
                         }
                         aviso.push_str(
-                            "\n\nCaminas sobre una barrera de aire este turno: no activas Trampas y puedes cruzar fosos si hay una casilla desocupada al otro lado.",
-                        );
+                                "\n\nCaminas sobre una barrera de aire este turno: no activas Trampas y puedes cruzar fosos si hay una casilla desocupada al otro lado.",
+                            );
                     }
                     _ => {}
                 }
-                events.push(Event::SearchResult(aviso));
+                let aviso = aviso.trim().to_string();
+                if !aviso.is_empty() {
+                    events.push(Event::SearchResult(aviso));
+                }
             }
         }
         if let Some(card) = returned {
             deck.return_to_deck(card, dice);
         }
-        events
     }
 
     /// Un monstruo errante sale junto al héroe y lo ataca de inmediato.

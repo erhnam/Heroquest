@@ -192,6 +192,13 @@ pub enum Phase {
     Defeat,
 }
 
+/// Carta de tesoro robada y mostrada, pendiente de que el jugador pulse Vale.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PendingTreasure {
+    pub hero: EntityId,
+    pub card: crate::game::TreasureCard,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct MissionOption {
     pub label: String,
@@ -321,6 +328,8 @@ pub struct GameState {
     pub dungeon: DungeonDeck,
     /// Cartas de evento pendientes de resolver.
     pub pending_event: Option<PendingEvent>,
+    /// Carta de tesoro mostrada y pendiente de resolver al pulsar Vale.
+    pub pending_treasure: Option<PendingTreasure>,
     /// Héroe seleccionado en la tienda.
     pub shop_hero: Option<EntityId>,
     /// La UI difiere el turno de Zargon hasta que el jugador ha visto sus
@@ -364,6 +373,8 @@ pub struct SaveData {
     pub dungeon: DungeonDeck,
     #[serde(default)]
     pub pending_event: Option<PendingEvent>,
+    #[serde(default)]
+    pub pending_treasure: Option<PendingTreasure>,
     /// La partida quedó detenida en la tienda entre misiones (guardados
     /// antiguos; se conserva por compatibilidad).
     #[serde(default)]
@@ -682,6 +693,7 @@ impl GameState {
             deck,
             dungeon: DungeonDeck::default(),
             pending_event: None,
+            pending_treasure: None,
             shop_hero: None,
             defer_enemy_phase: false,
             pending_enemy_phase: false,
@@ -818,6 +830,16 @@ impl GameState {
 
     pub fn apply(&mut self, action: crate::game::Action) -> Vec<Event> {
         let mut events = Vec::new();
+        // Mientras se ve una carta de tesoro, solo se puede confirmar con Vale.
+        if self.pending_treasure.is_some()
+            && !matches!(action, crate::game::Action::ResolveTreasureCard)
+        {
+            events.push(Event::Info(
+                "Pulsa Vale en la carta de tesoro para aplicar su efecto.".into(),
+            ));
+            self.commit(events);
+            return self.events.clone();
+        }
         // Intercambio de objetos y oro entre héroes: gratis y válido tanto
         // durante la misión como en la pantalla de grupo entre misiones.
         match &action {
@@ -1180,12 +1202,34 @@ impl GameState {
                 events.extend(self.board.use_holy_water(hero_id, target, &mut self.turn));
             }
             crate::game::Action::SearchTreasure => {
-                events.extend(self.board.search_treasure(
+                let (search_events, pending) = self.board.search_treasure_deferred(
                     hero_id,
                     &mut self.turn,
                     &mut *self.dice,
                     &mut self.deck,
-                ));
+                );
+                events.extend(search_events);
+                if let Some(card) = pending {
+                    self.pending_treasure = Some(PendingTreasure {
+                        hero: hero_id,
+                        card,
+                    });
+                }
+            }
+            crate::game::Action::ResolveTreasureCard => {
+                if let Some(pending) = self.pending_treasure.take() {
+                    events.extend(self.board.resolve_treasure_card(
+                        pending.hero,
+                        pending.card,
+                        &mut self.turn,
+                        &mut *self.dice,
+                        &mut self.deck,
+                    ));
+                } else {
+                    events.push(Event::Info(
+                        "No hay ninguna carta de tesoro pendiente.".into(),
+                    ));
+                }
             }
             crate::game::Action::SearchSecretDoors => {
                 events.extend(self.board.search_secret_doors(hero_id, &mut self.turn));
@@ -2708,6 +2752,7 @@ impl GameState {
         self.round = 1;
         self.phase = Phase::HeroTurn;
         self.pending_event = None;
+        self.pending_treasure = None;
         self.mission_choice = None;
         self.shop_hero = None;
         let mut events = Vec::new();
@@ -2753,6 +2798,7 @@ impl GameState {
             card_pool: Some(self.card_pool.clone()),
             dungeon: self.dungeon.clone(),
             pending_event: self.pending_event.clone(),
+            pending_treasure: self.pending_treasure.clone(),
             shop_phase: self.phase == Phase::Shop,
             phase: self.phase,
             log: self.log.clone(),
@@ -2816,6 +2862,7 @@ impl GameState {
             deck: data.deck,
             dungeon: data.dungeon,
             pending_event: data.pending_event,
+            pending_treasure: data.pending_treasure,
             shop_hero: None,
             defer_enemy_phase: false,
             pending_enemy_phase: false,

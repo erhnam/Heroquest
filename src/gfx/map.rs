@@ -1147,8 +1147,23 @@ fn draw_entity(
     assets: &super::assets::Assets,
 ) {
     let tile = layout.tile;
-    let mut px = layout.ox + entity.position.x as f32 * tile;
-    let mut py = layout.oy + entity.position.y as f32 * tile;
+    // Si hay pasos en cola para esta entidad, se dibuja en el origen del
+    // primero hasta que le toque animarse (evita el salto al destino final y
+    // el posterior retroceso al empezar su deslizamiento).
+    let pending_from = if entity.is_hero() {
+        ui.hero_queue
+            .iter()
+            .find(|s| s.id == entity.id)
+            .map(|s| s.from)
+    } else {
+        ui.enemy_queue
+            .iter()
+            .find(|s| s.id == entity.id)
+            .map(|s| s.from)
+    };
+    let base = pending_from.unwrap_or((entity.position.x, entity.position.y));
+    let mut px = layout.ox + base.0 as f32 * tile;
+    let mut py = layout.oy + base.1 as f32 * tile;
     // Deslizamiento de héroe o monstruo entre dos casillas mientras dura.
     let slide = if entity.is_hero() {
         ui.hero_anim

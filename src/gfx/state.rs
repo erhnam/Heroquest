@@ -70,6 +70,8 @@ pub enum Modal {
     },
     Help,
     Notice,
+    /// Carta de tesoro mostrada; se aplica al pulsar Vale.
+    TreasureCard,
     /// Carta de evento de mazmorra que pide una decisión.
     EventChoice,
     /// Delthrak: elección de siguiente camino de campaña.

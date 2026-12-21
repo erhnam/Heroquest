@@ -140,6 +140,8 @@ pub enum Action {
         target: crate::entity::EntityId,
     },
     SearchTreasure,
+    /// Confirmar la carta de tesoro mostrada y aplicar su efecto.
+    ResolveTreasureCard,
     SearchSecretDoors,
     SearchTraps,
     /// Tirar los dados de movimiento. `faces` vacías = los tira el motor
@@ -345,6 +347,14 @@ pub enum Event {
         name: String,
     },
     SearchResult(String),
+    /// Carta de tesoro mostrada al jugador, pendiente de pulsar Vale para
+    /// resolver su efecto (el motor la aplica en `ResolveTreasureCard`).
+    TreasureCardShown {
+        hero: crate::entity::EntityId,
+        name: String,
+        title: String,
+        text: String,
+    },
     FurnitureTrapDiscovered {
         pos: Position,
         name: String,
@@ -753,6 +763,11 @@ impl Event {
             Event::HeroDied { name, .. } => format!("¡{name} ha muerto!"),
             Event::EnemyDied { name, .. } => format!("{name} ha sido derrotado."),
             Event::SearchResult(text) => text.clone(),
+            Event::TreasureCardShown {
+                name, title, text, ..
+            } => {
+                format!("{name} encuentra la carta de tesoro «{title}»:\n\n{text}")
+            }
             Event::GoldFound {
                 name, amount, card, ..
             } => {
