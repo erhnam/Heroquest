@@ -151,14 +151,22 @@ impl Board {
                     .entity(target)
                     .map(|e| e.name().to_string())
                     .unwrap_or_default();
+                let mut lost = skulls;
                 if skulls > 0
                     && let Some(hero) = self.entity_mut(target)
                 {
-                    hero.vitality.mind = hero.vitality.mind.saturating_sub(skulls);
+                    lost = hero.take_mind_damage(skulls);
                 }
-                events.push(Event::Info(format!(
-                    "¡{name} ataca la mente de {target_name}: {skulls} calavera(s), pierde {skulls} Punto(s) Mental(es)!"
-                )));
+                events.push(Event::Info(if lost < skulls {
+                    format!(
+                        "¡{name} ataca la mente de {target_name}: {skulls} calavera(s), la Esfera Celestial absorbe {} y pierde {lost} Punto(s) Mental(es)!",
+                        skulls - lost
+                    )
+                } else {
+                    format!(
+                        "¡{name} ataca la mente de {target_name}: {skulls} calavera(s), pierde {skulls} Punto(s) Mental(es)!"
+                    )
+                }));
                 return events;
             }
         }

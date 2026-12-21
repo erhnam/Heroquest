@@ -53,7 +53,7 @@ Furniture, 19, 2, 7, Rastrillo, H, 1, 1
 Treasure, 19, Cofre B, 6550
 Treasure, 20, Estante de armas C, 0
 Treasure, 20, Mesa G, 0
-Artifact, 20, Esfera Celestial, hechizos
+Artifact, 20, Esfera Celestial, esfera_celestial
 Treasure, 7, Cofre H, 500
 Wandering, Abomination
 
@@ -67,7 +67,7 @@ Wandering, Abomination
 # NOTA D: el Rastrillo H se abre con la Llave de Cobre; las Pociones Curativas de la Maldición del Hombre Lobo se modelan como Poción curativa.
 # NOTA E: el cofre E (junto al Rastrillo) contiene dos Pociones de Curación de la Maldición del Hombre Lobo (Poción curativa).
 # NOTA F: las dos Trampillas del mapa están conectadas por un túnel (sección [TRAPDOOR]); el daño y la tirada al atravesarla se juegan en mesa.
-# NOTA G: bajo la mesa está la Esfera Celestial (se modela como artefacto hechizos, único id disponible). La Escalera de Caracol conduce al segundo nivel.
+# NOTA G: bajo la mesa está la Esfera Celestial. La Escalera de Caracol conduce al segundo nivel.
 # NOTA H: el cofre H tiene 500 Monedas de Oro.
 # Los Lobos Gigantes de esta misión son Hombres Lobo; se usa Abominación con overrides oficiales 9/6/3/5/1.
 

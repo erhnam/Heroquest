@@ -1669,6 +1669,9 @@ impl Board {
                     if artifact == "capa_elfica_paso" {
                         entity.capa_elfica_uses = 3;
                     }
+                    if artifact == "esfera_celestial" {
+                        entity.esfera_celestial_uses = 4;
+                    }
                     entity.apply_item_body_bonus(artifact, true);
                     given = Some(hero);
                 }
@@ -4864,6 +4867,9 @@ impl Board {
             if artifact == "capa_elfica_paso" {
                 entity.capa_elfica_uses = 3;
             }
+            if artifact == "esfera_celestial" {
+                entity.esfera_celestial_uses = 4;
+            }
             entity.apply_item_body_bonus(&artifact, true);
         }
         if let Some(equipment) = special.equipment.clone()
@@ -5925,7 +5931,7 @@ impl Board {
                 }
             }
             InventorySlot::Artifact(i) => {
-                let Some((artifact, fire_ring_uses, capa_uses, phoenix_used)) =
+                let Some((artifact, fire_ring_uses, capa_uses, phoenix_used, esfera_uses)) =
                     self.entity_mut(from).and_then(|e| {
                         if i < e.artifacts.len() {
                             let artifact = e.artifacts.remove(i);
@@ -5943,6 +5949,13 @@ impl Board {
                             } else {
                                 0
                             };
+                            let esfera = if artifact == "esfera_celestial" {
+                                let uses = e.esfera_celestial_uses;
+                                e.esfera_celestial_uses = 0;
+                                uses
+                            } else {
+                                0
+                            };
                             let phoenix = if artifact == "cenizas_fenix" {
                                 let used = e.phoenix_ashes_used;
                                 e.phoenix_ashes_used = false;
@@ -5950,7 +5963,7 @@ impl Board {
                             } else {
                                 false
                             };
-                            Some((artifact, uses, capa, phoenix))
+                            Some((artifact, uses, capa, phoenix, esfera))
                         } else {
                             None
                         }
@@ -5975,6 +5988,9 @@ impl Board {
                     }
                     if artifact == "cenizas_fenix" {
                         entity.phoenix_ashes_used = phoenix_used;
+                    }
+                    if artifact == "esfera_celestial" {
+                        entity.esfera_celestial_uses = esfera_uses;
                     }
                     entity.apply_item_body_bonus(&artifact, true);
                 }
@@ -6181,6 +6197,9 @@ impl Board {
                     if artifact == "cenizas_fenix" {
                         entity.phoenix_ashes_used = false;
                     }
+                    if artifact == "esfera_celestial" {
+                        entity.esfera_celestial_uses = 0;
+                    }
                     entity.apply_item_body_bonus(&artifact, false);
                     Some(match artifact.as_str() {
                         "retorno" => "Anillo del Retorno".to_string(),
@@ -6210,6 +6229,7 @@ impl Board {
                         "vara_telekinesis" => "Vara de Telekinesis".to_string(),
                         "dedo_con_anillo" => "Dedo con Anillo".to_string(),
                         "familiar_mago" => "Familiar de Mago".to_string(),
+                        "esfera_celestial" => "Esfera Celestial".to_string(),
                         "capa_elfica_paso" => "Capa Élfica de Paso".to_string(),
                         other => other.to_string(),
                     })
@@ -6610,6 +6630,9 @@ impl Board {
                         if artifact == "capa_elfica_paso" {
                             entity.capa_elfica_uses = 3;
                         }
+                        if artifact == "esfera_celestial" {
+                            entity.esfera_celestial_uses = 4;
+                        }
                         entity.apply_item_body_bonus(&artifact, true);
                     }
                     if special.gold > 0 {
@@ -6649,6 +6672,7 @@ impl Board {
                         "vara_telekinesis" => "Vara de Telekinesis",
                         "dedo_con_anillo" => "Dedo con Anillo",
                         "familiar_mago" => "Familiar de Mago",
+                        "esfera_celestial" => "Esfera Celestial",
                         _ => "Artefacto",
                     };
                     turn.take_action();
@@ -6885,14 +6909,23 @@ impl Board {
                     "congelado_veneno" | "luna_veneno" => {
                         let face = dice.face();
                         let outcome = if face.is_skull() {
-                            if let Some(entity) = self.entity_mut(hero) {
-                                entity.vitality.mind = entity.vitality.mind.saturating_sub(1);
+                            let lost = self
+                                .entity_mut(hero)
+                                .map(|entity| entity.take_mind_damage(1))
+                                .unwrap_or(1);
+                            if lost == 0 {
+                                format!(
+                                    "{} saca {} y la Esfera Celestial absorbe el Punto Mental.",
+                                    actor_name,
+                                    face.glyph()
+                                )
+                            } else {
+                                format!(
+                                    "{} saca {} y pierde 1 Punto Mental.",
+                                    actor_name,
+                                    face.glyph()
+                                )
                             }
-                            format!(
-                                "{} saca {} y pierde 1 Punto Mental.",
-                                actor_name,
-                                face.glyph()
-                            )
                         } else {
                             format!("{} saca {} y no sufre daño.", actor_name, face.glyph())
                         };

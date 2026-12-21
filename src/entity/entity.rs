@@ -134,6 +134,9 @@ pub struct Entity {
     /// Dedo con Anillo (Fuego de la Ira) ya usado.
     #[serde(default)]
     pub dedo_anillo_used: bool,
+    /// Esfera Celestial: puntos de daño Mental que aún puede absorber (máx. 4).
+    #[serde(default)]
+    pub esfera_celestial_uses: u8,
     /// Anillo de Hechizos: hechizo alojado (índice) y segunda carga usada.
     #[serde(default)]
     pub ring_spell: Option<usize>,
@@ -890,8 +893,15 @@ impl Entity {
             PotionEffect::Grog => {
                 let face = dice.face();
                 if face.is_skull() {
-                    self.vitality.mind = self.vitality.mind.saturating_sub(1);
-                    format!("saca {} y pierde 1 Punto Mental", face.glyph())
+                    let lost = self.take_mind_damage(1);
+                    if lost == 0 {
+                        format!(
+                            "saca {} y la Esfera Celestial absorbe el Punto Mental",
+                            face.glyph()
+                        )
+                    } else {
+                        format!("saca {} y pierde 1 Punto Mental", face.glyph())
+                    }
                 } else {
                     format!("saca {} y no sufre daño", face.glyph())
                 }
@@ -1084,6 +1094,27 @@ impl Entity {
 
     pub fn heal(&mut self, amount: u8) {
         self.vitality.heal_body(amount);
+    }
+
+    /// Aplica daño a los Puntos Mentales absorbiendo primero con la Esfera
+    /// Celestial (hasta 4 puntos). Devuelve los Puntos Mentales realmente
+    /// perdidos.
+    pub fn take_mind_damage(&mut self, amount: u8) -> u8 {
+        let mut remaining = amount;
+        if self.is_hero()
+            && self.artifacts.iter().any(|a| a == "esfera_celestial")
+            && self.esfera_celestial_uses > 0
+        {
+            let absorbed = remaining.min(self.esfera_celestial_uses);
+            self.esfera_celestial_uses -= absorbed;
+            remaining -= absorbed;
+            if self.esfera_celestial_uses == 0 {
+                self.artifacts.retain(|a| a != "esfera_celestial");
+            }
+        }
+        let lost = remaining.min(self.vitality.mind);
+        self.vitality.mind -= lost;
+        lost
     }
 
     /// Aplica daño de frío y recuerda cuánto se perdió para la Poción de

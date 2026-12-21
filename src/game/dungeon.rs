@@ -606,7 +606,7 @@ impl GameState {
 
     fn lose_mind(&mut self, id: EntityId, amount: u8) {
         if let Some(hero) = self.board.entity_mut(id) {
-            hero.vitality.mind = hero.vitality.mind.saturating_sub(amount);
+            hero.take_mind_damage(amount);
         }
     }
 

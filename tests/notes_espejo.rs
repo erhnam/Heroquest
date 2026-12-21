@@ -421,7 +421,7 @@ fn m07_notas() {
     assert_eq!(treasure(&map, 19, "Cofre B").gold, 6550);
     assert_eq!(
         treasure(&map, 20, "Esfera Celestial").artifact.as_deref(),
-        Some("hechizos")
+        Some("esfera_celestial")
     );
     assert_eq!(treasure(&map, 7, "Cofre H").gold, 500);
     assert_eq!(map.wandering, vec!["Abomination".to_string()]);

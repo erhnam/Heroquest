@@ -1819,7 +1819,7 @@ impl Board {
                 if attacker_skulls > defender_skulls {
                     let damage = attacker_skulls - defender_skulls;
                     if let Some(entity) = self.entity_mut(target_id) {
-                        entity.vitality.mind = entity.vitality.mind.saturating_sub(damage);
+                        entity.take_mind_damage(damage);
                     }
                     text = format!(
                         "Explosión Mental: {attacker_skulls} calaveras frente a {defender_skulls}; pierde {damage} Punto(s) Mental(es)"
@@ -1827,7 +1827,7 @@ impl Board {
                 } else if defender_skulls > attacker_skulls {
                     let damage = defender_skulls - attacker_skulls;
                     if let Some(entity) = self.entity_mut(caster) {
-                        entity.vitality.mind = entity.vitality.mind.saturating_sub(damage);
+                        entity.take_mind_damage(damage);
                     }
                     text = format!(
                         "Explosión Mental: {defender_skulls} calaveras frente a {attacker_skulls}; el lanzador pierde {damage} Punto(s) Mental(es)"
@@ -1992,11 +1992,24 @@ impl Board {
                         }
                     }
                     if let Some(entity) = self.entity_mut(target_id) {
-                        if shield {
-                            entity.vitality.mind = 1;
-                            text = "Congelación Mental: conserva 1 Punto Mental".into();
+                        let current = entity.vitality.mind;
+                        let desired_loss = if shield {
+                            current.saturating_sub(1)
                         } else {
-                            entity.vitality.mind = 0;
+                            current
+                        };
+                        let lost = entity.take_mind_damage(desired_loss);
+                        if shield {
+                            text = if lost == 0 && desired_loss > 0 {
+                                "Congelación Mental: la Esfera Celestial absorbe el daño Mental"
+                                    .into()
+                            } else {
+                                "Congelación Mental: conserva 1 Punto Mental".into()
+                            };
+                        } else if lost == 0 && desired_loss > 0 {
+                            text = "Congelación Mental: la Esfera Celestial absorbe el daño Mental"
+                                .into();
+                        } else {
                             text =
                                 "Congelación Mental: los Puntos Mentales caen a 0 (shock)".into();
                         }

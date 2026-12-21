@@ -339,6 +339,7 @@ pub fn new_hero(
         ghost_blade_used: false,
         telekinesis_used: false,
         dedo_anillo_used: false,
+        esfera_celestial_uses: 0,
         ring_spell: None,
         ring_spell_extra_used: false,
         spells_cast_this_turn: 0,

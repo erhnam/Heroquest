@@ -2163,3 +2163,53 @@ fn familiar_de_mago_revela_lo_que_hay_tras_una_puerta_cerrada() {
     let events = board.use_familiar(hero, Direction::East);
     assert!(events.iter().any(|e| e.text().contains("No llevas")));
 }
+
+// --- Esfera Celestial ---
+
+#[test]
+fn esfera_celestial_absorbe_cuatro_puntos_de_dano_mental() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #####\n\
+         #111#\n\
+         #####\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    {
+        let entity = board.entity_mut(hero).unwrap();
+        entity.artifacts.push("esfera_celestial".to_string());
+        entity.esfera_celestial_uses = 4;
+        entity.vitality.max_mind = 3;
+        entity.vitality.mind = 3;
+    }
+    let lost = board.entity_mut(hero).unwrap().take_mind_damage(1);
+    assert_eq!(lost, 0);
+    assert_eq!(board.entity(hero).unwrap().vitality.mind, 3);
+    assert_eq!(board.entity(hero).unwrap().esfera_celestial_uses, 3);
+    assert!(
+        board
+            .entity(hero)
+            .unwrap()
+            .artifacts
+            .iter()
+            .any(|a| a == "esfera_celestial")
+    );
+
+    // Absorbe los 3 usos restantes y el 5.º punto sí llega a la Mente.
+    let lost = board.entity_mut(hero).unwrap().take_mind_damage(5);
+    assert_eq!(lost, 2);
+    assert_eq!(board.entity(hero).unwrap().vitality.mind, 1);
+    assert_eq!(board.entity(hero).unwrap().esfera_celestial_uses, 0);
+    assert!(
+        !board
+            .entity(hero)
+            .unwrap()
+            .artifacts
+            .iter()
+            .any(|a| a == "esfera_celestial")
+    );
+}
