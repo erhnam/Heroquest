@@ -16,6 +16,8 @@ fn turn_with(movement: u8) -> HeroTurnState {
         movement_remaining: movement,
         moved: false,
         action_taken: false,
+        primary_taken: false,
+        search_taken: false,
         turn_over: false,
         must_leave: false,
         door_crossed: false,

@@ -469,8 +469,13 @@ pub fn draw(game: &GameState, ui: &mut UiState) {
                 ui.label(
                     None,
                     &format!(
-                        "Accion: {}",
-                        if game.turn.action_taken {
+                        "Accion principal: {} · Busqueda: {}",
+                        if game.turn.primary_taken {
+                            "usada"
+                        } else {
+                            "disponible"
+                        },
+                        if game.turn.search_taken {
                             "usada"
                         } else {
                             "disponible"

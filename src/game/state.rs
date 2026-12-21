@@ -1031,7 +1031,17 @@ impl GameState {
         // turno aunque el Héroe ya se hubiera movido (acción = buscar).
         let resolving_pending_treasure =
             self.pending_treasure.is_some() && matches!(&action, crate::game::Action::ResolveCard);
-        if self.turn.turn_over && !resolving_pending_treasure {
+        let resolving_pending_cast =
+            self.pending_cast.is_some() && matches!(&action, crate::game::Action::ResolveCard);
+        // Beber una poción es gratis y puede hacerse en cualquier momento del
+        // turno, incluso cuando ya se han usado las acciones.
+        let drinking_potion = matches!(&action, crate::game::Action::DrinkPotion { .. });
+        let explicit_end_turn = matches!(&action, crate::game::Action::EndTurn);
+        if self.turn.turn_over
+            && !resolving_pending_treasure
+            && !resolving_pending_cast
+            && !drinking_potion
+        {
             if let crate::game::Action::Step(dir) = action
                 && self.board.can_recover_from_sharing(hero_id)
             {
@@ -1353,6 +1363,8 @@ impl GameState {
                 if let Some(dice_count) = self.turn.pending_move.take() {
                     // Caras válidas de la bandeja del jugador; si no, las tira el motor.
                     let acted = self.turn.action_taken;
+                    let primary = self.turn.primary_taken;
+                    let searched = self.turn.search_taken;
                     // Pasos ya dados con el mínimo gratis: la tirada es el
                     // total del turno, así que se descuentan de lo que queda.
                     let used = self
@@ -1375,6 +1387,8 @@ impl GameState {
                                 movement_remaining: total.saturating_sub(used),
                                 moved: used > 0,
                                 action_taken: acted,
+                                primary_taken: primary,
+                                search_taken: searched,
                                 turn_over: false,
                                 must_leave: false,
                                 door_crossed: false,
@@ -1389,6 +1403,8 @@ impl GameState {
                             HeroTurnState::begin_with_faces(&mut *self.dice, dice_count);
                         turn.movement_total = turn.movement_total.saturating_add(bonus);
                         turn.action_taken = acted;
+                        turn.primary_taken = primary;
+                        turn.search_taken = searched;
                         turn.movement_remaining = turn.movement_total.saturating_sub(used);
                         turn.moved = used > 0;
                         let rolled = move_faces.clone();
@@ -1548,11 +1564,22 @@ impl GameState {
                 reason: "No puedes terminar el turno sobre el estanque o la fogata: muévete a una casilla adyacente.".into(),
             });
         }
+        // Si el Héroe aún lleva pociones, su turno queda abierto tras gastar
+        // las acciones para que pueda beberlas en cualquier momento antes de
+        // pulsar Fin (o beber la última, que cierra el turno).
+        let keeping_turn_for_potion = self.turn.turn_over
+            && !explicit_end_turn
+            && self.active_hero.is_some_and(|id| {
+                self.board
+                    .entity(id)
+                    .is_some_and(|e| e.is_alive() && !e.potions.is_empty())
+            });
         if !self.is_finished()
             && self.phase == Phase::HeroTurn
             && self.turn.turn_over
             && self.pending_treasure.is_none()
             && self.pending_cast.is_none()
+            && !keeping_turn_for_potion
         {
             self.finish_hero_turn(&mut events);
         }
@@ -3448,11 +3475,19 @@ impl GameState {
                     "Hay enemigos a la vista. Pulsa A y haz clic en un enemigo al alcance; también puedes consultar su ficha con un clic normal.".to_string(),
                 );
             }
-            if !self.turn.action_taken && !self.turn.turn_over {
-                hints.push(
-                    "Aún puedes realizar una acción: atacar, buscar, abrir una puerta o lanzar un hechizo."
-                        .to_string(),
-                );
+            if !self.turn.turn_over && !self.turn.must_leave {
+                let primary = self.turn.can_take_action();
+                let search = self.turn.can_take_search_action();
+                if primary || search {
+                    let extra = if primary && search {
+                        "Puedes hacer hasta dos acciones: mover, atacar, buscar, abrir una puerta o lanzar un hechizo/pergamino."
+                    } else if primary {
+                        "Aún te queda una acción principal: atacar, abrir una puerta, lanzar un hechizo/pergamino o usar un objeto."
+                    } else {
+                        "Aún te queda una búsqueda: tesoro, puertas secretas o trampas (si no hay monstruos a la vista)."
+                    };
+                    hints.push(extra.to_string());
+                }
             }
             if self.turn.pending_move.is_some() && self.turn.movement_remaining == 0 {
                 hints.push(

@@ -14,8 +14,18 @@ pub struct HeroTurnState {
     pub pending_move: Option<u8>,
     /// El héroe ya ha comenzado a moverse.
     pub moved: bool,
-    /// El héroe ya ha realizado su acción.
+    /// El héroe ya ha realizado alguna acción (principal o búsqueda).
     pub action_taken: bool,
+    /// El héroe ya ha realizado su acción principal (atacar, lanzar,
+    /// pergamino, habilidad, objeto...). Con `moved` y `search_taken` forma
+    /// las dos acciones del turno.
+    #[serde(default)]
+    pub primary_taken: bool,
+    /// El héroe ya ha realizado una búsqueda (tesoro, trampas o puertas
+    /// secretas). Puede combinarse con atacar o moverse dentro de sus dos
+    /// acciones.
+    #[serde(default)]
+    pub search_taken: bool,
     pub turn_over: bool,
     /// El héroe está sobre escombros (bloque movedizo) y debe salir a una
     /// casilla libre adyacente antes de hacer cualquier otra cosa.
@@ -47,6 +57,8 @@ impl HeroTurnState {
             movement_remaining: 0,
             moved: false,
             action_taken: false,
+            primary_taken: false,
+            search_taken: false,
             turn_over: false,
             must_leave: false,
             door_crossed: false,
@@ -65,6 +77,8 @@ impl HeroTurnState {
                 movement_remaining: total,
                 moved: false,
                 action_taken: false,
+                primary_taken: false,
+                search_taken: false,
                 turn_over: false,
                 must_leave: false,
                 door_crossed: false,
@@ -75,15 +89,29 @@ impl HeroTurnState {
         )
     }
 
-    pub fn can_move(&self) -> bool {
-        // Se puede mover mientras quede movimiento y el turno siga abierto.
-        // Atacar primero no limita el movimiento: al agotarse, si ya se actuó
-        // (`consume_step`), el turno termina igual.
-        !self.turn_over && self.movement_remaining > 0
+    /// Acciones consumidas: moverse, acción principal y búsqueda.
+    /// El héroe dispone como máximo de dos en el turno.
+    pub fn actions_used(&self) -> u8 {
+        u8::from(self.moved) + u8::from(self.primary_taken) + u8::from(self.search_taken)
     }
 
+    pub fn can_move(&self) -> bool {
+        // Se puede mover mientras quede movimiento y el turno siga abierto.
+        // Atacar o buscar primero no recorta el movimiento; si el movimiento
+        // fue la segunda acción, se puede gastar entero.
+        !self.turn_over && self.movement_remaining > 0 && (self.moved || self.actions_used() < 2)
+    }
+
+    /// Acción principal disponible (atacar, lanzar, pergamino, habilidad,
+    /// elaborar, usar objeto...).
     pub fn can_take_action(&self) -> bool {
-        !self.turn_over && !self.action_taken && !self.must_leave
+        !self.turn_over && !self.must_leave && !self.primary_taken && self.actions_used() < 2
+    }
+
+    /// Búsqueda disponible (tesoro, puertas secretas o trampas). Es la otra
+    /// acción que puede combinarse con moverse o atacar en el mismo turno.
+    pub fn can_take_search_action(&self) -> bool {
+        !self.turn_over && !self.must_leave && !self.search_taken && self.actions_used() < 2
     }
 
     pub fn consume_step(&mut self) {
@@ -101,11 +129,34 @@ impl HeroTurnState {
         self.movement_remaining = self.movement_remaining.saturating_add(amount);
     }
 
+    /// Consume la acción principal. No consume si ya se usó una acción
+    /// principal (las llamadas repetidas dentro de la misma resolución son
+    /// idempotentes).
     pub fn take_action(&mut self) {
-        if !self.action_taken {
-            self.action_taken = true;
+        if self.primary_taken {
+            return;
         }
-        if self.moved && !self.allow_split_move {
+        self.primary_taken = true;
+        self.action_taken = true;
+        let can_still_move = self.moved && self.allow_split_move && self.movement_remaining > 0;
+        if self.actions_used() >= 2 && !can_still_move {
+            self.turn_over = true;
+        }
+    }
+
+    /// Consume la acción de búsqueda. Idempotente si ya se buscó este turno
+    /// (p. ej. al confirmar una carta de tesoro diferida).
+    pub fn take_search_action(&mut self) {
+        if self.search_taken {
+            return;
+        }
+        self.search_taken = true;
+        self.action_taken = true;
+        let can_still_move = self.moved
+            && self.allow_split_move
+            && self.movement_remaining > 0
+            && !self.primary_taken;
+        if self.actions_used() >= 2 && !can_still_move {
             self.turn_over = true;
         }
     }

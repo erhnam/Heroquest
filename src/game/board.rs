@@ -5649,7 +5649,7 @@ impl Board {
         if !actor.is_alive() || !actor.is_hero() {
             return events;
         }
-        if !turn.can_take_action() {
+        if !turn.can_take_search_action() {
             events.push(Event::SearchResult(
                 "Ya has realizado tu acción este turno.".into(),
             ));
@@ -5698,7 +5698,7 @@ impl Board {
         if let Some(entity) = self.entity_mut(hero) {
             entity.heal(1);
         }
-        turn.take_action();
+        turn.take_search_action();
         events.push(Event::SearchResult(format!(
             "{name} se refresca en el estanque y recupera 1 PC."
         )));
@@ -5993,7 +5993,7 @@ impl Board {
             return events;
         };
         let origin = actor.position;
-        if !turn.can_take_action() {
+        if !turn.can_take_search_action() {
             events.push(Event::SearchResult(
                 "Ya has realizado tu acción este turno; podrás buscar en el siguiente.".into(),
             ));
@@ -6079,7 +6079,7 @@ impl Board {
                 });
             }
         }
-        turn.take_action();
+        turn.take_search_action();
         events.insert(
             0,
             Event::SearchResult(if found == 0 {
@@ -6105,7 +6105,7 @@ impl Board {
             return events;
         };
         let origin = actor.position;
-        if !turn.can_take_action() {
+        if !turn.can_take_search_action() {
             events.push(Event::SearchResult(
                 "Ya has realizado tu acción este turno; podrás buscar en el siguiente.".into(),
             ));
@@ -6165,7 +6165,7 @@ impl Board {
                 });
             }
         }
-        turn.take_action();
+        turn.take_search_action();
         events.insert(
             0,
             Event::SearchResult(if found == 0 {
@@ -7060,7 +7060,7 @@ impl Board {
         let actor_name = actor.name().to_string();
         let origin = actor.position;
         let in_pit = actor.in_pit;
-        if !turn.can_take_action() {
+        if !turn.can_take_search_action() {
             events.push(Event::SearchResult(
                 "Ya has realizado tu acción este turno; podrás buscar en el siguiente.".into(),
             ));
@@ -7182,7 +7182,7 @@ impl Board {
                 for id in gargoyles {
                     events.extend(self.act_enemy(id, dice));
                 }
-                turn.take_action();
+                turn.take_search_action();
                 turn.end_turn();
                 events.push(Event::SearchResult(format!(
                     "¡La gárgola del {furniture_name} cobra vida y ataca!"
@@ -7256,7 +7256,7 @@ impl Board {
                     card: None,
                 });
             }
-            turn.take_action();
+            turn.take_search_action();
             turn.end_turn();
             return events;
         }
@@ -7305,7 +7305,7 @@ impl Board {
                         })
                     });
                     if let Some(reason) = blocked {
-                        turn.take_action();
+                        turn.take_search_action();
                         events.push(Event::SearchResult(reason));
                         return events;
                     }
@@ -7315,7 +7315,7 @@ impl Board {
                         .entity(hero)
                         .and_then(|e| crate::game::shop::armor_deny_reason(e, &armor_id));
                     if let Some(reason) = blocked {
-                        turn.take_action();
+                        turn.take_search_action();
                         events.push(Event::SearchResult(reason));
                         return events;
                     }
@@ -7325,7 +7325,7 @@ impl Board {
                         .entity(hero)
                         .and_then(|e| Self::artifact_deny_reason(e, &artifact));
                     if let Some(reason) = blocked {
-                        turn.take_action();
+                        turn.take_search_action();
                         events.push(Event::SearchResult(reason));
                         return events;
                     }
@@ -7413,7 +7413,7 @@ impl Board {
                         "cuerno_guerra" => "Cuerno de Guerra de Mando",
                         _ => "Artefacto",
                     };
-                    turn.take_action();
+                    turn.take_search_action();
                     events.push(Event::ArtifactFound {
                         hero,
                         name: actor_name,
@@ -7439,7 +7439,7 @@ impl Board {
                             card: None,
                         });
                     }
-                    turn.take_action();
+                    turn.take_search_action();
                     events.push(Event::ArmorFound {
                         hero,
                         name: actor_name,
@@ -7467,7 +7467,7 @@ impl Board {
                             card: None,
                         });
                     }
-                    turn.take_action();
+                    turn.take_search_action();
                     let item_name = crate::game::shop::special_equipment_name(&equipment);
                     events.push(Event::Info(format!(
                         "{} encuentra {}: {} x{}.",
@@ -7479,7 +7479,7 @@ impl Board {
                     if let Some(entity) = self.entity_mut(hero) {
                         entity.scrolls.push(scroll.clone());
                     }
-                    turn.take_action();
+                    turn.take_search_action();
                     events.push(Event::ScrollFound {
                         hero,
                         name: actor_name,
@@ -7498,7 +7498,7 @@ impl Board {
                             entity.combat.attack = attack;
                         }
                     }
-                    turn.take_action();
+                    turn.take_search_action();
                     events.push(Event::WeaponFound {
                         hero,
                         name: actor_name,
@@ -7513,7 +7513,7 @@ impl Board {
                     if let Some(entity) = self.entity_mut(hero) {
                         entity.reagents.push(reagent_id.clone());
                     }
-                    turn.take_action();
+                    turn.take_search_action();
                     events.push(Event::Info(format!(
                         "{} encuentra {}: {}.",
                         actor_name, special.label, reagent_name
@@ -7553,7 +7553,7 @@ impl Board {
                     });
                     extra = format!(" + {}", potion.name);
                 }
-                turn.take_action();
+                turn.take_search_action();
                 events.push(Event::SearchResult(
                     if special.gold > 0 || !extra.is_empty() {
                         if special.gold > 0 {
@@ -7574,7 +7574,7 @@ impl Board {
 
         let card = loop {
             let Some(card) = deck.draw() else {
-                turn.take_action();
+                turn.take_search_action();
                 events.push(Event::SearchResult(
                     "Registras la habitación pero no encuentras ningún tesoro.".into(),
                 ));
@@ -7607,7 +7607,7 @@ impl Board {
             break card;
         };
         if defer_cards {
-            turn.take_action();
+            turn.take_search_action();
             *pending_out = Some(card.clone());
             events.push(Event::TreasureCardShown {
                 hero,
@@ -7658,7 +7658,7 @@ impl Board {
                 if let Some(entity) = self.entity_mut(hero) {
                     entity.gold += amount;
                 }
-                turn.take_action();
+                turn.take_search_action();
                 events.push(Event::GoldFound {
                     hero,
                     name: actor_name,
@@ -7675,7 +7675,7 @@ impl Board {
                 if let Some(entity) = self.entity_mut(hero) {
                     entity.potions.push(potion);
                 }
-                turn.take_action();
+                turn.take_search_action();
                 events.push(Event::PotionFound {
                     hero,
                     name: actor_name,
@@ -7686,7 +7686,7 @@ impl Board {
                 if let Some(entity) = self.entity_mut(hero) {
                     entity.take_damage(damage);
                 }
-                turn.take_action();
+                turn.take_search_action();
                 turn.end_turn();
                 events.push(Event::HazardDrawn {
                     hero,
@@ -7701,7 +7701,7 @@ impl Board {
                 });
             }
             crate::game::TreasureCard::WanderingMonster => {
-                turn.take_action();
+                turn.take_search_action();
                 if !card_already_shown {
                     events.push(Event::SearchResult(describe));
                 }
@@ -7715,7 +7715,7 @@ impl Board {
                 }
             }
             crate::game::TreasureCard::Nothing => {
-                turn.take_action();
+                turn.take_search_action();
                 events.push(if card_already_shown {
                     Event::Info("No encuentras nada de valor.".into())
                 } else {
@@ -7723,7 +7723,7 @@ impl Board {
                 });
             }
             crate::game::TreasureCard::Special { id } => {
-                turn.take_action();
+                turn.take_search_action();
                 let mut aviso = if card_already_shown {
                     String::new()
                 } else {
@@ -9347,7 +9347,8 @@ impl Board {
         events
     }
 
-    /// Beber una poción (gratis, no consume acción; turno propio).
+    /// Beber una poción (gratis, no consume acción; puede hacerse en
+    /// cualquier momento del turno, incluso después de gastar las acciones).
     pub fn drink_potion(
         &mut self,
         hero: EntityId,
@@ -9360,14 +9361,6 @@ impl Board {
             return events;
         };
         if !actor.is_alive() {
-            return events;
-        }
-        if turn.turn_over {
-            events.push(Event::Blocked {
-                hero,
-                name: actor.name().to_string(),
-                reason: "Tu turno ya ha terminado.".into(),
-            });
             return events;
         }
         let name = actor.name().to_string();

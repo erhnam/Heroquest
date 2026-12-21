@@ -15,13 +15,25 @@ documento discrepan, manda este documento (y el PDF original).
 - `[R]` Cada héroe tiene Puntos Corporales (body) y Puntos Mentales (mind).
 - `[R]` Orden de juego: héroes en sentido horario; después de **todos** los héroes
   actúa Zargon (todos los monstruos). Se repite hasta completar la misión.
-- `[R]` En el turno de un héroe puede:
-  - moverse y luego realizar **una** acción, o
-  - realizar una acción y luego moverse.
-  - No puede moverse parcialmente, actuar y volver a moverse.
+- `[MESA]` Cada héroe dispone de **dos acciones por turno** y puede hacerlas en
+  el orden que quiera:
+  - moverse y atacar, o atacar y moverse;
+  - atacar y buscar (si no hay monstruos en la habitación), o buscar y atacar;
+  - moverse y buscar (si no hay monstruos en la habitación), o buscar y moverse;
+  - moverse/lanzar un hechizo o pergamino, etc., respetando una única acción
+    principal y una única búsqueda por turno.
+  - No puede moverse parcialmente, actuar y volver a moverse (salvo Marejada).
   - Puede no moverse, no actuar, o ninguna de las dos.
-- `[R]` Cada héroe realiza **como máximo una acción por turno**. Una acción puede
-  incluir varios ataques si un objeto o carta lo permite (ver Anexo D).
+- `[MESA]` El movimiento cuenta como una de las dos acciones; atacar, lanzar un
+  hechizo o **pergamino**, usar una habilidad u objeto cuenta como acción
+  principal (máximo una por turno); buscar tesoro, puertas secretas o trampas
+  cuenta como acción de búsqueda (máximo una por turno). Combinar las tres
+  (p. ej. mover + atacar + buscar) no está permitido.
+- `[MESA]` **Beber una poción no consume acción** y puede hacerse en cualquier
+  momento del turno, incluso después de gastar las dos acciones (el turno se
+  mantiene abierto mientras queden pociones para beber o hasta pulsar Fin).
+- `[R]` Una acción puede incluir varios ataques si un objeto o carta lo permite
+  (ver Anexo D).
 - `[R]` Cada monstruo puede moverse y atacar, o atacar y moverse, pero no partir
   el movimiento alrededor de la acción. **Por defecto** ataca una vez por turno;
   habilidades, expansiones, cartas u objetos pueden aumentar el número de ataques
@@ -130,6 +142,8 @@ documento discrepan, manda este documento (y el PDF original).
 - `[R]` Solo Elfo, Mago y Sacerdote Guerrero (y monstruos con Hechizos de Terror) lanzan hechizos.
 - `[R]` El objetivo debe ser **visible** (LOS).
 - `[R]` El hechizo se lanza en el turno del lanzador y consume su acción.
+- `[MESA]` Lanzar un **pergamino de hechizo** cuenta como una acción (como
+  lanzar un hechizo), no es gratis.
 - `[R]` Cada hechizo puede lanzarse **una sola vez por misión**; después se descarta.
 - `[R]` Al terminar la misión con éxito, los hechizos se recuperan.
 - `[R]` Al empezar cada misión, el Elfo elige **un grupo elemental** (3 hechizos)

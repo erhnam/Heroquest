@@ -1745,13 +1745,18 @@ impl App {
                     .unwrap_or("sin arma")
             )));
             lines.push(Line::from(format!(
-                "Movimiento {}/{}   {}",
+                "Movimiento {}/{}   Acción {} · Búsqueda {}",
                 self.game.turn.movement_remaining,
                 self.game.turn.movement_total,
-                if self.game.turn.action_taken {
-                    "acción usada"
+                if self.game.turn.primary_taken {
+                    "usada"
                 } else {
-                    "acción disponible"
+                    "disponible"
+                },
+                if self.game.turn.search_taken {
+                    "usada"
+                } else {
+                    "disponible"
                 }
             )));
             lines.push(Line::from(format!(
