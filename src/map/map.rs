@@ -1726,6 +1726,20 @@ impl Map {
                         && same == walkable_neighbors
                     {
                         inherit.push((x, y, r));
+                    } else if matches!(tiles[y * width + x], Tile::Stairs) {
+                        // Una escalera en el borde de una sala puede tocar
+                        // pasillo y otra sala a la vez. Si hay una sala
+                        // claramente dominante entre las vecinas (al menos
+                        // dos casillas y más que cualquier otra), pertenece a
+                        // ella para que la habitación se active al pisarla.
+                        let mut top: Vec<(u32, usize)> = counts.into_iter().collect();
+                        top.sort_by_key(|(_, n)| std::cmp::Reverse(*n));
+                        if let Some(&(r, n)) = top.first()
+                            && n >= 2
+                            && top.get(1).is_none_or(|(_, n2)| n > *n2)
+                        {
+                            inherit.push((x, y, r));
+                        }
                     }
                 }
             }

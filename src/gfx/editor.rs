@@ -1539,10 +1539,13 @@ impl EditorState {
         self.push_history();
         self.tiles[i] = new_tile;
         self.room_ids[y as usize][x as usize] = new_room;
+        // Una trampa, foso o escalera pintada sobre una casilla de sala
+        // conserva esa sala; solo intenta heredarla si venía de pasillo/muro.
         if matches!(
             new_tile,
             Tile::Trap { .. } | Tile::Pit { .. } | Tile::Stairs
-        ) {
+        ) && new_room == 0
+        {
             self.room_ids[y as usize][x as usize] = self.inherit_room_for_special(x, y);
         }
         if !matches!(brush, Brush::Floor) {
@@ -1654,6 +1657,20 @@ impl EditorState {
         if let Some((x, y)) = self.exit {
             out.push_str("\n[EXIT]\n");
             out.push_str(&format!("{x}, {y}\n"));
+        }
+        let mut stairs: Vec<(i32, i32, u32)> = Vec::new();
+        for y in 0..self.height {
+            for x in 0..self.width {
+                if matches!(self.tiles[y * self.width + x], Tile::Stairs) {
+                    stairs.push((x as i32, y as i32, room_of(x as i32, y as i32)));
+                }
+            }
+        }
+        if !stairs.is_empty() {
+            out.push_str("\n[STAIRS]\n");
+            for (x, y, room) in stairs {
+                out.push_str(&format!("{x}, {y}, {room}\n"));
+            }
         }
         out.push_str("\n[ENTITIES]\n");
         for hero in &self.heroes {
@@ -5500,5 +5517,40 @@ mod tests {
             "las salas contiguas distintas deben estar separadas por muro"
         );
         assert!(map.doors.is_empty());
+    }
+
+    #[test]
+    fn stairs_in_room_keep_room_and_reveal_room_in_game() {
+        let mut ed = EditorState::new();
+        ed.load_common_board().expect("tablero común");
+        // (5,2) es la esquina superior derecha de la sala 1, pegada al
+        // pasillo (arriba) y a la sala 9 (derecha).
+        ed.paint_tile_at(5, 2, Brush::Stairs);
+        assert_eq!(ed.room_id_at(5, 2), 1, "la escalera conserva la sala 1");
+        ed.heroes.push(EditorHero {
+            x: 5,
+            y: 2,
+            class: "Barbarian".to_string(),
+        });
+        let text = ed.render_map().expect("render");
+        assert!(text.contains("\n[STAIRS]\n5, 2, 1\n"), "{text}");
+        let map = crate::map::Map::parse_with_base(&text, "maps/test_stairs.txt").expect("parse");
+        assert_eq!(map.room_id_at(5, 2), 1);
+        assert_eq!(
+            map.entity_placements
+                .iter()
+                .find(|p| p.entity.is_hero())
+                .map(|p| p.declared_room),
+            Some(1)
+        );
+        // El motor activa y revela entera la sala donde está el Héroe.
+        let mut board = crate::game::Board::new(map);
+        board.update_visibility();
+        assert!(board.map.active_rooms.get(1).copied().unwrap_or(false));
+        let visible_in_room: usize = (0..board.map.height as i32)
+            .flat_map(|y| (0..board.map.width as i32).map(move |x| (x, y)))
+            .filter(|&(x, y)| board.map.room_id_at(x, y) == 1 && board.map.is_visible(x, y))
+            .count();
+        assert_eq!(visible_in_room, 12, "la sala 1 (4x3) debe verse entera");
     }
 }
