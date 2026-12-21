@@ -290,6 +290,7 @@ pub fn new_hero(
         direct_loot: false,
         loot_gold: 0,
         loot_weapon: None,
+        loot_artifacts: Vec::new(),
         dormant: false,
         only_spirit_blade: false,
         vulnerable_fire: false,

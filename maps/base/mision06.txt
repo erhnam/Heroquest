@@ -54,9 +54,9 @@ Enemy, 15, 11, 12, Orc, Warrior, -
 Enemy, 18, 6, 6, Orc, Warrior, -
 Enemy, 19, 7, 6, Abomination, Warrior, -
 Enemy, 21, 9, 6, Goblin, Warrior, -
-Enemy, 7, 16, 13, Orc, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Grak, terror=Miedo;Dormir;Tempestad, botin=baston
-# Grak porta además la Capa de Archimago: artefacto no soportado por el
-# formato (queda documentado; el Bastón sí cae con botin=baston).
+Enemy, 7, 16, 13, Orc, Warrior, -, -, ataque=4, defensa=4, cuerpo=3, mente=3, mov=8, nombre=Grak, terror=Miedo;Dormir;Tempestad, botin=baston, artefacto=capa_mago
+# Grak porta además la Capa de Archimago, que se modela como la Capa de Mago
+# del catálogo base (cae con su botín).
 Enemy, 9, 16, 13, Goblin, Warrior, -
 Enemy, 8, 17, 13, Orc, Warrior, -
 Enemy, 8, 18, 13, Orc, Minion, -

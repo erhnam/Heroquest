@@ -53,8 +53,7 @@ Enemy, 26, 19, 0, Gargoyle, Minion, -
 # Nota A: al romper el vial se rompe la ilusión y la tumba se convierte en una
 #   mesa sencilla. El motor no transforma muebles en partida; se sustituye en
 #   mesa.
-# Nota B: Elixir de Vida en la sala 4 (se adapta a poción curativa; su carta de
-#   Artefacto no está implementada).
+# Nota B: Elixir de Vida en la sala 4 (poción de un uso que revive a un Héroe).
 # Nota C: 250 monedas de oro en la sala 4.
 # Nota D: la pintura de Telor sobre la mesa es ambientación; el portador se
 #   parece a Telor (sin efecto mecánico).
@@ -71,7 +70,7 @@ Furniture, 3, 11, 26, Tumba, T, 3, 2, giro=0
 Furniture, 6, 15, 13, Banco del alquimista, L, 3, 2, giro=0
 Furniture, 19, 18, 23, Cofre, C, 1, 1, giro=0
 # Tesoros de las notas B, C, E, F y G
-Treasure, 26, Elixir de Vida, 0, Poción curativa
+Treasure, 26, Elixir de Vida, 0, Elixir de Vida
 Treasure, 26, 250 monedas de oro, 250
 Treasure, 1, 300 monedas de oro, 300
 Scroll, 26, Pergamino de Piel de Roca, Piel de Roca

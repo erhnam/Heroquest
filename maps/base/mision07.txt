@@ -37,7 +37,7 @@ Enemy, 10, 7, 0, TerrorWarrior, Minion, -, defensa=5
 Enemy, 10, 13, 0, TerrorWarrior, Minion, -, defensa=5
 Enemy, 17, 7, 0, TerrorWarrior, Minion, -, defensa=5
 Enemy, 17, 13, 0, TerrorWarrior, Minion, -, defensa=5
-Enemy, 17, 15, 20, Zombie, Warrior, -, -, nombre=Wardoz
+Enemy, 17, 15, 20, Zombie, Warrior, -, -, nombre=Wardoz, artefacto=capa_mago
 Enemy, 5, 8, 4, Skeleton, Warrior, -
 Enemy, 4, 7, 4, Skeleton, Warrior, -
 Enemy, 4, 14, 26, Skeleton, Warrior, -
@@ -64,9 +64,10 @@ Furniture, 20, 11, 16, Mesa, T, 2, 3, giro=0
 Armor, 24, Armero B, borin
 # C: el Cofre de la sala 3 tiene aguja envenenada (2 PC); el líquido púrpura
 #    que convierte en piedra durante cinco turnos no se modela.
-# D: el Zombi es Wardoz y lleva la Túnica de Mago (artefacto no soportado);
-#    el Cofre de su sala contiene 144 monedas y, tras vencerlo, unos papeles
-#    que explican su transformación (documento no modelado).
+# D: el Zombi es Wardoz y lleva la Túnica de Mago, modelada como la Capa de
+#    Mago del catálogo base (artefacto=capa_mago); el Cofre de su sala
+#    contiene 144 monedas y, tras vencerlo, unos papeles que explican su
+#    transformación (documento no modelado).
 Treasure, 20, Cofre D, 144
 Wandering, Momia
 

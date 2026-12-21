@@ -62,7 +62,7 @@ Furniture, 18, 4, 7, Cofre, C, 1, 1, giro=0
 Furniture, 19, 3, 7, Mesa, T, 3, 2, giro=0
 # Tesoros especiales
 Equipment, 4, Cofre de orbes, water_orb, 4
-Treasure, 7, Cofre del Elixir, 200, Poción de Velocidad
+Treasure, 7, Cofre del Elixir, 200, Elixir de Vida
 Wandering, Abominación
 
 [STAIRS]

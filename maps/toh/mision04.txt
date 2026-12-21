@@ -79,7 +79,7 @@ Weapon, 12, Ballesta de la sala A, Ballesta
 Treasure, 12, Pociones y oro de la sala A, 200
 Treasure, 12, Poción curativa A1, 0, Poción curativa
 Treasure, 12, Poción curativa A2, 0, Poción curativa
-Weapon, 5, Espada Larga de Hueso, Espada larga
+Weapon, 5, Espada Larga de Hueso, Espada Larga de Hueso
 Treasure, 5, Tesoro de la sala C, 60
 Treasure, 21, Cofre de la sala B, 50
 Wandering, Goblin, Goblin, Goblin, Goblin

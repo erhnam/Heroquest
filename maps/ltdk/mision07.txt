@@ -83,7 +83,7 @@ Furniture, 23, 7, 10, Mesa, T, 2, 3, giro=90
 Furniture, 18, 1, 0, Escalera corta, E, 3, 1, giro=0
 Furniture, 21, 7, 6, Cofre, C, 1, 1, giro=0
 # Tesoros: Elixir de Vida (C) y última parte del mapa en el Cofre (E)
-Treasure, 10, Elixir de Vida, 0
+Treasure, 10, Elixir de Vida, 0, Elixir de Vida
 Treasure, 6, Última parte del Mapa, 0
 Wandering, Guerrero del Terror
 

@@ -283,7 +283,7 @@ fn m08_notas_a_b_c_d_e_f_g() {
     // B, C, E, F y G.
     assert_eq!(
         treasure(&map, 26, "Elixir de Vida").potion.as_deref(),
-        Some("Poción curativa")
+        Some("Elixir de Vida")
     );
     assert_eq!(treasure(&map, 26, "250 monedas").gold, 250);
     assert_eq!(treasure(&map, 1, "300 monedas").gold, 300);

@@ -267,7 +267,7 @@ fn m04_notas() {
 
     assert_eq!(
         treasure(&map, 5, "Espada Larga de Hueso").weapon.as_deref(),
-        Some("Espada larga")
+        Some("Espada Larga de Hueso")
     );
     assert_eq!(treasure(&map, 5, "Tesoro de la sala C").gold, 60);
 

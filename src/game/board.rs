@@ -46,11 +46,61 @@ pub struct LootPile {
     #[serde(default)]
     pub keys: Vec<String>,
     pub weapon: Option<Weapon>,
+    #[serde(default)]
+    pub artifacts: Vec<String>,
+}
+
+/// Nombre visible de un artefacto a partir de su id de mapa.
+pub fn artifact_display_name(id: &str) -> String {
+    match id {
+        "retorno" => "Anillo del Retorno",
+        "estrella" => "Estrella de Occidente",
+        "hechizos" => "Anillo de Hechizos",
+        "anillo_fortaleza" => "Anillo de Fortaleza",
+        "craneo_zafiros" => "Cráneo de Zafiros",
+        "brazalete_raptor" => "Brazalete Raptoguardián",
+        "anillo_fuego" => "Anillo de Fuego",
+        "cenizas_fenix" => "Cenizas de Fénix",
+        "garra_cuervo" => "Garra de Cuervo",
+        "manto_sombras" => "Manto de las Sombras",
+        "botas_conejos" => "Botas de Conejo",
+        "brazalete_curacion" => "Brazalete de Curación",
+        "aguja_veneno" => "Aguja contra el Veneno",
+        "pluma_veneno" => "Pluma Anti Veneno",
+        "polvo_desaparicion" => "Polvo de Desaparición",
+        "amuleto_norte" => "Amuleto del Norte",
+        "brazaletes_elficos" => "Brazaletes Élficos",
+        "talisman_sabiduria" => "Talismán de la Sabiduría",
+        "botas_elficas" => "Botas Élficas",
+        "capa_mago" => "Capa de Mago",
+        "anillo_calidez" => "Anillo de Calidez",
+        "brazalete_hielo" => "Brazalete de Hielo",
+        "tomo_hechicero" => "Tomo de Hechicero",
+        "varita_magica" => "Varita Mágica",
+        "vara_telekinesis" => "Vara de Telekinesis",
+        "dedo_con_anillo" => "Dedo con Anillo",
+        "familiar_mago" => "Familiar de Mago",
+        "esfera_celestial" => "Esfera Celestial",
+        "pergamino_hechizado" => "Pergamino Hechizado",
+        "varita_hueso" => "Varita de Hueso",
+        "baculo_ancestral" => "Báculo Ancestral",
+        "raquetas_nieve" => "Raquetas de Nieve de Velocidad",
+        "vial_unguento" => "Vial de Ungüento Protector",
+        "aceite_inmunidad" => "Aceite de Inmunidad",
+        "cuerno_guerra" => "Cuerno de Guerra de Mando",
+        "capa_elfica_paso" => "Capa Élfica de Paso",
+        other => return other.to_string(),
+    }
+    .to_string()
 }
 
 impl LootPile {
     pub fn is_empty(&self) -> bool {
-        self.gold == 0 && self.potions.is_empty() && self.keys.is_empty() && self.weapon.is_none()
+        self.gold == 0
+            && self.potions.is_empty()
+            && self.keys.is_empty()
+            && self.weapon.is_none()
+            && self.artifacts.is_empty()
     }
 
     pub fn describe(&self) -> String {
@@ -65,6 +115,7 @@ impl LootPile {
         if let Some(weapon) = &self.weapon {
             parts.push(weapon.name.clone());
         }
+        parts.extend(self.artifacts.iter().map(|a| artifact_display_name(a)));
         if parts.is_empty() {
             "nada".into()
         } else {
@@ -6619,6 +6670,7 @@ impl Board {
                     potions: Vec::new(),
                     keys: vec![key.clone()],
                     weapon: None,
+                    artifacts: Vec::new(),
                 }),
             }
             events.push(Event::Info(format!(
@@ -8213,6 +8265,7 @@ impl Board {
                 weapon,
                 loot_gold,
                 loot_weapon,
+                loot_artifacts,
             ) = match self.entity(id) {
                 Some(entity) => (
                     entity.is_hero(),
@@ -8240,6 +8293,7 @@ impl Board {
                     entity.weapon.clone(),
                     entity.loot_gold,
                     entity.loot_weapon.clone(),
+                    entity.loot_artifacts.clone(),
                 ),
                 None => continue,
             };
@@ -8317,6 +8371,7 @@ impl Board {
                                 potions,
                                 keys: Vec::new(),
                                 weapon,
+                                artifacts: Vec::new(),
                             }),
                         }
                         events.push(Event::Info(format!(
@@ -8345,24 +8400,24 @@ impl Board {
             } else {
                 killed_enemies.push((name.clone(), race, room));
                 events.push(Event::EnemyDied { enemy: id, name });
-                if loot_gold > 0 || loot_weapon.is_some() {
+                if loot_gold > 0 || loot_weapon.is_some() || !loot_artifacts.is_empty() {
                     match self.loot_at_mut(pos.x, pos.y) {
                         Some(pile) => {
                             pile.gold += loot_gold;
                             if pile.weapon.is_none() {
                                 pile.weapon = loot_weapon;
                             }
+                            pile.artifacts.extend(loot_artifacts);
                         }
                         None => {
-                            if loot_gold > 0 || loot_weapon.is_some() {
-                                self.loot.push(LootPile {
-                                    pos,
-                                    gold: loot_gold,
-                                    potions: Vec::new(),
-                                    keys: Vec::new(),
-                                    weapon: loot_weapon,
-                                });
-                            }
+                            self.loot.push(LootPile {
+                                pos,
+                                gold: loot_gold,
+                                potions: Vec::new(),
+                                keys: Vec::new(),
+                                weapon: loot_weapon,
+                                artifacts: loot_artifacts,
+                            });
                         }
                     }
                     events.push(Event::Info(format!(
@@ -8990,6 +9045,7 @@ impl Board {
         let mut taken_potions = Vec::new();
         let taken_keys = pile.keys.clone();
         let mut taken_weapon = None;
+        let mut taken_artifacts = Vec::new();
         if let Some(entity) = self.entity_mut(hero) {
             taken_gold = pile.gold;
             entity.gold += pile.gold;
@@ -8998,6 +9054,13 @@ impl Board {
             for key in pile.keys {
                 if !entity.keys.iter().any(|k| k.eq_ignore_ascii_case(&key)) {
                     entity.keys.push(key);
+                }
+            }
+            for artifact in pile.artifacts {
+                if !entity.artifacts.iter().any(|a| a == &artifact) {
+                    entity.artifacts.push(artifact.clone());
+                    entity.apply_item_body_bonus(&artifact, true);
+                    taken_artifacts.push(artifact);
                 }
             }
             if let Some(weapon) = pile.weapon {
@@ -9012,6 +9075,7 @@ impl Board {
                             potions: Vec::new(),
                             keys: Vec::new(),
                             weapon: Some(old_weapon),
+                            artifacts: Vec::new(),
                         });
                     }
                 } else {
@@ -9021,18 +9085,26 @@ impl Board {
                         potions: Vec::new(),
                         keys: Vec::new(),
                         weapon: Some(weapon),
+                        artifacts: Vec::new(),
                     });
                 }
             }
         }
         events.push(Event::LootTaken {
             hero,
-            name,
+            name: name.clone(),
             gold: taken_gold,
             potions: taken_potions,
             keys: taken_keys,
             weapon: taken_weapon,
         });
+        for artifact in taken_artifacts {
+            events.push(Event::ArtifactFound {
+                hero,
+                name: name.clone(),
+                artifact: artifact_display_name(&artifact),
+            });
+        }
         events
     }
 

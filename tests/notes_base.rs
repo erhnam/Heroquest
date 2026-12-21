@@ -270,6 +270,7 @@ fn m06_notas() {
         grak.loot_weapon.as_ref().map(|w| w.name.as_str()),
         Some("Bastón")
     );
+    assert_eq!(grak.loot_artifacts, vec!["capa_mago".to_string()]);
     assert_eq!(map.wandering, vec!["Abominación".to_string()]);
     assert_no_links(&map);
     assert_exit(&map, 6, 14);
@@ -302,6 +303,7 @@ fn m07_notas() {
     assert_eq!(trap.damage, 2);
     let wardoz = enemy(&map, "Wardoz");
     assert_eq!(wardoz.identity.race, "Zombie");
+    assert_eq!(wardoz.loot_artifacts, vec!["capa_mago".to_string()]);
     assert_eq!(treasure(&map, 20, "Cofre D").gold, 144);
     assert_eq!(map.wandering, vec!["Momia".to_string()]);
     assert_no_links(&map);
@@ -359,6 +361,10 @@ fn m09_notas() {
         .expect("gas tóxico");
     assert_eq!(trap.name, "Gas tóxico");
     assert_eq!(trap.damage, 3);
+    assert_eq!(
+        treasure(&map, 15, "Cofre C").potion.as_deref(),
+        Some("Elixir de Vida")
+    );
     assert_eq!(map.wandering, vec!["Abominación".to_string()]);
     assert_no_links(&map);
     assert_exit(&map, 8, 5);

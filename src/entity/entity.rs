@@ -305,6 +305,9 @@ pub struct Entity {
     /// Arma que suelta al morir (cartas de evento de mazmorra).
     #[serde(default)]
     pub loot_weapon: Option<Weapon>,
+    /// Artefactos que suelta al morir (p. ej. la Capa de Mago de Grak).
+    #[serde(default)]
+    pub loot_artifacts: Vec<String>,
     /// Gárgola-estatua: inerte e invulnerable hasta que despierta (misión 11).
     #[serde(default)]
     pub dormant: bool,

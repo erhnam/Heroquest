@@ -70,8 +70,9 @@ Furniture, 6, 17, 13, Mesa, M, 3, 2, giro=0
 # B: cada uno de los dos Cofres de la sala 9 contiene 100 monedas.
 Treasure, 14, Cofre B izquierdo, 100
 Treasure, 14, Cofre B derecho, 100
-# C: el Cofre de la sala 6 tiene gas tóxico (3 PC); el Elixir de Vida que
-#    contiene no tiene id de artefacto soportado (revive a un Héroe muerto).
+# C: el Cofre de la sala 15 tiene gas tóxico (3 PC) y contiene el Elixir de
+#    Vida (poción de un uso que revive a un Héroe caído con todos sus PC/PM).
+Treasure, 15, Cofre C, 0, Elixir de Vida
 Wandering, Abominación
 
 [STAIRS]

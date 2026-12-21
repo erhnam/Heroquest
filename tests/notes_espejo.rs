@@ -265,8 +265,8 @@ fn m01_notas() {
     );
     assert_eq!(
         treasure(&map, 12, "Cofre B").potion.as_deref(),
-        Some("Poción curativa"),
-        "nota B: Elixir de Vida como poción"
+        Some("Elixir de Vida"),
+        "nota B: Elixir de Vida"
     );
     assert_eq!(
         treasure(&map, 23, "Tumba D").weapon.as_deref(),

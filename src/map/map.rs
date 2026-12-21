@@ -1406,6 +1406,7 @@ impl Map {
                     escape_to,
                     dormant,
                     loot_weapon,
+                    loot_artifacts,
                     only_spirit_blade,
                     vulnerable_fire,
                     vulnerable_dagger,
@@ -1483,6 +1484,7 @@ impl Map {
                         entity.loot_weapon = Some(weapon);
                         entity.direct_loot = true;
                     }
+                    entity.loot_artifacts = loot_artifacts;
                     if only_spirit_blade.unwrap_or(false) {
                         entity.only_spirit_blade = true;
                     }
@@ -2777,6 +2779,7 @@ fn parse_tiles(lines: &[String]) -> Result<ParsedTiles, String> {
     Ok((tiles, room_ids, width, height))
 }
 
+#[allow(clippy::large_enum_variant)]
 enum EntityKind {
     Hero {
         x: i32,
@@ -2812,6 +2815,8 @@ enum EntityKind {
         dormant: Option<bool>,
         /// Arma que suelta al morir (botín directo al que la mate).
         loot_weapon: Option<crate::entity::Weapon>,
+        /// Artefactos que suelta al morir (`artefacto=capa_mago;...`).
+        loot_artifacts: Vec<String>,
         /// Solo el Filo del Espíritu le daña.
         only_spirit_blade: Option<bool>,
         /// Permite también Fuego de la Ira / Bola de Fuego (trowl M10).
@@ -2908,6 +2913,7 @@ fn parse_entity_line(
             let mut ov_escape_to = None;
             let mut ov_dormant = None;
             let mut ov_loot_weapon = None;
+            let mut ov_loot_artifacts: Vec<String> = Vec::new();
             let mut ov_only_spirit_blade = None;
             let mut ov_vulnerable_fire = None;
             let mut ov_vulnerable_dagger = None;
@@ -2988,6 +2994,18 @@ fn parse_entity_line(
                             let weapon = crate::entity::shared::weapon::by_name(value)
                                 .ok_or_else(|| format!("Arma de botín desconocida: '{value}'"))?;
                             ov_loot_weapon = Some(weapon);
+                        }
+                        "artefacto" | "artefactos" | "artifact" | "artefacto_botin" => {
+                            for raw in value.split(';') {
+                                let id = raw.trim().to_ascii_lowercase();
+                                if id.is_empty() {
+                                    continue;
+                                }
+                                if !is_known_artifact(&id) {
+                                    return Err(format!("Artefacto de botín desconocido: '{raw}'"));
+                                }
+                                ov_loot_artifacts.push(id);
+                            }
                         }
                         "solo_filo" | "solo_espiritu" | "solo_espíritu" => {
                             ov_only_spirit_blade = Some(parse_bool(value)?);
@@ -3118,6 +3136,7 @@ fn parse_entity_line(
                     escape_to: ov_escape_to,
                     dormant: ov_dormant,
                     loot_weapon: ov_loot_weapon,
+                    loot_artifacts: ov_loot_artifacts,
                     only_spirit_blade: ov_only_spirit_blade,
                     vulnerable_fire: ov_vulnerable_fire,
                     vulnerable_dagger: ov_vulnerable_dagger,
