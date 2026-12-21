@@ -1356,11 +1356,11 @@ impl EditorState {
             .map_err(|e| format!("Mapa inválido: {e}"))?;
 
         let blocks = split_raw_sections(&content);
-        let base_path = raw_base_path(&content);
+        let mut base_path = raw_base_path(&content);
         let mut base_tiles = None;
         let mut base_rooms = None;
-        if let Some(base) = &base_path {
-            let template = read_base_template_text(base, &mission_path)?;
+        if let Some(base) = base_path.clone() {
+            let (template, normalized) = read_base_template_text(&base, &mission_path)?;
             let (bw, bh, bt, br) = parse_template_grid(&template)?;
             if bw != map.width || bh != map.height {
                 return Err(format!(
@@ -1368,6 +1368,7 @@ impl EditorState {
                     map.width, map.height
                 ));
             }
+            base_path = Some(normalized);
             base_tiles = Some(bt);
             base_rooms = Some(br);
         }
@@ -3389,16 +3390,20 @@ impl EditorState {
 
     pub fn save(&self) -> Result<String, String> {
         let content = self.render_map()?;
-        // Valida que el motor lo acepta.
-        let path = self.target_path()?;
-        crate::map::Map::parse_with_base(&content, &path)
+        let relative = self.target_path()?;
+        // Resuelve la ruta de escritura respecto al proyecto aunque el juego
+        // se haya lanzado desde otro directorio de trabajo.
+        let write_path = project_write_path(&relative);
+        let mission_path = write_path.to_string_lossy().to_string();
+        // Valida que el motor lo acepta con la ruta real de destino.
+        crate::map::Map::parse_with_base(&content, &mission_path)
             .map_err(|e| format!("Mapa inválido: {e}"))?;
-        if let Some(parent) = std::path::Path::new(&path).parent() {
+        if let Some(parent) = write_path.parent() {
             std::fs::create_dir_all(parent)
                 .map_err(|e| format!("No se pudo crear la carpeta: {e}"))?;
         }
-        std::fs::write(&path, content).map_err(|e| format!("No se pudo guardar: {e}"))?;
-        Ok(path)
+        std::fs::write(&write_path, content).map_err(|e| format!("No se pudo guardar: {e}"))?;
+        Ok(relative)
     }
 
     /// Guarda una copia temporal del estado actual para probarlo sin
@@ -6249,7 +6254,22 @@ fn raw_base_path(content: &str) -> Option<String> {
     None
 }
 
-fn read_base_template_text(base_path: &str, mission_path: &str) -> Result<String, String> {
+fn project_write_path(path: &str) -> std::path::PathBuf {
+    let p = std::path::Path::new(path);
+    if p.is_absolute() {
+        p.to_path_buf()
+    } else {
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(p)
+    }
+}
+
+/// Devuelve el contenido de la plantilla y una ruta normalizada que se puede
+/// resolver desde cualquier directorio de trabajo (relativa al proyecto o
+/// absoluta si la plantilla está fuera de él).
+fn read_base_template_text(
+    base_path: &str,
+    mission_path: &str,
+) -> Result<(String, String), String> {
     let mut candidates = Vec::new();
     let mission = std::path::Path::new(mission_path);
     if let Some(parent) = mission.parent() {
@@ -6257,9 +6277,17 @@ fn read_base_template_text(base_path: &str, mission_path: &str) -> Result<String
     }
     candidates.push(std::path::PathBuf::from(base_path));
     candidates.push(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(base_path));
+    let manifest = std::fs::canonicalize(env!("CARGO_MANIFEST_DIR"))
+        .unwrap_or_else(|_| std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")));
     for candidate in candidates {
         if let Ok(text) = std::fs::read_to_string(&candidate) {
-            return Ok(text);
+            let absolute = std::fs::canonicalize(&candidate).unwrap_or(candidate);
+            let normalized = if let Ok(rel) = absolute.strip_prefix(&manifest) {
+                rel.to_string_lossy().replace('\\', "/")
+            } else {
+                absolute.to_string_lossy().replace('\\', "/")
+            };
+            return Ok((text, normalized));
         }
     }
     Err(format!(
@@ -7669,5 +7697,15 @@ mod tests {
                 .any(|f| f.trap.as_ref().is_some_and(|t| t.name.contains("Aguja"))),
             "la trampa del cofre debe conservarse"
         );
+        assert!(
+            text.contains("[BASE]\nmaps/templates/board.txt"),
+            "la ruta [BASE] debe quedar normalizada respecto al proyecto: {text}"
+        );
+        // Aunque el juego se lance desde otro directorio de trabajo, la
+        // plantilla normalizada se resuelve y la validación de guardado pasa.
+        let map = crate::map::Map::parse_with_base(&text, "/tmp/otro/maps/base/mision02.txt")
+            .expect("parse con ruta fuera del proyecto");
+        assert_eq!(map.width, original.width);
+        assert!(project_write_path("maps/x.txt").is_absolute());
     }
 }
