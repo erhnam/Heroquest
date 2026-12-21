@@ -208,6 +208,10 @@ Las salas se construyen con dígitos o letras en el suelo:
 - El pasillo es la sala 0 y se marca con `.` (no necesita carácter de sala).
 - En `[ENTITIES]`, `[STAIRS]`, `Furniture` y los tesoros la sala se escribe
   **con número**: si en `[TILES]` usas `B`, en la entidad pones `11`.
+- En el editor, la categoría **Salas** de la paleta de Pintar pinta un número
+  de sala explícito (0 = pasillo, 1–35). Las salas contiguas con distinto
+  número generan automáticamente la línea negra de separación, sin necesitar
+  `[BASE]` ni una casilla de muro intermedia.
 
 Para **22 salas + pasillo** no necesitas 23 símbolos: con los dígitos `1`–`9`
 y las letras `A`–`M` tienes las 22 salas, y el pasillo es `.`:
@@ -793,6 +797,11 @@ Derrota al Señor de los Brujos con el Filo del Espíritu.
   misión existente; `F9`/`L` la reabre. Al guardar una misión cargada se
   **sobrescribe exactamente su archivo original** (sin crear copia ni cambiar
   de carpeta, aunque se haya lanzado el juego desde otro directorio).
+- En **Pintar**, la categoría **Salas** permite elegir un número de sala
+  exacto (o **Pasillo (0)**) y pintar Suelo con ese ID sin depender de [BASE].
+  El Suelo normal (tecla 2) sigue creando/heredando salas automáticamente.
+  Dos casillas contiguas con distinto número de sala se separan solas con la
+  línea negra de muro de borde (el editor emite siempre `[DOORS]`).
 - Para recolocar elementos ya colocados: en **Entidades**, haz clic sobre un
   héroe, monstruo, mueble o capa para seleccionarlo; arrastra con el ratón para
   moverlo, `R` lo gira (muebles/capas/overlays) y `Supr`/`Backspace` lo borra.

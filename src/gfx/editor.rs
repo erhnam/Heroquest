@@ -521,6 +521,7 @@ pub enum PaletteCategory {
     Doors,
     Traps,
     Special,
+    Rooms,
     RoomTiles,
     Heroes,
     Monsters,
@@ -535,6 +536,7 @@ impl PaletteCategory {
         Self::Doors,
         Self::Traps,
         Self::Special,
+        Self::Rooms,
         Self::RoomTiles,
     ];
     pub const ENTITIES: &'static [Self] = &[
@@ -559,6 +561,7 @@ impl PaletteCategory {
             Self::Doors => "Puertas",
             Self::Traps => "Trampas",
             Self::Special => "Especial",
+            Self::Rooms => "Salas",
             Self::RoomTiles => "Fichas",
             Self::Heroes => "Héroes",
             Self::Monsters => "Monstruos",
@@ -575,6 +578,7 @@ impl PaletteCategory {
             Self::Doors => tile_icon(TileIcon::DoorClosed),
             Self::Traps => tile_icon(TileIcon::Trap(TrapType::Spear)),
             Self::Special => tile_icon(TileIcon::Stairs),
+            Self::Rooms => "images/Tiles/floor_yellow.png",
             Self::RoomTiles => "images/Tiles/Throne_room.png",
             Self::Heroes => "images/Heroes/Barbarian.png",
             Self::Monsters => "images/Monsters/Goblin.png",
@@ -630,6 +634,7 @@ impl PaletteCategory {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PaletteAction {
     Brush(Brush),
+    Room(u32),
     Hero(usize),
     Monster(usize),
     Furniture(usize),
@@ -657,6 +662,45 @@ fn monster_palette_image(race: &str) -> Option<&'static str> {
         .or_else(|| crate::gfx::assets::token_icon('M'))
 }
 
+const ROOM_PALETTE_LABELS: [&str; 36] = [
+    "Pasillo (0)",
+    "Sala 1",
+    "Sala 2",
+    "Sala 3",
+    "Sala 4",
+    "Sala 5",
+    "Sala 6",
+    "Sala 7",
+    "Sala 8",
+    "Sala 9",
+    "Sala 10",
+    "Sala 11",
+    "Sala 12",
+    "Sala 13",
+    "Sala 14",
+    "Sala 15",
+    "Sala 16",
+    "Sala 17",
+    "Sala 18",
+    "Sala 19",
+    "Sala 20",
+    "Sala 21",
+    "Sala 22",
+    "Sala 23",
+    "Sala 24",
+    "Sala 25",
+    "Sala 26",
+    "Sala 27",
+    "Sala 28",
+    "Sala 29",
+    "Sala 30",
+    "Sala 31",
+    "Sala 32",
+    "Sala 33",
+    "Sala 34",
+    "Sala 35",
+];
+
 /// Construye las piezas visibles de una categoría de la paleta.
 pub fn palette_entries(category: PaletteCategory) -> Vec<PaletteEntry> {
     use crate::gfx::assets::{furniture_icon, token_icon};
@@ -673,6 +717,15 @@ pub fn palette_entries(category: PaletteCategory) -> Vec<PaletteEntry> {
                 image: Some(brush.icon()),
                 description: brush.description(),
                 shortcut: Some(brush.shortcut()),
+            })
+            .collect(),
+        PaletteCategory::Rooms => (0u32..=35)
+            .map(|id| PaletteEntry {
+                action: PaletteAction::Room(id),
+                label: ROOM_PALETTE_LABELS[id as usize],
+                image: Some("images/Tiles/floor_yellow.png"),
+                description: "Pinta suelo en la sala indicada. Las salas contiguas con distinto número se separan solas con línea negra; 0 = pasillo.",
+                shortcut: None,
             })
             .collect(),
         PaletteCategory::RoomTiles => crate::map::room_tile::ROOM_TILE_IMAGES
@@ -746,7 +799,9 @@ pub fn palette_entries(category: PaletteCategory) -> Vec<PaletteEntry> {
 
 pub fn is_palette_action_active(ed: &EditorState, action: PaletteAction) -> bool {
     match action {
+        PaletteAction::Brush(Brush::Floor) => ed.brush == Brush::Floor && ed.room_paint.is_none(),
         PaletteAction::Brush(brush) => ed.brush == brush,
+        PaletteAction::Room(id) => ed.brush == Brush::Floor && ed.room_paint == Some(id),
         PaletteAction::Hero(i) => ed.tool == EntTool::Hero(i),
         PaletteAction::Monster(i) => ed.tool == EntTool::Monster(i),
         PaletteAction::Furniture(i) => ed.tool == EntTool::Furniture(i),
@@ -759,6 +814,7 @@ pub fn is_palette_action_active(ed: &EditorState, action: PaletteAction) -> bool
 /// Aplica la pieza elegida en la paleta como herramienta activa.
 pub fn apply_palette_action(ed: &mut EditorState, action: PaletteAction) {
     ed.clear_selection();
+    ed.room_paint = None;
     match action {
         PaletteAction::Brush(brush) => {
             ed.brush = brush;
@@ -766,6 +822,20 @@ pub fn apply_palette_action(ed: &mut EditorState, action: PaletteAction) {
             ed.rotation = 0;
             ed.palette_category = PaletteCategory::for_brush(brush);
             ed.status = format!("Brocha: {} · R gira 90º", brush.label());
+        }
+        PaletteAction::Room(id) => {
+            ed.brush = Brush::Floor;
+            ed.room_paint = Some(id.min(35));
+            ed.room_tile_choice = None;
+            ed.rotation = 0;
+            ed.palette_category = PaletteCategory::Rooms;
+            let label = if id == 0 {
+                "pasillo (sala 0)".to_string()
+            } else {
+                format!("sala {id}")
+            };
+            ed.status =
+                format!("Suelo: pinta {label} · salas distintas se separan con línea negra");
         }
         PaletteAction::Hero(i) => {
             if let Some(arch) = HERO_ARCHETYPES.get(i) {
@@ -861,6 +931,22 @@ pub fn selected_piece(ed: &EditorState, category: PaletteCategory) -> PieceInfo 
                 "{} fichas disponibles",
                 crate::map::room_tile::ROOM_TILE_IMAGES.len()
             )),
+        };
+    }
+    if ed.step == EditorStep::Paint
+        && ed.brush == Brush::Floor
+        && let Some(id) = ed.room_paint
+    {
+        let label = if id == 0 {
+            "Pasillo (sala 0)".to_string()
+        } else {
+            format!("Pintar sala {id}")
+        };
+        return PieceInfo {
+            label,
+            description: "Pinta Suelo asignado exactamente a ese número de sala. Dos salas contiguas con distinto número se separan automáticamente por una línea negra (aunque no uses [BASE]). Con 0 pintas pasillo.".to_string(),
+            image: Some("images/Tiles/floor_yellow.png"),
+            hint: Some("Tecla 2: vuelve al Suelo automático".to_string()),
         };
     }
     if ed.step == EditorStep::Paint {
@@ -1081,6 +1167,9 @@ pub struct EditorState {
     pub palette_scroll: usize,
     /// Ficha de habitación elegida en la paleta (si hay alguna).
     pub room_tile_choice: Option<usize>,
+    /// Si es Some(id), el pincel Suelo pinta esa sala exacta (0 = pasillo)
+    /// en lugar de heredar/crear sala automáticamente.
+    room_paint: Option<u32>,
     /// Orientación activa en grados (0, 90, 180, 270) para la pieza a colocar.
     pub rotation: u16,
     pub name: String,
@@ -1151,6 +1240,7 @@ impl EditorState {
             palette_category: PaletteCategory::Terrain,
             palette_scroll: 0,
             room_tile_choice: None,
+            room_paint: None,
             rotation: 0,
             name: "mision_custom".to_string(),
             no_shop: false,
@@ -1256,6 +1346,7 @@ impl EditorState {
         self.effects.clear();
         self.room_tiles.clear();
         self.room_tile_choice = None;
+        self.room_paint = None;
         self.rotation = 0;
         self.effect_index = 0;
         self.effect_edit = None;
@@ -1596,6 +1687,7 @@ impl EditorState {
         self.set_target_from_path(path);
         self.loaded_path = Some(normalized_mission_path(path));
         self.room_tile_choice = None;
+        self.room_paint = None;
         self.rotation = 0;
         self.effect_index = 0;
         self.effect_edit = None;
@@ -1992,12 +2084,21 @@ impl EditorState {
         let mut new_room = old_room;
         let mut changed = false;
         match brush {
-            Brush::Floor => {
-                if old_tile != Tile::Floor {
-                    changed = true;
-                    new_room = self.floor_room_for(x, y);
+            Brush::Floor => match self.room_paint {
+                Some(room) => {
+                    let target_room = room.min(35);
+                    if old_tile != Tile::Floor || old_room != target_room {
+                        changed = true;
+                        new_room = target_room;
+                    }
                 }
-            }
+                None => {
+                    if old_tile != Tile::Floor {
+                        changed = true;
+                        new_room = self.floor_room_for(x, y);
+                    }
+                }
+            },
             Brush::Wall | Brush::Blocked | Brush::Door | Brush::SecretDoor => {
                 new_room = 0;
                 changed = old_tile != new_tile || old_room != 0;
@@ -5705,6 +5806,7 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
             for (brush, _, code) in Brush::ALL {
                 if is_key_pressed(*code) {
                     ed.brush = *brush;
+                    ed.room_paint = None;
                     ed.room_tile_choice = None;
                     ed.rotation = 0;
                     ed.status = format!("Brocha: {} · R gira 90º", brush.label());
@@ -7069,6 +7171,70 @@ mod tests {
         inherit.room_ids[2][2] = 5;
         inherit.paint_tile_at(2, 3, Brush::Floor);
         assert_eq!(inherit.room_ids[3][2], 5);
+    }
+
+    #[test]
+    fn editor_paints_explicit_room_numbers_and_separates_them_with_edge_walls() {
+        let mut ed = EditorState::new();
+        ed.width = 8;
+        ed.height = 5;
+        ed.tiles = vec![Tile::Wall; 40];
+        ed.room_ids = vec![vec![0u32; 8]; 5];
+        ed.heroes.push(EditorHero {
+            x: 1,
+            y: 1,
+            class: "Barbarian".to_string(),
+        });
+        // Sala 1 en x=1..2, pasillo 0 en x=3, sala 2 en x=4..5 (todas contiguas).
+        for (id, cells) in [
+            (1u32, vec![(1, 1), (2, 1), (1, 2), (2, 2)]),
+            (0u32, vec![(3, 1), (3, 2)]),
+            (2u32, vec![(4, 1), (5, 1), (4, 2), (5, 2)]),
+        ] {
+            ed.room_paint = Some(id);
+            for (x, y) in cells {
+                ed.paint_tile_at(x, y, Brush::Floor);
+            }
+        }
+        assert_eq!(ed.room_id_at(1, 1), 1);
+        assert_eq!(ed.room_id_at(2, 1), 1);
+        assert_eq!(ed.room_id_at(3, 1), 0);
+        assert_eq!(ed.room_id_at(4, 1), 2);
+        let text = ed.render_map().expect("render salas explícitas");
+        assert!(text.contains("#11.22##"), "{text}");
+        let map = crate::map::Map::parse(&text).expect("parse salas explícitas");
+        assert_eq!(map.room_id_at(1, 1), 1);
+        assert_eq!(map.room_id_at(3, 1), 0);
+        assert_eq!(map.room_id_at(4, 1), 2);
+        // El modelo de bordes ([DOORS]) separa salas distintas con muro negro.
+        assert!(map.edge_blocked(2, 1, 3, 1), "sala 1 vs pasillo");
+        assert!(map.edge_blocked(3, 1, 4, 1), "pasillo vs sala 2");
+        assert!(!map.edge_blocked(1, 1, 2, 1), "dentro de la misma sala");
+    }
+
+    #[test]
+    fn rooms_palette_exposes_numeric_rooms_and_pasillo() {
+        let entries = palette_entries(PaletteCategory::Rooms);
+        assert_eq!(entries.len(), 36);
+        assert_eq!(entries[0].action, PaletteAction::Room(0));
+        assert_eq!(entries[1].label, "Sala 1");
+        assert_eq!(entries[35].label, "Sala 35");
+        let mut ed = EditorState::new();
+        ed.step = EditorStep::Paint;
+        apply_palette_action(&mut ed, PaletteAction::Room(7));
+        assert_eq!(ed.brush, Brush::Floor);
+        assert_eq!(ed.room_paint, Some(7));
+        assert!(is_palette_action_active(&ed, PaletteAction::Room(7)));
+        assert!(!is_palette_action_active(
+            &ed,
+            PaletteAction::Brush(Brush::Floor)
+        ));
+        apply_palette_action(&mut ed, PaletteAction::Brush(Brush::Floor));
+        assert_eq!(ed.room_paint, None);
+        assert!(is_palette_action_active(
+            &ed,
+            PaletteAction::Brush(Brush::Floor)
+        ));
     }
 
     #[test]
