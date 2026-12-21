@@ -451,6 +451,7 @@ impl Assets {
         }
         for path in [
             crate::gfx::assets::blank_die(),
+            "images/Traps/Teletransporte_A.png",
             "images/dice/red_1.png",
             "images/dice/red_2.png",
             "images/dice/red_3.png",

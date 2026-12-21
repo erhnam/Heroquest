@@ -230,7 +230,7 @@ fn options(has_save: bool, has_profiles: bool) -> Vec<MenuOption> {
     }
     v.push(MenuOption {
         label: "Crear misión",
-        hint: "Editor de mapas",
+        hint: "Editor visual de mapas con paleta de imágenes",
         choice: StartChoice::Editor,
     });
     v.push(MenuOption {

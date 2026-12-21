@@ -1,4 +1,5 @@
 use crate::entity::hero::HERO_ARCHETYPES;
+use crate::gfx::assets::Assets;
 use crate::map::{EffectAction, EffectCondition, EffectTrigger, MissionEffect, Tile, TrapType};
 use macroquad::prelude::*;
 
@@ -122,6 +123,104 @@ impl Brush {
     pub fn edge_secret(self) -> bool {
         matches!(self, Brush::SecretEdgeE | Brush::SecretEdgeS)
     }
+
+    /// Nombre corto para la paleta visual.
+    pub fn label(self) -> &'static str {
+        match self {
+            Brush::Wall => "Muro",
+            Brush::Floor => "Suelo",
+            Brush::Door => "Puerta",
+            Brush::SecretDoor => "P. secreta",
+            Brush::Spear => "Lanza",
+            Brush::Pit => "Foso",
+            Brush::FallingBlock => "Bloque",
+            Brush::Axe => "Hacha",
+            Brush::Blade => "Cuchilla",
+            Brush::Acid => "Ácido",
+            Brush::Stairs => "Escalera",
+            Brush::MovingBlock => "Movedizo",
+            Brush::Entry => "Entrada",
+            Brush::DoorEdgeE => "Puerta E",
+            Brush::DoorEdgeS => "Puerta S",
+            Brush::SecretEdgeE => "Secreta E",
+            Brush::SecretEdgeS => "Secreta S",
+            Brush::Teleport => "Teletransp.",
+            Brush::MineGold => "Oro mina",
+        }
+    }
+
+    /// Tecla rápida que selecciona esta brocha.
+    pub fn shortcut(self) -> &'static str {
+        match self {
+            Brush::Wall => "1",
+            Brush::Floor => "2",
+            Brush::Door => "3",
+            Brush::SecretDoor => "4",
+            Brush::Spear => "5",
+            Brush::Pit => "6",
+            Brush::FallingBlock => "7",
+            Brush::Axe => "8",
+            Brush::Blade => "9",
+            Brush::Acid => "0",
+            Brush::Stairs => "-",
+            Brush::MovingBlock => "=",
+            Brush::Entry => "E",
+            Brush::DoorEdgeE => "[",
+            Brush::DoorEdgeS => "]",
+            Brush::SecretEdgeE => ";",
+            Brush::SecretEdgeS => "'",
+            Brush::Teleport => ",",
+            Brush::MineGold => ".",
+        }
+    }
+
+    pub fn description(self) -> &'static str {
+        match self {
+            Brush::Wall => "Muro: bloquea el paso y la visión. Úsalo para cerrar salas y pasillos.",
+            Brush::Floor => "Suelo transitable. Las salas se separan con muros y puertas.",
+            Brush::Door => "Puerta de casilla cerrada. Al cruzarla se abre.",
+            Brush::SecretDoor => "Puerta secreta de casilla: se descubre al buscar.",
+            Brush::Spear => "Trampa de lanzas: hiere al héroe que la pisa.",
+            Brush::Pit => "Foso: obliga a saltar o buscar otra ruta.",
+            Brush::FallingBlock => "Bloque que cae del techo al pisar la casilla.",
+            Brush::Axe => "Trampa de hacha oscilante.",
+            Brush::Blade => "Trampa de cuchilla oscilante.",
+            Brush::Acid => "Charco de ácido: daña al cruzarlo.",
+            Brush::Stairs => "Escalera hacia otra planta o nivel.",
+            Brush::MovingBlock => "Bloque movedizo que se desplaza por la sala.",
+            Brush::Entry => "Marca la entrada exterior de la misión (se guarda en [ENTRY]).",
+            Brush::DoorEdgeE => "Puerta en el borde este de la casilla (se guarda en [DOORS]).",
+            Brush::DoorEdgeS => "Puerta en el borde sur de la casilla (se guarda en [DOORS]).",
+            Brush::SecretEdgeE => "Puerta secreta en el borde este (se guarda en [DOORS]).",
+            Brush::SecretEdgeS => "Puerta secreta en el borde sur (se guarda en [DOORS]).",
+            Brush::Teleport => "Casilla de teletransporte (se guarda en [TELEPORT]).",
+            Brush::MineGold => "Marca la sala como mina de oro (se guarda en [MINE_GOLD]).",
+        }
+    }
+
+    /// Ruta PNG que representa la brocha en la paleta lateral.
+    pub fn icon(self) -> &'static str {
+        use crate::gfx::assets::{TileIcon, tile_icon};
+        match self {
+            Brush::Wall => "images/Items/SingleBlockedSquare.png",
+            Brush::Floor => "images/Tiles/Square_room.png",
+            Brush::Door => tile_icon(TileIcon::DoorClosed),
+            Brush::SecretDoor => tile_icon(TileIcon::SecretClosed),
+            Brush::Spear => tile_icon(TileIcon::Trap(TrapType::Spear)),
+            Brush::Pit => tile_icon(TileIcon::Pit),
+            Brush::FallingBlock => tile_icon(TileIcon::Trap(TrapType::FallingBlock)),
+            Brush::Axe => tile_icon(TileIcon::Trap(TrapType::SwingingAxe)),
+            Brush::Blade => tile_icon(TileIcon::Trap(TrapType::SwingingBlade)),
+            Brush::Acid => tile_icon(TileIcon::Trap(TrapType::Acid)),
+            Brush::Stairs => tile_icon(TileIcon::Stairs),
+            Brush::MovingBlock => tile_icon(TileIcon::Trap(TrapType::MovingBlock)),
+            Brush::Entry => tile_icon(TileIcon::DoorOpen),
+            Brush::DoorEdgeE | Brush::DoorEdgeS => tile_icon(TileIcon::DoorClosed),
+            Brush::SecretEdgeE | Brush::SecretEdgeS => tile_icon(TileIcon::SecretClosed),
+            Brush::Teleport => "images/Traps/Teletransporte_A.png",
+            Brush::MineGold => "images/Items/Pickaxe.png",
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -200,6 +299,435 @@ pub const OVERLAY_KINDS: &[(&str, char, bool)] = &[
     ("Huesos", 'H', false),
 ];
 
+/// Categorías visuales de la paleta lateral del editor.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PaletteCategory {
+    Terrain,
+    Doors,
+    Traps,
+    Special,
+    RoomTiles,
+    Heroes,
+    Monsters,
+    Furniture,
+    Overlays,
+    Eraser,
+}
+
+impl PaletteCategory {
+    pub const PAINT: &'static [Self] = &[
+        Self::Terrain,
+        Self::Doors,
+        Self::Traps,
+        Self::Special,
+        Self::RoomTiles,
+    ];
+    pub const ENTITIES: &'static [Self] = &[
+        Self::Heroes,
+        Self::Monsters,
+        Self::Furniture,
+        Self::Overlays,
+        Self::Eraser,
+    ];
+
+    pub fn for_step(step: EditorStep) -> &'static [Self] {
+        match step {
+            EditorStep::Paint => Self::PAINT,
+            EditorStep::Entities => Self::ENTITIES,
+            _ => &[],
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Terrain => "Terreno",
+            Self::Doors => "Puertas",
+            Self::Traps => "Trampas",
+            Self::Special => "Especial",
+            Self::RoomTiles => "Fichas",
+            Self::Heroes => "Héroes",
+            Self::Monsters => "Monstruos",
+            Self::Furniture => "Muebles",
+            Self::Overlays => "Capas",
+            Self::Eraser => "Borrar",
+        }
+    }
+
+    pub fn icon(self) -> Option<&'static str> {
+        use crate::gfx::assets::{TileIcon, tile_icon};
+        Some(match self {
+            Self::Terrain => "images/Tiles/Square_room.png",
+            Self::Doors => tile_icon(TileIcon::DoorClosed),
+            Self::Traps => tile_icon(TileIcon::Trap(TrapType::Spear)),
+            Self::Special => tile_icon(TileIcon::Stairs),
+            Self::RoomTiles => "images/Tiles/Throne_room.png",
+            Self::Heroes => "images/Heroes/Barbarian.png",
+            Self::Monsters => "images/Monsters/Goblin.png",
+            Self::Furniture => "images/Furniture/Table.png",
+            Self::Overlays => "images/Items/Lava.png",
+            Self::Eraser => "images/Markers/Token_X.png",
+        })
+    }
+
+    pub fn shortcut(self) -> Option<&'static str> {
+        match self {
+            Self::RoomTiles => Some("G"),
+            Self::Heroes => Some("H"),
+            Self::Monsters => Some("M"),
+            Self::Furniture => Some("F"),
+            Self::Overlays => Some("O"),
+            Self::Eraser => Some("X"),
+            _ => None,
+        }
+    }
+
+    pub fn for_brush(brush: Brush) -> Self {
+        match brush {
+            Brush::Wall | Brush::Floor | Brush::Entry => Self::Terrain,
+            Brush::Door
+            | Brush::SecretDoor
+            | Brush::DoorEdgeE
+            | Brush::DoorEdgeS
+            | Brush::SecretEdgeE
+            | Brush::SecretEdgeS => Self::Doors,
+            Brush::Spear
+            | Brush::Pit
+            | Brush::FallingBlock
+            | Brush::Axe
+            | Brush::Blade
+            | Brush::Acid
+            | Brush::MovingBlock => Self::Traps,
+            Brush::Stairs | Brush::Teleport | Brush::MineGold => Self::Special,
+        }
+    }
+
+    pub fn for_tool(tool: EntTool) -> Self {
+        match tool {
+            EntTool::Hero(_) => Self::Heroes,
+            EntTool::Monster(_) => Self::Monsters,
+            EntTool::Furniture(_) => Self::Furniture,
+            EntTool::Overlay(_) => Self::Overlays,
+            EntTool::Eraser => Self::Eraser,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PaletteAction {
+    Brush(Brush),
+    Hero(usize),
+    Monster(usize),
+    Furniture(usize),
+    Overlay(usize),
+    RoomTile(usize),
+    Eraser,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PaletteEntry {
+    pub action: PaletteAction,
+    pub label: &'static str,
+    pub image: Option<&'static str>,
+    pub description: &'static str,
+    pub shortcut: Option<&'static str>,
+}
+
+fn hero_palette_image(class: &str) -> Option<&'static str> {
+    crate::gfx::assets::hero_icon(class)
+        .or_else(|| crate::gfx::assets::token_icon(class.chars().next().unwrap_or('H')))
+}
+
+fn monster_palette_image(race: &str) -> Option<&'static str> {
+    crate::gfx::assets::monster_icon(&race.to_ascii_lowercase())
+        .or_else(|| crate::gfx::assets::token_icon('M'))
+}
+
+/// Construye las piezas visibles de una categoría de la paleta.
+pub fn palette_entries(category: PaletteCategory) -> Vec<PaletteEntry> {
+    use crate::gfx::assets::{furniture_icon, token_icon};
+    match category {
+        PaletteCategory::Terrain
+        | PaletteCategory::Doors
+        | PaletteCategory::Traps
+        | PaletteCategory::Special => Brush::ALL
+            .iter()
+            .filter(|(brush, _, _)| PaletteCategory::for_brush(*brush) == category)
+            .map(|(brush, _, _)| PaletteEntry {
+                action: PaletteAction::Brush(*brush),
+                label: brush.label(),
+                image: Some(brush.icon()),
+                description: brush.description(),
+                shortcut: Some(brush.shortcut()),
+            })
+            .collect(),
+        PaletteCategory::RoomTiles => crate::map::room_tile::ROOM_TILE_IMAGES
+            .iter()
+            .enumerate()
+            .map(|(i, (name, path))| PaletteEntry {
+                action: PaletteAction::RoomTile(i),
+                label: name,
+                image: Some(path),
+                description: "Ficha de habitación. Pulsa G sobre una casilla de la sala para aplicarla; Ctrl+G la quita.",
+                shortcut: Some("G"),
+            })
+            .collect(),
+        PaletteCategory::Heroes => HERO_ARCHETYPES
+            .iter()
+            .enumerate()
+            .map(|(i, arch)| PaletteEntry {
+                action: PaletteAction::Hero(i),
+                label: arch.display,
+                image: hero_palette_image(arch.class),
+                description: arch.special,
+                shortcut: Some("H"),
+            })
+            .collect(),
+        PaletteCategory::Monsters => MONSTER_RACES
+            .iter()
+            .enumerate()
+            .map(|(i, (name, race))| PaletteEntry {
+                action: PaletteAction::Monster(i),
+                label: name,
+                image: monster_palette_image(race),
+                description: "Enemigo. Haz clic en una casilla para colocarlo; Tab cambia de raza.",
+                shortcut: Some("M"),
+            })
+            .collect(),
+        PaletteCategory::Furniture => FURNITURE_KINDS
+            .iter()
+            .enumerate()
+            .map(|(i, (name, _))| PaletteEntry {
+                action: PaletteAction::Furniture(i),
+                label: name,
+                image: furniture_icon(name),
+                description: "Mueble sólido: ocupa su huella y bloquea el paso.",
+                shortcut: Some("F"),
+            })
+            .collect(),
+        PaletteCategory::Overlays => OVERLAY_KINDS
+            .iter()
+            .enumerate()
+            .map(|(i, (name, _, vision))| PaletteEntry {
+                action: PaletteAction::Overlay(i),
+                label: name,
+                image: furniture_icon(name),
+                description: if *vision {
+                    "Superposición sobre el suelo: bloquea la visión pero no el paso."
+                } else {
+                    "Superposición sobre el suelo: no bloquea el paso."
+                },
+                shortcut: Some("O"),
+            })
+            .collect(),
+        PaletteCategory::Eraser => vec![PaletteEntry {
+            action: PaletteAction::Eraser,
+            label: "Borrar",
+            image: token_icon('X'),
+            description: "Borra héroes, monstruos, muebles y capas de la casilla. Clic derecho también borra.",
+            shortcut: Some("X"),
+        }],
+    }
+}
+
+pub fn is_palette_action_active(ed: &EditorState, action: PaletteAction) -> bool {
+    match action {
+        PaletteAction::Brush(brush) => ed.brush == brush,
+        PaletteAction::Hero(i) => ed.tool == EntTool::Hero(i),
+        PaletteAction::Monster(i) => ed.tool == EntTool::Monster(i),
+        PaletteAction::Furniture(i) => ed.tool == EntTool::Furniture(i),
+        PaletteAction::Overlay(i) => ed.tool == EntTool::Overlay(i),
+        PaletteAction::RoomTile(i) => ed.room_tile_choice == Some(i),
+        PaletteAction::Eraser => ed.tool == EntTool::Eraser,
+    }
+}
+
+/// Aplica la pieza elegida en la paleta como herramienta activa.
+pub fn apply_palette_action(ed: &mut EditorState, action: PaletteAction) {
+    match action {
+        PaletteAction::Brush(brush) => {
+            ed.brush = brush;
+            ed.palette_category = PaletteCategory::for_brush(brush);
+            ed.status = format!("Brocha: {}", brush.label());
+        }
+        PaletteAction::Hero(i) => {
+            if let Some(arch) = HERO_ARCHETYPES.get(i) {
+                ed.tool = EntTool::Hero(i);
+                ed.palette_category = PaletteCategory::Heroes;
+                ed.status = format!("Héroe: {}", arch.display);
+            }
+        }
+        PaletteAction::Monster(i) => {
+            if let Some((name, _)) = MONSTER_RACES.get(i) {
+                ed.tool = EntTool::Monster(i);
+                ed.palette_category = PaletteCategory::Monsters;
+                ed.status = format!("Monstruo: {name}");
+            }
+        }
+        PaletteAction::Furniture(i) => {
+            if let Some((name, _)) = FURNITURE_KINDS.get(i) {
+                ed.tool = EntTool::Furniture(i);
+                ed.palette_category = PaletteCategory::Furniture;
+                ed.status = format!("Mueble: {name}");
+            }
+        }
+        PaletteAction::Overlay(i) => {
+            if let Some((name, _, _)) = OVERLAY_KINDS.get(i) {
+                ed.tool = EntTool::Overlay(i);
+                ed.palette_category = PaletteCategory::Overlays;
+                ed.status = format!("Capa: {name}");
+            }
+        }
+        PaletteAction::RoomTile(i) => {
+            if let Some((name, _)) = crate::map::room_tile::ROOM_TILE_IMAGES.get(i) {
+                ed.room_tile_choice = Some(i);
+                ed.palette_category = PaletteCategory::RoomTiles;
+                ed.status = format!("Ficha {name}: pulsa G sobre una sala.");
+            }
+        }
+        PaletteAction::Eraser => {
+            ed.tool = EntTool::Eraser;
+            ed.palette_category = PaletteCategory::Eraser;
+            ed.status = "Borrador: clic en una casilla para quitar entidades.".to_string();
+        }
+    }
+}
+
+/// Texto e imagen de la pieza activa que se muestra en el panel de detalle.
+pub struct PieceInfo {
+    pub label: String,
+    pub description: String,
+    pub image: Option<&'static str>,
+    pub hint: Option<String>,
+}
+
+pub fn selected_piece(ed: &EditorState, category: PaletteCategory) -> PieceInfo {
+    use crate::gfx::assets::{furniture_icon, token_icon};
+    if category == PaletteCategory::RoomTiles {
+        if let Some((name, path)) = ed
+            .room_tile_choice
+            .and_then(|i| crate::map::room_tile::ROOM_TILE_IMAGES.get(i))
+        {
+            return PieceInfo {
+                label: name.replace('_', " "),
+                description: "Ficha de habitación. Pulsa G sobre una casilla de la sala para aplicarla; Ctrl+G la quita.".to_string(),
+                image: Some(path),
+                hint: Some("Tecla G".to_string()),
+            };
+        }
+        return PieceInfo {
+            label: "Fichas de habitación".to_string(),
+            description:
+                "Elige una ficha de la cuadrícula y pulsa G sobre una sala para aplicarla."
+                    .to_string(),
+            image: crate::map::room_tile::ROOM_TILE_IMAGES
+                .first()
+                .map(|(_, path)| *path),
+            hint: Some(format!(
+                "{} fichas disponibles",
+                crate::map::room_tile::ROOM_TILE_IMAGES.len()
+            )),
+        };
+    }
+    if ed.step == EditorStep::Paint {
+        return PieceInfo {
+            label: ed.brush.label().to_string(),
+            description: ed.brush.description().to_string(),
+            image: Some(ed.brush.icon()),
+            hint: Some(format!("Tecla {}", ed.brush.shortcut())),
+        };
+    }
+    match ed.tool {
+        EntTool::Hero(i) => {
+            if let Some(arch) = HERO_ARCHETYPES.get(i) {
+                PieceInfo {
+                    label: arch.display.to_string(),
+                    description: arch.special.to_string(),
+                    image: hero_palette_image(arch.class),
+                    hint: Some(format!(
+                        "{} · Cuerpo {} · Mente {} · Defensa {}",
+                        arch.class, arch.body, arch.mind, arch.defense
+                    )),
+                }
+            } else {
+                PieceInfo {
+                    label: "Héroe".to_string(),
+                    description: "Elige un héroe en la paleta.".to_string(),
+                    image: None,
+                    hint: None,
+                }
+            }
+        }
+        EntTool::Monster(i) => {
+            if let Some((name, race)) = MONSTER_RACES.get(i) {
+                PieceInfo {
+                    label: (*name).to_string(),
+                    description: format!(
+                        "Enemigo ({race}). Haz clic en una casilla para colocarlo; Tab cambia de raza."
+                    ),
+                    image: monster_palette_image(race),
+                    hint: Some("Tecla M".to_string()),
+                }
+            } else {
+                PieceInfo {
+                    label: "Monstruo".to_string(),
+                    description: "Elige un monstruo en la paleta.".to_string(),
+                    image: None,
+                    hint: None,
+                }
+            }
+        }
+        EntTool::Furniture(i) => {
+            if let Some((name, _)) = FURNITURE_KINDS.get(i) {
+                let (fw, fh) = crate::map::furniture_size(name).unwrap_or((1, 1));
+                PieceInfo {
+                    label: (*name).to_string(),
+                    description: "Mueble sólido: ocupa su huella y bloquea el paso.".to_string(),
+                    image: furniture_icon(name),
+                    hint: Some(format!("Huella {fw}x{fh} · Tecla F")),
+                }
+            } else {
+                PieceInfo {
+                    label: "Mueble".to_string(),
+                    description: "Elige un mueble en la paleta.".to_string(),
+                    image: None,
+                    hint: None,
+                }
+            }
+        }
+        EntTool::Overlay(i) => {
+            if let Some((name, _, vision)) = OVERLAY_KINDS.get(i) {
+                PieceInfo {
+                    label: (*name).to_string(),
+                    description: if *vision {
+                        "Superposición sobre el suelo: bloquea la visión pero no el paso."
+                            .to_string()
+                    } else {
+                        "Superposición sobre el suelo: no bloquea el paso.".to_string()
+                    },
+                    image: furniture_icon(name),
+                    hint: Some(format!(
+                        "Bloquea visión: {} · Tecla O",
+                        if *vision { "sí" } else { "no" }
+                    )),
+                }
+            } else {
+                PieceInfo {
+                    label: "Capa".to_string(),
+                    description: "Elige una capa en la paleta.".to_string(),
+                    image: None,
+                    hint: None,
+                }
+            }
+        }
+        EntTool::Eraser => PieceInfo {
+            label: "Borrar".to_string(),
+            description: "Borra héroes, monstruos, muebles y capas de la casilla. Clic derecho también borra.".to_string(),
+            image: token_icon('X'),
+            hint: Some("Tecla X".to_string()),
+        },
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EditorStep {
     Size,
@@ -252,6 +780,12 @@ pub struct EditorState {
     pub brush: Brush,
     pub tool: EntTool,
     pub step: EditorStep,
+    /// Categoría visible en la paleta lateral.
+    pub palette_category: PaletteCategory,
+    /// Primera fila visible de la cuadrícula de la paleta.
+    pub palette_scroll: usize,
+    /// Ficha de habitación elegida en la paleta (si hay alguna).
+    pub room_tile_choice: Option<usize>,
     pub name: String,
     pub no_shop: bool,
     pub effects: Vec<MissionEffect>,
@@ -290,6 +824,9 @@ impl EditorState {
             brush: Brush::Floor,
             tool: EntTool::Hero(0),
             step: EditorStep::Size,
+            palette_category: PaletteCategory::Terrain,
+            palette_scroll: 0,
+            room_tile_choice: None,
             name: "mision_custom".to_string(),
             no_shop: false,
             effects: Vec::new(),
@@ -364,8 +901,10 @@ impl EditorState {
         self.no_shop = false;
         self.effects.clear();
         self.room_tiles.clear();
+        self.room_tile_choice = None;
         self.effect_index = 0;
         self.effect_edit = None;
+        self.palette_scroll = 0;
         self.undo.clear();
         self.redo.clear();
         self.status = "Tablero común cargado: borra las zonas que no uses.".to_string();
@@ -802,26 +1341,164 @@ fn room_char(room: u32, fallback: char) -> char {
     }
 }
 
-/// Dibuja el editor: rejilla + panel lateral.
-pub fn draw_editor(ed: &EditorState) {
-    use crate::gfx::map::BoardLayout;
-    let panel_w = 340.0;
-    let layout = BoardLayout {
-        ox: (macroquad::prelude::screen_width()
-            - panel_w
-            - ed.width as f32
-                * ((macroquad::prelude::screen_width() - panel_w - 20.0) / ed.width as f32)
-                    .min(macroquad::prelude::screen_height() / ed.height as f32)
-                    .clamp(8.0, 48.0))
-            / 2.0,
-        oy: 10.0,
-        tile: ((macroquad::prelude::screen_width() - panel_w - 20.0) / ed.width as f32)
-            .min(macroquad::prelude::screen_height() / ed.height as f32)
-            .clamp(8.0, 48.0),
-    };
-    let _ = layout;
-    draw_grid(ed);
-    draw_panel(ed);
+const PANEL_W: f32 = 380.0;
+const PANEL_MARGIN: f32 = 10.0;
+const INFO_H: f32 = 118.0;
+const CARD_GAP: f32 = 8.0;
+const CARD_H: f32 = 88.0;
+
+fn point_in_rect(r: Rect, p: Vec2) -> bool {
+    p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h
+}
+
+fn panel_rect() -> Rect {
+    Rect::new(
+        screen_width() - PANEL_W - PANEL_MARGIN,
+        PANEL_MARGIN,
+        PANEL_W,
+        screen_height() - PANEL_MARGIN * 2.0,
+    )
+}
+
+struct PanelLayout {
+    panel: Rect,
+    header: Rect,
+    body: Rect,
+    rail: Rect,
+    grid: Rect,
+    scrollbar: Rect,
+    info: Option<Rect>,
+    footer: Rect,
+}
+
+fn panel_layout(step: EditorStep) -> PanelLayout {
+    let panel = panel_rect();
+    let pad = 12.0;
+    let header = Rect::new(panel.x + pad, panel.y + 10.0, panel.w - pad * 2.0, 58.0);
+    let footer = Rect::new(
+        panel.x + pad,
+        panel.y + panel.h - 10.0 - 40.0,
+        panel.w - pad * 2.0,
+        40.0,
+    );
+    let has_palette = !PaletteCategory::for_step(step).is_empty();
+    let info = has_palette.then(|| {
+        Rect::new(
+            panel.x + pad,
+            footer.y - 8.0 - INFO_H,
+            panel.w - pad * 2.0,
+            INFO_H,
+        )
+    });
+    let body_top = header.y + header.h + 8.0;
+    let body_bottom = info.map(|r| r.y - 8.0).unwrap_or(footer.y - 8.0);
+    let body = Rect::new(
+        panel.x + pad,
+        body_top,
+        panel.w - pad * 2.0,
+        (body_bottom - body_top).max(120.0),
+    );
+    let rail_w = 116.0;
+    let rail = Rect::new(body.x, body.y, rail_w, body.h);
+    let grid_x = rail.x + rail.w + 8.0;
+    let grid_w = (body.x + body.w - grid_x).max(80.0);
+    let grid = Rect::new(grid_x, body.y, grid_w, body.h);
+    let scrollbar = Rect::new(grid.x + grid.w - 7.0, grid.y, 7.0, grid.h);
+    PanelLayout {
+        panel,
+        header,
+        body,
+        rail,
+        grid,
+        scrollbar,
+        info,
+        footer,
+    }
+}
+
+fn step_label(step: EditorStep) -> &'static str {
+    match step {
+        EditorStep::Size => "1 Tamaño",
+        EditorStep::Paint => "2 Pintar",
+        EditorStep::Entities => "3 Ent.",
+        EditorStep::Effects => "4 Efectos",
+        EditorStep::Save => "5 Guardar",
+    }
+}
+
+fn step_tab_rects(header: Rect) -> [(EditorStep, Rect); 5] {
+    let steps = [
+        EditorStep::Size,
+        EditorStep::Paint,
+        EditorStep::Entities,
+        EditorStep::Effects,
+        EditorStep::Save,
+    ];
+    let gap = 4.0;
+    let w = (header.w - gap * 4.0) / 5.0;
+    let y = header.y + 28.0;
+    let h = 26.0;
+    let mut out = [(EditorStep::Size, Rect::new(0.0, 0.0, 0.0, 0.0)); 5];
+    for (i, step) in steps.into_iter().enumerate() {
+        out[i] = (step, Rect::new(header.x + i as f32 * (w + gap), y, w, h));
+    }
+    out
+}
+
+fn current_palette_category(ed: &EditorState) -> PaletteCategory {
+    let cats = PaletteCategory::for_step(ed.step);
+    if cats.contains(&ed.palette_category) {
+        ed.palette_category
+    } else {
+        cats.first().copied().unwrap_or(PaletteCategory::Terrain)
+    }
+}
+
+fn palette_cat_rect(rail: Rect, index: usize, count: usize) -> Rect {
+    let gap = 5.0;
+    let h =
+        ((rail.h - gap * count.saturating_sub(1) as f32) / count.max(1) as f32).clamp(22.0, 36.0);
+    Rect::new(rail.x, rail.y + index as f32 * (h + gap), rail.w, h)
+}
+
+fn palette_grid_metrics(layout: &PanelLayout) -> (f32, f32, usize) {
+    let content_w = (layout.grid.w - 10.0).max(40.0);
+    let card_w = ((content_w - CARD_GAP) / 2.0).floor().max(40.0);
+    let rows_visible = (((layout.grid.h + CARD_GAP) / (CARD_H + CARD_GAP)).floor() as usize).max(1);
+    (card_w, CARD_H, rows_visible)
+}
+
+fn palette_card_rect(grid: Rect, card_w: f32, card_h: f32, row: usize, col: usize) -> Rect {
+    Rect::new(
+        grid.x + col as f32 * (card_w + CARD_GAP),
+        grid.y + row as f32 * (card_h + CARD_GAP),
+        card_w,
+        card_h,
+    )
+}
+
+fn footer_help(step: EditorStep) -> &'static str {
+    match step {
+        EditorStep::Size => {
+            "Flechas: tamaño · C tablero · F First Light · B [BASE] · Enter pintar · Esc menú"
+        }
+        EditorStep::Paint => {
+            "Clic/arrastrar: pintar · Ctrl+Z/Y · N tienda · G ficha · Enter entidades · Esc atrás"
+        }
+        EditorStep::Entities => {
+            "Clic: colocar · Clic der.: borrar · Tab: cambiar · Enter efectos · Esc pintar"
+        }
+        EditorStep::Effects => {
+            "A añadir · Supr borrar · 1-6 editar · ↑↓ elegir · Enter guardar · Esc atrás"
+        }
+        EditorStep::Save => "Enter/F5 guardar y probar · Esc menú",
+    }
+}
+
+/// Dibuja el editor: rejilla + paleta lateral con miniaturas reales.
+pub fn draw_editor(ed: &EditorState, assets: &Assets) {
+    draw_grid(ed, assets);
+    draw_panel(ed, assets);
 }
 
 fn tile_px(ed: &EditorState, panel_w: f32) -> (f32, f32, f32) {
@@ -860,10 +1537,24 @@ fn cell_color(tile: Tile, has_entity: bool) -> macroquad::prelude::Color {
     }
 }
 
-fn draw_grid(ed: &EditorState) {
+fn tile_editor_icon(tile: Tile) -> Option<&'static str> {
+    use crate::gfx::assets::{TileIcon, tile_icon};
+    match tile {
+        Tile::Door { open: true } => Some(tile_icon(TileIcon::DoorOpen)),
+        Tile::Door { open: false } => Some(tile_icon(TileIcon::DoorClosed)),
+        Tile::SecretDoor { .. } => Some(tile_icon(TileIcon::SecretClosed)),
+        Tile::Stairs => Some(tile_icon(TileIcon::Stairs)),
+        Tile::Pit { .. } => Some(tile_icon(TileIcon::Pit)),
+        Tile::Trap { kind, .. } => Some(tile_icon(TileIcon::Trap(kind))),
+        Tile::Blocked => Some(tile_icon(TileIcon::Blocked)),
+        Tile::Wall | Tile::Floor => None,
+    }
+}
+
+fn draw_grid(ed: &EditorState, assets: &Assets) {
+    use crate::gfx::assets::draw_icon;
     use macroquad::prelude::*;
-    let panel_w = 340.0;
-    let (ox, oy, tile) = tile_px(ed, panel_w);
+    let (ox, oy, tile) = tile_px(ed, PANEL_W);
     for y in 0..ed.height as i32 {
         for x in 0..ed.width as i32 {
             let px = ox + x as f32 * tile;
@@ -871,37 +1562,82 @@ fn draw_grid(ed: &EditorState) {
             let has_entity = ed.heroes.iter().any(|e| e.x == x && e.y == y)
                 || ed.monsters.iter().any(|e| e.x == x && e.y == y)
                 || ed.furniture.iter().any(|e| e.x == x && e.y == y);
-            draw_rectangle(px, py, tile, tile, cell_color(ed.tile_at(x, y), has_entity));
+            let kind = ed.tile_at(x, y);
+            draw_rectangle(px, py, tile, tile, cell_color(kind, has_entity));
+            if tile >= 14.0
+                && let Some(path) = tile_editor_icon(kind)
+            {
+                draw_icon(assets, path, px + 1.0, py + 1.0, tile - 2.0);
+            }
             draw_rectangle_lines(px, py, tile, tile, 1.0, BLACK);
         }
     }
-    // Entidades como letras.
+    for &(ex, ey) in &ed.entries {
+        let (px, py) = (ox + ex as f32 * tile, oy + ey as f32 * tile);
+        draw_rectangle_lines(px + 2.0, py + 2.0, tile - 4.0, tile - 4.0, 1.5, GOLD);
+    }
     for hero in &ed.heroes {
         let (px, py) = (ox + hero.x as f32 * tile, oy + hero.y as f32 * tile);
-        draw_circle(px + tile / 2.0, py + tile / 2.0, tile * 0.35, BLUE);
-        draw_text("H", px + tile * 0.32, py + tile * 0.68, tile * 0.4, WHITE);
+        let drawn = hero_palette_image(&hero.class).is_some_and(|path| {
+            draw_icon(
+                assets,
+                path,
+                px + tile * 0.06,
+                py + tile * 0.06,
+                tile * 0.88,
+            )
+        });
+        if !drawn {
+            draw_circle(px + tile / 2.0, py + tile / 2.0, tile * 0.35, BLUE);
+            draw_text("H", px + tile * 0.32, py + tile * 0.68, tile * 0.4, WHITE);
+        }
     }
     for monster in &ed.monsters {
         let (px, py) = (ox + monster.x as f32 * tile, oy + monster.y as f32 * tile);
-        draw_circle(px + tile / 2.0, py + tile / 2.0, tile * 0.35, RED);
-        draw_text("M", px + tile * 0.32, py + tile * 0.68, tile * 0.4, WHITE);
+        let drawn = monster_palette_image(&monster.race).is_some_and(|path| {
+            draw_icon(
+                assets,
+                path,
+                px + tile * 0.06,
+                py + tile * 0.06,
+                tile * 0.88,
+            )
+        });
+        if !drawn {
+            draw_circle(px + tile / 2.0, py + tile / 2.0, tile * 0.35, RED);
+            draw_text("M", px + tile * 0.32, py + tile * 0.68, tile * 0.4, WHITE);
+        }
     }
     for furniture in &ed.furniture {
         let (px, py) = (
             ox + furniture.x as f32 * tile,
             oy + furniture.y as f32 * tile,
         );
-        draw_rectangle(
-            px + tile * 0.15,
-            py + tile * 0.15,
-            tile * 0.7,
-            tile * 0.7,
-            YELLOW,
-        );
+        let drawn = crate::gfx::assets::furniture_icon(&furniture.name).is_some_and(|path| {
+            draw_icon(
+                assets,
+                path,
+                px + tile * 0.08,
+                py + tile * 0.08,
+                tile * 0.84,
+            )
+        });
+        if !drawn {
+            draw_rectangle(
+                px + tile * 0.15,
+                py + tile * 0.15,
+                tile * 0.7,
+                tile * 0.7,
+                YELLOW,
+            );
+        }
     }
-    // Hover.
+    // Hover (solo sobre la rejilla, nunca sobre el panel lateral).
     let (mx, my) = mouse_position();
-    if let Some((cx, cy)) = pixel_to_cell_editor(ed, mx, my, panel_w) {
+    let mp = vec2(mx, my);
+    if !point_in_rect(panel_rect(), mp)
+        && let Some((cx, cy)) = pixel_to_cell_editor(ed, mx, my, PANEL_W)
+    {
         draw_rectangle_lines(
             ox + cx as f32 * tile,
             oy + cy as f32 * tile,
@@ -932,133 +1668,544 @@ pub fn pixel_to_cell_editor(
     }
 }
 
-fn draw_panel(ed: &EditorState) {
+fn draw_panel(ed: &EditorState, assets: &Assets) {
     use macroquad::prelude::*;
-    use macroquad::ui::{hash, root_ui, widgets::Window};
-    let panel_w = 340.0;
-    let panel_x = screen_width() - panel_w - 10.0;
-    if panel_x < 100.0 {
+    let layout = panel_layout(ed.step);
+    let mp = vec2(mouse_position().0, mouse_position().1);
+    draw_rectangle(
+        layout.panel.x,
+        layout.panel.y,
+        layout.panel.w,
+        layout.panel.h,
+        crate::gfx::menu::PANEL,
+    );
+    draw_rectangle_lines(
+        layout.panel.x,
+        layout.panel.y,
+        layout.panel.w,
+        layout.panel.h,
+        1.0,
+        crate::gfx::menu::EDGE,
+    );
+    crate::gfx::menu::text(
+        "CREAR MISIÓN",
+        layout.header.x,
+        layout.header.y + 20.0,
+        20.0,
+        crate::gfx::menu::GOLD,
+    );
+    for (step, rect) in step_tab_rects(layout.header) {
+        let selected = ed.step == step;
+        let hovered = point_in_rect(rect, mp);
+        let fill = if selected {
+            Color::new(0.23, 0.19, 0.14, 1.0)
+        } else if hovered {
+            crate::gfx::menu::PANEL_HOVER
+        } else {
+            Color::new(0.09, 0.08, 0.13, 1.0)
+        };
+        draw_rectangle(rect.x, rect.y, rect.w, rect.h, fill);
+        draw_rectangle_lines(
+            rect.x,
+            rect.y,
+            rect.w,
+            rect.h,
+            if selected { 1.5 } else { 1.0 },
+            if selected {
+                crate::gfx::menu::GOLD
+            } else {
+                crate::gfx::menu::EDGE
+            },
+        );
+        let label = crate::gfx::menu::ellipsis(step_label(step), rect.w - 4.0, 11);
+        crate::gfx::menu::text_centered(
+            &label,
+            rect.x + rect.w / 2.0,
+            rect.y + 17.0,
+            11.0,
+            if selected {
+                crate::gfx::menu::GOLD
+            } else if hovered {
+                WHITE
+            } else {
+                crate::gfx::menu::MUTED
+            },
+        );
+    }
+    match ed.step {
+        EditorStep::Size => draw_size_body(ed, layout.body),
+        EditorStep::Paint | EditorStep::Entities => {
+            draw_palette_body(ed, assets, &layout);
+        }
+        EditorStep::Effects => draw_effects_body(ed, layout.body),
+        EditorStep::Save => draw_save_body(ed, layout.body),
+    }
+    if let Some(info) = layout.info {
+        draw_piece_info(ed, assets, info, current_palette_category(ed));
+    }
+    let status = crate::gfx::menu::ellipsis(&ed.status, layout.footer.w, 12);
+    crate::gfx::menu::text(
+        &status,
+        layout.footer.x,
+        layout.footer.y + 13.0,
+        12.0,
+        crate::gfx::menu::GOLD,
+    );
+    let help = crate::gfx::menu::ellipsis(footer_help(ed.step), layout.footer.w, 11);
+    crate::gfx::menu::text(
+        &help,
+        layout.footer.x,
+        layout.footer.y + 31.0,
+        11.0,
+        crate::gfx::menu::MUTED,
+    );
+}
+
+fn draw_palette_body(ed: &EditorState, assets: &Assets, layout: &PanelLayout) {
+    use macroquad::prelude::*;
+    let cats = PaletteCategory::for_step(ed.step);
+    if cats.is_empty() {
         return;
     }
-    Window::new(
-        hash!("editor-panel"),
-        vec2(panel_x, 10.0),
-        vec2(panel_w, screen_height() - 20.0),
-    )
-    .label("Crear misión")
-    .titlebar(true)
-    .movable(false)
-    .ui(&mut root_ui(), |ui| {
-        ui.label(
-            None,
-            &format!(
-                "Paso: {} (1 Tamaño, 2 Pintar, 3 Entidades, 4 Efectos, 5 Guardar)",
-                match ed.step {
-                    EditorStep::Size => "1 Tamaño",
-                    EditorStep::Paint => "2 Pintar",
-                    EditorStep::Entities => "3 Entidades",
-                    EditorStep::Effects => "4 Efectos",
-                    EditorStep::Save => "5 Guardar",
-                }
-            ),
+    let category = current_palette_category(ed);
+    let mp = vec2(mouse_position().0, mouse_position().1);
+    for (i, cat) in cats.iter().enumerate() {
+        let rect = palette_cat_rect(layout.rail, i, cats.len());
+        let selected = *cat == category;
+        let hovered = point_in_rect(rect, mp);
+        let fill = if selected {
+            Color::new(0.23, 0.19, 0.14, 1.0)
+        } else if hovered {
+            crate::gfx::menu::PANEL_HOVER
+        } else {
+            Color::new(0.10, 0.09, 0.14, 1.0)
+        };
+        draw_rectangle(rect.x, rect.y, rect.w, rect.h, fill);
+        draw_rectangle_lines(
+            rect.x,
+            rect.y,
+            rect.w,
+            rect.h,
+            if selected { 1.5 } else { 1.0 },
+            if selected {
+                crate::gfx::menu::GOLD
+            } else {
+                crate::gfx::menu::EDGE
+            },
         );
-        ui.separator();
-        match ed.step {
-            EditorStep::Size => {
-                ui.label(None, &format!("Ancho: {}  Alto: {}", ed.width, ed.height));
-                ui.label(None, "Flechas/IzqDer: ancho, Arriba/Abajo: alto");
-                ui.label(None, "C: tablero común | F: First Light | B: usar [BASE]");
-                ui.label(None, "Enter: siguiente | Esc: menú");
-                ui.label(None, &ed.status);
-            }
-            EditorStep::Paint => {
-                ui.label(None, "Brocha (teclas indicadas o click):");
-                for (brush, name, _) in Brush::ALL {
-                    let marker = if *brush == ed.brush { ">" } else { " " };
-                    ui.label(None, &format!("{marker} {name}"));
-                }
-                ui.separator();
-                ui.label(
-                    None,
-                    "Click (o arrastrar): pintar. Ctrl+Z/Ctrl+Y: deshacer/rehacer.",
-                );
-                ui.label(
-                    None,
-                    &format!(
-                        "N: tienda {} · puertas [ ] ; ' · , teletransporte · . oro de mina",
-                        if ed.no_shop {
-                            "desactivada"
-                        } else {
-                            "activada"
-                        }
-                    ),
-                );
-                ui.label(
-                    None,
-                    &format!(
-                        "G: ficha de habitación ({} asignadas) · Ctrl+G: borrar",
-                        ed.room_tiles.len()
-                    ),
-                );
-            }
-            EditorStep::Entities => {
-                ui.label(
-                    None,
-                    "H: héroe | M: monstruo | F: mueble | O: overlay | X: borrar",
-                );
-                ui.label(None, "Tab: cambiar clase/raza. Click: colocar.");
-                ui.label(
-                    None,
-                    &format!(
-                        "Héroes: {}  Monstruos: {}  Muebles/overlays: {}",
-                        ed.heroes.len(),
-                        ed.monsters.len(),
-                        ed.furniture.len()
-                    ),
-                );
-                ui.separator();
-                ui.label(None, "E: editor de efectos [EFFECT].");
-                ui.label(None, "Esc: atrás. Enter: efectos.");
-            }
-            EditorStep::Effects => {
-                ui.label(None, "A: añadir · Supr: borrar · ↑↓: elegir");
-                ui.label(None, "1: trigger · 2: sala · 3: id · 4: mensaje");
-                ui.label(None, "5: objetivo · 6: repetir · Enter: guardar");
-                ui.separator();
-                if ed.effects.is_empty() {
-                    ui.label(None, "(sin efectos)");
+        let icon_size = (rect.h - 8.0).clamp(16.0, 22.0);
+        let drawn = cat.icon().is_some_and(|path| {
+            crate::gfx::assets::draw_fit(
+                assets,
+                path,
+                rect.x + 4.0,
+                rect.y + (rect.h - icon_size) / 2.0,
+                icon_size,
+                icon_size,
+            )
+        });
+        if !drawn {
+            draw_rectangle(
+                rect.x + 6.0,
+                rect.y + (rect.h - icon_size) / 2.0,
+                icon_size,
+                icon_size,
+                crate::gfx::menu::EDGE,
+            );
+        }
+        let max_label_w = rect.w - 30.0 - if cat.shortcut().is_some() { 14.0 } else { 4.0 };
+        let label = crate::gfx::menu::ellipsis(cat.label(), max_label_w, 11);
+        crate::gfx::menu::text(
+            &label,
+            rect.x + 28.0,
+            rect.y + rect.h * 0.64,
+            11.0,
+            if selected {
+                crate::gfx::menu::GOLD
+            } else {
+                WHITE
+            },
+        );
+        if let Some(shortcut) = cat.shortcut() {
+            crate::gfx::menu::text(
+                shortcut,
+                rect.x + rect.w - 15.0,
+                rect.y + rect.h * 0.64,
+                10.0,
+                crate::gfx::menu::MUTED,
+            );
+        }
+    }
+
+    let entries = palette_entries(category);
+    let (card_w, card_h, rows_visible) = palette_grid_metrics(layout);
+    let total_rows = entries.len().div_ceil(2);
+    let max_scroll = total_rows.saturating_sub(rows_visible);
+    let scroll = ed.palette_scroll.min(max_scroll);
+    for row in 0..rows_visible {
+        for col in 0..2 {
+            let idx = (scroll + row) * 2 + col;
+            let Some(entry) = entries.get(idx) else {
+                break;
+            };
+            let rect = palette_card_rect(layout.grid, card_w, card_h, row, col);
+            let selected = is_palette_action_active(ed, entry.action);
+            let hovered = point_in_rect(rect, mp);
+            let fill = if selected {
+                Color::new(0.23, 0.19, 0.14, 1.0)
+            } else if hovered {
+                crate::gfx::menu::PANEL_HOVER
+            } else {
+                Color::new(0.11, 0.10, 0.15, 1.0)
+            };
+            draw_rectangle(rect.x, rect.y, rect.w, rect.h, fill);
+            draw_rectangle_lines(
+                rect.x,
+                rect.y,
+                rect.w,
+                rect.h,
+                if selected { 2.0 } else { 1.0 },
+                if selected {
+                    crate::gfx::menu::GOLD
+                } else if hovered {
+                    Color::new(0.55, 0.50, 0.45, 1.0)
                 } else {
-                    for (i, effect) in ed.effects.iter().enumerate() {
-                        let mark = if i == ed.effect_index { ">" } else { " " };
-                        let trigger = match effect.trigger {
-                            EffectTrigger::Start => "inicio",
-                            EffectTrigger::EnterRoom => "entrar_sala",
-                            EffectTrigger::SearchTreasure => "buscar_tesoro",
-                            EffectTrigger::Kill => "matar",
-                            EffectTrigger::SearchTraps => "buscar_trampas",
-                            EffectTrigger::EndTurn => "fin_turno",
-                            EffectTrigger::ZargonTurn => "turno_zargon",
-                        };
-                        let room = effect
-                            .room
-                            .map(|r| format!(" sala {r}"))
-                            .unwrap_or_default();
-                        ui.label(None, &format!("{mark} {} [{}{}]", effect.id, trigger, room));
-                    }
-                }
-                ui.separator();
-                ui.label(None, &ed.status);
-                ui.label(None, "F5: guardar y probar · Esc: atrás.");
+                    crate::gfx::menu::EDGE
+                },
+            );
+            let thumb = Rect::new(rect.x + 5.0, rect.y + 5.0, rect.w - 10.0, rect.h - 27.0);
+            draw_rectangle(
+                thumb.x,
+                thumb.y,
+                thumb.w,
+                thumb.h,
+                Color::new(0.06, 0.05, 0.09, 0.75),
+            );
+            let drawn = entry.image.is_some_and(|path| {
+                crate::gfx::assets::draw_fit(
+                    assets,
+                    path,
+                    thumb.x + 3.0,
+                    thumb.y + 2.0,
+                    thumb.w - 6.0,
+                    thumb.h - 4.0,
+                )
+            });
+            if !drawn {
+                let ch = entry.label.chars().next().unwrap_or('?').to_string();
+                crate::gfx::menu::text_centered(
+                    &ch,
+                    thumb.x + thumb.w / 2.0,
+                    thumb.y + thumb.h * 0.68,
+                    20.0,
+                    crate::gfx::menu::MUTED,
+                );
             }
-            EditorStep::Save => {
-                ui.label(None, &format!("Nombre: {}_", ed.name));
-                ui.label(None, "Escribe el nombre (Enter: guardar).");
-                ui.separator();
-                ui.label(None, &ed.status);
-                ui.label(None, "Enter/F5: guardar y probar | Esc: menú.");
+            let label = crate::gfx::menu::ellipsis(entry.label, rect.w - 8.0, 12);
+            crate::gfx::menu::text_centered(
+                &label,
+                rect.x + rect.w / 2.0,
+                rect.y + rect.h - 7.0,
+                12.0,
+                if selected {
+                    crate::gfx::menu::GOLD
+                } else {
+                    WHITE
+                },
+            );
+            if let Some(shortcut) = entry.shortcut {
+                let badge = Rect::new(rect.x + 4.0, rect.y + 4.0, 20.0, 16.0);
+                draw_rectangle(
+                    badge.x,
+                    badge.y,
+                    badge.w,
+                    badge.h,
+                    Color::new(0.0, 0.0, 0.0, 0.70),
+                );
+                crate::gfx::menu::text_centered(
+                    shortcut,
+                    badge.x + badge.w / 2.0,
+                    badge.y + 12.0,
+                    10.0,
+                    crate::gfx::menu::GOLD,
+                );
             }
         }
+    }
+    draw_palette_scrollbar(scroll, total_rows, rows_visible, layout.scrollbar);
+}
+
+fn draw_palette_scrollbar(scroll: usize, total: usize, visible: usize, track: Rect) {
+    use macroquad::prelude::*;
+    if total <= visible || visible == 0 {
+        return;
+    }
+    draw_rectangle(
+        track.x,
+        track.y,
+        track.w,
+        track.h,
+        Color::new(0.06, 0.05, 0.09, 0.85),
+    );
+    draw_rectangle_lines(
+        track.x,
+        track.y,
+        track.w,
+        track.h,
+        1.0,
+        crate::gfx::menu::EDGE,
+    );
+    let max_scroll = total - visible;
+    let thumb_h = (track.h * visible as f32 / total as f32)
+        .max(24.0)
+        .min(track.h);
+    let thumb_y = if max_scroll == 0 {
+        track.y
+    } else {
+        track.y + (scroll.min(max_scroll) as f32 / max_scroll as f32) * (track.h - thumb_h)
+    };
+    draw_rectangle(
+        track.x + 1.0,
+        thumb_y,
+        track.w - 2.0,
+        thumb_h,
+        crate::gfx::menu::GOLD,
+    );
+}
+
+fn draw_piece_info(ed: &EditorState, assets: &Assets, info_rect: Rect, category: PaletteCategory) {
+    use macroquad::prelude::*;
+    let info = selected_piece(ed, category);
+    draw_rectangle(
+        info_rect.x,
+        info_rect.y,
+        info_rect.w,
+        info_rect.h,
+        Color::new(0.09, 0.08, 0.13, 0.96),
+    );
+    draw_rectangle_lines(
+        info_rect.x,
+        info_rect.y,
+        info_rect.w,
+        info_rect.h,
+        1.0,
+        crate::gfx::menu::EDGE,
+    );
+    let img_size = 64.0;
+    let img_rect = Rect::new(info_rect.x + 8.0, info_rect.y + 8.0, img_size, img_size);
+    draw_rectangle(
+        img_rect.x,
+        img_rect.y,
+        img_rect.w,
+        img_rect.h,
+        Color::new(0.05, 0.04, 0.08, 0.85),
+    );
+    let drawn = info.image.is_some_and(|path| {
+        crate::gfx::assets::draw_fit(
+            assets,
+            path,
+            img_rect.x + 3.0,
+            img_rect.y + 3.0,
+            img_rect.w - 6.0,
+            img_rect.h - 6.0,
+        )
     });
+    if !drawn {
+        let ch = info.label.chars().next().unwrap_or('?').to_string();
+        crate::gfx::menu::text_centered(
+            &ch,
+            img_rect.x + img_rect.w / 2.0,
+            img_rect.y + img_rect.h * 0.66,
+            24.0,
+            crate::gfx::menu::MUTED,
+        );
+    }
+    let tx = info_rect.x + 8.0 + img_size + 10.0;
+    let tw = (info_rect.x + info_rect.w - 8.0 - tx).max(80.0);
+    let label = crate::gfx::menu::ellipsis(&info.label, tw, 15);
+    crate::gfx::menu::text(&label, tx, info_rect.y + 22.0, 15.0, crate::gfx::menu::GOLD);
+    if let Some(hint) = &info.hint {
+        let hint = crate::gfx::menu::ellipsis(hint, tw, 10);
+        crate::gfx::menu::text(&hint, tx, info_rect.y + 38.0, 10.0, crate::gfx::menu::MUTED);
+    }
+    let mut y = info_rect.y + 56.0;
+    for line in crate::gfx::menu::wrap_all(&info.description, tw, 12) {
+        if y > info_rect.y + info_rect.h - 7.0 {
+            break;
+        }
+        crate::gfx::menu::text(&line, tx, y, 12.0, WHITE);
+        y += 15.0;
+    }
+}
+
+fn draw_size_body(ed: &EditorState, body: Rect) {
+    crate::gfx::menu::text(
+        "TAMAÑO Y PLANTILLA",
+        body.x,
+        body.y + 18.0,
+        16.0,
+        crate::gfx::menu::GOLD,
+    );
+    crate::gfx::menu::text(
+        &format!("{} × {} casillas", ed.width, ed.height),
+        body.x,
+        body.y + 52.0,
+        26.0,
+        WHITE,
+    );
+    let mut y = body.y + 78.0;
+    for text_line in [
+        "Flechas izquierda/derecha: ancho (8-28). Arriba/abajo: alto (8-21).",
+        "C: cargar tablero común · F: cargar plantilla First Light.",
+        "B: guardar con [BASE] + máscara o con [TILES] completo.",
+        "Enter: pasar a pintar. Esc: volver al menú principal.",
+    ] {
+        for line in crate::gfx::menu::wrap_all(text_line, body.w, 13) {
+            crate::gfx::menu::text(&line, body.x, y, 13.0, WHITE);
+            y += 18.0;
+        }
+        y += 6.0;
+    }
+    let base = match (&ed.base_path, ed.use_base) {
+        (Some(path), true) => format!("Plantilla activa: {path} ([BASE] activado)."),
+        (Some(path), false) => {
+            format!("Plantilla cargada: {path} (se guardará [TILES] completo).")
+        }
+        _ => "Sin plantilla: mapa nuevo desde cero.".to_string(),
+    };
+    for line in crate::gfx::menu::wrap_all(&base, body.w, 12) {
+        crate::gfx::menu::text(&line, body.x, y, 12.0, crate::gfx::menu::MUTED);
+        y += 16.0;
+    }
+}
+
+fn effect_trigger_label(trigger: EffectTrigger) -> &'static str {
+    match trigger {
+        EffectTrigger::Start => "inicio",
+        EffectTrigger::EnterRoom => "entrar_sala",
+        EffectTrigger::SearchTreasure => "buscar_tesoro",
+        EffectTrigger::Kill => "matar",
+        EffectTrigger::SearchTraps => "buscar_trampas",
+        EffectTrigger::EndTurn => "fin_turno",
+        EffectTrigger::ZargonTurn => "turno_zargon",
+    }
+}
+
+fn draw_effects_body(ed: &EditorState, body: Rect) {
+    use macroquad::prelude::*;
+    crate::gfx::menu::text(
+        "EFECTOS DE MISIÓN",
+        body.x,
+        body.y + 18.0,
+        16.0,
+        crate::gfx::menu::GOLD,
+    );
+    let mut y = body.y + 40.0;
+    for line in crate::gfx::menu::wrap_all(
+        "A: añadir · Supr/X: borrar · ↑↓: elegir · 1: trigger · 2: sala · 3: id · 4: mensaje · 5: objetivo · 6: repetir · Enter: guardar.",
+        body.w,
+        12,
+    ) {
+        crate::gfx::menu::text(&line, body.x, y, 12.0, crate::gfx::menu::MUTED);
+        y += 16.0;
+    }
+    y += 8.0;
+    if ed.effects.is_empty() {
+        crate::gfx::menu::text("(sin efectos)", body.x, y, 13.0, crate::gfx::menu::MUTED);
+        return;
+    }
+    let row_h = 26.0;
+    for (i, effect) in ed.effects.iter().enumerate() {
+        if y + row_h > body.y + body.h {
+            break;
+        }
+        let selected = i == ed.effect_index;
+        let rect = Rect::new(body.x, y - 18.0, body.w, row_h - 4.0);
+        if selected {
+            draw_rectangle(
+                rect.x,
+                rect.y,
+                rect.w,
+                rect.h,
+                Color::new(0.23, 0.19, 0.14, 1.0),
+            );
+            draw_rectangle_lines(rect.x, rect.y, rect.w, rect.h, 1.0, crate::gfx::menu::GOLD);
+        }
+        let room = effect
+            .room
+            .map(|r| format!(" · sala {r}"))
+            .unwrap_or_default();
+        let label = format!(
+            "{} {}{} [{}]",
+            if selected { ">" } else { " " },
+            effect.id,
+            room,
+            effect_trigger_label(effect.trigger)
+        );
+        let shown = crate::gfx::menu::ellipsis(&label, rect.w - 8.0, 13);
+        crate::gfx::menu::text(
+            &shown,
+            rect.x + 6.0,
+            y,
+            13.0,
+            if selected {
+                crate::gfx::menu::GOLD
+            } else {
+                WHITE
+            },
+        );
+        y += row_h;
+    }
+}
+
+fn draw_save_body(ed: &EditorState, body: Rect) {
+    use macroquad::prelude::*;
+    crate::gfx::menu::text(
+        "GUARDAR MISIÓN",
+        body.x,
+        body.y + 18.0,
+        16.0,
+        crate::gfx::menu::GOLD,
+    );
+    crate::gfx::menu::text(
+        "Nombre del archivo:",
+        body.x,
+        body.y + 46.0,
+        12.0,
+        crate::gfx::menu::MUTED,
+    );
+    let field = Rect::new(body.x, body.y + 54.0, body.w, 38.0);
+    draw_rectangle(
+        field.x,
+        field.y,
+        field.w,
+        field.h,
+        Color::new(0.06, 0.05, 0.09, 1.0),
+    );
+    draw_rectangle_lines(
+        field.x,
+        field.y,
+        field.w,
+        field.h,
+        2.0,
+        crate::gfx::menu::GOLD,
+    );
+    crate::gfx::menu::text(
+        &format!("maps/{}_.txt", ed.name),
+        field.x + 10.0,
+        field.y + 26.0,
+        16.0,
+        WHITE,
+    );
+    let mut y = field.y + field.h + 20.0;
+    for line in crate::gfx::menu::wrap_all(
+        "Escribe el nombre (letras, números, _ o -). Enter o F5 guarda y prueba la misión. Esc vuelve al menú.",
+        body.w,
+        13,
+    ) {
+        crate::gfx::menu::text(&line, body.x, y, 13.0, crate::gfx::menu::MUTED);
+        y += 18.0;
+    }
 }
 
 /// Resultado del editor tras procesar input.
@@ -1071,13 +2218,137 @@ pub enum EditorOutcome {
     Play(String),
 }
 
+fn set_editor_step(ed: &mut EditorState, step: EditorStep) {
+    if ed.step == step {
+        return;
+    }
+    ed.step = step;
+    ed.effect_edit = None;
+    ed.palette_scroll = 0;
+    match step {
+        EditorStep::Paint => {
+            ed.palette_category = PaletteCategory::for_brush(ed.brush);
+        }
+        EditorStep::Entities => {
+            ed.palette_category = PaletteCategory::for_tool(ed.tool);
+        }
+        _ => {}
+    }
+}
+
+fn ensure_palette_selection_visible(ed: &mut EditorState) {
+    let layout = panel_layout(ed.step);
+    if PaletteCategory::for_step(ed.step).is_empty() {
+        return;
+    }
+    let category = current_palette_category(ed);
+    let entries = palette_entries(category);
+    let Some(index) = entries
+        .iter()
+        .position(|entry| is_palette_action_active(ed, entry.action))
+    else {
+        return;
+    };
+    let (_, _, rows_visible) = palette_grid_metrics(&layout);
+    let row = index / 2;
+    let total_rows = entries.len().div_ceil(2);
+    let max_scroll = total_rows.saturating_sub(rows_visible);
+    if row < ed.palette_scroll {
+        ed.palette_scroll = row;
+    } else if row >= ed.palette_scroll + rows_visible {
+        ed.palette_scroll = row + 1 - rows_visible;
+    }
+    ed.palette_scroll = ed.palette_scroll.min(max_scroll);
+}
+
+fn sync_palette_to_brush(ed: &mut EditorState) {
+    ed.palette_category = PaletteCategory::for_brush(ed.brush);
+    ensure_palette_selection_visible(ed);
+}
+
+fn sync_palette_to_tool(ed: &mut EditorState) {
+    ed.palette_category = PaletteCategory::for_tool(ed.tool);
+    ensure_palette_selection_visible(ed);
+}
+
+/// Gestiona clics/rueda sobre la pestaña de pasos y la paleta lateral.
+fn handle_panel_input(ed: &mut EditorState, mp: Vec2, left_click: bool, wheel: f32) {
+    let layout = panel_layout(ed.step);
+    if left_click {
+        for (step, rect) in step_tab_rects(layout.header) {
+            if point_in_rect(rect, mp) {
+                set_editor_step(ed, step);
+                return;
+            }
+        }
+    }
+    let cats = PaletteCategory::for_step(ed.step);
+    if cats.is_empty() {
+        return;
+    }
+    if left_click {
+        for (i, cat) in cats.iter().enumerate() {
+            let rect = palette_cat_rect(layout.rail, i, cats.len());
+            if point_in_rect(rect, mp) {
+                if ed.palette_category != *cat {
+                    ed.palette_category = *cat;
+                    ed.palette_scroll = 0;
+                }
+                return;
+            }
+        }
+    }
+    let category = current_palette_category(ed);
+    if ed.palette_category != category {
+        ed.palette_category = category;
+        ed.palette_scroll = 0;
+    }
+    let entries = palette_entries(category);
+    let (card_w, card_h, rows_visible) = palette_grid_metrics(&layout);
+    let total_rows = entries.len().div_ceil(2);
+    let max_scroll = total_rows.saturating_sub(rows_visible);
+    if point_in_rect(layout.grid, mp) && wheel.abs() > 0.01 {
+        if wheel > 0.0 {
+            ed.palette_scroll = ed.palette_scroll.saturating_sub(1);
+        } else {
+            ed.palette_scroll = (ed.palette_scroll + 1).min(max_scroll);
+        }
+    }
+    ed.palette_scroll = ed.palette_scroll.min(max_scroll);
+    if left_click && point_in_rect(layout.scrollbar, mp) && total_rows > rows_visible {
+        let t = ((mp.y - layout.scrollbar.y) / layout.scrollbar.h.max(1.0)).clamp(0.0, 1.0);
+        ed.palette_scroll = (t * max_scroll as f32).round() as usize;
+        return;
+    }
+    if left_click && point_in_rect(layout.grid, mp) {
+        for row in 0..rows_visible {
+            for col in 0..2 {
+                let idx = (ed.palette_scroll + row) * 2 + col;
+                let Some(entry) = entries.get(idx) else {
+                    continue;
+                };
+                let rect = palette_card_rect(layout.grid, card_w, card_h, row, col);
+                if point_in_rect(rect, mp) {
+                    apply_palette_action(ed, entry.action);
+                    return;
+                }
+            }
+        }
+    }
+}
+
 /// Teclas y ratón del editor. Devuelve el resultado del frame.
 pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
     use macroquad::prelude::*;
-    let panel_w = 340.0;
-    // Hover para pintar/colocar.
+    // Hover para pintar/colocar; el panel lateral nunca pinta en el mapa.
     let (mx, my) = mouse_position();
-    let cell = pixel_to_cell_editor(ed, mx, my, panel_w);
+    let mp = vec2(mx, my);
+    let over_panel = point_in_rect(panel_rect(), mp);
+    let cell = if over_panel {
+        None
+    } else {
+        pixel_to_cell_editor(ed, mx, my, PANEL_W)
+    };
     let ctrl = is_key_down(KeyCode::LeftControl) || is_key_down(KeyCode::RightControl);
     if ctrl && is_key_pressed(KeyCode::Z) {
         ed.undo();
@@ -1094,6 +2365,12 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
         }
         return EditorOutcome::Continue;
     }
+    handle_panel_input(
+        ed,
+        mp,
+        is_mouse_button_pressed(MouseButton::Left),
+        mouse_wheel().1,
+    );
 
     match ed.step {
         EditorStep::Size => {
@@ -1160,7 +2437,7 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                 };
             }
             if is_key_pressed(KeyCode::Enter) {
-                ed.step = EditorStep::Paint;
+                set_editor_step(ed, EditorStep::Paint);
             }
             if is_key_pressed(KeyCode::Escape) {
                 return EditorOutcome::Exit;
@@ -1179,25 +2456,32 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                         ed.room_tiles.retain(|t| t.room != room);
                         ed.status = format!("Ficha de sala {room} eliminada.");
                     } else {
-                        let images: Vec<&str> = crate::map::room_tile::ROOM_TILE_IMAGES
-                            .iter()
-                            .map(|(n, _)| *n)
-                            .collect();
+                        let images = crate::map::room_tile::ROOM_TILE_IMAGES;
+                        let chosen = ed
+                            .room_tile_choice
+                            .and_then(|i| images.get(i))
+                            .map(|(name, _)| *name);
                         if let Some(pos) = ed.room_tiles.iter().position(|t| t.room == room) {
                             ed.push_history();
                             let current = ed.room_tiles[pos].image.clone();
-                            let next = images
-                                .iter()
-                                .position(|n| *n == current)
-                                .map(|p| images[(p + 1) % images.len()])
-                                .unwrap_or(images[0]);
+                            let next = if let Some(chosen) = chosen {
+                                chosen
+                            } else {
+                                images
+                                    .iter()
+                                    .position(|(n, _)| *n == current)
+                                    .map(|p| images[(p + 1) % images.len()].0)
+                                    .unwrap_or(images[0].0)
+                            };
                             ed.room_tiles[pos].image = next.to_string();
                             ed.status = format!("Sala {room}: ficha {next}");
-                        } else if !images.is_empty() {
+                        } else if let Some(chosen) =
+                            chosen.or_else(|| images.first().map(|(name, _)| *name))
+                        {
                             ed.push_history();
                             ed.room_tiles.push(crate::map::RoomTile {
                                 room,
-                                image: images[0].to_string(),
+                                image: chosen.to_string(),
                                 kind: crate::map::RoomTileKind::Normal,
                                 x: 0,
                                 y: 0,
@@ -1206,7 +2490,7 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                                 rotation: 0,
                                 doors: Vec::new(),
                             });
-                            ed.status = format!("Sala {room}: ficha {}", images[0]);
+                            ed.status = format!("Sala {room}: ficha {chosen}");
                         }
                     }
                 }
@@ -1214,6 +2498,8 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
             for (brush, _, code) in Brush::ALL {
                 if is_key_pressed(*code) {
                     ed.brush = *brush;
+                    ed.status = format!("Brocha: {}", brush.label());
+                    sync_palette_to_brush(ed);
                 }
             }
             if is_mouse_button_down(MouseButton::Left)
@@ -1276,34 +2562,39 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                 };
             }
             if is_key_pressed(KeyCode::Enter) {
-                ed.step = EditorStep::Entities;
+                set_editor_step(ed, EditorStep::Entities);
             }
             if is_key_pressed(KeyCode::Escape) {
-                ed.step = EditorStep::Size;
+                set_editor_step(ed, EditorStep::Size);
             }
         }
         EditorStep::Entities => {
             if is_key_pressed(KeyCode::H) {
                 ed.tool = EntTool::Hero(0);
+                sync_palette_to_tool(ed);
             }
             if is_key_pressed(KeyCode::M) {
                 ed.tool = EntTool::Monster(0);
+                sync_palette_to_tool(ed);
             }
             if is_key_pressed(KeyCode::F) {
                 ed.tool = EntTool::Furniture(0);
+                sync_palette_to_tool(ed);
             }
             if is_key_pressed(KeyCode::O) {
                 ed.tool = EntTool::Overlay(0);
+                sync_palette_to_tool(ed);
             }
             if is_key_pressed(KeyCode::X) {
                 ed.tool = EntTool::Eraser;
+                sync_palette_to_tool(ed);
             }
             if is_key_pressed(KeyCode::E) {
-                ed.step = EditorStep::Effects;
-                ed.effect_edit = None;
+                set_editor_step(ed, EditorStep::Effects);
             }
             if is_key_pressed(KeyCode::Tab) {
                 cycle_tool(ed);
+                sync_palette_to_tool(ed);
             }
             if is_mouse_button_pressed(MouseButton::Left)
                 && let Some((x, y)) = cell
@@ -1318,12 +2609,11 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                 erase_at(ed, x, y);
             }
             if is_key_pressed(KeyCode::Enter) {
-                ed.step = EditorStep::Effects;
-                ed.effect_edit = None;
+                set_editor_step(ed, EditorStep::Effects);
                 ed.status = "Efectos de misión: A añadir, 1-6 editar.".to_string();
             }
             if is_key_pressed(KeyCode::Escape) {
-                ed.step = EditorStep::Paint;
+                set_editor_step(ed, EditorStep::Paint);
             }
         }
         EditorStep::Effects => {
@@ -1489,11 +2779,11 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                 }
             }
             if is_key_pressed(KeyCode::Enter) {
-                ed.step = EditorStep::Save;
+                set_editor_step(ed, EditorStep::Save);
                 ed.status = "Escribe el nombre y pulsa Enter para guardar.".to_string();
             }
             if is_key_pressed(KeyCode::Escape) {
-                ed.step = EditorStep::Entities;
+                set_editor_step(ed, EditorStep::Entities);
             }
         }
         EditorStep::Save => {
@@ -1595,4 +2885,124 @@ fn erase_at(ed: &mut EditorState, x: i32, y: i32) {
     ed.heroes.retain(|e| !(e.x == x && e.y == y));
     ed.monsters.retain(|e| !(e.x == x && e.y == y));
     ed.furniture.retain(|e| !(e.x == x && e.y == y));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::path::Path;
+
+    fn all_categories() -> Vec<PaletteCategory> {
+        let mut cats = PaletteCategory::PAINT.to_vec();
+        cats.extend_from_slice(PaletteCategory::ENTITIES);
+        cats
+    }
+
+    #[test]
+    fn palette_categories_cover_all_brushes_and_assets_exist() {
+        for (brush, _, _) in Brush::ALL {
+            let category = PaletteCategory::for_brush(*brush);
+            assert!(PaletteCategory::PAINT.contains(&category));
+            let entries = palette_entries(category);
+            assert!(
+                entries
+                    .iter()
+                    .any(|entry| entry.action == PaletteAction::Brush(*brush)),
+                "falta la brocha {brush:?} en su categoría"
+            );
+        }
+        for category in all_categories() {
+            let entries = palette_entries(category);
+            assert!(!entries.is_empty(), "categoría {category:?} vacía");
+            for entry in entries {
+                let image = entry.image.unwrap_or_else(|| {
+                    panic!("sin miniatura para {} en {category:?}", entry.label)
+                });
+                let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(image);
+                assert!(
+                    path.exists(),
+                    "no existe la imagen {image} para {} en {category:?}",
+                    entry.label
+                );
+                assert!(!entry.label.is_empty());
+                assert!(!entry.description.is_empty());
+            }
+        }
+    }
+
+    #[test]
+    fn palette_entity_counts_match_catalogs() {
+        assert_eq!(
+            palette_entries(PaletteCategory::Heroes).len(),
+            HERO_ARCHETYPES.len()
+        );
+        assert_eq!(
+            palette_entries(PaletteCategory::Monsters).len(),
+            MONSTER_RACES.len()
+        );
+        assert_eq!(
+            palette_entries(PaletteCategory::Furniture).len(),
+            FURNITURE_KINDS.len()
+        );
+        assert_eq!(
+            palette_entries(PaletteCategory::Overlays).len(),
+            OVERLAY_KINDS.len()
+        );
+        assert_eq!(
+            palette_entries(PaletteCategory::RoomTiles).len(),
+            crate::map::room_tile::ROOM_TILE_IMAGES.len()
+        );
+        assert_eq!(palette_entries(PaletteCategory::Eraser).len(), 1);
+    }
+
+    #[test]
+    fn palette_actions_select_tools_and_sync_category() {
+        let mut ed = EditorState::new();
+        ed.step = EditorStep::Paint;
+        apply_palette_action(&mut ed, PaletteAction::Brush(Brush::Door));
+        assert_eq!(ed.brush, Brush::Door);
+        assert_eq!(ed.palette_category, PaletteCategory::Doors);
+        assert!(is_palette_action_active(
+            &ed,
+            PaletteAction::Brush(Brush::Door)
+        ));
+
+        ed.step = EditorStep::Entities;
+        apply_palette_action(&mut ed, PaletteAction::Hero(3));
+        assert_eq!(ed.tool, EntTool::Hero(3));
+        assert_eq!(ed.palette_category, PaletteCategory::Heroes);
+        apply_palette_action(&mut ed, PaletteAction::Monster(2));
+        assert_eq!(ed.tool, EntTool::Monster(2));
+        assert_eq!(ed.palette_category, PaletteCategory::Monsters);
+        apply_palette_action(&mut ed, PaletteAction::Furniture(1));
+        assert_eq!(ed.tool, EntTool::Furniture(1));
+        apply_palette_action(&mut ed, PaletteAction::Overlay(4));
+        assert_eq!(ed.tool, EntTool::Overlay(4));
+        apply_palette_action(&mut ed, PaletteAction::Eraser);
+        assert_eq!(ed.tool, EntTool::Eraser);
+        assert_eq!(ed.palette_category, PaletteCategory::Eraser);
+
+        ed.step = EditorStep::Paint;
+        apply_palette_action(&mut ed, PaletteAction::RoomTile(2));
+        assert_eq!(ed.room_tile_choice, Some(2));
+        assert_eq!(ed.palette_category, PaletteCategory::RoomTiles);
+        assert!(is_palette_action_active(&ed, PaletteAction::RoomTile(2)));
+    }
+
+    #[test]
+    fn selected_piece_describes_active_brush_and_tool() {
+        let mut ed = EditorState::new();
+        ed.step = EditorStep::Paint;
+        ed.brush = Brush::Spear;
+        let piece = selected_piece(&ed, PaletteCategory::Traps);
+        assert_eq!(piece.label, "Lanza");
+        assert!(piece.description.contains("Trampas") || piece.description.contains("Trampa"));
+        assert_eq!(piece.image, Some(Brush::Spear.icon()));
+
+        ed.step = EditorStep::Entities;
+        ed.tool = EntTool::Monster(0);
+        let piece = selected_piece(&ed, PaletteCategory::Monsters);
+        assert_eq!(piece.label, "Goblin");
+        assert!(piece.image.is_some());
+    }
 }

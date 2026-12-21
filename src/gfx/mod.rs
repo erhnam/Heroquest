@@ -254,7 +254,7 @@ pub async fn run() {
             Screen::CardPool { path, picker } => card_pool_frame(path, picker, &assets),
             Screen::Heroes { starter, picker } => heroes_frame(starter, picker, &assets),
             Screen::Game(game) => game_frame(game, &assets),
-            Screen::Editor(ed) => editor_frame(ed),
+            Screen::Editor(ed) => editor_frame(ed, &assets),
         };
         if let Some(next) = transition {
             screen = next;
@@ -1217,9 +1217,9 @@ fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen
 }
 
 /// Un frame del editor de misiones.
-fn editor_frame(ed: &mut editor::EditorState) -> Option<Screen> {
+fn editor_frame(ed: &mut editor::EditorState, assets: &assets::Assets) -> Option<Screen> {
     use editor::{EditorOutcome, draw_editor, handle_editor};
-    draw_editor(ed);
+    draw_editor(ed, assets);
     match handle_editor(ed) {
         EditorOutcome::Continue => None,
         EditorOutcome::Exit => Some(Screen::Menu(fresh_menu())),
