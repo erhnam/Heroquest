@@ -792,6 +792,13 @@ Derrota al Señor de los Brujos con el Filo del Espíritu.
   lista de misiones de `maps/` para crear una nueva o modificar cualquier
   misión existente; `F9`/`L` la reabre. Al guardar se actualiza su archivo
   original (misión suelta o `maps/<campaña>/misionNN.txt`).
+- Para recolocar elementos ya colocados: en **Entidades**, haz clic sobre un
+  héroe, monstruo, mueble o capa para seleccionarlo; arrastra con el ratón para
+  moverlo, `R` lo gira (muebles/capas/overlays) y `Supr`/`Backspace` lo borra.
+  En **Pintar**, el clic derecho selecciona (o deselecciona) una puerta o una
+  ficha de habitación existente para arrastrarla, girarla con `R` o borrarla
+  con `Supr`. El clic derecho en Entidades sigue borrando todo lo que haya en
+  la casilla.
 - Las puertas de borde tienen una sola brocha `Puerta` (tecla `3`) y una sola
   `P. secreta` (tecla `4`); `R` gira 90º el borde de colocación (E → S → O → N).
 - `E` marca la entrada exterior (`[ENTRY]`), `S` marca la salida / fin de

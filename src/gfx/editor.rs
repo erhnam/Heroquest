@@ -262,6 +262,29 @@ pub enum EntTool {
     Eraser,
 }
 
+/// Tipo de elemento ya colocado que puede seleccionarse en el editor.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SelectionKind {
+    Hero,
+    Monster,
+    Furniture,
+    Door,
+    RoomTile,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct EditorSelection {
+    pub kind: SelectionKind,
+    pub index: usize,
+}
+
+#[derive(Debug, Clone, Copy)]
+struct DragState {
+    offset_x: i32,
+    offset_y: i32,
+    history_pushed: bool,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EditorKind {
     Mission,
@@ -715,7 +738,7 @@ pub fn palette_entries(category: PaletteCategory) -> Vec<PaletteEntry> {
             action: PaletteAction::Eraser,
             label: "Borrar",
             image: token_icon('X'),
-            description: "Borra héroes, monstruos, muebles y capas de la casilla. Clic derecho también borra.",
+            description: "Borra héroes, monstruos, muebles y capas de la casilla. También puedes seleccionar un elemento, arrastrarlo, girarlo con R y borrarlo con Supr.",
             shortcut: Some("X"),
         }],
     }
@@ -735,6 +758,7 @@ pub fn is_palette_action_active(ed: &EditorState, action: PaletteAction) -> bool
 
 /// Aplica la pieza elegida en la paleta como herramienta activa.
 pub fn apply_palette_action(ed: &mut EditorState, action: PaletteAction) {
+    ed.clear_selection();
     match action {
         PaletteAction::Brush(brush) => {
             ed.brush = brush;
@@ -903,7 +927,7 @@ pub fn selected_piece(ed: &EditorState, category: PaletteCategory) -> PieceInfo 
                 let (fw, fh) = rotated_footprint(bw, bh, ed.rotation);
                 PieceInfo {
                     label: (*name).to_string(),
-                    description: "Mueble sólido: ocupa su huella y bloquea el paso. R lo gira 90º (también sobre un mueble ya colocado).".to_string(),
+                    description: "Mueble sólido: ocupa su huella y bloquea el paso. Clic en uno colocado lo elige; arrastra para mover, R gira 90º y Supr lo borra.".to_string(),
                     image: furniture_icon(name),
                     hint: Some(format!(
                         "Huella {fw}x{fh} · giro {}º · Tecla F",
@@ -926,9 +950,9 @@ pub fn selected_piece(ed: &EditorState, category: PaletteCategory) -> PieceInfo 
                 PieceInfo {
                     label: (*name).to_string(),
                     description: if *vision {
-                        "Superposición sobre el suelo: bloquea la visión pero no el paso. R la gira 90º.".to_string()
+                        "Superposición sobre el suelo: bloquea la visión pero no el paso. Clic en una colocada la elige; arrastra para mover, R gira 90º y Supr la borra.".to_string()
                     } else {
-                        "Superposición sobre el suelo: no bloquea el paso. R la gira 90º.".to_string()
+                        "Superposición sobre el suelo: no bloquea el paso. Clic en una colocada la elige; arrastra para mover, R gira 90º y Supr la borra.".to_string()
                     },
                     image: furniture_icon(name),
                     hint: Some(format!(
@@ -948,7 +972,7 @@ pub fn selected_piece(ed: &EditorState, category: PaletteCategory) -> PieceInfo 
         }
         EntTool::Eraser => PieceInfo {
             label: "Borrar".to_string(),
-            description: "Borra héroes, monstruos, muebles y capas de la casilla. Clic derecho también borra.".to_string(),
+            description: "Borra héroes, monstruos, muebles y capas de la casilla. También puedes seleccionar un elemento, arrastrarlo, girarlo con R y borrarlo con Supr.".to_string(),
             image: token_icon('X'),
             hint: Some("Tecla X".to_string()),
         },
@@ -1062,6 +1086,10 @@ pub struct EditorState {
     pub room_tiles: Vec<crate::map::RoomTile>,
     pub effect_index: usize,
     effect_edit: Option<EffectEdit>,
+    /// Elemento colocado actualmente seleccionado.
+    selection: Option<EditorSelection>,
+    /// Arrastre en curso del elemento seleccionado.
+    drag: Option<DragState>,
     /// Diálogo de carga de misiones guardadas.
     load_open: bool,
     load_files: Vec<String>,
@@ -1126,6 +1154,8 @@ impl EditorState {
             room_tiles: Vec::new(),
             effect_index: 0,
             effect_edit: None,
+            selection: None,
+            drag: None,
             load_open: false,
             load_files: Vec::new(),
             load_index: 0,
@@ -1225,6 +1255,8 @@ impl EditorState {
         self.rotation = 0;
         self.effect_index = 0;
         self.effect_edit = None;
+        self.selection = None;
+        self.drag = None;
         self.palette_scroll = 0;
         self.load_open = false;
         self.undo.clear();
@@ -1561,6 +1593,8 @@ impl EditorState {
         self.rotation = 0;
         self.effect_index = 0;
         self.effect_edit = None;
+        self.selection = None;
+        self.drag = None;
         self.palette_scroll = 0;
         self.load_open = false;
         self.load_index = 0;
@@ -1641,6 +1675,8 @@ impl EditorState {
         self.exit_suffix = h.exit_suffix;
         self.extra_sections = h.extra_sections;
         self.extra_entity_lines = h.extra_entity_lines;
+        self.selection = None;
+        self.drag = None;
         if self.effect_index >= self.effects.len() {
             self.effect_index = self.effects.len().saturating_sub(1);
         }
@@ -1658,6 +1694,8 @@ impl EditorState {
     fn undo(&mut self) {
         if let Some(h) = self.undo.pop() {
             self.redo.push(self.snapshot());
+            self.selection = None;
+            self.drag = None;
             self.restore(h);
             self.status = "Deshecho.".to_string();
         }
@@ -1666,6 +1704,8 @@ impl EditorState {
     fn redo(&mut self) {
         if let Some(h) = self.redo.pop() {
             self.undo.push(self.snapshot());
+            self.selection = None;
+            self.drag = None;
             self.restore(h);
             self.status = "Rehecho.".to_string();
         }
@@ -2472,6 +2512,454 @@ impl EditorState {
         self.rotation
     }
 
+    /// Rectángulo efectivo de una ficha de habitación (explícito o bbox de sala).
+    fn room_tile_rect(&self, rt: &crate::map::RoomTile) -> (i32, i32, u32, u32) {
+        let rooms = self.effective_room_ids();
+        room_tile_rect_from(rt, &rooms)
+    }
+
+    /// Elemento seleccionado si el índice sigue siendo válido.
+    pub fn selected(&self) -> Option<EditorSelection> {
+        let sel = self.selection?;
+        let valid = match sel.kind {
+            SelectionKind::Hero => sel.index < self.heroes.len(),
+            SelectionKind::Monster => sel.index < self.monsters.len(),
+            SelectionKind::Furniture => sel.index < self.furniture.len(),
+            SelectionKind::Door => sel.index < self.doors.len(),
+            SelectionKind::RoomTile => sel.index < self.room_tiles.len(),
+        };
+        valid.then_some(sel)
+    }
+
+    pub fn clear_selection(&mut self) {
+        self.selection = None;
+        self.drag = None;
+    }
+
+    /// Rectángulo en casillas del elemento seleccionado (para dibujar/resaltar).
+    pub fn selected_rect(&self) -> Option<(i32, i32, u32, u32)> {
+        let sel = self.selected()?;
+        match sel.kind {
+            SelectionKind::Hero => self.heroes.get(sel.index).map(|h| (h.x, h.y, 1, 1)),
+            SelectionKind::Monster => self.monsters.get(sel.index).map(|m| (m.x, m.y, 1, 1)),
+            SelectionKind::Furniture => {
+                let f = self.furniture.get(sel.index)?;
+                let (bw, bh) = self.base_footprint(f);
+                let rot = self.furniture_rotation_at(f.x, f.y);
+                let (w, h) = rotated_footprint(bw, bh, rot);
+                Some((f.x, f.y, w, h))
+            }
+            SelectionKind::Door => self.doors.get(sel.index).map(|d| {
+                if d.dir == 0 {
+                    (d.x, d.y, 2, 1)
+                } else {
+                    (d.x, d.y, 1, 2)
+                }
+            }),
+            SelectionKind::RoomTile => {
+                let rt = self.room_tiles.get(sel.index)?;
+                let (x, y, w, h) = self.room_tile_rect(rt);
+                Some((x, y, w, h))
+            }
+        }
+    }
+
+    fn selection_label(&self, sel: EditorSelection) -> String {
+        match sel.kind {
+            SelectionKind::Hero => self
+                .heroes
+                .get(sel.index)
+                .map(|h| format!("Héroe {}", h.class))
+                .unwrap_or_else(|| "Héroe".into()),
+            SelectionKind::Monster => self
+                .monsters
+                .get(sel.index)
+                .map(|m| format!("Monstruo {}", m.race))
+                .unwrap_or_else(|| "Monstruo".into()),
+            SelectionKind::Furniture => self
+                .furniture
+                .get(sel.index)
+                .map(|f| {
+                    if f.blocks_movement {
+                        format!("Mueble {}", f.name)
+                    } else {
+                        format!("Capa {}", f.name)
+                    }
+                })
+                .unwrap_or_else(|| "Mueble".into()),
+            SelectionKind::Door => "Puerta".to_string(),
+            SelectionKind::RoomTile => self
+                .room_tiles
+                .get(sel.index)
+                .map(|rt| format!("Ficha {}", rt.image))
+                .unwrap_or_else(|| "Ficha".into()),
+        }
+    }
+
+    /// Selecciona un elemento ya colocado y prepara su arrastre desde la
+    /// casilla clicada. Devuelve false si el índice no es válido.
+    pub fn select_placed(
+        &mut self,
+        kind: SelectionKind,
+        index: usize,
+        click_x: i32,
+        click_y: i32,
+    ) -> bool {
+        let (ax, ay) = match kind {
+            SelectionKind::Hero => match self.heroes.get(index) {
+                Some(h) => (h.x, h.y),
+                None => return false,
+            },
+            SelectionKind::Monster => match self.monsters.get(index) {
+                Some(m) => (m.x, m.y),
+                None => return false,
+            },
+            SelectionKind::Furniture => match self.furniture.get(index) {
+                Some(f) => (f.x, f.y),
+                None => return false,
+            },
+            SelectionKind::Door => match self.doors.get(index) {
+                Some(d) => (d.x, d.y),
+                None => return false,
+            },
+            SelectionKind::RoomTile => match self.room_tiles.get(index) {
+                Some(rt) => {
+                    let (x, y, ..) = self.room_tile_rect(rt);
+                    (x, y)
+                }
+                None => return false,
+            },
+        };
+        let sel = EditorSelection { kind, index };
+        self.selection = Some(sel);
+        self.drag = Some(DragState {
+            offset_x: click_x - ax,
+            offset_y: click_y - ay,
+            history_pushed: false,
+        });
+        self.status = format!(
+            "{} seleccionado · arrastra para mover · R girar · Supr borrar",
+            self.selection_label(sel)
+        );
+        true
+    }
+
+    fn placed_hit_at(&self, x: i32, y: i32) -> Option<EditorSelection> {
+        for i in (0..self.furniture.len()).rev() {
+            if self.furniture_covers(&self.furniture[i], x, y) {
+                return Some(EditorSelection {
+                    kind: SelectionKind::Furniture,
+                    index: i,
+                });
+            }
+        }
+        for i in (0..self.monsters.len()).rev() {
+            let m = &self.monsters[i];
+            if m.x == x && m.y == y {
+                return Some(EditorSelection {
+                    kind: SelectionKind::Monster,
+                    index: i,
+                });
+            }
+        }
+        for i in (0..self.heroes.len()).rev() {
+            let h = &self.heroes[i];
+            if h.x == x && h.y == y {
+                return Some(EditorSelection {
+                    kind: SelectionKind::Hero,
+                    index: i,
+                });
+            }
+        }
+        None
+    }
+
+    /// Selecciona en una casilla el elemento colocado que esté encima
+    /// (mueble/capa, monstruo o héroe). Si no hay ninguno limpia la selección.
+    pub fn select_at(&mut self, x: i32, y: i32) -> bool {
+        if let Some(sel) = self.placed_hit_at(x, y) {
+            self.select_placed(sel.kind, sel.index, x, y)
+        } else {
+            self.clear_selection();
+            false
+        }
+    }
+
+    fn selected_anchor(&self, sel: EditorSelection) -> Option<(i32, i32)> {
+        match sel.kind {
+            SelectionKind::Hero => self.heroes.get(sel.index).map(|h| (h.x, h.y)),
+            SelectionKind::Monster => self.monsters.get(sel.index).map(|m| (m.x, m.y)),
+            SelectionKind::Furniture => self.furniture.get(sel.index).map(|f| (f.x, f.y)),
+            SelectionKind::Door => self.doors.get(sel.index).map(|d| (d.x, d.y)),
+            SelectionKind::RoomTile => self.room_tiles.get(sel.index).map(|rt| {
+                let (x, y, ..) = self.room_tile_rect(rt);
+                (x, y)
+            }),
+        }
+    }
+
+    /// Mueve el ancla del elemento seleccionado a `(x, y)` sin registrar
+    /// historial (el arrastre de la UI lo registra una vez al empezar).
+    pub fn drag_selected_to(&mut self, x: i32, y: i32) -> bool {
+        let Some(sel) = self.selected() else {
+            return false;
+        };
+        match sel.kind {
+            SelectionKind::Hero => {
+                let Some(hero) = self.heroes.get(sel.index) else {
+                    return false;
+                };
+                let old = (hero.x, hero.y);
+                let class = hero.class.clone();
+                if !matches!(
+                    self.tile_at(x, y),
+                    Tile::Floor | Tile::Trap { .. } | Tile::Pit { .. } | Tile::Stairs
+                ) {
+                    self.status = "El héroe debe quedar sobre una casilla transitable.".into();
+                    return false;
+                }
+                if old == (x, y) {
+                    return true;
+                }
+                if let Some(extra) = self.hero_extras.remove(&(old.0, old.1, class.clone())) {
+                    self.hero_extras.insert((x, y, class.clone()), extra);
+                }
+                self.heroes[sel.index].x = x;
+                self.heroes[sel.index].y = y;
+                self.status = format!("Héroe {class} movido a ({x}, {y}).");
+                true
+            }
+            SelectionKind::Monster => {
+                let Some(monster) = self.monsters.get(sel.index) else {
+                    return false;
+                };
+                let old = (monster.x, monster.y);
+                let race = monster.race.clone();
+                if matches!(self.tile_at(x, y), Tile::Wall | Tile::Blocked) {
+                    self.status = "El monstruo no puede quedar sobre un muro o bloqueo.".into();
+                    return false;
+                }
+                if old == (x, y) {
+                    return true;
+                }
+                if let Some(meta) = self.monster_meta.remove(&(old.0, old.1, race.clone())) {
+                    self.monster_meta.insert((x, y, race.clone()), meta);
+                }
+                self.monsters[sel.index].x = x;
+                self.monsters[sel.index].y = y;
+                self.status = format!("Monstruo {race} movido a ({x}, {y}).");
+                true
+            }
+            SelectionKind::Furniture => {
+                let Some(f) = self.furniture.get(sel.index) else {
+                    return false;
+                };
+                let old = (f.x, f.y);
+                let (bw, bh) = self.base_footprint(f);
+                let rot = self.furniture_rotation_at(old.0, old.1);
+                let (w, h) = rotated_footprint(bw, bh, rot);
+                if x < 0
+                    || y < 0
+                    || x + w as i32 > self.width as i32
+                    || y + h as i32 > self.height as i32
+                {
+                    self.status = "El mueble no cabe en esa posición.".into();
+                    return false;
+                }
+                if old == (x, y) {
+                    return true;
+                }
+                let new = (x, y);
+                if let Some(v) = self.furniture_rotations.remove(&old) {
+                    self.furniture_rotations.insert(new, v);
+                }
+                if let Some(v) = self.furniture_footprints.remove(&old) {
+                    self.furniture_footprints.insert(new, v);
+                }
+                if let Some(v) = self.furniture_extras.remove(&old) {
+                    self.furniture_extras.insert(new, v);
+                }
+                if self.furniture_explicit_rotation.remove(&old) {
+                    self.furniture_explicit_rotation.insert(new);
+                }
+                self.furniture[sel.index].x = x;
+                self.furniture[sel.index].y = y;
+                let name = self.furniture[sel.index].name.clone();
+                self.status = format!("{name} movido a ({x}, {y}).");
+                true
+            }
+            SelectionKind::Door => {
+                let Some(door) = self.doors.get(sel.index) else {
+                    return false;
+                };
+                let dir = door.dir;
+                if !self.edge_cells_in_bounds(x, y, dir) {
+                    self.status = "La puerta quedaría fuera del tablero.".into();
+                    return false;
+                }
+                if door.x == x && door.y == y {
+                    return true;
+                }
+                if self
+                    .doors
+                    .iter()
+                    .enumerate()
+                    .any(|(i, d)| i != sel.index && d.x == x && d.y == y && d.dir == dir)
+                {
+                    self.status = "Ya hay una puerta en ese borde.".into();
+                    return false;
+                }
+                self.doors[sel.index].x = x;
+                self.doors[sel.index].y = y;
+                self.status = format!(
+                    "Puerta movida a ({x}, {y}) borde {}.",
+                    edge_side_label(if dir == 0 { 0 } else { 1 })
+                );
+                true
+            }
+            SelectionKind::RoomTile => {
+                let Some(rt) = self.room_tiles.get(sel.index) else {
+                    return false;
+                };
+                let (old_x, old_y, w, h) = self.room_tile_rect(rt);
+                if w == 0 || h == 0 {
+                    return false;
+                }
+                if x < 0
+                    || y < 0
+                    || x + w as i32 > self.width as i32
+                    || y + h as i32 > self.height as i32
+                {
+                    self.status = "La ficha no cabe en esa posición.".into();
+                    return false;
+                }
+                if (old_x, old_y) == (x, y) {
+                    return true;
+                }
+                let image = self.room_tiles[sel.index].image.clone();
+                self.room_tiles[sel.index].x = x;
+                self.room_tiles[sel.index].y = y;
+                self.room_tiles[sel.index].w = w;
+                self.room_tiles[sel.index].h = h;
+                self.status = format!("Ficha {image} movida a ({x}, {y}).");
+                true
+            }
+        }
+    }
+
+    /// Arrastra el elemento seleccionado manteniendo el punto de agarre del
+    /// clic (`click_x, click_y` es la casilla actual bajo el ratón).
+    pub fn drag_selected_to_cursor(&mut self, click_x: i32, click_y: i32) -> bool {
+        let Some(drag) = self.drag else {
+            return self.drag_selected_to(click_x, click_y);
+        };
+        let target_x = click_x - drag.offset_x;
+        let target_y = click_y - drag.offset_y;
+        self.drag_selected_to(target_x, target_y)
+    }
+
+    /// Gira 90º el elemento seleccionado si es una puerta, ficha o mueble.
+    pub fn rotate_selected(&mut self) -> bool {
+        let Some(sel) = self.selected() else {
+            return false;
+        };
+        match sel.kind {
+            SelectionKind::Hero | SelectionKind::Monster => {
+                self.status = "Héroes y monstruos no tienen orientación que girar.".into();
+                false
+            }
+            SelectionKind::Furniture => {
+                let Some(f) = self.furniture.get(sel.index) else {
+                    return false;
+                };
+                let anchor = (f.x, f.y);
+                let name = f.name.clone();
+                let current = self.furniture_rotation_at(anchor.0, anchor.1);
+                let next = (current + 90) % 360;
+                let (bw, bh) = self.base_footprint(f);
+                self.push_history();
+                self.furniture_rotations.insert(anchor, next);
+                self.furniture_explicit_rotation.insert(anchor);
+                let (w, h) = rotated_footprint(bw, bh, next);
+                self.status = format!("{name} girado a {next}º ({w}x{h}).");
+                true
+            }
+            SelectionKind::Door => {
+                let Some(door) = self.doors.get(sel.index) else {
+                    return false;
+                };
+                let (ax, ay) = (door.x, door.y);
+                let side = if door.dir == 0 { 0u8 } else { 1u8 };
+                let next_side = (side + 1) % 4;
+                let Some((nx, ny, n_dir)) = self.edge_for_cell_side(ax, ay, next_side) else {
+                    self.status = "No se puede girar: la puerta quedaría fuera del tablero.".into();
+                    return false;
+                };
+                if self
+                    .doors
+                    .iter()
+                    .enumerate()
+                    .any(|(i, d)| i != sel.index && d.x == nx && d.y == ny && d.dir == n_dir)
+                {
+                    self.status = "Ya hay una puerta en ese borde.".into();
+                    return false;
+                }
+                self.push_history();
+                let door = &mut self.doors[sel.index];
+                door.x = nx;
+                door.y = ny;
+                door.dir = n_dir;
+                self.status = format!(
+                    "Puerta girada a borde {} en ({nx}, {ny}).",
+                    edge_side_label(next_side)
+                );
+                true
+            }
+            SelectionKind::RoomTile => self.rotate_room_tile_index(sel.index),
+        }
+    }
+
+    /// Borra solo el elemento seleccionado (no todo lo que haya en la casilla).
+    pub fn delete_selected(&mut self) -> bool {
+        let Some(sel) = self.selected() else {
+            return false;
+        };
+        self.push_history();
+        match sel.kind {
+            SelectionKind::Hero => {
+                let hero = self.heroes.remove(sel.index);
+                self.hero_extras
+                    .remove(&(hero.x, hero.y, hero.class.clone()));
+                self.status = format!("Héroe {} borrado.", hero.class);
+            }
+            SelectionKind::Monster => {
+                let monster = self.monsters.remove(sel.index);
+                self.monster_meta
+                    .remove(&(monster.x, monster.y, monster.race.clone()));
+                self.status = format!("Monstruo {} borrado.", monster.race);
+            }
+            SelectionKind::Furniture => {
+                let furniture = self.furniture.remove(sel.index);
+                let anchor = (furniture.x, furniture.y);
+                self.furniture_rotations.remove(&anchor);
+                self.furniture_footprints.remove(&anchor);
+                self.furniture_extras.remove(&anchor);
+                self.furniture_explicit_rotation.remove(&anchor);
+                self.status = format!("{} borrado.", furniture.name);
+            }
+            SelectionKind::Door => {
+                self.doors.remove(sel.index);
+                self.status = "Puerta borrada.".to_string();
+            }
+            SelectionKind::RoomTile => {
+                let tile = self.room_tiles.remove(sel.index);
+                self.status = format!("Ficha {} borrada.", tile.image);
+            }
+        }
+        self.clear_selection();
+        true
+    }
+
     /// Acción de la tecla R: gira la puerta bajo el cursor si existe (aunque
     /// la casilla esté cubierta por una ficha de habitación), después la
     /// ficha de habitación bajo el cursor, y si no la orientación activa.
@@ -2546,11 +3034,7 @@ impl EditorState {
             if rt.room == room {
                 return false;
             }
-            let (ox, oy, ow, oh) = if rt.w > 0 && rt.h > 0 {
-                (rt.x, rt.y, rt.w, rt.h)
-            } else {
-                room_bbox_from_rooms(&rooms, rt.room).unwrap_or((rt.x, rt.y, rt.w, rt.h))
-            };
+            let (ox, oy, ow, oh) = room_tile_rect_from(rt, &rooms);
             if ow == 0 || oh == 0 {
                 return false;
             }
@@ -2622,10 +3106,21 @@ impl EditorState {
     /// ancho y alto de su rectángulo y la mantiene dentro del tablero.
     pub fn rotate_room_tile_at(&mut self, x: i32, y: i32) -> bool {
         self.ensure_room_grid();
-        let Some(pos) = self.room_tiles.iter().position(|rt| rt.contains(x, y)) else {
+        let rooms = self.effective_room_ids();
+        let Some(pos) = self
+            .room_tiles
+            .iter()
+            .position(|rt| rect_contains_cell(room_tile_rect_from(rt, &rooms), x, y))
+        else {
             return false;
         };
-        let old = self.room_tiles[pos].clone();
+        self.rotate_room_tile_index(pos)
+    }
+
+    fn rotate_room_tile_index(&mut self, pos: usize) -> bool {
+        let Some(old) = self.room_tiles.get(pos).cloned() else {
+            return false;
+        };
         let new_rotation = (old.rotation + 90) % 360;
         let (base_x, base_y, base_w, base_h) = if old.w > 0 && old.h > 0 {
             (old.x, old.y, old.w, old.h)
@@ -3045,6 +3540,19 @@ fn room_bbox_from_rooms(rooms: &[Vec<u32>], room: u32) -> Option<(i32, i32, u32,
     ))
 }
 
+fn room_tile_rect_from(rt: &crate::map::RoomTile, rooms: &[Vec<u32>]) -> (i32, i32, u32, u32) {
+    if rt.w > 0 && rt.h > 0 {
+        (rt.x, rt.y, rt.w, rt.h)
+    } else {
+        room_bbox_from_rooms(rooms, rt.room).unwrap_or((rt.x, rt.y, rt.w, rt.h))
+    }
+}
+
+fn rect_contains_cell(rect: (i32, i32, u32, u32), x: i32, y: i32) -> bool {
+    let (rx, ry, rw, rh) = rect;
+    rw > 0 && rh > 0 && x >= rx && y >= ry && x < rx + rw as i32 && y < ry + rh as i32
+}
+
 fn room_id_from_char(c: char) -> u32 {
     match c {
         '1'..='9' => c.to_digit(10).unwrap_or(0),
@@ -3211,10 +3719,10 @@ fn footer_help(step: EditorStep) -> &'static str {
             "T: misión/campaña · Flechas: tamaño · C/F tableros · F9 cambiar misión · F5 guardar · F6 probar"
         }
         EditorStep::Paint => {
-            "Clic/arrastrar: pintar · R girar 90º · Clic ficha: colocarla · G ficha · L cargar · Ctrl+Z/Y"
+            "Clic: pintar/colocar · Clic der.: elegir puerta o ficha · arrastrar: mover · R girar · Supr borrar"
         }
         EditorStep::Entities => {
-            "Clic: colocar · R: girar 90º · Clic der.: borrar · Tab: cambiar · F9 misión · Enter efectos"
+            "Clic: colocar o elegir · arrastrar: mover · R girar · Supr borrar · clic der.: borrar · Tab cambiar"
         }
         EditorStep::Effects => {
             "A añadir · Supr borrar · 1-6 editar · ↑↓ elegir · F9 misión · Enter guardar · Esc atrás"
@@ -3635,6 +4143,166 @@ fn editor_edge_blocked(
     (ra != 0) || (rb != 0)
 }
 
+fn door_hit_at_pixel(ed: &EditorState, mx: f32, my: f32) -> Option<usize> {
+    let (ox, oy, tile) = tile_px(ed, PANEL_W);
+    let gx = (mx - ox) / tile;
+    let gy = (my - oy) / tile;
+    if gx < 0.0 || gy < 0.0 || gx > ed.width as f32 || gy > ed.height as f32 {
+        return None;
+    }
+    let mut best: Option<(f32, usize)> = None;
+    for (i, d) in ed.doors.iter().enumerate() {
+        let (dx, dy) = if d.dir == 0 {
+            let edge_x = d.x as f32 + 1.0;
+            let y0 = d.y as f32;
+            let y1 = y0 + 1.0;
+            let dist_x = (gx - edge_x).abs();
+            let dist_y = if gy < y0 {
+                y0 - gy
+            } else if gy > y1 {
+                gy - y1
+            } else {
+                0.0
+            };
+            (dist_x, dist_y)
+        } else {
+            let edge_y = d.y as f32 + 1.0;
+            let x0 = d.x as f32;
+            let x1 = x0 + 1.0;
+            let dist_y = (gy - edge_y).abs();
+            let dist_x = if gx < x0 {
+                x0 - gx
+            } else if gx > x1 {
+                gx - x1
+            } else {
+                0.0
+            };
+            (dist_x, dist_y)
+        };
+        let dist = (dx * dx + dy * dy).sqrt();
+        if dist <= 0.24 && best.is_none_or(|(bd, _)| dist < bd) {
+            best = Some((dist, i));
+        }
+    }
+    best.map(|(_, i)| i)
+}
+
+fn room_tile_index_at_cell(ed: &EditorState, x: i32, y: i32) -> Option<usize> {
+    let rooms = ed.effective_room_ids();
+    ed.room_tiles
+        .iter()
+        .enumerate()
+        .rev()
+        .find_map(|(i, rt)| rect_contains_cell(room_tile_rect_from(rt, &rooms), x, y).then_some(i))
+}
+
+fn selection_hit_at(
+    ed: &EditorState,
+    sel: EditorSelection,
+    cell: Option<(i32, i32)>,
+    mx: f32,
+    my: f32,
+) -> bool {
+    match sel.kind {
+        SelectionKind::Door => door_hit_at_pixel(ed, mx, my) == Some(sel.index),
+        SelectionKind::RoomTile => cell.is_some_and(|(x, y)| {
+            ed.room_tiles
+                .get(sel.index)
+                .is_some_and(|rt| rect_contains_cell(ed.room_tile_rect(rt), x, y))
+        }),
+        SelectionKind::Hero => cell.is_some_and(|(x, y)| {
+            ed.heroes
+                .get(sel.index)
+                .is_some_and(|h| h.x == x && h.y == y)
+        }),
+        SelectionKind::Monster => cell.is_some_and(|(x, y)| {
+            ed.monsters
+                .get(sel.index)
+                .is_some_and(|m| m.x == x && m.y == y)
+        }),
+        SelectionKind::Furniture => cell.is_some_and(|(x, y)| {
+            ed.furniture
+                .get(sel.index)
+                .is_some_and(|f| ed.furniture_covers(f, x, y))
+        }),
+    }
+}
+
+fn update_drag_input(ed: &mut EditorState, cell: Option<(i32, i32)>, left_down: bool) {
+    let Some(mut drag) = ed.drag else {
+        return;
+    };
+    if !left_down {
+        ed.drag = None;
+        return;
+    }
+    let Some((cx, cy)) = cell else {
+        ed.drag = Some(drag);
+        return;
+    };
+    let Some(sel) = ed.selected() else {
+        ed.drag = None;
+        return;
+    };
+    let target = (cx - drag.offset_x, cy - drag.offset_y);
+    if ed.selected_anchor(sel) == Some(target) {
+        ed.drag = Some(drag);
+        return;
+    }
+    if !drag.history_pushed {
+        ed.push_history();
+        if ed.drag_selected_to_cursor(cx, cy) {
+            drag.history_pushed = true;
+        } else {
+            ed.undo.pop();
+        }
+    } else {
+        ed.drag_selected_to_cursor(cx, cy);
+    }
+    ed.drag = Some(drag);
+}
+
+fn draw_selection_highlight(ed: &EditorState, ox: f32, oy: f32, tile: f32) {
+    use macroquad::prelude::*;
+    let Some(sel) = ed.selected() else {
+        return;
+    };
+    let color = Color::new(0.30, 0.95, 1.0, 1.0);
+    if sel.kind == SelectionKind::Door {
+        if let Some(d) = ed.doors.get(sel.index) {
+            let px = ox + d.x as f32 * tile;
+            let py = oy + d.y as f32 * tile;
+            if d.dir == 0 {
+                draw_rectangle_lines(px + tile - 4.0, py + 1.0, 8.0, tile - 2.0, 3.0, color);
+            } else {
+                draw_rectangle_lines(px + 1.0, py + tile - 4.0, tile - 2.0, 8.0, 3.0, color);
+            }
+        }
+        return;
+    }
+    let Some((x, y, w, h)) = ed.selected_rect() else {
+        return;
+    };
+    if w == 0 || h == 0 {
+        return;
+    }
+    let px = ox + x as f32 * tile;
+    let py = oy + y as f32 * tile;
+    let pw = w as f32 * tile;
+    let ph = h as f32 * tile;
+    draw_rectangle_lines(px - 2.0, py - 2.0, pw + 4.0, ph + 4.0, 3.0, color);
+    // Pequeñas esquinas para que se vea claramente qué pieza está elegida.
+    let s = (tile * 0.22).clamp(4.0, 9.0);
+    for (cx, cy) in [
+        (px - 2.0, py - 2.0),
+        (px + pw + 2.0 - s, py - 2.0),
+        (px - 2.0, py + ph + 2.0 - s),
+        (px + pw + 2.0 - s, py + ph + 2.0 - s),
+    ] {
+        draw_rectangle(cx, cy, s, s, color);
+    }
+}
+
 fn draw_grid(ed: &EditorState, assets: &Assets) {
     use crate::gfx::assets::{draw_furniture_oriented, draw_icon};
     use macroquad::prelude::*;
@@ -3858,6 +4526,8 @@ fn draw_grid(ed: &EditorState, assets: &Assets) {
             );
         }
     }
+    draw_selection_highlight(ed, ox, oy, tile);
+
     // Hover y previsualización de la pieza activa.
     let (mx, my) = mouse_position();
     let mp = vec2(mx, my);
@@ -4629,6 +5299,7 @@ fn set_editor_step(ed: &mut EditorState, step: EditorStep) {
     if ed.step == step {
         return;
     }
+    ed.clear_selection();
     ed.step = step;
     ed.effect_edit = None;
     ed.palette_scroll = 0;
@@ -4796,6 +5467,13 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
         is_mouse_button_pressed(MouseButton::Left),
         mouse_wheel().1,
     );
+    if matches!(ed.step, EditorStep::Paint | EditorStep::Entities)
+        && ed.selected().is_some()
+        && (is_key_pressed(KeyCode::Delete) || is_key_pressed(KeyCode::Backspace))
+    {
+        ed.delete_selected();
+        return EditorOutcome::Continue;
+    }
 
     match ed.step {
         EditorStep::Size => {
@@ -4918,7 +5596,38 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
         }
         EditorStep::Paint => {
             if is_key_pressed(KeyCode::R) {
-                ed.rotate_at_or_active(cell);
+                if ed.selected().is_some() {
+                    ed.rotate_selected();
+                } else {
+                    ed.rotate_at_or_active(cell);
+                }
+            }
+            if is_mouse_button_pressed(MouseButton::Right) && !over_panel {
+                let hit = door_hit_at_pixel(ed, mx, my)
+                    .map(|i| EditorSelection {
+                        kind: SelectionKind::Door,
+                        index: i,
+                    })
+                    .or_else(|| {
+                        cell.and_then(|(cx, cy)| {
+                            room_tile_index_at_cell(ed, cx, cy).map(|i| EditorSelection {
+                                kind: SelectionKind::RoomTile,
+                                index: i,
+                            })
+                        })
+                    });
+                if let Some(hit) = hit {
+                    if ed.selected() == Some(hit) {
+                        ed.clear_selection();
+                        ed.status = "Selección quitada.".to_string();
+                    } else {
+                        let (cx, cy) = cell.unwrap_or((0, 0));
+                        ed.select_placed(hit.kind, hit.index, cx, cy);
+                    }
+                } else {
+                    ed.clear_selection();
+                    ed.status = "Sin elemento seleccionado.".to_string();
+                }
             }
             if is_key_pressed(KeyCode::G)
                 && let Some((cx, cy)) = cell
@@ -4983,8 +5692,23 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                     sync_palette_to_brush(ed);
                 }
             }
+            let mut dragging_selected = false;
             let mut room_tile_clicked = false;
             if is_mouse_button_pressed(MouseButton::Left)
+                && !over_panel
+                && let Some(sel) = ed.selected()
+            {
+                if selection_hit_at(ed, sel, cell, mx, my) {
+                    if let Some((cx, cy)) = cell {
+                        ed.select_placed(sel.kind, sel.index, cx, cy);
+                        dragging_selected = true;
+                    }
+                } else if cell.is_some() {
+                    ed.clear_selection();
+                }
+            }
+            if !dragging_selected
+                && is_mouse_button_pressed(MouseButton::Left)
                 && let Some((x, y)) = cell
             {
                 if ed.room_tile_choice.is_some() {
@@ -5025,6 +5749,8 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                 }
             }
             if !room_tile_clicked
+                && !dragging_selected
+                && ed.drag.is_none()
                 && ed.room_tile_choice.is_none()
                 && is_mouse_button_down(MouseButton::Left)
                 && let Some((x, y)) = cell
@@ -5058,9 +5784,14 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
         }
         EditorStep::Entities => {
             if is_key_pressed(KeyCode::R) {
-                let rotated_existing = cell.is_some_and(|(cx, cy)| ed.rotate_furniture_at(cx, cy));
-                if !rotated_existing {
-                    ed.rotate_active();
+                if ed.selected().is_some() {
+                    ed.rotate_selected();
+                } else {
+                    let rotated_existing =
+                        cell.is_some_and(|(cx, cy)| ed.rotate_furniture_at(cx, cy));
+                    if !rotated_existing {
+                        ed.rotate_active();
+                    }
                 }
             }
             if is_key_pressed(KeyCode::H) {
@@ -5098,8 +5829,23 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
             if is_mouse_button_pressed(MouseButton::Left)
                 && let Some((x, y)) = cell
             {
-                ed.push_history();
-                place_at(ed, x, y);
+                let hit = if ed.tool != EntTool::Eraser {
+                    ed.placed_hit_at(x, y).or_else(|| {
+                        door_hit_at_pixel(ed, mx, my).map(|i| EditorSelection {
+                            kind: SelectionKind::Door,
+                            index: i,
+                        })
+                    })
+                } else {
+                    None
+                };
+                if let Some(sel) = hit {
+                    ed.select_placed(sel.kind, sel.index, x, y);
+                } else {
+                    ed.clear_selection();
+                    ed.push_history();
+                    place_at(ed, x, y);
+                }
             }
             if is_mouse_button_pressed(MouseButton::Right)
                 && let Some((x, y)) = cell
@@ -5316,6 +6062,7 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
             }
         }
     }
+    update_drag_input(ed, cell, is_mouse_button_down(MouseButton::Left));
     EditorOutcome::Continue
 }
 
@@ -5420,6 +6167,8 @@ pub fn place_at(ed: &mut EditorState, x: i32, y: i32) {
 }
 
 pub fn erase_at(ed: &mut EditorState, x: i32, y: i32) {
+    ed.selection = None;
+    ed.drag = None;
     ed.entries.retain(|&(ex, ey)| !(ex == x && ey == y));
     ed.heroes.retain(|e| !(e.x == x && e.y == y));
     ed.monsters.retain(|e| !(e.x == x && e.y == y));
@@ -6632,6 +7381,172 @@ mod tests {
             .filter(|&(x, y)| board.map.room_id_at(x, y) == 1 && board.map.is_visible(x, y))
             .count();
         assert_eq!(visible_in_room, 12, "la sala 1 (4x3) debe verse entera");
+    }
+
+    #[test]
+    fn editor_selects_drags_rotates_and_deletes_furniture() {
+        let mut ed = floor_editor(10, 8, 1);
+        let mesa = FURNITURE_KINDS
+            .iter()
+            .position(|(n, _)| *n == "Mesa")
+            .expect("Mesa");
+        ed.tool = EntTool::Furniture(mesa);
+        ed.rotation = 0;
+        place_at(&mut ed, 2, 2);
+        assert_eq!(ed.furniture.len(), 1);
+        assert!(ed.select_at(2, 2));
+        assert_eq!(
+            ed.selected(),
+            Some(EditorSelection {
+                kind: SelectionKind::Furniture,
+                index: 0
+            })
+        );
+        assert!(ed.drag_selected_to_cursor(5, 4));
+        assert_eq!((ed.furniture[0].x, ed.furniture[0].y), (5, 4));
+        assert!(ed.select_at(6, 5));
+        assert!(ed.drag_selected_to_cursor(7, 5));
+        assert_eq!((ed.furniture[0].x, ed.furniture[0].y), (6, 4));
+        assert!(ed.rotate_selected());
+        assert_eq!(ed.furniture_rotation_at(6, 4), 90);
+        assert!(ed.delete_selected());
+        assert!(ed.furniture.is_empty());
+        assert!(ed.selected().is_none());
+        ed.undo();
+        assert_eq!(ed.furniture.len(), 1);
+    }
+
+    #[test]
+    fn editor_selects_drags_heroes_and_monsters_without_losing_extra_data() {
+        let mut ed = floor_editor(8, 8, 1);
+        ed.heroes.clear();
+        ed.heroes.push(EditorHero {
+            x: 1,
+            y: 1,
+            class: "Barbarian".to_string(),
+        });
+        ed.hero_extras
+            .insert((1, 1, "Barbarian".to_string()), "broad_sword".to_string());
+        ed.monsters.push(EditorMonster {
+            x: 2,
+            y: 2,
+            race: "Orc".to_string(),
+        });
+        ed.monster_meta.insert(
+            (2, 2, "Orc".to_string()),
+            MonsterMeta {
+                kind: "Enemy".to_string(),
+                class: "Warrior".to_string(),
+                extra: "-, ataque=4".to_string(),
+            },
+        );
+        assert!(ed.select_at(1, 1));
+        assert!(ed.drag_selected_to(3, 2));
+        assert_eq!((ed.heroes[0].x, ed.heroes[0].y), (3, 2));
+        assert_eq!(
+            ed.hero_extras
+                .get(&(3, 2, "Barbarian".to_string()))
+                .map(String::as_str),
+            Some("broad_sword")
+        );
+        assert!(ed.select_at(2, 2));
+        assert!(ed.drag_selected_to(5, 4));
+        assert_eq!((ed.monsters[0].x, ed.monsters[0].y), (5, 4));
+        assert!(
+            ed.monster_meta
+                .get(&(5, 4, "Orc".to_string()))
+                .is_some_and(|m| m.extra.contains("ataque=4"))
+        );
+        assert!(ed.delete_selected());
+        assert!(ed.monsters.is_empty());
+        assert_eq!(ed.heroes.len(), 1, "borrar el monstruo no toca al héroe");
+    }
+
+    #[test]
+    fn editor_selects_drags_rotates_and_deletes_doors_and_room_tiles() {
+        let mut ed = floor_editor(12, 10, 1);
+        ed.doors.push(crate::map::map::DoorEdge {
+            x: 2,
+            y: 3,
+            dir: 0,
+            open: false,
+            secret: false,
+        });
+        assert!(ed.select_placed(SelectionKind::Door, 0, 2, 3));
+        assert!(ed.drag_selected_to(4, 5));
+        assert_eq!((ed.doors[0].x, ed.doors[0].y, ed.doors[0].dir), (4, 5, 0));
+        assert!(ed.rotate_selected());
+        assert_eq!((ed.doors[0].x, ed.doors[0].y, ed.doors[0].dir), (4, 5, 1));
+        assert!(ed.delete_selected());
+        assert!(ed.doors.is_empty());
+
+        ed.room_tiles.push(crate::map::RoomTile {
+            room: 1,
+            image: "Throne_room".to_string(),
+            kind: crate::map::RoomTileKind::Normal,
+            x: 2,
+            y: 2,
+            w: 3,
+            h: 2,
+            rotation: 0,
+            doors: Vec::new(),
+        });
+        assert!(ed.select_placed(SelectionKind::RoomTile, 0, 2, 2));
+        assert!(ed.drag_selected_to(5, 4));
+        assert_eq!((ed.room_tiles[0].x, ed.room_tiles[0].y), (5, 4));
+        assert!(ed.rotate_selected());
+        assert_eq!(
+            (
+                ed.room_tiles[0].x,
+                ed.room_tiles[0].y,
+                ed.room_tiles[0].w,
+                ed.room_tiles[0].h,
+                ed.room_tiles[0].rotation
+            ),
+            (5, 4, 2, 3, 90)
+        );
+        assert!(ed.delete_selected());
+        assert!(ed.room_tiles.is_empty());
+    }
+
+    #[test]
+    fn editor_drag_records_one_history_step_and_respects_bounds() {
+        let mut ed = floor_editor(8, 8, 1);
+        ed.heroes.clear();
+        ed.heroes.push(EditorHero {
+            x: 1,
+            y: 1,
+            class: "Barbarian".to_string(),
+        });
+        assert!(ed.select_at(1, 1));
+        update_drag_input(&mut ed, Some((3, 3)), true);
+        assert_eq!((ed.heroes[0].x, ed.heroes[0].y), (3, 3));
+        update_drag_input(&mut ed, Some((4, 3)), true);
+        assert_eq!((ed.heroes[0].x, ed.heroes[0].y), (4, 3));
+        update_drag_input(&mut ed, Some((4, 3)), false);
+        assert!(ed.drag.is_none());
+        ed.undo();
+        assert_eq!((ed.heroes[0].x, ed.heroes[0].y), (1, 1));
+
+        ed.room_tiles.push(crate::map::RoomTile {
+            room: 1,
+            image: "Throne_room".to_string(),
+            kind: crate::map::RoomTileKind::Normal,
+            x: 2,
+            y: 2,
+            w: 3,
+            h: 2,
+            rotation: 0,
+            doors: Vec::new(),
+        });
+        assert!(ed.select_placed(SelectionKind::RoomTile, 0, 2, 2));
+        assert!(
+            !ed.drag_selected_to(7, 8),
+            "la ficha no debe salir del tablero"
+        );
+        assert_eq!((ed.room_tiles[0].x, ed.room_tiles[0].y), (2, 2));
+        assert!(!ed.drag_selected_to(7, 2), "tampoco por la derecha");
+        assert_eq!((ed.room_tiles[0].x, ed.room_tiles[0].y), (2, 2));
     }
 
     #[test]
