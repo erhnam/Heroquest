@@ -176,6 +176,62 @@ pub fn stats_for(race: &str) -> MonsterStats {
             body: 3,
             mind: 1,
         },
+        "yeti" => MonsterStats {
+            name: "Yeti",
+            movement: 8,
+            attack: 3,
+            defense: 3,
+            body: 5,
+            mind: 2,
+        },
+        "magicguard" => MonsterStats {
+            name: "Guardia Mágico",
+            movement: 8,
+            attack: 4,
+            defense: 4,
+            body: 3,
+            mind: 3,
+        },
+        "assassin" => MonsterStats {
+            name: "Asesino",
+            movement: 10,
+            attack: 5,
+            defense: 3,
+            body: 2,
+            mind: 3,
+        },
+        "elfwarrior" => MonsterStats {
+            name: "Guerrero Élfico",
+            movement: 6,
+            attack: 4,
+            defense: 3,
+            body: 3,
+            mind: 2,
+        },
+        "elfarcher" => MonsterStats {
+            name: "Arquero Élfico",
+            movement: 6,
+            attack: 4,
+            defense: 2,
+            body: 3,
+            mind: 2,
+        },
+        "gremlin" => MonsterStats {
+            name: "Gremlin de Hielo",
+            movement: 10,
+            attack: 2,
+            defense: 3,
+            body: 3,
+            mind: 3,
+        },
+        "sectario" => MonsterStats {
+            name: "Sectario del Terror",
+            movement: 7,
+            attack: 2,
+            defense: 2,
+            body: 1,
+            mind: 2,
+        },
         // Delthrak: tabla "Monstruos de la jungla" (docs/fuentes/nuevos-heroes-delthrak.md).
         "blightcrawler" => MonsterStats {
             name: "Araña de la Maldición",
@@ -348,6 +404,13 @@ pub fn is_known_race(race: &str) -> bool {
             | "crystalcore"
             | "wolf"
             | "specter"
+            | "yeti"
+            | "magicguard"
+            | "assassin"
+            | "elfwarrior"
+            | "elfarcher"
+            | "gremlin"
+            | "sectario"
     )
 }
 
@@ -378,6 +441,13 @@ pub fn normalize_race(race: &str) -> String {
         "skeletonarcher" | "esqueletoarquero" => "skeletonarcher".into(),
         "ogremercenary" | "ogromercenario" => "ogremercenary".into(),
         "polarwarbear" | "osopolar" | "osopolardeguerra" => "polarwarbear".into(),
+        "yeti" => "yeti".into(),
+        "magicguard" | "guardiamagico" | "guardiamágico" => "magicguard".into(),
+        "assassin" | "asesino" | "asesina" => "assassin".into(),
+        "elfwarrior" | "guerreroelfico" | "guerreroélfico" => "elfwarrior".into(),
+        "elfarcher" | "arqueroelfico" | "arqueroélfico" => "elfarcher".into(),
+        "gremlin" | "gremlindehielo" | "gremlinice" => "gremlin".into(),
+        "sectario" | "sectariodelterror" => "sectario".into(),
         "blightcrawler"
         | "arañadelamaldicion"
         | "arañadelamaldición"
@@ -406,7 +476,7 @@ pub fn normalize_race(race: &str) -> String {
         "tendril" | "zarzillo" | "zarcillo" => "tendril".into(),
         "crystalcore" | "nucleodecristal" | "núcleodecristal" => "crystalcore".into(),
         "wolf" | "giantwolf" | "lobogigante" => "wolf".into(),
-        "specter" | "spectre" | "espectro" => "specter".into(),
+        "specter" | "spectre" | "espectro" | "fantasma" | "terrorapparition" => "specter".into(),
         other => other.to_string(),
     }
 }

@@ -143,6 +143,10 @@ fn draw_room_tile_cell(
         DrawTextureParams {
             dest_size: Some(vec2(tile, tile)),
             source: Some(Rect::new(u0 * tw, v0 * th, (u1 - u0) * tw, (v1 - v0) * th)),
+            // La UV elige la casilla de origen ya girada como bloque; el
+            // contenido de la casilla también gira para rotar toda la ficha.
+            rotation: (room_tile.rotation % 360) as f32 * std::f32::consts::PI / 180.0,
+            pivot: Some(vec2(px + tile / 2.0, py + tile / 2.0)),
             ..Default::default()
         },
     );

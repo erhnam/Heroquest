@@ -252,9 +252,9 @@ impl Brush {
     pub fn icon(self) -> &'static str {
         use crate::gfx::assets::{TileIcon, tile_icon};
         match self {
-            Brush::Wall => "images/Items/SingleBlockedSquare.png",
+            Brush::Wall => "images/Items/wall_of_stone.png",
             Brush::Floor => "images/Tiles/Square_room.png",
-            Brush::Blocked => "images/Items/DoubleBlockedSquare.png",
+            Brush::Blocked => tile_icon(TileIcon::Blocked),
             Brush::Door => tile_icon(TileIcon::DoorClosed),
             Brush::SecretDoor => tile_icon(TileIcon::SecretClosed),
             Brush::Spear => tile_icon(TileIcon::Trap(TrapType::Spear)),
@@ -310,6 +310,9 @@ pub struct EditorFurniture {
     pub blocks_vision: bool,
 }
 
+/// Catálogo de monstruos colocables en el editor. `Guerrero del Terror` es
+/// la única ficha de esa criatura: `ChaosWarrior` es un alias antiguo del
+/// mismo monstruo y no se duplica en la paleta.
 pub const MONSTER_RACES: &[(&str, &str)] = &[
     ("Goblin", "Goblin"),
     ("Orco", "Orc"),
@@ -317,7 +320,6 @@ pub const MONSTER_RACES: &[(&str, &str)] = &[
     ("Zombi", "Zombie"),
     ("Momia", "Mummy"),
     ("Abominación", "Abomination"),
-    ("Guerrero del Caos", "ChaosWarrior"),
     ("Guerrero del Terror", "TerrorWarrior"),
     ("Gárgola", "Gargoyle"),
     ("Hechicero del Caos", "ChaosSorcerer"),
@@ -327,10 +329,32 @@ pub const MONSTER_RACES: &[(&str, &str)] = &[
     ("Comandante Ogro", "OgreCommander"),
     ("Señor Ogro", "OgreLord"),
     ("Ogro Mercenario", "OgreMercenary"),
-    ("Oso Polar", "PolarWarBear"),
+    ("Oso Polar de Guerra", "PolarWarBear"),
     ("Goblin Arquero", "GoblinArcher"),
     ("Orco Arquero", "OrcArcher"),
     ("Esqueleto Arquero", "SkeletonArcher"),
+    ("Gremlin de Hielo", "Gremlin"),
+    ("Yeti", "Yeti"),
+    ("Lobo Gigante", "Wolf"),
+    ("Espectro", "Specter"),
+    ("Guardia Mágico", "MagicGuard"),
+    ("Asesino", "Assassin"),
+    ("Guerrero Élfico", "ElfWarrior"),
+    ("Arquero Élfico", "ElfArcher"),
+    ("Sectario del Terror", "Sectario"),
+    ("Araña de la Maldición", "BlightCrawler"),
+    ("Sectario de la Maldición", "BlightWeaver"),
+    ("Simio Gigante", "GiantApe"),
+    ("Raptor", "Raptor"),
+    ("Serpiente", "Serpent"),
+    ("Calavera de la Maldición", "Skullblight"),
+    ("Engendro", "Engendro"),
+    ("Centinela de Piedra", "StoneSentry"),
+    ("Gólem Corazón de Forja", "ForgeHeart"),
+    ("Momia Arcana", "ArcaneMummy"),
+    ("Guardián del Estanque", "ReservoirGuardian"),
+    ("Zarzillo", "Tendril"),
+    ("Núcleo de Cristal (monstruo)", "CrystalCore"),
 ];
 
 pub const FURNITURE_KINDS: &[(&str, char)] = &[
@@ -1859,6 +1883,24 @@ impl EditorState {
         self.rotation
     }
 
+    /// Acción de la tecla R: gira la puerta bajo el cursor si existe (aunque
+    /// la casilla esté cubierta por una ficha de habitación), después la
+    /// ficha de habitación bajo el cursor, y si no la orientación activa.
+    pub fn rotate_at_or_active(&mut self, cell: Option<(i32, i32)>) -> bool {
+        if let Some((cx, cy)) = cell {
+            if self.rotate_door_at(cx, cy) {
+                return true;
+            }
+            if self.room_tiles.iter().any(|rt| rt.contains(cx, cy))
+                && self.rotate_room_tile_at(cx, cy)
+            {
+                return true;
+            }
+        }
+        self.rotate_active();
+        false
+    }
+
     fn room_tile_placement_for(
         &self,
         name: &str,
@@ -2592,6 +2634,11 @@ fn draw_room_tile_rect(
                 DrawTextureParams {
                     dest_size: Some(vec2(tile, tile)),
                     source: Some(Rect::new(u0 * tw, v0 * th, (u1 - u0) * tw, (v1 - v0) * th)),
+                    // La UV elige la casilla de origen ya girada como bloque;
+                    // además se gira el contenido de la casilla para rotar la
+                    // imagen entera, no solo reubicar casillas sueltas.
+                    rotation: (rotation % 360) as f32 * std::f32::consts::PI / 180.0,
+                    pivot: Some(vec2(px + tile / 2.0, py + tile / 2.0)),
                     ..Default::default()
                 },
             );
@@ -3772,18 +3819,7 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
         }
         EditorStep::Paint => {
             if is_key_pressed(KeyCode::R) {
-                let rotated_existing = if let Some((cx, cy)) = cell {
-                    if ed.room_tiles.iter().any(|rt| rt.contains(cx, cy)) {
-                        ed.rotate_room_tile_at(cx, cy)
-                    } else {
-                        ed.rotate_door_at(cx, cy)
-                    }
-                } else {
-                    false
-                };
-                if !rotated_existing {
-                    ed.rotate_active();
-                }
+                ed.rotate_at_or_active(cell);
             }
             if is_key_pressed(KeyCode::G)
                 && let Some((cx, cy)) = cell
@@ -4882,5 +4918,152 @@ mod tests {
         inherit.room_ids[2][2] = 5;
         inherit.paint_tile_at(2, 3, Brush::Floor);
         assert_eq!(inherit.room_ids[3][2], 5);
+    }
+
+    #[test]
+    fn wall_and_blocked_use_distinct_correct_icons() {
+        use crate::gfx::assets::{TileIcon, tile_icon};
+        assert_eq!(Brush::Blocked.icon(), tile_icon(TileIcon::Blocked));
+        assert_eq!(
+            Brush::Blocked.icon(),
+            "images/Items/SingleBlockedSquare.png"
+        );
+        assert_ne!(Brush::Wall.icon(), Brush::Blocked.icon());
+        assert_eq!(Brush::Wall.icon(), "images/Items/wall_of_stone.png");
+        for brush in [Brush::Wall, Brush::Blocked] {
+            let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(brush.icon());
+            assert!(
+                path.exists(),
+                "falta icono de {}: {}",
+                brush.label(),
+                path.display()
+            );
+        }
+    }
+
+    #[test]
+    fn monster_palette_covers_all_races_with_valid_stats_and_no_aliases() {
+        use crate::entity::enemy::{is_known_race, normalize_race, stats_for};
+        assert!(
+            !MONSTER_RACES
+                .iter()
+                .any(|(label, _)| label.eq_ignore_ascii_case("Guerrero del Caos")),
+            "Guerrero del Caos es alias de Guerrero del Terror"
+        );
+        let mut seen_races = HashSet::new();
+        let mut seen_labels = HashSet::new();
+        for (label, race) in MONSTER_RACES {
+            assert!(
+                seen_labels.insert(normalize_label(label)),
+                "etiqueta duplicada {label}"
+            );
+            let key = normalize_race(race);
+            assert!(
+                seen_races.insert(key.clone()),
+                "raza duplicada {race} ({key})"
+            );
+            assert!(
+                is_known_race(race),
+                "raza desconocida para el motor: {race}"
+            );
+            assert_ne!(stats_for(race).name, "Monstruo", "sin perfil para {race}");
+            let image = monster_palette_image(race).expect("icono de monstruo");
+            assert!(
+                std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                    .join(image)
+                    .exists(),
+                "no existe {image} para {label}"
+            );
+        }
+        // Cobertura de los enemigos que aparecen en los mapas (razas genéricas).
+        let maps_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("maps");
+        let mut files = Vec::new();
+        collect_txt_files(&maps_dir, &mut files);
+        let mut missing = HashSet::new();
+        for file in files {
+            let text = std::fs::read_to_string(&file).expect("leer mapa");
+            for raw in text.lines() {
+                let line = raw.trim();
+                if line.starts_with('#') {
+                    continue;
+                }
+                let mut races = Vec::new();
+                if let Some(rest) = line.strip_prefix("Enemy,") {
+                    let parts: Vec<&str> = rest.split(',').map(str::trim).collect();
+                    if let Some(race) = parts.get(3) {
+                        races.push(*race);
+                    }
+                } else if let Some(rest) = line.strip_prefix("Wandering,") {
+                    races.extend(rest.split(',').map(str::trim).filter(|r| !r.is_empty()));
+                }
+                for raw in races {
+                    // Criaturas únicas con nombre propio de misión no son
+                    // piezas genéricas de la paleta.
+                    let key = normalize_race(raw);
+                    if key == "sirragnar" || key.starts_with("ladr") {
+                        continue;
+                    }
+                    // `ChaosWarrior` es el alias histórico de la misma ficha
+                    // que la paleta ofrece como Guerrero del Terror.
+                    let key = if key == "chaoswarrior" {
+                        "terrorwarrior".to_string()
+                    } else {
+                        key
+                    };
+                    if !seen_races.contains(&key) {
+                        missing.insert(format!("{raw} ({key})"));
+                    }
+                }
+            }
+        }
+        assert!(missing.is_empty(), "faltan razas en la paleta: {missing:?}");
+    }
+
+    #[test]
+    fn r_rotates_door_before_room_tile_and_active_orientation() {
+        let mut ed = floor_editor(10, 10, 1);
+        let idx = crate::map::room_tile::ROOM_TILE_IMAGES
+            .iter()
+            .position(|(n, _)| *n == "Throne_room")
+            .expect("Throne_room");
+        ed.room_tile_choice = Some(idx);
+        ed.place_room_tile_at(1, 1).expect("colocar ficha");
+        let tile_before = ed.room_tiles[0].clone();
+        ed.doors.push(crate::map::map::DoorEdge {
+            x: 2,
+            y: 2,
+            dir: 0,
+            open: false,
+            secret: false,
+        });
+        // Con una ficha de habitación bajo el cursor, R debe girar la puerta
+        // incidente antes que la ficha.
+        assert!(ed.rotate_at_or_active(Some((2, 2))));
+        assert_eq!((ed.doors[0].x, ed.doors[0].y, ed.doors[0].dir), (2, 2, 1));
+        assert_eq!(
+            (
+                ed.room_tiles[0].x,
+                ed.room_tiles[0].y,
+                ed.room_tiles[0].w,
+                ed.room_tiles[0].h,
+                ed.room_tiles[0].rotation
+            ),
+            (
+                tile_before.x,
+                tile_before.y,
+                tile_before.w,
+                tile_before.h,
+                tile_before.rotation
+            )
+        );
+        // Sin puerta incidente, gira la ficha de habitación.
+        ed.doors.clear();
+        assert!(ed.rotate_at_or_active(Some((2, 2))));
+        assert_eq!(ed.room_tiles[0].rotation, 90);
+        // Sin ficha ni puerta, gira la orientación activa.
+        ed.room_tiles.clear();
+        ed.rotation = 0;
+        assert!(!ed.rotate_at_or_active(Some((9, 9))));
+        assert_eq!(ed.rotation, 90);
     }
 }
