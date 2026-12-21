@@ -1064,6 +1064,9 @@ pub struct EditorState {
     pub kind: EditorKind,
     /// Número de misión dentro de la carpeta de campaña (1..99).
     pub mission_slot: u32,
+    /// Ruta exacta de la misión cargada para editar. Si existe, guardar
+    /// sobrescribe siempre ese mismo archivo (no crea otro).
+    loaded_path: Option<String>,
     /// Se cargó el tablero común y se guardará como [BASE] + máscara.
     pub use_base: bool,
     base_path: Option<String>,
@@ -1137,6 +1140,7 @@ impl EditorState {
             exit: None,
             kind: EditorKind::Mission,
             mission_slot: 1,
+            loaded_path: None,
             use_base: false,
             base_path: None,
             base_tiles: None,
@@ -1590,6 +1594,7 @@ impl EditorState {
         }
 
         self.set_target_from_path(path);
+        self.loaded_path = Some(normalized_mission_path(path));
         self.room_tile_choice = None;
         self.rotation = 0;
         self.effect_index = 0;
@@ -3375,7 +3380,11 @@ impl EditorState {
     }
 
     /// Ruta final según el tipo elegido (misión suelta o misión de campaña).
+    /// Si la misión se cargó para editar, se mantiene exactamente su archivo.
     pub fn target_path(&self) -> Result<String, String> {
+        if let Some(path) = &self.loaded_path {
+            return Ok(path.clone());
+        }
         let slug = self.slug()?;
         Ok(match self.kind {
             EditorKind::Mission => format!("maps/{slug}.txt"),
@@ -5261,18 +5270,19 @@ fn draw_save_body(ed: &EditorState, body: Rect) {
     let target = ed.target_path().unwrap_or_else(|e| format!("({e})"));
     crate::gfx::menu::text(&target, field.x + 10.0, field.y + 26.0, 16.0, WHITE);
     let mut y = body.y + 100.0;
-    for line in crate::gfx::menu::wrap_all(
-        &format!(
+    let save_help = if ed.loaded_path.is_some() {
+        "Misión existente: Enter/F5 sobrescribe este mismo archivo. No se crea una copia ni se cambia de carpeta. F6 prueba el borrador sin guardar. Esc vuelve al menú.".to_string()
+    } else {
+        format!(
             "Tipo: {}. Escribe el nombre (letras, números, _ o -). Enter/F5 guarda y juega; F6 prueba el borrador sin guardar. Esc vuelve al menú.",
             ed.kind.label()
-        ),
-        body.w,
-        13,
-    ) {
+        )
+    };
+    for line in crate::gfx::menu::wrap_all(&save_help, body.w, 13) {
         crate::gfx::menu::text(&line, body.x, y, 13.0, crate::gfx::menu::MUTED);
         y += 18.0;
     }
-    if ed.kind == EditorKind::Campaign {
+    if ed.kind == EditorKind::Campaign && ed.loaded_path.is_none() {
         for line in crate::gfx::menu::wrap_all(
             &format!(
                 "Campaña: se guarda en maps/{}/mision{:02}.txt. Flechas ← → cambian el número de misión (1-99).",
@@ -6041,23 +6051,25 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
             }
         }
         EditorStep::Save => {
-            if let Some(ch) = get_char_pressed()
-                && (ch.is_ascii_alphanumeric() || ch == '_' || ch == '-')
-                && ed.name.len() < 24
-            {
-                ed.name.push(ch.to_ascii_lowercase());
-            }
-            if is_key_pressed(KeyCode::Backspace) {
-                ed.name.pop();
-            }
-            if ed.kind == EditorKind::Campaign {
-                if is_key_pressed(KeyCode::Left) {
-                    ed.mission_slot = ed.mission_slot.saturating_sub(1).max(1);
-                    ed.status = format!("Misión de campaña nº {}", ed.mission_slot);
+            if ed.loaded_path.is_none() {
+                if let Some(ch) = get_char_pressed()
+                    && (ch.is_ascii_alphanumeric() || ch == '_' || ch == '-')
+                    && ed.name.len() < 24
+                {
+                    ed.name.push(ch.to_ascii_lowercase());
                 }
-                if is_key_pressed(KeyCode::Right) {
-                    ed.mission_slot = (ed.mission_slot + 1).min(99);
-                    ed.status = format!("Misión de campaña nº {}", ed.mission_slot);
+                if is_key_pressed(KeyCode::Backspace) {
+                    ed.name.pop();
+                }
+                if ed.kind == EditorKind::Campaign {
+                    if is_key_pressed(KeyCode::Left) {
+                        ed.mission_slot = ed.mission_slot.saturating_sub(1).max(1);
+                        ed.status = format!("Misión de campaña nº {}", ed.mission_slot);
+                    }
+                    if is_key_pressed(KeyCode::Right) {
+                        ed.mission_slot = (ed.mission_slot + 1).min(99);
+                        ed.status = format!("Misión de campaña nº {}", ed.mission_slot);
+                    }
                 }
             }
             if is_key_pressed(KeyCode::Enter) {
@@ -6252,6 +6264,28 @@ fn raw_base_path(content: &str) -> Option<String> {
         }
     }
     None
+}
+
+fn normalized_mission_path(path: &str) -> String {
+    let p = std::path::Path::new(path);
+    let candidate = if p.is_absolute() {
+        p.to_path_buf()
+    } else {
+        let in_project = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(p);
+        if in_project.is_file() {
+            in_project
+        } else {
+            p.to_path_buf()
+        }
+    };
+    let absolute = std::fs::canonicalize(&candidate).unwrap_or(candidate);
+    let manifest = std::fs::canonicalize(env!("CARGO_MANIFEST_DIR"))
+        .unwrap_or_else(|_| std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")));
+    if let Ok(rel) = absolute.strip_prefix(&manifest) {
+        rel.to_string_lossy().replace('\\', "/")
+    } else {
+        absolute.to_string_lossy().replace('\\', "/")
+    }
 }
 
 fn project_write_path(path: &str) -> std::path::PathBuf {
@@ -7591,6 +7625,45 @@ mod tests {
         assert_eq!(ed.load_index, 0, "Nueva misión es la primera opción");
         assert!(!ed.load_files.is_empty());
         assert!(ed.load_files.iter().any(|f| f == "maps/base/mision01.txt"));
+    }
+
+    #[test]
+    fn editor_loaded_mission_always_overwrites_its_own_path() {
+        let mut ed = EditorState::new();
+        ed.load_map("maps/base/mision02.txt").unwrap();
+        assert_eq!(ed.loaded_path.as_deref(), Some("maps/base/mision02.txt"));
+        // Aunque se cambie el nombre o el tipo, sigue apuntando al archivo cargado.
+        ed.name = "otro_nombre".to_string();
+        ed.kind = EditorKind::Mission;
+        ed.mission_slot = 9;
+        assert_eq!(ed.target_path().unwrap(), "maps/base/mision02.txt");
+
+        let path = std::env::temp_dir().join(format!(
+            "rolegame_editor_overwrite_{}.txt",
+            std::process::id()
+        ));
+        let path_str = path.to_string_lossy().to_string();
+        std::fs::write(
+            &path,
+            "[TILES]\n#####\n#111#\n#####\n[ENTITIES]\nHero, 1, 1, 1, Human, Barbarian, broad_sword\n",
+        )
+        .unwrap();
+        let mut ed = EditorState::new();
+        ed.load_map(&path_str).unwrap();
+        assert_eq!(ed.target_path().unwrap(), path_str);
+        ed.heroes.push(EditorHero {
+            x: 2,
+            y: 1,
+            class: "Dwarf".to_string(),
+        });
+        let saved = ed.save().expect("guardar sobrescribiendo");
+        assert_eq!(saved, path_str);
+        let content = std::fs::read_to_string(&path).unwrap();
+        assert!(
+            content.contains("Dwarf"),
+            "el archivo original debe contener los cambios: {content}"
+        );
+        let _ = std::fs::remove_file(&path);
     }
 
     #[test]

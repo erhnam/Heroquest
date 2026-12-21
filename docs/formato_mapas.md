@@ -790,8 +790,9 @@ Derrota al Señor de los Brujos con el Filo del Espíritu.
 
 - En el editor, `N` activa/desactiva `[NO_SHOP]`. Al entrar se muestra la
   lista de misiones de `maps/` para crear una nueva o modificar cualquier
-  misión existente; `F9`/`L` la reabre. Al guardar se actualiza su archivo
-  original (misión suelta o `maps/<campaña>/misionNN.txt`).
+  misión existente; `F9`/`L` la reabre. Al guardar una misión cargada se
+  **sobrescribe exactamente su archivo original** (sin crear copia ni cambiar
+  de carpeta, aunque se haya lanzado el juego desde otro directorio).
 - Para recolocar elementos ya colocados: en **Entidades**, haz clic sobre un
   héroe, monstruo, mueble o capa para seleccionarlo; arrastra con el ratón para
   moverlo, `R` lo gira (muebles/capas/overlays) y `Supr`/`Backspace` lo borra.
