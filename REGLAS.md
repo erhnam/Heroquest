@@ -539,6 +539,13 @@ El motor los soporta todos de forma extensible en `src/entity/hero/hero.rs`
   `docs/fuentes/horda-ogro-expandida.md` por si se reconsidera.
 - `[R]` Los monstruos atacan con habilidad natural, no con arma (el campo arma del
   mapa se ignora para enemigos salvo roles especiales como arquero).
+- `[R]` **Etéreos (Espectros y Apariciones del Terror):** pueden moverse a
+  través de héroes, paredes y otros objetos sólidos, pero deben terminar su
+  movimiento en una casilla desocupada y no pueden entrar en áreas no
+  descubiertas. Cuando los Héroes lanzan dados de Ataque contra ellos aciertan
+  con **escudos negros** en lugar de calaveras, salvo con ataques procedentes
+  de artefactos o hechizos. Los Espectros pueden lanzar `Canalizar el Terror`
+  a voluntad cada turno.
 
 ---
 
@@ -614,7 +621,8 @@ comportamientos sin reescribir el motor. El diseño separa:
 
 - **Habilidades base** (`Abilities`): lo que una criatura puede hacer por su
   naturaleza. Ejemplos: `extra_attacks`, `can_open_doors`, `can_attack_diagonal`,
-  `triggers_traps`, `can_cross_pits`, `ranged`, `range`, `magic_resistant`.
+  `triggers_traps`, `can_cross_pits`, `ranged`, `range`, `magic_resistant`,
+  `ethereal`.
 - **Modificadores** (`Modifier`): efectos acumulables que aportan cartas, objetos,
   artefactos o hechizos. Tienen una duración:
   - `Turn`: hasta el final del turno actual.

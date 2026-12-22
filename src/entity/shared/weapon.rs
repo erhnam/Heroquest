@@ -245,6 +245,30 @@ pub fn deny_reason(entity: &crate::entity::Entity, weapon_name: &str) -> Option<
     }
 }
 
+/// ¿Es esta arma un Artefacto (no un arma de equipo normal)? Los ataques con
+/// artefactos aciertan a los monstruos etéreos con calaveras, no con escudos
+/// negros.
+pub fn is_artifact_weapon(name: &str) -> bool {
+    matches!(
+        name.trim().to_lowercase().as_str(),
+        "espada larga de la fortuna"
+            | "azote de orcos"
+            | "filo del fantasma"
+            | "filo del espíritu"
+            | "bastón del mago"
+            | "baston del mago"
+            | "lanza de dragón"
+            | "lanza de dragon"
+            | "arco élfico de la venganza"
+            | "arco elfico de la venganza"
+            | "hoja fantasma"
+            | "daga mágica arrojadiza"
+            | "daga magica arrojadiza"
+            | "báculo ancestral"
+            | "baculo ancestral"
+    )
+}
+
 /// Busca un arma por nombre (acepta nombres del mapa en inglés o español).
 pub fn by_name(name: &str) -> Option<Weapon> {
     match name.trim().to_lowercase().as_str() {

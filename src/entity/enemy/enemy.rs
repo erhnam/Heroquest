@@ -537,6 +537,9 @@ pub fn abilities_for(race: &str, class: &str) -> Abilities {
             abilities.grasping_roots = true;
             abilities.can_attack_diagonal = true;
         }
+        // La Luna del Terror / La Caída del Caballero: los Espectros y las
+        // Apariciones del Terror son etéreos.
+        "specter" => abilities.ethereal = true,
         _ => {}
     }
     if matches!(
@@ -575,6 +578,15 @@ pub fn starting_terror_spells(race: &str, class: &str) -> Vec<crate::game::Terro
         return ["Canalizar el Terror", "Agarre Trepador", "Bola de Fuego"]
             .into_iter()
             .filter_map(terror::by_name)
+            .collect();
+    }
+    if key == "specter" {
+        // Cada Espectro puede lanzar Canalizar el Terror siempre que quiera
+        // (una vez por turno, sin consumir el uso de la misión).
+        return ["Canalizar el Terror"]
+            .into_iter()
+            .filter_map(terror::by_name)
+            .map(terror::TerrorSpell::at_will)
             .collect();
     }
     Vec::new()

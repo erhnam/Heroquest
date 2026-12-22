@@ -87,6 +87,12 @@ pub struct Abilities {
     /// desaparece si la nueva carta coincide con su forma actual.
     #[serde(default)]
     pub shapeshifter: bool,
+    /// Etéreo (Espectros y Apariciones del Terror): puede moverse a través
+    /// de héroes, paredes y objetos sólidos, pero debe terminar en un espacio
+    /// libre y descubierto. Los Héroes le aciertan con escudos negros en vez
+    /// de calaveras salvo con artefactos o hechizos.
+    #[serde(default)]
+    pub ethereal: bool,
 }
 
 impl Abilities {
@@ -122,6 +128,7 @@ impl Abilities {
             wake_on_hit: false,
             mind_attack: false,
             shapeshifter: false,
+            ethereal: false,
         }
     }
 
@@ -157,6 +164,7 @@ impl Abilities {
             wake_on_hit: false,
             mind_attack: false,
             shapeshifter: false,
+            ethereal: false,
         }
     }
 }

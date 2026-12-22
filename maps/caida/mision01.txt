@@ -89,8 +89,8 @@
 # lanzan dados de Ataque contra Monstruos Etéreos, aciertan con escudos negros
 # (en lugar de calaveras) con ataques que no provengan de artefactos ni hechizos.
 # Modelado: raza Specter con overrides 8/3/3/1/0 y nombre "Espectro del Terror".
-# El rasgo Etéreo y Canalizar Terror no tienen directiva de mapa en el motor;
-# se documentan aquí.
+# El rasgo Etéreo y Canalizar el Terror a voluntad se aplican automáticamente
+# a la raza Specter (también a TerrorApparition).
 #
 # J. Coloca la Puerta Secreta cuando los héroes entren, ya está abierta. Sir
 # Ragnar y Skulmar ya han escapado.

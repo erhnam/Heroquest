@@ -63,8 +63,32 @@ impl Board {
         &mut self,
         attacker: EntityId,
         target: EntityId,
+        turn: Option<&mut HeroTurnState>,
+        dice: &mut dyn Dice,
+    ) -> Vec<Event> {
+        self.attack_action_inner(attacker, target, turn, dice, false)
+    }
+
+    /// Ataque realizado como parte de un hechizo o técnica (Ojo de la
+    /// Tormenta, Patada Voladora...). Contra monstruos etéreos no se aplica
+    /// la regla de impactar con escudos negros.
+    pub fn spell_attack_action(
+        &mut self,
+        attacker: EntityId,
+        target: EntityId,
+        turn: Option<&mut HeroTurnState>,
+        dice: &mut dyn Dice,
+    ) -> Vec<Event> {
+        self.attack_action_inner(attacker, target, turn, dice, true)
+    }
+
+    fn attack_action_inner(
+        &mut self,
+        attacker: EntityId,
+        target: EntityId,
         mut turn: Option<&mut HeroTurnState>,
         dice: &mut dyn Dice,
+        from_spell: bool,
     ) -> Vec<Event> {
         let mut events = Vec::new();
         let Some(attacker_entity) = self.entity(attacker) else {
@@ -386,6 +410,19 @@ impl Board {
             return events;
         }
 
+        // Monstruos etéreos (Espectros, Apariciones del Terror): los Héroes
+        // les aciertan con Escudos Negros en lugar de Calaveras, salvo con
+        // ataques procedentes de artefactos o hechizos.
+        let defender_ethereal = self.entity(target).is_some_and(|t| t.abilities.ethereal);
+        let artifact_attack = attacker_is_hero
+            && self.entity(attacker).is_some_and(|e| {
+                e.weapon
+                    .as_ref()
+                    .is_some_and(|w| crate::entity::shared::weapon::is_artifact_weapon(&w.name))
+            });
+        let ethereal_hits =
+            attacker_is_hero && defender_ethereal && !artifact_attack && !from_spell;
+
         let mut attacks_per_turn = self
             .entity(attacker)
             .map(|e| e.attacks_per_turn())
@@ -593,6 +630,8 @@ impl Board {
                 let black = faces.iter().filter(|f| f.is_black()).count() as u8;
                 let hits = if blunt {
                     white + black
+                } else if ethereal_hits {
+                    black
                 } else {
                     faces.iter().filter(|f| f.is_skull()).count() as u8
                 };
@@ -607,7 +646,10 @@ impl Board {
                     e.artifacts.iter().any(|a| a == "garra_cuervo")
                         && e.weapon.as_ref().is_some_and(|w| w.name == "Daga")
                 });
-            if crow_dagger && let Some(pos) = attack_faces.iter().position(|f| f.is_black()) {
+            if crow_dagger
+                && !ethereal_hits
+                && let Some(pos) = attack_faces.iter().position(|f| f.is_black())
+            {
                 let reroll = dice.face();
                 attack_faces[pos] = reroll;
                 (white_hits, black_hits, attack_hits) = hits_for(&attack_faces, blunt);
@@ -878,7 +920,17 @@ impl Board {
                 entity.offhand_used = true;
             }
             let attack_faces = crate::dice::roll_attack_faces(dice, 1);
-            let attack_hits = attack_faces.iter().filter(|f| f.is_skull()).count() as u8;
+            let offhand_ethereal_hits = attacker_is_hero && defender_ethereal && !from_spell;
+            let attack_hits = attack_faces
+                .iter()
+                .filter(|f| {
+                    if offhand_ethereal_hits {
+                        f.is_black()
+                    } else {
+                        f.is_skull()
+                    }
+                })
+                .count() as u8;
             let (defense_dice, defender_is_hero, defender_name) = {
                 let defender = self.entity(target).unwrap();
                 (

@@ -607,7 +607,8 @@ impl Board {
                     for foe in foes {
                         if self.entity(foe).is_some_and(|e| e.is_alive()) {
                             let mut tmp_turn = HeroTurnState::default();
-                            let evs = self.attack_action(caster, foe, Some(&mut tmp_turn), dice);
+                            let evs =
+                                self.spell_attack_action(caster, foe, Some(&mut tmp_turn), dice);
                             count += evs
                                 .iter()
                                 .filter(|ev| matches!(ev, Event::AttackResolved { .. }))
@@ -837,7 +838,8 @@ impl Board {
                                 entity.valour = 1;
                             }
                             // Resuelve el ataque con +1 dado.
-                            let attack_events = self.attack_action(caster, target_id, None, dice);
+                            let attack_events =
+                                self.spell_attack_action(caster, target_id, None, dice);
                             let killed = attack_events
                                 .iter()
                                 .any(|e| matches!(e, Event::AttackResolved { killed: true, .. }));

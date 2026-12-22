@@ -604,66 +604,101 @@ impl Board {
         if !attacked {
             let path = self.monster_path(enemy_id, target);
             if let Some(path) = path {
-                let mut current = enemy_pos;
-                let agile = self
-                    .entity(enemy_id)
-                    .is_some_and(|e| e.abilities.agile || e.abilities.dragon_flight);
-                for next in path.into_iter().skip(1) {
-                    let cost = if self.hindering_at(next.x, next.y) && !agile {
-                        2
-                    } else {
-                        1
-                    };
-                    if remaining_movement < cost {
-                        break;
-                    }
-                    if !self.monster_can_enter(enemy_id, next, target)
-                        || self.map.edge_blocked(current.x, current.y, next.x, next.y)
-                    {
-                        break;
-                    }
-                    // Los monstruos ignoran trampas y saltan fosos.
-                    let is_pit = matches!(
-                        self.map.tile_at(next.x, next.y),
-                        Some(Tile::Pit { active: true, .. })
-                    );
-                    if let Some(e) = self.entity_mut(enemy_id) {
-                        e.position = next;
-                        e.in_pit = is_pit;
-                    }
-                    if self.bonfire_at(next.x, next.y) {
-                        let face = dice.face();
-                        if face.is_skull()
-                            && let Some(e) = self.entity_mut(enemy_id)
-                        {
-                            e.take_damage(1);
+                let ethereal = self.enemy_is_ethereal(enemy_id);
+                if ethereal {
+                    // Etéreo: atraviesa muros, objetos y figuras, pero cada
+                    // paso debe estar en zona descubierta y el último en una
+                    // casilla libre.
+                    let steps = self.ethereal_path_prefix(enemy_id, &path, remaining_movement);
+                    let mut current = enemy_pos;
+                    for next in path.into_iter().skip(1).take(steps) {
+                        if let Some(e) = self.entity_mut(enemy_id) {
+                            e.position = next;
+                            e.in_pit = false;
                         }
-                    }
-                    remaining_movement = remaining_movement.saturating_sub(cost);
-                    moved_before_attack = true;
-                    events.push(Event::MonsterMoved {
-                        enemy: enemy_id,
-                        name: self
-                            .entity(enemy_id)
-                            .map(|e| e.name().to_string())
-                            .unwrap_or_default(),
-                        from: current,
-                        to: next,
-                    });
-                    if let Some((stopped, event)) = self.abrojos_move_check(enemy_id, next, dice) {
-                        events.push(event);
-                        if stopped {
-                            remaining_movement = 0;
+                        remaining_movement = remaining_movement.saturating_sub(1);
+                        moved_before_attack = true;
+                        events.push(Event::MonsterMoved {
+                            enemy: enemy_id,
+                            name: self
+                                .entity(enemy_id)
+                                .map(|e| e.name().to_string())
+                                .unwrap_or_default(),
+                            from: current,
+                            to: next,
+                        });
+                        current = next;
+                        if self.can_attack(enemy_id, target) {
+                            events.extend(self.enemy_attack_action(enemy_id, target, dice));
+                            attacked = true;
+                            attacked_melee = true;
                             break;
                         }
                     }
-                    current = next;
+                } else {
+                    let mut current = enemy_pos;
+                    let agile = self
+                        .entity(enemy_id)
+                        .is_some_and(|e| e.abilities.agile || e.abilities.dragon_flight);
+                    for next in path.into_iter().skip(1) {
+                        let cost = if self.hindering_at(next.x, next.y) && !agile {
+                            2
+                        } else {
+                            1
+                        };
+                        if remaining_movement < cost {
+                            break;
+                        }
+                        if !self.monster_can_enter(enemy_id, next, target)
+                            || self.map.edge_blocked(current.x, current.y, next.x, next.y)
+                        {
+                            break;
+                        }
+                        // Los monstruos ignoran trampas y saltan fosos.
+                        let is_pit = matches!(
+                            self.map.tile_at(next.x, next.y),
+                            Some(Tile::Pit { active: true, .. })
+                        );
+                        if let Some(e) = self.entity_mut(enemy_id) {
+                            e.position = next;
+                            e.in_pit = is_pit;
+                        }
+                        if self.bonfire_at(next.x, next.y) {
+                            let face = dice.face();
+                            if face.is_skull()
+                                && let Some(e) = self.entity_mut(enemy_id)
+                            {
+                                e.take_damage(1);
+                            }
+                        }
+                        remaining_movement = remaining_movement.saturating_sub(cost);
+                        moved_before_attack = true;
+                        events.push(Event::MonsterMoved {
+                            enemy: enemy_id,
+                            name: self
+                                .entity(enemy_id)
+                                .map(|e| e.name().to_string())
+                                .unwrap_or_default(),
+                            from: current,
+                            to: next,
+                        });
+                        if let Some((stopped, event)) =
+                            self.abrojos_move_check(enemy_id, next, dice)
+                        {
+                            events.push(event);
+                            if stopped {
+                                remaining_movement = 0;
+                                break;
+                            }
+                        }
+                        current = next;
 
-                    if self.can_attack(enemy_id, target) {
-                        events.extend(self.enemy_attack_action(enemy_id, target, dice));
-                        attacked = true;
-                        attacked_melee = true;
-                        break;
+                        if self.can_attack(enemy_id, target) {
+                            events.extend(self.enemy_attack_action(enemy_id, target, dice));
+                            attacked = true;
+                            attacked_melee = true;
+                            break;
+                        }
                     }
                 }
             }
@@ -1204,7 +1239,11 @@ impl Board {
                     }
                 }
                 E::ChannelDread => {
-                    if damage.is_none() {
+                    // Solo se usa a distancia si es de un solo uso (los
+                    // Hechizos de Terror clásicos ya se lanzan así). Un
+                    // Espectro con Canalizar a voluntad primero se acerca y
+                    // lo canaliza cuando ya está en alcance de ataque.
+                    if damage.is_none() && (!spell.at_will || in_range) {
                         damage = Some(index);
                     }
                 }
@@ -1270,6 +1309,55 @@ impl Board {
         let dx = b.x - a.x;
         let dy = b.y - a.y;
         (dx == 0 || dy == 0 || dx.abs() == dy.abs()) && (dx != 0 || dy != 0)
+    }
+
+    fn enemy_is_ethereal(&self, enemy: EntityId) -> bool {
+        self.entity(enemy)
+            .is_some_and(|e| e.is_alive() && e.abilities.ethereal)
+    }
+
+    /// ¿Puede un monstruo etéreo atravesar esta casilla? Solo puede pisar
+    /// zonas ya descubiertas (no entra en áreas no descubiertas).
+    fn ethereal_can_pass(&self, pos: Position) -> bool {
+        self.map.in_bounds(pos.x, pos.y) && self.map.is_visible(pos.x, pos.y)
+    }
+
+    /// ¿Puede un monstruo etéreo terminar su movimiento aquí? Aunque cruce
+    /// muros, muebles y figuras, debe acabar en un espacio desocupado.
+    fn ethereal_can_end_at(&self, enemy: EntityId, pos: Position) -> bool {
+        if !self.ethereal_can_pass(pos) || !self.monster_tile_walkable(pos) {
+            return false;
+        }
+        if self.ice_cell_at(pos.x, pos.y).is_some() {
+            return false;
+        }
+        if self.map.room_tile_at_cell(pos.x, pos.y).is_some_and(|rt| {
+            matches!(
+                rt.kind,
+                crate::map::RoomTileKind::Sanctum | crate::map::RoomTileKind::IceSlide
+            )
+        }) {
+            return false;
+        }
+        if self.blocking_furniture_at(pos.x, pos.y).is_some() {
+            return false;
+        }
+        !matches!(self.entity_at(pos.x, pos.y), Some(entity) if entity.id != enemy)
+    }
+
+    /// Pasos de un camino etéreo que se pueden recorrer sin quedarse a mitad
+    /// de un muro, mueble o figura por falta de movimiento.
+    fn ethereal_path_prefix(&self, enemy: EntityId, path: &[Position], movement: u32) -> usize {
+        let mut last_safe = 0usize;
+        for (i, pos) in path.iter().skip(1).take(movement as usize).enumerate() {
+            if !self.ethereal_can_pass(*pos) {
+                break;
+            }
+            if self.ethereal_can_end_at(enemy, *pos) {
+                last_safe = i + 1;
+            }
+        }
+        last_safe
     }
 
     fn monster_can_enter(&self, enemy: EntityId, pos: Position, target: EntityId) -> bool {
@@ -1368,11 +1456,13 @@ impl Board {
         queue.push_back(start);
         visited[start.y as usize][start.x as usize] = true;
         depth[start.y as usize][start.x as usize] = 0;
+        let ethereal = self.enemy_is_ethereal(enemy);
         let mut candidates: Vec<(Position, u32, usize)> = Vec::new();
 
         while let Some(current) = queue.pop_front() {
             let steps = depth[current.y as usize][current.x as usize];
-            if current != start && !current.is_orthogonal_adjacent(&target_pos) {
+            let valid_end = !ethereal || self.ethereal_can_end_at(enemy, current);
+            if current != start && !current.is_orthogonal_adjacent(&target_pos) && valid_end {
                 let nearby_heroes = self
                     .living_heroes()
                     .into_iter()
@@ -1388,18 +1478,27 @@ impl Board {
             }
             for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
                 let next = current.offset(dx, dy);
-                if !self.map.in_bounds(next.x, next.y) || next == target_pos {
+                if !self.map.in_bounds(next.x, next.y) {
                     continue;
                 }
                 let ux = next.x as usize;
                 let uy = next.y as usize;
-                if visited[uy][ux]
-                    || !self.monster_tile_walkable(next)
-                    || self.blocking_furniture_at(next.x, next.y).is_some()
-                    || self.map.edge_blocked(current.x, current.y, next.x, next.y)
-                    || !self.monster_can_enter(enemy, next, target)
-                {
+                if visited[uy][ux] {
                     continue;
+                }
+                if ethereal {
+                    if !self.ethereal_can_pass(next) {
+                        continue;
+                    }
+                } else {
+                    if next == target_pos
+                        || !self.monster_tile_walkable(next)
+                        || self.blocking_furniture_at(next.x, next.y).is_some()
+                        || self.map.edge_blocked(current.x, current.y, next.x, next.y)
+                        || !self.monster_can_enter(enemy, next, target)
+                    {
+                        continue;
+                    }
                 }
                 visited[uy][ux] = true;
                 depth[uy][ux] = steps + 1;
@@ -1540,6 +1639,26 @@ impl Board {
         events: &mut Vec<Event>,
     ) -> u32 {
         let mut current = self.position_of(enemy).unwrap_or(path[0]);
+        if self.enemy_is_ethereal(enemy) {
+            let steps = self.ethereal_path_prefix(enemy, path, movement);
+            for next in path.iter().skip(1).copied().take(steps) {
+                if let Some(entity) = self.entity_mut(enemy) {
+                    entity.position = next;
+                    entity.in_pit = false;
+                }
+                events.push(Event::MonsterMoved {
+                    enemy,
+                    name: self
+                        .entity(enemy)
+                        .map(|entity| entity.name().to_string())
+                        .unwrap_or_default(),
+                    from: current,
+                    to: next,
+                });
+                current = next;
+            }
+            return steps as u32;
+        }
         let mut spent = 0u32;
         let agile = self
             .entity(enemy)
@@ -1642,13 +1761,25 @@ impl Board {
         let mut queue = VecDeque::new();
         queue.push_back(start);
         visited[start.y as usize][start.x as usize] = true;
+        let ethereal = self.enemy_is_ethereal(enemy);
 
         while let Some(current) = queue.pop_front() {
             // Destino: la casilla del objetivo (si se puede compartir) o una
-            // adyacente ortogonal desde la que atacar cuerpo a cuerpo.
-            let reached = current == goal_pos
-                || (current.is_orthogonal_adjacent(&goal_pos)
-                    && self.monster_can_enter(enemy, current, goal));
+            // adyacente ortogonal desde la que atacar cuerpo a cuerpo. Un
+            // etéreo nunca termina sobre el objetivo: debe pisar una casilla
+            // libre adyacente dentro del mismo espacio transitable.
+            let reached = if ethereal {
+                current != goal_pos
+                    && current.is_orthogonal_adjacent(&goal_pos)
+                    && self.ethereal_can_end_at(enemy, current)
+                    && !self
+                        .map
+                        .edge_blocked(current.x, current.y, goal_pos.x, goal_pos.y)
+            } else {
+                current == goal_pos
+                    || (current.is_orthogonal_adjacent(&goal_pos)
+                        && self.monster_can_enter(enemy, current, goal))
+            };
             if reached {
                 let mut path = vec![current];
                 let mut cursor = current;
@@ -1667,21 +1798,32 @@ impl Board {
                 }
                 let ux = next.x as usize;
                 let uy = next.y as usize;
-                if visited[uy][ux] || !self.monster_tile_walkable(next) {
+                if visited[uy][ux] {
                     continue;
                 }
-                if self.blocking_furniture_at(next.x, next.y).is_some() {
-                    continue;
-                }
-                if self.map.edge_blocked(current.x, current.y, next.x, next.y) {
-                    continue;
-                }
-                // Solo se pisa una casilla ocupada si permite compartir.
-                if let Some(entity) = self.entity_at(next.x, next.y)
-                    && entity.id != enemy
-                    && !self.tile_allows_sharing(next.x, next.y)
-                {
-                    continue;
+                if ethereal {
+                    // Atraviesa muros, muebles y figuras; solo importa que la
+                    // zona esté descubierta.
+                    if !self.ethereal_can_pass(next) {
+                        continue;
+                    }
+                } else {
+                    if !self.monster_tile_walkable(next) {
+                        continue;
+                    }
+                    if self.blocking_furniture_at(next.x, next.y).is_some() {
+                        continue;
+                    }
+                    if self.map.edge_blocked(current.x, current.y, next.x, next.y) {
+                        continue;
+                    }
+                    // Solo se pisa una casilla ocupada si permite compartir.
+                    if let Some(entity) = self.entity_at(next.x, next.y)
+                        && entity.id != enemy
+                        && !self.tile_allows_sharing(next.x, next.y)
+                    {
+                        continue;
+                    }
                 }
                 visited[uy][ux] = true;
                 parent[uy][ux] = Some(current);

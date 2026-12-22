@@ -321,6 +321,13 @@ Enemy, 11, 17, 4, Orc, Warrior, -, -, nombre=Grak
   `OgreChampion`, `OgreCommander`, `OgreLord`, `GoblinArcher`, `OrcArcher`…
   Usa el nombre en inglés del catálogo.
 - Clases habituales: `Minion`, `Warrior`, `Mage`, `Archer`.
+- `Specter` (Espectro) y `TerrorApparition` (Aparición del Terror) son
+  **etéreos**: pueden moverse a través de héroes, paredes, muebles y figuras,
+  pero cada paso debe estar en una zona descubierta y el movimiento debe
+  terminar en una casilla libre y transitable (no muro, mueble sólido ni
+  casilla ocupada). Además, los Héroes les aciertan con **escudos negros** en
+  lugar de calaveras salvo con ataques de artefactos o hechizos, y los
+  Espectros conocen `Canalizar el Terror` a voluntad (cada turno).
 - El arma puede ser `-` (los monstruos suelen atacar con su habilidad natural).
 - El ataque posicional (tercer campo opcional tras el arma) sobrescribe los
   dados de ataque. Es más claro usar `ataque=`.
