@@ -1232,6 +1232,7 @@ pub fn selected_piece(ed: &EditorState, category: PaletteCategory) -> PieceInfo 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EditorStep {
     Size,
+    Campaign,
     Paint,
     Entities,
     Effects,
@@ -1290,6 +1291,14 @@ struct TreasureEdit {
 #[derive(Clone)]
 struct MissionEdit {
     /// 0 = título, 1 = descripción, 2 = objetivo, 3 = notas.
+    field: u8,
+    buffer: String,
+}
+
+#[derive(Clone)]
+struct CampaignEdit {
+    /// 0 = carpeta, 1 = título, 2 = descripción, 3 = historia,
+    /// 4 = reglas nuevas, 5 = notas, 6 = cartas nuevas.
     field: u8,
     buffer: String,
 }
@@ -1382,6 +1391,19 @@ pub struct EditorState {
     pub mission_notes: String,
     pub mission_field: usize,
     mission_edit: Option<MissionEdit>,
+    /// Metadatos de campaña (`maps/<clave>/campana.txt`).
+    pub campaign_title: String,
+    pub campaign_description: String,
+    pub campaign_story: String,
+    pub campaign_rules: String,
+    pub campaign_notes: String,
+    pub campaign_new_cards: String,
+    pub campaign_field: usize,
+    campaign_edit: Option<CampaignEdit>,
+    /// Si la carpeta se genera automáticamente desde el título.
+    campaign_name_auto: bool,
+    /// Si al guardar se debe escribir/actualizar `campana.txt`.
+    campaign_meta_owned: bool,
     pub no_shop: bool,
     pub effects: Vec<MissionEffect>,
     pub room_tiles: Vec<crate::map::RoomTile>,
@@ -1472,6 +1494,16 @@ impl EditorState {
             mission_notes: String::new(),
             mission_field: 0,
             mission_edit: None,
+            campaign_title: String::new(),
+            campaign_description: String::new(),
+            campaign_story: String::new(),
+            campaign_rules: String::new(),
+            campaign_notes: String::new(),
+            campaign_new_cards: String::new(),
+            campaign_field: 0,
+            campaign_edit: None,
+            campaign_name_auto: false,
+            campaign_meta_owned: false,
             no_shop: false,
             effects: Vec::new(),
             room_tiles: Vec::new(),
@@ -1746,6 +1778,9 @@ impl EditorState {
                         .unwrap_or(&path)
                         .to_string_lossy()
                         .replace('\\', "/");
+                    if rel.ends_with("/campana.txt") || rel == "campana.txt" {
+                        continue;
+                    }
                     out.push(rel);
                 }
             }
@@ -2095,6 +2130,30 @@ impl EditorState {
 
         self.set_target_from_path(path);
         self.loaded_path = Some(normalized_mission_path(path));
+        self.campaign_title.clear();
+        self.campaign_description.clear();
+        self.campaign_story.clear();
+        self.campaign_rules.clear();
+        self.campaign_notes.clear();
+        self.campaign_new_cards.clear();
+        self.campaign_field = 0;
+        self.campaign_edit = None;
+        self.campaign_name_auto = false;
+        self.campaign_meta_owned = false;
+        if self.kind == EditorKind::Campaign {
+            let slug = self.name.clone();
+            if let Some(meta) = crate::map::campaign::load_meta(&slug) {
+                self.campaign_title = meta.title;
+                self.campaign_description = meta.description;
+                self.campaign_story = meta.story;
+                self.campaign_rules = meta.rules;
+                self.campaign_notes = meta.notes;
+                self.campaign_new_cards = meta.new_cards;
+                self.campaign_meta_owned = true;
+            } else {
+                self.campaign_title = crate::game::profile::campaign_label(&slug);
+            }
+        }
         self.room_tile_choice = None;
         self.room_tile_folder = None;
         self.room_paint = None;
@@ -4159,6 +4218,34 @@ impl EditorState {
         Ok(slug)
     }
 
+    /// Carpeta de la campaña actual (`maps/<slug>/`). Si la misión se cargó
+    /// desde una carpeta existente, manda esa carpeta.
+    pub fn campaign_slug(&self) -> Result<String, String> {
+        if self.kind == EditorKind::Campaign
+            && let Some(path) = &self.loaded_path
+        {
+            let normalized = path.replace('\\', "/");
+            if let Some(rest) = normalized.strip_prefix("maps/")
+                && let Some((folder, _)) = rest.split_once('/')
+                && !folder.is_empty()
+            {
+                return Ok(folder.to_string());
+            }
+        }
+        self.slug()
+    }
+
+    pub fn campaign_meta(&self) -> crate::map::campaign::CampaignMeta {
+        crate::map::campaign::CampaignMeta {
+            title: self.campaign_title.clone(),
+            description: self.campaign_description.clone(),
+            story: self.campaign_story.clone(),
+            rules: self.campaign_rules.clone(),
+            notes: self.campaign_notes.clone(),
+            new_cards: self.campaign_new_cards.clone(),
+        }
+    }
+
     /// Ruta final según el tipo elegido (misión suelta o misión de campaña).
     /// Si la misión se cargó para editar, se mantiene exactamente su archivo.
     pub fn target_path(&self) -> Result<String, String> {
@@ -4192,6 +4279,10 @@ impl EditorState {
                 .map_err(|e| format!("No se pudo crear la carpeta: {e}"))?;
         }
         std::fs::write(&write_path, content).map_err(|e| format!("No se pudo guardar: {e}"))?;
+        if self.kind == EditorKind::Campaign && self.campaign_meta_owned {
+            let slug = self.campaign_slug()?;
+            crate::map::campaign::save_meta(&slug, &self.campaign_meta())?;
+        }
         Ok(relative)
     }
 
@@ -5664,20 +5755,8 @@ fn panel_layout(step: EditorStep) -> PanelLayout {
     }
 }
 
-fn step_label(step: EditorStep) -> &'static str {
-    match step {
-        EditorStep::Size => "1 Tamaño",
-        EditorStep::Paint => "2 Pintar",
-        EditorStep::Entities => "3 Ent.",
-        EditorStep::Effects => "4 Efectos",
-        EditorStep::Treasures => "5 Tesoros",
-        EditorStep::Mission => "6 Misión",
-        EditorStep::Save => "7 Guardar",
-    }
-}
-
-fn step_tab_rects(header: Rect) -> [(EditorStep, Rect); 7] {
-    let steps = [
+fn editor_steps(kind: EditorKind) -> &'static [EditorStep] {
+    const MISSION_STEPS: &[EditorStep] = &[
         EditorStep::Size,
         EditorStep::Paint,
         EditorStep::Entities,
@@ -5686,15 +5765,47 @@ fn step_tab_rects(header: Rect) -> [(EditorStep, Rect); 7] {
         EditorStep::Mission,
         EditorStep::Save,
     ];
+    const CAMPAIGN_STEPS: &[EditorStep] = &[
+        EditorStep::Size,
+        EditorStep::Campaign,
+        EditorStep::Paint,
+        EditorStep::Entities,
+        EditorStep::Effects,
+        EditorStep::Treasures,
+        EditorStep::Mission,
+        EditorStep::Save,
+    ];
+    match kind {
+        EditorKind::Mission => MISSION_STEPS,
+        EditorKind::Campaign => CAMPAIGN_STEPS,
+    }
+}
+
+fn step_short_name(step: EditorStep) -> &'static str {
+    match step {
+        EditorStep::Size => "Tamaño",
+        EditorStep::Campaign => "Campaña",
+        EditorStep::Paint => "Pintar",
+        EditorStep::Entities => "Ent.",
+        EditorStep::Effects => "Efectos",
+        EditorStep::Treasures => "Tesoros",
+        EditorStep::Mission => "Misión",
+        EditorStep::Save => "Guardar",
+    }
+}
+
+fn step_tab_rects(header: Rect, kind: EditorKind) -> Vec<(EditorStep, Rect)> {
+    let steps = editor_steps(kind);
     let gap = 3.0;
-    let w = (header.w - gap * 6.0) / 7.0;
+    let n = steps.len();
+    let w = (header.w - gap * (n.saturating_sub(1)) as f32) / n.max(1) as f32;
     let y = header.y + 28.0;
     let h = 26.0;
-    let mut out = [(EditorStep::Size, Rect::new(0.0, 0.0, 0.0, 0.0)); 7];
-    for (i, step) in steps.into_iter().enumerate() {
-        out[i] = (step, Rect::new(header.x + i as f32 * (w + gap), y, w, h));
-    }
-    out
+    steps
+        .iter()
+        .enumerate()
+        .map(|(i, step)| (*step, Rect::new(header.x + i as f32 * (w + gap), y, w, h)))
+        .collect()
 }
 
 fn current_palette_category(ed: &EditorState) -> PaletteCategory {
@@ -5733,6 +5844,9 @@ fn footer_help(step: EditorStep) -> &'static str {
     match step {
         EditorStep::Size => {
             "T: misión/campaña · Clic/A/H: ancho y alto · Flechas ±1 · C/F tableros · F9 submenú · F5 guardar"
+        }
+        EditorStep::Campaign => {
+            "↑↓ campo · 1-7 editar · N nueva misión · Enter guardar · F9 submenú · Esc atrás"
         }
         EditorStep::Paint => {
             "Clic: pintar · Clic der.: elegir (repetir: siguiente) · arrastrar: mover · R girar · Supr borrar"
@@ -5808,8 +5922,11 @@ fn apply_entry_choice(ed: &mut EditorState, choice: usize) {
             *ed = EditorState::new();
             ed.kind = EditorKind::Campaign;
             ed.name = "campana_custom".to_string();
+            ed.campaign_name_auto = true;
+            ed.campaign_meta_owned = true;
+            ed.step = EditorStep::Campaign;
             ed.status =
-                "Nueva campaña en blanco: elige el tamaño. Se guardará en maps/<nombre>/misionNN.txt."
+                "Nueva campaña: edita sus datos (1-7) y pulsa N para crear su primera misión."
                     .to_string();
         }
         1 => {
@@ -6106,8 +6223,8 @@ fn draw_entry_menu(ed: &EditorState) {
     let opts = [
         (
             "Crear campaña",
-            "Carpeta maps/<nombre>/misionNN.txt",
-            "Se guarda en maps/<nombre>/misionNN.txt. En el paso Guardar escribes el nombre de la campaña y eliges el número de misión (1-99) con ← →.",
+            "Carpeta maps/<nombre>/ con campana.txt y misiones",
+            "Crea maps/<nombre>/ (el nombre sale del título o puedes escribirlo). En la pestaña Campaña editas título, descripción, historia, reglas nuevas, notas y cartas nuevas; con N añades misiones misionNN.txt dentro de la carpeta. Al guardar se escriben la misión y campana.txt.",
         ),
         (
             "Crear misión",
@@ -7528,13 +7645,20 @@ fn draw_panel(ed: &EditorState, assets: &Assets) {
         crate::gfx::menu::EDGE,
     );
     crate::gfx::menu::text(
-        "EDITOR DE MISIONES",
+        if ed.kind == EditorKind::Campaign {
+            "EDITOR DE CAMPAÑA"
+        } else {
+            "EDITOR DE MISIONES"
+        },
         layout.header.x,
         layout.header.y + 20.0,
         20.0,
         crate::gfx::menu::GOLD,
     );
-    for (step, rect) in step_tab_rects(layout.header) {
+    for (tab_index, (step, rect)) in step_tab_rects(layout.header, ed.kind)
+        .into_iter()
+        .enumerate()
+    {
         let selected = ed.step == step;
         let hovered = point_in_rect(rect, mp);
         let fill = if selected {
@@ -7557,7 +7681,8 @@ fn draw_panel(ed: &EditorState, assets: &Assets) {
                 crate::gfx::menu::EDGE
             },
         );
-        let label = crate::gfx::menu::ellipsis(step_label(step), rect.w - 4.0, 10);
+        let label = format!("{} {}", tab_index + 1, step_short_name(step));
+        let label = crate::gfx::menu::ellipsis(&label, rect.w - 4.0, 10);
         crate::gfx::menu::text_centered(
             &label,
             rect.x + rect.w / 2.0,
@@ -7574,6 +7699,7 @@ fn draw_panel(ed: &EditorState, assets: &Assets) {
     }
     match ed.step {
         EditorStep::Size => draw_size_body(ed, layout.body),
+        EditorStep::Campaign => draw_campaign_body(ed, layout.body),
         EditorStep::Paint | EditorStep::Entities => {
             draw_palette_body(ed, assets, &layout);
         }
@@ -8430,6 +8556,242 @@ fn draw_treasures_body(ed: &EditorState, body: Rect) {
     }
 }
 
+fn campaign_field_value(ed: &EditorState, field: usize) -> String {
+    match field {
+        0 => format!("maps/{}/", ed.name),
+        1 => ed.campaign_title.clone(),
+        2 => ed.campaign_description.clone(),
+        3 => ed.campaign_story.clone(),
+        4 => ed.campaign_rules.clone(),
+        5 => ed.campaign_notes.clone(),
+        _ => ed.campaign_new_cards.clone(),
+    }
+}
+
+/// Muestra en el panel los metadatos de la campaña y la lista de misiones que
+/// contiene su carpeta.
+fn draw_campaign_body(ed: &EditorState, body: Rect) {
+    use macroquad::prelude::*;
+    crate::gfx::menu::text(
+        "DATOS DE LA CAMPAÑA",
+        body.x,
+        body.y + 18.0,
+        16.0,
+        crate::gfx::menu::GOLD,
+    );
+    let slug = ed.campaign_slug().unwrap_or_else(|_| ed.name.clone());
+    let missions = crate::map::campaign::missions_in_folder(&slug);
+    let mut y = body.y + 36.0;
+    let folder_line = format!(
+        "Carpeta: maps/{}/ · {} misión(es) · archivo campana.txt",
+        slug,
+        missions.len()
+    );
+    for line in crate::gfx::menu::wrap_all(&folder_line, body.w, 11) {
+        crate::gfx::menu::text(&line, body.x, y, 11.0, crate::gfx::menu::MUTED);
+        y += 14.0;
+    }
+    let help = if let Some(edit) = &ed.campaign_edit {
+        let name = match edit.field {
+            0 => "Carpeta",
+            1 => "Título",
+            2 => "Descripción",
+            3 => "Historia",
+            4 => "Reglas nuevas",
+            5 => "Notas",
+            _ => "Cartas nuevas",
+        };
+        format!(
+            "Editando {name} · Enter confirmar{} · Esc cancelar",
+            if edit.field >= 2 {
+                " · Mayús+Enter nueva línea"
+            } else {
+                ""
+            }
+        )
+    } else {
+        "↑↓ campo · 1 Carpeta · 2 Título · 3 Descripción · 4 Historia · 5 Reglas · 6 Notas · 7 Cartas · N nueva misión · Enter guardar"
+            .to_string()
+    };
+    for line in crate::gfx::menu::wrap_all(&help, body.w, 11) {
+        crate::gfx::menu::text(&line, body.x, y, 11.0, crate::gfx::menu::MUTED);
+        y += 14.0;
+    }
+    y += 4.0;
+    let labels = [
+        "1. Carpeta",
+        "2. Título",
+        "3. Descripción",
+        "4. Historia",
+        "5. Reglas nuevas",
+        "6. Notas",
+        "7. Cartas nuevas",
+    ];
+    let bottom = body.y + body.h - 4.0;
+    for (i, label) in labels.iter().enumerate() {
+        let value = campaign_field_value(ed, i);
+        let selected = ed.campaign_field == i;
+        let editing = ed.campaign_edit.as_ref().filter(|e| e.field as usize == i);
+        let shown = if let Some(edit) = editing {
+            format!("{}_", edit.buffer)
+        } else if value.trim().is_empty() {
+            "(vacío)".to_string()
+        } else if i == 0 {
+            format!("maps/{}/", ed.name)
+        } else {
+            value.clone()
+        };
+        let all_lines = crate::gfx::menu::wrap_all(&shown, body.w - 14.0, 12);
+        let max_lines = if i == 3 || i == 4 { 2 } else { 1 };
+        let lines: Vec<String> = if all_lines.len() > max_lines {
+            if editing.is_some() {
+                all_lines
+                    .iter()
+                    .rev()
+                    .take(max_lines)
+                    .rev()
+                    .cloned()
+                    .collect()
+            } else {
+                let mut v: Vec<String> = all_lines
+                    .iter()
+                    .take(max_lines.saturating_sub(1))
+                    .cloned()
+                    .collect();
+                v.push("…".to_string());
+                v
+            }
+        } else {
+            all_lines
+        };
+        let block_h = 18.0 + lines.len() as f32 * 14.0 + 4.0;
+        if y + block_h > bottom {
+            break;
+        }
+        if selected || editing.is_some() {
+            draw_rectangle(
+                body.x,
+                y - 2.0,
+                body.w,
+                block_h,
+                Color::new(0.17, 0.15, 0.13, 1.0),
+            );
+            draw_rectangle_lines(
+                body.x,
+                y - 2.0,
+                body.w,
+                block_h,
+                1.0,
+                crate::gfx::menu::GOLD,
+            );
+        }
+        crate::gfx::menu::text(
+            &format!("{} {}", if selected { ">" } else { " " }, label),
+            body.x + 6.0,
+            y + 12.0,
+            12.0,
+            crate::gfx::menu::GOLD,
+        );
+        let is_folder_locked = i == 0 && ed.loaded_path.is_some();
+        let color = if editing.is_some() {
+            crate::gfx::menu::GOLD
+        } else if value.trim().is_empty() || is_folder_locked {
+            crate::gfx::menu::MUTED
+        } else {
+            WHITE
+        };
+        let mut ty = y + 14.0;
+        for line in lines {
+            crate::gfx::menu::text(&line, body.x + 12.0, ty + 11.0, 12.0, color);
+            ty += 14.0;
+        }
+        y += block_h + 4.0;
+    }
+    y += 4.0;
+    if y + 40.0 <= bottom {
+        crate::gfx::menu::text(
+            &format!("MISIONES EN LA CARPETA ({})", missions.len()),
+            body.x,
+            y + 14.0,
+            13.0,
+            crate::gfx::menu::GOLD,
+        );
+        y += 24.0;
+        if missions.is_empty() {
+            crate::gfx::menu::text(
+                "Todavía no hay misiones. Pulsa N para crear mision01.txt.",
+                body.x,
+                y + 12.0,
+                12.0,
+                crate::gfx::menu::MUTED,
+            );
+        } else {
+            let next_slot = crate::map::campaign::next_mission_slot(&slug);
+            for (num, name) in &missions {
+                if y + 16.0 > bottom {
+                    break;
+                }
+                let marker = if *num == ed.mission_slot && ed.loaded_path.is_some() {
+                    ">"
+                } else {
+                    " "
+                };
+                let label = format!("{marker} {name}");
+                crate::gfx::menu::text(&label, body.x + 4.0, y + 12.0, 12.0, WHITE);
+                y += 17.0;
+            }
+            if y + 16.0 <= bottom {
+                crate::gfx::menu::text(
+                    &format!("N: añadir misión (se propone mision{next_slot:02}.txt)"),
+                    body.x,
+                    y + 12.0,
+                    11.0,
+                    crate::gfx::menu::MUTED,
+                );
+            }
+        }
+    }
+}
+
+/// Pasa del panel de campaña a editar una misión nueva dentro de la misma
+/// carpeta, conservando los metadatos de campaña.
+fn start_campaign_mission(ed: &mut EditorState) {
+    let slug = match ed.campaign_slug() {
+        Ok(slug) => slug,
+        Err(err) => {
+            ed.status = err;
+            return;
+        }
+    };
+    let slot = crate::map::campaign::next_mission_slot(&slug);
+    start_campaign_mission_with_slot(ed, &slug, slot);
+}
+
+fn start_campaign_mission_with_slot(ed: &mut EditorState, slug: &str, slot: u32) {
+    let mut next = EditorState::new();
+    next.kind = EditorKind::Campaign;
+    next.name = ed.name.clone();
+    next.mission_slot = slot;
+    next.campaign_title = ed.campaign_title.clone();
+    next.campaign_description = ed.campaign_description.clone();
+    next.campaign_story = ed.campaign_story.clone();
+    next.campaign_rules = ed.campaign_rules.clone();
+    next.campaign_notes = ed.campaign_notes.clone();
+    next.campaign_new_cards = ed.campaign_new_cards.clone();
+    next.campaign_name_auto = ed.campaign_name_auto;
+    next.campaign_meta_owned = ed.campaign_meta_owned;
+    next.step = EditorStep::Size;
+    let title = if ed.campaign_title.trim().is_empty() {
+        slug.to_string()
+    } else {
+        ed.campaign_title.trim().to_string()
+    };
+    next.status = format!(
+        "Nueva misión {slot:02} de la campaña «{title}»: elige tamaño y edita el mapa. Se guardará en maps/{slug}/mision{slot:02}.txt.",
+    );
+    *ed = next;
+}
+
 fn draw_mission_body(ed: &EditorState, body: Rect) {
     use macroquad::prelude::*;
     crate::gfx::menu::text(
@@ -8601,10 +8963,10 @@ fn draw_save_body(ed: &EditorState, body: Rect) {
         y += 18.0;
     }
     if ed.kind == EditorKind::Campaign && ed.loaded_path.is_none() {
+        let slug = ed.slug().unwrap_or_else(|_| "nombre".to_string());
         for line in crate::gfx::menu::wrap_all(
             &format!(
-                "Campaña: se guarda en maps/{}/mision{:02}.txt. Flechas ← → cambian el número de misión (1-99).",
-                ed.slug().unwrap_or_else(|_| "nombre".to_string()),
+                "Campaña: la misión se guarda en maps/{slug}/mision{:02}.txt y los datos en maps/{slug}/campana.txt. Flechas ← → cambian el número de misión (1-99).",
                 ed.mission_slot.clamp(1, 99)
             ),
             body.w,
@@ -8637,6 +8999,7 @@ fn set_editor_step(ed: &mut EditorState, step: EditorStep) {
     ed.effect_edit = None;
     ed.treasure_edit = None;
     ed.mission_edit = None;
+    ed.campaign_edit = None;
     ed.size_edit = None;
     ed.selector = None;
     ed.selector_hold_dir = 0;
@@ -8704,7 +9067,7 @@ fn handle_panel_input(ed: &mut EditorState, mp: Vec2, left_click: bool, wheel: f
         }
     }
     if left_click {
-        for (step, rect) in step_tab_rects(layout.header) {
+        for (step, rect) in step_tab_rects(layout.header, ed.kind) {
             if point_in_rect(rect, mp) {
                 set_editor_step(ed, step);
                 return;
@@ -8891,6 +9254,12 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                     EditorKind::Mission => EditorKind::Campaign,
                     EditorKind::Campaign => EditorKind::Mission,
                 };
+                if ed.kind == EditorKind::Campaign && ed.loaded_path.is_none() {
+                    ed.campaign_meta_owned = true;
+                }
+                if ed.kind == EditorKind::Mission && ed.step == EditorStep::Campaign {
+                    ed.step = EditorStep::Size;
+                }
                 ed.status = format!("Tipo: {}", ed.kind.label());
             }
             if is_mouse_button_pressed(MouseButton::Left) {
@@ -8898,6 +9267,9 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                 for (kind, rect) in editor_kind_rects(layout.body) {
                     if point_in_rect(rect, mp) {
                         ed.kind = kind;
+                        if kind == EditorKind::Campaign && ed.loaded_path.is_none() {
+                            ed.campaign_meta_owned = true;
+                        }
                         ed.status = format!("Tipo: {}", kind.label());
                     }
                 }
@@ -8980,6 +9352,149 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
             }
             if is_key_pressed(KeyCode::Escape) {
                 return EditorOutcome::Exit;
+            }
+        }
+        EditorStep::Campaign => {
+            if let Some(mut edit) = ed.campaign_edit.clone() {
+                let shift = is_key_down(KeyCode::LeftShift) || is_key_down(KeyCode::RightShift);
+                if is_key_pressed(KeyCode::Enter) {
+                    if shift && edit.field >= 2 {
+                        edit.buffer.push('\n');
+                        ed.campaign_edit = Some(edit);
+                    } else {
+                        let text = edit.buffer.trim_end().to_string();
+                        match edit.field {
+                            0 => {
+                                let slug = text.trim().to_lowercase();
+                                if slug.is_empty() {
+                                    ed.status = "Escribe un nombre de carpeta válido.".to_string();
+                                    ed.campaign_edit = Some(edit);
+                                    return EditorOutcome::Continue;
+                                }
+                                ed.name = slug;
+                                ed.campaign_name_auto = false;
+                                ed.status = format!("Carpeta de campaña: maps/{}/", ed.name);
+                            }
+                            1 => {
+                                ed.campaign_title =
+                                    text.lines().next().unwrap_or("").trim().to_string();
+                                if ed.campaign_name_auto {
+                                    let slug =
+                                        crate::map::campaign::slug_from_title(&ed.campaign_title);
+                                    if !slug.is_empty() {
+                                        ed.name = slug;
+                                    }
+                                }
+                                ed.status = "Título de campaña actualizado.".to_string();
+                            }
+                            2 => {
+                                ed.campaign_description = text;
+                                ed.status = "Descripción de campaña actualizada.".to_string();
+                            }
+                            3 => {
+                                ed.campaign_story = text;
+                                ed.status = "Historia de campaña actualizada.".to_string();
+                            }
+                            4 => {
+                                ed.campaign_rules = text;
+                                ed.status = "Reglas nuevas actualizadas.".to_string();
+                            }
+                            5 => {
+                                ed.campaign_notes = text;
+                                ed.status = "Notas de campaña actualizadas.".to_string();
+                            }
+                            _ => {
+                                ed.campaign_new_cards = text;
+                                ed.status = "Cartas nuevas actualizadas.".to_string();
+                            }
+                        }
+                        ed.campaign_meta_owned = true;
+                        ed.campaign_edit = None;
+                    }
+                } else if is_key_pressed(KeyCode::Escape) {
+                    ed.campaign_edit = None;
+                    ed.status = "Edición de campaña cancelada.".to_string();
+                } else {
+                    if let Some(ch) = get_char_pressed() {
+                        match edit.field {
+                            0 => {
+                                if (ch.is_ascii_alphanumeric() || ch == '_' || ch == '-')
+                                    && edit.buffer.len() < 24
+                                {
+                                    edit.buffer.push(ch.to_ascii_lowercase());
+                                }
+                            }
+                            1 => {
+                                if !ch.is_control() && edit.buffer.chars().count() < 120 {
+                                    edit.buffer.push(ch);
+                                }
+                            }
+                            _ => {
+                                if !ch.is_control() && edit.buffer.chars().count() < 4000 {
+                                    edit.buffer.push(ch);
+                                }
+                            }
+                        }
+                    }
+                    if is_key_pressed(KeyCode::Backspace) {
+                        edit.buffer.pop();
+                    }
+                    ed.campaign_edit = Some(edit);
+                }
+                return EditorOutcome::Continue;
+            }
+            if is_key_pressed(KeyCode::Up) {
+                ed.campaign_field = ed.campaign_field.saturating_sub(1);
+            }
+            if is_key_pressed(KeyCode::Down) && ed.campaign_field < 6 {
+                ed.campaign_field += 1;
+            }
+            let start_field = if is_key_pressed(KeyCode::Key1) {
+                Some(0u8)
+            } else if is_key_pressed(KeyCode::Key2) {
+                Some(1)
+            } else if is_key_pressed(KeyCode::Key3) {
+                Some(2)
+            } else if is_key_pressed(KeyCode::Key4) {
+                Some(3)
+            } else if is_key_pressed(KeyCode::Key5) {
+                Some(4)
+            } else if is_key_pressed(KeyCode::Key6) {
+                Some(5)
+            } else if is_key_pressed(KeyCode::Key7) {
+                Some(6)
+            } else {
+                None
+            };
+            if let Some(field) = start_field {
+                if field == 0 && ed.loaded_path.is_some() {
+                    ed.status =
+                        "La carpeta de una campaña existente no se cambia desde aquí.".to_string();
+                } else {
+                    let buffer = match field {
+                        0 => ed.name.clone(),
+                        1 => ed.campaign_title.clone(),
+                        2 => ed.campaign_description.clone(),
+                        3 => ed.campaign_story.clone(),
+                        4 => ed.campaign_rules.clone(),
+                        5 => ed.campaign_notes.clone(),
+                        _ => ed.campaign_new_cards.clone(),
+                    };
+                    ed.campaign_field = field as usize;
+                    ed.campaign_edit = Some(CampaignEdit { field, buffer });
+                }
+            }
+            if is_key_pressed(KeyCode::N) {
+                start_campaign_mission(ed);
+                return EditorOutcome::Continue;
+            }
+            if is_key_pressed(KeyCode::Enter) {
+                set_editor_step(ed, EditorStep::Save);
+                ed.status =
+                    "Pulsa Enter/F5 para guardar la misión y los datos de campaña.".to_string();
+            }
+            if is_key_pressed(KeyCode::Escape) {
+                set_editor_step(ed, EditorStep::Size);
             }
         }
         EditorStep::Paint => {
@@ -11653,8 +12168,10 @@ mod tests {
         apply_entry_choice(&mut ed, 0);
         assert!(!ed.load_open);
         assert_eq!(ed.kind, EditorKind::Campaign);
-        assert_eq!(ed.step, EditorStep::Size);
+        assert_eq!(ed.step, EditorStep::Campaign);
         assert_eq!(ed.name, "campana_custom");
+        assert!(ed.campaign_name_auto);
+        assert!(ed.campaign_meta_owned);
 
         let mut ed = EditorState::new_editor();
         apply_entry_choice(&mut ed, 1);
@@ -11668,6 +12185,87 @@ mod tests {
         assert!(ed.load_open && !ed.load_menu, "abre la lista de edición");
         assert_eq!(ed.load_index, 0);
         assert!(ed.load_files.iter().any(|f| f == "maps/base/mision01.txt"));
+    }
+
+    #[test]
+    fn campaign_creation_prepares_metadata_and_multiple_missions() {
+        let slug = "mi_campana_prueba";
+        let root =
+            std::env::temp_dir().join(format!("rolegame_campaign_editor_{}", std::process::id()));
+        let dir = root.join("maps").join(slug);
+        let _ = std::fs::remove_dir_all(&root);
+
+        let mut ed = EditorState::new_editor();
+        apply_entry_choice(&mut ed, 0);
+        ed.name = slug.to_string();
+        ed.campaign_name_auto = false;
+        ed.campaign_title = "La Sombra de Prueba".to_string();
+        ed.campaign_description = "Una campaña de prueba.".to_string();
+        ed.campaign_story = "Historia de la campaña.".to_string();
+        ed.campaign_rules = "Regla nueva de prueba.".to_string();
+        ed.campaign_notes = "Notas de prueba.".to_string();
+        ed.campaign_new_cards = "Carta nueva de prueba.".to_string();
+        ed.width = 8;
+        ed.height = 8;
+        ed.tiles = vec![Tile::Floor; 64];
+        ed.room_ids = vec![vec![1u32; 8]; 8];
+        ed.heroes.push(EditorHero {
+            x: 1,
+            y: 1,
+            class: "Barbarian".to_string(),
+        });
+        ed.mission_slot = 1;
+        assert_eq!(
+            ed.target_path().unwrap(),
+            format!("maps/{slug}/mision01.txt")
+        );
+        assert_eq!(ed.campaign_slug().unwrap(), slug);
+        assert_eq!(ed.campaign_meta().title, "La Sombra de Prueba");
+        assert!(ed.campaign_meta_owned);
+
+        // Carpeta de campaña con campana.txt y dos misiones (en un directorio
+        // temporal para no ensuciar maps/ durante los tests).
+        crate::map::campaign::save_meta_in_dir(&dir, &ed.campaign_meta()).unwrap();
+        assert!(dir.join("campana.txt").is_file());
+        std::fs::write(dir.join("mision01.txt"), "mapa 1").unwrap();
+        let meta = crate::map::campaign::load_meta_from_dir(&dir).unwrap();
+        assert_eq!(meta, ed.campaign_meta());
+        assert_eq!(
+            crate::map::campaign::missions_in_dir(&dir),
+            vec![(1, "mision01.txt".to_string())]
+        );
+
+        // N crea la siguiente misión dentro de la misma carpeta conservando
+        // los metadatos de la campaña.
+        start_campaign_mission_with_slot(&mut ed, slug, 2);
+        assert_eq!(ed.kind, EditorKind::Campaign);
+        assert_eq!(ed.name, slug);
+        assert_eq!(ed.mission_slot, 2);
+        assert_eq!(ed.step, EditorStep::Size);
+        assert_eq!(ed.campaign_title, "La Sombra de Prueba");
+        assert_eq!(ed.campaign_story, "Historia de la campaña.");
+        assert_eq!(ed.campaign_rules, "Regla nueva de prueba.");
+        assert_eq!(ed.campaign_new_cards, "Carta nueva de prueba.");
+        assert!(ed.campaign_meta_owned);
+        assert_eq!(
+            ed.target_path().unwrap(),
+            format!("maps/{slug}/mision02.txt")
+        );
+        std::fs::write(dir.join("mision02.txt"), "mapa 2").unwrap();
+        std::fs::write(dir.join("campana.txt"), ed.campaign_meta().render()).unwrap();
+        assert_eq!(
+            crate::map::campaign::missions_in_dir(&dir)
+                .into_iter()
+                .map(|(n, _)| n)
+                .collect::<Vec<_>>(),
+            vec![1, 2],
+            "campana.txt no cuenta como misión"
+        );
+        assert_eq!(crate::map::campaign::next_mission_slot_in_dir(&dir), 3);
+
+        let title = crate::map::campaign::slug_from_title("La Sombra de Prueba");
+        assert_eq!(title, "la_sombra_de_prueba");
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]
@@ -12324,6 +12922,10 @@ mod tests {
         assert_eq!(ed.kind, EditorKind::Campaign);
         assert_eq!(ed.name, "base");
         assert_eq!(ed.mission_slot, 2);
+        assert!(
+            !ed.campaign_meta_owned,
+            "una campaña oficial sin campana.txt no debe crearlo al guardar"
+        );
         assert!(ed.use_base, "la misión usa [BASE]");
         assert_eq!(ed.target_path().unwrap(), path);
         let text = ed.render_map().unwrap();

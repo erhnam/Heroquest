@@ -534,10 +534,19 @@ fn discover_campaigns(include_custom: bool) -> Vec<CampaignInfo> {
     });
     let mut out: Vec<CampaignInfo> = found
         .into_iter()
-        .map(|(key, count)| CampaignInfo {
-            title: crate::game::profile::campaign_label(&key),
-            hint: format!("{count} misiones · campaña"),
-            key,
+        .map(|(key, count)| {
+            let meta = crate::map::campaign::load_meta(&key);
+            let title = crate::game::profile::campaign_label(&key);
+            let hint = meta
+                .as_ref()
+                .map(|m| m.description.trim())
+                .filter(|desc| !desc.is_empty())
+                .map(|desc| {
+                    let first = desc.lines().next().unwrap_or(desc).trim();
+                    format!("{count} misiones · {}", ellipsis(first, 320.0, 14))
+                })
+                .unwrap_or_else(|| format!("{count} misiones · campaña"));
+            CampaignInfo { title, hint, key }
         })
         .collect();
     if has_short {
@@ -617,7 +626,11 @@ pub fn campaign_missions(key: &str) -> Vec<String> {
                 if path.extension().and_then(|e| e.to_str()) != Some("txt") {
                     return None;
                 }
-                Some((mission_number(&name), name))
+                let n = crate::map::campaign::mission_number_from_name(&name);
+                if n == 0 {
+                    return None;
+                }
+                Some((n as usize, name))
             })
             .collect();
         if files.is_empty() {
@@ -1046,6 +1059,9 @@ pub fn collect_entries() -> Vec<MapEntry> {
                     let Some(name) = file.file_name().and_then(|n| n.to_str()) else {
                         continue;
                     };
+                    if crate::map::campaign::mission_number_from_name(name) == 0 {
+                        continue;
+                    }
                     let rel = format!("maps/{folder}/{name}");
                     if out.iter().any(|e| e.path == rel) {
                         continue;

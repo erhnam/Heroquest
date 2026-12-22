@@ -1,5 +1,6 @@
 #![allow(clippy::module_inception)]
 
+pub mod campaign;
 pub mod map;
 pub mod room_tile;
 pub mod validate;

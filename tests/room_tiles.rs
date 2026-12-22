@@ -298,6 +298,9 @@ fn catalog_paths_and_expansion_maps_are_wired() {
             if path.extension().and_then(|ext| ext.to_str()) != Some("txt") {
                 continue;
             }
+            if path.file_name().and_then(|n| n.to_str()) == Some("campana.txt") {
+                continue;
+            }
             let map = Map::load(path.to_str().unwrap())
                 .unwrap_or_else(|error| panic!("{}: {error}", path.display()));
             used.extend(map.room_tiles.iter().map(|tile| tile.image.clone()));

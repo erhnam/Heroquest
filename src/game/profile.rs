@@ -99,6 +99,11 @@ pub fn is_custom_mission_path(path: &str) -> bool {
 }
 
 pub fn campaign_label(key: &str) -> String {
+    if let Some(meta) = crate::map::campaign::load_meta(key)
+        && !meta.title.trim().is_empty()
+    {
+        return meta.title.trim().to_string();
+    }
     match key {
         "nc" => "Nuevos Comienzos".to_string(),
         "rogar" => "La Cámara de Rogar".to_string(),

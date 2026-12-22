@@ -53,8 +53,9 @@ Notas de la misión (se muestran en Diario → Notas).
   mismo estilo que el menú principal: tarjetas grandes con **Crear campaña**,
   **Crear misión** y **Editar misión**, panel de detalle a la derecha y
   teclas 1/2/3, ↑↓ + Enter o clic.
-  Crear campaña prepara una misión nueva en `maps/<nombre>/misionNN.txt`;
-  crear misión prepara una misión suelta en `maps/<nombre>.txt`; editar misión
+  Crear campaña abre el editor de campaña (`maps/<nombre>/campana.txt` +
+  misiones `misionNN.txt` dentro, con N para añadir misiones); crear misión
+  prepara una misión suelta en `maps/<nombre>.txt`; editar misión
   abre la lista de misiones guardadas en `maps/` (sueltas, de campaña o
   expansiones), donde mantener pulsado ↑/↓ desplaza rápido y Enter/clic abre
   la elegida. `F9` (o `L` fuera del campo de nombre) reabre el submenú. `C`
@@ -788,22 +789,60 @@ En este ejemplo:
 
 ## 11. Añadir una campaña o expansión nueva
 
+Una **misión suelta** es un único archivo `maps/<nombre>.txt`. Una
+**campaña** es una carpeta `maps/<clave>/` con sus misiones `misionNN.txt`
+dentro y un archivo opcional `campana.txt` con sus datos de ambientación.
 El menú descubre las campañas por carpetas; no hay que tocar el código de la
 interfaz:
 
 1. Crea `maps/<clave>/mision01.txt`, `mision02.txt`… (mismo formato que las
    misiones actuales).
-2. La carpeta aparecerá sola en **Campañas** y en **Misiones**. El jugador
+2. Opcionalmente crea `maps/<clave>/campana.txt` con el título, descripción,
+   historia, reglas nuevas, notas y cartas nuevas. Formato:
+
+```text
+# Campaña - La Sombra de Zargon
+
+[CAMPAIGN]
+titulo = La Sombra de Zargon
+
+[DESCRIPTION]
+Una campaña breve para dos héroes.
+
+[STORY]
+Hace mucho tiempo...
+
+[RULES]
+Reglas nuevas de la campaña...
+
+[NOTES]
+Notas para el narrador...
+
+[NEW_CARDS]
+Carta nueva: Bendición del bosque.
+```
+
+   El menú muestra `titulo` como nombre de la campaña y la primera línea de
+   `[DESCRIPTION]` como resumen; `campana.txt` no se lista como misión.
+3. La carpeta aparecerá sola en **Campañas** y en **Misiones**. El jugador
    elige la misión por la que empezar y el motor construye la lista completa
    de esa carpeta.
-3. Los **perfiles de grupo**, el **oro unificado**, la **ventana de grupo
+4. En el **Editor de Misiones**, **Crear campaña** abre la pestaña
+   **Campaña**: ahí se editan Carpeta, Título, Descripción, Historia, Reglas
+   nuevas, Notas y Cartas nuevas (teclas `1`-`7`, `↑↓` para moverse, `N` para
+   crear una misión nueva dentro de la misma carpeta y `Enter` para pasar a
+   Guardar). La carpeta se genera con el título abreviado o el nombre que
+   escribas; al guardar una misión se guardan también `campana.txt` y las
+   misiones `misionNN.txt` dentro de la carpeta. Las campañas oficiales sin
+   `campana.txt` no lo crean al editar una de sus misiones.
+5. Los **perfiles de grupo**, el **oro unificado**, la **ventana de grupo
    (`P`)**, los **autoguardados** y `[NO_SHOP]` funcionan sin cambios: el
    perfil guarda la lista de misiones y la recupera tal cual.
-4. Si quieres un nombre bonito para la campaña en los menús, añade su clave a
-   `campaign_label` en `src/game/profile.rs` (las campañas conocidas ya están:
-   `base`, `ltdk`, `trowl`, `ttp`, `tsqt`, `toh`; el resto se muestra como
-   «Campaña «clave»»).
-5. Los héroes nuevos se añaden en `HERO_ARCHETYPES`; el selector de héroes y
+6. Si quieres un nombre bonito para una campaña sin `campana.txt`, añade su
+   clave a `campaign_label` en `src/game/profile.rs` (las campañas conocidas
+   ya están: `base`, `ltdk`, `trowl`, `ttp`, `tsqt`, `toh`; el resto se
+   muestra como «Campaña «clave»»).
+7. Los héroes nuevos se añaden en `HERO_ARCHETYPES`; el selector de héroes y
    la ventana de grupo los usan automáticamente, igual que sus habilidades.
 
 ## 12. Héroes con elección de magia

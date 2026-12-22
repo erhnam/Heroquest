@@ -108,6 +108,7 @@ fn collect_maps() -> Vec<String> {
                         let spath = entry.path();
                         if spath.extension().and_then(|e| e.to_str()) == Some("txt")
                             && let Some(name) = spath.file_name().and_then(|n| n.to_str())
+                            && crate::map::campaign::mission_number_from_name(name) > 0
                         {
                             let rel = format!("maps/base/{name}");
                             if !maps.contains(&rel) {
