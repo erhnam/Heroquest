@@ -49,11 +49,13 @@ Notas de la misión (se muestran en Diario → Notas).
 ```
 
 - `[TILES]` es obligatoria.
-- Al entrar en **Editor de Misiones** se abre directamente la lista de
-  misiones guardadas en `maps/` (sueltas, de campaña o expansiones) con
-  **Nueva misión (desde cero)** en primer lugar; mantener pulsado ↑/↓ desplaza
-  rápido el listado y Enter/clic abre la misión elegida. `F9` (o `L` fuera del
-  campo de nombre) reabre la lista. `C`
+- Al entrar en **Editor de Misiones** se abre un submenú con **Crear campaña**,
+  **Crear misión** y **Editar misión** (teclas 1/2/3, ↑↓ + Enter o clic).
+  Crear campaña prepara una misión nueva en `maps/<nombre>/misionNN.txt`;
+  crear misión prepara una misión suelta en `maps/<nombre>.txt`; editar misión
+  abre la lista de misiones guardadas en `maps/` (sueltas, de campaña o
+  expansiones), donde mantener pulsado ↑/↓ desplaza rápido y Enter/clic abre
+  la elegida. `F9` (o `L` fuera del campo de nombre) reabre el submenú. `C`
   carga el tablero común y `F` la plantilla de First Light; `O` coloca
   superposiciones (lava, agua, niebla...) que no bloquean el paso; `E` marca
   una casilla de entrada exterior y `B` alterna guardar con `[BASE]` + máscara
@@ -820,11 +822,12 @@ interfaz:
 Derrota al Señor de los Brujos con el Filo del Espíritu.
 ```
 
-- En el editor, `N` activa/desactiva `[NO_SHOP]`. Al entrar se muestra la
-  lista de misiones de `maps/` para crear una nueva o modificar cualquier
-  misión existente; `F9`/`L` la reabre. Al guardar una misión cargada se
-  **sobrescribe exactamente su archivo original** (sin crear copia ni cambiar
-  de carpeta, aunque se haya lanzado el juego desde otro directorio).
+- En el editor, `N` activa/desactiva `[NO_SHOP]`. Al entrar se muestra el
+  submenú **Crear campaña / Crear misión / Editar misión**; `F9`/`L` lo
+  reabre y desde la lista de edición `Esc` vuelve al submenú. Al guardar una
+  misión cargada se **sobrescribe exactamente su archivo original** (sin crear
+  copia ni cambiar de carpeta, aunque se haya lanzado el juego desde otro
+  directorio).
 - En **Pintar**, la categoría **Salas** permite elegir un número de sala
   exacto (o **Pasillo (0)**) y pintar Suelo con ese ID sin depender de [BASE].
   El Suelo normal (tecla 2) sigue creando/heredando salas automáticamente.

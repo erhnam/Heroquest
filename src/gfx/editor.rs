@@ -1284,8 +1284,10 @@ pub struct EditorState {
     selector_hold_dir: i8,
     selector_hold_since: f64,
     selector_repeat_at: f64,
-    /// Diálogo de carga de misiones guardadas.
+    /// Diálogo de entrada/carga de misiones guardadas.
     load_open: bool,
+    /// `true` = submenú inicial (crear campaña/misión/editar); `false` = lista para editar.
+    load_menu: bool,
     load_files: Vec<String>,
     load_index: usize,
     load_scroll: usize,
@@ -1368,6 +1370,7 @@ impl EditorState {
             selector_hold_since: 0.0,
             selector_repeat_at: 0.0,
             load_open: false,
+            load_menu: false,
             load_files: Vec::new(),
             load_index: 0,
             load_scroll: 0,
@@ -1378,11 +1381,11 @@ impl EditorState {
         }
     }
 
-    /// Entrada desde el menú principal: abre directamente la lista de
-    /// misiones para crear una nueva o editar cualquiera guardada.
+    /// Entrada desde el menú principal: abre el submenú para crear campaña,
+    /// crear misión o editar una misión guardada.
     pub fn new_editor() -> Self {
         let mut ed = Self::new();
-        ed.open_load_dialog();
+        ed.open_entry_menu();
         ed
     }
 
@@ -1597,6 +1600,7 @@ impl EditorState {
         self.selector = None;
         self.palette_scroll = 0;
         self.load_open = false;
+        self.load_menu = false;
         self.undo.clear();
         self.redo.clear();
         self.status = "Tablero común cargado: borra las zonas que no uses.".to_string();
@@ -1643,6 +1647,22 @@ impl EditorState {
         out
     }
 
+    /// Abre el submenú de entrada del editor: crear campaña, crear misión o
+    /// editar una misión guardada.
+    pub fn open_entry_menu(&mut self) {
+        self.selector = None;
+        self.load_files = Self::mission_files();
+        self.load_index = 0;
+        self.load_scroll = 0;
+        self.load_hold_dir = 0;
+        self.load_hold_since = 0.0;
+        self.load_repeat_at = 0.0;
+        self.load_open = true;
+        self.load_menu = true;
+        self.status = "Elige: crear campaña, crear misión o editar misión.".to_string();
+    }
+
+    /// Abre la lista de misiones guardadas para elegir cuál editar.
     pub fn open_load_dialog(&mut self) {
         self.selector = None;
         self.load_files = Self::mission_files();
@@ -1652,7 +1672,8 @@ impl EditorState {
         self.load_hold_since = 0.0;
         self.load_repeat_at = 0.0;
         self.load_open = true;
-        self.status = "Elige Nueva misión o una misión guardada para editarla.".to_string();
+        self.load_menu = false;
+        self.status = "Elige una misión guardada para editarla.".to_string();
     }
 
     fn set_target_from_path(&mut self, path: &str) {
@@ -1967,6 +1988,7 @@ impl EditorState {
         self.selector = None;
         self.palette_scroll = 0;
         self.load_open = false;
+        self.load_menu = false;
         self.load_index = 0;
         self.load_scroll = 0;
         self.undo.clear();
@@ -5552,7 +5574,7 @@ fn palette_card_rect(grid: Rect, card_w: f32, card_h: f32, row: usize, col: usiz
 fn footer_help(step: EditorStep) -> &'static str {
     match step {
         EditorStep::Size => {
-            "T: misión/campaña · Clic/A/H: ancho y alto · Flechas ±1 · C/F tableros · F9 misión · F5 guardar"
+            "T: misión/campaña · Clic/A/H: ancho y alto · Flechas ±1 · C/F tableros · F9 submenú · F5 guardar"
         }
         EditorStep::Paint => {
             "Clic: pintar · Clic der.: elegir (repetir: siguiente) · arrastrar: mover · R girar · Supr borrar"
@@ -5561,7 +5583,7 @@ fn footer_help(step: EditorStep) -> &'static str {
             "Clic: colocar/elegir · arrastrar: mover · R girar · P trampa · Supr borrar · clic der.: borrar"
         }
         EditorStep::Effects => {
-            "A añadir · Supr borrar · 1-6 editar · ↑↓ elegir · F9 misión · Enter tesoros · Esc atrás"
+            "A añadir · Supr borrar · 1-6 editar · ↑↓ elegir · F9 submenú · Enter tesoros · Esc atrás"
         }
         EditorStep::Treasures => {
             "A añadir · M varios · Supr/X borrar · ↑↓ · 1-5 selector/editar · Enter misión · Esc atrás"
@@ -5570,7 +5592,7 @@ fn footer_help(step: EditorStep) -> &'static str {
             "↑↓ campo · 1 Título · 2 Descripción · 3 Objetivo · 4 Notas · Enter guardar · Esc atrás"
         }
         EditorStep::Save => {
-            "Enter/F5 guardar y jugar · F6 probar · F9 misión · ←→ nº misión · Esc menú"
+            "Enter/F5 guardar y jugar · F6 probar · F9 submenú · ←→ nº misión · Esc menú"
         }
     }
 }
@@ -5603,7 +5625,13 @@ fn load_row_rect(area: Rect, row: usize) -> Rect {
 }
 
 fn clamp_load_scroll(ed: &mut EditorState, rows: usize) {
-    let total = ed.load_files.len() + 1;
+    let total = ed.load_files.len();
+    if total == 0 {
+        ed.load_index = 0;
+        ed.load_scroll = 0;
+        return;
+    }
+    ed.load_index = ed.load_index.min(total - 1);
     let max_scroll = total.saturating_sub(rows);
     ed.load_scroll = ed.load_scroll.min(max_scroll);
     if ed.load_index < ed.load_scroll {
@@ -5615,16 +5643,112 @@ fn clamp_load_scroll(ed: &mut EditorState, rows: usize) {
     ed.load_scroll = ed.load_scroll.min(max_scroll);
 }
 
+/// Aplica una opción del submenú inicial: 0 campaña, 1 misión, 2 editar.
+fn apply_entry_choice(ed: &mut EditorState, choice: usize) {
+    match choice {
+        0 => {
+            *ed = EditorState::new();
+            ed.kind = EditorKind::Campaign;
+            ed.name = "campana_custom".to_string();
+            ed.status =
+                "Nueva campaña en blanco: elige el tamaño. Se guardará en maps/<nombre>/misionNN.txt."
+                    .to_string();
+        }
+        1 => {
+            *ed = EditorState::new();
+            ed.kind = EditorKind::Mission;
+            ed.status =
+                "Nueva misión en blanco. Flechas/IzqDer: tamaño. Enter: pintar.".to_string();
+        }
+        2 => ed.open_load_dialog(),
+        _ => {}
+    }
+}
+
 fn handle_load_dialog(ed: &mut EditorState) {
+    if ed.load_menu {
+        handle_entry_menu(ed);
+    } else {
+        handle_edit_list(ed);
+    }
+}
+
+fn handle_entry_menu(ed: &mut EditorState) {
+    use macroquad::prelude::*;
+    const OPTIONS: usize = 3;
+    let area = load_dialog_rect();
+    if is_key_pressed(KeyCode::Escape) {
+        ed.load_open = false;
+        ed.load_menu = false;
+        ed.load_hold_dir = 0;
+        ed.status = "Submenú cerrado: misión nueva en blanco.".to_string();
+        return;
+    }
+    if is_key_pressed(KeyCode::Up) {
+        ed.load_index = ed.load_index.saturating_sub(1);
+    }
+    if is_key_pressed(KeyCode::Down) && ed.load_index + 1 < OPTIONS {
+        ed.load_index += 1;
+    }
+    if is_key_pressed(KeyCode::Home) {
+        ed.load_index = 0;
+    }
+    if is_key_pressed(KeyCode::End) {
+        ed.load_index = OPTIONS - 1;
+    }
+    let (mx, my) = mouse_position();
+    let mp = vec2(mx, my);
+    let wheel = mouse_wheel().1;
+    if wheel.abs() > 0.01 && point_in_rect(area, mp) {
+        if wheel > 0.0 {
+            ed.load_index = ed.load_index.saturating_sub(1);
+        } else {
+            ed.load_index = (ed.load_index + 1).min(OPTIONS - 1);
+        }
+    }
+    let mut choose = false;
+    let direct = if is_key_pressed(KeyCode::Key1) {
+        Some(0)
+    } else if is_key_pressed(KeyCode::Key2) {
+        Some(1)
+    } else if is_key_pressed(KeyCode::Key3) {
+        Some(2)
+    } else {
+        None
+    };
+    if let Some(choice) = direct {
+        ed.load_index = choice;
+        choose = true;
+    }
+    if is_mouse_button_pressed(MouseButton::Left) {
+        for row in 0..OPTIONS {
+            if point_in_rect(load_row_rect(area, row), mp) {
+                ed.load_index = row;
+                choose = true;
+                break;
+            }
+        }
+    }
+    if is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::Space) {
+        choose = true;
+    }
+    if choose {
+        let choice = ed.load_index.min(OPTIONS - 1);
+        apply_entry_choice(ed, choice);
+    }
+}
+
+fn handle_edit_list(ed: &mut EditorState) {
     use macroquad::prelude::*;
     let area = load_dialog_rect();
     let rows = load_visible_rows(area);
-    let total = ed.load_files.len() + 1;
-    let mut load_now = false;
+    let total = ed.load_files.len();
     if is_key_pressed(KeyCode::Escape) {
-        ed.load_open = false;
         ed.load_hold_dir = 0;
-        ed.status = "Selección cerrada: misión nueva en blanco.".to_string();
+        ed.open_entry_menu();
+        return;
+    }
+    if total == 0 {
         return;
     }
     let now = get_time();
@@ -5694,6 +5818,7 @@ fn handle_load_dialog(ed: &mut EditorState) {
         }
     }
     clamp_load_scroll(ed, rows);
+    let mut load_now = false;
     if is_mouse_button_pressed(MouseButton::Left) {
         let (mx, my) = mouse_position();
         let mp = vec2(mx, my);
@@ -5713,14 +5838,11 @@ fn handle_load_dialog(ed: &mut EditorState) {
         load_now = true;
     }
     if load_now {
-        let index = ed.load_index;
+        let index = ed.load_index.min(total - 1);
         ed.load_open = false;
+        ed.load_menu = false;
         ed.load_hold_dir = 0;
-        if index == 0 {
-            *ed = EditorState::new();
-            ed.status =
-                "Nueva misión en blanco. Flechas/IzqDer: tamaño. Enter: pintar.".to_string();
-        } else if let Some(path) = ed.load_files.get(index - 1).cloned()
+        if let Some(path) = ed.load_files.get(index).cloned()
             && let Err(err) = ed.load_map(&path)
         {
             ed.status = err;
@@ -5728,11 +5850,50 @@ fn handle_load_dialog(ed: &mut EditorState) {
     }
 }
 
+fn draw_entry_row(area: Rect, row: usize, label: &str, selected: bool, hot: bool) {
+    use macroquad::prelude::*;
+    let rect = load_row_rect(area, row);
+    if selected {
+        draw_rectangle(
+            rect.x,
+            rect.y,
+            rect.w,
+            rect.h,
+            Color::new(0.23, 0.19, 0.14, 1.0),
+        );
+        draw_rectangle_lines(rect.x, rect.y, rect.w, rect.h, 1.0, crate::gfx::menu::GOLD);
+    } else if hot {
+        draw_rectangle_lines(rect.x, rect.y, rect.w, rect.h, 1.0, crate::gfx::menu::EDGE);
+    }
+    let text = crate::gfx::menu::ellipsis(label, rect.w - 16.0, 14);
+    crate::gfx::menu::text(
+        &text,
+        rect.x + 8.0,
+        rect.y + 16.0,
+        14.0,
+        if selected {
+            crate::gfx::menu::GOLD
+        } else if hot {
+            WHITE
+        } else {
+            Color::new(0.90, 0.87, 0.78, 1.0)
+        },
+    );
+}
+
 fn draw_load_dialog(ed: &EditorState) {
+    if ed.load_menu {
+        draw_entry_menu(ed);
+    } else {
+        draw_edit_list(ed);
+    }
+}
+
+fn draw_entry_menu(ed: &EditorState) {
     use macroquad::prelude::*;
     let area = load_dialog_rect();
-    let rows = load_visible_rows(area);
-    let total = ed.load_files.len() + 1;
+    let (mx, my) = mouse_position();
+    let mp = vec2(mx, my);
     draw_rectangle(
         0.0,
         0.0,
@@ -5743,60 +5904,97 @@ fn draw_load_dialog(ed: &EditorState) {
     draw_rectangle(area.x, area.y, area.w, area.h, crate::gfx::menu::PANEL);
     draw_rectangle_lines(area.x, area.y, area.w, area.h, 2.0, crate::gfx::menu::GOLD);
     crate::gfx::menu::text(
-        &format!("EDITOR DE MISIONES — {} guardadas", ed.load_files.len()),
+        "EDITOR DE MISIONES",
         area.x + 16.0,
         area.y + 30.0,
         17.0,
         crate::gfx::menu::GOLD,
     );
-    let scroll = ed.load_scroll.min(total.saturating_sub(rows));
-    for row in 0..rows {
-        let idx = scroll + row;
-        if idx >= total {
-            break;
-        }
-        let rect = load_row_rect(area, row);
-        let selected = idx == ed.load_index;
-        if selected {
-            draw_rectangle(
-                rect.x,
-                rect.y,
-                rect.w,
-                rect.h,
-                Color::new(0.23, 0.19, 0.14, 1.0),
-            );
-            draw_rectangle_lines(rect.x, rect.y, rect.w, rect.h, 1.0, crate::gfx::menu::GOLD);
-        }
-        let label = if idx == 0 {
-            "+ Nueva misión (desde cero)".to_string()
-        } else {
-            ed.load_files[idx - 1].clone()
-        };
-        let label = crate::gfx::menu::ellipsis(&label, rect.w - 16.0, 14);
-        let color = if selected {
-            crate::gfx::menu::GOLD
-        } else if idx == 0 {
-            Color::new(0.85, 0.80, 0.55, 1.0)
-        } else {
-            WHITE
-        };
-        crate::gfx::menu::text(&label, rect.x + 8.0, rect.y + 16.0, 14.0, color);
-    }
-    if total > rows {
-        crate::gfx::menu::text(
-            &format!(
-                "Mostrando {}-{} de {total}",
-                scroll + 1,
-                (scroll + rows).min(total)
-            ),
-            area.x + 16.0,
-            area.y + area.h - 34.0,
-            12.0,
-            crate::gfx::menu::MUTED,
-        );
+    crate::gfx::menu::text(
+        "¿Qué quieres hacer?",
+        area.x + 16.0,
+        area.y + 56.0,
+        13.0,
+        crate::gfx::menu::MUTED,
+    );
+    let labels = [
+        "1. Crear campaña — carpeta maps/<nombre>/misionNN.txt".to_string(),
+        "2. Crear misión — archivo maps/<nombre>.txt".to_string(),
+        format!(
+            "3. Editar misión — elegir entre {} guardadas",
+            ed.load_files.len()
+        ),
+    ];
+    for (row, label) in labels.iter().enumerate() {
+        let selected = row == ed.load_index.min(2);
+        let hot = point_in_rect(load_row_rect(area, row), mp);
+        draw_entry_row(area, row, label, selected, hot);
     }
     crate::gfx::menu::text(
-        "↑↓ mantener pulsado para desplazar rápido · rueda · Enter/clic abrir · Esc cerrar",
+        "↑↓ mover · Enter/clic elegir · 1/2/3 acceso directo · Esc cerrar",
+        area.x + 16.0,
+        area.y + area.h - 14.0,
+        13.0,
+        crate::gfx::menu::MUTED,
+    );
+}
+
+fn draw_edit_list(ed: &EditorState) {
+    use macroquad::prelude::*;
+    let area = load_dialog_rect();
+    let rows = load_visible_rows(area);
+    let total = ed.load_files.len();
+    draw_rectangle(
+        0.0,
+        0.0,
+        screen_width(),
+        screen_height(),
+        Color::new(0.0, 0.0, 0.0, 0.68),
+    );
+    draw_rectangle(area.x, area.y, area.w, area.h, crate::gfx::menu::PANEL);
+    draw_rectangle_lines(area.x, area.y, area.w, area.h, 2.0, crate::gfx::menu::GOLD);
+    crate::gfx::menu::text(
+        &format!("EDITOR DE MISIONES — EDITAR ({total} guardadas)"),
+        area.x + 16.0,
+        area.y + 30.0,
+        17.0,
+        crate::gfx::menu::GOLD,
+    );
+    if total == 0 {
+        crate::gfx::menu::text(
+            "No hay misiones guardadas para editar.",
+            area.x + 16.0,
+            area.y + 76.0,
+            15.0,
+            WHITE,
+        );
+    } else {
+        let scroll = ed.load_scroll.min(total.saturating_sub(rows));
+        for row in 0..rows {
+            let idx = scroll + row;
+            if idx >= total {
+                break;
+            }
+            let selected = idx == ed.load_index.min(total - 1);
+            let label = ed.load_files[idx].clone();
+            draw_entry_row(area, row, &label, selected, false);
+        }
+        if total > rows {
+            crate::gfx::menu::text(
+                &format!(
+                    "Mostrando {}-{} de {total}",
+                    scroll + 1,
+                    (scroll + rows).min(total)
+                ),
+                area.x + 16.0,
+                area.y + area.h - 34.0,
+                12.0,
+                crate::gfx::menu::MUTED,
+            );
+        }
+    }
+    crate::gfx::menu::text(
+        "↑↓ mantener pulsado · rueda · Enter/clic editar · Esc volver al submenú",
         area.x + 16.0,
         area.y + area.h - 14.0,
         13.0,
@@ -7740,7 +7938,7 @@ fn draw_size_body(ed: &EditorState, body: Rect) {
         "T o clic: tipo de contenido (misión suelta o campaña/expansión).",
         "Clic en el número o A/H: escribir ancho/alto exacto. Flechas: ±1.",
         "Cambiar el tamaño conserva lo que quepa y añade muro en el resto.",
-        "Al entrar se muestra la lista para nueva misión o editar. F9: cambiar de misión.",
+        "Al entrar se elige crear campaña, crear misión o editar misión. F9: submenú.",
         "C: cargar tablero común · F: cargar plantilla First Light.",
         "B: guardar con [BASE] + máscara o con [TILES] completo.",
         "F6: probar el borrador sin guardar · F5: guardar y jugar.",
@@ -8309,7 +8507,7 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
             && ed.mission_edit.is_none()
             && ed.selector.is_none())
     {
-        ed.open_load_dialog();
+        ed.open_entry_menu();
         return EditorOutcome::Continue;
     }
     // Hover para pintar/colocar; el panel lateral nunca pinta en el mapa.
@@ -10992,14 +11190,31 @@ mod tests {
     }
 
     #[test]
-    fn editor_entry_opens_picker_with_new_mission_first() {
-        let ed = EditorState::new_editor();
-        assert!(
-            ed.load_open,
-            "al entrar debe mostrarse la lista de misiones"
-        );
-        assert_eq!(ed.load_index, 0, "Nueva misión es la primera opción");
+    fn editor_entry_opens_submenu_with_campaign_mission_and_edit() {
+        let mut ed = EditorState::new_editor();
+        assert!(ed.load_open, "al entrar debe mostrarse el submenú");
+        assert!(ed.load_menu, "el submenú no es la lista de edición");
+        assert_eq!(ed.load_index, 0, "Crear campaña es la primera opción");
         assert!(!ed.load_files.is_empty());
+        assert!(ed.load_files.iter().any(|f| f == "maps/base/mision01.txt"));
+
+        apply_entry_choice(&mut ed, 0);
+        assert!(!ed.load_open);
+        assert_eq!(ed.kind, EditorKind::Campaign);
+        assert_eq!(ed.step, EditorStep::Size);
+        assert_eq!(ed.name, "campana_custom");
+
+        let mut ed = EditorState::new_editor();
+        apply_entry_choice(&mut ed, 1);
+        assert!(!ed.load_open);
+        assert_eq!(ed.kind, EditorKind::Mission);
+        assert_eq!(ed.step, EditorStep::Size);
+        assert_eq!(ed.name, "mision_custom");
+
+        let mut ed = EditorState::new_editor();
+        apply_entry_choice(&mut ed, 2);
+        assert!(ed.load_open && !ed.load_menu, "abre la lista de edición");
+        assert_eq!(ed.load_index, 0);
         assert!(ed.load_files.iter().any(|f| f == "maps/base/mision01.txt"));
     }
 
