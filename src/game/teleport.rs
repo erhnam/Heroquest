@@ -100,7 +100,7 @@ impl GameState {
             }
             // La casilla de destino puede estar en una sala sin explorar.
             let room = self.board.map.room_id_at(to.x, to.y);
-            if room > 0 && self.board.activate_room(room) {
+            if room > 0 && self.board.activate_room_at(room, to) {
                 events.push(Event::RoomRevealed { room });
             }
             for room in self.board.reveal_area(to, false) {

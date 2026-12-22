@@ -238,6 +238,10 @@ pub struct Board {
     /// Efectos ya disparados (los que no son repetibles).
     #[serde(default)]
     pub fired_effects: HashSet<String>,
+    /// Casillas de componentes de sala ya activadas (permite distinguir
+    /// regiones desconectadas que comparten ID de sala).
+    #[serde(default)]
+    pub activated_room_cells: HashSet<(i32, i32)>,
     /// Uso interno del Báculo Ancestral: proyecta el hechizo sobre monstruos.
     #[serde(skip)]
     pub(crate) terror_force_monster: bool,
@@ -296,6 +300,7 @@ impl Board {
             intangible_furniture: false,
             effect_flags: HashSet::new(),
             fired_effects: HashSet::new(),
+            activated_room_cells: HashSet::new(),
             terror_force_monster: false,
             terror_skip_charge: false,
             searched_treasure: HashSet::new(),
@@ -2925,12 +2930,7 @@ impl Board {
         // En los mapas de bordes el muro se dibuja en la línea: no hay que
         // revelar casillas de roca (serían zona oculta visible).
         if self.map.edge_walls {
-            let mut newly_active = Vec::new();
-            for room in 1..self.map.active_rooms.len() as u32 {
-                if self.room_should_activate(room) && self.activate_room(room) {
-                    newly_active.push(room);
-                }
-            }
+            let newly_active = self.activate_triggered_room_components();
             let seen: Vec<EntityId> = self
                 .living_enemies()
                 .into_iter()
@@ -3046,12 +3046,7 @@ impl Board {
         for (x, y) in prune {
             self.map.visible[y][x] = false;
         }
-        let mut newly_active = Vec::new();
-        for room in 1..self.map.active_rooms.len() as u32 {
-            if self.room_should_activate(room) && self.activate_room(room) {
-                newly_active.push(room);
-            }
-        }
+        let newly_active = self.activate_triggered_room_components();
         // Los monstruos de pasillo (sala 0) no tienen puerta que los revele:
         // se activan al ser vistos, como el resto al abrir la suya.
         let seen: Vec<EntityId> = self
@@ -3070,49 +3065,103 @@ impl Board {
         newly_active
     }
 
+    /// Puntos que colocan una sala: cada Héroe dentro de una sala y cada
+    /// casilla de sala adyacente a una puerta abierta (de casilla o de borde).
+    fn room_activation_seeds(&self) -> Vec<(u32, Position)> {
+        let mut seeds = Vec::new();
+        for hero in self
+            .living_heroes()
+            .iter()
+            .filter_map(|id| self.entity(*id))
+        {
+            let room = self.map.room_id_at(hero.position.x, hero.position.y);
+            if room > 0 {
+                seeds.push((room, hero.position));
+            }
+        }
+        for y in 0..self.map.height as i32 {
+            for x in 0..self.map.width as i32 {
+                let room = self.map.room_id_at(x, y);
+                if room == 0 {
+                    continue;
+                }
+                for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                    if matches!(
+                        self.map.tile_at(x + dx, y + dy),
+                        Some(Tile::Door { open: true })
+                            | Some(Tile::SecretDoor {
+                                discovered: true,
+                                open: true,
+                            })
+                    ) {
+                        seeds.push((room, Position::new(x, y)));
+                        break;
+                    }
+                    if let Some(i) = self.map.door_between(x, y, x + dx, y + dy)
+                        && self.map.doors[i].open
+                    {
+                        seeds.push((room, Position::new(x, y)));
+                        break;
+                    }
+                }
+            }
+        }
+        seeds
+    }
+
+    /// Activa los componentes de sala que tocan héroes o puertas abiertas.
+    /// Si una sala tiene regiones desconectadas (p. ej. una ficha grande
+    /// dividida por una tira de otro ID), solo se revela y activa la región
+    /// que corresponde, no toda la sala.
+    fn activate_triggered_room_components(&mut self) -> Vec<u32> {
+        let seeds = self.room_activation_seeds();
+        let mut newly = Vec::new();
+        for (room, seed) in seeds {
+            if self.activate_room_at(room, seed) && !newly.contains(&room) {
+                newly.push(room);
+            }
+        }
+        newly.sort_unstable();
+        newly
+    }
+
+    /// Activa la región conexa de `room` que contiene `seed` (casilla desde
+    /// la que entra el Héroe, se abre la puerta o aparece un monstruo).
+    pub fn activate_room_at(&mut self, room: u32, seed: Position) -> bool {
+        if room == 0 || room as usize >= self.map.active_rooms.len() {
+            return false;
+        }
+        let cells = self.map.room_component_cells(room, seed);
+        if cells.is_empty() {
+            return false;
+        }
+        let newly = cells
+            .iter()
+            .any(|&cell| !self.activated_room_cells.contains(&cell));
+        for &(x, y) in &cells {
+            self.map.mark_visible(x, y);
+            self.activated_room_cells.insert((x, y));
+        }
+        self.map.active_rooms[room as usize] = true;
+        let cell_set: HashSet<(i32, i32)> = cells.into_iter().collect();
+        for enemy in self.entities.iter_mut() {
+            if enemy.is_enemy()
+                && !enemy.dormant
+                && cell_set.contains(&(enemy.position.x, enemy.position.y))
+            {
+                enemy.active = true;
+            }
+        }
+        newly
+    }
+
     /// Una sala se coloca (activa) con un héroe dentro o con una puerta
     /// abierta que dé a ella. Mirarla por una esquina o rendija no basta.
     pub fn room_should_activate(&self, room: u32) -> bool {
         if room == 0 || room as usize >= self.map.active_rooms.len() {
             return false;
         }
-        // Un héroe dentro de la sala la coloca (las escaleras heredan la
-        // sala a la que pertenecen).
-        if self
-            .living_heroes()
-            .iter()
-            .filter_map(|id| self.entity(*id))
-            .any(|h| self.map.room_id_at(h.position.x, h.position.y) == room)
-        {
-            return true;
-        }
-        for y in 0..self.map.height as i32 {
-            for x in 0..self.map.width as i32 {
-                if self.map.room_id_at(x, y) != room {
-                    continue;
-                }
-                for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
-                    match self.map.tile_at(x + dx, y + dy) {
-                        Some(Tile::Door { open: true })
-                        | Some(Tile::SecretDoor {
-                            discovered: true,
-                            open: true,
-                        }) => return true,
-                        _ => {}
-                    }
-                }
-                // Puerta de borde abierta que da a esta sala (los cuatro lados).
-                for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
-                    let (nx, ny) = (x + dx, y + dy);
-                    if let Some(i) = self.map.door_between(x, y, nx, ny)
-                        && self.map.doors[i].open
-                    {
-                        return true;
-                    }
-                }
-            }
-        }
-        false
+        self.room_activation_seeds().iter().any(|(r, _)| *r == room)
     }
 
     pub fn room_has_visible_tile(&self, room: u32) -> bool {
@@ -3136,6 +3185,13 @@ impl Board {
         }
         for room in 1..self.map.active_rooms.len() {
             self.map.active_rooms[room] = true;
+        }
+        for y in 0..self.map.height as i32 {
+            for x in 0..self.map.width as i32 {
+                if self.map.room_id_at(x, y) > 0 {
+                    self.activated_room_cells.insert((x, y));
+                }
+            }
         }
         for enemy in self.entities.iter_mut() {
             if enemy.is_enemy() && !enemy.dormant {
@@ -3182,6 +3238,13 @@ impl Board {
         }
         let newly = !self.map.active_rooms[room as usize];
         self.map.reveal_room(room);
+        for y in 0..self.map.height as i32 {
+            for x in 0..self.map.width as i32 {
+                if self.map.room_id_at(x, y) == room {
+                    self.activated_room_cells.insert((x, y));
+                }
+            }
+        }
         for enemy in self.entities.iter_mut() {
             if enemy.is_enemy()
                 && !enemy.dormant
@@ -3217,13 +3280,7 @@ impl Board {
                 }
             }
         }
-        let mut newly_active = Vec::new();
-        for room in 1..self.map.active_rooms.len() as u32 {
-            if self.room_should_activate(room) && self.activate_room(room) {
-                newly_active.push(room);
-            }
-        }
-        newly_active
+        self.activate_triggered_room_components()
     }
 
     pub fn open_door(&mut self, by: EntityId, dir: crate::game::Direction) -> Vec<Event> {
@@ -4022,7 +4079,7 @@ impl Board {
                         remaining: turn.movement_remaining,
                     });
                     let room = self.map.room_id_at(to.x, to.y);
-                    if room > 0 && self.activate_room(room) {
+                    if room > 0 && self.activate_room_at(room, to) {
                         events.push(Event::RoomRevealed { room });
                     }
                     self.finish_must_leave_step(hero, turn, &mut events);
@@ -4228,7 +4285,7 @@ impl Board {
                             "{name} cae por la trampilla: 1 PC y movimiento terminado. Debe trepar para salir."
                         )));
                         let room = self.map.room_id_at(dest.x, dest.y);
-                        if room > 0 && self.activate_room(room) {
+                        if room > 0 && self.activate_room_at(room, dest) {
                             events.push(Event::RoomRevealed { room });
                         }
                         events.extend(
@@ -4266,7 +4323,8 @@ impl Board {
                         "El túnel de hielo desliza a {name} hasta ({tx},{ty})."
                     )));
                     let room = self.map.room_id_at(tx, ty);
-                    if room > 0 && self.activate_room(room) {
+                    if room > 0 && self.activate_room_at(room, crate::entity::Position::new(tx, ty))
+                    {
                         events.push(Event::RoomRevealed { room });
                     }
                     events.extend(
@@ -4277,7 +4335,7 @@ impl Board {
                     return events;
                 }
                 let room = self.map.room_id_at(to.x, to.y);
-                if room > 0 && self.activate_room(room) {
+                if room > 0 && self.activate_room_at(room, to) {
                     events.push(Event::RoomRevealed { room });
                 }
                 for room in self.reveal_area(to, false) {

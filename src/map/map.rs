@@ -3010,6 +3010,49 @@ impl Map {
         matches!(self.tile_at(x, y), Some(Tile::Stairs))
     }
 
+    /// Casillas conectadas ortogonalmente de la misma sala que contienen
+    /// `seed`. Una ficha grande puede tener varias regiones separadas que
+    /// compartan número de sala; la visión y activación se hacen por región
+    /// para no descubrir una zona al entrar en otra.
+    pub fn room_component_cells(
+        &self,
+        room: u32,
+        seed: crate::entity::Position,
+    ) -> Vec<(i32, i32)> {
+        if room == 0 || self.room_id_at(seed.x, seed.y) != room {
+            return Vec::new();
+        }
+        let mut seen = vec![vec![false; self.width]; self.height];
+        let mut stack = vec![(seed.x, seed.y)];
+        let mut cells = Vec::new();
+        if !self.in_bounds(seed.x, seed.y) {
+            return cells;
+        }
+        seen[seed.y as usize][seed.x as usize] = true;
+        while let Some((x, y)) = stack.pop() {
+            cells.push((x, y));
+            for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                let (nx, ny) = (x + dx, y + dy);
+                if !self.in_bounds(nx, ny) {
+                    continue;
+                }
+                let (ux, uy) = (nx as usize, ny as usize);
+                if seen[uy][ux] || self.room_ids[uy][ux] != room {
+                    continue;
+                }
+                if matches!(
+                    self.tile_at(nx, ny),
+                    Some(Tile::Wall) | Some(Tile::Blocked) | None
+                ) {
+                    continue;
+                }
+                seen[uy][ux] = true;
+                stack.push((nx, ny));
+            }
+        }
+        cells
+    }
+
     /// Número de la casilla de teletransporte (si la hay).
     pub fn teleport_number_at(&self, x: i32, y: i32) -> Option<u8> {
         self.teleport_cells

@@ -847,7 +847,7 @@ impl GameState {
         // Las apariciones deben verse: marca la casilla y activa la sala.
         self.board.map.mark_visible(pos.x, pos.y);
         if room > 0 {
-            self.board.activate_room(room);
+            self.board.activate_room_at(room, pos);
         }
         events.push(Event::WanderingMonster {
             enemy: id,

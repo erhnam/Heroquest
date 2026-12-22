@@ -1243,8 +1243,16 @@ quieres conectar dos sub-salas, pon una puerta de borde en la línea divisoria
 En el editor visual abre la categoría **Salas** y elige **Dividir ficha**
 (tecla `D`), o arrastra directamente: con la herramienta activa dibuja un
 rectángulo dentro de la ficha y esas casillas pasan a un ID de sala nuevo
-conservando la imagen; el resto mantiene su ID. El `[ROOM_TILES]` guarda la
-sala principal y su rectángulo explícito.
+conservando la imagen; el resto mantiene su ID. También puedes arrastrar una
+**línea completa de borde a borde** (una fila o columna de la ficha) para
+cortarla en dos mitades: la más pequeña recibe el ID nuevo. El `[ROOM_TILES]`
+guarda la sala principal y su rectángulo explícito.
+
+Además, si una misma sala tiene regiones desconectadas (por ejemplo, una
+iglesia arriba y una franja de entrada abajo separadas por una tira de otro
+ID), el motor revela y activa **solo la región conectada** a la que entra el
+Héroe o que toca una puerta abierta; no se destapa la otra región aunque
+comparta número de sala.
 - **`imagen`**: nombre del catálogo (sin extensión; por ejemplo
   `Scepter_room`, `Jungle3`, `Water_room_4x4`, `Dun_DUN1`,
   `Loke_Dungeon_Vol1_page_03`, `Module_HQ_Cartoon_0`). El catálogo completo

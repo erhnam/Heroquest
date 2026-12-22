@@ -801,7 +801,7 @@ pub fn palette_entries(category: PaletteCategory) -> Vec<PaletteEntry> {
                 action: PaletteAction::SplitRoom,
                 label: "Dividir ficha",
                 image: Some("images/Markers/Token_X.png"),
-                description: "Arrastra un rectángulo dentro de una ficha de habitación: esas casillas pasan a una sala (ID) nueva y la imagen sigue cubriendo toda la ficha. Deja una puerta en la línea divisoria para conectarlas.",
+                description: "Arrastra un rectángulo dentro de una ficha para pasar esa zona a una sala (ID) nueva, o una línea recta de borde a borde para cortar la ficha en dos. La imagen sigue cubriendo toda la ficha; deja una puerta en la línea divisoria para conectarlas.",
                 shortcut: Some("D"),
             }];
             entries.extend((0u32..=35).map(|id| PaletteEntry {
@@ -983,7 +983,7 @@ pub fn apply_palette_action(ed: &mut EditorState, action: PaletteAction) {
             ed.room_split_tool = true;
             ed.room_split_drag = None;
             ed.palette_category = PaletteCategory::Rooms;
-            ed.status = "Dividir ficha: arrastra un rectángulo dentro de una ficha para crear otra sala (ID). La imagen se conserva; pon una puerta en la línea divisoria.".to_string();
+            ed.status = "Dividir ficha: arrastra un rectángulo sobre una zona o una línea de borde a borde para cortar la ficha en otra sala (ID). La imagen se conserva; pon una puerta en la línea divisoria.".to_string();
         }
         PaletteAction::Hero(i) => {
             if let Some(arch) = HERO_ARCHETYPES.get(i) {
@@ -1127,7 +1127,7 @@ pub fn selected_piece(ed: &EditorState, category: PaletteCategory) -> PieceInfo 
     if ed.step == EditorStep::Paint && ed.room_split_tool {
         return PieceInfo {
             label: "Dividir ficha".to_string(),
-            description: "Arrastra un rectángulo dentro de una ficha de habitación (iglesia, taberna, etc.). Las casillas seleccionadas pasan a una sala (ID) nueva conservando la misma imagen; el resto mantiene su ID. Entre salas distintas se dibuja el muro de borde automático: coloca una puerta (tecla 3) en la línea divisoria para conectarlas. Así una ficha grande puede contener varias habitaciones con visión y activación separadas.".to_string(),
+            description: "Dibuja un rectángulo sobre la zona que quieres convertir en otra sala, o una línea recta de borde a borde para cortar la ficha en dos mitades (la más pequeña recibe el ID nuevo). La imagen se conserva en toda la ficha. Entre salas distintas se dibuja el muro de borde automático: coloca una puerta (tecla 3) en la línea divisoria para conectarlas. Así una ficha grande puede contener varias habitaciones con visión y activación separadas.".to_string(),
             image: Some("images/Tiles/Church_room.png"),
             hint: Some("Arrastra con el ratón · Esc o D para salir".to_string()),
         };
@@ -4274,31 +4274,99 @@ impl EditorState {
                 }
             }
         }
-        let mut cells = Vec::new();
-        let mut selected_by_room: HashMap<u32, usize> = HashMap::new();
-        for cy in sy0..=sy1 {
-            for cx in sx0..=sx1 {
-                let Some(idx) = self.idx(cx, cy) else {
-                    continue;
-                };
-                if !matches!(
+        let passable = |cx: i32, cy: i32| -> bool {
+            self.idx(cx, cy).is_some_and(|idx| {
+                matches!(
                     self.tiles[idx],
                     Tile::Floor | Tile::Trap { .. } | Tile::Pit { .. } | Tile::Stairs
-                ) {
-                    continue;
+                ) && rooms[cy as usize][cx as usize] > 0
+            })
+        };
+        let collect = |x_a: i32, x_b: i32, y_a: i32, y_b: i32| -> Vec<(i32, i32)> {
+            let mut cells = Vec::new();
+            for cy in y_a..=y_b {
+                for cx in x_a..=x_b {
+                    if passable(cx, cy) {
+                        cells.push((cx, cy));
+                    }
                 }
-                let room = rooms[cy as usize][cx as usize];
-                if room == 0 {
-                    continue;
-                }
-                cells.push((cx, cy));
-                *selected_by_room.entry(room).or_default() += 1;
             }
+            cells
+        };
+        let full_width = sx0 == tx && sx1 == tx + tw as i32 - 1;
+        let full_height = sy0 == ty && sy1 == ty + th as i32 - 1;
+        let line_cut = (full_width && sy0 == sy1 && th >= 3)
+            .then_some(0)
+            .or_else(|| (full_height && sx0 == sx1 && tw >= 3).then_some(1));
+        let mut cells = Vec::new();
+        if let Some(axis) = line_cut {
+            // Un arrastre en línea recta de borde a borde de la ficha se
+            // interpreta como un corte: la ficha se parte en dos mitades y
+            // la más pequeña (o la que no vacía una sala) recibe el ID nuevo.
+            let (side_a, side_b) = if axis == 0 {
+                let boundary = if sy0 > ty { sy0 } else { sy0 + 1 };
+                (
+                    collect(tx, tx + tw as i32 - 1, ty, boundary - 1),
+                    collect(tx, tx + tw as i32 - 1, boundary, ty + th as i32 - 1),
+                )
+            } else {
+                let boundary = if sx0 > tx { sx0 } else { sx0 + 1 };
+                (
+                    collect(tx, boundary - 1, ty, ty + th as i32 - 1),
+                    collect(boundary, tx + tw as i32 - 1, ty, ty + th as i32 - 1),
+                )
+            };
+            if side_a.is_empty() || side_b.is_empty() {
+                return Err(
+                    "La línea de corte debe dejar casillas a ambos lados de la ficha.".to_string(),
+                );
+            }
+            let primary = self.room_tiles[tile_index].room;
+            let has_primary = |side: &[(i32, i32)]| {
+                side.iter()
+                    .any(|&(cx, cy)| rooms[cy as usize][cx as usize] == primary)
+            };
+            let a_primary = has_primary(&side_a);
+            let b_primary = has_primary(&side_b);
+            let prefer_a = (!a_primary && b_primary)
+                || (a_primary == b_primary && side_a.len() <= side_b.len());
+            let candidates: Vec<Vec<(i32, i32)>> = if prefer_a {
+                vec![side_a, side_b]
+            } else {
+                vec![side_b, side_a]
+            };
+            for side in candidates {
+                let mut selected: HashMap<u32, usize> = HashMap::new();
+                for &(cx, cy) in &side {
+                    *selected.entry(rooms[cy as usize][cx as usize]).or_default() += 1;
+                }
+                let empties = selected
+                    .iter()
+                    .any(|(room, count)| total_by_room.get(room).copied().unwrap_or(0) <= *count);
+                if !empties {
+                    cells = side;
+                    break;
+                }
+            }
+            if cells.is_empty() {
+                return Err(
+                    "El corte dejaría una sala sin casillas; mueve la línea o usa un rectángulo."
+                        .to_string(),
+                );
+            }
+        } else {
+            cells = collect(sx0, sx1, sy0, sy1);
         }
         if cells.is_empty() {
             return Err(
                 "El rectángulo no contiene casillas de habitación de la ficha.".to_string(),
             );
+        }
+        let mut selected_by_room: HashMap<u32, usize> = HashMap::new();
+        for &(cx, cy) in &cells {
+            *selected_by_room
+                .entry(rooms[cy as usize][cx as usize])
+                .or_default() += 1;
         }
         for (room, selected) in &selected_by_room {
             if total_by_room.get(room).copied().unwrap_or(0) <= *selected {
@@ -16899,6 +16967,34 @@ mod tests {
             vec![String::new()],
         );
         assert!(ed.locks.is_empty());
+    }
+
+    #[test]
+    fn editor_line_cut_splits_tile_into_top_and_bottom_halves() {
+        let mut ed = EditorState::new();
+        ed.width = 5;
+        ed.height = 8;
+        ed.tiles = vec![Tile::Floor; 40];
+        ed.room_ids = vec![vec![1; 5]; 8];
+        ed.room_tiles.push(crate::map::RoomTile {
+            room: 1,
+            image: "Dun_CHURCH".to_string(),
+            kind: crate::map::RoomTileKind::Normal,
+            x: 0,
+            y: 0,
+            w: 5,
+            h: 8,
+            rotation: 0,
+            doors: Vec::new(),
+        });
+        // Línea horizontal completa por la fila 5: arriba (filas 0..4) es la
+        // iglesia; abajo (5..7) pasa a sala nueva.
+        let new_room = ed.split_room_tile_rect(0, 5, 4, 5).expect("corte en línea");
+        assert_ne!(new_room, 1);
+        assert_eq!(ed.room_id_at(0, 0), 1);
+        assert_eq!(ed.room_id_at(4, 4), 1);
+        assert_eq!(ed.room_id_at(0, 5), new_room);
+        assert_eq!(ed.room_id_at(4, 7), new_room);
     }
 
     #[test]

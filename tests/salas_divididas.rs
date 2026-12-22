@@ -114,3 +114,50 @@ fn puerta_cerrada_entre_subhabitaciones_bloquea_paso_y_vision() {
     let board2 = Board::new(map2);
     assert!(board2.room_should_activate(2));
 }
+
+#[test]
+fn entrar_por_puerta_inferior_no_revela_la_iglesia_superior_separada_por_tira() {
+    // Reproduce el caso del mapa con Dun_CHURCH: room 1 ocupa la iglesia
+    // superior y la franja inferior de entrada, con una tira de room 3 en
+    // medio que las deja desconectadas. La puerta del cementerio (room 2)
+    // solo debe revelar el componente inferior.
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #11111#\n\
+         #33333#\n\
+         #11111#\n\
+         #11111#\n\
+         #22222#\n\
+         #22222#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 2, 6, 2, Human, Barbarian, bold_sword\n\
+         Enemy, 2, 2, 1, ChaosSorcerer, Minion, -\n\
+         [ROOM_TILES]\n\
+         1, Dun_CHURCH, x=1, y=1, w=5, h=5\n\
+         [DOORS]\n\
+         2, 5, S\n",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let hero = board.living_heroes()[0];
+    let enemy = board.living_enemies()[0];
+    assert_eq!(board.map.room_id_at(2, 2), 1);
+    assert_eq!(board.map.room_id_at(2, 4), 1);
+    assert_eq!(board.map.room_id_at(2, 3), 3);
+
+    board.open_door(hero, rolegame::game::Direction::North);
+    assert!(board.map.is_visible(2, 4), "la entrada inferior se revela");
+    assert!(
+        !board.map.is_visible(2, 2),
+        "la iglesia superior no debe verse"
+    );
+    assert!(!board.map.is_visible(2, 3), "la tira intermedia tampoco");
+    assert!(!board.entity(enemy).unwrap().active, "el mago no se activa");
+    assert!(
+        !board.line_of_sight_sight(Position::new(2, 4), Position::new(2, 2)),
+        "la tira de otro ID corta la línea de visión"
+    );
+}
