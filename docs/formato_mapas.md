@@ -939,7 +939,9 @@ Derrota al Señor de los Brujos con el Filo del Espíritu.
   selecciona su **sala** y abre el **Inspector** (rol, contenido, puertas,
   cerraduras, ficha y nota de sala). En el informe de **Guardar**, hacer clic
   en un aviso que incluya coordenadas `(x, y)` centra el tablero en esa casilla
-  y selecciona su sala.
+  y selecciona su sala. La **barra divisoria** entre el lienzo y el panel
+  lateral se puede arrastrar con el ratón para estrechar/ensanchar el panel y
+  ver el mapa más grande (`F2` restablece el ancho por defecto).
 - Para recolocar elementos ya colocados: en **Entidades**, haz clic sobre un
   héroe, monstruo, mueble o capa para seleccionarlo; arrastra con el ratón para
   moverlo, `R` lo gira (muebles/capas/overlays) y `Supr`/`Backspace` lo borra.
