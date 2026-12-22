@@ -12,5 +12,5 @@ pub use map::{
 };
 pub use validate::{
     reachable_from_start, suggest_connections, suggest_wall_breaks, validate_map,
-    validate_reachability,
+    validate_progression, validate_reachability,
 };

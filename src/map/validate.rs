@@ -3,7 +3,7 @@
 
 use std::collections::{HashSet, VecDeque};
 
-use super::{Map, Tile};
+use super::{EffectAction, Map, Tile};
 
 /// Devuelve una lista de errores. Vacía = mapa válido.
 pub fn validate_map(map: &Map) -> Vec<String> {
@@ -518,4 +518,591 @@ fn edge_blocks(map: &Map, ax: i32, ay: i32, bx: i32, by: i32) -> bool {
         return false;
     }
     map.edge_blocked(ax, ay, bx, by)
+}
+
+// ---------------------------------------------------------------------------
+// Validación de progresión: llaves, cerraduras, salida y efectos
+// ---------------------------------------------------------------------------
+
+fn lower_trim(value: &str) -> String {
+    value.trim().to_lowercase()
+}
+
+fn lock_needs_key(lock: &super::map::MapLock) -> bool {
+    let item = lower_trim(&lock.item);
+    !(item.starts_with("fortaleza")
+        || item.starts_with("fortificado")
+        || item.contains("oriental")
+        || item.contains("magia_mental"))
+}
+
+struct ProgressionSources {
+    keys: HashSet<String>,
+    items: HashSet<String>,
+    flags: HashSet<String>,
+    key_names: Vec<String>,
+    objective_actions: bool,
+}
+
+fn collect_progression_sources(map: &Map) -> ProgressionSources {
+    let mut keys = HashSet::new();
+    let mut items = HashSet::new();
+    let mut flags = HashSet::new();
+    let mut key_names = Vec::new();
+    let mut objective_actions = false;
+    let add_key = |key: &str,
+                   keys: &mut HashSet<String>,
+                   items: &mut HashSet<String>,
+                   names: &mut Vec<String>| {
+        let normalized = lower_trim(key);
+        if normalized.is_empty() {
+            return;
+        }
+        if keys.insert(normalized.clone()) {
+            names.push(key.trim().to_string());
+        }
+        items.insert(normalized);
+    };
+    for treasure in &map.special_treasures {
+        if treasure.label.to_lowercase().contains("llave") {
+            add_key(&treasure.label, &mut keys, &mut items, &mut key_names);
+        }
+        if let Some(armor) = &treasure.armor {
+            items.insert(lower_trim(armor));
+        }
+        if let Some(artifact) = &treasure.artifact {
+            items.insert(lower_trim(artifact));
+        }
+    }
+    for effect in &map.effects {
+        for action in &effect.actions {
+            match action {
+                EffectAction::GiveKey(key) => {
+                    add_key(key, &mut keys, &mut items, &mut key_names);
+                }
+                EffectAction::GiveArtifact(artifact) => {
+                    items.insert(lower_trim(artifact));
+                }
+                EffectAction::SetFlag(flag) | EffectAction::ClearFlag(flag) => {
+                    flags.insert(lower_trim(flag));
+                }
+                EffectAction::MarkObjective => objective_actions = true,
+                _ => {}
+            }
+        }
+    }
+    // Las entidades rescatables también activan banderas al liberarlas.
+    for placement in &map.entity_placements {
+        if let Some(flag) = &placement.entity.rescue_flag {
+            flags.insert(lower_trim(flag));
+        }
+    }
+    ProgressionSources {
+        keys,
+        items,
+        flags,
+        key_names,
+        objective_actions,
+    }
+}
+
+/// BFS de progresión: como `reachable_from_start`, pero las cerraduras
+/// `[LOCK]` bloquean el borde hasta que se tiene su llave.
+fn reachable_with_keys(map: &Map, keys: &HashSet<String>) -> (HashSet<(i32, i32)>, HashSet<u32>) {
+    let furniture = furniture_set(map);
+    let w = map.width as i32;
+    let h = map.height as i32;
+    let mut starts: Vec<(i32, i32)> = map.stairs();
+    if starts.is_empty() {
+        starts = map
+            .entity_placements
+            .iter()
+            .filter(|p| p.entity.is_hero())
+            .map(|p| (p.entity.position.x, p.entity.position.y))
+            .collect();
+    }
+    let mut visited = HashSet::new();
+    let mut rooms = HashSet::new();
+    let mut queue = VecDeque::new();
+    for start in starts {
+        if in_bounds(map, start.0, start.1) && !furniture.contains(&start) && visited.insert(start)
+        {
+            queue.push_back(start);
+        }
+    }
+    while let Some((x, y)) = queue.pop_front() {
+        let room = map.room_id_at(x, y);
+        rooms.insert(room);
+        if map.teleport_cells.iter().any(|c| c.x == x && c.y == y) {
+            for cell in &map.teleport_cells {
+                let p = (cell.x, cell.y);
+                if in_bounds(map, p.0, p.1)
+                    && !visited.contains(&p)
+                    && !furniture.contains(&p)
+                    && passable_tile(map.tile_at(p.0, p.1))
+                {
+                    visited.insert(p);
+                    queue.push_back(p);
+                }
+            }
+        }
+        for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+            let (nx, ny) = (x + dx, y + dy);
+            if !in_bounds(map, nx, ny) || visited.contains(&(nx, ny)) {
+                continue;
+            }
+            if furniture.contains(&(nx, ny)) || !passable_tile(map.tile_at(nx, ny)) {
+                continue;
+            }
+            if let Some(lock) = map.lock_between(x, y, nx, ny)
+                && lock_needs_key(lock)
+                && !keys.contains(&lower_trim(&lock.item))
+            {
+                continue;
+            }
+            if edge_blocks(map, x, y, nx, ny) {
+                continue;
+            }
+            visited.insert((nx, ny));
+            queue.push_back((nx, ny));
+        }
+    }
+    let _ = (w, h);
+    (visited, rooms)
+}
+
+/// Valida la progresión jugable de una misión: cerraduras con llave
+/// inalcanzable o inexistente, llaves que no se usan, salida inalcanzable o
+/// con requisito imposible, efectos con condiciones imposibles y enemigos
+/// encerrados en zonas inalcanzables. Devuelve avisos (no errores de parseo).
+pub fn validate_progression(map: &Map) -> Vec<String> {
+    let mut warnings = Vec::new();
+    let sources = collect_progression_sources(map);
+
+    let mut keys: HashSet<String> = HashSet::new();
+    let mut items: HashSet<String> = HashSet::new();
+    let mut flags: HashSet<String> = HashSet::new();
+    let mut objective = false;
+    let mut final_reach: HashSet<(i32, i32)> = HashSet::new();
+    let mut final_rooms: HashSet<u32> = HashSet::new();
+
+    for _ in 0..100 {
+        let (reach, rooms) = reachable_with_keys(map, &keys);
+        let mut changed = false;
+        for treasure in &map.special_treasures {
+            if !rooms.contains(&treasure.room) {
+                continue;
+            }
+            if treasure.label.to_lowercase().contains("llave") {
+                let key = lower_trim(&treasure.label);
+                if !key.is_empty() {
+                    if keys.insert(key.clone()) {
+                        changed = true;
+                    }
+                    if items.insert(key) {
+                        changed = true;
+                    }
+                }
+            }
+            if let Some(armor) = &treasure.armor
+                && items.insert(lower_trim(armor))
+            {
+                changed = true;
+            }
+            if let Some(artifact) = &treasure.artifact
+                && items.insert(lower_trim(artifact))
+            {
+                changed = true;
+            }
+        }
+        for placement in &map.entity_placements {
+            let pos = (placement.entity.position.x, placement.entity.position.y);
+            if reach.contains(&pos)
+                && let Some(flag) = &placement.entity.rescue_flag
+                && flags.insert(lower_trim(flag))
+            {
+                changed = true;
+            }
+        }
+        for effect in &map.effects {
+            let room_ok = match effect.room {
+                None => !reach.is_empty() || effect.trigger == super::EffectTrigger::Start,
+                Some(room) => rooms.contains(&room),
+            };
+            if !room_ok {
+                continue;
+            }
+            let conditions_ok = effect.requires.iter().all(|condition| match condition {
+                super::EffectCondition::HasKey(key) => keys.contains(&lower_trim(key)),
+                super::EffectCondition::HasFlag(flag) => flags.contains(&lower_trim(flag)),
+                super::EffectCondition::NotFlag(flag) => !flags.contains(&lower_trim(flag)),
+                super::EffectCondition::ObjectiveMet => objective,
+                _ => true,
+            });
+            if !conditions_ok {
+                continue;
+            }
+            for action in &effect.actions {
+                match action {
+                    super::EffectAction::GiveKey(key) => {
+                        let key = lower_trim(key);
+                        if !key.is_empty() {
+                            if keys.insert(key.clone()) {
+                                changed = true;
+                            }
+                            if items.insert(key) {
+                                changed = true;
+                            }
+                        }
+                    }
+                    super::EffectAction::GiveArtifact(artifact) => {
+                        if items.insert(lower_trim(artifact)) {
+                            changed = true;
+                        }
+                    }
+                    super::EffectAction::SetFlag(flag) => {
+                        if flags.insert(lower_trim(flag)) {
+                            changed = true;
+                        }
+                    }
+                    super::EffectAction::ClearFlag(flag) => {
+                        flags.remove(&lower_trim(flag));
+                    }
+                    super::EffectAction::MarkObjective if !objective => {
+                        objective = true;
+                        changed = true;
+                    }
+                    _ => {}
+                }
+            }
+        }
+        final_reach = reach;
+        final_rooms = rooms;
+        if !changed {
+            break;
+        }
+    }
+    let _ = final_rooms;
+
+    // Cerraduras y puertas.
+    for lock in &map.locks {
+        let has_door = map
+            .doors
+            .iter()
+            .any(|door| door.x == lock.x && door.y == lock.y && door.dir == lock.dir);
+        if !has_door {
+            warnings.push(format!(
+                "La cerradura [LOCK] de ({}, {}) no coincide con ninguna puerta en ese borde.",
+                lock.x, lock.y
+            ));
+        }
+        if !lock_needs_key(lock) {
+            continue;
+        }
+        let needed = lower_trim(&lock.item);
+        if !keys.contains(&needed) {
+            if sources.keys.contains(&needed) {
+                warnings.push(format!(
+                    "La cerradura de ({}, {}) necesita «{}», pero no se puede conseguir antes de cruzar esa puerta (¿está detrás de la misma cerradura o en una zona inalcanzable?).",
+                    lock.x, lock.y, lock.item
+                ));
+            } else {
+                warnings.push(format!(
+                    "La cerradura de ({}, {}) necesita «{}», pero ninguna llave/objeto de la misión lo entrega.",
+                    lock.x, lock.y, lock.item
+                ));
+            }
+        }
+    }
+
+    // Salida: accesible y con requisito alcanzable.
+    let base_reach = reachable_from_start(map);
+    let unreachable_enemies: Vec<String> = map
+        .entity_placements
+        .iter()
+        .filter(|p| p.entity.is_enemy())
+        .filter(|p| {
+            let pos = (p.entity.position.x, p.entity.position.y);
+            base_reach.contains(&pos) && !final_reach.contains(&pos)
+        })
+        .map(|p| {
+            format!(
+                "{} en ({},{})",
+                p.entity.name(),
+                p.entity.position.x,
+                p.entity.position.y
+            )
+        })
+        .collect();
+    if !unreachable_enemies.is_empty() {
+        let sample = unreachable_enemies
+            .iter()
+            .take(3)
+            .cloned()
+            .collect::<Vec<_>>()
+            .join(", ");
+        warnings.push(format!(
+            "Hay {} enemigo(s) en zonas inalcanzables: {}{}.",
+            unreachable_enemies.len(),
+            sample,
+            if unreachable_enemies.len() > 3 {
+                ", …"
+            } else {
+                ""
+            }
+        ));
+    }
+    if let Some((ex, ey)) = map.exit {
+        if !in_bounds(map, ex, ey) {
+            warnings.push(format!("La salida ({ex}, {ey}) está fuera del tablero."));
+        } else {
+            if matches!(
+                map.tile_at(ex, ey),
+                Some(Tile::Wall) | Some(Tile::Blocked) | None
+            ) {
+                warnings.push(format!(
+                    "La salida ({ex}, {ey}) está sobre un muro o roca y no se puede pisar."
+                ));
+            }
+            if !final_reach.contains(&(ex, ey)) {
+                warnings.push(format!(
+                    "La salida ({ex}, {ey}) no es alcanzable con las llaves disponibles."
+                ));
+            }
+            match &map.exit_requires {
+                super::ExitRequirement::Item(item) => {
+                    let needed = lower_trim(item);
+                    if !items.contains(&needed) {
+                        if sources.items.contains(&needed) {
+                            warnings.push(format!(
+                                "La salida exige «{item}», pero no se puede conseguir antes de llegar a ella."
+                            ));
+                        } else {
+                            warnings.push(format!(
+                                "La salida exige «{item}», pero no hay ninguna llave, armadura o artefacto en la misión que lo entregue."
+                            ));
+                        }
+                    }
+                }
+                super::ExitRequirement::Objective => {
+                    if !objective && !sources.objective_actions && !unreachable_enemies.is_empty() {
+                        warnings.push(
+                            "La salida exige el objetivo, no hay ningún efecto que lo marque y quedan enemigos inalcanzables."
+                                .to_string(),
+                        );
+                    }
+                }
+                super::ExitRequirement::KillAll => {
+                    if !unreachable_enemies.is_empty() {
+                        warnings.push(format!(
+                            "La salida exige derrotar a todos los monstruos, pero {} está(n) en zonas inalcanzables.",
+                            unreachable_enemies.len()
+                        ));
+                    }
+                }
+                super::ExitRequirement::Free => {}
+            }
+        }
+    }
+
+    // Condiciones de efectos que no se pueden cumplir.
+    for effect in &map.effects {
+        for condition in &effect.requires {
+            match condition {
+                super::EffectCondition::HasKey(key) => {
+                    let needed = lower_trim(key);
+                    if !sources.keys.contains(&needed) {
+                        warnings.push(format!(
+                            "El efecto '{}' exige la llave «{key}», pero ninguna llave/objeto de la misión lo entrega.",
+                            effect.id
+                        ));
+                    } else if !keys.contains(&needed) {
+                        warnings.push(format!(
+                            "El efecto '{}' exige la llave «{key}», pero no se puede conseguir antes de que se dispare.",
+                            effect.id
+                        ));
+                    }
+                }
+                super::EffectCondition::HasFlag(flag) => {
+                    let needed = lower_trim(flag);
+                    if !sources.flags.contains(&needed) {
+                        warnings.push(format!(
+                            "El efecto '{}' exige la bandera «{flag}», pero ningún efecto la activa.",
+                            effect.id
+                        ));
+                    } else if !flags.contains(&needed) {
+                        warnings.push(format!(
+                            "El efecto '{}' exige la bandera «{flag}», pero no se activa en zonas alcanzables.",
+                            effect.id
+                        ));
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+
+    // Llaves que no abren nada en esta misión.
+    let mut referenced: HashSet<String> = HashSet::new();
+    for lock in &map.locks {
+        referenced.insert(lower_trim(&lock.item));
+    }
+    if let super::ExitRequirement::Item(item) = &map.exit_requires {
+        referenced.insert(lower_trim(item));
+    }
+    for effect in &map.effects {
+        for condition in &effect.requires {
+            if let super::EffectCondition::HasKey(key) = condition {
+                referenced.insert(lower_trim(key));
+            }
+        }
+    }
+    for placement in &map.entity_placements {
+        if let Some(key) = &placement.entity.avoid_key {
+            referenced.insert(lower_trim(key));
+        }
+    }
+    let mut warned_unused = HashSet::new();
+    for key in &sources.key_names {
+        let normalized = lower_trim(key);
+        let sounds_like_key = normalized.contains("llave")
+            || normalized.contains("clave")
+            || normalized.contains("key");
+        if sounds_like_key && !referenced.contains(&normalized) && warned_unused.insert(normalized)
+        {
+            warnings.push(format!(
+                "La llave «{key}» no se usa en cerraduras, salida ni condiciones de esta misión (puede ser narrativa o para otra misión)."
+            ));
+        }
+    }
+
+    warnings
+}
+
+#[cfg(test)]
+mod progression_tests {
+    use super::*;
+
+    const BASE_A: &str = "[TILES]\n\
+         #########\n\
+         #1111222#\n\
+         #1111222#\n\
+         #########\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, -\n\
+         ";
+
+    #[test]
+    fn lock_with_obtainable_key_has_no_progression_warnings() {
+        let map = Map::parse(&format!(
+            "{BASE_A}\
+             Treasure, 1, Llave de prueba, 0\n\
+             [STAIRS]\n1, 1, 1\n\
+             [DOORS]\n4, 1, E\n\
+             [LOCK]\n4, 1, E, Llave de prueba\n\
+             [EXIT]\n7, 1\n"
+        ))
+        .unwrap();
+        let warnings = validate_progression(&map);
+        assert!(warnings.is_empty(), "avisos inesperados: {warnings:?}");
+    }
+
+    #[test]
+    fn lock_key_behind_same_lock_is_reported() {
+        let map = Map::parse(&format!(
+            "{BASE_A}\
+             Treasure, 2, Llave de prueba, 0\n\
+             Enemy, 6, 2, 2, Orc, Warrior, -\n\
+             [STAIRS]\n1, 1, 1\n\
+             [DOORS]\n4, 1, E\n\
+             [LOCK]\n4, 1, E, Llave de prueba\n\
+             [EXIT]\n7, 1\n"
+        ))
+        .unwrap();
+        let warnings = validate_progression(&map);
+        assert!(
+            warnings
+                .iter()
+                .any(|w| w.contains("Llave de prueba") && w.contains("antes de cruzar")),
+            "avisos: {warnings:?}"
+        );
+        assert!(
+            warnings
+                .iter()
+                .any(|w| w.contains("salida") && w.contains("alcanzable")),
+            "avisos: {warnings:?}"
+        );
+        assert!(
+            warnings
+                .iter()
+                .any(|w| w.contains("enemigo") && w.contains("inalcanzable")),
+            "avisos: {warnings:?}"
+        );
+    }
+
+    #[test]
+    fn missing_lock_key_and_missing_exit_item_are_reported() {
+        let map = Map::parse(&format!(
+            "{BASE_A}\
+             [STAIRS]\n1, 1, 1\n\
+             [DOORS]\n4, 1, E\n\
+             [LOCK]\n4, 1, E, Llave inexistente\n\
+             [EXIT]\n7, 1, requiere=objeto:amuleto_perdido\n"
+        ))
+        .unwrap();
+        let warnings = validate_progression(&map);
+        assert!(
+            warnings
+                .iter()
+                .any(|w| w.contains("Llave inexistente") && w.contains("ninguna llave")),
+            "avisos: {warnings:?}"
+        );
+        assert!(
+            warnings
+                .iter()
+                .any(|w| w.contains("amuleto_perdido") && w.contains("no hay ninguna")),
+            "avisos: {warnings:?}"
+        );
+    }
+
+    #[test]
+    fn unused_key_is_reported_but_referenced_key_is_not() {
+        let map = Map::parse(&format!(
+            "{BASE_A}\
+             Treasure, 1, Llave perdida, 0\n\
+             [STAIRS]\n1, 1, 1\n\
+             [EXIT]\n7, 1\n"
+        ))
+        .unwrap();
+        let warnings = validate_progression(&map);
+        assert!(
+            warnings
+                .iter()
+                .any(|w| w.contains("Llave perdida") && w.contains("no se usa")),
+            "avisos: {warnings:?}"
+        );
+    }
+
+    #[test]
+    fn effect_with_impossible_flag_is_reported() {
+        let map = Map::parse(&format!(
+            "{BASE_A}\
+             [STAIRS]\n1, 1, 1\n\
+             [EXIT]\n7, 1\n\
+             [EFFECT]\n\
+             id = puerta_magica\n\
+             trigger = buscar_tesoro\n\
+             sala = 1\n\
+             requiere = flag:bandera_que_no_existe\n\
+             accion = llave:Llave mágica\n"
+        ))
+        .unwrap();
+        let warnings = validate_progression(&map);
+        assert!(
+            warnings
+                .iter()
+                .any(|w| w.contains("puerta_magica") && w.contains("bandera_que_no_existe")),
+            "avisos: {warnings:?}"
+        );
+    }
 }

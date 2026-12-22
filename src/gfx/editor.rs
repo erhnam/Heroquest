@@ -9200,6 +9200,9 @@ fn editor_review(ed: &EditorState) -> EditorReview {
         for err in crate::map::validate_map(&map) {
             add_unique_line(&mut report.errors, err);
         }
+        for warning in crate::map::validate_progression(&map) {
+            add_unique_line(&mut report.warnings, warning);
+        }
         let reach = crate::map::validate_reachability(&map);
         for err in &reach {
             add_unique_line(&mut report.warnings, format!("Accesibilidad: {err}"));
