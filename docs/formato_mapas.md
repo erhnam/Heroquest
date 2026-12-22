@@ -848,6 +848,12 @@ Derrota al Señor de los Brujos con el Filo del Espíritu.
   `Dun`, `Loke_Maps` y `Module_Tiles`. Haz clic en una carpeta para ver sus
   fichas correspondientes (con la tarjeta **Volver a carpetas** para cambiar);
   la rueda o la barra de desplazamiento recorren las fichas de la carpeta.
+- Al colocar una **ficha de habitación** sobre casillas sin suelo (muros o
+  bloqueos), el editor las convierte automáticamente en `Suelo` y crea una
+  sala nueva con ese id para la huella de la ficha (también con la tecla `G`
+  tras elegirla). Si la huella ya tiene suelo, se **respeta el id de sala
+  existente** de cada casilla; las casillas de muro que falten se rellenan con
+  el id de la sala existente más cercana de la ficha.
 - **5 Tesoros**: añade (`A`) y edita tesoros especiales (`Treasure`, `Scroll`,
   `Weapon`, `Armor`, `Artifact`, `Equipment`, `Reagent`) con `1` sala,
   `2` etiqueta, `3` tipo, `4` valor y `5` opción extra; `Supr`/`X` borra.
@@ -1075,6 +1081,8 @@ Ejemplo con rotación y rectángulo explícito:
 
 1. Elige el **número de sala** en la que se apoya la ficha (la sala debe
    existir en `[TILES]`). Es la referencia lógica para reglas y validación.
+   En el editor, si colocas la ficha sobre una zona aún sin suelo, el editor
+   genera la sala y el suelo automáticamente; si ya hay suelo, conserva su id.
 2. Añade una línea en `[ROOM_TILES]` con `sala, imagen`.
 3. Si no indicas rectángulo, la ficha ocupa el **bbox de esa sala**: todas sus
    casillas desde la mínima hasta la máxima. Las casillas pintadas son solo

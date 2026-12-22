@@ -3774,9 +3774,8 @@ impl EditorState {
             }
             room = best.map(|(_, r)| r).unwrap_or(0);
         }
-        if room == 0 {
-            return Err("La ficha debe apoyarse en una sala (no en pasillo o muro).".to_string());
-        }
+        // Si no hay ninguna sala en la huella, `room == 0`: al colocarla se
+        // generará una sala nueva con suelo en las casillas que sean muro.
         let overlaps = self.room_tiles.iter().any(|rt| {
             if rt.room == room {
                 return false;
@@ -3822,14 +3821,44 @@ impl EditorState {
             return Err(msg);
         };
         let name = *name;
-        let placement = match self.room_tile_placement_for(name, self.rotation, x, y) {
+        let mut placement = match self.room_tile_placement_for(name, self.rotation, x, y) {
             Ok(p) => p,
             Err(err) => {
                 self.status = err.clone();
                 return Err(err);
             }
         };
+        let new_room = placement.room == 0;
+        if new_room {
+            placement.room = self.allocate_room_id();
+        }
         self.push_history();
+        // La ficha genera suelo en las casillas que no lo tenían (muros o
+        // bloqueos) y les asigna una sala: la existente de la huella o una
+        // nueva. Las casillas que ya eran suelo conservan su id de sala.
+        let mut generated = 0usize;
+        for ly in 0..placement.h as i32 {
+            for lx in 0..placement.w as i32 {
+                let cx = placement.x + lx;
+                let cy = placement.y + ly;
+                let Some(idx) = self.idx(cx, cy) else {
+                    continue;
+                };
+                match self.tiles[idx] {
+                    Tile::Wall | Tile::Blocked => {
+                        self.tiles[idx] = Tile::Floor;
+                        self.room_ids[cy as usize][cx as usize] = placement.room;
+                        self.tile_rotations.remove(&(cx, cy));
+                        generated += 1;
+                    }
+                    _ => {
+                        if self.room_ids[cy as usize][cx as usize] == 0 {
+                            self.room_ids[cy as usize][cx as usize] = placement.room;
+                        }
+                    }
+                }
+            }
+        }
         self.room_tiles.retain(|t| t.room != placement.room);
         self.room_tiles.push(crate::map::RoomTile {
             room: placement.room,
@@ -3842,9 +3871,19 @@ impl EditorState {
             rotation: placement.rotation,
             doors: Vec::new(),
         });
+        let suffix = if generated > 0 {
+            format!(" · suelo generado: {generated} casillas")
+        } else {
+            String::new()
+        };
+        let room_label = if new_room {
+            format!("nueva {}", placement.room)
+        } else {
+            placement.room.to_string()
+        };
         self.status = format!(
-            "Ficha {name} en sala {}: ({}, {}) {}x{}, giro {}º",
-            placement.room, placement.x, placement.y, placement.w, placement.h, placement.rotation
+            "Ficha {name} en sala {room_label}: ({}, {}) {}x{}, giro {}º{suffix}",
+            placement.x, placement.y, placement.w, placement.h, placement.rotation
         );
         Ok(())
     }
@@ -9005,50 +9044,52 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
             {
                 ed.ensure_room_grid();
                 let room = ed.room_id_at(cx, cy);
-                if room > 0 {
-                    if ctrl {
+                if ctrl {
+                    if room > 0 {
                         ed.push_history();
                         ed.room_tiles.retain(|t| t.room != room);
                         ed.status = format!("Ficha de sala {room} eliminada.");
-                    } else if ed.room_tile_choice.is_some() {
-                        let _ = ed.place_room_tile_at(cx, cy);
                     } else {
-                        let images = crate::map::room_tile::ROOM_TILE_IMAGES;
-                        let chosen = ed
-                            .room_tile_choice
-                            .and_then(|i| images.get(i))
-                            .map(|(name, _)| *name);
-                        if let Some(pos) = ed.room_tiles.iter().position(|t| t.room == room) {
-                            ed.push_history();
-                            let current = ed.room_tiles[pos].image.clone();
-                            let next = if let Some(chosen) = chosen {
-                                chosen
-                            } else {
-                                images
-                                    .iter()
-                                    .position(|(n, _)| *n == current)
-                                    .map(|p| images[(p + 1) % images.len()].0)
-                                    .unwrap_or(images[0].0)
-                            };
-                            ed.room_tiles[pos].image = next.to_string();
-                            ed.status = format!("Sala {room}: ficha {next}");
-                        } else if let Some(chosen) =
-                            chosen.or_else(|| images.first().map(|(name, _)| *name))
-                        {
-                            ed.push_history();
-                            ed.room_tiles.push(crate::map::RoomTile {
-                                room,
-                                image: chosen.to_string(),
-                                kind: crate::map::RoomTileKind::Normal,
-                                x: 0,
-                                y: 0,
-                                w: 0,
-                                h: 0,
-                                rotation: 0,
-                                doors: Vec::new(),
-                            });
-                            ed.status = format!("Sala {room}: ficha {chosen}");
-                        }
+                        ed.status = "Esa casilla no pertenece a ninguna sala.".to_string();
+                    }
+                } else if ed.room_tile_choice.is_some() {
+                    let _ = ed.place_room_tile_at(cx, cy);
+                } else if room > 0 {
+                    let images = crate::map::room_tile::ROOM_TILE_IMAGES;
+                    let chosen = ed
+                        .room_tile_choice
+                        .and_then(|i| images.get(i))
+                        .map(|(name, _)| *name);
+                    if let Some(pos) = ed.room_tiles.iter().position(|t| t.room == room) {
+                        ed.push_history();
+                        let current = ed.room_tiles[pos].image.clone();
+                        let next = if let Some(chosen) = chosen {
+                            chosen
+                        } else {
+                            images
+                                .iter()
+                                .position(|(n, _)| *n == current)
+                                .map(|p| images[(p + 1) % images.len()].0)
+                                .unwrap_or(images[0].0)
+                        };
+                        ed.room_tiles[pos].image = next.to_string();
+                        ed.status = format!("Sala {room}: ficha {next}");
+                    } else if let Some(chosen) =
+                        chosen.or_else(|| images.first().map(|(name, _)| *name))
+                    {
+                        ed.push_history();
+                        ed.room_tiles.push(crate::map::RoomTile {
+                            room,
+                            image: chosen.to_string(),
+                            kind: crate::map::RoomTileKind::Normal,
+                            x: 0,
+                            y: 0,
+                            w: 0,
+                            h: 0,
+                            rotation: 0,
+                            doors: Vec::new(),
+                        });
+                        ed.status = format!("Sala {room}: ficha {chosen}");
                     }
                 } else {
                     ed.status = "Esa casilla no pertenece a ninguna sala.".to_string();
@@ -10471,13 +10512,82 @@ mod tests {
         let map = crate::map::Map::parse(&ed.render_map().unwrap()).expect("parse girada");
         assert_eq!(map.room_tile_for(1).unwrap().rotation, 90);
 
-        // Sin sala válida no se guarda una ficha inválida.
+        // Sobre muro sin sala se genera una sala nueva con suelo en la huella.
         let mut walls = EditorState::new();
         walls.tiles = vec![Tile::Wall; walls.width * walls.height];
         walls.room_ids = vec![vec![0; walls.width]; walls.height];
+        walls.heroes.push(EditorHero {
+            x: 0,
+            y: 0,
+            class: "Barbarian".to_string(),
+        });
         walls.room_tile_choice = Some(idx);
-        assert!(walls.place_room_tile_at(0, 0).is_err());
-        assert!(walls.room_tiles.is_empty());
+        assert!(
+            walls.room_tile_preview_at(0, 0).is_some(),
+            "la vista previa debe ser válida sobre muro"
+        );
+        walls
+            .place_room_tile_at(0, 0)
+            .expect("generar sala desde la ficha");
+        assert_eq!(walls.room_tiles.len(), 1);
+        let rt = walls.room_tiles[0].clone();
+        assert!(rt.room > 0, "se asigna una sala nueva");
+        assert_eq!((rt.x, rt.y, rt.w, rt.h), (0, 0, 5, 6));
+        for y in 0..6 {
+            for x in 0..5 {
+                assert_eq!(walls.tile_at(x, y), Tile::Floor, "suelo en ({x},{y})");
+                assert_eq!(walls.room_id_at(x, y), rt.room, "sala en ({x},{y})");
+            }
+        }
+        assert_eq!(walls.tile_at(5, 0), Tile::Wall);
+        assert_eq!(walls.room_id_at(5, 0), 0);
+        let text = walls.render_map().expect("render sala generada");
+        assert!(
+            text.contains(&format!("{}, Throne_room, x=0, y=0, w=5, h=6", rt.room)),
+            "{text}"
+        );
+        let map = crate::map::Map::parse(&text).expect("parse sala generada");
+        assert_eq!(map.room_id_at(2, 2), rt.room);
+        assert_eq!(map.tile_at(2, 2), Some(&Tile::Floor));
+
+        // Otra ficha en zona vacía distinta recibe otra sala y no borra la anterior.
+        walls.rotation = 0;
+        walls.place_room_tile_at(0, 6).expect("segunda sala nueva");
+        assert_eq!(walls.room_tiles.len(), 2);
+        let rooms: HashSet<u32> = walls.room_tiles.iter().map(|t| t.room).collect();
+        assert_eq!(rooms.len(), 2, "cada ficha nueva genera su propia sala");
+        assert!(rooms.iter().all(|&r| r > 0));
+    }
+
+    #[test]
+    fn room_tile_on_existing_floor_respects_room_ids_and_fills_walls() {
+        let mut ed = floor_editor(14, 12, 1);
+        let idx = crate::map::room_tile::ROOM_TILE_IMAGES
+            .iter()
+            .position(|(n, _)| *n == "Throne_room")
+            .expect("Throne_room");
+        // Zona con dos salas existentes (1 y 5) y dos muros en la huella.
+        ed.room_ids[2][2] = 5;
+        ed.room_ids[2][3] = 5;
+        ed.tiles[ed.width + 2] = Tile::Wall;
+        ed.tiles[ed.width + 3] = Tile::Wall;
+        ed.room_ids[1][2] = 0;
+        ed.room_ids[1][3] = 0;
+        ed.room_tile_choice = Some(idx);
+        ed.rotation = 0;
+        ed.place_room_tile_at(2, 1).expect("colocar sobre mixto");
+        let tile = ed.room_tiles[0].clone();
+        assert_eq!(tile.room, 5, "usa la sala existente más cercana");
+        // Las casillas que ya tenían suelo conservan exactamente su id.
+        assert_eq!(ed.room_id_at(2, 2), 5);
+        assert_eq!(ed.room_id_at(3, 2), 5);
+        assert_eq!(ed.room_id_at(4, 2), 1);
+        assert_eq!(ed.tile_at(4, 2), Tile::Floor);
+        // Los muros se convierten en suelo de la sala elegida.
+        assert_eq!(ed.tile_at(2, 1), Tile::Floor);
+        assert_eq!(ed.tile_at(3, 1), Tile::Floor);
+        assert_eq!(ed.room_id_at(2, 1), 5);
+        assert_eq!(ed.room_id_at(3, 1), 5);
     }
 
     #[test]
