@@ -1519,6 +1519,8 @@ pub struct EditorState {
     /// `true` = submenú inicial (crear campaña/misión/editar); `false` = lista para editar.
     load_menu: bool,
     load_files: Vec<String>,
+    /// Carpetas navegadas dentro de `maps/` (vacío = raíz `maps/`).
+    load_dir: Vec<String>,
     load_index: usize,
     load_scroll: usize,
     load_hold_dir: i8,
@@ -1639,6 +1641,7 @@ impl EditorState {
             load_open: false,
             load_menu: false,
             load_files: Vec::new(),
+            load_dir: Vec::new(),
             load_index: 0,
             load_scroll: 0,
             load_hold_dir: 0,
@@ -1935,6 +1938,7 @@ impl EditorState {
     pub fn open_entry_menu(&mut self) {
         self.selector = None;
         self.load_files = Self::mission_files();
+        self.load_dir.clear();
         self.load_index = 0;
         self.load_scroll = 0;
         self.load_hold_dir = 0;
@@ -1949,6 +1953,7 @@ impl EditorState {
     pub fn open_load_dialog(&mut self) {
         self.selector = None;
         self.load_files = Self::mission_files();
+        self.load_dir.clear();
         self.load_index = 0;
         self.load_scroll = 0;
         self.load_hold_dir = 0;
@@ -1956,7 +1961,7 @@ impl EditorState {
         self.load_repeat_at = 0.0;
         self.load_open = true;
         self.load_menu = false;
-        self.status = "Elige una misión guardada para editarla.".to_string();
+        self.status = "Elige una carpeta o misión dentro de maps/ para editarla.".to_string();
     }
 
     fn set_target_from_path(&mut self, path: &str) {
@@ -2314,6 +2319,7 @@ impl EditorState {
         self.palette_scroll = 0;
         self.load_open = false;
         self.load_menu = false;
+        self.load_dir.clear();
         self.load_index = 0;
         self.load_scroll = 0;
         self.undo.clear();
@@ -6490,6 +6496,131 @@ fn footer_help(step: EditorStep) -> &'static str {
 
 const LOAD_ROW_H: f32 = 23.0;
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum LoadEntry {
+    /// Fila para volver a la carpeta superior.
+    Parent { label: String },
+    /// Carpeta de `maps/` con el número de misiones que contiene.
+    Folder { name: String, count: usize },
+    /// Misión editable con su ruta completa (`maps/...`).
+    Mission { label: String, path: String },
+}
+
+impl LoadEntry {
+    fn label(&self) -> String {
+        match self {
+            LoadEntry::Parent { label } => label.clone(),
+            LoadEntry::Folder { name, count } => format!(
+                "{name}/  ·  {count} misión{}",
+                if *count == 1 { "" } else { "es" }
+            ),
+            LoadEntry::Mission { label, .. } => label.clone(),
+        }
+    }
+}
+
+fn load_dir_label(ed: &EditorState) -> String {
+    if ed.load_dir.is_empty() {
+        "maps/".to_string()
+    } else {
+        format!("maps/{}/", ed.load_dir.join("/"))
+    }
+}
+
+/// Entradas visibles de la carpeta actual del navegador de misiones:
+/// primero "volver" (si no estamos en maps/), luego carpetas y después
+/// misiones. Todo se deriva de `mission_files()` para no mantener otra lista.
+fn load_browser_entries(ed: &EditorState) -> Vec<LoadEntry> {
+    let mut entries = Vec::new();
+    if !ed.load_dir.is_empty() {
+        let parent = if ed.load_dir.len() <= 1 {
+            "maps/".to_string()
+        } else {
+            format!("maps/{}/", ed.load_dir[..ed.load_dir.len() - 1].join("/"))
+        };
+        entries.push(LoadEntry::Parent {
+            label: format!("..  Subir a {parent}"),
+        });
+    }
+    let prefix = if ed.load_dir.is_empty() {
+        "maps/".to_string()
+    } else {
+        format!("maps/{}/", ed.load_dir.join("/"))
+    };
+    let mut folders: std::collections::BTreeMap<String, usize> = std::collections::BTreeMap::new();
+    let mut missions: Vec<(String, String)> = Vec::new();
+    for path in &ed.load_files {
+        let Some(rest) = path.strip_prefix(&prefix) else {
+            continue;
+        };
+        let mut parts = rest.split('/');
+        let Some(first) = parts.next() else {
+            continue;
+        };
+        if first.is_empty() {
+            continue;
+        }
+        if parts.next().is_some() {
+            *folders.entry(first.to_string()).or_default() += 1;
+        } else {
+            missions.push((first.to_string(), path.clone()));
+        }
+    }
+    for (name, count) in folders {
+        entries.push(LoadEntry::Folder { name, count });
+    }
+    missions.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
+    for (label, path) in missions {
+        entries.push(LoadEntry::Mission { label, path });
+    }
+    entries
+}
+
+fn enter_load_folder(ed: &mut EditorState, name: &str) {
+    ed.load_dir.push(name.to_string());
+    ed.load_index = 0;
+    ed.load_scroll = 0;
+    ed.load_hold_dir = 0;
+    ed.status = format!("Carpeta {} · elige una misión.", load_dir_label(ed));
+}
+
+fn leave_load_folder(ed: &mut EditorState) {
+    ed.load_hold_dir = 0;
+    if ed.load_dir.pop().is_some() {
+        ed.load_index = 0;
+        ed.load_scroll = 0;
+        ed.status = format!(
+            "Carpeta {} · elige una carpeta o misión.",
+            load_dir_label(ed)
+        );
+    } else {
+        ed.open_entry_menu();
+    }
+}
+
+fn activate_load_entry(ed: &mut EditorState, entry: &LoadEntry) -> bool {
+    match entry {
+        LoadEntry::Parent { .. } => {
+            leave_load_folder(ed);
+            false
+        }
+        LoadEntry::Folder { name, .. } => {
+            enter_load_folder(ed, name);
+            false
+        }
+        LoadEntry::Mission { path, .. } => {
+            ed.load_open = false;
+            ed.load_menu = false;
+            ed.load_hold_dir = 0;
+            ed.load_dir.clear();
+            if let Err(err) = ed.load_map(path) {
+                ed.status = err;
+            }
+            true
+        }
+    }
+}
+
 fn load_dialog_rect() -> Rect {
     use macroquad::prelude::*;
     let w = (screen_width() - 80.0).clamp(360.0, 660.0);
@@ -6515,8 +6646,7 @@ fn load_row_rect(area: Rect, row: usize) -> Rect {
     )
 }
 
-fn clamp_load_scroll(ed: &mut EditorState, rows: usize) {
-    let total = ed.load_files.len();
+fn clamp_load_scroll(ed: &mut EditorState, rows: usize, total: usize) {
     if total == 0 {
         ed.load_index = 0;
         ed.load_scroll = 0;
@@ -6668,12 +6798,15 @@ fn handle_edit_list(ed: &mut EditorState) {
     use macroquad::prelude::*;
     let area = load_dialog_rect();
     let rows = load_visible_rows(area);
-    let total = ed.load_files.len();
-    if is_key_pressed(KeyCode::Escape) {
-        ed.load_hold_dir = 0;
-        ed.open_entry_menu();
+    if is_key_pressed(KeyCode::Escape)
+        || is_key_pressed(KeyCode::Left)
+        || is_key_pressed(KeyCode::Backspace)
+    {
+        leave_load_folder(ed);
         return;
     }
+    let entries = load_browser_entries(ed);
+    let total = entries.len();
     if total == 0 {
         return;
     }
@@ -6743,8 +6876,9 @@ fn handle_edit_list(ed: &mut EditorState) {
             ed.load_index = (ed.load_index + 1).min(total - 1);
         }
     }
-    clamp_load_scroll(ed, rows);
-    let mut load_now = false;
+    clamp_load_scroll(ed, rows, total);
+    let mut activate_now = false;
+    let mut open_selected_folder = false;
     if is_mouse_button_pressed(MouseButton::Left) {
         let (mx, my) = mouse_position();
         let mp = vec2(mx, my);
@@ -6755,28 +6889,31 @@ fn handle_edit_list(ed: &mut EditorState) {
             }
             if point_in_rect(load_row_rect(area, row), mp) {
                 ed.load_index = idx;
-                load_now = true;
+                activate_now = true;
                 break;
             }
         }
     }
     if is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::Space) {
-        load_now = true;
+        activate_now = true;
     }
-    if load_now {
+    if is_key_pressed(KeyCode::Right) {
+        open_selected_folder = true;
+    }
+    if activate_now {
         let index = ed.load_index.min(total - 1);
-        ed.load_open = false;
-        ed.load_menu = false;
-        ed.load_hold_dir = 0;
-        if let Some(path) = ed.load_files.get(index).cloned()
-            && let Err(err) = ed.load_map(&path)
-        {
-            ed.status = err;
+        let entry = entries[index].clone();
+        let _ = activate_load_entry(ed, &entry);
+    } else if open_selected_folder {
+        let index = ed.load_index.min(total - 1);
+        if matches!(entries[index], LoadEntry::Folder { .. }) {
+            let entry = entries[index].clone();
+            let _ = activate_load_entry(ed, &entry);
         }
     }
 }
 
-fn draw_entry_row(area: Rect, row: usize, label: &str, selected: bool, hot: bool) {
+fn draw_entry_row(area: Rect, row: usize, label: &str, selected: bool, hot: bool, folder: bool) {
     use macroquad::prelude::*;
     let rect = load_row_rect(area, row);
     if selected {
@@ -6801,6 +6938,8 @@ fn draw_entry_row(area: Rect, row: usize, label: &str, selected: bool, hot: bool
             crate::gfx::menu::GOLD
         } else if hot {
             WHITE
+        } else if folder {
+            Color::new(0.68, 0.86, 1.0, 1.0)
         } else {
             Color::new(0.90, 0.87, 0.78, 1.0)
         },
@@ -7103,7 +7242,12 @@ fn draw_edit_list(ed: &EditorState) {
     use macroquad::prelude::*;
     let area = load_dialog_rect();
     let rows = load_visible_rows(area);
-    let total = ed.load_files.len();
+    let entries = load_browser_entries(ed);
+    let total = entries.len();
+    let mission_count = entries
+        .iter()
+        .filter(|entry| matches!(entry, LoadEntry::Mission { .. }))
+        .count();
     draw_rectangle(
         0.0,
         0.0,
@@ -7113,8 +7257,19 @@ fn draw_edit_list(ed: &EditorState) {
     );
     draw_rectangle(area.x, area.y, area.w, area.h, crate::gfx::menu::PANEL);
     draw_rectangle_lines(area.x, area.y, area.w, area.h, 2.0, crate::gfx::menu::GOLD);
+    let dir_label = load_dir_label(ed);
+    let count_label = if ed.load_dir.is_empty() {
+        format!("{} misiones en total", ed.load_files.len())
+    } else {
+        format!("{mission_count} misiones")
+    };
+    let title = crate::gfx::menu::ellipsis(
+        &format!("EDITOR DE MISIONES — EDITAR · {dir_label} ({count_label})"),
+        area.w - 32.0,
+        17,
+    );
     crate::gfx::menu::text(
-        &format!("EDITOR DE MISIONES — EDITAR ({total} guardadas)"),
+        &title,
         area.x + 16.0,
         area.y + 30.0,
         17.0,
@@ -7122,7 +7277,7 @@ fn draw_edit_list(ed: &EditorState) {
     );
     if total == 0 {
         crate::gfx::menu::text(
-            "No hay misiones guardadas para editar.",
+            "Esta carpeta no tiene misiones para editar.",
             area.x + 16.0,
             area.y + 76.0,
             15.0,
@@ -7136,8 +7291,12 @@ fn draw_edit_list(ed: &EditorState) {
                 break;
             }
             let selected = idx == ed.load_index.min(total - 1);
-            let label = ed.load_files[idx].clone();
-            draw_entry_row(area, row, &label, selected, false);
+            let label = entries[idx].label();
+            let folder = matches!(
+                entries[idx],
+                LoadEntry::Folder { .. } | LoadEntry::Parent { .. }
+            );
+            draw_entry_row(area, row, &label, selected, false, folder);
         }
         if total > rows {
             crate::gfx::menu::text(
@@ -7153,8 +7312,13 @@ fn draw_edit_list(ed: &EditorState) {
             );
         }
     }
+    let hint = if ed.load_dir.is_empty() {
+        "↑↓ mantener · rueda · Enter/clic abrir carpeta o misión · Esc volver al submenú"
+    } else {
+        "↑↓ mantener · rueda · Enter/clic abrir/cargar · ←/Esc/Retroceso subir de carpeta"
+    };
     crate::gfx::menu::text(
-        "↑↓ mantener pulsado · rueda · Enter/clic editar · Esc volver al submenú",
+        hint,
         area.x + 16.0,
         area.y + area.h - 14.0,
         13.0,
@@ -16257,6 +16421,61 @@ mod tests {
         assert!(ed.load_open && !ed.load_menu, "abre la lista de edición");
         assert_eq!(ed.load_index, 0);
         assert!(ed.load_files.iter().any(|f| f == "maps/base/mision01.txt"));
+    }
+
+    #[test]
+    fn editor_edit_dialog_browses_maps_by_folders() {
+        let mut ed = EditorState::new_editor();
+        apply_entry_choice(&mut ed, 2);
+        assert!(ed.load_open && !ed.load_menu);
+        assert!(ed.load_dir.is_empty(), "empieza en maps/");
+        let root = load_browser_entries(&ed);
+        assert!(
+            root.iter()
+                .any(|e| matches!(e, LoadEntry::Folder { name, .. } if name == "base")),
+            "debe mostrar carpetas: {root:?}"
+        );
+        assert!(
+            root.iter()
+                .any(|e| matches!(e, LoadEntry::Folder { name, .. } if name == "luna")),
+            "debe mostrar la carpeta luna"
+        );
+        assert!(
+            !root.iter().any(|e| matches!(
+                e,
+                LoadEntry::Mission { path, .. } if path == "maps/base/mision01.txt"
+            )),
+            "las misiones de una carpeta no se mezclan en maps/"
+        );
+        assert!(
+            root.iter().any(|e| matches!(
+                e,
+                LoadEntry::Mission { path, .. } if path == "maps/level1.txt"
+            )),
+            "las misiones sueltas de maps/ sí aparecen en la raíz"
+        );
+
+        enter_load_folder(&mut ed, "base");
+        assert_eq!(ed.load_dir, vec!["base".to_string()]);
+        let inside = load_browser_entries(&ed);
+        assert!(matches!(inside[0], LoadEntry::Parent { .. }));
+        assert!(inside.iter().any(|e| matches!(
+            e,
+            LoadEntry::Mission { path, .. } if path == "maps/base/mision01.txt"
+        )));
+        assert!(!inside.iter().any(|e| matches!(e, LoadEntry::Folder { .. })));
+
+        // Volver con la entrada "..".
+        let parent = inside[0].clone();
+        assert!(!activate_load_entry(&mut ed, &parent));
+        assert!(ed.load_dir.is_empty());
+        assert_eq!(ed.load_index, 0);
+
+        // Abrir carpeta y salir con Esc/← vuelve a la raíz, no cierra el diálogo.
+        ed.open_load_dialog();
+        enter_load_folder(&mut ed, "luna");
+        leave_load_folder(&mut ed);
+        assert!(ed.load_open && !ed.load_menu && ed.load_dir.is_empty());
     }
 
     #[test]

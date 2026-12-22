@@ -71,9 +71,11 @@ Notas de la misión (se muestran en Diario → Notas).
   Crear campaña abre el editor de campaña (`maps/<nombre>/campana.txt` +
   misiones `misionNN.txt` dentro, con N para añadir misiones); crear misión
   prepara una misión suelta en `maps/<nombre>.txt`; editar misión
-  abre la lista de misiones guardadas en `maps/` (sueltas, de campaña o
-  expansiones), donde mantener pulsado ↑/↓ desplaza rápido y Enter/clic abre
-  la elegida. `F9` (o `L` fuera del campo de nombre) reabre el submenú. `C`
+  abre un navegador de carpetas dentro de `maps/` (primero las carpetas y
+  luego las misiones sueltas de la raíz). `Enter`/clic abre una carpeta o
+  carga una misión; `←`/`Esc`/`Retroceso` o la fila `..` suben de carpeta.
+  Dentro de cada carpeta mantener pulsado ↑/↓ desplaza rápido. `F9` (o `L`
+  fuera del campo de nombre) reabre el submenú. `C`
   carga el tablero común y `F` la plantilla de First Light; `O` coloca
   superposiciones (lava, agua, niebla...) que no bloquean el paso; `E` marca
   una casilla de entrada exterior y `B` alterna guardar con `[BASE]` + máscara
