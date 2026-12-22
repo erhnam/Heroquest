@@ -7000,6 +7000,190 @@ impl Board {
         events
     }
 
+    /// Aplica el efecto de una trampa de mueble ya identificada (al buscar
+    /// tesoro o al activarla voluntariamente desde una casilla adyacente).
+    #[allow(clippy::too_many_arguments)]
+    fn apply_furniture_trap_effect(
+        &mut self,
+        hero: EntityId,
+        actor_name: &str,
+        room: u32,
+        index: usize,
+        furniture_name: &str,
+        trap_name: &str,
+        damage: u8,
+        turn: &mut HeroTurnState,
+        dice: &mut dyn Dice,
+        events: &mut Vec<Event>,
+    ) {
+        if let Some(furniture) = self.map.furniture.get_mut(index)
+            && let Some(trap) = furniture.trap.as_mut()
+        {
+            trap.active = false; // al dispararse se gasta
+        }
+        let lower = trap_name.to_lowercase();
+        if lower.contains("gárgola") || lower.contains("gargola") {
+            // La gárgola-estatua despierta y actúa inmediatamente.
+            let gargoyles: Vec<EntityId> = self
+                .entities
+                .iter()
+                .filter(|e| {
+                    e.is_enemy()
+                        && e.dormant
+                        && self.map.room_id_at(e.position.x, e.position.y) == room
+                })
+                .map(|e| e.id)
+                .collect();
+            for id in &gargoyles {
+                if let Some(entity) = self.entity_mut(*id) {
+                    entity.dormant = false;
+                    entity.active = true;
+                }
+            }
+            for id in gargoyles {
+                events.extend(self.act_enemy(id, dice));
+            }
+            turn.take_search_action();
+            turn.end_turn();
+            events.push(Event::SearchResult(format!(
+                "¡La gárgola del {furniture_name} cobra vida y ataca!"
+            )));
+            return;
+        }
+        let all_room = lower.contains("gas") || lower.contains("vapor");
+        if all_room {
+            let victims: Vec<EntityId> = self
+                .living_heroes()
+                .into_iter()
+                .filter(|id| {
+                    self.entity(*id)
+                        .is_some_and(|e| self.map.room_id_at(e.position.x, e.position.y) == room)
+                })
+                .collect();
+            for id in victims {
+                let victim_name = self
+                    .entity(id)
+                    .map(|e| e.name().to_string())
+                    .unwrap_or_default();
+                if let Some(entity) = self.entity_mut(id) {
+                    entity.take_damage(damage);
+                }
+                events.push(Event::HazardDrawn {
+                    hero: id,
+                    name: victim_name,
+                    hazard: format!("trampa en {furniture_name} ({trap_name})"),
+                    damage,
+                    card: None,
+                });
+            }
+        } else {
+            let mut final_damage = damage;
+            let lower_trap = trap_name.to_lowercase();
+            let lower_furniture = furniture_name.to_lowercase();
+            if (lower_trap.contains("ácido") || lower_trap.contains("acido"))
+                && self.entity(hero).is_some_and(|e| e.immune_to_acid())
+            {
+                final_damage = 0;
+                events.push(Event::Info(
+                    "El Aceite de Inmunidad evita el daño del ácido.".into(),
+                ));
+            }
+            let heat_trap = lower_trap.contains("horno")
+                || lower_furniture.contains("horno")
+                || lower_furniture.contains("forja");
+            if heat_trap && final_damage > 0 {
+                let absorbed = self
+                    .entity_mut(hero)
+                    .map(|e| final_damage - e.absorb_heat_damage(final_damage))
+                    .unwrap_or(0);
+                if absorbed > 0 {
+                    final_damage -= absorbed;
+                    events.push(Event::Info(format!(
+                        "El Vial de Ungüento Protector absorbe {absorbed} punto(s) de daño de calor."
+                    )));
+                }
+            }
+            if final_damage > 0
+                && let Some(entity) = self.entity_mut(hero)
+            {
+                entity.take_damage(final_damage);
+            }
+            events.push(Event::HazardDrawn {
+                hero,
+                name: actor_name.to_string(),
+                hazard: format!("trampa en {furniture_name} ({trap_name})"),
+                damage: final_damage,
+                card: None,
+            });
+        }
+        turn.take_search_action();
+        turn.end_turn();
+    }
+
+    /// Activar voluntariamente la trampa de un mueble descubierto adyacente.
+    pub fn trigger_furniture_trap(
+        &mut self,
+        hero: EntityId,
+        dir: crate::game::Direction,
+        turn: &mut HeroTurnState,
+        dice: &mut dyn Dice,
+    ) -> Vec<Event> {
+        let mut events = Vec::new();
+        let Some(actor) = self.entity(hero) else {
+            return events;
+        };
+        if !actor.is_hero() || !actor.is_alive() {
+            return events;
+        }
+        let name = actor.name().to_string();
+        if !turn.can_take_search_action() {
+            events.push(Event::Blocked {
+                hero,
+                name,
+                reason: "Ya has realizado tu acción este turno; podrás activar la trampa en el siguiente.".into(),
+            });
+            return events;
+        }
+        if let Some(blocked) = self.sharing_blocked(hero) {
+            events.push(blocked);
+            return events;
+        }
+        let from = actor.position;
+        let (dx, dy) = dir.delta();
+        let pos = from.offset(dx, dy);
+        let found = self.map.furniture.iter().enumerate().find_map(|(i, f)| {
+            if !f.covers(pos.x, pos.y) {
+                return None;
+            }
+            let trap = f.trap.as_ref()?;
+            (trap.active && trap.discovered).then(|| (i, trap.name.clone(), trap.damage))
+        });
+        let Some((index, trap_name, damage)) = found else {
+            events.push(Event::Blocked {
+                hero,
+                name,
+                reason: "Ahí no hay una trampa de mueble descubierta que activar.".into(),
+            });
+            return events;
+        };
+        let furniture = &self.map.furniture[index];
+        let furniture_name = furniture.name.clone();
+        let room = self.map.room_id_at(pos.x, pos.y).max(furniture.room_id);
+        self.apply_furniture_trap_effect(
+            hero,
+            &name,
+            room,
+            index,
+            &furniture_name,
+            &trap_name,
+            damage,
+            turn,
+            dice,
+            &mut events,
+        );
+        events
+    }
+
     /// Buscar tesoro resolviendo la carta al instante (API directa y tests).
     pub fn search_treasure(
         &mut self,
@@ -7164,109 +7348,18 @@ impl Board {
             trapped = None;
         }
         if let Some((index, furniture_name, trap_name, damage)) = trapped {
-            if let Some(furniture) = self.map.furniture.get_mut(index)
-                && let Some(trap) = furniture.trap.as_mut()
-            {
-                trap.active = false; // al dispararse se gasta
-            }
-            let lower = trap_name.to_lowercase();
-            if lower.contains("gárgola") || lower.contains("gargola") {
-                // La gárgola-estatua despierta y actúa inmediatamente.
-                let gargoyles: Vec<EntityId> = self
-                    .entities
-                    .iter()
-                    .filter(|e| {
-                        e.is_enemy()
-                            && e.dormant
-                            && self.map.room_id_at(e.position.x, e.position.y) == room
-                    })
-                    .map(|e| e.id)
-                    .collect();
-                for id in &gargoyles {
-                    if let Some(entity) = self.entity_mut(*id) {
-                        entity.dormant = false;
-                        entity.active = true;
-                    }
-                }
-                for id in gargoyles {
-                    events.extend(self.act_enemy(id, dice));
-                }
-                turn.take_search_action();
-                turn.end_turn();
-                events.push(Event::SearchResult(format!(
-                    "¡La gárgola del {furniture_name} cobra vida y ataca!"
-                )));
-                return events;
-            }
-            let all_room = lower.contains("gas") || lower.contains("vapor");
-            if all_room {
-                let victims: Vec<EntityId> = self
-                    .living_heroes()
-                    .into_iter()
-                    .filter(|id| {
-                        self.entity(*id).is_some_and(|e| {
-                            self.map.room_id_at(e.position.x, e.position.y) == room
-                        })
-                    })
-                    .collect();
-                for id in victims {
-                    let victim_name = self
-                        .entity(id)
-                        .map(|e| e.name().to_string())
-                        .unwrap_or_default();
-                    if let Some(entity) = self.entity_mut(id) {
-                        entity.take_damage(damage);
-                    }
-                    events.push(Event::HazardDrawn {
-                        hero: id,
-                        name: victim_name,
-                        hazard: format!("trampa en {furniture_name} ({trap_name})"),
-                        damage,
-                        card: None,
-                    });
-                }
-            } else {
-                let mut final_damage = damage;
-                let lower_trap = trap_name.to_lowercase();
-                let lower_furniture = furniture_name.to_lowercase();
-                if (lower_trap.contains("ácido") || lower_trap.contains("acido"))
-                    && self.entity(hero).is_some_and(|e| e.immune_to_acid())
-                {
-                    final_damage = 0;
-                    events.push(Event::Info(
-                        "El Aceite de Inmunidad evita el daño del ácido.".into(),
-                    ));
-                }
-                let heat_trap = lower_trap.contains("horno")
-                    || lower_furniture.contains("horno")
-                    || lower_furniture.contains("forja");
-                if heat_trap && final_damage > 0 {
-                    let absorbed = self
-                        .entity_mut(hero)
-                        .map(|e| final_damage - e.absorb_heat_damage(final_damage))
-                        .unwrap_or(0);
-                    if absorbed > 0 {
-                        final_damage -= absorbed;
-                        events.push(Event::Info(format!(
-                            "El Vial de Ungüento Protector absorbe {absorbed} punto(s) de daño de calor."
-                        )));
-                    }
-                }
-                if final_damage > 0
-                    && let Some(entity) = self.entity_mut(hero)
-                {
-                    entity.take_damage(final_damage);
-                }
-                events.push(Event::HazardDrawn {
-                    hero,
-                    name: actor_name,
-                    hazard: format!("trampa en {furniture_name} ({trap_name})"),
-                    damage: final_damage,
-                    card: None,
-                });
-            }
-            turn.take_search_action();
-            turn.end_turn();
+            self.apply_furniture_trap_effect(
+                hero,
+                &actor_name,
+                room,
+                index,
+                &furniture_name,
+                &trap_name,
+                damage,
+                turn,
+                dice,
+                &mut events,
+            );
             return events;
         }
 

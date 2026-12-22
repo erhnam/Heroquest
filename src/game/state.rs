@@ -1195,6 +1195,14 @@ impl GameState {
                     events.push(event);
                 }
             }
+            crate::game::Action::TriggerTrap(dir) => {
+                events.extend(self.board.trigger_furniture_trap(
+                    hero_id,
+                    dir,
+                    &mut self.turn,
+                    &mut *self.dice,
+                ));
+            }
             crate::game::Action::OpenDoor(dir) => {
                 if self.turn.must_leave {
                     events.push(Event::Blocked {

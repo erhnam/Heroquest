@@ -603,18 +603,25 @@ pub(super) fn trap_actions(game: &GameState, dir: Direction) -> Option<TrapActio
             .get(index)
             .map(|f| f.name.clone())
             .unwrap_or_else(|| "mueble".to_string());
-        if !can_disarm {
-            return Some(TrapActions {
-                title: "Necesitas un Conjunto de Herramientas o ser el Enano para desactivar esa trampa.".to_string(),
-                options: Vec::new(),
-            });
-        }
-        return Some(TrapActions {
-            title: format!("Trampa en {furniture_name}: {}", trap.name),
-            options: vec![(
+        let mut options = Vec::new();
+        if can_disarm {
+            options.push((
                 format!("Desactivar la trampa del {furniture_name} (tirar dado)"),
                 crate::Action::Disarm(dir),
-            )],
+            ));
+        }
+        options.push((
+            format!("Activar la trampa del {furniture_name} (provocar el mecanismo)"),
+            crate::Action::TriggerTrap(dir),
+        ));
+        let hint = if can_disarm {
+            ""
+        } else {
+            " · sin herramientas: solo activar"
+        };
+        return Some(TrapActions {
+            title: format!("Trampa en {furniture_name}: {}{hint}", trap.name),
+            options,
         });
     }
 
@@ -644,10 +651,14 @@ pub(super) fn trap_actions(game: &GameState, dir: Direction) -> Option<TrapActio
         "Saltar la trampa (2 casillas de movimiento)".to_string(),
         crate::Action::Jump(dir),
     ));
+    options.push((
+        "Activar la trampa (entrar en la casilla)".to_string(),
+        crate::Action::Step(dir),
+    ));
     let hint = if can_disarm {
-        "desactivar o saltar"
+        "desactivar, saltar o activar"
     } else {
-        "sin herramientas: solo saltar"
+        "sin herramientas: saltar o activar"
     };
     Some(TrapActions {
         title: format!(
@@ -851,7 +862,7 @@ mod tests {
             "el turno del héroe está activo"
         );
 
-        // Sin herramientas: solo se ofrece saltar.
+        // Sin herramientas: saltar o activarla voluntariamente (pisarla).
         let actions = trap_actions(&game, Direction::East).expect("trampa adyacente");
         assert!(
             actions
@@ -860,12 +871,22 @@ mod tests {
                 .any(|(_, a)| matches!(a, Action::Jump(Direction::East)))
         );
         assert!(
+            actions
+                .options
+                .iter()
+                .any(|(_, a)| matches!(a, Action::Step(Direction::East)))
+        );
+        assert!(
             !actions
                 .options
                 .iter()
                 .any(|(_, a)| matches!(a, Action::Disarm(_)))
         );
-        assert!(actions.title.contains("solo saltar"), "{}", actions.title);
+        assert!(
+            actions.title.contains("saltar o activar"),
+            "{}",
+            actions.title
+        );
 
         // Con herramientas: desactivar y saltar.
         let hero = game.current_hero_id().expect("héroe activo");
@@ -882,6 +903,12 @@ mod tests {
                 .options
                 .iter()
                 .any(|(_, a)| matches!(a, Action::Jump(Direction::East)))
+        );
+        assert!(
+            actions
+                .options
+                .iter()
+                .any(|(_, a)| matches!(a, Action::Step(Direction::East)))
         );
 
         // En otra dirección o si la trampa no está descubierta, no hay menú.
@@ -909,20 +936,32 @@ mod tests {
             trap.discovered = true;
         }
 
-        // Sin herramientas no hay acción, pero se explica por qué.
-        let actions = trap_actions(&game, Direction::East).expect("trampa de mueble");
-        assert!(actions.options.is_empty());
-        assert!(actions.title.contains("Conjunto de Herramientas"));
-
-        // Con herramientas se desactiva desde la casilla adyacente (no se salta).
-        let hero = game.current_hero_id().unwrap();
-        game.board.entity_mut(hero).unwrap().has_tools = true;
+        // Sin herramientas solo se puede activar voluntariamente.
         let actions = trap_actions(&game, Direction::East).expect("trampa de mueble");
         assert_eq!(actions.options.len(), 1);
         assert!(matches!(
             actions.options[0].1,
-            Action::Disarm(Direction::East)
+            Action::TriggerTrap(Direction::East)
         ));
+        assert!(actions.title.contains("solo activar"), "{}", actions.title);
+
+        // Con herramientas se desactiva o se activa (no se salta).
+        let hero = game.current_hero_id().unwrap();
+        game.board.entity_mut(hero).unwrap().has_tools = true;
+        let actions = trap_actions(&game, Direction::East).expect("trampa de mueble");
+        assert_eq!(actions.options.len(), 2);
+        assert!(
+            actions
+                .options
+                .iter()
+                .any(|(_, a)| matches!(a, Action::Disarm(Direction::East)))
+        );
+        assert!(
+            actions
+                .options
+                .iter()
+                .any(|(_, a)| matches!(a, Action::TriggerTrap(Direction::East)))
+        );
         assert!(actions.title.contains("Armero"), "{}", actions.title);
     }
 }

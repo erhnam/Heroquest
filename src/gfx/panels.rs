@@ -142,12 +142,12 @@ pub fn push_notices(ui: &mut UiState, game: &GameState, events: &[Event]) {
                 format!("{name} bebe {titulo}.\n\n{texto}")
             }
             Event::TrapDiscovered { .. } => {
-                "¡Trampa descubierta!\n\nEn tu próximo turno, colócate junto a ella y haz clic sobre la trampa para elegir entre desactivarla (si tienes un Conjunto de Herramientas o eres el Enano) o saltarla. También puedes usar Desactivar/J + dirección.".to_string()
+                "¡Trampa descubierta!\n\nEn tu próximo turno, colócate junto a ella y haz clic sobre la trampa para elegir entre desactivarla (si tienes un Conjunto de Herramientas o eres el Enano), saltarla o activarla. También puedes usar Desactivar/J + dirección.".to_string()
             }
             Event::SecretDoorDiscovered { .. } => "¡Puerta secreta descubierta!".to_string(),
             Event::FurnitureTrapDiscovered { name, .. } => {
                 format!(
-                    "El {name} parece peligroso.\n\nEn tu próximo turno, colócate junto a él y haz clic sobre el mueble para desactivar su trampa (necesitas un Conjunto de Herramientas o ser el Enano). También puedes usar Desactivar/J + dirección."
+                    "El {name} parece peligroso.\n\nEn tu próximo turno, colócate junto a él y haz clic sobre el mueble para desactivar su trampa (necesitas un Conjunto de Herramientas o ser el Enano) o activarla. También puedes usar Desactivar/J + dirección."
                 )
             }
             Event::SearchResult(text) => clean(text),

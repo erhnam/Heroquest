@@ -253,6 +253,52 @@ fn discovered_furniture_trap_triggers_before_special_treasure() {
     )));
 }
 
+// §5.4: una trampa de mueble descubierta también se puede activar a propósito.
+#[test]
+fn discovered_furniture_trap_can_be_triggered_manually() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         [OBJECTS]\n\
+         Furniture, 2, 1, 1, Armero, 3, 1, trampa=Dardo de pared:1",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    let mut dice = ScriptedDice::new(vec![]).with_fallback_dice();
+    if let Some(trap) = board.map.furniture[0].trap.as_mut() {
+        trap.discovered = true;
+    }
+    let body_before = board.entity(hero).unwrap().vitality.body;
+    let mut turn = turn_with(6);
+    let events = board.trigger_furniture_trap(hero, Direction::East, &mut turn, &mut dice);
+    assert!(events.iter().any(|e| matches!(
+        e,
+        Event::HazardDrawn {
+            damage: 1,
+            card: None,
+            ..
+        }
+    )));
+    assert_eq!(board.entity(hero).unwrap().vitality.body, body_before - 1);
+    assert!(turn.turn_over);
+    assert!(
+        board.map.furniture[0]
+            .trap
+            .as_ref()
+            .is_some_and(|t| !t.active)
+    );
+
+    // Ya gastada, no vuelve a activarse.
+    let mut turn = turn_with(6);
+    let events = board.trigger_furniture_trap(hero, Direction::East, &mut turn, &mut dice);
+    assert!(events.iter().any(|e| matches!(e, Event::Blocked { .. })));
+}
+
 // §5.4: la trampa de cofre se revela al buscar trampas y se puede desactivar.
 #[test]
 fn chest_trap_reveal_and_disarm() {

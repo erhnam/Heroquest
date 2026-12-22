@@ -59,6 +59,8 @@ pub enum Action {
         steps: u8,
     },
     Jump(Direction),
+    /// Activar voluntariamente una trampa de mueble descubierta adyacente.
+    TriggerTrap(Direction),
     OpenDoor(Direction),
     Attack(crate::entity::EntityId),
     /// Atacar una ficha de Hielo Mágico/Sólido en una casilla (3 dados; 5 Calaveras la destruyen).
