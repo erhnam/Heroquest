@@ -835,9 +835,14 @@ Derrota al Señor de los Brujos con el Filo del Espíritu.
     (1-6 PC); se guarda como `trampa=Nombre:daño` conservando las demás
     opciones del mueble.
   En **Pintar**, el clic derecho selecciona (o deselecciona) cualquier
-  elemento colocado (puerta, mueble/capa, héroe, monstruo o ficha de
-  habitación) para arrastrarlo, girarlo con `R` o borrarlo con `Supr`. El clic
-  derecho en Entidades sigue borrando todo lo que haya en la casilla.
+  elemento colocado (puerta, mueble/capa, héroe, monstruo, ficha de habitación
+  o elemento del terreno como escalera, trampa, foso, roca o puerta de casilla)
+  para arrastrarlo, girarlo con `R` o borrarlo con `Supr`. Si hay varios
+  elementos apilados en la misma casilla, repetir clic derecho va pasando al
+  siguiente (p. ej. de un héroe sobre la escalera a la escalera). Al borrar una
+  escalera se elimina la ficha completa (las 4 casillas si es 2x2) y queda
+  suelo de la misma sala. El clic derecho en Entidades sigue borrando todo lo
+  que haya en la casilla.
 - Las puertas de borde tienen una sola brocha `Puerta` (tecla `3`) y una sola
   `P. secreta` (tecla `4`); `R` gira 90º el borde de colocación (E → S → O → N).
 - `E` marca la entrada exterior (`[ENTRY]`), `S` marca la salida / fin de
