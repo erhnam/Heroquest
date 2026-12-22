@@ -4,8 +4,8 @@ use crate::map::{Tile, TrapType};
 use macroquad::prelude::*;
 
 use super::assets::{
-    TileIcon, draw_door, draw_fit, draw_furniture, draw_furniture_oriented, draw_icon,
-    furniture_icon, hero_icon, monster_icon, tile_icon, token_icon,
+    TileIcon, draw_door, draw_fit, draw_furniture_oriented, draw_icon, furniture_icon, hero_icon,
+    monster_icon, tile_icon, token_icon,
 };
 use super::state::UiState;
 
@@ -402,7 +402,17 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
                     icon_done = draw_icon(assets, tile_icon(TileIcon::Trapdoor), px, py, tile);
                 }
                 if !icon_done && let Some(path) = icon_for_tile(map, x, y) {
-                    icon_done = draw_icon(assets, path, px, py, tile);
+                    let rot = map.tile_rotation_at(x, y);
+                    icon_done = draw_furniture_oriented(
+                        assets,
+                        path,
+                        px,
+                        py,
+                        tile,
+                        tile,
+                        (rot / 90) as u8,
+                        WHITE,
+                    );
                 }
                 if !icon_done && let Some((glyph, color)) = glyph_for_tile(map, x, y) {
                     draw_text(glyph, px + tile * 0.30, py + tile * 0.70, tile * 0.5, color);
@@ -568,14 +578,16 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
     for (bx, by, w, h, art) in &spanning {
         let px = layout.ox + *bx as f32 * tile;
         let py = layout.oy + *by as f32 * tile;
-        draw_furniture(
+        let rot = map.tile_rotation_at(*bx, *by);
+        draw_furniture_oriented(
             assets,
             tile_icon(*art),
             px,
             py,
             *w as f32 * tile,
             *h as f32 * tile,
-            0,
+            (rot / 90) as u8,
+            WHITE,
         );
     }
 

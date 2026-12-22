@@ -1129,6 +1129,7 @@ pub enum EditorStep {
 #[derive(Clone)]
 struct EditorHistory {
     tiles: Vec<Tile>,
+    tile_rotations: HashMap<(i32, i32), u16>,
     room_ids: Vec<Vec<u32>>,
     doors: Vec<crate::map::map::DoorEdge>,
     entries: Vec<(i32, i32)>,
@@ -1243,6 +1244,8 @@ pub struct EditorState {
     room_paint: Option<u32>,
     /// Orientación activa en grados (0, 90, 180, 270) para la pieza a colocar.
     pub rotation: u16,
+    /// Giros guardados por casilla para escaleras/trampas/fosos/etc.
+    tile_rotations: HashMap<(i32, i32), u16>,
     pub name: String,
     /// Título visible de la misión (`# Misión - Título`).
     pub mission_title: String,
@@ -1332,6 +1335,7 @@ impl EditorState {
             room_tile_choice: None,
             room_paint: None,
             rotation: 0,
+            tile_rotations: HashMap::new(),
             name: "mision_custom".to_string(),
             mission_title: String::new(),
             mission_description: String::new(),
@@ -1426,6 +1430,7 @@ impl EditorState {
         self.width = width;
         self.height = height;
         self.tiles = tiles;
+        self.tile_rotations.clear();
         self.room_ids = rooms;
         self.doors.clear();
         self.teleports.clear();
@@ -1585,6 +1590,12 @@ impl EditorState {
         self.width = map.width;
         self.height = map.height;
         self.tiles = map.tiles.clone();
+        self.tile_rotations = map
+            .tile_rotations
+            .iter()
+            .map(|&(x, y, rot)| ((x, y), rot % 360))
+            .filter(|(_, rot)| *rot != 0)
+            .collect();
         self.room_ids = map.room_ids.clone();
         self.doors = map.doors.clone();
         self.teleports = map
@@ -1863,9 +1874,23 @@ impl EditorState {
         Some(((index % self.width) as i32, (index / self.width) as i32))
     }
 
+    pub fn tile_rotation_at(&self, x: i32, y: i32) -> u16 {
+        self.tile_rotations.get(&(x, y)).copied().unwrap_or(0) % 360
+    }
+
+    fn set_tile_rotation(&mut self, x: i32, y: i32, rotation: u16) {
+        let rotation = rotation % 360;
+        if rotation == 0 {
+            self.tile_rotations.remove(&(x, y));
+        } else {
+            self.tile_rotations.insert((x, y), rotation);
+        }
+    }
+
     fn snapshot(&self) -> EditorHistory {
         EditorHistory {
             tiles: self.tiles.clone(),
+            tile_rotations: self.tile_rotations.clone(),
             room_ids: self.room_ids.clone(),
             doors: self.doors.clone(),
             entries: self.entries.clone(),
@@ -1898,6 +1923,7 @@ impl EditorState {
 
     fn restore(&mut self, h: EditorHistory) {
         self.tiles = h.tiles;
+        self.tile_rotations = h.tile_rotations;
         self.room_ids = h.room_ids;
         self.doors = h.doors;
         self.entries = h.entries;
@@ -2242,10 +2268,11 @@ impl EditorState {
         let x = x.clamp(0, w - 2);
         let y = y.clamp(0, h - 2);
         let cells = [(x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1)];
-        if cells
+        let rotation = self.rotation % 360;
+        let all_stairs = cells
             .iter()
-            .all(|&(cx, cy)| self.tile_at(cx, cy) == Tile::Stairs)
-        {
+            .all(|&(cx, cy)| self.tile_at(cx, cy) == Tile::Stairs);
+        if all_stairs && self.tile_rotation_at(x, y) == rotation {
             self.status = format!("Escalera 2x2 ya colocada en ({x},{y}).");
             return false;
         }
@@ -2258,6 +2285,7 @@ impl EditorState {
             if let Some(i) = self.idx(cx, cy) {
                 self.tiles[i] = Tile::Stairs;
             }
+            self.set_tile_rotation(cx, cy, rotation);
         }
         for ((cx, cy), old_room) in cells.iter().zip(old_rooms) {
             let room = if old_room != 0 {
@@ -2285,8 +2313,14 @@ impl EditorState {
         let new_tile = brush.to_tile();
         let old_tile = self.tiles[i];
         let old_room = self.room_ids[y as usize][x as usize];
+        let old_rotation = self.tile_rotation_at(x, y);
+        let new_rotation = if tile_supports_rotation(new_tile) {
+            self.rotation % 360
+        } else {
+            0
+        };
         let mut new_room = old_room;
-        let mut changed = false;
+        let mut changed = old_rotation != new_rotation;
         match brush {
             Brush::Floor => match self.room_paint {
                 Some(room) => {
@@ -2330,6 +2364,7 @@ impl EditorState {
         }
         self.push_history();
         self.tiles[i] = new_tile;
+        self.set_tile_rotation(x, y, new_rotation);
         self.room_ids[y as usize][x as usize] = new_room;
         // Una trampa, foso o escalera pintada sobre una casilla de sala
         // conserva esa sala; solo intenta heredarla si venía de pasillo/muro.
@@ -2508,6 +2543,19 @@ impl EditorState {
             out.push_str("\n[STAIRS]\n");
             for (x, y, room) in stairs {
                 out.push_str(&format!("{x}, {y}, {room}\n"));
+            }
+        }
+        let mut rotations: Vec<(i32, i32, u16)> = self
+            .tile_rotations
+            .iter()
+            .filter(|&(&(x, y), rot)| *rot % 360 != 0 && tile_supports_rotation(self.tile_at(x, y)))
+            .map(|(&(x, y), &rot)| (x, y, rot % 360))
+            .collect();
+        rotations.sort_by_key(|&(x, y, _)| (y, x));
+        if !rotations.is_empty() {
+            out.push_str("\n[TILE_ROT]\n");
+            for (x, y, rot) in rotations {
+                out.push_str(&format!("{x}, {y}, {rot}\n"));
             }
         }
         out.push_str("\n[ENTITIES]\n");
@@ -3287,8 +3335,28 @@ impl EditorState {
             }
             SelectionKind::RoomTile => self.rotate_room_tile_index(sel.index),
             SelectionKind::Tile => {
-                self.status = "Este elemento del terreno no tiene orientación que girar.".into();
-                false
+                let Some((x, y)) = self.tile_index_coords(sel.index) else {
+                    return false;
+                };
+                let label = tile_feature_label(self, x, y);
+                let cells: Vec<(i32, i32)> = if matches!(self.tile_at(x, y), Tile::Stairs) {
+                    stairs_block_rect_at(self, x, y)
+                        .map(|(bx, by, w, h)| {
+                            (by..by + h as i32)
+                                .flat_map(|cy| (bx..bx + w as i32).map(move |cx| (cx, cy)))
+                                .collect()
+                        })
+                        .unwrap_or_else(|| vec![(x, y)])
+                } else {
+                    vec![(x, y)]
+                };
+                let next = (self.tile_rotation_at(x, y) + 90) % 360;
+                self.push_history();
+                for (cx, cy) in cells {
+                    self.set_tile_rotation(cx, cy, next);
+                }
+                self.status = format!("{label} girada a {next}º.");
+                true
             }
         }
     }
@@ -3354,6 +3422,7 @@ impl EditorState {
                     if let Some(i) = self.idx(cx, cy) {
                         self.tiles[i] = Tile::Floor;
                     }
+                    self.set_tile_rotation(cx, cy, 0);
                 }
                 for ((cx, cy), old_room) in cells.iter().zip(old_rooms) {
                     let room = if old_room != 0 {
@@ -5040,6 +5109,18 @@ fn trap_line_for(x: i32, y: i32, tile: Tile) -> Option<String> {
     }
 }
 
+fn tile_supports_rotation(tile: Tile) -> bool {
+    matches!(
+        tile,
+        Tile::Stairs
+            | Tile::Trap { .. }
+            | Tile::Pit { .. }
+            | Tile::Blocked
+            | Tile::Door { .. }
+            | Tile::SecretDoor { .. }
+    )
+}
+
 fn tile_feature_selectable(tile: Tile) -> bool {
     matches!(
         tile,
@@ -6348,20 +6429,35 @@ fn draw_grid(ed: &EditorState, assets: &Assets) {
                 && !stair_covered.contains(&(x, y))
                 && let Some(path) = tile_editor_icon(kind)
             {
-                draw_icon(assets, path, px + 1.0, py + 1.0, tile - 2.0);
+                let rot = ed.tile_rotation_at(x, y);
+                if !draw_furniture_oriented(
+                    assets,
+                    path,
+                    px + 1.0,
+                    py + 1.0,
+                    tile - 2.0,
+                    tile - 2.0,
+                    (rot / 90) as u8,
+                    WHITE,
+                ) {
+                    draw_icon(assets, path, px + 1.0, py + 1.0, tile - 2.0);
+                }
             }
             draw_rectangle_lines(px, py, tile, tile, 1.0, BLACK);
         }
     }
     // Escaleras multipieza: un solo PNG para toda la ficha (p. ej. 2x2).
     for (bx, by, w, h, art) in &stair_spans {
-        crate::gfx::assets::draw_fit(
+        let rot = ed.tile_rotation_at(*bx, *by);
+        draw_furniture_oriented(
             assets,
             crate::gfx::assets::tile_icon(*art),
             ox + *bx as f32 * tile,
             oy + *by as f32 * tile,
             *w as f32 * tile,
             *h as f32 * tile,
+            (rot / 90) as u8,
+            WHITE,
         );
     }
     // Fichas de habitación existentes (debajo de muros/entidades).
@@ -6599,14 +6695,29 @@ fn draw_grid(ed: &EditorState, assets: &Assets) {
         } else if ed.step == EditorStep::Paint && ed.brush == Brush::Stairs {
             let bx = cx.clamp(0, (ed.width as i32 - 2).max(0));
             let by = cy.clamp(0, (ed.height as i32 - 2).max(0));
-            draw_rectangle_lines(
-                ox + bx as f32 * tile,
-                oy + by as f32 * tile,
+            let px = ox + bx as f32 * tile;
+            let py = oy + by as f32 * tile;
+            let ghost = Color::new(1.0, 1.0, 1.0, 0.55);
+            let path = crate::gfx::assets::tile_icon(crate::gfx::assets::TileIcon::Stairs);
+            if !draw_furniture_oriented(
+                assets,
+                path,
+                px,
+                py,
                 tile * 2.0,
                 tile * 2.0,
-                2.0,
-                YELLOW,
-            );
+                (ed.rotation / 90) as u8,
+                ghost,
+            ) {
+                draw_rectangle(
+                    px,
+                    py,
+                    tile * 2.0,
+                    tile * 2.0,
+                    Color::new(1.0, 1.0, 1.0, 0.18),
+                );
+            }
+            draw_rectangle_lines(px, py, tile * 2.0, tile * 2.0, 2.0, YELLOW);
             previewed = true;
         } else if ed.step == EditorStep::Paint
             && let Some(base) = ed.brush.edge_dir()
@@ -6624,6 +6735,41 @@ fn draw_grid(ed: &EditorState, assets: &Assets) {
                 3 => draw_rectangle(px, py - thick / 2.0, tile, thick, color),
                 _ => {}
             }
+            let _ = draw_furniture_oriented(
+                assets,
+                ed.brush.icon(),
+                px,
+                py,
+                tile,
+                tile,
+                (ed.rotation / 90) as u8,
+                Color::new(1.0, 1.0, 1.0, 0.50),
+            );
+            previewed = true;
+        } else if ed.step == EditorStep::Paint {
+            let px = ox + cx as f32 * tile;
+            let py = oy + cy as f32 * tile;
+            let ghost = Color::new(1.0, 1.0, 1.0, 0.55);
+            let drawn = draw_furniture_oriented(
+                assets,
+                ed.brush.icon(),
+                px,
+                py,
+                tile,
+                tile,
+                (ed.rotation / 90) as u8,
+                ghost,
+            );
+            if !drawn {
+                draw_rectangle(
+                    px + tile * 0.12,
+                    py + tile * 0.12,
+                    tile * 0.76,
+                    tile * 0.76,
+                    Color::new(1.0, 0.9, 0.2, 0.28),
+                );
+            }
+            draw_rectangle_lines(px, py, tile, tile, 2.0, YELLOW);
             previewed = true;
         } else if ed.step == EditorStep::Entities {
             let name_opt = match ed.tool {
@@ -6676,6 +6822,79 @@ fn draw_grid(ed: &EditorState, assets: &Assets) {
                     2.0,
                     if fits { GOLD } else { RED },
                 );
+                previewed = true;
+            } else {
+                let px = ox + cx as f32 * tile;
+                let py = oy + cy as f32 * tile;
+                let ghost = Color::new(1.0, 1.0, 1.0, 0.55);
+                match ed.tool {
+                    EntTool::Hero(i) => {
+                        let path = HERO_ARCHETYPES
+                            .get(i)
+                            .and_then(|arch| hero_palette_image(arch.class));
+                        let drawn = path.is_some_and(|path| {
+                            draw_furniture_oriented(
+                                assets,
+                                path,
+                                px + tile * 0.04,
+                                py + tile * 0.04,
+                                tile * 0.92,
+                                tile * 0.92,
+                                0,
+                                ghost,
+                            )
+                        });
+                        if !drawn {
+                            draw_circle(
+                                px + tile / 2.0,
+                                py + tile / 2.0,
+                                tile * 0.35,
+                                Color::new(0.3, 0.55, 1.0, 0.55),
+                            );
+                        }
+                    }
+                    EntTool::Monster(i) => {
+                        let path = MONSTER_RACES
+                            .get(i)
+                            .and_then(|(_, race)| monster_palette_image(race));
+                        let drawn = path.is_some_and(|path| {
+                            draw_furniture_oriented(
+                                assets,
+                                path,
+                                px + tile * 0.04,
+                                py + tile * 0.04,
+                                tile * 0.92,
+                                tile * 0.92,
+                                0,
+                                ghost,
+                            )
+                        });
+                        if !drawn {
+                            draw_circle(
+                                px + tile / 2.0,
+                                py + tile / 2.0,
+                                tile * 0.35,
+                                Color::new(1.0, 0.3, 0.3, 0.55),
+                            );
+                        }
+                    }
+                    EntTool::Eraser => {
+                        if let Some(path) = crate::gfx::assets::token_icon('X') {
+                            let _ = draw_furniture_oriented(
+                                assets,
+                                path,
+                                px,
+                                py,
+                                tile,
+                                tile,
+                                0,
+                                Color::new(1.0, 0.4, 0.4, 0.70),
+                            );
+                        }
+                    }
+                    EntTool::Furniture(_) | EntTool::Overlay(_) => {}
+                }
+                draw_rectangle_lines(px, py, tile, tile, 2.0, YELLOW);
                 previewed = true;
             }
         }
@@ -7943,6 +8162,7 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                 ed.teleports.clear();
                 ed.mine_gold = None;
                 ed.room_tiles.clear();
+                ed.tile_rotations.clear();
             }
             if is_key_pressed(KeyCode::Right) && ed.width < 28 {
                 ed.width += 1;
@@ -7962,6 +8182,7 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                 ed.teleports.clear();
                 ed.mine_gold = None;
                 ed.room_tiles.clear();
+                ed.tile_rotations.clear();
             }
             if is_key_pressed(KeyCode::Up) && ed.height > 8 {
                 ed.height -= 1;
@@ -7981,6 +8202,7 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                 ed.teleports.clear();
                 ed.mine_gold = None;
                 ed.room_tiles.clear();
+                ed.tile_rotations.clear();
             }
             if is_key_pressed(KeyCode::Down) && ed.height < 21 {
                 ed.height += 1;
@@ -8000,6 +8222,7 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                 ed.teleports.clear();
                 ed.mine_gold = None;
                 ed.room_tiles.clear();
+                ed.tile_rotations.clear();
             }
             if is_key_pressed(KeyCode::C)
                 && let Err(err) = ed.load_common_board()
@@ -9117,6 +9340,9 @@ fn is_regenerated_section(key: &str) -> bool {
             | "EXIT"
             | "SALIDA"
             | "STAIRS"
+            | "TILE_ROT"
+            | "TILE_ROTATIONS"
+            | "GIROS"
             | "ENTITIES"
             | "OBJECTS"
             | "OBJETOS"
@@ -10138,6 +10364,41 @@ mod tests {
             "las salas contiguas distintas deben estar separadas por muro"
         );
         assert!(map.doors.is_empty());
+    }
+
+    #[test]
+    fn stairs_rotation_and_tile_rotation_roundtrip() {
+        let mut ed = floor_editor(8, 8, 1);
+        ed.rotation = 90;
+        assert!(ed.place_stairs_block_at(2, 2));
+        for (x, y) in [(2, 2), (3, 2), (2, 3), (3, 3)] {
+            assert_eq!(ed.tile_rotation_at(x, y), 90, "giro en ({x},{y})");
+        }
+        let text = ed.render_map().expect("render giro");
+        assert!(
+            text.contains("[TILE_ROT]\n2, 2, 90\n3, 2, 90\n2, 3, 90\n3, 3, 90\n"),
+            "{text}"
+        );
+        let map = crate::map::Map::parse(&text).expect("parse giro");
+        assert_eq!(map.tile_rotation_at(2, 2), 90);
+        assert_eq!(map.tile_rotation_at(3, 3), 90);
+
+        // Girar la escalera seleccionada actualiza las 4 casillas.
+        let idx = ed.idx(2, 2).unwrap();
+        assert!(ed.select_placed(SelectionKind::Tile, idx, 2, 2));
+        assert!(ed.rotate_selected());
+        for (x, y) in [(2, 2), (3, 2), (2, 3), (3, 3)] {
+            assert_eq!(ed.tile_rotation_at(x, y), 180);
+        }
+
+        // Una trampa también conserva su giro.
+        ed.rotation = 270;
+        ed.paint_tile_at(5, 5, Brush::Spear);
+        assert_eq!(ed.tile_rotation_at(5, 5), 270);
+        let text = ed.render_map().expect("render giro trampa");
+        assert!(text.contains("5, 5, 270"), "{text}");
+        let map = crate::map::Map::parse(&text).expect("parse giro trampa");
+        assert_eq!(map.tile_rotation_at(5, 5), 270);
     }
 
     #[test]

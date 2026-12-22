@@ -407,6 +407,9 @@ pub struct Map {
     pub wandering: Vec<String>,
     /// Tesoros especiales por sala (primer registro de la sala).
     pub special_treasures: Vec<SpecialTreasure>,
+    /// Giros de casillas/escaleras (grados 0/90/180/270; sección [TILE_ROT]).
+    #[serde(default)]
+    pub tile_rotations: Vec<(i32, i32, u16)>,
     /// Puertas dibujadas en el borde entre dos casillas (como en el tablero).
     #[serde(default)]
     pub doors: Vec<DoorEdge>,
@@ -709,6 +712,7 @@ impl Map {
         let mut object_lines: Vec<String> = Vec::new();
         let mut door_lines: Vec<String> = Vec::new();
         let mut stair_lines: Vec<String> = Vec::new();
+        let mut tile_rot_lines: Vec<String> = Vec::new();
         let mut trap_lines: Vec<String> = Vec::new();
         let mut teleport_lines: Vec<String> = Vec::new();
         let mut mine_gold_lines: Vec<String> = Vec::new();
@@ -764,6 +768,13 @@ impl Map {
             }
             if line.eq_ignore_ascii_case("[STAIRS]") {
                 section = "STAIRS".into();
+                continue;
+            }
+            if line.eq_ignore_ascii_case("[TILE_ROT]")
+                || line.eq_ignore_ascii_case("[TILE_ROTATIONS]")
+                || line.eq_ignore_ascii_case("[GIROS]")
+            {
+                section = "TILE_ROT".into();
                 continue;
             }
             if line.eq_ignore_ascii_case("[TRAPS]") || line.eq_ignore_ascii_case("[TRAMPAS]") {
@@ -890,6 +901,11 @@ impl Map {
                 "STAIRS" => {
                     if !line.starts_with('#') {
                         stair_lines.push(line.to_string());
+                    }
+                }
+                "TILE_ROT" => {
+                    if !line.starts_with('#') {
+                        tile_rot_lines.push(line.to_string());
                     }
                 }
                 "TRAPS" => {
@@ -1657,6 +1673,37 @@ impl Map {
             return Err("No hay héroes definidos en [ENTITIES]".into());
         }
 
+        // Giros de casillas/escaleras (sección opcional [TILE_ROT]).
+        let mut tile_rotations: Vec<(i32, i32, u16)> = Vec::new();
+        for line in &tile_rot_lines {
+            let parts: Vec<&str> = line.split(',').map(str::trim).collect();
+            if parts.len() < 3 {
+                return Err(format!("Giro de casilla inválido: '{line}' (x, y, grados)"));
+            }
+            let x: i32 = parts[0]
+                .parse()
+                .map_err(|_| format!("x inválida en '{line}'"))?;
+            let y: i32 = parts[1]
+                .parse()
+                .map_err(|_| format!("y inválida en '{line}'"))?;
+            if x < 0 || y < 0 || x as usize >= width || y as usize >= height {
+                return Err(format!("Giro de casilla fuera del mapa en '{line}'"));
+            }
+            let raw_deg = parts[2]
+                .trim()
+                .strip_prefix("giro=")
+                .or_else(|| parts[2].trim().strip_prefix("giro:"))
+                .unwrap_or(parts[2].trim());
+            let deg: u16 = raw_deg
+                .parse()
+                .map_err(|_| format!("Giro inválido en '{line}'"))?;
+            let rot = (deg / 90 % 4) * 90;
+            tile_rotations.retain(|&(rx, ry, _)| rx != x || ry != y);
+            if rot != 0 {
+                tile_rotations.push((x, y, rot));
+            }
+        }
+
         // Escaleras declaradas explícitamente con su sala (esquinas de sala).
         for line in &stair_lines {
             let parts: Vec<&str> = line.split(',').map(str::trim).collect();
@@ -2371,6 +2418,7 @@ impl Map {
             active_rooms,
             wandering,
             special_treasures,
+            tile_rotations,
             doors,
             edge_walls,
             intro,
@@ -2413,6 +2461,16 @@ impl Map {
     pub fn tile_at_mut(&mut self, x: i32, y: i32) -> Option<&mut Tile> {
         let idx = self.index(x, y)?;
         Some(&mut self.tiles[idx])
+    }
+
+    /// Giro visual (grados) de una casilla o ficha de escalera.
+    pub fn tile_rotation_at(&self, x: i32, y: i32) -> u16 {
+        self.tile_rotations
+            .iter()
+            .rev()
+            .find(|(rx, ry, _)| *rx == x && *ry == y)
+            .map(|(_, _, rot)| *rot % 360)
+            .unwrap_or(0)
     }
 
     pub fn room_id_at(&self, x: i32, y: i32) -> u32 {

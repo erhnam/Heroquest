@@ -502,6 +502,28 @@ Ejemplo:
 3, 18, 2
 ```
 
+### `[TILE_ROT]`: giros de casillas
+
+Sección opcional para guardar la orientación visual de escaleras, trampas,
+fosos, bloqueos o puertas de casilla:
+
+```text
+x, y, grados
+```
+
+Los grados son `90`, `180` o `270`. El editor escribe automáticamente esta
+sección al girar con `R` una pieza o la vista previa de una brocha; las
+escaleras 2×2 guardan el giro en sus cuatro casillas. Las casillas sin giro no
+se escriben.
+
+```text
+[TILE_ROT]
+2, 17, 90
+3, 17, 90
+2, 18, 90
+3, 18, 90
+```
+
 ## 5. `[DOORS]`: puertas de borde
 
 ```text
@@ -808,6 +830,11 @@ Derrota al Señor de los Brujos con el Filo del Espíritu.
   El Suelo normal (tecla 2) sigue creando/heredando salas automáticamente.
   Dos casillas contiguas con distinto número de sala se separan solas con la
   línea negra de muro de borde (el editor emite siempre `[DOORS]`).
+- Todas las piezas de la paleta muestran una **vista previa translúcida** bajo
+  el ratón antes de colocarlas (suelo, muros, puertas, trampas, escaleras,
+  fichas de habitación, héroes, monstruos, muebles y capas). `R` gira la
+  vista previa; en escaleras, trampas, fosos, bloqueos y puertas de casilla el
+  giro se guarda en `[TILE_ROT]` (las escaleras 2x2 en sus cuatro casillas).
 - **5 Tesoros**: añade (`A`) y edita tesoros especiales (`Treasure`, `Scroll`,
   `Weapon`, `Armor`, `Artifact`, `Equipment`, `Reagent`) con `1` sala,
   `2` etiqueta, `3` tipo, `4` valor y `5` opción extra; `Supr`/`X` borra.
@@ -1220,6 +1247,7 @@ ancho y el tablero se numera desde `(0,0)` arriba-izquierda.
 | `[LOCK]` | `x, y, E\|S, objeto` | Puertas cerradas con llave. |
 | `[EFFECT]` | bloques `clave = valor` | Efectos declarativos de misión. |
 | `[STAIRS]` | `x, y, sala` | Casillas de escalera para inicio/salida. |
+| `[TILE_ROT]` | `x, y, grados` | Giro visual opcional de escaleras/trampas/casillas. |
 | `[TELEPORT]` / `[TELETRANSPORTE]` | `número, x, y` | Puertas mágicas numeradas (2–12; `2/12` compartida). |
 | `[MINE_GOLD]` / `[ORO_MINA]` | `sala, cantidad` | Oro maldito de la mina. |
 | `[TRAPDOOR]` / `[TRAMPILLA]` | `x1, y1, x2, y2` | Dos trampillas enlazadas. |
