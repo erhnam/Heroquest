@@ -82,6 +82,11 @@ pub enum Action {
     EquipWeapon {
         weapon: usize,
     },
+    /// Poner o guardar una pieza de armadura (índice en armaduras puestas y
+    /// después guardadas; gratis).
+    ToggleArmor {
+        armor: usize,
+    },
     /// Beber una poción (no consume acción; también vale para salvarse a 0).
     DrinkPotion {
         potion: usize,

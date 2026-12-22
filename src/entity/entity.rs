@@ -68,8 +68,12 @@ pub struct Entity {
     /// Llaves de misión (nombres de objeto). Abren puertas con [LOCK].
     #[serde(default)]
     pub keys: Vec<String>,
-    /// Piezas de armadura permanentes (ids de tienda: helmet, shield...).
+    /// Piezas de armadura puestas (ids de tienda: helmet, shield...).
     pub armor_items: Vec<String>,
+    /// Piezas de armadura guardadas en la mochila (no aplican bonificaciones
+    /// hasta volver a ponérselas).
+    #[serde(default)]
+    pub stored_armor: Vec<String>,
     /// Abrojos disponibles (objeto de un solo uso; ver carta de La Luna del Terror).
     #[serde(default)]
     pub abrojos: u32,
@@ -591,6 +595,59 @@ impl Entity {
 
     pub fn has_armor_item(&self, id: &str) -> bool {
         self.armor_items.iter().any(|i| i == id)
+    }
+
+    /// ¿Lleva la pieza encima, puesta o guardada en la mochila?
+    pub fn has_armor_piece(&self, id: &str) -> bool {
+        self.armor_items.iter().any(|i| i == id) || self.stored_armor.iter().any(|i| i == id)
+    }
+
+    /// Total de piezas de armadura: primero las puestas y luego las guardadas.
+    pub fn armor_item_count(&self) -> usize {
+        self.armor_items.len() + self.stored_armor.len()
+    }
+
+    /// Pieza por índice combinado y si está puesta.
+    pub fn armor_item_at(&self, index: usize) -> Option<(&str, bool)> {
+        if index < self.armor_items.len() {
+            Some((self.armor_items[index].as_str(), true))
+        } else {
+            self.stored_armor
+                .get(index - self.armor_items.len())
+                .map(|piece| (piece.as_str(), false))
+        }
+    }
+
+    /// Saca una pieza de armadura por índice combinado, revirtiendo sus
+    /// bonos de Cuerpo/Mente si estaba puesta. Devuelve (id, estaba_puesta).
+    pub fn take_armor_item(&mut self, index: usize) -> Option<(String, bool)> {
+        if index < self.armor_items.len() {
+            let piece = self.armor_items.remove(index);
+            self.apply_item_body_bonus(&piece, false);
+            Some((piece, true))
+        } else {
+            let stored_index = index - self.armor_items.len();
+            if stored_index < self.stored_armor.len() {
+                Some((self.stored_armor.remove(stored_index), false))
+            } else {
+                None
+            }
+        }
+    }
+
+    /// Devuelve a la mochila una pieza extraída con `take_armor_item` en su
+    /// estado original (útil si un traspaso no es válido).
+    pub fn restore_armor_item(&mut self, index: usize, piece: String, worn: bool) {
+        if worn {
+            let at = index.min(self.armor_items.len());
+            self.armor_items.insert(at, piece.clone());
+            self.apply_item_body_bonus(&piece, true);
+        } else {
+            let at = index
+                .saturating_sub(self.armor_items.len())
+                .min(self.stored_armor.len());
+            self.stored_armor.insert(at, piece);
+        }
     }
 
     pub fn has_artifact(&self, id: &str) -> bool {

@@ -3982,3 +3982,98 @@ fn ncps_and_allies_are_not_enemy_targets() {
     let _ = board.enemy_turn(&mut dice);
     assert_eq!(board.position_of(ally), before);
 }
+
+// Las armaduras se pueden poner o guardar: guardadas no dan bonus.
+#[test]
+fn toggle_armor_switches_between_worn_and_stored() {
+    use rolegame::game::Action;
+    let map = Map::parse(
+        "[TILES]\n\
+         ######\n\
+         #1111#\n\
+         ######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Enemy, 4, 1, 1, Goblin, Minion, -",
+    )
+    .unwrap();
+    let mut game = GameState::with_dice(map, Box::new(ScriptedDice::new(vec![])));
+    let hero = game.current_hero_id().unwrap();
+    if let Some(e) = game.board.entity_mut(hero) {
+        e.armor_items.push("shield".to_string());
+        e.armor_items.push("tiara_gema".to_string());
+        e.apply_item_body_bonus("tiara_gema", true);
+    }
+    let defense_with = game.board.entity(hero).unwrap().defense_dice();
+    let max_body_with = game.board.entity(hero).unwrap().vitality.max_body;
+
+    // Guardar el escudo lo quita de la defensa sin perderlo.
+    let events = game.apply(Action::ToggleArmor { armor: 0 });
+    let e = game.board.entity(hero).unwrap();
+    assert_eq!(e.armor_items, vec!["tiara_gema".to_string()]);
+    assert_eq!(e.stored_armor, vec!["shield".to_string()]);
+    assert_eq!(e.defense_dice(), defense_with - 1);
+    assert!(events.iter().any(|ev| ev.text().contains("guardada")));
+
+    // Volver a ponérselo lo aplica de nuevo.
+    let events = game.apply(Action::ToggleArmor { armor: 1 });
+    let e = game.board.entity(hero).unwrap();
+    assert!(e.armor_items.iter().any(|p| p == "shield"));
+    assert!(e.stored_armor.is_empty());
+    assert_eq!(e.defense_dice(), defense_with);
+    assert!(events.iter().any(|ev| ev.text().contains("se pone")));
+
+    // Guardar una pieza con bonus de Cuerpo revierte el máximo y lo restaura.
+    let events = game.apply(Action::ToggleArmor { armor: 0 });
+    assert!(events.iter().any(|ev| ev.text().contains("se quita")));
+    let e = game.board.entity(hero).unwrap();
+    assert!(e.stored_armor.iter().any(|p| p == "tiara_gema"));
+    assert_eq!(e.vitality.max_body, max_body_with - 1);
+    game.apply(Action::ToggleArmor { armor: 1 });
+    assert_eq!(
+        game.board.entity(hero).unwrap().vitality.max_body,
+        max_body_with
+    );
+}
+
+#[test]
+fn stored_armor_can_be_dropped_and_transferred() {
+    use rolegame::game::event::InventorySlot;
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Hero, 2, 1, 1, Dwarf, Dwarf, short_sword",
+    )
+    .unwrap();
+    let mut game = GameState::with_dice(map, Box::new(ScriptedDice::new(vec![])));
+    let heroes = game.board.living_heroes();
+    let (from, to) = (heroes[0], heroes[1]);
+    if let Some(e) = game.board.entity_mut(from) {
+        e.stored_armor.push("mail".to_string());
+    }
+    assert!(
+        game.board
+            .transfer_check(from, to, InventorySlot::Armor(0))
+            .is_ok()
+    );
+    game.board.transfer_item(from, to, InventorySlot::Armor(0));
+    let source = game.board.entity(from).unwrap();
+    let target = game.board.entity(to).unwrap();
+    assert!(source.stored_armor.is_empty());
+    assert!(target.armor_items.iter().any(|p| p == "mail"));
+
+    // Al tirar una armadura guardada se elimina sin tocar el cuerpo.
+    game.board.toggle_armor(to, 0);
+    let target = game.board.entity(to).unwrap();
+    assert!(target.stored_armor.iter().any(|p| p == "mail"));
+    let body = target.vitality.body;
+    let events = game.board.drop_item(to, InventorySlot::Armor(0));
+    assert!(events.iter().any(|ev| ev.text().contains("Cota de malla")));
+    let target = game.board.entity(to).unwrap();
+    assert!(target.stored_armor.is_empty());
+    assert_eq!(target.vitality.body, body);
+}

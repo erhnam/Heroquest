@@ -652,6 +652,7 @@ pub fn new_enemy(
         artifacts: Vec::new(),
         keys: Vec::new(),
         armor_items: Vec::new(),
+        stored_armor: Vec::new(),
         abrojos: 0,
         smoke_bombs: 0,
         smoked: false,

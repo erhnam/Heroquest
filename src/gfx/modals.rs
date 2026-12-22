@@ -1516,42 +1516,83 @@ fn draw_character_sheet(game: &mut GameState, ui: &mut UiState, assets: &Assets)
         y += 6.0;
     }
 
-    // Armadura.
+    // Armadura: se puede poner o guardar (las guardadas no dan bonus).
     if show(super::state::ItemFilter::Armor) {
-        super::menu::text("ARMADURA", text_x, y, 14.0, super::menu::GOLD);
+        super::menu::text(
+            "ARMADURA (1-9 o clic para poner/guardar)",
+            text_x,
+            y,
+            14.0,
+            super::menu::GOLD,
+        );
         y += 20.0;
-        if hero.armor_items.is_empty() {
+        let armor_total = hero.armor_item_count();
+        if armor_total == 0 {
             super::menu::text("  (sin armadura)", text_x, y, 14.0, super::menu::MUTED);
             y += 20.0;
         } else {
-            for piece in &hero.armor_items {
+            let mut clicked_armor = None;
+            for idx in 0..armor_total {
                 if y > bottom - 20.0 {
                     break;
                 }
-                let name = match piece.as_str() {
-                    "helmet" => "Yelmo",
-                    "shield" => "Escudo",
-                    "mail" => "Cota de Malla",
-                    "bracers" => "Brazaletes",
-                    "plate" => "Coraza",
-                    "borin" => "Armadura de Borin",
-                    other => other,
+                let Some((piece, worn)) = hero.armor_item_at(idx) else {
+                    break;
                 };
-                let icon = match piece.as_str() {
+                let name = crate::game::shop::armor_item(piece)
+                    .map(|item| item.name)
+                    .unwrap_or_else(|| piece.to_string());
+                let icon = match piece {
                     "helmet" => super::item_icons::ItemIcon::Helmet,
                     "shield" => super::item_icons::ItemIcon::Shield,
                     _ => super::item_icons::ItemIcon::Armor,
                 };
+                let row = Rect::new(text_x - 6.0, y - 15.0, text_w + 12.0, 20.0);
+                let hover = mp.x >= row.x
+                    && mp.x <= row.x + row.w
+                    && mp.y >= row.y
+                    && mp.y <= row.y + row.h;
+                if worn || hover {
+                    draw_rectangle(
+                        row.x,
+                        row.y,
+                        row.w,
+                        row.h,
+                        if hover {
+                            super::menu::PANEL_HOVER
+                        } else {
+                            Color::new(0.20, 0.18, 0.26, 1.0)
+                        },
+                    );
+                }
                 super::item_icons::draw_item_icon(icon, Rect::new(text_x, y - 15.0, 18.0, 18.0));
-                let armor_title = crate::game::cartas::titulo_o(name, name);
+                let armor_title = crate::game::cartas::titulo_o(&name, &name);
+                let suffix = if worn { "" } else { " (guardada)" };
                 super::menu::text(
-                    armor_title,
+                    &format!(
+                        "{} {}. {}{}",
+                        if worn { "✔" } else { " " },
+                        idx + 1,
+                        armor_title,
+                        suffix
+                    ),
                     text_x + 24.0,
                     y,
                     15.0,
-                    macroquad::prelude::WHITE,
+                    if worn {
+                        super::menu::GOLD
+                    } else {
+                        macroquad::prelude::WHITE
+                    },
                 );
+                if hover && clicked {
+                    clicked_armor = Some(idx);
+                }
                 y += 20.0;
+            }
+            if let Some(idx) = clicked_armor {
+                ui.push(crate::Action::ToggleArmor { armor: idx });
+                return;
             }
         }
         y += 6.0;
@@ -1721,7 +1762,7 @@ fn draw_character_sheet(game: &mut GameState, ui: &mut UiState, assets: &Assets)
     // --- Botones inferiores ---
     let footer_y = area.y + area.h - 48.0;
     super::menu::text(
-        "1-9 empuñar · F filtro · X tirar · V poción · C magia · Y anillo · Esc cerrar",
+        "1-9 arma/armadura · F filtro · X tirar · V poción · C magia · Y anillo · Esc cerrar",
         area.x + 10.0,
         footer_y + 20.0,
         13.0,
@@ -1796,7 +1837,15 @@ fn draw_character_sheet(game: &mut GameState, ui: &mut UiState, assets: &Assets)
     .into_iter()
     .enumerate()
     {
-        if is_key_pressed(code) && i < hero.weapons.len() {
+        if !is_key_pressed(code) {
+            continue;
+        }
+        if filter == super::state::ItemFilter::Armor {
+            if i < hero.armor_item_count() {
+                ui.push(crate::Action::ToggleArmor { armor: i });
+                return;
+            }
+        } else if i < hero.weapons.len() {
             ui.push(crate::Action::EquipWeapon { weapon: i });
             return;
         }
@@ -2342,17 +2391,17 @@ fn draw_group(game: &mut GameState, ui: &mut UiState) {
             Some(InventorySlot::Weapon(source.weapons.len())),
         ));
     }
-    for (i, a) in source.armor_items.iter().enumerate() {
-        let name = match a.as_str() {
-            "helmet" => "Yelmo",
-            "shield" => "Escudo",
-            "mail" => "Cota de Malla",
-            "bracers" => "Brazaletes",
-            "plate" => "Coraza",
-            "borin" => "Armadura de Borin",
-            other => other,
+    for i in 0..source.armor_item_count() {
+        let Some((piece, worn)) = source.armor_item_at(i) else {
+            break;
         };
-        rows.push((format!("Armadura: {name}"), Some(InventorySlot::Armor(i))));
+        let name = crate::game::shop::armor_item(piece)
+            .map(|item| item.name)
+            .unwrap_or_else(|| piece.to_string());
+        rows.push((
+            format!("Armadura: {name}{}", if worn { "" } else { " (guardada)" }),
+            Some(InventorySlot::Armor(i)),
+        ));
     }
     for (i, a) in source.artifacts.iter().enumerate() {
         rows.push((format!("Artefacto: {a}"), Some(InventorySlot::Artifact(i))));
@@ -2695,8 +2744,17 @@ fn draw_drop_item(game: &mut GameState, ui: &mut UiState) {
         names.push(format!("Artefacto: {a}"));
         slots.push(InventorySlot::Artifact(i));
     }
-    for (i, a) in hero.armor_items.iter().enumerate() {
-        names.push(format!("Armadura: {a}"));
+    for i in 0..hero.armor_item_count() {
+        let Some((piece, worn)) = hero.armor_item_at(i) else {
+            break;
+        };
+        let name = crate::game::shop::armor_item(piece)
+            .map(|item| item.name)
+            .unwrap_or_else(|| piece.to_string());
+        names.push(format!(
+            "Armadura: {name}{}",
+            if worn { "" } else { " (guardada)" }
+        ));
         slots.push(InventorySlot::Armor(i));
     }
     for (i, key) in hero.keys.iter().enumerate() {

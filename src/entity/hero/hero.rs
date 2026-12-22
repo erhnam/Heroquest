@@ -319,6 +319,7 @@ pub fn new_hero(
         artifacts: Vec::new(),
         keys: Vec::new(),
         armor_items,
+        stored_armor: Vec::new(),
         abrojos: 0,
         smoke_bombs: 0,
         smoked: false,

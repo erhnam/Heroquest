@@ -1261,6 +1261,9 @@ impl GameState {
             crate::game::Action::EquipWeapon { weapon } => {
                 events.extend(self.board.equip_weapon(hero_id, weapon));
             }
+            crate::game::Action::ToggleArmor { armor } => {
+                events.extend(self.board.toggle_armor(hero_id, armor));
+            }
             crate::game::Action::DrinkPotion { potion } => {
                 events.extend(self.board.drink_potion(
                     hero_id,
@@ -2255,7 +2258,7 @@ impl GameState {
                 let living = self.board.living_heroes();
                 let holder = living.iter().copied().find(|id| {
                     self.board.entity(*id).is_some_and(|e| {
-                        !e.armor_items.iter().any(|a| a == "girdle")
+                        !e.has_armor_piece("girdle")
                             && crate::game::shop::armor_deny_reason(e, "girdle").is_none()
                     })
                 });
@@ -2743,6 +2746,7 @@ impl GameState {
             Option<crate::entity::shared::Weapon>,
             Vec<String>,
             Vec<String>,
+            Vec<String>,
             u8,
             bool,
             u32,
@@ -2773,6 +2777,7 @@ impl GameState {
                     entity.potions.clone(),
                     entity.weapon.clone(),
                     entity.armor_items.clone(),
+                    entity.stored_armor.clone(),
                     entity.artifacts.clone(),
                     entity.fire_ring_uses,
                     entity.has_tools,
@@ -2809,6 +2814,7 @@ impl GameState {
                 potions,
                 weapon,
                 armor,
+                stored_armor,
                 artifacts,
                 fire_ring_uses,
                 tools,
@@ -2833,6 +2839,7 @@ impl GameState {
                     entity.combat.attack = weapon.attack_dice;
                 }
                 entity.armor_items = armor;
+                entity.stored_armor = stored_armor;
                 for piece in entity.armor_items.clone() {
                     entity.apply_item_body_bonus(&piece, true);
                 }

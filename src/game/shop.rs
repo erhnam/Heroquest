@@ -612,36 +612,33 @@ pub(crate) fn is_mage(entity: &crate::entity::Entity) -> bool {
 /// Incompatibilidades entre piezas de armadura/objetos (p. ej. Tiara de la
 /// Gema y Casco en Delthrak).
 pub fn armor_conflict(entity: &crate::entity::Entity, armor_id: &str) -> Option<String> {
-    if armor_id == "escudo_alba" && entity.armor_items.iter().any(|i| i == "shield") {
+    if armor_id == "escudo_alba" && entity.has_armor_piece("shield") {
         return Some(format!(
             "{} ya lleva un Escudo: no puede combinar con el Escudo del Alba.",
             entity.name()
         ));
     }
-    if armor_id == "shield" && entity.armor_items.iter().any(|i| i == "escudo_alba") {
+    if armor_id == "shield" && entity.has_armor_piece("escudo_alba") {
         return Some(format!(
             "{} ya lleva el Escudo del Alba: no puede combinar con otro Escudo.",
             entity.name()
         ));
     }
-    if armor_id == "corona_sombras" && entity.armor_items.iter().any(|i| i == "tiara_gema") {
+    if armor_id == "corona_sombras" && entity.has_armor_piece("tiara_gema") {
         return Some(format!(
             "{} lleva Tiara de la Gema: no puede combinar con la Corona de las Sombras.",
             entity.name()
         ));
     }
     if armor_id == "tiara_gema"
-        && entity
-            .armor_items
-            .iter()
-            .any(|i| matches!(i.as_str(), "helmet" | "corona_sombras"))
+        && (entity.has_armor_piece("helmet") || entity.has_armor_piece("corona_sombras"))
     {
         return Some(format!(
             "{} lleva Casco: no puede combinar con la Tiara de la Gema.",
             entity.name()
         ));
     }
-    if armor_id == "helmet" && entity.armor_items.iter().any(|i| i == "tiara_gema") {
+    if armor_id == "helmet" && entity.has_armor_piece("tiara_gema") {
         return Some(format!(
             "{} lleva Tiara de la Gema: no puede combinar con el Casco.",
             entity.name()
@@ -809,7 +806,7 @@ pub fn apply_purchase(
             ))
         }
         ShopEffect::Armor(piece) => {
-            if entity.armor_items.iter().any(|p| p == piece) {
+            if entity.has_armor_piece(piece) {
                 return Err(format!("{} ya lleva {}.", entity.name(), item.name));
             }
             if let Some(reason) = armor_conflict(entity, piece) {

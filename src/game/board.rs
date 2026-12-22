@@ -5474,7 +5474,7 @@ impl Board {
         }
         if let Some(armor_id) = special.armor.clone()
             && let Some(entity) = self.entity_mut(hero)
-            && !entity.armor_items.iter().any(|i| i == &armor_id)
+            && !entity.has_armor_piece(&armor_id)
         {
             entity.armor_items.push(armor_id.clone());
             entity.apply_item_body_bonus(&armor_id, true);
@@ -6220,6 +6220,47 @@ impl Board {
         events
     }
 
+    /// Pone o guarda una pieza de armadura. Guardada no aplica bonificaciones
+    /// (defensa, movimiento, pasivas...) hasta volver a ponérsela.
+    pub fn toggle_armor(&mut self, hero: EntityId, index: usize) -> Vec<Event> {
+        let mut events = Vec::new();
+        let Some(entity) = self.entity_mut(hero) else {
+            return events;
+        };
+        let name = entity.name().to_string();
+        let Some((piece, worn)) = entity
+            .armor_item_at(index)
+            .map(|(piece, worn)| (piece.to_string(), worn))
+        else {
+            events.push(Event::Info("Esa armadura ya no está.".into()));
+            return events;
+        };
+        let display = crate::game::shop::armor_item(&piece)
+            .map(|item| item.name)
+            .unwrap_or_else(|| piece.clone());
+        if worn {
+            entity.armor_items.remove(index);
+            entity.apply_item_body_bonus(&piece, false);
+            entity.stored_armor.push(piece);
+            events.push(Event::Info(format!(
+                "{name} se quita {display} (guardada en la mochila)."
+            )));
+        } else {
+            if let Some(reason) = crate::game::shop::armor_conflict(entity, &piece) {
+                events.push(Event::Info(reason));
+                return events;
+            }
+            let stored_index = index.saturating_sub(entity.armor_items.len());
+            entity
+                .stored_armor
+                .remove(stored_index.min(entity.stored_armor.len().saturating_sub(1)));
+            entity.armor_items.push(piece.clone());
+            entity.apply_item_body_bonus(&piece, true);
+            events.push(Event::Info(format!("{name} se pone {display}.")));
+        }
+        events
+    }
+
     /// Pasa oro de un héroe a otro (no cuesta acción).
     pub fn transfer_gold(&mut self, from: EntityId, to: EntityId, amount: u32) -> Vec<Event> {
         let mut events = Vec::new();
@@ -6313,10 +6354,10 @@ impl Board {
                 }
             }
             InventorySlot::Armor(i) => {
-                let Some(piece) = source.armor_items.get(i) else {
+                let Some((piece, _)) = source.armor_item_at(i) else {
                     return Err("Esa armadura ya no está.".into());
                 };
-                if target_is_mage && MAGE_FORBIDDEN_ARMOR.contains(&piece.as_str()) {
+                if target_is_mage && MAGE_FORBIDDEN_ARMOR.contains(&piece) {
                     return Err("El Mago no puede llevar esa armadura.".into());
                 }
                 if let Some(target) = self.entity(to)
@@ -6504,37 +6545,19 @@ impl Board {
                 }
             }
             InventorySlot::Armor(i) => {
-                let Some(piece) = self.entity_mut(from).and_then(|e| {
-                    if i < e.armor_items.len() {
-                        let piece = e.armor_items.remove(i);
-                        e.apply_item_body_bonus(&piece, false);
-                        Some(piece)
-                    } else {
-                        None
-                    }
-                }) else {
+                let Some((piece, was_worn)) =
+                    self.entity_mut(from).and_then(|e| e.take_armor_item(i))
+                else {
                     events.push(Event::Info("Esa armadura ya no está.".into()));
                     return events;
                 };
-                let display = match piece.as_str() {
-                    "helmet" => "Yelmo",
-                    "shield" => "Escudo",
-                    "escudo_alba" => "Escudo del Alba",
-                    "mail" => "Cota de Malla",
-                    "bracers" => "Brazaletes",
-                    "plate" => "Coraza",
-                    "borin" => "Armadura de Borin",
-                    "elethorn" => "Escamas de Elethorn",
-                    "corona_sombras" => "Corona de las Sombras",
-                    other => other,
-                };
-                item_name = display.to_string();
+                let display = crate::game::shop::armor_item(&piece)
+                    .map(|item| item.name)
+                    .unwrap_or_else(|| piece.clone());
+                item_name = display.clone();
                 if target_is_mage && MAGE_FORBIDDEN_ARMOR.contains(&piece.as_str()) {
                     if let Some(entity) = self.entity_mut(from) {
-                        entity
-                            .armor_items
-                            .insert(i.min(entity.armor_items.len()), piece.clone());
-                        entity.apply_item_body_bonus(&piece, true);
+                        entity.restore_armor_item(i, piece, was_worn);
                     }
                     events.push(Event::Info("El Mago no puede llevar esa armadura.".into()));
                     return events;
@@ -6544,17 +6567,21 @@ impl Board {
                     .and_then(|e| crate::game::shop::armor_conflict(e, &piece));
                 if let Some(reason) = conflict {
                     if let Some(entity) = self.entity_mut(from) {
-                        entity
-                            .armor_items
-                            .insert(i.min(entity.armor_items.len()), piece.clone());
-                        entity.apply_item_body_bonus(&piece, true);
+                        entity.restore_armor_item(i, piece, was_worn);
                     }
                     events.push(Event::Info(reason));
                     return events;
                 }
                 if let Some(entity) = self.entity_mut(to)
-                    && !entity.armor_items.iter().any(|p| p == &piece)
+                    && entity.has_armor_piece(&piece)
                 {
+                    if let Some(entity) = self.entity_mut(from) {
+                        entity.restore_armor_item(i, piece, was_worn);
+                    }
+                    events.push(Event::Info(format!("El destinatario ya lleva {display}.")));
+                    return events;
+                }
+                if let Some(entity) = self.entity_mut(to) {
                     entity.armor_items.push(piece.clone());
                     entity.apply_item_body_bonus(&piece, true);
                 }
@@ -6893,27 +6920,11 @@ impl Board {
                     None
                 }
             }
-            InventorySlot::Armor(i) => {
-                if i < entity.armor_items.len() {
-                    let piece = entity.armor_items.remove(i);
-                    entity.apply_item_body_bonus(&piece, false);
-                    Some(match piece.as_str() {
-                        "helmet" => "Yelmo".to_string(),
-                        "shield" => "Escudo".to_string(),
-                        "escudo_alba" => "Escudo del Alba".to_string(),
-                        "mail" => "Cota de Malla".to_string(),
-                        "bracers" => "Brazaletes".to_string(),
-                        "plate" => "Coraza".to_string(),
-                        "borin" => "Armadura de Borin".to_string(),
-                        "wild_bracers" => "Brazales de la Naturaleza".to_string(),
-                        "tiara_gema" => "Tiara de la Gema".to_string(),
-                        "girdle" => "Cinturón del Poder".to_string(),
-                        other => other.to_string(),
-                    })
-                } else {
-                    None
-                }
-            }
+            InventorySlot::Armor(i) => entity.take_armor_item(i).map(|(piece, _)| {
+                crate::game::shop::armor_item(&piece)
+                    .map(|item| item.name)
+                    .unwrap_or(piece)
+            }),
             InventorySlot::Weapon(i) => {
                 if entity.weapons.is_empty()
                     && let Some(w) = entity.weapon.clone()
@@ -7528,7 +7539,7 @@ impl Board {
                         .map(|item| item.name.to_string())
                         .unwrap_or_else(|| armor_id.clone());
                     if let Some(entity) = self.entity_mut(hero)
-                        && !entity.armor_items.iter().any(|item| item == &armor_id)
+                        && !entity.has_armor_piece(&armor_id)
                     {
                         entity.armor_items.push(armor_id.clone());
                         entity.apply_item_body_bonus(&armor_id, true);
@@ -8622,6 +8633,7 @@ impl Board {
                     entity
                         .armor_items
                         .iter()
+                        .chain(entity.stored_armor.iter())
                         .filter(|item| item.eq_ignore_ascii_case("tiara_gema"))
                         .cloned()
                         .collect::<Vec<_>>(),
@@ -8661,7 +8673,7 @@ impl Board {
                             }
                         }
                         for armor in relic_armor {
-                            if !hero.armor_items.iter().any(|item| item == &armor) {
+                            if !hero.has_armor_piece(&armor) {
                                 hero.armor_items.push(armor.clone());
                                 hero.apply_item_body_bonus(&armor, true);
                                 transferred.push(match armor.as_str() {
@@ -8838,6 +8850,7 @@ impl Board {
             e.keys
                 .iter()
                 .chain(e.armor_items.iter())
+                .chain(e.stored_armor.iter())
                 .chain(e.artifacts.iter())
                 .any(|i| i.eq_ignore_ascii_case(item))
         })
@@ -8854,6 +8867,7 @@ impl Board {
                 let removed = e.armor_items.remove(idx);
                 e.apply_item_body_bonus(&removed, false);
             }
+            e.stored_armor.retain(|i| !i.eq_ignore_ascii_case(item));
             e.artifacts.retain(|i| !i.eq_ignore_ascii_case(item));
         }
     }
@@ -9842,6 +9856,7 @@ impl Board {
                     self.entity(*id).is_some_and(|e| {
                         e.keys.iter().any(|k| k.eq_ignore_ascii_case(item))
                             || e.armor_items.iter().any(|a| a.eq_ignore_ascii_case(item))
+                            || e.stored_armor.iter().any(|a| a.eq_ignore_ascii_case(item))
                             || e.artifacts.iter().any(|a| a.eq_ignore_ascii_case(item))
                     })
                 });
