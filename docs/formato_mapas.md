@@ -912,6 +912,34 @@ Derrota al Señor de los Brujos con el Filo del Espíritu.
 - **6 Misión**: edita el **Título** (`# Misión - ...`), la **Descripción**
   (`[MISSION]`), el **Objetivo** (`[OBJECTIVE]`) y las **Notas** (`[NOTES]`).
   En Descripción/Notas, Mayús+Enter añade una línea nueva.
+- **7 Lógica**: panel de objetivos, llaves, cerraduras y salida:
+  - **Tipo de objetivo** (botones o teclas `1`-`5`): Jefe, Objeto, Escapar,
+    Sobrevivir y Rescatar PNJ; ajusta el texto del objetivo y el requisito de
+    salida. `T` edita el texto, `I` el objeto/llave exigido por la salida y
+    `K` la llave/objeto actual.
+  - **Requisito de salida** con botones o `R`: Libre, Matar a todos, Objetivo
+    u Objeto/llave (`requiere=...` en `[EXIT]`).
+  - **Cerradura en una puerta**: selecciona una puerta (clic derecho en Pintar
+    o clic en Entidades) y pulsa `K` (o en Lógica `L`) para elegir sin
+    cerradura, fortificada, Puerta Oriental o una llave/objeto. Se guarda en
+    `[LOCK]` y se valida con la salida y las llaves.
+  - **Asignar llave/objeto**: con un mueble seleccionado `M` crea el tesoro de
+    su sala con la etiqueta de la llave; con un enemigo `N` crea un efecto
+    `matar` que suelta la llave; `E` crea un efecto `buscar_tesoro` en la sala
+    seleccionada que la entrega. La selección de mueble/enemigo/puerta se
+    conserva al pasar de Pintar/Entidades a Lógica.
+- **Vista del tablero**: la rueda hace zoom (centrado en el cursor), el clic
+  central mantiene pulsado para desplazar (`pan`) y `F2` restablece zoom/pan
+  y cierra el inspector. Arriba a la izquierda hay chips para activar/ocultar
+  capas: Terreno, Muebles, Capas, Héroes, Monstruos, Trampas, Salas, Notas,
+  Efectos, Diagnóstico y Huella. Debajo aparece un **minimapa** con el
+  rectángulo visible. El **Diagnóstico** dibuja en el tablero casillas
+  inalcanzables en rojo, sugerencias de puertas en cian, aperturas de muro en
+  naranja e iconos de cerradura/llave. El clic derecho en una casilla vacía
+  selecciona su **sala** y abre el **Inspector** (rol, contenido, puertas,
+  cerraduras, ficha y nota de sala). En el informe de **Guardar**, hacer clic
+  en un aviso que incluya coordenadas `(x, y)` centra el tablero en esa casilla
+  y selecciona su sala.
 - Para recolocar elementos ya colocados: en **Entidades**, haz clic sobre un
   héroe, monstruo, mueble o capa para seleccionarlo; arrastra con el ratón para
   moverlo, `R` lo gira (muebles/capas/overlays) y `Supr`/`Backspace` lo borra.

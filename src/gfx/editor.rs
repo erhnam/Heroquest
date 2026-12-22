@@ -322,6 +322,10 @@ enum SelectorPurpose {
         index: usize,
         name: String,
     },
+    /// Elige o quita la cerradura `[LOCK]` de una puerta de borde.
+    DoorLockKey {
+        index: usize,
+    },
 }
 
 #[derive(Debug, Clone)]
@@ -1238,6 +1242,7 @@ pub enum EditorStep {
     Effects,
     Treasures,
     Mission,
+    Logic,
     Save,
 }
 
@@ -1249,6 +1254,8 @@ struct EditorHistory {
     doors: Vec<crate::map::map::DoorEdge>,
     entries: Vec<(i32, i32)>,
     exit: Option<(i32, i32)>,
+    exit_requires: crate::map::ExitRequirement,
+    locks: Vec<crate::map::map::MapLock>,
     teleports: Vec<(u8, i32, i32)>,
     mine_gold: Option<(u32, u32)>,
     heroes: Vec<EditorHero>,
@@ -1304,10 +1311,50 @@ struct CampaignEdit {
 }
 
 #[derive(Clone)]
+struct LogicEdit {
+    /// 0 = texto del objetivo, 1 = objeto/llave de salida, 2 = llave actual.
+    field: u8,
+    buffer: String,
+}
+
+#[derive(Clone)]
 struct SizeEdit {
     /// 0 = ancho, 1 = alto.
     field: u8,
     buffer: String,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct EditorLayers {
+    pub terrain: bool,
+    pub furniture: bool,
+    pub overlays: bool,
+    pub heroes: bool,
+    pub monsters: bool,
+    pub traps: bool,
+    pub rooms: bool,
+    pub labels: bool,
+    pub effects: bool,
+    pub diagnostics: bool,
+    pub footprints: bool,
+}
+
+impl Default for EditorLayers {
+    fn default() -> Self {
+        Self {
+            terrain: true,
+            furniture: true,
+            overlays: true,
+            heroes: true,
+            monsters: true,
+            traps: true,
+            rooms: true,
+            labels: true,
+            effects: true,
+            diagnostics: true,
+            footprints: false,
+        }
+    }
 }
 
 #[derive(Clone)]
@@ -1391,6 +1438,14 @@ pub struct EditorState {
     pub mission_notes: String,
     pub mission_field: usize,
     mission_edit: Option<MissionEdit>,
+    /// Cerraduras con llave (`[LOCK]`).
+    pub locks: Vec<crate::map::map::MapLock>,
+    /// Requisito de la salida (`[EXIT] ... requiere=...`).
+    pub exit_requires: crate::map::ExitRequirement,
+    /// Llave u objeto de misión actual para asignar desde la pestaña Lógica.
+    pub mission_key: String,
+    pub logic_field: usize,
+    logic_edit: Option<LogicEdit>,
     /// Metadatos de campaña (`maps/<clave>/campana.txt`).
     pub campaign_title: String,
     pub campaign_description: String,
@@ -1432,6 +1487,16 @@ pub struct EditorState {
     load_hold_dir: i8,
     load_hold_since: f64,
     load_repeat_at: f64,
+    /// Zoom y desplazamiento del tablero (rueda y clic central).
+    pub zoom: f32,
+    pub pan: (f32, f32),
+    pan_drag_last: Option<(f32, f32)>,
+    /// Capas visuales activas en el tablero.
+    pub layers: EditorLayers,
+    /// Sala seleccionada para el inspector (clic derecho en vacío).
+    pub selected_room: Option<u32>,
+    /// Rectángulos clicables del informe de Revisión (coordenada a la que saltar).
+    review_links: Vec<(macroquad::prelude::Rect, i32, i32)>,
     pub status: String,
 }
 
@@ -1494,6 +1559,11 @@ impl EditorState {
             mission_notes: String::new(),
             mission_field: 0,
             mission_edit: None,
+            locks: Vec::new(),
+            exit_requires: crate::map::ExitRequirement::Free,
+            mission_key: "Llave de la misión".to_string(),
+            logic_field: 0,
+            logic_edit: None,
             campaign_title: String::new(),
             campaign_description: String::new(),
             campaign_story: String::new(),
@@ -1526,6 +1596,12 @@ impl EditorState {
             load_hold_dir: 0,
             load_hold_since: 0.0,
             load_repeat_at: 0.0,
+            zoom: 1.0,
+            pan: (0.0, 0.0),
+            pan_drag_last: None,
+            layers: EditorLayers::default(),
+            selected_room: None,
+            review_links: Vec::new(),
             status: "Flechas/IzqDer: tamaño. Enter: pintar.".to_string(),
         }
     }
@@ -1905,7 +1981,13 @@ impl EditorState {
         self.mine_gold = map.mine_gold.as_ref().map(|m| (m.room, m.amount));
         self.entries = map.entries.clone();
         self.exit = map.exit;
+        self.exit_requires = map.exit_requires.clone();
+        self.locks = map.locks.clone();
         self.exit_suffix.clear();
+        self.logic_field = 0;
+        self.logic_edit = None;
+        self.mission_key =
+            first_key_in_loaded_map(&map).unwrap_or_else(|| "Llave de la misión".to_string());
         self.no_shop = map.no_shop;
         self.effects = map.effects.clone();
         self.room_tiles = map.room_tiles.clone();
@@ -2035,7 +2117,10 @@ impl EditorState {
                         }
                         let parts: Vec<&str> = line.split(',').map(str::trim).collect();
                         if parts.len() > 2 {
-                            self.exit_suffix = parts[2..].join(", ");
+                            let suffix = parts[2..].join(", ");
+                            if !suffix.trim_start().starts_with("requiere=") {
+                                self.exit_suffix = suffix;
+                            }
                         }
                     }
                 }
@@ -2221,6 +2306,8 @@ impl EditorState {
             doors: self.doors.clone(),
             entries: self.entries.clone(),
             exit: self.exit,
+            exit_requires: self.exit_requires.clone(),
+            locks: self.locks.clone(),
             teleports: self.teleports.clone(),
             mine_gold: self.mine_gold,
             heroes: self.heroes.clone(),
@@ -2254,6 +2341,8 @@ impl EditorState {
         self.doors = h.doors;
         self.entries = h.entries;
         self.exit = h.exit;
+        self.exit_requires = h.exit_requires;
+        self.locks = h.locks;
         self.teleports = h.teleports;
         self.mine_gold = h.mine_gold;
         self.heroes = h.heroes;
@@ -2277,6 +2366,7 @@ impl EditorState {
         }
         self.treasure_edit = None;
         self.mission_edit = None;
+        self.logic_edit = None;
         self.no_shop = h.no_shop;
         self.wandering = h.wandering;
         self.exit_suffix = h.exit_suffix;
@@ -2851,10 +2941,14 @@ impl EditorState {
         }
         if let Some((x, y)) = self.exit {
             out.push_str("\n[EXIT]\n");
-            if self.exit_suffix.trim().is_empty() {
-                out.push_str(&format!("{x}, {y}\n"));
-            } else {
-                out.push_str(&format!("{x}, {y}, {}\n", self.exit_suffix.trim()));
+            let req = exit_requirement_token(&self.exit_requires);
+            match (req, self.exit_suffix.trim().is_empty()) {
+                (Some(req), true) => out.push_str(&format!("{x}, {y}, {req}\n")),
+                (Some(req), false) => {
+                    out.push_str(&format!("{x}, {y}, {req}, {}\n", self.exit_suffix.trim()))
+                }
+                (None, true) => out.push_str(&format!("{x}, {y}\n")),
+                (None, false) => out.push_str(&format!("{x}, {y}, {}\n", self.exit_suffix.trim())),
             }
         }
         let mut stairs: Vec<(i32, i32, u32)> = Vec::new();
@@ -3154,6 +3248,13 @@ impl EditorState {
             let dir = if door.dir == 0 { "E" } else { "S" };
             let secret = if door.secret { ", secreta" } else { "" };
             out.push_str(&format!("{}, {}, {}{}\n", door.x, door.y, dir, secret));
+        }
+        if !self.locks.is_empty() {
+            out.push_str("\n[LOCK]\n");
+            for lock in &self.locks {
+                let dir = if lock.dir == 0 { "E" } else { "S" };
+                out.push_str(&format!("{}, {}, {}, {}\n", lock.x, lock.y, dir, lock.item));
+            }
         }
         for section in &self.extra_sections {
             let text = section.trim();
@@ -4205,6 +4306,7 @@ impl EditorState {
         }
         self.exit = Some((x, y));
         self.exit_suffix.clear();
+        self.exit_requires = crate::map::ExitRequirement::Free;
         self.status = format!("Salida / fin de misión en ({x}, {y}).");
     }
 
@@ -5615,6 +5717,39 @@ fn apply_selector_choices(ed: &mut EditorState, purpose: SelectorPurpose, values
             set_furniture_trap(ed, pos, Some((&name, damage)));
             ed.status = format!("Trampa de {furniture_name}: {name}:{damage}.");
         }
+        SelectorPurpose::DoorLockKey { index } => {
+            let Some(door) = ed.doors.get(index).cloned() else {
+                return;
+            };
+            let item = first.trim().to_string();
+            ed.push_history();
+            ed.locks
+                .retain(|lock| !(lock.x == door.x && lock.y == door.y && lock.dir == door.dir));
+            if item.is_empty() {
+                ed.status = "Cerradura quitada.".to_string();
+            } else {
+                ed.locks.push(crate::map::map::MapLock {
+                    x: door.x,
+                    y: door.y,
+                    dir: door.dir,
+                    item: item.clone(),
+                });
+                let lower = item.to_lowercase();
+                let bypass = lower.starts_with("fortaleza")
+                    || lower.starts_with("fortificado")
+                    || lower.contains("oriental")
+                    || lower.contains("magia_mental");
+                if !bypass {
+                    ed.mission_key = item.clone();
+                }
+                ed.status = format!(
+                    "Puerta de ({}, {}) borde {} cerrada con «{item}».",
+                    door.x,
+                    door.y,
+                    if door.dir == 0 { "E" } else { "S" }
+                );
+            }
+        }
     }
 }
 
@@ -5926,6 +6061,7 @@ fn editor_steps(kind: EditorKind) -> &'static [EditorStep] {
         EditorStep::Effects,
         EditorStep::Treasures,
         EditorStep::Mission,
+        EditorStep::Logic,
         EditorStep::Save,
     ];
     const CAMPAIGN_STEPS: &[EditorStep] = &[
@@ -5936,6 +6072,7 @@ fn editor_steps(kind: EditorKind) -> &'static [EditorStep] {
         EditorStep::Effects,
         EditorStep::Treasures,
         EditorStep::Mission,
+        EditorStep::Logic,
         EditorStep::Save,
     ];
     match kind {
@@ -5953,6 +6090,7 @@ fn step_short_name(step: EditorStep) -> &'static str {
         EditorStep::Effects => "Efectos",
         EditorStep::Treasures => "Tesoros",
         EditorStep::Mission => "Misión",
+        EditorStep::Logic => "Lógica",
         EditorStep::Save => "Guardar",
     }
 }
@@ -6024,7 +6162,10 @@ fn footer_help(step: EditorStep) -> &'static str {
             "A añadir · M varios · Supr/X borrar · ↑↓ · 1-5 selector/editar · Enter misión · Esc atrás"
         }
         EditorStep::Mission => {
-            "↑↓ campo · 1 Título · 2 Descripción · 3 Objetivo · 4 Notas · Enter guardar · Esc atrás"
+            "↑↓ campo · 1 Título · 2 Descripción · 3 Objetivo · 4 Notas · Enter lógica · Esc atrás"
+        }
+        EditorStep::Logic => {
+            "1-5 objetivo · T texto · I objeto · K llave · M mueble · N enemigo · E efecto · L puerta · Esc atrás"
         }
         EditorStep::Save => {
             "Enter/F5 guardar y jugar · F6 probar · F9 submenú · ←→ nº misión · Esc menú"
@@ -6836,7 +6977,7 @@ fn draw_selector_dialog(sel: &SelectorState) {
 /// Dibuja el editor: rejilla + paleta lateral con miniaturas reales. El
 /// submenú inicial ocupa toda la pantalla como el menú principal; la lista
 /// para editar se muestra como modal sobre el editor.
-pub fn draw_editor(ed: &EditorState, assets: &Assets) {
+pub fn draw_editor(ed: &mut EditorState, assets: &Assets) {
     if ed.load_open && ed.load_menu {
         draw_entry_menu(ed);
         return;
@@ -6854,12 +6995,122 @@ pub fn draw_editor(ed: &EditorState, assets: &Assets) {
 fn tile_px(ed: &EditorState, panel_w: f32) -> (f32, f32, f32) {
     use macroquad::prelude::screen_height;
     use macroquad::prelude::screen_width;
-    let tile = ((screen_width() - panel_w - 20.0) / ed.width as f32)
+    let base = ((screen_width() - panel_w - 20.0) / ed.width as f32)
         .min((screen_height() - 20.0) / ed.height as f32)
-        .clamp(8.0, 48.0);
-    let ox = (screen_width() - panel_w - tile * ed.width as f32) / 2.0;
-    let oy = (screen_height() - tile * ed.height as f32) / 2.0;
+        .clamp(4.0, 48.0);
+    let tile = (base * ed.zoom).clamp(3.0, 120.0);
+    let ox = (screen_width() - panel_w - tile * ed.width as f32) / 2.0 + ed.pan.0;
+    let oy = (screen_height() - tile * ed.height as f32) / 2.0 + ed.pan.1;
     (ox, oy, tile)
+}
+
+fn zoom_editor_at(ed: &mut EditorState, mx: f32, my: f32, delta: f32) {
+    let (ox, oy, tile) = tile_px(ed, PANEL_W);
+    let fx = (mx - ox) / tile;
+    let fy = (my - oy) / tile;
+    let factor = if delta > 0.0 { 1.12 } else { 1.0 / 1.12 };
+    ed.zoom = (ed.zoom * factor).clamp(0.35, 4.0);
+    let (nox, noy, ntile) = tile_px(ed, PANEL_W);
+    ed.pan.0 += (mx - fx * ntile) - nox;
+    ed.pan.1 += (my - fy * ntile) - noy;
+}
+
+const LAYER_CHIP_LABELS: [&str; 11] = [
+    "Terreno",
+    "Muebles",
+    "Capas",
+    "Héroes",
+    "Monstruos",
+    "Trampas",
+    "Salas",
+    "Notas",
+    "Efectos",
+    "Diagn.",
+    "Huella",
+];
+
+fn layer_chip_rects() -> [(usize, Rect); 11] {
+    use macroquad::prelude::*;
+    let w = 54.0;
+    let h = 18.0;
+    let gap = 4.0;
+    std::array::from_fn(|i| {
+        let row = i / 6;
+        let col = i % 6;
+        (
+            i,
+            Rect::new(
+                8.0 + col as f32 * (w + gap),
+                8.0 + row as f32 * (h + 3.0),
+                w,
+                h,
+            ),
+        )
+    })
+}
+
+fn layer_enabled(ed: &EditorState, index: usize) -> bool {
+    match index {
+        0 => ed.layers.terrain,
+        1 => ed.layers.furniture,
+        2 => ed.layers.overlays,
+        3 => ed.layers.heroes,
+        4 => ed.layers.monsters,
+        5 => ed.layers.traps,
+        6 => ed.layers.rooms,
+        7 => ed.layers.labels,
+        8 => ed.layers.effects,
+        9 => ed.layers.diagnostics,
+        _ => ed.layers.footprints,
+    }
+}
+
+fn toggle_layer(ed: &mut EditorState, index: usize) {
+    match index {
+        0 => ed.layers.terrain = !ed.layers.terrain,
+        1 => ed.layers.furniture = !ed.layers.furniture,
+        2 => ed.layers.overlays = !ed.layers.overlays,
+        3 => ed.layers.heroes = !ed.layers.heroes,
+        4 => ed.layers.monsters = !ed.layers.monsters,
+        5 => ed.layers.traps = !ed.layers.traps,
+        6 => ed.layers.rooms = !ed.layers.rooms,
+        7 => ed.layers.labels = !ed.layers.labels,
+        8 => ed.layers.effects = !ed.layers.effects,
+        9 => ed.layers.diagnostics = !ed.layers.diagnostics,
+        _ => ed.layers.footprints = !ed.layers.footprints,
+    }
+    ed.status = format!(
+        "Capa {}: {}",
+        LAYER_CHIP_LABELS[index.min(LAYER_CHIP_LABELS.len() - 1)],
+        if layer_enabled(ed, index) {
+            "visible"
+        } else {
+            "oculta"
+        }
+    );
+}
+
+fn minimap_rect(ed: &EditorState) -> Rect {
+    use macroquad::prelude::*;
+    let max_w = 120.0;
+    let max_h = 88.0;
+    let scale = (max_w / ed.width.max(1) as f32).min(max_h / ed.height.max(1) as f32);
+    Rect::new(8.0, 56.0, ed.width as f32 * scale, ed.height as f32 * scale)
+}
+
+fn room_inspector_rect(ed: &EditorState) -> Option<Rect> {
+    use macroquad::prelude::*;
+    let room = ed.selected_room?;
+    if room == 0 {
+        return None;
+    }
+    let h = 176.0;
+    Some(Rect::new(
+        8.0,
+        (screen_height() - h - 8.0).max(150.0),
+        262.0,
+        h,
+    ))
 }
 
 fn cell_color(tile: Tile, has_entity: bool) -> macroquad::prelude::Color {
@@ -7268,17 +7519,38 @@ fn draw_grid(ed: &EditorState, assets: &Assets) {
         for x in 0..ed.width as i32 {
             let px = ox + x as f32 * tile;
             let py = oy + y as f32 * tile;
-            let has_entity = ed.heroes.iter().any(|e| e.x == x && e.y == y)
-                || ed.monsters.iter().any(|e| e.x == x && e.y == y)
-                || ed.furniture.iter().any(|e| e.x == x && e.y == y);
-            let kind = ed.tile_at(x, y);
-            draw_rectangle(px, py, tile, tile, cell_color(kind, has_entity));
+            let has_entity = (ed.layers.heroes && ed.heroes.iter().any(|e| e.x == x && e.y == y))
+                || (ed.layers.monsters && ed.monsters.iter().any(|e| e.x == x && e.y == y))
+                || ((ed.layers.furniture || ed.layers.overlays)
+                    && ed.furniture.iter().any(|e| e.x == x && e.y == y));
+            let raw_kind = ed.tile_at(x, y);
+            let kind = if !ed.layers.traps
+                && matches!(
+                    raw_kind,
+                    Tile::Trap { .. } | Tile::Pit { .. } | Tile::Blocked
+                ) {
+                Tile::Floor
+            } else {
+                raw_kind
+            };
+            if ed.layers.terrain {
+                draw_rectangle(px, py, tile, tile, cell_color(kind, has_entity));
+            } else {
+                let c = if (x + y) % 2 == 0 {
+                    Color::new(0.08, 0.075, 0.11, 1.0)
+                } else {
+                    Color::new(0.06, 0.055, 0.085, 1.0)
+                };
+                draw_rectangle(px, py, tile, tile, c);
+            }
             let room = rooms
                 .get(y as usize)
                 .and_then(|row| row.get(x as usize))
                 .copied()
                 .unwrap_or(0);
-            if room > 0
+            if ed.layers.terrain
+                && room > 0
+                && ed.layers.rooms
                 && matches!(
                     kind,
                     Tile::Floor | Tile::Trap { .. } | Tile::Pit { .. } | Tile::Stairs
@@ -7286,7 +7558,8 @@ fn draw_grid(ed: &EditorState, assets: &Assets) {
             {
                 draw_rectangle(px, py, tile, tile, room_tint_color(room));
             }
-            if tile >= 14.0
+            if ed.layers.terrain
+                && tile >= 14.0
                 && !stair_covered.contains(&(x, y))
                 && let Some(path) = tile_editor_icon(kind)
             {
@@ -7308,21 +7581,26 @@ fn draw_grid(ed: &EditorState, assets: &Assets) {
         }
     }
     // Escaleras multipieza: un solo PNG para toda la ficha (p. ej. 2x2).
-    for (bx, by, w, h, art) in &stair_spans {
-        let rot = ed.tile_rotation_at(*bx, *by);
-        draw_furniture_oriented(
-            assets,
-            crate::gfx::assets::tile_icon(*art),
-            ox + *bx as f32 * tile,
-            oy + *by as f32 * tile,
-            *w as f32 * tile,
-            *h as f32 * tile,
-            (rot / 90) as u8,
-            WHITE,
-        );
+    if ed.layers.terrain {
+        for (bx, by, w, h, art) in &stair_spans {
+            let rot = ed.tile_rotation_at(*bx, *by);
+            draw_furniture_oriented(
+                assets,
+                crate::gfx::assets::tile_icon(*art),
+                ox + *bx as f32 * tile,
+                oy + *by as f32 * tile,
+                *w as f32 * tile,
+                *h as f32 * tile,
+                (rot / 90) as u8,
+                WHITE,
+            );
+        }
     }
     // Fichas de habitación existentes (debajo de muros/entidades).
     for rt in &ed.room_tiles {
+        if !ed.layers.terrain {
+            break;
+        }
         let (x, y, w, h) = if rt.w > 0 && rt.h > 0 {
             (rt.x, rt.y, rt.w, rt.h)
         } else {
@@ -7409,39 +7687,49 @@ fn draw_grid(ed: &EditorState, assets: &Assets) {
             GREEN,
         );
     }
-    for hero in &ed.heroes {
-        let (px, py) = (ox + hero.x as f32 * tile, oy + hero.y as f32 * tile);
-        let drawn = hero_palette_image(&hero.class).is_some_and(|path| {
-            draw_icon(
-                assets,
-                path,
-                px + tile * 0.06,
-                py + tile * 0.06,
-                tile * 0.88,
-            )
-        });
-        if !drawn {
-            draw_circle(px + tile / 2.0, py + tile / 2.0, tile * 0.35, BLUE);
-            draw_text("H", px + tile * 0.32, py + tile * 0.68, tile * 0.4, WHITE);
+    if ed.layers.heroes {
+        for hero in &ed.heroes {
+            let (px, py) = (ox + hero.x as f32 * tile, oy + hero.y as f32 * tile);
+            let drawn = hero_palette_image(&hero.class).is_some_and(|path| {
+                draw_icon(
+                    assets,
+                    path,
+                    px + tile * 0.06,
+                    py + tile * 0.06,
+                    tile * 0.88,
+                )
+            });
+            if !drawn {
+                draw_circle(px + tile / 2.0, py + tile / 2.0, tile * 0.35, BLUE);
+                draw_text("H", px + tile * 0.32, py + tile * 0.68, tile * 0.4, WHITE);
+            }
         }
     }
-    for monster in &ed.monsters {
-        let (px, py) = (ox + monster.x as f32 * tile, oy + monster.y as f32 * tile);
-        let drawn = monster_palette_image(&monster.race).is_some_and(|path| {
-            draw_icon(
-                assets,
-                path,
-                px + tile * 0.06,
-                py + tile * 0.06,
-                tile * 0.88,
-            )
-        });
-        if !drawn {
-            draw_circle(px + tile / 2.0, py + tile / 2.0, tile * 0.35, RED);
-            draw_text("M", px + tile * 0.32, py + tile * 0.68, tile * 0.4, WHITE);
+    if ed.layers.monsters {
+        for monster in &ed.monsters {
+            let (px, py) = (ox + monster.x as f32 * tile, oy + monster.y as f32 * tile);
+            let drawn = monster_palette_image(&monster.race).is_some_and(|path| {
+                draw_icon(
+                    assets,
+                    path,
+                    px + tile * 0.06,
+                    py + tile * 0.06,
+                    tile * 0.88,
+                )
+            });
+            if !drawn {
+                draw_circle(px + tile / 2.0, py + tile / 2.0, tile * 0.35, RED);
+                draw_text("M", px + tile * 0.32, py + tile * 0.68, tile * 0.4, WHITE);
+            }
         }
     }
     for furniture in &ed.furniture {
+        if furniture.blocks_movement && !ed.layers.furniture {
+            continue;
+        }
+        if !furniture.blocks_movement && !ed.layers.overlays {
+            continue;
+        }
         let rotation = ed.furniture_rotation_at(furniture.x, furniture.y);
         let (bw, bh) = ed.base_footprint(furniture);
         let (w, h) = rotated_footprint(bw, bh, rotation);
@@ -7465,48 +7753,50 @@ fn draw_grid(ed: &EditorState, assets: &Assets) {
     // Indicador de sala: etiqueta con la letra/número en la primera casilla
     // visible de cada habitación (la tinta tenue por sala ya se pintó arriba).
     let mut seen_rooms: HashSet<u32> = HashSet::new();
-    for y in 0..ed.height as i32 {
-        for x in 0..ed.width as i32 {
-            let room = rooms
-                .get(y as usize)
-                .and_then(|row| row.get(x as usize))
-                .copied()
-                .unwrap_or(0);
-            if room == 0
-                || !matches!(
-                    ed.tile_at(x, y),
-                    Tile::Floor | Tile::Trap { .. } | Tile::Pit { .. } | Tile::Stairs
-                )
-                || !seen_rooms.insert(room)
-            {
-                continue;
+    if ed.layers.rooms {
+        for y in 0..ed.height as i32 {
+            for x in 0..ed.width as i32 {
+                let room = rooms
+                    .get(y as usize)
+                    .and_then(|row| row.get(x as usize))
+                    .copied()
+                    .unwrap_or(0);
+                if room == 0
+                    || !matches!(
+                        ed.tile_at(x, y),
+                        Tile::Floor | Tile::Trap { .. } | Tile::Pit { .. } | Tile::Stairs
+                    )
+                    || !seen_rooms.insert(room)
+                {
+                    continue;
+                }
+                let px = ox + x as f32 * tile;
+                let py = oy + y as f32 * tile;
+                let badge = (tile * 0.42).clamp(8.0, 16.0);
+                draw_rectangle(
+                    px + 1.0,
+                    py + 1.0,
+                    badge,
+                    badge,
+                    Color::new(0.05, 0.04, 0.08, 0.78),
+                );
+                draw_rectangle_lines(
+                    px + 1.0,
+                    py + 1.0,
+                    badge,
+                    badge,
+                    1.0,
+                    crate::gfx::menu::GOLD,
+                );
+                let label = room_char(room, '?').to_string();
+                crate::gfx::menu::text_centered(
+                    &label,
+                    px + 1.0 + badge / 2.0,
+                    py + 1.0 + badge * 0.78,
+                    (badge * 0.78).max(8.0),
+                    crate::gfx::menu::GOLD,
+                );
             }
-            let px = ox + x as f32 * tile;
-            let py = oy + y as f32 * tile;
-            let badge = (tile * 0.42).clamp(8.0, 16.0);
-            draw_rectangle(
-                px + 1.0,
-                py + 1.0,
-                badge,
-                badge,
-                Color::new(0.05, 0.04, 0.08, 0.78),
-            );
-            draw_rectangle_lines(
-                px + 1.0,
-                py + 1.0,
-                badge,
-                badge,
-                1.0,
-                crate::gfx::menu::GOLD,
-            );
-            let label = room_char(room, '?').to_string();
-            crate::gfx::menu::text_centered(
-                &label,
-                px + 1.0 + badge / 2.0,
-                py + 1.0 + badge * 0.78,
-                (badge * 0.78).max(8.0),
-                crate::gfx::menu::GOLD,
-            );
         }
     }
     draw_selection_highlight(ed, ox, oy, tile);
@@ -7770,6 +8060,574 @@ fn draw_grid(ed: &EditorState, assets: &Assets) {
             );
         }
     }
+    draw_board_hud(ed, assets, ox, oy, tile);
+}
+
+fn room_first_cell(rooms: &[Vec<u32>], room: u32) -> Option<(i32, i32)> {
+    for (y, row) in rooms.iter().enumerate() {
+        for (x, value) in row.iter().enumerate() {
+            if *value == room {
+                return Some((x as i32, y as i32));
+            }
+        }
+    }
+    None
+}
+
+fn draw_layer_chips(ed: &EditorState) {
+    use macroquad::prelude::*;
+    let mp = vec2(mouse_position().0, mouse_position().1);
+    for (index, rect) in layer_chip_rects() {
+        let active = layer_enabled(ed, index);
+        let hover = point_in_rect(rect, mp);
+        draw_rectangle(
+            rect.x,
+            rect.y,
+            rect.w,
+            rect.h,
+            if active {
+                Color::new(0.28, 0.23, 0.14, 0.92)
+            } else if hover {
+                Color::new(0.22, 0.20, 0.28, 0.92)
+            } else {
+                Color::new(0.08, 0.07, 0.11, 0.86)
+            },
+        );
+        draw_rectangle_lines(
+            rect.x,
+            rect.y,
+            rect.w,
+            rect.h,
+            1.0,
+            if active {
+                crate::gfx::menu::GOLD
+            } else {
+                crate::gfx::menu::EDGE
+            },
+        );
+        let label = crate::gfx::menu::ellipsis(LAYER_CHIP_LABELS[index], rect.w - 4.0, 8);
+        crate::gfx::menu::text_centered(
+            &label,
+            rect.x + rect.w / 2.0,
+            rect.y + 13.0,
+            8.0,
+            if active {
+                crate::gfx::menu::GOLD
+            } else {
+                crate::gfx::menu::MUTED
+            },
+        );
+    }
+}
+
+fn draw_minimap(ed: &EditorState, ox: f32, oy: f32, tile: f32) {
+    use macroquad::prelude::*;
+    let rect = minimap_rect(ed);
+    if rect.w <= 0.0 || rect.h <= 0.0 {
+        return;
+    }
+    draw_rectangle(
+        rect.x - 2.0,
+        rect.y - 2.0,
+        rect.w + 4.0,
+        rect.h + 4.0,
+        Color::new(0.03, 0.03, 0.05, 0.88),
+    );
+    draw_rectangle_lines(
+        rect.x - 2.0,
+        rect.y - 2.0,
+        rect.w + 4.0,
+        rect.h + 4.0,
+        1.0,
+        crate::gfx::menu::GOLD,
+    );
+    let sx = rect.w / ed.width.max(1) as f32;
+    let sy = rect.h / ed.height.max(1) as f32;
+    for y in 0..ed.height {
+        for x in 0..ed.width {
+            let kind = ed.tile_at(x as i32, y as i32);
+            let color = match kind {
+                Tile::Wall => Color::new(0.16, 0.15, 0.19, 1.0),
+                Tile::Blocked => Color::new(0.34, 0.32, 0.36, 1.0),
+                Tile::Floor => Color::new(0.62, 0.58, 0.50, 1.0),
+                Tile::Stairs => Color::new(0.20, 0.65, 0.35, 1.0),
+                Tile::Trap { .. } => Color::new(0.78, 0.25, 0.22, 1.0),
+                Tile::Pit { .. } => Color::new(0.18, 0.20, 0.48, 1.0),
+                Tile::Door { .. } => Color::new(0.95, 0.72, 0.25, 1.0),
+                Tile::SecretDoor { .. } => Color::new(0.62, 0.38, 0.82, 1.0),
+            };
+            draw_rectangle(
+                rect.x + x as f32 * sx,
+                rect.y + y as f32 * sy,
+                sx.max(0.6),
+                sy.max(0.6),
+                color,
+            );
+        }
+    }
+    for f in &ed.furniture {
+        if f.blocks_movement && !ed.layers.furniture {
+            continue;
+        }
+        if !f.blocks_movement && !ed.layers.overlays {
+            continue;
+        }
+        let (bw, bh) = ed.base_footprint(f);
+        let (w, h) = rotated_footprint(bw, bh, ed.furniture_rotation_at(f.x, f.y));
+        draw_rectangle(
+            rect.x + f.x as f32 * sx,
+            rect.y + f.y as f32 * sy,
+            (w as f32 * sx).max(1.0),
+            (h as f32 * sy).max(1.0),
+            Color::new(0.85, 0.70, 0.25, 0.85),
+        );
+    }
+    for hero in &ed.heroes {
+        draw_circle(
+            rect.x + (hero.x as f32 + 0.5) * sx,
+            rect.y + (hero.y as f32 + 0.5) * sy,
+            (sx.min(sy) * 0.45).clamp(1.0, 3.0),
+            Color::new(0.25, 0.55, 1.0, 1.0),
+        );
+    }
+    for monster in &ed.monsters {
+        draw_circle(
+            rect.x + (monster.x as f32 + 0.5) * sx,
+            rect.y + (monster.y as f32 + 0.5) * sy,
+            (sx.min(sy) * 0.45).clamp(1.0, 3.0),
+            Color::new(1.0, 0.25, 0.25, 1.0),
+        );
+    }
+    if let Some((ex, ey)) = ed.exit {
+        draw_rectangle_lines(
+            rect.x + ex as f32 * sx - 1.0,
+            rect.y + ey as f32 * sy - 1.0,
+            (sx + 2.0).max(3.0),
+            (sy + 2.0).max(3.0),
+            1.5,
+            Color::new(0.25, 1.0, 0.35, 1.0),
+        );
+    }
+    // Rectángulo de la zona visible del tablero.
+    let board_right = (screen_width() - PANEL_W - 12.0).max(0.0);
+    let board_bottom = (screen_height() - 6.0).max(0.0);
+    let vx0 = ((0.0 - ox) / tile).clamp(0.0, ed.width as f32);
+    let vy0 = ((0.0 - oy) / tile).clamp(0.0, ed.height as f32);
+    let vx1 = ((board_right - ox) / tile).clamp(0.0, ed.width as f32);
+    let vy1 = ((board_bottom - oy) / tile).clamp(0.0, ed.height as f32);
+    draw_rectangle_lines(
+        rect.x + vx0 * sx,
+        rect.y + vy0 * sy,
+        ((vx1 - vx0) * sx).max(2.0),
+        ((vy1 - vy0) * sy).max(2.0),
+        1.0,
+        Color::new(1.0, 1.0, 1.0, 0.85),
+    );
+    crate::gfx::menu::text_centered(
+        &format!("{:.0}%", ed.zoom * 100.0),
+        rect.x + rect.w / 2.0,
+        rect.y + rect.h + 11.0,
+        9.0,
+        crate::gfx::menu::MUTED,
+    );
+}
+
+fn draw_board_hud(ed: &EditorState, _assets: &Assets, ox: f32, oy: f32, tile: f32) {
+    use macroquad::prelude::*;
+    let rooms = ed.effective_room_ids();
+
+    // Huellas de muebles, fichas y entidades.
+    if ed.layers.footprints {
+        for f in &ed.furniture {
+            let (bw, bh) = ed.base_footprint(f);
+            let (w, h) = rotated_footprint(bw, bh, ed.furniture_rotation_at(f.x, f.y));
+            let color = if f.blocks_movement {
+                Color::new(1.0, 0.82, 0.30, 0.9)
+            } else {
+                Color::new(0.30, 0.85, 0.95, 0.9)
+            };
+            draw_rectangle_lines(
+                ox + f.x as f32 * tile + 1.0,
+                oy + f.y as f32 * tile + 1.0,
+                w as f32 * tile - 2.0,
+                h as f32 * tile - 2.0,
+                1.5,
+                color,
+            );
+        }
+        for rt in &ed.room_tiles {
+            let (x, y, w, h) = if rt.w > 0 && rt.h > 0 {
+                (rt.x, rt.y, rt.w, rt.h)
+            } else {
+                room_bbox_from_rooms(&rooms, rt.room).unwrap_or((rt.x, rt.y, rt.w, rt.h))
+            };
+            if w > 0 && h > 0 {
+                draw_rectangle_lines(
+                    ox + x as f32 * tile + 1.0,
+                    oy + y as f32 * tile + 1.0,
+                    w as f32 * tile - 2.0,
+                    h as f32 * tile - 2.0,
+                    1.5,
+                    Color::new(0.35, 0.95, 1.0, 0.85),
+                );
+            }
+        }
+    }
+
+    // Marcadores de efectos por sala.
+    if ed.layers.effects {
+        let mut per_room: HashMap<u32, usize> = HashMap::new();
+        for effect in &ed.effects {
+            let Some(room) = effect.room else {
+                continue;
+            };
+            let Some((cx, cy)) = room_first_cell(&rooms, room) else {
+                continue;
+            };
+            let n = per_room.entry(room).or_insert(0);
+            let dx = (*n % 3) as f32 * 0.18;
+            let dy = (*n / 3) as f32 * 0.18;
+            *n += 1;
+            let px = ox + (cx as f32 + 0.58 + dx) * tile;
+            let py = oy + (cy as f32 + 0.10 + dy) * tile;
+            let s = (tile * 0.34).clamp(8.0, 15.0);
+            draw_rectangle(px, py, s, s, Color::new(0.55, 0.25, 0.70, 0.95));
+            draw_rectangle_lines(px, py, s, s, 1.0, WHITE);
+            crate::gfx::menu::text_centered(
+                "E",
+                px + s / 2.0,
+                py + s * 0.78,
+                (s * 0.72).max(7.0),
+                WHITE,
+            );
+        }
+    }
+
+    // Etiquetas, notas de sala, diagnóstico, llaves y cerraduras.
+    let parsed = if ed.layers.labels || ed.layers.diagnostics {
+        ed.render_map().ok().and_then(|text| {
+            crate::map::Map::parse_with_base(&text, "maps/editor_preview.txt").ok()
+        })
+    } else {
+        None
+    };
+    if ed.layers.labels
+        && let Some(map) = &parsed
+    {
+        for note in &map.room_notes {
+            if let Some((cx, cy)) = room_first_cell(&rooms, note.0) {
+                let px = ox + cx as f32 * tile;
+                let py = oy + cy as f32 * tile;
+                let s = (tile * 0.34).clamp(8.0, 15.0);
+                draw_rectangle(
+                    px + tile - s - 1.0,
+                    py + 1.0,
+                    s,
+                    s,
+                    Color::new(0.20, 0.30, 0.55, 0.95),
+                );
+                draw_rectangle_lines(px + tile - s - 1.0, py + 1.0, s, s, 1.0, WHITE);
+                crate::gfx::menu::text_centered(
+                    "N",
+                    px + tile - s / 2.0 - 1.0,
+                    py + s * 0.78,
+                    (s * 0.72).max(7.0),
+                    WHITE,
+                );
+            }
+        }
+        for label in &map.labels {
+            let px = ox + label.x as f32 * tile;
+            let py = oy + label.y as f32 * tile;
+            let shown = crate::gfx::menu::ellipsis(&label.text, (tile * 1.6).max(30.0), 10);
+            draw_rectangle(
+                px + 1.0,
+                py + tile - 13.0,
+                (tile - 2.0).max(20.0),
+                12.0,
+                Color::new(0.04, 0.04, 0.07, 0.72),
+            );
+            crate::gfx::menu::text(
+                &shown,
+                px + 3.0,
+                py + tile - 3.0,
+                10.0,
+                Color::new(0.95, 0.90, 0.72, 1.0),
+            );
+        }
+    }
+    if ed.layers.diagnostics {
+        if let Some(map) = &parsed {
+            let reachable = crate::map::reachable_from_start(map);
+            for y in 0..map.height as i32 {
+                for x in 0..map.width as i32 {
+                    if map.is_walkable_or_door(x, y) && !reachable.contains(&(x, y)) {
+                        draw_rectangle(
+                            ox + x as f32 * tile,
+                            oy + y as f32 * tile,
+                            tile,
+                            tile,
+                            Color::new(0.95, 0.18, 0.18, 0.22),
+                        );
+                    }
+                }
+            }
+            for (x, y, dir) in crate::map::suggest_connections(map).into_iter().take(12) {
+                let px = ox + x as f32 * tile;
+                let py = oy + y as f32 * tile;
+                let thick = (tile * 0.18).max(3.0);
+                let color = Color::new(0.20, 0.95, 0.95, 0.95);
+                if dir == 0 {
+                    draw_rectangle(px + tile - thick / 2.0, py, thick, tile, color);
+                } else {
+                    draw_rectangle(px, py + tile - thick / 2.0, tile, thick, color);
+                }
+            }
+            for (x, y) in crate::map::suggest_wall_breaks(map).into_iter().take(12) {
+                draw_rectangle_lines(
+                    ox + x as f32 * tile + 2.0,
+                    oy + y as f32 * tile + 2.0,
+                    tile - 4.0,
+                    tile - 4.0,
+                    2.0,
+                    Color::new(1.0, 0.55, 0.15, 0.95),
+                );
+            }
+        }
+        for lock in &ed.locks {
+            let px = ox + lock.x as f32 * tile;
+            let py = oy + lock.y as f32 * tile;
+            let (cx, cy) = if lock.dir == 0 {
+                (px + tile, py + tile / 2.0)
+            } else {
+                (px + tile / 2.0, py + tile)
+            };
+            let s = (tile * 0.36).clamp(9.0, 16.0);
+            let lower = lock.item.to_lowercase();
+            let glyph = if lower.starts_with("fortaleza") || lower.starts_with("fortificado") {
+                "F"
+            } else if lower.contains("oriental") || lower.contains("magia_mental") {
+                "O"
+            } else {
+                "L"
+            };
+            draw_rectangle(
+                cx - s / 2.0,
+                cy - s / 2.0,
+                s,
+                s,
+                Color::new(0.95, 0.72, 0.15, 0.95),
+            );
+            draw_rectangle_lines(
+                cx - s / 2.0,
+                cy - s / 2.0,
+                s,
+                s,
+                1.0,
+                Color::new(0.2, 0.12, 0.05, 1.0),
+            );
+            crate::gfx::menu::text_centered(
+                glyph,
+                cx,
+                cy + s * 0.30,
+                (s * 0.78).max(8.0),
+                Color::new(0.12, 0.08, 0.02, 1.0),
+            );
+        }
+        // Llaves/objetos de misión en tesoros.
+        for treasure in &ed.treasures {
+            if !treasure.label.to_lowercase().contains("llave") {
+                continue;
+            }
+            let Some((cx, cy)) = room_first_cell(&rooms, treasure.room) else {
+                continue;
+            };
+            let px = ox + (cx as f32 + 0.62) * tile;
+            let py = oy + (cy as f32 + 0.42) * tile;
+            let s = (tile * 0.34).clamp(8.0, 15.0);
+            draw_circle(
+                px + s / 2.0,
+                py + s / 2.0,
+                s * 0.55,
+                Color::new(0.95, 0.80, 0.25, 0.95),
+            );
+            draw_rectangle_lines(px, py, s, s, 1.0, Color::new(0.2, 0.12, 0.05, 1.0));
+            crate::gfx::menu::text_centered(
+                "K",
+                px + s / 2.0,
+                py + s * 0.78,
+                (s * 0.72).max(7.0),
+                Color::new(0.12, 0.08, 0.02, 1.0),
+            );
+        }
+    }
+
+    draw_minimap(ed, ox, oy, tile);
+    draw_layer_chips(ed);
+
+    if let Some(rect) = room_inspector_rect(ed) {
+        draw_room_inspector(ed, rect, parsed.as_ref(), &rooms);
+    }
+}
+
+fn draw_room_inspector(
+    ed: &EditorState,
+    rect: Rect,
+    map: Option<&crate::map::Map>,
+    rooms: &[Vec<u32>],
+) {
+    use macroquad::prelude::*;
+    let Some(room) = ed.selected_room else {
+        return;
+    };
+    let cells: Vec<(i32, i32)> = rooms
+        .iter()
+        .enumerate()
+        .flat_map(|(y, row)| {
+            row.iter()
+                .enumerate()
+                .filter(move |(_, r)| **r == room)
+                .map(move |(x, _)| (x as i32, y as i32))
+        })
+        .collect();
+    if cells.is_empty() {
+        return;
+    }
+    let heroes = ed
+        .heroes
+        .iter()
+        .filter(|h| ed.room_id_at(h.x, h.y) == room)
+        .count();
+    let enemies = ed
+        .monsters
+        .iter()
+        .filter(|m| ed.room_id_at(m.x, m.y) == room)
+        .count();
+    let furniture = ed
+        .furniture
+        .iter()
+        .filter(|f| ed.room_id_at(f.x, f.y) == room)
+        .count();
+    let treasures = ed.treasures.iter().filter(|t| t.room == room).count();
+    let effects = ed.effects.iter().filter(|e| e.room == Some(room)).count();
+    let traps = cells
+        .iter()
+        .filter(|(x, y)| {
+            matches!(
+                ed.tile_at(*x, *y),
+                Tile::Trap { .. } | Tile::Pit { .. } | Tile::Blocked
+            )
+        })
+        .count();
+    let stairs = cells
+        .iter()
+        .any(|(x, y)| matches!(ed.tile_at(*x, *y), Tile::Stairs));
+    let has_exit = ed
+        .exit
+        .is_some_and(|(ex, ey)| ed.room_id_at(ex, ey) == room);
+    let has_entry = ed
+        .entries
+        .iter()
+        .any(|&(ex, ey)| ed.room_id_at(ex, ey) == room);
+    let room_doors: Vec<_> = ed
+        .doors
+        .iter()
+        .filter(|d| {
+            ed.room_id_at(d.x, d.y) == room
+                || ed.room_id_at(
+                    if d.dir == 0 { d.x + 1 } else { d.x },
+                    if d.dir == 0 { d.y } else { d.y + 1 },
+                ) == room
+        })
+        .collect();
+    let locks = room_doors
+        .iter()
+        .filter(|d| {
+            ed.locks
+                .iter()
+                .any(|l| l.x == d.x && l.y == d.y && l.dir == d.dir)
+        })
+        .count();
+    let tile_name = ed
+        .room_tiles
+        .iter()
+        .find(|rt| rt.room == room)
+        .map(|rt| rt.image.as_str())
+        .unwrap_or("—");
+    let mut tags: Vec<&str> = Vec::new();
+    if has_exit {
+        tags.push("Salida");
+    }
+    if has_entry || stairs || heroes > 0 {
+        tags.push("Inicio");
+    }
+    if treasures > 0 {
+        tags.push("Tesoro");
+    }
+    if enemies > 0 {
+        tags.push("Combate");
+    }
+    if traps > 0 {
+        tags.push("Trampas");
+    }
+    if effects > 0 {
+        tags.push("Evento");
+    }
+    if tags.is_empty() {
+        if furniture > 0 {
+            tags.push("Mobiliario");
+        } else {
+            tags.push("Vacía");
+        }
+    }
+    draw_rectangle(
+        rect.x,
+        rect.y,
+        rect.w,
+        rect.h,
+        Color::new(0.06, 0.05, 0.09, 0.92),
+    );
+    draw_rectangle_lines(rect.x, rect.y, rect.w, rect.h, 1.5, crate::gfx::menu::GOLD);
+    crate::gfx::menu::text(
+        &format!("INSPECTOR · SALA {room} ({})", room_char(room, '?')),
+        rect.x + 8.0,
+        rect.y + 17.0,
+        12.0,
+        crate::gfx::menu::GOLD,
+    );
+    let mut y = rect.y + 34.0;
+    let lines = [
+        format!("Rol: {}", tags.join(" / ")),
+        format!("Casillas: {} · Ficha: {tile_name}", cells.len()),
+        format!("Héroes {heroes} · Enemigos {enemies} · Muebles {furniture} · Trampas {traps}"),
+        format!(
+            "Tesoros {treasures} · Efectos {effects} · Puertas {} · Cerraduras {locks}",
+            room_doors.len()
+        ),
+    ];
+    for line in lines {
+        for wrapped in crate::gfx::menu::wrap_all(&line, rect.w - 16.0, 11) {
+            if y > rect.y + rect.h - 20.0 {
+                break;
+            }
+            crate::gfx::menu::text(&wrapped, rect.x + 8.0, y, 11.0, WHITE);
+            y += 14.0;
+        }
+    }
+    if let Some(map) = map
+        && let Some((_, note)) = map.room_notes.iter().find(|(r, _)| *r == room)
+    {
+        for wrapped in crate::gfx::menu::wrap_all(&format!("Nota: {note}"), rect.w - 16.0, 10)
+            .into_iter()
+            .take(2)
+        {
+            if y + 12.0 > rect.y + rect.h - 4.0 {
+                break;
+            }
+            crate::gfx::menu::text(&wrapped, rect.x + 8.0, y, 10.0, crate::gfx::menu::MUTED);
+            y += 12.0;
+        }
+    }
 }
 
 pub fn pixel_to_cell_editor(
@@ -7791,7 +8649,7 @@ pub fn pixel_to_cell_editor(
     }
 }
 
-fn draw_panel(ed: &EditorState, assets: &Assets) {
+fn draw_panel(ed: &mut EditorState, assets: &Assets) {
     use macroquad::prelude::*;
     let layout = panel_layout(ed.step);
     let mp = vec2(mouse_position().0, mouse_position().1);
@@ -7872,6 +8730,7 @@ fn draw_panel(ed: &EditorState, assets: &Assets) {
         EditorStep::Effects => draw_effects_body(ed, layout.body),
         EditorStep::Treasures => draw_treasures_body(ed, layout.body),
         EditorStep::Mission => draw_mission_body(ed, layout.body),
+        EditorStep::Logic => draw_logic_body(ed, layout.body),
         EditorStep::Save => draw_save_body(ed, layout.body),
     }
     if let Some(info) = layout.info {
@@ -9081,6 +9940,825 @@ fn draw_mission_body(ed: &EditorState, body: Rect) {
     }
 }
 
+fn exit_requirement_token(req: &crate::map::ExitRequirement) -> Option<String> {
+    use crate::map::ExitRequirement;
+    match req {
+        ExitRequirement::Free => None,
+        ExitRequirement::KillAll => Some("requiere=kill_all".to_string()),
+        ExitRequirement::Objective => Some("requiere=objetivo".to_string()),
+        ExitRequirement::Item(item) => Some(format!("requiere=objeto:{item}")),
+    }
+}
+
+fn exit_requirement_label(req: &crate::map::ExitRequirement) -> String {
+    use crate::map::ExitRequirement;
+    match req {
+        ExitRequirement::Free => "Libre".to_string(),
+        ExitRequirement::KillAll => "Matar a todos".to_string(),
+        ExitRequirement::Objective => "Objetivo cumplido".to_string(),
+        ExitRequirement::Item(item) => format!("Objeto/llave: {item}"),
+    }
+}
+
+fn first_key_in_loaded_map(map: &crate::map::Map) -> Option<String> {
+    for treasure in &map.special_treasures {
+        if treasure.label.to_lowercase().contains("llave") && !treasure.label.trim().is_empty() {
+            return Some(treasure.label.trim().to_string());
+        }
+    }
+    for effect in &map.effects {
+        for action in &effect.actions {
+            if let crate::map::EffectAction::GiveKey(key) = action
+                && !key.trim().is_empty()
+            {
+                return Some(key.trim().to_string());
+            }
+        }
+    }
+    for lock in &map.locks {
+        let lower = lock.item.to_lowercase();
+        let bypass = lower.starts_with("fortaleza")
+            || lower.starts_with("fortificado")
+            || lower.contains("oriental")
+            || lower.contains("magia_mental");
+        if !bypass && !lock.item.trim().is_empty() {
+            return Some(lock.item.trim().to_string());
+        }
+    }
+    None
+}
+
+fn mission_key_names(ed: &EditorState) -> Vec<String> {
+    let mut names: Vec<String> = Vec::new();
+    let mut push = |key: &str| {
+        let trimmed = key.trim();
+        if !trimmed.is_empty() && !names.iter().any(|n| n.eq_ignore_ascii_case(trimmed)) {
+            names.push(trimmed.to_string());
+        }
+    };
+    push(&ed.mission_key);
+    for treasure in &ed.treasures {
+        if treasure.label.to_lowercase().contains("llave") {
+            push(&treasure.label);
+        }
+    }
+    for effect in &ed.effects {
+        for action in &effect.actions {
+            if let crate::map::EffectAction::GiveKey(key) = action {
+                push(key);
+            }
+        }
+    }
+    for lock in &ed.locks {
+        let lower = lock.item.to_lowercase();
+        if !(lower.starts_with("fortaleza")
+            || lower.starts_with("fortificado")
+            || lower.contains("oriental")
+            || lower.contains("magia_mental"))
+        {
+            push(&lock.item);
+        }
+    }
+    names
+}
+
+fn open_door_lock_selector(ed: &mut EditorState, door_index: usize) {
+    let Some(door) = ed.doors.get(door_index).cloned() else {
+        ed.status = "Puerta no encontrada.".to_string();
+        return;
+    };
+    let current = ed
+        .locks
+        .iter()
+        .find(|lock| lock.x == door.x && lock.y == door.y && lock.dir == door.dir)
+        .map(|lock| lock.item.clone());
+    let mut options = vec![
+        SelectorOption {
+            value: String::new(),
+            label: "Sin cerradura".to_string(),
+        },
+        SelectorOption {
+            value: "fortificado".to_string(),
+            label: "Fortificado (2 dados rojos < Cuerpo)".to_string(),
+        },
+        SelectorOption {
+            value: "puerta_oriental".to_string(),
+            label: "Puerta Oriental (tirada de Mente)".to_string(),
+        },
+    ];
+    for key in mission_key_names(ed) {
+        let lower = key.to_lowercase();
+        if lower == "fortificado" || lower == "puerta_oriental" {
+            continue;
+        }
+        let label = if key.eq_ignore_ascii_case(&ed.mission_key) {
+            format!("Llave actual: {key}")
+        } else {
+            format!("Llave: {key}")
+        };
+        if !options
+            .iter()
+            .any(|opt| opt.value.eq_ignore_ascii_case(&key))
+        {
+            options.push(SelectorOption { value: key, label });
+        }
+    }
+    open_selector(
+        ed,
+        format!(
+            "Cerradura de puerta ({}, {}) borde {}",
+            door.x,
+            door.y,
+            if door.dir == 0 { "E" } else { "S" }
+        ),
+        options,
+        current.as_deref(),
+        false,
+        SelectorPurpose::DoorLockKey { index: door_index },
+    );
+}
+
+fn next_effect_id(ed: &EditorState, base: &str) -> String {
+    let mut clean = String::new();
+    for ch in base.trim().to_lowercase().chars() {
+        if ch.is_ascii_alphanumeric() {
+            clean.push(ch);
+        } else if !clean.ends_with('_') {
+            clean.push('_');
+        }
+    }
+    let base = clean.trim_matches('_');
+    let base = if base.is_empty() { "efecto" } else { base };
+    if !ed.effects.iter().any(|e| e.id == base) {
+        return base.to_string();
+    }
+    (2..1000)
+        .map(|n| format!("{base}_{n}"))
+        .find(|id| !ed.effects.iter().any(|e| e.id == *id))
+        .unwrap_or_else(|| format!("{base}_nuevo"))
+}
+
+fn objective_template_text(_ed: &EditorState, index: usize) -> &'static str {
+    match index {
+        0 => "Derrota al jefe de la misión.",
+        1 => "Consigue el objeto de misión y llega a la salida.",
+        2 => "Escapa por la salida.",
+        3 => "Sobrevive y elimina a todos los enemigos.",
+        4 => "Rescata al PNJ y llega a la salida.",
+        _ => "Cumple el objetivo de la misión.",
+    }
+}
+
+fn looks_like_template_objective(text: &str) -> bool {
+    let t = text.trim();
+    t.is_empty()
+        || t.starts_with("Derrota al jefe")
+        || t.starts_with("Consigue el objeto")
+        || t.starts_with("Consigue «")
+        || t.starts_with("Escapa por la salida")
+        || t.starts_with("Sobrevive")
+        || t.starts_with("Rescata al PNJ")
+}
+
+fn objective_template_index(ed: &EditorState) -> usize {
+    let text = ed.mission_objective.trim();
+    if text.starts_with("Derrota al jefe") {
+        0
+    } else if text.starts_with("Consigue el objeto") || text.starts_with("Consigue «") {
+        1
+    } else if text.starts_with("Escapa por la salida") {
+        2
+    } else if text.starts_with("Sobrevive") {
+        3
+    } else if text.starts_with("Rescata al PNJ") {
+        4
+    } else {
+        use crate::map::ExitRequirement;
+        match ed.exit_requires {
+            ExitRequirement::KillAll => 0,
+            ExitRequirement::Item(_) => 1,
+            ExitRequirement::Free => 2,
+            ExitRequirement::Objective => 4,
+        }
+    }
+}
+
+fn apply_objective_template(ed: &mut EditorState, index: usize) {
+    use crate::map::ExitRequirement;
+    ed.push_history();
+    let default_text = objective_template_text(ed, index);
+    if looks_like_template_objective(&ed.mission_objective) {
+        ed.mission_objective = default_text.to_string();
+    }
+    match index {
+        0 => ed.exit_requires = ExitRequirement::KillAll,
+        1 => {
+            let item = match &ed.exit_requires {
+                ExitRequirement::Item(item) if !item.trim().is_empty() => item.clone(),
+                _ => {
+                    if ed.mission_key.trim().is_empty() {
+                        "Llave de la misión".to_string()
+                    } else {
+                        ed.mission_key.trim().to_string()
+                    }
+                }
+            };
+            ed.mission_key = item.clone();
+            ed.exit_requires = ExitRequirement::Item(item);
+        }
+        2 => ed.exit_requires = ExitRequirement::Free,
+        3 => ed.exit_requires = ExitRequirement::KillAll,
+        _ => ed.exit_requires = ExitRequirement::Objective,
+    }
+    ed.logic_field = index.min(2);
+    ed.status = format!(
+        "Objetivo rápido: {} · salida: {}",
+        match index {
+            0 => "derrotar al jefe",
+            1 => "conseguir objeto",
+            2 => "escapar",
+            3 => "sobrevivir",
+            _ => "rescatar PNJ",
+        },
+        exit_requirement_label(&ed.exit_requires)
+    );
+}
+
+fn set_exit_requirement_choice(ed: &mut EditorState, choice: usize) {
+    use crate::map::ExitRequirement;
+    ed.push_history();
+    match choice {
+        0 => ed.exit_requires = ExitRequirement::Free,
+        1 => ed.exit_requires = ExitRequirement::KillAll,
+        2 => ed.exit_requires = ExitRequirement::Objective,
+        _ => {
+            let item = match &ed.exit_requires {
+                ExitRequirement::Item(item) if !item.trim().is_empty() => item.clone(),
+                _ => {
+                    if ed.mission_key.trim().is_empty() {
+                        "Llave de la misión".to_string()
+                    } else {
+                        ed.mission_key.trim().to_string()
+                    }
+                }
+            };
+            ed.mission_key = item.clone();
+            ed.exit_requires = ExitRequirement::Item(item);
+        }
+    }
+    ed.status = format!(
+        "Requisito de salida: {}.",
+        exit_requirement_label(&ed.exit_requires)
+    );
+}
+
+fn cycle_exit_requirement(ed: &mut EditorState) {
+    let next = match ed.exit_requires {
+        crate::map::ExitRequirement::Free => 1,
+        crate::map::ExitRequirement::KillAll => 2,
+        crate::map::ExitRequirement::Objective => 3,
+        crate::map::ExitRequirement::Item(_) => 0,
+    };
+    set_exit_requirement_choice(ed, next);
+}
+
+fn handle_door_lock_key(ed: &mut EditorState) {
+    match ed.selected() {
+        Some(EditorSelection {
+            kind: SelectionKind::Door,
+            index,
+        }) => open_door_lock_selector(ed, index),
+        _ => {
+            ed.status =
+                "Selecciona una puerta (clic derecho en Pintar o clic en Entidades) para cerrarla con llave."
+                    .to_string();
+        }
+    }
+}
+
+fn selected_target_room(ed: &EditorState) -> Option<u32> {
+    match ed.selected()? {
+        EditorSelection {
+            kind: SelectionKind::Furniture,
+            index,
+        } => {
+            let f = ed.furniture.get(index)?;
+            let room = ed.room_id_at(f.x, f.y);
+            (room > 0).then_some(room)
+        }
+        EditorSelection {
+            kind: SelectionKind::Monster,
+            index,
+        } => {
+            let m = ed.monsters.get(index)?;
+            let room = ed.room_id_at(m.x, m.y);
+            (room > 0).then_some(room)
+        }
+        EditorSelection {
+            kind: SelectionKind::Door,
+            index,
+        } => {
+            let d = ed.doors.get(index)?;
+            let room = ed
+                .room_id_at(d.x, d.y)
+                .max(ed.room_id_at(d.x + 1, d.y))
+                .max(ed.room_id_at(d.x, d.y + 1));
+            (room > 0).then_some(room)
+        }
+        EditorSelection {
+            kind: SelectionKind::RoomTile,
+            index,
+        } => ed.room_tiles.get(index).map(|rt| rt.room),
+        EditorSelection {
+            kind: SelectionKind::Tile,
+            index,
+        } => ed
+            .tile_index_coords(index)
+            .map(|(x, y)| ed.room_id_at(x, y))
+            .filter(|room| *room > 0),
+        _ => None,
+    }
+}
+
+fn selected_label(ed: &EditorState) -> String {
+    match ed.selected() {
+        Some(sel) => format!(
+            "{} en {:?}",
+            ed.selection_label(sel),
+            ed.selected_anchor(sel)
+                .map(|(x, y)| format!("({x},{y})"))
+                .unwrap_or_else(|| "(?)".to_string())
+        ),
+        None => "ninguna".to_string(),
+    }
+}
+
+fn assign_key_to_selected_furniture(ed: &mut EditorState) -> Result<(), String> {
+    let key = ed.mission_key.trim().to_string();
+    if key.is_empty() {
+        return Err("Escribe primero una llave/objeto actual (K).".into());
+    }
+    if !key.to_lowercase().contains("llave") {
+        return Err(
+            "Para asignar a un mueble/sala el nombre debe contener «llave» (p. ej. Llave de Cobre)."
+                .to_string(),
+        );
+    }
+    let Some(sel) = ed.selected() else {
+        return Err("Selecciona un mueble en Pintar/Entidades y vuelve a Lógica.".into());
+    };
+    if sel.kind != SelectionKind::Furniture {
+        return Err("La selección actual no es un mueble.".into());
+    }
+    let Some(f) = ed.furniture.get(sel.index).cloned() else {
+        return Err("Mueble no encontrado.".into());
+    };
+    let room = ed.room_id_at(f.x, f.y);
+    if room == 0 {
+        return Err("El mueble está en pasillo; colócalo en una sala o usa E (efecto).".into());
+    }
+    ed.push_history();
+    if let Some(existing) = ed
+        .treasures
+        .iter_mut()
+        .find(|t| t.room == room && t.label.eq_ignore_ascii_case(&key))
+    {
+        existing.label = key.clone();
+    } else {
+        let tr = empty_treasure(room, &key);
+        ed.treasures.push(tr);
+        ed.treasure_index = ed.treasures.len() - 1;
+    }
+    ed.status = format!(
+        "Llave «{key}» asignada como tesoro de la sala {room} (mueble {}).",
+        f.name
+    );
+    Ok(())
+}
+
+fn assign_key_to_selected_enemy(ed: &mut EditorState) -> Result<(), String> {
+    let key = ed.mission_key.trim().to_string();
+    if key.is_empty() {
+        return Err("Escribe primero una llave/objeto actual (K).".into());
+    }
+    let Some(sel) = ed.selected() else {
+        return Err("Selecciona un enemigo en Pintura/Entidades y vuelve a Lógica.".into());
+    };
+    if sel.kind != SelectionKind::Monster {
+        return Err("La selección actual no es un enemigo.".into());
+    }
+    let Some(m) = ed.monsters.get(sel.index).cloned() else {
+        return Err("Enemigo no encontrado.".into());
+    };
+    let enemy_name = ed
+        .monster_meta
+        .get(&(m.x, m.y, m.race.clone()))
+        .map(|meta| {
+            meta.extra
+                .split(',')
+                .find_map(|part| {
+                    let (k, v) = part.split_once('=')?;
+                    k.trim()
+                        .eq_ignore_ascii_case("nombre")
+                        .then(|| v.trim().to_string())
+                })
+                .filter(|name| !name.is_empty())
+                .unwrap_or_else(|| m.race.clone())
+        })
+        .unwrap_or_else(|| m.race.clone());
+    let room = ed.room_id_at(m.x, m.y);
+    let id = next_effect_id(ed, &format!("dar_{}", key));
+    ed.push_history();
+    ed.effects.push(MissionEffect {
+        id: id.clone(),
+        trigger: EffectTrigger::Kill,
+        room: (room > 0).then_some(room),
+        requires: vec![EffectCondition::EnemyName(enemy_name.clone())],
+        actions: vec![
+            EffectAction::Message(format!("{enemy_name} suelta {key}.")),
+            EffectAction::GiveKey(key.clone()),
+        ],
+        repeat: false,
+    });
+    ed.status = format!("Efecto '{id}': {enemy_name} suelta «{key}» al morir.");
+    Ok(())
+}
+
+fn create_key_effect(ed: &mut EditorState) -> Result<(), String> {
+    let key = ed.mission_key.trim().to_string();
+    if key.is_empty() {
+        return Err("Escribe primero una llave/objeto actual (K).".into());
+    }
+    let room = selected_target_room(ed).or_else(|| {
+        ed.effective_room_ids()
+            .iter()
+            .flatten()
+            .copied()
+            .find(|room| *room > 0)
+    });
+    let Some(room) = room else {
+        return Err("No hay salas en el mapa para el efecto.".into());
+    };
+    let id = next_effect_id(ed, &format!("dar_{}", key));
+    ed.push_history();
+    ed.effects.push(MissionEffect {
+        id: id.clone(),
+        trigger: EffectTrigger::SearchTreasure,
+        room: Some(room),
+        requires: Vec::new(),
+        actions: vec![
+            EffectAction::Message(format!("¡Encontráis {key}!")),
+            EffectAction::GiveKey(key.clone()),
+        ],
+        repeat: false,
+    });
+    ed.status = format!("Efecto '{id}': al buscar tesoro en la sala {room} se entrega «{key}».");
+    Ok(())
+}
+
+fn logic_template_rects(body: Rect) -> [Rect; 5] {
+    use macroquad::prelude::*;
+    let gap = 4.0;
+    let w = ((body.w - gap * 4.0) / 5.0).max(24.0);
+    let y = body.y + 48.0;
+    std::array::from_fn(|i| Rect::new(body.x + i as f32 * (w + gap), y, w, 26.0))
+}
+
+fn logic_exit_rects(body: Rect) -> [Rect; 4] {
+    use macroquad::prelude::*;
+    let gap = 4.0;
+    let w = ((body.w - gap * 3.0) / 4.0).max(30.0);
+    let y = body.y + 94.0;
+    std::array::from_fn(|i| Rect::new(body.x + i as f32 * (w + gap), y, w, 26.0))
+}
+
+fn logic_field_rects(body: Rect) -> [Rect; 3] {
+    use macroquad::prelude::*;
+    std::array::from_fn(|i| Rect::new(body.x, body.y + 134.0 + i as f32 * 38.0, body.w, 34.0))
+}
+
+fn logic_action_rects(body: Rect) -> [Rect; 4] {
+    use macroquad::prelude::*;
+    let gap = 4.0;
+    let w = ((body.w - gap) / 2.0).max(60.0);
+    let y0 = body.y + 272.0;
+    std::array::from_fn(|i| {
+        let row = i / 2;
+        let col = i % 2;
+        Rect::new(
+            body.x + col as f32 * (w + gap),
+            y0 + row as f32 * 31.0,
+            w,
+            27.0,
+        )
+    })
+}
+
+fn draw_logic_body(ed: &EditorState, body: Rect) {
+    use macroquad::prelude::*;
+    crate::gfx::menu::text(
+        "OBJETIVOS Y LÓGICA DE LA MISIÓN",
+        body.x,
+        body.y + 18.0,
+        16.0,
+        crate::gfx::menu::GOLD,
+    );
+    crate::gfx::menu::text(
+        "TIPO DE OBJETIVO (clic o teclas 1-5)",
+        body.x,
+        body.y + 40.0,
+        11.0,
+        crate::gfx::menu::MUTED,
+    );
+    let mp = vec2(mouse_position().0, mouse_position().1);
+    let active_template = objective_template_index(ed);
+    let template_labels = [
+        "1 Jefe",
+        "2 Objeto",
+        "3 Escapar",
+        "4 Sobrevivir",
+        "5 Rescatar",
+    ];
+    for (i, rect) in logic_template_rects(body).iter().enumerate() {
+        let active = i == active_template;
+        let hover = point_in_rect(*rect, mp);
+        draw_rectangle(
+            rect.x,
+            rect.y,
+            rect.w,
+            rect.h,
+            if active {
+                Color::new(0.28, 0.23, 0.14, 1.0)
+            } else if hover {
+                crate::gfx::menu::PANEL_HOVER
+            } else {
+                Color::new(0.09, 0.08, 0.13, 1.0)
+            },
+        );
+        draw_rectangle_lines(
+            rect.x,
+            rect.y,
+            rect.w,
+            rect.h,
+            if active { 2.0 } else { 1.0 },
+            if active {
+                crate::gfx::menu::GOLD
+            } else {
+                crate::gfx::menu::EDGE
+            },
+        );
+        let label = crate::gfx::menu::ellipsis(template_labels[i], rect.w - 4.0, 10);
+        crate::gfx::menu::text_centered(
+            &label,
+            rect.x + rect.w / 2.0,
+            rect.y + 17.0,
+            10.0,
+            if active {
+                crate::gfx::menu::GOLD
+            } else {
+                WHITE
+            },
+        );
+    }
+    crate::gfx::menu::text(
+        "REQUISITO DE SALIDA (R o clic)",
+        body.x,
+        body.y + 86.0,
+        11.0,
+        crate::gfx::menu::MUTED,
+    );
+    let active_exit = match ed.exit_requires {
+        crate::map::ExitRequirement::Free => 0,
+        crate::map::ExitRequirement::KillAll => 1,
+        crate::map::ExitRequirement::Objective => 2,
+        crate::map::ExitRequirement::Item(_) => 3,
+    };
+    let exit_labels = ["Libre", "Matar a todos", "Objetivo", "Objeto/llave"];
+    for (i, rect) in logic_exit_rects(body).iter().enumerate() {
+        let active = i == active_exit;
+        let hover = point_in_rect(*rect, mp);
+        draw_rectangle(
+            rect.x,
+            rect.y,
+            rect.w,
+            rect.h,
+            if active {
+                Color::new(0.28, 0.23, 0.14, 1.0)
+            } else if hover {
+                crate::gfx::menu::PANEL_HOVER
+            } else {
+                Color::new(0.08, 0.07, 0.12, 1.0)
+            },
+        );
+        draw_rectangle_lines(
+            rect.x,
+            rect.y,
+            rect.w,
+            rect.h,
+            if active { 2.0 } else { 1.0 },
+            if active {
+                crate::gfx::menu::GOLD
+            } else {
+                crate::gfx::menu::EDGE
+            },
+        );
+        let label = crate::gfx::menu::ellipsis(exit_labels[i], rect.w - 4.0, 10);
+        crate::gfx::menu::text_centered(
+            &label,
+            rect.x + rect.w / 2.0,
+            rect.y + 17.0,
+            10.0,
+            if active {
+                crate::gfx::menu::GOLD
+            } else {
+                WHITE
+            },
+        );
+    }
+    let item_text = match &ed.exit_requires {
+        crate::map::ExitRequirement::Item(item) => item.clone(),
+        _ => "(no requerido)".to_string(),
+    };
+    let field_labels = [
+        "T · Texto del objetivo",
+        "I · Objeto/llave de salida",
+        "K · Llave/objeto actual",
+    ];
+    let field_values = [
+        ed.mission_objective.clone(),
+        item_text,
+        ed.mission_key.clone(),
+    ];
+    for (i, rect) in logic_field_rects(body).iter().enumerate() {
+        let selected = ed.logic_field == i;
+        let editing = ed.logic_edit.as_ref().filter(|e| e.field as usize == i);
+        let shown = if let Some(edit) = editing {
+            format!("{}_", edit.buffer)
+        } else if field_values[i].trim().is_empty() {
+            "(vacío)".to_string()
+        } else {
+            field_values[i].clone()
+        };
+        draw_rectangle(
+            rect.x,
+            rect.y,
+            rect.w,
+            rect.h,
+            if selected || editing.is_some() {
+                Color::new(0.17, 0.15, 0.13, 1.0)
+            } else {
+                Color::new(0.09, 0.08, 0.13, 0.85)
+            },
+        );
+        draw_rectangle_lines(
+            rect.x,
+            rect.y,
+            rect.w,
+            rect.h,
+            if selected || editing.is_some() {
+                1.5
+            } else {
+                1.0
+            },
+            if selected || editing.is_some() {
+                crate::gfx::menu::GOLD
+            } else {
+                crate::gfx::menu::EDGE
+            },
+        );
+        crate::gfx::menu::text(
+            field_labels[i],
+            rect.x + 6.0,
+            rect.y + 13.0,
+            10.0,
+            crate::gfx::menu::MUTED,
+        );
+        let label = crate::gfx::menu::ellipsis(&shown, rect.w - 12.0, 12);
+        crate::gfx::menu::text(
+            &label,
+            rect.x + 6.0,
+            rect.y + 28.0,
+            12.0,
+            if editing.is_some() {
+                crate::gfx::menu::GOLD
+            } else if field_values[i].trim().is_empty() {
+                crate::gfx::menu::MUTED
+            } else {
+                WHITE
+            },
+        );
+    }
+    crate::gfx::menu::text(
+        &format!("ASIGNAR LLAVE/OBJETO · selección: {}", selected_label(ed)),
+        body.x,
+        body.y + 264.0,
+        10.0,
+        crate::gfx::menu::MUTED,
+    );
+    let action_labels = [
+        "M · A mueble/sala",
+        "N · A enemigo",
+        "E · Crear efecto",
+        "L · Cerradura de puerta",
+    ];
+    for (i, rect) in logic_action_rects(body).iter().enumerate() {
+        let hover = point_in_rect(*rect, mp);
+        draw_rectangle(
+            rect.x,
+            rect.y,
+            rect.w,
+            rect.h,
+            if hover {
+                crate::gfx::menu::PANEL_HOVER
+            } else {
+                Color::new(0.10, 0.09, 0.14, 1.0)
+            },
+        );
+        draw_rectangle_lines(
+            rect.x,
+            rect.y,
+            rect.w,
+            rect.h,
+            1.0,
+            if hover {
+                crate::gfx::menu::GOLD
+            } else {
+                crate::gfx::menu::EDGE
+            },
+        );
+        let label = crate::gfx::menu::ellipsis(action_labels[i], rect.w - 6.0, 11);
+        crate::gfx::menu::text(
+            &label,
+            rect.x + 5.0,
+            rect.y + 18.0,
+            11.0,
+            if hover { crate::gfx::menu::GOLD } else { WHITE },
+        );
+    }
+    let mut y = body.y + 344.0;
+    let bottom = body.y + body.h - 4.0;
+    crate::gfx::menu::text(
+        "SALIDA Y CERRADURAS",
+        body.x,
+        y,
+        13.0,
+        crate::gfx::menu::GOLD,
+    );
+    y += 18.0;
+    let exit_line = match ed.exit {
+        Some((x, y)) => format!(
+            "Salida en ({x}, {y}) · requisito: {}",
+            exit_requirement_label(&ed.exit_requires)
+        ),
+        None => "Sin salida [EXIT] marcada (pincel Salida, tecla S).".to_string(),
+    };
+    for line in crate::gfx::menu::wrap_all(&exit_line, body.w, 12) {
+        if y + 14.0 > bottom {
+            return;
+        }
+        crate::gfx::menu::text(&line, body.x, y, 12.0, WHITE);
+        y += 15.0;
+    }
+    y += 4.0;
+    if ed.locks.is_empty() {
+        if y + 14.0 <= bottom {
+            crate::gfx::menu::text(
+                "Sin cerraduras. Selecciona una puerta en Pintar/Ent y pulsa K o L.",
+                body.x,
+                y,
+                11.0,
+                crate::gfx::menu::MUTED,
+            );
+        }
+    } else {
+        for lock in &ed.locks {
+            if y + 14.0 > bottom {
+                break;
+            }
+            let line = format!(
+                "({}, {}) borde {} · {}",
+                lock.x,
+                lock.y,
+                if lock.dir == 0 { "E" } else { "S" },
+                lock.item
+            );
+            let line = crate::gfx::menu::ellipsis(&line, body.w, 11);
+            crate::gfx::menu::text(&line, body.x + 4.0, y, 11.0, WHITE);
+            y += 15.0;
+        }
+    }
+    if y + 28.0 <= bottom {
+        let help = "↑↓ campo · Enter editar · Esc volver a Misión. La selección de mueble/enemigo/puerta se conserva al entrar en Lógica.";
+        for line in crate::gfx::menu::wrap_all(help, body.w, 10) {
+            if y + 12.0 > bottom {
+                break;
+            }
+            crate::gfx::menu::text(&line, body.x, y + 8.0, 10.0, crate::gfx::menu::MUTED);
+            y += 13.0;
+        }
+    }
+}
+
 #[derive(Debug, Clone, Default)]
 struct EditorReview {
     errors: Vec<String>,
@@ -9307,6 +10985,15 @@ fn editor_review(ed: &EditorState) -> EditorReview {
     report
 }
 
+fn first_coordinate(text: &str) -> Option<(i32, i32)> {
+    let start = text.find('(')?;
+    let rest = &text[start + 1..];
+    let end = rest.find(')')?;
+    let inner = &rest[..end];
+    let (x, y) = inner.split_once(',')?;
+    Some((x.trim().parse().ok()?, y.trim().parse().ok()?))
+}
+
 fn draw_review_lines(
     body: Rect,
     y: &mut f32,
@@ -9314,6 +11001,7 @@ fn draw_review_lines(
     marker: &str,
     color: macroquad::prelude::Color,
     max_lines: usize,
+    links: &mut Vec<(macroquad::prelude::Rect, i32, i32)>,
 ) {
     let bottom = body.y + body.h - 2.0;
     let mut shown = 0usize;
@@ -9332,9 +11020,17 @@ fn draw_review_lines(
             }
             return;
         }
+        let coord = first_coordinate(line);
         for wrapped in crate::gfx::menu::wrap_all(&format!("{marker} {line}"), body.w, 12) {
             if *y + 12.0 > bottom {
                 return;
+            }
+            if let Some((cx, cy)) = coord {
+                links.push((
+                    macroquad::prelude::Rect::new(body.x, *y, body.w, 14.0),
+                    cx,
+                    cy,
+                ));
             }
             crate::gfx::menu::text(&wrapped, body.x, *y + 10.0, 12.0, color);
             *y += 14.0;
@@ -9343,7 +11039,7 @@ fn draw_review_lines(
     }
 }
 
-fn draw_save_body(ed: &EditorState, body: Rect) {
+fn draw_save_body(ed: &mut EditorState, body: Rect) {
     use macroquad::prelude::*;
     crate::gfx::menu::text(
         "GUARDAR MISIÓN",
@@ -9405,6 +11101,7 @@ fn draw_save_body(ed: &EditorState, body: Rect) {
         }
     }
     let report = editor_review(ed);
+    ed.review_links.clear();
     y += 10.0;
     if y + 22.0 > body.y + body.h {
         return;
@@ -9452,6 +11149,7 @@ fn draw_save_body(ed: &EditorState, body: Rect) {
         "✗",
         Color::new(1.0, 0.50, 0.42, 1.0),
         4,
+        &mut ed.review_links,
     );
     draw_review_lines(
         body,
@@ -9460,6 +11158,7 @@ fn draw_save_body(ed: &EditorState, body: Rect) {
         "⚠",
         Color::new(1.0, 0.82, 0.40, 1.0),
         4,
+        &mut ed.review_links,
     );
     draw_review_lines(
         body,
@@ -9468,6 +11167,7 @@ fn draw_save_body(ed: &EditorState, body: Rect) {
         "→",
         Color::new(0.70, 0.82, 1.0, 1.0),
         4,
+        &mut ed.review_links,
     );
     y += 4.0;
     if y + 16.0 <= body.y + body.h {
@@ -9481,6 +11181,7 @@ fn draw_save_body(ed: &EditorState, body: Rect) {
         "·",
         crate::gfx::menu::MUTED,
         8,
+        &mut ed.review_links,
     );
 }
 
@@ -9500,11 +11201,14 @@ fn set_editor_step(ed: &mut EditorState, step: EditorStep) {
     if ed.step == step {
         return;
     }
-    ed.clear_selection();
+    if step != EditorStep::Logic {
+        ed.clear_selection();
+    }
     ed.step = step;
     ed.effect_edit = None;
     ed.treasure_edit = None;
     ed.mission_edit = None;
+    ed.logic_edit = None;
     ed.campaign_edit = None;
     ed.size_edit = None;
     ed.selector = None;
@@ -9662,10 +11366,50 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
         ed.open_entry_menu();
         return EditorOutcome::Continue;
     }
-    // Hover para pintar/colocar; el panel lateral nunca pinta en el mapa.
+    // Hover para pintar/colocar; el panel lateral y el HUD nunca pintan.
     let (mx, my) = mouse_position();
     let mp = vec2(mx, my);
-    let over_panel = point_in_rect(panel_rect(), mp);
+    let over_panel_raw = point_in_rect(panel_rect(), mp);
+    let inspector_rect = room_inspector_rect(ed);
+    let over_hud = minimap_rect(ed).contains(mp)
+        || inspector_rect.is_some_and(|rect| point_in_rect(rect, mp))
+        || layer_chip_rects()
+            .iter()
+            .any(|(_, rect)| point_in_rect(*rect, mp));
+    if is_mouse_button_pressed(MouseButton::Left) {
+        for (index, rect) in layer_chip_rects() {
+            if point_in_rect(rect, mp) {
+                toggle_layer(ed, index);
+                return EditorOutcome::Continue;
+            }
+        }
+    }
+    if is_key_pressed(KeyCode::F2) {
+        ed.zoom = 1.0;
+        ed.pan = (0.0, 0.0);
+        ed.selected_room = None;
+        ed.status = "Vista restablecida (zoom 100%, sin paneo).".to_string();
+        return EditorOutcome::Continue;
+    }
+    if is_mouse_button_pressed(MouseButton::Middle) {
+        ed.pan_drag_last = Some((mx, my));
+    }
+    if is_mouse_button_down(MouseButton::Middle) {
+        if let Some((lx, ly)) = ed.pan_drag_last {
+            ed.pan.0 += mx - lx;
+            ed.pan.1 += my - ly;
+        }
+        ed.pan_drag_last = Some((mx, my));
+    } else {
+        ed.pan_drag_last = None;
+    }
+    if !over_panel_raw && !over_hud {
+        let wheel = mouse_wheel().1;
+        if wheel.abs() > 0.01 {
+            zoom_editor_at(ed, mx, my, wheel);
+        }
+    }
+    let over_panel = over_panel_raw || over_hud;
     let cell = if over_panel {
         None
     } else {
@@ -10023,6 +11767,9 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                     }
                 }
             }
+            if is_key_pressed(KeyCode::K) {
+                handle_door_lock_key(ed);
+            }
             if is_mouse_button_pressed(MouseButton::Right) && !over_panel {
                 // Clic derecho en Pintar: elige cualquier elemento ya colocado.
                 // Si hay varios apilados (p. ej. héroe sobre una escalera),
@@ -10030,7 +11777,18 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                 let hits = selection_hits_at(ed, cell, mx, my);
                 if hits.is_empty() {
                     ed.clear_selection();
-                    ed.status = "Sin elemento seleccionado.".to_string();
+                    if let Some((cx, cy)) = cell
+                        && ed.room_id_at(cx, cy) > 0
+                    {
+                        let room = ed.room_id_at(cx, cy);
+                        ed.selected_room = Some(room);
+                        ed.status = format!(
+                            "Sala {room} seleccionada · Inspector abajo a la izquierda · F2 limpia"
+                        );
+                    } else {
+                        ed.selected_room = None;
+                        ed.status = "Sin elemento seleccionado.".to_string();
+                    }
                 } else {
                     let current = ed.selected();
                     let next = current
@@ -10238,6 +11996,9 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                         ed.status = "Selecciona un mueble para elegir su trampa.".to_string();
                     }
                 }
+            }
+            if is_key_pressed(KeyCode::K) {
+                handle_door_lock_key(ed);
             }
             if is_key_pressed(KeyCode::H) {
                 ed.tool = EntTool::Hero(0);
@@ -10666,14 +12427,238 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                 ed.mission_edit = Some(MissionEdit { field, buffer });
             }
             if is_key_pressed(KeyCode::Enter) {
-                set_editor_step(ed, EditorStep::Save);
-                ed.status = "Pulsa Enter/F5 para guardar la misión.".to_string();
+                set_editor_step(ed, EditorStep::Logic);
+                ed.status =
+                    "Objetivos y lógica: elige objetivo, salida, llaves y cerraduras.".to_string();
             }
             if is_key_pressed(KeyCode::Escape) {
                 set_editor_step(ed, EditorStep::Treasures);
             }
         }
+        EditorStep::Logic => {
+            if let Some(mut edit) = ed.logic_edit.clone() {
+                if is_key_pressed(KeyCode::Enter) {
+                    let text = edit.buffer.trim().to_string();
+                    match edit.field {
+                        0 => {
+                            ed.mission_objective =
+                                text.lines().next().unwrap_or("").trim().to_string();
+                            ed.logic_edit = None;
+                            ed.status = "Texto del objetivo actualizado.".to_string();
+                        }
+                        1 => {
+                            if text.is_empty() {
+                                ed.status =
+                                    "Escribe un objeto/llave o elige otro requisito.".to_string();
+                                ed.logic_edit = Some(edit);
+                            } else {
+                                ed.exit_requires = crate::map::ExitRequirement::Item(text.clone());
+                                ed.mission_key = text;
+                                ed.logic_edit = None;
+                                ed.status = format!(
+                                    "Salida condicionada a llevar «{}».",
+                                    exit_requirement_label(&ed.exit_requires)
+                                );
+                            }
+                        }
+                        _ => {
+                            if text.is_empty() {
+                                ed.status =
+                                    "La llave/objeto actual no puede estar vacío.".to_string();
+                                ed.logic_edit = Some(edit);
+                            } else {
+                                ed.mission_key = text;
+                                ed.logic_edit = None;
+                                ed.status = format!("Llave/objeto actual: {}.", ed.mission_key);
+                            }
+                        }
+                    }
+                } else if is_key_pressed(KeyCode::Escape) {
+                    ed.logic_edit = None;
+                    ed.status = "Edición de lógica cancelada.".to_string();
+                } else {
+                    if let Some(ch) = get_char_pressed()
+                        && !ch.is_control()
+                    {
+                        let limit = match edit.field {
+                            0 => 180,
+                            _ => 64,
+                        };
+                        if edit.buffer.chars().count() < limit {
+                            edit.buffer.push(ch);
+                        }
+                    }
+                    if is_key_pressed(KeyCode::Backspace) {
+                        edit.buffer.pop();
+                    }
+                    ed.logic_edit = Some(edit);
+                }
+                return EditorOutcome::Continue;
+            }
+            if is_key_pressed(KeyCode::Up) {
+                ed.logic_field = ed.logic_field.saturating_sub(1);
+            }
+            if is_key_pressed(KeyCode::Down) && ed.logic_field < 2 {
+                ed.logic_field += 1;
+            }
+            for i in 0..5 {
+                let code = match i {
+                    0 => KeyCode::Key1,
+                    1 => KeyCode::Key2,
+                    2 => KeyCode::Key3,
+                    3 => KeyCode::Key4,
+                    _ => KeyCode::Key5,
+                };
+                if is_key_pressed(code) {
+                    apply_objective_template(ed, i);
+                }
+            }
+            if is_key_pressed(KeyCode::T) {
+                ed.logic_field = 0;
+                ed.logic_edit = Some(LogicEdit {
+                    field: 0,
+                    buffer: ed.mission_objective.clone(),
+                });
+            }
+            if is_key_pressed(KeyCode::I) {
+                ed.logic_field = 1;
+                let buffer = match &ed.exit_requires {
+                    crate::map::ExitRequirement::Item(item) => item.clone(),
+                    _ => String::new(),
+                };
+                ed.logic_edit = Some(LogicEdit { field: 1, buffer });
+            }
+            if is_key_pressed(KeyCode::K) {
+                ed.logic_field = 2;
+                ed.logic_edit = Some(LogicEdit {
+                    field: 2,
+                    buffer: ed.mission_key.clone(),
+                });
+            }
+            if is_key_pressed(KeyCode::Enter) {
+                let field = ed.logic_field.min(2) as u8;
+                let buffer = match field {
+                    0 => ed.mission_objective.clone(),
+                    1 => match &ed.exit_requires {
+                        crate::map::ExitRequirement::Item(item) => item.clone(),
+                        _ => String::new(),
+                    },
+                    _ => ed.mission_key.clone(),
+                };
+                ed.logic_edit = Some(LogicEdit { field, buffer });
+            }
+            if is_key_pressed(KeyCode::R) {
+                cycle_exit_requirement(ed);
+            }
+            if is_key_pressed(KeyCode::M)
+                && let Err(err) = assign_key_to_selected_furniture(ed)
+            {
+                ed.status = err;
+            }
+            if is_key_pressed(KeyCode::N)
+                && let Err(err) = assign_key_to_selected_enemy(ed)
+            {
+                ed.status = err;
+            }
+            if is_key_pressed(KeyCode::E)
+                && let Err(err) = create_key_effect(ed)
+            {
+                ed.status = err;
+            }
+            if is_key_pressed(KeyCode::L) {
+                handle_door_lock_key(ed);
+            }
+            if is_mouse_button_pressed(MouseButton::Left) {
+                let mp = vec2(mouse_position().0, mouse_position().1);
+                let mut clicked = false;
+                for (i, rect) in logic_template_rects(panel_layout(EditorStep::Logic).body)
+                    .iter()
+                    .enumerate()
+                {
+                    if point_in_rect(*rect, mp) {
+                        apply_objective_template(ed, i);
+                        clicked = true;
+                        break;
+                    }
+                }
+                if !clicked {
+                    for (i, rect) in logic_exit_rects(panel_layout(EditorStep::Logic).body)
+                        .iter()
+                        .enumerate()
+                    {
+                        if point_in_rect(*rect, mp) {
+                            set_exit_requirement_choice(ed, i);
+                            clicked = true;
+                            break;
+                        }
+                    }
+                }
+                if !clicked {
+                    for (i, rect) in logic_field_rects(panel_layout(EditorStep::Logic).body)
+                        .iter()
+                        .enumerate()
+                    {
+                        if point_in_rect(*rect, mp) {
+                            ed.logic_field = i;
+                            clicked = true;
+                            break;
+                        }
+                    }
+                }
+                if !clicked {
+                    for (i, rect) in logic_action_rects(panel_layout(EditorStep::Logic).body)
+                        .iter()
+                        .enumerate()
+                    {
+                        if point_in_rect(*rect, mp) {
+                            match i {
+                                0 => {
+                                    if let Err(err) = assign_key_to_selected_furniture(ed) {
+                                        ed.status = err;
+                                    }
+                                }
+                                1 => {
+                                    if let Err(err) = assign_key_to_selected_enemy(ed) {
+                                        ed.status = err;
+                                    }
+                                }
+                                2 => {
+                                    if let Err(err) = create_key_effect(ed) {
+                                        ed.status = err;
+                                    }
+                                }
+                                _ => handle_door_lock_key(ed),
+                            }
+                            clicked = true;
+                            break;
+                        }
+                    }
+                }
+                let _ = clicked;
+            }
+            if is_key_pressed(KeyCode::Escape) {
+                set_editor_step(ed, EditorStep::Mission);
+            }
+        }
         EditorStep::Save => {
+            if is_mouse_button_pressed(MouseButton::Left) {
+                let mp = vec2(mouse_position().0, mouse_position().1);
+                let hit = ed
+                    .review_links
+                    .iter()
+                    .find(|(rect, _, _)| point_in_rect(*rect, mp))
+                    .map(|&(_, x, y)| (x, y));
+                if let Some((x, y)) = hit {
+                    let (ox, oy, tile) = tile_px(ed, PANEL_W);
+                    let board_cx = (screen_width() - PANEL_W) / 2.0;
+                    let board_cy = screen_height() / 2.0;
+                    ed.pan.0 += board_cx - (ox + (x as f32 + 0.5) * tile);
+                    ed.pan.1 += board_cy - (oy + (y as f32 + 0.5) * tile);
+                    ed.selected_room = (ed.room_id_at(x, y) > 0).then(|| ed.room_id_at(x, y));
+                    ed.status = format!("Revisión: saltar a ({x}, {y}).");
+                    return EditorOutcome::Continue;
+                }
+            }
             if ed.loaded_path.is_none() {
                 if let Some(ch) = get_char_pressed()
                     && (ch.is_ascii_alphanumeric() || ch == '_' || ch == '-')
@@ -11113,6 +13098,8 @@ fn is_regenerated_section(key: &str) -> bool {
             | "MINE_GOLD"
             | "ORO_MINA"
             | "DOORS"
+            | "LOCK"
+            | "CERRADURA"
             | "BASE"
             | "TRAPS"
             | "TRAMPAS"
@@ -13434,6 +15421,106 @@ mod tests {
             "{}",
             wall.status
         );
+    }
+
+    #[test]
+    fn editor_logic_builds_key_lock_exit_and_effect_roundtrip() {
+        use crate::map::{EffectAction, ExitRequirement};
+        let mut ed = floor_editor(8, 8, 1);
+        ed.exit = Some((7, 7));
+        ed.exit_requires = ExitRequirement::Free;
+        ed.mission_key = "Llave de Prueba".to_string();
+        ed.toggle_door_edge_at(2, 2, false, 0).unwrap();
+        apply_selector_choices(
+            &mut ed,
+            SelectorPurpose::DoorLockKey { index: 0 },
+            vec!["Llave de Prueba".to_string()],
+        );
+        assert_eq!(ed.locks.len(), 1);
+        assert_eq!(ed.locks[0].item, "Llave de Prueba");
+        assert_eq!((ed.locks[0].x, ed.locks[0].y, ed.locks[0].dir), (2, 2, 0));
+
+        ed.furniture.push(EditorFurniture {
+            x: 3,
+            y: 3,
+            name: "Cofre".to_string(),
+            symbol: 'C',
+            blocks_movement: true,
+            blocks_vision: false,
+        });
+        assert!(ed.select_placed(SelectionKind::Furniture, 0, 3, 3));
+        assign_key_to_selected_furniture(&mut ed).expect("llave en mueble");
+        assert!(
+            ed.treasures
+                .iter()
+                .any(|t| t.room == 1 && t.label == "Llave de Prueba")
+        );
+
+        ed.monsters.push(EditorMonster {
+            x: 4,
+            y: 4,
+            race: "Orc".to_string(),
+        });
+        assert!(ed.select_placed(SelectionKind::Monster, 0, 4, 4));
+        assign_key_to_selected_enemy(&mut ed).expect("llave en enemigo");
+        assert!(ed.effects.iter().any(|effect| {
+            effect.trigger == EffectTrigger::Kill
+                && effect
+                    .actions
+                    .iter()
+                    .any(|a| matches!(a, EffectAction::GiveKey(k) if k == "Llave de Prueba"))
+        }));
+
+        apply_objective_template(&mut ed, 1);
+        assert_eq!(
+            ed.exit_requires,
+            ExitRequirement::Item("Llave de Prueba".to_string())
+        );
+        assert!(ed.mission_objective.contains("objeto de misión"));
+
+        let text = ed.render_map().expect("render lógica");
+        assert!(text.contains("[LOCK]\n2, 2, E, Llave de Prueba"), "{text}");
+        assert!(
+            text.contains("[EXIT]\n7, 7, requiere=objeto:Llave de Prueba"),
+            "{text}"
+        );
+        let map = crate::map::Map::parse(&text).expect("parse lógica");
+        assert_eq!(map.locks.len(), 1);
+        assert_eq!(map.locks[0].item, "Llave de Prueba");
+        assert_eq!(
+            map.exit_requires,
+            ExitRequirement::Item("Llave de Prueba".to_string())
+        );
+        let warnings = crate::map::validate_progression(&map);
+        assert!(
+            !warnings.iter().any(|w| w.contains("Llave de Prueba")),
+            "la llave se obtiene y abre la cerradura: {warnings:?}"
+        );
+
+        // La cerradura se puede quitar desde el selector.
+        apply_selector_choices(
+            &mut ed,
+            SelectorPurpose::DoorLockKey { index: 0 },
+            vec![String::new()],
+        );
+        assert!(ed.locks.is_empty());
+    }
+
+    #[test]
+    fn editor_layers_and_zoom_state_toggle() {
+        let mut ed = EditorState::new();
+        assert!(ed.layers.terrain && ed.layers.diagnostics && !ed.layers.footprints);
+        for index in 0..11 {
+            let before = layer_enabled(&ed, index);
+            toggle_layer(&mut ed, index);
+            assert_eq!(layer_enabled(&ed, index), !before, "capa {index}");
+        }
+        assert_eq!(first_coordinate("Mueble 'Mesa' en (4, 2)."), Some((4, 2)));
+        assert_eq!(
+            first_coordinate("Añade una puerta de borde en (3, 1), borde E."),
+            Some((3, 1))
+        );
+        assert_eq!(first_coordinate("Sin coordenadas."), None);
     }
 
     #[test]
