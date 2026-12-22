@@ -9281,7 +9281,7 @@ fn draw_panel(ed: &mut EditorState, assets: &Assets) {
             draw_palette_body(ed, assets, &layout);
         }
         EditorStep::Effects => draw_effects_body(ed, layout.body),
-        EditorStep::Treasures => draw_treasures_body(ed, layout.body),
+        EditorStep::Treasures => draw_treasures_body(ed, assets, layout.body),
         EditorStep::Mission => draw_mission_body(ed, layout.body),
         EditorStep::Logic => draw_logic_body(ed, layout.body),
         EditorStep::Save => draw_save_body(ed, layout.body),
@@ -10009,112 +10009,601 @@ fn draw_effects_body(ed: &EditorState, body: Rect) {
     }
 }
 
-fn draw_treasures_body(ed: &EditorState, body: Rect) {
-    use macroquad::prelude::*;
-    crate::gfx::menu::text(
-        "TESOROS Y OBJETOS DE MISIÓN",
-        body.x,
-        body.y + 18.0,
-        16.0,
-        crate::gfx::menu::GOLD,
-    );
-    let mut y = body.y + 40.0;
-    let help = if let Some(edit) = &ed.treasure_edit {
-        let label = ed
-            .treasures
-            .get(ed.treasure_index)
-            .map(|tr| treasure_edit_label(tr, edit.field))
-            .unwrap_or_default();
-        format!("Editando: {label} · Enter confirmar · Esc cancelar")
-    } else {
-        "A añadir · M varios (multiselección) · Supr/X borrar · ↑↓ elegir · 1 Sala · 2 Etiqueta · 3 Tipo · 4 Valor · 5 Poción/extra (1, 3, 4 y 5 abren selector)"
-            .to_string()
-    };
-    for line in crate::gfx::menu::wrap_all(&help, body.w, 12) {
-        crate::gfx::menu::text(&line, body.x, y, 12.0, crate::gfx::menu::MUTED);
-        y += 15.0;
+fn treasure_kind_icon(kind: u8) -> &'static str {
+    match kind {
+        0 => "images/Items/Treasure.png",
+        1 => "images/Furniture/SorcerersTable.png",
+        2 => "images/Furniture/WeaponsRack.png",
+        3 => "images/Heroes/Knight.png",
+        4 => "images/Items/Cristal_Core.png",
+        5 => "images/Items/Abrojos.png",
+        _ => "images/Items/jungle_magic.png",
     }
-    y += 4.0;
-    if let Some(edit) = &ed.treasure_edit {
-        let box_rect = Rect::new(body.x, y, body.w, 78.0);
+}
+
+const TREASURE_CARD_H: f32 = 60.0;
+const TREASURE_CARD_GAP: f32 = 6.0;
+const TREASURE_DETAIL_H: f32 = 262.0;
+
+fn treasure_toolbar_rects(body: Rect) -> [Rect; 3] {
+    use macroquad::prelude::*;
+    let gap = 6.0;
+    let w = ((body.w - gap * 2.0) / 3.0).max(70.0);
+    let y = body.y + 50.0;
+    std::array::from_fn(|i| Rect::new(body.x + i as f32 * (w + gap), y, w, 32.0))
+}
+
+fn treasure_list_rect(body: Rect, has_selected: bool) -> Rect {
+    use macroquad::prelude::*;
+    let top = body.y + 90.0;
+    let bottom = if has_selected {
+        body.y + body.h - TREASURE_DETAIL_H - 10.0
+    } else {
+        body.y + body.h
+    };
+    Rect::new(body.x, top, body.w, (bottom - top).max(44.0))
+}
+
+fn treasure_detail_rect(body: Rect) -> Rect {
+    use macroquad::prelude::*;
+    Rect::new(
+        body.x,
+        body.y + body.h - TREASURE_DETAIL_H,
+        body.w,
+        TREASURE_DETAIL_H,
+    )
+}
+
+fn treasure_detail_field_rects(detail: Rect) -> [(u8, Rect); 5] {
+    use macroquad::prelude::*;
+    std::array::from_fn(|i| {
+        (
+            (i + 1) as u8,
+            Rect::new(
+                detail.x + 8.0,
+                detail.y + 36.0 + i as f32 * 41.0,
+                detail.w - 16.0,
+                36.0,
+            ),
+        )
+    })
+}
+
+fn treasure_list_visible(ed: &EditorState, list: Rect) -> (usize, usize) {
+    let row_step = TREASURE_CARD_H + TREASURE_CARD_GAP;
+    let rows = (((list.h + TREASURE_CARD_GAP) / row_step).floor() as usize).max(1);
+    let total = ed.treasures.len();
+    if total <= rows {
+        return (0, rows.min(total));
+    }
+    let max_scroll = total - rows;
+    let mut start = ed
+        .treasure_index
+        .saturating_sub(rows.saturating_sub(1))
+        .min(max_scroll);
+    if ed.treasure_index < start {
+        start = ed.treasure_index;
+    }
+    (start, rows)
+}
+
+fn treasure_list_card_rect(list: Rect, row: usize) -> Rect {
+    Rect::new(
+        list.x,
+        list.y + row as f32 * (TREASURE_CARD_H + TREASURE_CARD_GAP),
+        list.w,
+        TREASURE_CARD_H,
+    )
+}
+
+fn treasure_field_display(tr: &SpecialTreasure, field: u8) -> (String, String) {
+    use crate::entity::shared::potion;
+    match field {
+        1 => ("Sala".to_string(), format!("Sala {}", tr.room)),
+        2 => ("Etiqueta".to_string(), clean_treasure_label(&tr.label)),
+        4 => {
+            let label = match treasure_kind(tr) {
+                0 => "Oro",
+                1 => "Hechizo",
+                2 => "Arma",
+                3 => "Armadura",
+                4 => "Artefacto",
+                5 => "Equipo",
+                _ => "Reactivo",
+            };
+            let value = match treasure_kind(tr) {
+                0 => format!("{} monedas", tr.gold),
+                1 => tr.scroll.clone().unwrap_or_else(|| "(sin hechizo)".into()),
+                2 => tr.weapon.clone().unwrap_or_else(|| "(sin arma)".into()),
+                3 => tr.armor.clone().unwrap_or_else(|| "(sin armadura)".into()),
+                4 => tr
+                    .artifact
+                    .clone()
+                    .unwrap_or_else(|| "(sin artefacto)".into()),
+                5 => tr
+                    .equipment
+                    .clone()
+                    .unwrap_or_else(|| "(sin equipo)".into()),
+                _ => tr
+                    .reagent
+                    .clone()
+                    .unwrap_or_else(|| "(sin reactivo)".into()),
+            };
+            (label.to_string(), value)
+        }
+        5 => match treasure_kind(tr) {
+            0 => {
+                let label = "Poción extra".to_string();
+                let value = if tr.random_potion {
+                    "Al azar".to_string()
+                } else if let Some(name) = &tr.potion {
+                    potion::by_name(name)
+                        .map(|p| p.name)
+                        .unwrap_or_else(|| name.clone())
+                } else {
+                    "Ninguna".to_string()
+                };
+                (label, value)
+            }
+            5 => (
+                "Cantidad".to_string(),
+                format!("{} unidad(es)", tr.equipment_count.max(1)),
+            ),
+            _ => ("Extra".to_string(), "—".to_string()),
+        },
+        _ => (String::new(), String::new()),
+    }
+}
+
+fn add_special_treasure(ed: &mut EditorState) {
+    let (room, label) = ed
+        .treasures
+        .get(ed.treasure_index)
+        .map(|t| (t.room, clean_treasure_label(&t.label)))
+        .unwrap_or_else(|| (1, "Cofre".to_string()));
+    ed.push_history();
+    ed.treasures.push(SpecialTreasure {
+        room,
+        label,
+        gold: 50,
+        scroll: None,
+        potion: None,
+        weapon: None,
+        armor: None,
+        artifact: None,
+        equipment: None,
+        equipment_count: 0,
+        random_potion: false,
+        reagent: None,
+    });
+    ed.treasure_index = ed.treasures.len() - 1;
+    ed.treasure_edit = None;
+    ed.status = "Tesoro añadido: edita sus datos en el panel inferior.".to_string();
+}
+
+fn delete_selected_treasure(ed: &mut EditorState) {
+    if ed.treasures.is_empty() {
+        return;
+    }
+    ed.push_history();
+    ed.treasures.remove(ed.treasure_index);
+    ed.treasure_index = ed.treasure_index.min(ed.treasures.len().saturating_sub(1));
+    ed.treasure_edit = None;
+    ed.status = "Tesoro borrado.".to_string();
+}
+
+fn open_treasure_field(ed: &mut EditorState, field: u8) {
+    let idx = ed.treasure_index;
+    let Some(tr) = ed.treasures.get(idx) else {
+        return;
+    };
+    match field {
+        1 => open_treasure_room_selector(ed, idx),
+        2 => {
+            ed.treasure_edit = Some(TreasureEdit {
+                field: 2,
+                buffer: treasure_field_value(tr, 2),
+            });
+            ed.status = "Etiqueta del tesoro: escribe el texto y pulsa Enter.".to_string();
+        }
+        3 => open_treasure_kind_selector(ed, idx),
+        4 => open_treasure_value_selector(ed, idx),
+        5 => {
+            if matches!(treasure_kind(tr), 0 | 5) {
+                open_treasure_potion_selector(ed, idx);
+            } else {
+                ed.status = "Este tipo de tesoro no tiene opción extra.".to_string();
+            }
+        }
+        _ => {}
+    }
+}
+
+fn draw_treasures_body(ed: &EditorState, assets: &Assets, body: Rect) {
+    use crate::gfx::menu::{EDGE, GOLD, MUTED, PANEL_HOVER};
+    use macroquad::prelude::*;
+    let mp = vec2(mouse_position().0, mouse_position().1);
+    // Cabecera.
+    crate::gfx::menu::text("TESOROS DE LA MISIÓN", body.x, body.y + 18.0, 16.0, GOLD);
+    let count_badge = Rect::new(body.x + body.w - 94.0, body.y + 4.0, 94.0, 22.0);
+    draw_rectangle(
+        count_badge.x,
+        count_badge.y,
+        count_badge.w,
+        count_badge.h,
+        Color::new(0.16, 0.14, 0.22, 1.0),
+    );
+    draw_rectangle_lines(
+        count_badge.x,
+        count_badge.y,
+        count_badge.w,
+        count_badge.h,
+        1.0,
+        EDGE,
+    );
+    crate::gfx::menu::text_centered(
+        &format!("{} tesoro(s)", ed.treasures.len()),
+        count_badge.x + count_badge.w / 2.0,
+        count_badge.y + 15.0,
+        10.5,
+        GOLD,
+    );
+    crate::gfx::menu::text(
+        "Se entregan al buscar tesoros en su sala. Selecciona una tarjeta para editar sus datos.",
+        body.x,
+        body.y + 38.0,
+        10.5,
+        MUTED,
+    );
+    // Barra de acciones.
+    let toolbar = treasure_toolbar_rects(body);
+    let action_labels = ["+ Añadir", "+ Varios", "Eliminar"];
+    let action_hints = ["A", "M", "Supr"];
+    for (i, rect) in toolbar.iter().enumerate() {
+        let hover = point_in_rect(*rect, mp);
+        let enabled = i != 2 || !ed.treasures.is_empty();
         draw_rectangle(
-            box_rect.x,
-            box_rect.y,
-            box_rect.w,
-            box_rect.h,
-            Color::new(0.06, 0.05, 0.09, 1.0),
+            rect.x,
+            rect.y,
+            rect.w,
+            rect.h,
+            if hover && enabled {
+                Color::new(0.27, 0.22, 0.15, 1.0)
+            } else if i == 0 {
+                Color::new(0.20, 0.16, 0.10, 1.0)
+            } else {
+                Color::new(0.10, 0.09, 0.145, 1.0)
+            },
         );
         draw_rectangle_lines(
-            box_rect.x,
-            box_rect.y,
-            box_rect.w,
-            box_rect.h,
-            2.0,
-            crate::gfx::menu::GOLD,
+            rect.x,
+            rect.y,
+            rect.w,
+            rect.h,
+            if hover && enabled { 2.0 } else { 1.0 },
+            if i == 0 {
+                Color::new(0.95, 0.80, 0.35, 0.75)
+            } else if hover && enabled {
+                GOLD
+            } else {
+                EDGE
+            },
         );
-        let shown = format!("{}_", edit.buffer);
-        let lines = crate::gfx::menu::wrap_all(&shown, box_rect.w - 16.0, 14);
-        let max_lines = 3usize;
-        let start = lines.len().saturating_sub(max_lines);
-        let mut ty = box_rect.y + 20.0;
-        if start > 0 {
-            crate::gfx::menu::text("…", box_rect.x + 8.0, ty, 14.0, crate::gfx::menu::MUTED);
-            ty += 18.0;
-        }
-        for line in lines.iter().skip(start).take(max_lines) {
-            if ty > box_rect.y + box_rect.h - 6.0 {
-                break;
-            }
-            crate::gfx::menu::text(line, box_rect.x + 8.0, ty, 14.0, crate::gfx::menu::GOLD);
-            ty += 18.0;
-        }
-        y = box_rect.y + box_rect.h + 8.0;
-    }
-    if ed.treasures.is_empty() {
+        let color = if enabled {
+            if hover { GOLD } else { WHITE }
+        } else {
+            MUTED
+        };
+        crate::gfx::menu::text(action_labels[i], rect.x + 8.0, rect.y + 21.0, 11.5, color);
+        let hint = action_hints[i];
+        let size = crate::gfx::menu::scaled(9.0).round() as u16;
+        let dims = measure_text(hint, None, size, 1.0);
         crate::gfx::menu::text(
-            "(sin tesoros especiales)",
-            body.x,
-            y,
-            13.0,
-            crate::gfx::menu::MUTED,
+            hint,
+            rect.x + rect.w - dims.width - 6.0,
+            rect.y + 20.0,
+            9.0,
+            MUTED,
+        );
+    }
+
+    if ed.treasures.is_empty() {
+        let empty = Rect::new(body.x + 10.0, body.y + 120.0, body.w - 20.0, 150.0);
+        draw_rectangle(
+            empty.x,
+            empty.y,
+            empty.w,
+            empty.h,
+            Color::new(0.08, 0.07, 0.12, 0.75),
+        );
+        draw_rectangle_lines(empty.x, empty.y, empty.w, empty.h, 1.0, EDGE);
+        crate::gfx::assets::draw_fit(
+            assets,
+            "images/Furniture/Chest.png",
+            empty.x + empty.w / 2.0 - 34.0,
+            empty.y + 22.0,
+            68.0,
+            68.0,
+        );
+        crate::gfx::menu::text_centered(
+            "Aún no hay tesoros especiales",
+            empty.x + empty.w / 2.0,
+            empty.y + 112.0,
+            14.0,
+            WHITE,
+        );
+        crate::gfx::menu::text_centered(
+            "Pulsa A o el botón Añadir para crear el primero",
+            empty.x + empty.w / 2.0,
+            empty.y + 134.0,
+            11.0,
+            MUTED,
         );
         return;
     }
-    let row_h = 25.0;
-    let max_rows = (((body.y + body.h - y) / row_h).floor() as usize).max(1);
-    let start = ed.treasure_index.saturating_sub(max_rows.saturating_sub(1));
-    for i in start..(start + max_rows).min(ed.treasures.len()) {
-        let tr = &ed.treasures[i];
-        let selected = i == ed.treasure_index;
-        let rect = Rect::new(body.x, y, body.w, row_h - 3.0);
-        if selected {
-            draw_rectangle(
-                rect.x,
-                rect.y,
-                rect.w,
-                rect.h,
-                Color::new(0.23, 0.19, 0.14, 1.0),
-            );
-            draw_rectangle_lines(rect.x, rect.y, rect.w, rect.h, 1.0, crate::gfx::menu::GOLD);
-        }
-        let label = format!(
-            "{} {}",
-            if selected { ">" } else { " " },
-            treasure_summary(tr)
+
+    let idx = ed.treasure_index.min(ed.treasures.len() - 1);
+    let list = treasure_list_rect(body, true);
+    let (start, rows) = treasure_list_visible(ed, list);
+    // Barra de desplazamiento fina si hay más tesoros de los visibles.
+    if ed.treasures.len() > rows {
+        let track = Rect::new(list.x + list.w - 5.0, list.y, 4.0, list.h);
+        draw_rectangle(
+            track.x,
+            track.y,
+            track.w,
+            track.h,
+            Color::new(0.06, 0.05, 0.09, 1.0),
         );
-        let shown = crate::gfx::menu::ellipsis(&label, rect.w - 8.0, 12);
-        crate::gfx::menu::text(
-            &shown,
-            rect.x + 5.0,
-            y + 15.0,
-            12.0,
+        let total = ed.treasures.len() as f32;
+        let thumb_h = (track.h * rows as f32 / total).max(22.0);
+        let max_start = ed.treasures.len().saturating_sub(rows).max(1) as f32;
+        let thumb_y = track.y + (start as f32 / max_start) * (track.h - thumb_h);
+        draw_rectangle(track.x, thumb_y, track.w, thumb_h, GOLD);
+    }
+    for row in 0..rows {
+        let i = start + row;
+        let Some(tr) = ed.treasures.get(i) else {
+            break;
+        };
+        let rect = treasure_list_card_rect(list, row);
+        let selected = i == idx;
+        let hover = point_in_rect(rect, mp);
+        draw_rectangle(
+            rect.x,
+            rect.y,
+            rect.w,
+            rect.h,
             if selected {
-                crate::gfx::menu::GOLD
+                Color::new(0.22, 0.18, 0.12, 1.0)
+            } else if hover {
+                PANEL_HOVER
+            } else {
+                Color::new(0.085, 0.075, 0.125, 1.0)
+            },
+        );
+        draw_rectangle_lines(
+            rect.x,
+            rect.y,
+            rect.w,
+            rect.h,
+            if selected { 2.0 } else { 1.0 },
+            if selected {
+                GOLD
+            } else if hover {
+                Color::new(0.55, 0.50, 0.45, 1.0)
+            } else {
+                EDGE
+            },
+        );
+        if selected {
+            draw_rectangle(rect.x, rect.y, 4.0, rect.h, GOLD);
+        }
+        let icon_rect = Rect::new(rect.x + 12.0, rect.y + 9.0, 42.0, 42.0);
+        draw_rectangle(
+            icon_rect.x,
+            icon_rect.y,
+            icon_rect.w,
+            icon_rect.h,
+            Color::new(0.05, 0.04, 0.08, 1.0),
+        );
+        draw_rectangle_lines(
+            icon_rect.x,
+            icon_rect.y,
+            icon_rect.w,
+            icon_rect.h,
+            1.0,
+            if selected { GOLD } else { EDGE },
+        );
+        crate::gfx::assets::draw_fit(
+            assets,
+            treasure_kind_icon(treasure_kind(tr)),
+            icon_rect.x + 4.0,
+            icon_rect.y + 4.0,
+            icon_rect.w - 8.0,
+            icon_rect.h - 8.0,
+        );
+        let room_badge = Rect::new(rect.x + rect.w - 46.0, rect.y + 8.0, 36.0, 20.0);
+        draw_rectangle(
+            room_badge.x,
+            room_badge.y,
+            room_badge.w,
+            room_badge.h,
+            Color::new(0.17, 0.15, 0.24, 1.0),
+        );
+        draw_rectangle_lines(
+            room_badge.x,
+            room_badge.y,
+            room_badge.w,
+            room_badge.h,
+            1.0,
+            EDGE,
+        );
+        crate::gfx::menu::text_centered(
+            &format!("S{}", tr.room),
+            room_badge.x + room_badge.w / 2.0,
+            room_badge.y + 14.0,
+            10.0,
+            GOLD,
+        );
+        let text_x = icon_rect.x + icon_rect.w + 12.0;
+        let text_w = (room_badge.x - text_x - 8.0).max(80.0);
+        let title = clean_treasure_label(&tr.label);
+        let title = crate::gfx::menu::ellipsis(&title, text_w, 14);
+        crate::gfx::menu::text(
+            &title,
+            text_x,
+            rect.y + 26.0,
+            13.5,
+            if selected { GOLD } else { WHITE },
+        );
+        let (_, summary) = treasure_field_display(tr, 4);
+        let subtitle = format!("{} · {}", treasure_kind_label(treasure_kind(tr)), summary);
+        let subtitle = crate::gfx::menu::ellipsis(&subtitle, text_w, 11);
+        crate::gfx::menu::text(&subtitle, text_x, rect.y + 46.0, 10.5, MUTED);
+    }
+
+    // Ficha de edición del tesoro seleccionado.
+    let detail = treasure_detail_rect(body);
+    draw_rectangle(
+        detail.x,
+        detail.y,
+        detail.w,
+        detail.h,
+        Color::new(0.075, 0.065, 0.105, 1.0),
+    );
+    draw_rectangle_lines(detail.x, detail.y, detail.w, detail.h, 1.0, EDGE);
+    draw_rectangle(
+        detail.x,
+        detail.y,
+        detail.w,
+        2.0,
+        Color::new(0.95, 0.80, 0.35, 0.65),
+    );
+    let tr = &ed.treasures[idx];
+    crate::gfx::assets::draw_fit(
+        assets,
+        treasure_kind_icon(treasure_kind(tr)),
+        detail.x + 10.0,
+        detail.y + 6.0,
+        24.0,
+        24.0,
+    );
+    crate::gfx::menu::text(
+        "EDITAR TESORO SELECCIONADO",
+        detail.x + 40.0,
+        detail.y + 23.0,
+        12.5,
+        GOLD,
+    );
+    let edit_label = ed.treasure_edit.as_ref().map(|edit| {
+        crate::gfx::menu::ellipsis(
+            &format!("Editando: {}", treasure_edit_label(tr, edit.field)),
+            detail.w - 24.0,
+            10,
+        )
+    });
+    if let Some(label) = edit_label {
+        crate::gfx::menu::text(
+            &label,
+            detail.x + 12.0,
+            detail.y + detail.h - 8.0,
+            10.0,
+            GOLD,
+        );
+    } else {
+        crate::gfx::menu::text(
+            "Haz clic en una fila para cambiarla · Enter siguiente pestaña · Esc atrás",
+            detail.x + 12.0,
+            detail.y + detail.h - 8.0,
+            10.0,
+            MUTED,
+        );
+    }
+    for (field, rect) in treasure_detail_field_rects(detail) {
+        let hover = point_in_rect(rect, mp);
+        let editing = ed.treasure_edit.as_ref().filter(|e| e.field == field);
+        let (label, mut value) = treasure_field_display(tr, field);
+        if let Some(edit) = editing {
+            value = format!("{}_", edit.buffer);
+        }
+        let disabled = field == 5 && !matches!(treasure_kind(tr), 0 | 5);
+        draw_rectangle(
+            rect.x,
+            rect.y,
+            rect.w,
+            rect.h,
+            if editing.is_some() {
+                Color::new(0.20, 0.16, 0.10, 1.0)
+            } else if hover && !disabled {
+                PANEL_HOVER
+            } else {
+                Color::new(0.10, 0.09, 0.15, 1.0)
+            },
+        );
+        draw_rectangle_lines(
+            rect.x,
+            rect.y,
+            rect.w,
+            rect.h,
+            if editing.is_some() { 2.0 } else { 1.0 },
+            if editing.is_some() {
+                GOLD
+            } else if hover && !disabled {
+                Color::new(0.65, 0.58, 0.45, 1.0)
+            } else {
+                EDGE
+            },
+        );
+        crate::gfx::menu::text(
+            &label,
+            rect.x + 10.0,
+            rect.y + 14.0,
+            9.5,
+            if disabled {
+                Color::new(0.45, 0.43, 0.50, 1.0)
+            } else {
+                MUTED
+            },
+        );
+        let value = crate::gfx::menu::ellipsis(&value, rect.w - 42.0, 12);
+        crate::gfx::menu::text(
+            &value,
+            rect.x + 10.0,
+            rect.y + 30.0,
+            11.5,
+            if disabled {
+                Color::new(0.45, 0.43, 0.50, 1.0)
+            } else if editing.is_some() {
+                GOLD
             } else {
                 WHITE
             },
         );
-        y += row_h;
+        // Insignia de atajo y flecha.
+        let key_badge = Rect::new(rect.x + rect.w - 28.0, rect.y + 8.0, 20.0, 20.0);
+        draw_rectangle(
+            key_badge.x,
+            key_badge.y,
+            key_badge.w,
+            key_badge.h,
+            Color::new(0.06, 0.05, 0.09, 0.95),
+        );
+        draw_rectangle_lines(
+            key_badge.x,
+            key_badge.y,
+            key_badge.w,
+            key_badge.h,
+            1.0,
+            EDGE,
+        );
+        crate::gfx::menu::text_centered(
+            &field.to_string(),
+            key_badge.x + key_badge.w / 2.0,
+            key_badge.y + 14.0,
+            9.5,
+            MUTED,
+        );
     }
 }
 
@@ -12843,61 +13332,94 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                     ed.treasure_index += 1;
                 }
             }
+            // Ratón: barra de acciones, tarjetas y filas de la ficha.
+            let body = panel_layout(ed, EditorStep::Treasures).body;
+            let mp = vec2(mouse_position().0, mouse_position().1);
+            let wheel = mouse_wheel().1;
+            if !ed.treasures.is_empty() && is_mouse_button_pressed(MouseButton::Left) {
+                for (i, rect) in treasure_toolbar_rects(body).iter().enumerate() {
+                    if point_in_rect(*rect, mp) {
+                        match i {
+                            0 => add_special_treasure(ed),
+                            1 => open_treasure_multi_add_selector(ed),
+                            _ => delete_selected_treasure(ed),
+                        }
+                        return EditorOutcome::Continue;
+                    }
+                }
+                let list = treasure_list_rect(body, true);
+                if point_in_rect(list, mp) {
+                    let (start, rows) = treasure_list_visible(ed, list);
+                    for row in 0..rows {
+                        if point_in_rect(treasure_list_card_rect(list, row), mp) {
+                            let idx = start + row;
+                            if idx < ed.treasures.len() {
+                                ed.treasure_index = idx;
+                                ed.treasure_edit = None;
+                                ed.status = format!(
+                                    "Tesoro seleccionado: {}",
+                                    clean_treasure_label(&ed.treasures[idx].label)
+                                );
+                            }
+                            return EditorOutcome::Continue;
+                        }
+                    }
+                }
+                let detail = treasure_detail_rect(body);
+                if point_in_rect(detail, mp) {
+                    for (field, rect) in treasure_detail_field_rects(detail) {
+                        if point_in_rect(rect, mp) {
+                            open_treasure_field(ed, field);
+                            return EditorOutcome::Continue;
+                        }
+                    }
+                }
+            } else if is_mouse_button_pressed(MouseButton::Left) && ed.treasures.is_empty() {
+                for (i, rect) in treasure_toolbar_rects(body).iter().enumerate() {
+                    if point_in_rect(*rect, mp) {
+                        match i {
+                            0 => add_special_treasure(ed),
+                            1 => open_treasure_multi_add_selector(ed),
+                            _ => {}
+                        }
+                        return EditorOutcome::Continue;
+                    }
+                }
+            }
+            if wheel.abs() > 0.01 && !ed.treasures.is_empty() {
+                let list = treasure_list_rect(body, true);
+                if point_in_rect(list, mp) {
+                    if wheel > 0.0 {
+                        ed.treasure_index = ed.treasure_index.saturating_sub(1);
+                    } else if ed.treasure_index + 1 < ed.treasures.len() {
+                        ed.treasure_index += 1;
+                    }
+                    ed.treasure_edit = None;
+                }
+            }
             if is_key_pressed(KeyCode::A) {
-                let (room, label) = ed
-                    .treasures
-                    .get(ed.treasure_index)
-                    .map(|t| (t.room, clean_treasure_label(&t.label)))
-                    .unwrap_or_else(|| (1, "Cofre".to_string()));
-                ed.push_history();
-                ed.treasures.push(SpecialTreasure {
-                    room,
-                    label,
-                    gold: 50,
-                    scroll: None,
-                    potion: None,
-                    weapon: None,
-                    armor: None,
-                    artifact: None,
-                    equipment: None,
-                    equipment_count: 0,
-                    random_potion: false,
-                    reagent: None,
-                });
-                ed.treasure_index = ed.treasures.len() - 1;
-                ed.treasure_edit = None;
-                ed.status = "Tesoro añadido · 3 tipo · 4 valor · 2 etiqueta · 1 sala".to_string();
+                add_special_treasure(ed);
             }
             if (is_key_pressed(KeyCode::Delete) || is_key_pressed(KeyCode::X))
                 && !ed.treasures.is_empty()
             {
-                ed.push_history();
-                ed.treasures.remove(ed.treasure_index);
-                ed.treasure_index = ed.treasure_index.min(ed.treasures.len().saturating_sub(1));
-                ed.treasure_edit = None;
-                ed.status = "Tesoro borrado.".to_string();
+                delete_selected_treasure(ed);
             }
             let idx = ed.treasure_index;
             if is_key_pressed(KeyCode::Key1) && ed.treasures.get(idx).is_some() {
-                open_treasure_room_selector(ed, idx);
+                open_treasure_field(ed, 1);
             }
-            if is_key_pressed(KeyCode::Key2)
-                && let Some(tr) = ed.treasures.get(idx)
-            {
-                ed.treasure_edit = Some(TreasureEdit {
-                    field: 2,
-                    buffer: treasure_field_value(tr, 2),
-                });
-                ed.status = "Etiqueta del tesoro: escribe el texto y pulsa Enter.".to_string();
+            if is_key_pressed(KeyCode::Key2) && ed.treasures.get(idx).is_some() {
+                open_treasure_field(ed, 2);
             }
             if is_key_pressed(KeyCode::Key3) && ed.treasures.get(idx).is_some() {
-                open_treasure_kind_selector(ed, idx);
+                open_treasure_field(ed, 3);
             }
             if is_key_pressed(KeyCode::Key4) && ed.treasures.get(idx).is_some() {
-                open_treasure_value_selector(ed, idx);
+                open_treasure_field(ed, 4);
             }
             if is_key_pressed(KeyCode::Key5) && ed.treasures.get(idx).is_some() {
-                open_treasure_potion_selector(ed, idx);
+                open_treasure_field(ed, 5);
             }
             if is_key_pressed(KeyCode::M) {
                 open_treasure_multi_add_selector(ed);

@@ -903,6 +903,9 @@ Derrota al Señor de los Brujos con el Filo del Espíritu.
 - **5 Tesoros**: añade (`A`) y edita tesoros especiales (`Treasure`, `Scroll`,
   `Weapon`, `Armor`, `Artifact`, `Equipment`, `Reagent`) con `1` sala,
   `2` etiqueta, `3` tipo, `4` valor y `5` opción extra; `Supr`/`X` borra.
+  La pestaña muestra tarjetas visuales con icono por tesoro, barra de acciones
+  clicable (`+ Añadir`, `+ Varios`, `Eliminar`), desplazamiento con rueda y una
+  ficha inferior con filas clicables (Sala, Etiqueta, Tipo, Valor y Extra).
   Sala, tipo, valor principal y poción abren un **selector** con todo el
   catálogo disponible (hechizos, armas, armaduras, artefactos, equipo,
   reactivos y pociones) para elegirlo con Enter o clic; el oro, la etiqueta y
