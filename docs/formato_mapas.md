@@ -954,6 +954,13 @@ Derrota al Señor de los Brujos con el Filo del Espíritu.
 - `F6` prueba el borrador actual sin guardarlo como misión final (guarda una
   copia temporal); durante la prueba `F10` o `Q` al terminar vuelven al
   editor conservando el estado. `F5`/Enter guardan y lanzan la misión.
+- La pestaña **Guardar** incluye un informe de **Revisión y diseño**: errores
+  estructurales (`validate_map`), avisos de accesibilidad (`validate_reachability`),
+  sugerencias automáticas de puertas/aberturas para conectar salas aisladas,
+  avisos de ritmo (sin salida, sin enemigos, sin tesoros, exceso de densidad
+  enemiga, enemigos junto al inicio) y métricas del tablero (salas, suelo,
+  pasillos, héroes, enemigos y amenaza estimada, mobiliario, trampas,
+  escaleras, tesoros, efectos, fichas y puertas).
 - Las misiones sueltas guardadas aparecen en el navegador **Misiones** dentro
   del grupo **Misiones personalizadas**; las carpetas de campaña creadas
   aparecen automáticamente en la lista de campañas/expansiones.

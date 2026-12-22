@@ -9081,6 +9081,265 @@ fn draw_mission_body(ed: &EditorState, body: Rect) {
     }
 }
 
+#[derive(Debug, Clone, Default)]
+struct EditorReview {
+    errors: Vec<String>,
+    warnings: Vec<String>,
+    suggestions: Vec<String>,
+    metrics: Vec<String>,
+}
+
+fn add_unique_line(list: &mut Vec<String>, line: String) {
+    if !line.is_empty() && !list.contains(&line) {
+        list.push(line);
+    }
+}
+
+/// Analiza la misión como lo haría un diseñador antes de probarla: errores
+/// estructurales (`validate_map`), accesibilidad (`validate_reachability`),
+/// sugerencias de conexión, avisos de ritmo/contenido y métricas del tablero.
+fn editor_review(ed: &EditorState) -> EditorReview {
+    let mut report = EditorReview::default();
+    if ed.heroes.is_empty() {
+        report
+            .errors
+            .push("Falta al menos un héroe (paso Entidades).".to_string());
+    }
+    let mut parsed: Option<crate::map::Map> = None;
+    match ed.render_map() {
+        Ok(text) => match crate::map::Map::parse_with_base(&text, "maps/editor_review.txt") {
+            Ok(map) => parsed = Some(map),
+            Err(err) => add_unique_line(
+                &mut report.errors,
+                format!("El mapa aún no se puede interpretar: {err}"),
+            ),
+        },
+        Err(err) => {
+            if !(ed.heroes.is_empty() && err.contains("héroe")) {
+                add_unique_line(&mut report.errors, err);
+            }
+        }
+    }
+
+    let rooms: HashSet<u32> = ed
+        .effective_room_ids()
+        .iter()
+        .flatten()
+        .copied()
+        .filter(|room| *room > 0)
+        .collect();
+    let floor_cells = ed.tiles.iter().filter(|t| matches!(t, Tile::Floor)).count();
+    let corridor_cells = ed
+        .effective_room_ids()
+        .iter()
+        .enumerate()
+        .flat_map(|(y, row)| row.iter().enumerate().map(move |(x, r)| (x, y, *r)))
+        .filter(|(x, y, room)| *room == 0 && !matches!(ed.tiles[y * ed.width + x], Tile::Wall))
+        .count();
+    let stair_cells = ed
+        .tiles
+        .iter()
+        .filter(|t| matches!(t, Tile::Stairs))
+        .count();
+    let tile_traps = ed
+        .tiles
+        .iter()
+        .filter(|t| matches!(t, Tile::Trap { .. } | Tile::Pit { .. }))
+        .count();
+    let furniture_traps = ed
+        .furniture_extras
+        .values()
+        .filter(|v| v.contains("trampa="))
+        .count();
+    let solid_furniture = ed.furniture.iter().filter(|f| f.blocks_movement).count();
+    let overlays = ed.furniture.len().saturating_sub(solid_furniture);
+    let gold: u32 = ed.treasures.iter().map(|t| t.gold).sum();
+    let threat: u32 = ed
+        .monsters
+        .iter()
+        .map(|m| {
+            let s = crate::entity::enemy::stats_for(&m.race);
+            s.attack as u32 + s.defense as u32 + s.body as u32
+        })
+        .sum();
+
+    report.metrics.push(format!(
+        "Tablero {}×{} · {} salas · {} casillas de suelo · {} de pasillo",
+        ed.width,
+        ed.height,
+        rooms.len(),
+        floor_cells,
+        corridor_cells
+    ));
+    report.metrics.push(format!(
+        "Héroes {} · Enemigos {} (amenaza {}) · Errantes {}",
+        ed.heroes.len(),
+        ed.monsters.len(),
+        threat,
+        ed.wandering.len()
+    ));
+    report.metrics.push(format!(
+        "Muebles sólidos {} · Capas {} · Trampas/fosos {} ({} en muebles) · Escaleras {} casillas",
+        solid_furniture,
+        overlays,
+        tile_traps + furniture_traps,
+        furniture_traps,
+        stair_cells
+    ));
+    report.metrics.push(format!(
+        "Tesoros {} ({} oro) · Efectos {} · Fichas de sala {} · Puertas de borde {} · Entradas {}",
+        ed.treasures.len(),
+        gold,
+        ed.effects.len(),
+        ed.room_tiles.len(),
+        ed.doors.len(),
+        ed.entries.len()
+    ));
+
+    if let Some(map) = parsed {
+        for err in crate::map::validate_map(&map) {
+            add_unique_line(&mut report.errors, err);
+        }
+        let reach = crate::map::validate_reachability(&map);
+        for err in &reach {
+            add_unique_line(&mut report.warnings, format!("Accesibilidad: {err}"));
+        }
+        if !reach.is_empty() {
+            for (x, y, dir) in crate::map::suggest_connections(&map).into_iter().take(4) {
+                let side = if dir == 0 { "E" } else { "S" };
+                add_unique_line(
+                    &mut report.suggestions,
+                    format!("Añade una puerta de borde en ({x}, {y}), borde {side}."),
+                );
+            }
+            for (x, y) in crate::map::suggest_wall_breaks(&map).into_iter().take(4) {
+                add_unique_line(
+                    &mut report.suggestions,
+                    format!("O abre un paso en el muro de ({x}, {y})."),
+                );
+            }
+        }
+        let heroes = map
+            .entity_placements
+            .iter()
+            .filter(|p| p.entity.is_hero())
+            .count();
+        let enemies: Vec<(i32, i32, String)> = map
+            .entity_placements
+            .iter()
+            .filter(|p| p.entity.is_enemy())
+            .map(|p| {
+                (
+                    p.entity.position.x,
+                    p.entity.position.y,
+                    p.entity.identity.race.clone(),
+                )
+            })
+            .collect();
+        let exit_defined = map.exit.is_some() || map.objective_ends;
+        if !exit_defined {
+            add_unique_line(
+                &mut report.warnings,
+                "No hay salida [EXIT] ni objetivo final: define cómo termina la misión."
+                    .to_string(),
+            );
+        }
+        if map.stairs().is_empty() && map.entries.is_empty() {
+            add_unique_line(
+                &mut report.warnings,
+                "No hay escalera ni entrada [ENTRY] para el punto de inicio.".to_string(),
+            );
+        }
+        if enemies.is_empty() {
+            add_unique_line(
+                &mut report.warnings,
+                "Sin enemigos: la misión no tiene combate.".to_string(),
+            );
+        } else if heroes > 0 && enemies.len() > heroes * 5 {
+            add_unique_line(
+                &mut report.warnings,
+                format!(
+                    "Densidad alta de enemigos: {} para {} héroe(s); revisa el equilibrio.",
+                    enemies.len(),
+                    heroes
+                ),
+            );
+        }
+        if ed.treasures.is_empty() && map.special_treasures.is_empty() {
+            add_unique_line(
+                &mut report.warnings,
+                "Sin tesoros especiales: la misión no reparte recompensas fijas.".to_string(),
+            );
+        }
+        if rooms.len() > 1 && ed.doors.is_empty() {
+            add_unique_line(
+                &mut report.warnings,
+                "Hay varias salas pero ninguna puerta de borde.".to_string(),
+            );
+        }
+        let start_cells: Vec<(i32, i32)> = {
+            let stairs = map.stairs();
+            if !stairs.is_empty() {
+                stairs
+            } else {
+                map.entity_placements
+                    .iter()
+                    .filter(|p| p.entity.is_hero())
+                    .map(|p| (p.entity.position.x, p.entity.position.y))
+                    .collect()
+            }
+        };
+        if let Some((ex, ey, _)) = enemies.iter().find(|(ex, ey, _)| {
+            start_cells
+                .iter()
+                .any(|(sx, sy)| (ex - sx).abs() + (ey - sy).abs() <= 1)
+        }) {
+            add_unique_line(
+                &mut report.warnings,
+                format!("Hay un enemigo junto al inicio en ({ex}, {ey})."),
+            );
+        }
+    }
+
+    report
+}
+
+fn draw_review_lines(
+    body: Rect,
+    y: &mut f32,
+    lines: &[String],
+    marker: &str,
+    color: macroquad::prelude::Color,
+    max_lines: usize,
+) {
+    let bottom = body.y + body.h - 2.0;
+    let mut shown = 0usize;
+    for (idx, line) in lines.iter().enumerate() {
+        if shown >= max_lines || *y + 14.0 > bottom {
+            let remaining = lines.len().saturating_sub(idx);
+            if remaining > 0 && *y + 12.0 <= bottom {
+                crate::gfx::menu::text(
+                    &format!("  … y {remaining} más"),
+                    body.x,
+                    *y + 10.0,
+                    12.0,
+                    color,
+                );
+                *y += 14.0;
+            }
+            return;
+        }
+        for wrapped in crate::gfx::menu::wrap_all(&format!("{marker} {line}"), body.w, 12) {
+            if *y + 12.0 > bottom {
+                return;
+            }
+            crate::gfx::menu::text(&wrapped, body.x, *y + 10.0, 12.0, color);
+            *y += 14.0;
+            shown += 1;
+        }
+    }
+}
+
 fn draw_save_body(ed: &EditorState, body: Rect) {
     use macroquad::prelude::*;
     crate::gfx::menu::text(
@@ -9142,6 +9401,84 @@ fn draw_save_body(ed: &EditorState, body: Rect) {
             y += 18.0;
         }
     }
+    let report = editor_review(ed);
+    y += 10.0;
+    if y + 22.0 > body.y + body.h {
+        return;
+    }
+    crate::gfx::menu::text(
+        "REVISIÓN Y DISEÑO DE LA MISIÓN",
+        body.x,
+        y,
+        15.0,
+        crate::gfx::menu::GOLD,
+    );
+    y += 20.0;
+    let summary = match (report.errors.is_empty(), report.warnings.is_empty()) {
+        (true, true) => "✓ Sin errores ni avisos estructurales.".to_string(),
+        (true, false) => format!(
+            "✓ Sin errores · {} aviso(s) de diseño.",
+            report.warnings.len()
+        ),
+        (false, _) => format!(
+            "✗ {} error(es) · {} aviso(s). Corrígelos antes de jugar.",
+            report.errors.len(),
+            report.warnings.len()
+        ),
+    };
+    let summary_color = if report.errors.is_empty() {
+        if report.warnings.is_empty() {
+            Color::new(0.55, 0.90, 0.60, 1.0)
+        } else {
+            Color::new(1.0, 0.82, 0.40, 1.0)
+        }
+    } else {
+        Color::new(1.0, 0.50, 0.42, 1.0)
+    };
+    for line in crate::gfx::menu::wrap_all(&summary, body.w, 13) {
+        if y + 15.0 > body.y + body.h {
+            return;
+        }
+        crate::gfx::menu::text(&line, body.x, y, 13.0, summary_color);
+        y += 16.0;
+    }
+    draw_review_lines(
+        body,
+        &mut y,
+        &report.errors,
+        "✗",
+        Color::new(1.0, 0.50, 0.42, 1.0),
+        4,
+    );
+    draw_review_lines(
+        body,
+        &mut y,
+        &report.warnings,
+        "⚠",
+        Color::new(1.0, 0.82, 0.40, 1.0),
+        4,
+    );
+    draw_review_lines(
+        body,
+        &mut y,
+        &report.suggestions,
+        "→",
+        Color::new(0.70, 0.82, 1.0, 1.0),
+        4,
+    );
+    y += 4.0;
+    if y + 16.0 <= body.y + body.h {
+        crate::gfx::menu::text("MÉTRICAS", body.x, y, 12.0, crate::gfx::menu::GOLD);
+        y += 15.0;
+    }
+    draw_review_lines(
+        body,
+        &mut y,
+        &report.metrics,
+        "·",
+        crate::gfx::menu::MUTED,
+        8,
+    );
 }
 
 /// Resultado del editor tras procesar input.
@@ -12345,6 +12682,57 @@ mod tests {
         ));
         assert_eq!(ed.tile_rotation_at(8, 6), 270);
         assert_eq!(ed.selected_rect(), Some((8, 6, 1, 1)));
+    }
+
+    #[test]
+    fn editor_review_reports_errors_warnings_suggestions_and_metrics() {
+        // Sin héroe: error de guardado/juego.
+        let empty = EditorState::new();
+        let review = editor_review(&empty);
+        assert!(
+            review.errors.iter().any(|e| e.contains("héroe")),
+            "errores: {:?}",
+            review.errors
+        );
+        assert!(review.metrics.iter().any(|m| m.contains("Tablero")));
+
+        // Misión mínima jugable pero sin salida, enemigos ni tesoros.
+        let mut ed = floor_editor(8, 5, 1);
+        ed.exit = Some((7, 4));
+        let review = editor_review(&ed);
+        assert!(review.errors.is_empty(), "errores: {:?}", review.errors);
+        assert!(review.metrics.iter().any(|m| m.contains("Héroes 1")));
+        assert!(
+            review.warnings.iter().any(|w| w.contains("Sin enemigos")),
+            "avisos: {:?}",
+            review.warnings
+        );
+
+        // Dos salas contiguas sin puerta: aviso de accesibilidad + sugerencia.
+        let mut split = floor_editor(8, 5, 1);
+        split.exit = Some((7, 4));
+        for row in &mut split.room_ids {
+            for cell in row.iter_mut().skip(4) {
+                *cell = 2;
+            }
+        }
+        let review = editor_review(&split);
+        assert!(
+            review
+                .warnings
+                .iter()
+                .any(|w| w.contains("Accesibilidad") && w.contains("sala 2")),
+            "avisos: {:?}",
+            review.warnings
+        );
+        assert!(
+            review
+                .suggestions
+                .iter()
+                .any(|s| s.contains("puerta de borde")),
+            "sugerencias: {:?}",
+            review.suggestions
+        );
     }
 
     #[test]
