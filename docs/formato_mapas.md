@@ -46,6 +46,21 @@ Notas de la misión (se muestran en Diario → Notas).
 
 [ENTRY]
 ...casillas de entrada fuera del tablero...
+
+[WATER]
+...reglas de inmersión, respiración y orbes...
+
+[DARKNESS]
+...oscuridad mágica o visión limitada...
+
+[BLACK_MARKET]
+...habilita el Mercado Negro entre misiones...
+
+[DISGUISE]
+...fichas de disfraz y errantes alternativos...
+
+[REPUTATION]
+...fichas de reputación iniciales...
 ```
 
 - `[TILES]` es obligatoria.
@@ -100,6 +115,41 @@ Las 133 misiones actuales usan ya los IDs de sala canónicos de la plantilla.
 El diagnóstico `room_alignment_report` muestra las pocas casillas de borde que
 cada plano mantiene como override respecto al tablero común.
 
+### 1.2 `[WATER]`, `[DARKNESS]` y reglas de misión
+
+```text
+[WATER]
+inmersion = total|salas
+salas = 8;11
+respiracion = magica|orbes
+apnea = 7
+dano_mente = si
+movimiento = si
+chimenea = 12
+
+[DARKNESS]
+radio = 3
+ataque = 2,1
+magica = si
+
+[BLACK_MARKET]
+[DISGUISE]
+[REPUTATION]
+1
+```
+
+- `[WATER]` aplica las reglas de agua (respiración mágica o con Orbe de
+  Respiración Acuática, apnea, daño que va a Mente, +1 Dado Rojo de
+  movimiento y chimenea azul que restaura Mente una vez por Héroe).
+- `[DARKNESS]` con `radio = N` limita la línea de visión a N casillas
+  (distancia Chebyshev). Con `ataque = 2,1` (o `magica = si`) el primer ataque
+  de cada Héroe sufre -2 dados, el segundo -1 y después ataca normal.
+- `[BLACK_MARKET]` y `[DISGUISE]` son banderas sin líneas. En mapas con
+  `[DISGUISE]`, `WanderingSinDisfraz, Raza` define el errante que aparece
+  cuando el grupo no lleva disfraz.
+- `[REPUTATION]` recibe un número (`1`, `inicial = 1` o `tokens = 1`) y los
+  efectos pueden usar `reputacion:N`, `gastar_reputacion:N` y `gastar_oro:N`.
+
 ## 2. `[TILES]`: símbolos del tablero
 
 Cada carácter es una casilla. Estos son los símbolos que entiende el motor:
@@ -132,16 +182,30 @@ Las trampas de casilla también se pueden declarar en la sección `[TRAPS]`
 6, 10, lanza
 ```
 
-Tipos: `foso`/`pit`, `lanza`/`spear`, `bloque`/`bloque_movil`,
+Tipos: `foso`/`pit`, `lanza`/`spear`, `bloque`/`bloque_movil`/`escombros`,
 `hacha`/`swinging_axe`, `cuchilla`/`swinging_blade`, `acido`/`acid`,
-`enredadera`/`vine`, `estalactita`/`stalactite` y
-`errante`/`wandering`/`wandering_monster`. La trampa de Monstruo Errante es
+`enredadera`/`vine`, `estalactita`/`stalactite`,
+`arenas`/`arena_movediza`/`quicksand`, `desliz`/`deslizamiento`/`resbalon`
+y `errante`/`wandering`/`wandering_monster`. La trampa de Monstruo Errante es
 indetectable (no se revela al buscar trampas ni con Visión) y al pisarla
 aparece un monstruo errante. La casilla del `[TILES]` se deja como `:` (copia de la
 plantilla), de modo que la trampa conserva la sala del tablero común; es útil
 para trampas en el umbral de una sala o junto a una puerta, donde la herencia
 automática de sala de `^`/`P` no puede deducirla. Si la casilla es de pasillo
 (`.`), la trampa queda en pasillo.
+
+- Cualquier trampa acepta el indicador `indetectable`: no la revela Buscar
+  Trampas ni la Visión.
+- Las **arenas movedizas** (`arenas` o símbolo `q`) hacen tirar 1 Dado de
+  Combate al entrar: Escudo Negro = salto con éxito; cualquier otra cara =
+  el Héroe se hunde, descarta dos objetos y termina el turno.
+- La **trampa de deslizamiento** lleva el destino tras el tipo:
+  `x, y, desliz, destino_x, destino_y[, indetectable]` (o símbolo `l` sin
+  destino). Arrastra al Héroe hasta el destino o la última casilla libre
+  anterior; termina el movimiento pero permite realizar la acción. Si choca
+  con otra figura, se tiran 2 dados de combate.
+- `bloque`/`escombros` es el bloque que se derrumba: 3 dados de combate, la
+  casilla queda bloqueada y el Héroe debe salir a una casilla libre adyacente.
 
 ### 2.1 Trampas y fosos
 
@@ -156,6 +220,8 @@ automática de sala de `^`/`P` no puede deducirla. Si la casilla es de pasillo
 | `P` | **Foso oculto** | Al entrar, el héroe cae: 1 PC y fin del turno; el foso permanece para siempre. Se puede saltar si se ha descubierto |
 | `0` | Foso ya descubierto, **sin identificar** | Se dibuja como casilla sospechosa (`?`); sigue siendo un foso activo |
 | `o` | Foso **abierto/identificado** | Se dibuja directamente con la imagen de foso; sigue siendo un foso activo |
+| `q` | **Arenas movedizas** | Trampa de arenas movedizas (ver `[TRAPS]`) |
+| `l` | **Deslizamiento** | Trampa de deslizamiento sin destino (ver `[TRAPS]`) |
 
 - Las trampas y fosos empiezan **ocultos** (`^`, `@`, `!`, `=`, `~`, `P`).
   Buscar Trampas los marca como sospechosos; al activarse se identifican.
@@ -348,6 +414,11 @@ Enemy, 11, 17, 4, Orc, Warrior, -, -, nombre=Grak
   - `solo_filo=1` (solo el Filo del Espíritu puede dañarlo; Señor de los Brujos)
   - `permite_fuego=1` / `permite_daga=1` (con `solo_filo=1`: permite además Fuego
     de la Ira / Bola de Fuego y la Daga Mágica Arrojadiza, como en trowl M10)
+  - `fases=Nombre:mov/atk/def/cuerpo/mente;Nombre2:...` (fases de jefe como
+    Gruzbella; al caer a 0 Cuerpo pasa a la siguiente con sus características)
+  - `romper=1`, `resistir=1`, `desviar=1` (habilidades de Gruzbella, una vez
+    cada una: terminar un hechizo activo, ignorar el daño de un ataque y
+    redirigir un ataque a un Héroe en 10 casillas)
 - Ejemplo completo:
 
 ```text
@@ -467,6 +538,8 @@ Wandering, Raza[, Raza...]
   cantidad opcional multiplica las unidades; se puede escribir `Equipo` como
   alias.
 - `Wandering` define la tabla de monstruos errantes de la misión.
+- `WanderingSinDisfraz, Raza` (en mapas con `[DISGUISE]`) define el errante
+  alternativo cuando el grupo no lleva las Fichas de Disfraz puestas.
 - Varios tesoros en la misma sala se reclaman en orden.
 
 ```text
@@ -642,6 +715,7 @@ accion = abrir:14,7,E
 | `sin_enemigo:Nombre` | No queda ningún monstruo vivo cuyo nombre o raza coincida con `Nombre`. |
 | `objetivo` | El objetivo de misión ya está marcado. |
 | `enemigo:Nombre` | El monstruo muerto coincide con ese nombre o raza (solo con `matar`). |
+| `reputacion:N` | El grupo tiene al menos `N` Fichas de Reputación. |
 
 ### Acciones
 
@@ -886,7 +960,9 @@ Derrota al Señor de los Brujos con el Filo del Espíritu.
   línea negra de muro de borde (el editor emite siempre `[DOORS]`).
 - Todas las piezas de la paleta muestran una **vista previa translúcida** bajo
   el ratón antes de colocarlas (suelo, muros, puertas, trampas, escaleras,
-  fichas de habitación, héroes, monstruos, muebles y capas). `R` gira la
+  fichas de habitación, héroes, monstruos, muebles y capas). En la categoría
+  **Salas**, `D` activa **Dividir ficha**: arrastra un rectángulo dentro de
+  una ficha grande para pasarlo a otra sala (ID) sin cambiar la imagen. `R` gira la
   vista previa; en escaleras, trampas, fosos, bloqueos y puertas de casilla el
   giro se guarda en `[TILE_ROT]` (las escaleras 2x2 en sus cuatro casillas).
   La categoría **Fichas** (paso Pintar) muestra primero las carpetas como
@@ -1137,8 +1213,38 @@ Formato de cada línea:
 
 `sala, imagen[, opción=valor ...]`
 
-- **`sala`**: número de la sala a la que pertenece la ficha (no puede ser 0).
+- **`sala`**: número de la sala principal de la ficha (no puede ser 0).
   La imagen se pinta sobre sus casillas de suelo visibles.
+
+### Fichas grandes divididas en varias salas (IDs)
+
+Una misma ficha visual puede cubrir **varias salas lógicas**: su rectángulo
+(`x, y, w, h`) abarca casillas con distintos IDs en `[TILES]`, mientras la
+imagen se sigue dibujando entera (`Map::room_tile_at_cell` devuelve la misma
+ficha para todas ellas). Cada ID se revela y activa monstruos por separado, y
+entre IDs distintos el motor dibuja/bloquea el muro de borde automático; si
+quieres conectar dos sub-salas, pon una puerta de borde en la línea divisoria
+(`[DOORS]`, por ejemplo `3, 2, S`). En la práctica:
+
+```text
+[TILES]
+########
+#111111#
+#111111#
+#222222#
+#222222#
+########
+[ROOM_TILES]
+1, Church_room, x=1, y=1, w=6, h=4
+[DOORS]
+3, 2, S
+```
+
+En el editor visual abre la categoría **Salas** y elige **Dividir ficha**
+(tecla `D`), o arrastra directamente: con la herramienta activa dibuja un
+rectángulo dentro de la ficha y esas casillas pasan a un ID de sala nuevo
+conservando la imagen; el resto mantiene su ID. El `[ROOM_TILES]` guarda la
+sala principal y su rectángulo explícito.
 - **`imagen`**: nombre del catálogo (sin extensión; por ejemplo
   `Scepter_room`, `Jungle3`, `Water_room_4x4`, `Dun_DUN1`,
   `Loke_Dungeon_Vol1_page_03`, `Module_HQ_Cartoon_0`). El catálogo completo
@@ -1400,6 +1506,12 @@ ancho y el tablero se numera desde `(0,0)` arriba-izquierda.
 | `[LABEL]` / `[LETRA]` | `x, y, texto` | Letra de plano solo visible con F2 (mentor). |
 | `[ROOM_TILES]` / `[TILES_HABITACION]` | `sala, imagen[, tipo=, giro=, x/y/w/h, puertas=]` | Fichas de habitación con arte de `images/Tiles/`, rotación y reglas (Sala Giratoria). |
 | `[NO_SHOP]` | sin líneas | No abrir tienda al terminar la misión. |
+| `[WATER]` / `[AGUA]` | bloques `clave = valor` | Inmersión, respiración mágica/orbes, apnea, daño a Mente, dado extra de movimiento y chimenea azul. |
+| `[BLACK_MARKET]` / `[MERCADO_NEGRO]` | sin líneas | Habilita el Mercado Negro entre misiones (equipo especial y venta a mitad de precio). |
+| `[DISGUISE]` / `[DISFRAZ]` | sin líneas | Permite usar Fichas de Disfraz; `WanderingSinDisfraz, Raza` cambia el errante sin disfraz. |
+| `[REPUTATION]` | número (o `inicial = N`) | Fichas de Reputación iniciales del grupo. |
+| `[DARKNESS]` / `[OSCURIDAD]` | `radio = N`, `ataque = 2,1` o `magica = true` | Visión limitada en casillas y penalización decreciente de dados al atacar a ciegas. |
+| `[TRAPS]` | `x, y, tipo[, flags]` | Trampas con sala explícita; `indetectable` y destino de `desliz`. |
 
 ---
 

@@ -162,3 +162,5 @@ Wandering, Guerrero del Terror
 4, 10, S
 [EXIT]
 26, 18
+
+[BLACK_MARKET]

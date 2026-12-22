@@ -479,6 +479,51 @@ pub fn catalog_for_pool(delthrak: bool, pool: &CardPool) -> Vec<ShopItem> {
     out
 }
 
+/// Artículos propios del Mercado Negro que no estén ya en el catálogo.
+pub fn black_market_items(existing: &[ShopItem]) -> Vec<ShopItem> {
+    let extras = vec![
+        item(
+            "bm_abrojos",
+            "Abrojos",
+            "Coloca una ficha en una casilla transitada; frena a quien la pise salvo con Escudo Blanco. Uso gratuito, no es acción.",
+            100,
+            false,
+            ShopEffect::Abrojos,
+        ),
+        item(
+            "bm_smoke_bomb",
+            "Bomba de Humo",
+            "Envuelve a un Monstruo adyacente: los Héroes pueden atravesar su casilla hasta su próximo turno.",
+            100,
+            false,
+            ShopEffect::SmokeBomb,
+        ),
+        item(
+            "bm_reagent_case",
+            "Estuche de Reactivos",
+            "5 usos para elaborar Pociones junto a un Banco de Alquimista.",
+            400,
+            false,
+            ShopEffect::ReagentCase,
+        ),
+    ];
+    let mut out = Vec::new();
+    for extra in extras {
+        let exists = existing.iter().any(|item| {
+            matches!(
+                (&item.effect, &extra.effect),
+                (ShopEffect::Abrojos, ShopEffect::Abrojos)
+                    | (ShopEffect::SmokeBomb, ShopEffect::SmokeBomb)
+                    | (ShopEffect::ReagentCase, ShopEffect::ReagentCase)
+            )
+        });
+        if !exists {
+            out.push(extra);
+        }
+    }
+    out
+}
+
 pub fn find(id: &str) -> Option<ShopItem> {
     find_for(id, false)
 }

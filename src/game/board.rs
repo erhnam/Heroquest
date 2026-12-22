@@ -220,6 +220,12 @@ pub struct Board {
     /// La partida ya ha salido de la escalera (evita "escapar" sin jugar).
     #[serde(default)]
     pub mission_started: bool,
+    /// El grupo lleva Fichas de Disfraz activas (La Luna del Terror).
+    #[serde(default)]
+    pub disguised: bool,
+    /// Fichas de Reputación compartidas del grupo.
+    #[serde(default)]
+    pub reputation: u32,
     /// Tácticas de Zargon (fácil/normal/difícil). Se guarda con la partida.
     #[serde(default)]
     pub difficulty: crate::game::Difficulty,
@@ -261,6 +267,8 @@ impl Board {
         let return_to_stairs =
             !map.stairs().is_empty() && !map.has_teleport() && !has_exit && !custom;
         let wandering = map.wandering.clone();
+        let disguised = map.disguise;
+        let reputation = map.reputation;
         let mut board = Self {
             map,
             entities: Vec::new(),
@@ -282,6 +290,8 @@ impl Board {
             mine_gold_taken: false,
             mine_gold_carrier: None,
             mission_started: false,
+            disguised,
+            reputation,
             difficulty: crate::game::Difficulty::default(),
             intangible_furniture: false,
             effect_flags: HashSet::new(),
@@ -299,8 +309,93 @@ impl Board {
             entity.id = board.alloc_id();
             board.entities.push(entity);
         }
+        if let Some(water) = board.map.water.clone() {
+            for entity in board.entities.iter_mut().filter(|e| e.is_hero()) {
+                entity.water_breathing = water.magical_breathing;
+                entity.water_damage_to_mind = water.damage_to_mind;
+                entity.water_movement_bonus = water.movement_die_bonus;
+                entity.water_air = if water.apnea_turns > 0 && !water.magical_breathing {
+                    water.apnea_turns
+                } else {
+                    0
+                };
+                entity.blue_chimney_used = false;
+            }
+        }
+        // Los aliados animales que vienen en el mapa se asignan al primer
+        // Héroe libre (los escenarios ya los dan por reclutados).
+        let hero_ids: Vec<EntityId> = board.living_heroes();
+        let mut chosen: Vec<Option<EntityId>> = Vec::new();
+        for ally_id in board
+            .entities
+            .iter()
+            .filter(|e| e.is_animal_ally() && e.is_alive() && e.owned_by.is_none())
+            .map(|e| e.id)
+            .collect::<Vec<_>>()
+        {
+            // Un Héroe solo controla un aliado animal a la vez.
+            let owner = hero_ids.iter().copied().find(|hero| {
+                !chosen.contains(&Some(*hero))
+                    && !board
+                        .entities
+                        .iter()
+                        .any(|e| e.is_animal_ally() && e.is_alive() && e.owned_by == Some(*hero))
+            });
+            if let Some(owner) = owner {
+                chosen.push(Some(owner));
+                if let Some(ally) = board.entity_mut(ally_id) {
+                    ally.owned_by = Some(owner);
+                }
+            }
+        }
         board.update_visibility();
         board
+    }
+
+    /// ¿La casilla está bajo el agua según la sección `[WATER]`?
+    pub fn is_water_at(&self, x: i32, y: i32) -> bool {
+        let Some(water) = &self.map.water else {
+            return false;
+        };
+        if water.submerged || water.rooms.is_empty() {
+            return true;
+        }
+        let room = self.map.room_id_at(x, y);
+        water.rooms.contains(&room)
+            || self.map.room_tile_at_cell(x, y).is_some_and(|rt| {
+                rt.image.starts_with("Water_room") || rt.image.starts_with("Waterfall")
+            })
+    }
+
+    /// Reglas acuáticas al comenzar el turno: chimenea de llamas azules.
+    pub fn start_hero_water(&mut self, hero: EntityId) -> Vec<Event> {
+        let mut events = Vec::new();
+        let Some(water) = self.map.water.clone() else {
+            return events;
+        };
+        let Some(room) = self
+            .entity(hero)
+            .filter(|e| e.is_hero() && e.is_alive())
+            .map(|e| self.map.room_id_at(e.position.x, e.position.y))
+        else {
+            return events;
+        };
+        if water.blue_chimney_room == Some(room)
+            && self.entity(hero).is_some_and(|e| !e.blue_chimney_used)
+        {
+            let (name, before, after) = if let Some(entity) = self.entity_mut(hero) {
+                entity.blue_chimney_used = true;
+                let before = entity.vitality.mind;
+                entity.vitality.mind = entity.vitality.max_mind;
+                (entity.name().to_string(), before, entity.vitality.mind)
+            } else {
+                return events;
+            };
+            events.push(Event::Info(format!(
+                "La chimenea de llamas azules restaura la Mente de {name} ({before} -> {after})."
+            )));
+        }
+        events
     }
 
     fn alloc_id(&mut self) -> EntityId {
@@ -1655,6 +1750,46 @@ impl Board {
                 });
             }
         }
+        // Agua: apnea (Torre del Agua, M11). Sin Orbe ni respiración mágica,
+        // el Héroe pierde un turno de aire al final de cada turno; al agotarse,
+        // muere. Un Orbe (o respiración mágica) recarga el aire.
+        if self.map.water.as_ref().is_some_and(|w| w.apnea_turns > 0)
+            && self.is_water_at(pos.x, pos.y)
+        {
+            let protected = self.entity(hero).is_some_and(|e| {
+                e.water_breathing || e.water_orbs > 0 || !e.is_hero() || !e.is_alive()
+            });
+            let apnea_turns = self.map.water.as_ref().map(|w| w.apnea_turns).unwrap_or(0);
+            if protected {
+                if let Some(e) = self.entity_mut(hero)
+                    && e.is_hero()
+                    && e.is_alive()
+                    && !e.water_breathing
+                    && e.water_orbs > 0
+                {
+                    e.water_air = apnea_turns;
+                }
+            } else {
+                let (left, name) = if let Some(e) = self.entity_mut(hero) {
+                    e.water_air = e.water_air.saturating_sub(1);
+                    (e.water_air, e.name().to_string())
+                } else {
+                    (0, String::new())
+                };
+                if left == 0 {
+                    if let Some(e) = self.entity_mut(hero) {
+                        e.vitality.body = 0;
+                    }
+                    events.push(Event::Info(format!(
+                        "¡{name} se queda sin aire bajo el agua y muere!"
+                    )));
+                } else {
+                    events.push(Event::Info(format!(
+                        "{name} está bajo el agua: le quedan {left} turno(s) de aire."
+                    )));
+                }
+            }
+        }
         // Forja peligrosa de la Torre de Kellar (M4): los no Enanos tiran 1
         // dado de combate al terminar el turno en su sala; calavera = 1 PC.
         if let Some(room) = self.map.forge_hazard_room
@@ -1738,6 +1873,42 @@ impl Board {
         events
     }
 
+    /// Activa o desactiva las Fichas de Disfraz del grupo (si la misión lo
+    /// permite). El disfraz cambia errantes, Ladrones y enemigos que ignoran
+    /// a los disfrazados según la misión.
+    pub fn toggle_disguise(&mut self) -> Vec<Event> {
+        let mut events = Vec::new();
+        if !self.map.disguise {
+            events.push(Event::Info(
+                "Esta misión no permite usar Fichas de Disfraz.".into(),
+            ));
+            return events;
+        }
+        self.disguised = !self.disguised;
+        events.push(Event::Info(if self.disguised {
+            "El grupo se pone las Fichas de Disfraz.".into()
+        } else {
+            "El grupo se quita las Fichas de Disfraz.".into()
+        }));
+        events
+    }
+
+    pub fn add_reputation(&mut self, amount: u32) -> Vec<Event> {
+        self.reputation = self.reputation.saturating_add(amount);
+        vec![Event::Info(format!(
+            "El grupo gana {amount} Ficha(s) de Reputación (total {}).",
+            self.reputation
+        ))]
+    }
+
+    pub fn spend_reputation(&mut self, amount: u32) -> bool {
+        if self.reputation < amount {
+            return false;
+        }
+        self.reputation -= amount;
+        true
+    }
+
     pub fn add_entity(&mut self, mut entity: Entity) -> EntityId {
         entity.id = self.alloc_id();
         let id = entity.id;
@@ -1789,6 +1960,7 @@ impl Board {
                     .flatten()
                     .any(|value| value.to_lowercase().contains(&wanted))
             }
+            EffectCondition::HasReputation(amount) => self.reputation >= *amount,
         })
     }
 
@@ -2009,6 +2181,39 @@ impl Board {
                         name: hero_name.unwrap_or_else(|| "El Héroe".into()),
                         artifact: display.to_string(),
                     });
+                }
+            }
+            EffectAction::GiveReputation(amount) => {
+                self.reputation = self.reputation.saturating_add(*amount);
+                events.push(Event::Info(format!(
+                    "El grupo gana {amount} Ficha(s) de Reputación (total {}).",
+                    self.reputation
+                )));
+            }
+            EffectAction::SpendReputation(amount) => {
+                if self.spend_reputation(*amount) {
+                    events.push(Event::Info(format!(
+                        "El grupo gasta {amount} Ficha(s) de Reputación (quedan {}).",
+                        self.reputation
+                    )));
+                } else {
+                    events.push(Event::Info(
+                        "No hay suficientes Fichas de Reputación.".into(),
+                    ));
+                }
+            }
+            EffectAction::SpendGold(amount) => {
+                if let Some(hero) = context.hero
+                    && let Some(entity) = self.entity_mut(hero)
+                    && entity.gold >= *amount
+                {
+                    entity.gold -= *amount;
+                    events.push(Event::Info(format!(
+                        "{} paga {amount} monedas de oro.",
+                        entity.name()
+                    )));
+                } else {
+                    events.push(Event::Info("No hay oro suficiente para pagar.".into()));
                 }
             }
             EffectAction::WakeEnemy(wanted) => {
@@ -2530,6 +2735,12 @@ impl Board {
     ) -> bool {
         if from == to {
             return true;
+        }
+        if let Some(dark) = &self.map.darkness
+            && let Some(radius) = dark.vision_radius
+            && from.x.abs_diff(to.x).max(from.y.abs_diff(to.y)) > radius
+        {
+            return false;
         }
         let (x0, y0) = (from.x as f64 + 0.5, from.y as f64 + 0.5);
         let (x1, y1) = (to.x as f64 + 0.5, to.y as f64 + 0.5);
@@ -4447,6 +4658,146 @@ impl Board {
                 events.extend(spawned);
                 turn.consume_step();
             }
+            TrapType::Slide => {
+                // Trampa de deslizamiento: arrastra al Héroe hasta el destino
+                // (o hasta la última casilla libre anterior). Termina el
+                // movimiento pero puede realizar su acción.
+                let Some(slide) = self
+                    .map
+                    .slide_tiles
+                    .iter()
+                    .find(|s| s.from_x == pos.x && s.from_y == pos.y)
+                    .copied()
+                else {
+                    turn.movement_remaining = 0;
+                    turn.moved = true;
+                    events.push(Event::TrapTriggered {
+                        hero,
+                        name: name.to_string(),
+                        pos,
+                        kind,
+                        damage: 0,
+                        dodged: true,
+                        faces: Vec::new(),
+                    });
+                    return events;
+                };
+                let dx = (slide.to_x - pos.x).signum();
+                let dy = (slide.to_y - pos.y).signum();
+                let mut current = pos;
+                let mut collision: Option<EntityId> = None;
+                loop {
+                    let next = current.offset(dx, dy);
+                    if next.x == current.x && next.y == current.y {
+                        break;
+                    }
+                    if !self.map.in_bounds(next.x, next.y)
+                        || !self.map.is_walkable(next.x, next.y)
+                        || matches!(
+                            self.map.tile_at(next.x, next.y),
+                            Some(Tile::Blocked)
+                                | Some(Tile::Wall)
+                                | Some(Tile::Door { open: false })
+                        )
+                        || self.map.edge_blocked(current.x, current.y, next.x, next.y)
+                    {
+                        break;
+                    }
+                    if let Some(occupant) = self.entity_at(next.x, next.y).filter(|e| e.id != hero)
+                    {
+                        collision = Some(occupant.id);
+                        break;
+                    }
+                    if next.x == slide.to_x && next.y == slide.to_y {
+                        current = next;
+                        break;
+                    }
+                    current = next;
+                }
+                if let Some(entity) = self.entity_mut(hero) {
+                    entity.position = current;
+                    entity.in_pit = false;
+                }
+                let mut damage = 0u8;
+                let mut faces = Vec::new();
+                if let Some(victim) = collision {
+                    // Aterriza sobre otra figura: 2 dados de combate para ver
+                    // si el Héroe o el Monstruo reciben daño.
+                    let rolled: Vec<crate::dice::DiceFace> = (0..2).map(|_| dice.face()).collect();
+                    let skulls = rolled.iter().filter(|f| f.is_skull()).count() as u8;
+                    faces = rolled;
+                    if skulls > 0 {
+                        if let Some(entity) = self.entity_mut(hero) {
+                            entity.take_damage(1);
+                        }
+                        damage = 1;
+                    }
+                    if skulls >= 2
+                        && let Some(entity) = self.entity_mut(victim)
+                    {
+                        entity.take_damage(1);
+                    }
+                }
+                turn.movement_remaining = 0;
+                turn.moved = true;
+                events.push(Event::TrapTriggered {
+                    hero,
+                    name: name.to_string(),
+                    pos: current,
+                    kind,
+                    damage,
+                    dodged: collision.is_none(),
+                    faces,
+                });
+                if collision.is_some() {
+                    events.push(Event::Info(
+                        "¡El deslizamiento choca con otra figura!".into(),
+                    ));
+                }
+            }
+            TrapType::Quicksand => {
+                // Arenas Movedizas: 1 Dado de Combate; Escudo Negro = salta
+                // con éxito (no se hunde). Cualquier otro resultado = se hunde,
+                // descarta dos objetos y termina el turno.
+                let face = dice.face();
+                if face.is_black() {
+                    if let Some(entity) = self.entity_mut(hero) {
+                        entity.position = pos;
+                        entity.in_pit = false;
+                    }
+                    turn.consume_step();
+                    events.push(Event::TrapTriggered {
+                        hero,
+                        name: name.to_string(),
+                        pos,
+                        kind,
+                        damage: 0,
+                        dodged: true,
+                        faces: vec![face],
+                    });
+                } else {
+                    let discarded = self.entity_mut(hero).map(discard_two_items).unwrap_or(0);
+                    if let Some(entity) = self.entity_mut(hero) {
+                        entity.position = pos;
+                        entity.in_pit = true;
+                    }
+                    turn.consume_step();
+                    turn.end_turn();
+                    events.push(Event::TrapTriggered {
+                        hero,
+                        name: name.to_string(),
+                        pos,
+                        kind,
+                        damage: 0,
+                        dodged: false,
+                        faces: vec![face],
+                    });
+                    events.push(Event::Info(format!(
+                        "¡El Héroe se hunde en las Arenas Movedizas! Descarta {discarded} objeto(s) y termina el turno."
+                    )));
+                    self.finish_must_leave_step(hero, turn, &mut events);
+                }
+            }
         }
         events
     }
@@ -4482,11 +4833,16 @@ impl Board {
         })
     }
 
-    /// ¿El movimiento entra en un tile de habitación distinto del de salida?
+    /// ¿El movimiento entra en una habitación/tile distinto del de salida?
+    /// Se comparan los IDs lógicos de sala además de la ficha visual, porque
+    /// una ficha grande puede estar dividida en varias habitaciones.
     fn enters_room_tile(&self, from: crate::entity::Position, to: crate::entity::Position) -> bool {
         let Some(to_rt) = self.map.room_tile_at_cell(to.x, to.y) else {
             return false;
         };
+        if self.map.room_id_at(from.x, from.y) != self.map.room_id_at(to.x, to.y) {
+            return true;
+        }
         self.map
             .room_tile_at_cell(from.x, from.y)
             .is_none_or(|from_rt| from_rt.room != to_rt.room)
@@ -5128,6 +5484,28 @@ impl Board {
                         *tile = Tile::Floor;
                     }
                     events.extend(self.spawn_wandering_monster(hero, dice));
+                    0
+                }
+                TrapType::Quicksand => {
+                    let discarded = self.entity_mut(hero).map(discard_two_items).unwrap_or(0);
+                    jump_faces.clear();
+                    events.push(Event::Info(format!(
+                        "Cae en las Arenas Movedizas y descarta {discarded} objeto(s)."
+                    )));
+                    0
+                }
+                TrapType::Slide => {
+                    let slide = self
+                        .map
+                        .slide_tiles
+                        .iter()
+                        .find(|s| s.from_x == trap_pos.x && s.from_y == trap_pos.y)
+                        .copied();
+                    if let Some(slide) = slide
+                        && let Some(entity) = self.entity_mut(hero)
+                    {
+                        entity.position = Position::new(slide.to_x, slide.to_y);
+                    }
                     0
                 }
             };
@@ -5850,6 +6228,14 @@ impl Board {
             });
             return events;
         }
+        if matches!(kind, TrapType::Slide | TrapType::Quicksand) {
+            events.push(Event::Blocked {
+                hero,
+                name,
+                reason: "Esa trampa no se puede desarmar.".into(),
+            });
+            return events;
+        }
         if !can_always && !has_tools {
             events.push(Event::Blocked {
                 hero,
@@ -5980,6 +6366,27 @@ impl Board {
                     damage
                 }
                 TrapType::WanderingMonster => 0,
+                TrapType::Quicksand => {
+                    let discarded = self.entity_mut(hero).map(discard_two_items).unwrap_or(0);
+                    events.push(Event::Info(format!(
+                        "Se hunde en las Arenas Movedizas y descarta {discarded} objeto(s)."
+                    )));
+                    0
+                }
+                TrapType::Slide => {
+                    let slide = self
+                        .map
+                        .slide_tiles
+                        .iter()
+                        .find(|s| s.from_x == pos.x && s.from_y == pos.y)
+                        .copied();
+                    if let Some(slide) = slide
+                        && let Some(entity) = self.entity_mut(hero)
+                    {
+                        entity.position = Position::new(slide.to_x, slide.to_y);
+                    }
+                    0
+                }
             };
             turn.take_action();
             turn.end_turn();
@@ -6031,6 +6438,9 @@ impl Board {
         let mut found = 0;
         let area = self.search_area(origin, room);
         for (x, y) in area {
+            if self.map.undetectable_traps.contains(&(x, y)) {
+                continue;
+            }
             match self.map.tile_at_mut(x, y) {
                 Some(Tile::Trap {
                     kind,
@@ -6386,6 +6796,19 @@ impl Board {
                     return Err("No hay Agua Bendita que entregar.".into());
                 }
             }
+            InventorySlot::WaterOrb => {
+                if source.water_orbs == 0 {
+                    return Err("No hay Orbe de Respiración Acuática que entregar.".into());
+                }
+                if self.map.water.is_some()
+                    && self.mission_started
+                    && self.entity(to).is_some_and(|target| {
+                        !source.position.is_orthogonal_adjacent(&target.position)
+                    })
+                {
+                    return Err("El Orbe de Respiración Acuática solo puede compartirse con un Héroe adyacente.".into());
+                }
+            }
             InventorySlot::Abrojos => {
                 if source.abrojos == 0 {
                     return Err("No hay Abrojos que entregar.".into());
@@ -6714,6 +7137,32 @@ impl Board {
                     entity.holy_water += 1;
                 }
             }
+            InventorySlot::WaterOrb => {
+                let adjacent = self
+                    .entity(from)
+                    .zip(self.entity(to))
+                    .is_some_and(|(a, b)| a.position.is_orthogonal_adjacent(&b.position));
+                if self.map.water.is_some() && self.mission_started && !adjacent {
+                    events.push(Event::Info(
+                        "El Orbe de Respiración Acuática solo puede compartirse con un Héroe adyacente."
+                            .into(),
+                    ));
+                    return events;
+                }
+                if self.entity(from).is_none_or(|e| e.water_orbs == 0) {
+                    events.push(Event::Info(
+                        "No hay Orbe de Respiración Acuática que entregar.".into(),
+                    ));
+                    return events;
+                }
+                item_name = "Orbe de Respiración Acuática".to_string();
+                if let Some(entity) = self.entity_mut(from) {
+                    entity.water_orbs -= 1;
+                }
+                if let Some(entity) = self.entity_mut(to) {
+                    entity.water_orbs += 1;
+                }
+            }
             InventorySlot::Abrojos => {
                 if self.entity(from).is_none_or(|e| e.abrojos == 0) {
                     events.push(Event::Info("No hay Abrojos que entregar.".into()));
@@ -6791,6 +7240,334 @@ impl Board {
             "{source_name} entrega {item_name} a {to_name}."
         )));
         events
+    }
+
+    /// Crea un aliado animal con las estadísticas oficiales de su especie.
+    pub fn add_animal_ally(
+        &mut self,
+        owner: EntityId,
+        kind: &str,
+        custom_name: Option<&str>,
+    ) -> Result<EntityId, String> {
+        let Some(hero_pos) = self.position_of(owner) else {
+            return Err("Héroe no disponible.".into());
+        };
+        if !self
+            .entity(owner)
+            .is_some_and(|e| e.is_hero() && e.is_alive())
+        {
+            return Err("Solo un Héroe vivo puede reclutar aliados animales.".into());
+        }
+        if self
+            .entities
+            .iter()
+            .any(|e| e.is_animal_ally() && e.is_alive() && e.owned_by == Some(owner))
+        {
+            return Err("Ese Héroe ya controla un aliado animal.".into());
+        }
+        let Some(spot) = self.free_adjacent_to(owner) else {
+            return Err("No hay casilla libre junto al Héroe para el aliado.".into());
+        };
+        let room = self.map.room_id_at(spot.x, spot.y);
+        let key = crate::game::cartas::normalizar(kind);
+        let (race, default_name, movement, attack, defense, body, mind, diagonal) =
+            match key.as_str() {
+                "lobo" | "wolf" | "lobo de la horda" | "lobo del fin del mundo" => {
+                    ("Wolf", "Lobo", 10, 3, 2, 5, 1, true)
+                }
+                "alegraiz" | "alegraíz" | "plant" | "planta" => {
+                    ("Plant", "Alegraíz", 8, 0, 3, 2, 1, false)
+                }
+                "raptor" => ("Raptor", "Raptor", 8, 3, 2, 2, 3, false),
+                other => return Err(format!("Aliado animal desconocido: '{other}'")),
+            };
+        let mut ally = crate::entity::enemy::new_enemy(race, "Ally", None, spot, room);
+        ally.entity_type = crate::entity::EntityType::Ally;
+        ally.identity.name = custom_name.unwrap_or(default_name).to_string();
+        ally.fixed_movement = movement;
+        ally.combat.attack = attack;
+        ally.combat.defense = defense;
+        ally.vitality = crate::entity::shared::Vitality::new(body, mind);
+        ally.abilities.can_attack_diagonal = diagonal;
+        ally.active = true;
+        ally.owned_by = Some(owner);
+        let id = self.add_entity(ally);
+        let _ = hero_pos;
+        Ok(id)
+    }
+
+    /// ¿Puede el grupo reclutar un aliado animal? Solo antes de empezar la
+    /// misión, en solitario o con menos de cuatro Héroes.
+    pub fn can_recruit_animal_ally(&self, heroes: usize) -> bool {
+        !self.mission_started && (heroes == 1 || heroes < 4)
+    }
+
+    /// Reasigna aliados animales cuyo Héroe dueño ha caído (siguen en la
+    /// misión controlados por un Héroe vivo).
+    pub fn adopt_orphan_animal_allies(&mut self) -> Vec<Event> {
+        let mut events = Vec::new();
+        let living_heroes = self.living_heroes();
+        if living_heroes.is_empty() {
+            return events;
+        }
+        let orphan_ids: Vec<EntityId> = self
+            .entities
+            .iter()
+            .filter(|e| {
+                e.is_animal_ally()
+                    && e.is_alive()
+                    && e.owned_by
+                        .is_none_or(|owner| !self.entity(owner).is_some_and(|h| h.is_alive()))
+            })
+            .map(|e| e.id)
+            .collect();
+        for ally in orphan_ids {
+            let owner = living_heroes
+                .iter()
+                .copied()
+                .find(|hero| {
+                    !self
+                        .entities
+                        .iter()
+                        .any(|e| e.is_animal_ally() && e.is_alive() && e.owned_by == Some(*hero))
+                })
+                .unwrap_or(living_heroes[0]);
+            let (ally_name, owner_name) = (
+                self.entity(ally)
+                    .map(|e| e.name().to_string())
+                    .unwrap_or_default(),
+                self.entity(owner)
+                    .map(|e| e.name().to_string())
+                    .unwrap_or_default(),
+            );
+            if let Some(entity) = self.entity_mut(ally) {
+                entity.owned_by = Some(owner);
+            }
+            events.push(Event::Info(format!(
+                "{ally_name} continúa la misión bajo el control de {owner_name}."
+            )));
+        }
+        events
+    }
+
+    /// ¿Es un Gremlin de Hielo? Se reconoce por raza o por el nombre usado
+    /// en mapas antiguos (`Goblin ..., nombre=Gremlin de Hielo`).
+    pub fn is_ice_gremlin_entity(entity: &Entity) -> bool {
+        crate::entity::enemy::normalize_race(&entity.identity.race) == "gremlin"
+            || entity
+                .identity
+                .name
+                .to_ascii_lowercase()
+                .contains("gremlin")
+    }
+
+    fn is_ice_gremlin(&self, id: EntityId) -> bool {
+        self.entity(id)
+            .is_some_and(|e| e.is_enemy() && Self::is_ice_gremlin_entity(e))
+    }
+
+    /// Elige y roba un objeto al azar del Héroe (devolviéndolo a la caja).
+    fn steal_random_item(
+        &mut self,
+        hero: EntityId,
+        dice: &mut dyn Dice,
+    ) -> Option<(String, crate::game::event::InventorySlot)> {
+        use crate::game::event::InventorySlot;
+        let entity = self.entity(hero)?;
+        let mut choices: Vec<(String, InventorySlot)> = Vec::new();
+        for (i, p) in entity.potions.iter().enumerate() {
+            choices.push((p.name.clone(), InventorySlot::Potion(i)));
+        }
+        for (i, s) in entity.scrolls.iter().enumerate() {
+            choices.push((s.clone(), InventorySlot::Scroll(i)));
+        }
+        for (i, w) in entity.weapons.iter().enumerate() {
+            choices.push((w.name.clone(), InventorySlot::Weapon(i)));
+        }
+        for i in 0..entity.armor_item_count() {
+            if let Some((piece, _)) = entity.armor_item_at(i)
+                && piece != "hierro_frio"
+            {
+                let name = crate::game::shop::armor_item(piece)
+                    .map(|item| item.name)
+                    .unwrap_or_else(|| piece.to_string());
+                choices.push((name, InventorySlot::Armor(i)));
+            }
+        }
+        for (i, a) in entity.artifacts.iter().enumerate() {
+            choices.push((artifact_display_name(a), InventorySlot::Artifact(i)));
+        }
+        for (i, k) in entity.keys.iter().enumerate() {
+            choices.push((k.clone(), InventorySlot::Key(i)));
+        }
+        if entity.has_tools {
+            choices.push(("Conjunto de herramientas".into(), InventorySlot::Tools));
+        }
+        if entity.holy_water > 0 {
+            choices.push(("Agua Bendita".into(), InventorySlot::HolyWater));
+        }
+        if entity.water_orbs > 0 {
+            choices.push((
+                "Orbe de Respiración Acuática".into(),
+                InventorySlot::WaterOrb,
+            ));
+        }
+        if entity.abrojos > 0 {
+            choices.push(("Abrojos".into(), InventorySlot::Abrojos));
+        }
+        if entity.smoke_bombs > 0 {
+            choices.push(("Bomba de Humo".into(), InventorySlot::SmokeBomb));
+        }
+        if entity.reagent_case_uses > 0 {
+            choices.push((
+                format!("Estuche de Reactivos ({} usos)", entity.reagent_case_uses),
+                InventorySlot::ReagentCase,
+            ));
+        }
+        for (i, r) in entity.reagents.iter().enumerate() {
+            let label = crate::game::alchemy::ReagentKind::from_id(r)
+                .map(|kind| kind.name().to_string())
+                .unwrap_or_else(|| r.clone());
+            choices.push((label, InventorySlot::Reagent(i)));
+        }
+        if choices.is_empty() {
+            return None;
+        }
+        let pick = ((dice.d6() as usize).saturating_sub(1)) % choices.len();
+        let (name, slot) = choices.swap_remove(pick);
+        match slot {
+            InventorySlot::Key(i) => {
+                if let Some(entity) = self.entity_mut(hero)
+                    && i < entity.keys.len()
+                {
+                    entity.keys.remove(i);
+                }
+            }
+            _ => {
+                self.drop_item(hero, slot);
+            }
+        }
+        Some((name, slot))
+    }
+
+    /// Un Gremlin de Hielo roba un objeto al Héroe y huye con él.
+    fn gremlin_steal_and_flee(
+        &mut self,
+        gremlin: EntityId,
+        hero: EntityId,
+        dice: &mut dyn Dice,
+        events: &mut Vec<Event>,
+    ) {
+        if !self.is_ice_gremlin(gremlin) {
+            return;
+        }
+        let gremlin_name = self
+            .entity(gremlin)
+            .map(|e| e.name().to_string())
+            .unwrap_or_else(|| "Gremlin de Hielo".into());
+        let hero_name = self
+            .entity(hero)
+            .map(|e| e.name().to_string())
+            .unwrap_or_else(|| "el Héroe".into());
+        if let Some((item, _)) = self.steal_random_item(hero, dice) {
+            self.entities.retain(|e| e.id != gremlin);
+            events.push(Event::Info(format!(
+                "¡{gremlin_name} roba {item} a {hero_name} y huye con el botín!"
+            )));
+        } else {
+            events.push(Event::Info(format!(
+                "{gremlin_name} rebusca en la mochila de {hero_name}, pero no encuentra nada que robar."
+            )));
+        }
+    }
+
+    /// Tras un ataque de un Gremlin de Hielo a un Héroe (haga o no daño),
+    /// el Héroe tira 1 Dado de Combate: Calavera = robo y huida.
+    pub(crate) fn ice_gremlin_attack_effect(
+        &mut self,
+        attacker: EntityId,
+        target: EntityId,
+        dice: &mut dyn Dice,
+        events: &mut Vec<Event>,
+    ) {
+        if !self.is_ice_gremlin(attacker)
+            || !self
+                .entity(target)
+                .is_some_and(|e| e.is_hero() && e.is_alive())
+        {
+            return;
+        }
+        let face = dice.face();
+        let hero_name = self
+            .entity(target)
+            .map(|e| e.name().to_string())
+            .unwrap_or_default();
+        events.push(Event::Info(format!(
+            "{hero_name} intenta proteger su mochila del Gremlin de Hielo: saca {}.",
+            face.glyph()
+        )));
+        if face.is_skull() {
+            self.gremlin_steal_and_flee(attacker, target, dice, events);
+        }
+    }
+
+    /// Un Héroe ataca/libera a un Gremlin de Hielo enjaulado (inerte): se
+    /// rinde ofreciendo la Ballesta a cambio de su vida y huye.
+    pub(crate) fn ice_gremlin_surrender(
+        &mut self,
+        attacker: EntityId,
+        target: EntityId,
+        events: &mut Vec<Event>,
+    ) -> bool {
+        if !self.is_ice_gremlin(target) {
+            return false;
+        }
+        let gremlin_name = self
+            .entity(target)
+            .map(|e| e.name().to_string())
+            .unwrap_or_else(|| "Gremlin de Hielo".into());
+        let hero_name = self
+            .entity(attacker)
+            .map(|e| e.name().to_string())
+            .unwrap_or_default();
+        self.entities.retain(|e| e.id != target);
+        let bow = crate::entity::shared::weapon::crossbow();
+        if let Some(hero) = self.entity_mut(attacker) {
+            if !hero.weapons.iter().any(|w| w.name == bow.name) {
+                hero.weapons.push(bow.clone());
+            }
+            if crate::game::shop::is_upgrade(&hero.weapon, &bow) {
+                hero.weapon = Some(bow.clone());
+                hero.combat.attack = bow.attack_dice;
+            }
+        }
+        events.push(Event::Info(format!(
+            "¡{gremlin_name} se rinde ante {hero_name} y le entrega la Ballesta a cambio de su vida! El Gremlin huye."
+        )));
+        true
+    }
+
+    /// Robo de un Gremlin de Hielo en la sala al buscar tesoros.
+    fn gremlin_search_theft(
+        &mut self,
+        hero: EntityId,
+        room: u32,
+        dice: &mut dyn Dice,
+        events: &mut Vec<Event>,
+    ) {
+        let gremlin = self
+            .entities
+            .iter()
+            .find(|e| {
+                e.is_enemy()
+                    && e.is_alive()
+                    && Self::is_ice_gremlin_entity(e)
+                    && self.map.room_id_at(e.position.x, e.position.y) == room
+            })
+            .map(|e| e.id);
+        if let Some(gremlin) = gremlin {
+            self.gremlin_steal_and_flee(gremlin, hero, dice, events);
+        }
     }
 
     /// Tira un objeto del inventario. El equipo pesado se pierde (no hay
@@ -6962,6 +7739,14 @@ impl Board {
                 if entity.holy_water > 0 {
                     entity.holy_water -= 1;
                     Some("Agua Bendita".to_string())
+                } else {
+                    None
+                }
+            }
+            InventorySlot::WaterOrb => {
+                if entity.water_orbs > 0 {
+                    entity.water_orbs -= 1;
+                    Some("Orbe de Respiración Acuática".to_string())
                 } else {
                     None
                 }
@@ -7286,10 +8071,12 @@ impl Board {
             return events;
         }
         // Las gárgolas-estatua inertes no impiden registrar la habitación.
+        // Los Gremlins de Hielo sí dejan buscar, pero roban un objeto y huyen.
         let enemies_in_room = self.entities.iter().any(|e| {
             e.is_enemy()
                 && e.is_alive()
                 && !e.dormant
+                && !Self::is_ice_gremlin_entity(e)
                 && self.map.room_id_at(e.position.x, e.position.y) == room
         });
         if enemies_in_room && !in_pit {
@@ -7305,6 +8092,7 @@ impl Board {
             ));
             return events;
         }
+        self.gremlin_search_theft(hero, room, dice, &mut events);
 
         // Efectos de misión al registrar la habitación (llaves, puertas,
         // invocaciones...). Se disparan antes de resolver el tesoro.
@@ -7933,11 +8721,42 @@ impl Board {
         };
         let origin = searcher.position;
         let room = self.map.room_id_at(origin.x, origin.y);
-        let race = self
-            .wandering
+        // Si la misión tiene errante alternativo sin disfraz, se usa según
+        // lleve o no el grupo Fichas de Disfraz (La Luna del Terror M3/M5).
+        let race_pool: Vec<String> = if !self.disguised
+            && let Some(alt) = &self.map.wandering_undisguised
+        {
+            alt.clone()
+        } else {
+            self.wandering.clone()
+        };
+        let race = race_pool
             .first()
             .cloned()
             .unwrap_or_else(|| "Goblin".to_string());
+        let is_thief = matches!(
+            crate::game::cartas::normalizar(&race).as_str(),
+            "ladron" | "ladrón" | "thief"
+        ) || race.to_lowercase().contains("ladr");
+        if is_thief && !self.disguised {
+            let stolen = if let Some(hero) = self.entity_mut(target_id) {
+                let amount = hero.gold.min(25);
+                hero.gold -= amount;
+                amount
+            } else {
+                0
+            };
+            let hero_name = self
+                .entity(target_id)
+                .map(|e| e.name().to_string())
+                .unwrap_or_default();
+            if stolen > 0 {
+                events.push(Event::Info(format!(
+                    "¡Un Ladrón errante roba {stolen} monedas de oro a {hero_name} y huye!"
+                )));
+                return events;
+            }
+        }
         // Delthrak: el errante Engendro coloca una ficha de Engendro sobre la
         // carta del Héroe que la robó (su turno termina de inmediato).
         if crate::entity::enemy::normalize_race(&race) == "engendro" {
@@ -7955,8 +8774,8 @@ impl Board {
         }
         // Varias entradas iguales (p. ej. «Goblin, Goblin») son varios
         // monstruos errantes; si son distintas, se usa la primera.
-        let spawn_count = if self.wandering.iter().all(|r| r.eq_ignore_ascii_case(&race)) {
-            self.wandering.len().max(1)
+        let spawn_count = if race_pool.iter().all(|r| r.eq_ignore_ascii_case(&race)) {
+            race_pool.len().max(1)
         } else {
             1
         };
@@ -9246,6 +10065,18 @@ impl Board {
             });
             return events;
         }
+        if self
+            .entities
+            .iter()
+            .any(|e| e.is_animal_ally() && e.is_alive() && e.owned_by == Some(hero))
+        {
+            events.push(Event::Blocked {
+                hero,
+                name,
+                reason: "Solo puedes controlar un aliado animal a la vez.".into(),
+            });
+            return events;
+        }
         if !turn.can_take_action() {
             events.push(Event::Blocked {
                 hero,
@@ -9949,4 +10780,28 @@ impl Board {
     pub fn entity_type_at(&self, x: i32, y: i32) -> Option<EntityType> {
         self.entity_at(x, y).map(|e| e.entity_type)
     }
+}
+
+/// Descarta hasta dos objetos del Héroe (artefactos, pociones, pergaminos,
+/// armadura o arma) al hundirse en Arenas Movedizas. Devuelve cuántos salieron.
+fn discard_two_items(entity: &mut crate::entity::Entity) -> u8 {
+    let mut discarded = 0u8;
+    while discarded < 2 {
+        if entity.artifacts.pop().is_some()
+            || entity.potions.pop().is_some()
+            || entity.scrolls.pop().is_some()
+            || entity.stored_armor.pop().is_some()
+            || entity.armor_items.pop().is_some()
+        {
+            discarded += 1;
+            continue;
+        }
+        if entity.weapon.take().is_some() {
+            entity.combat.attack = 1;
+            discarded += 1;
+            continue;
+        }
+        break;
+    }
+    discarded
 }

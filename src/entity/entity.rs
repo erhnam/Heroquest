@@ -26,6 +26,17 @@ pub enum EntityType {
     Npc,
 }
 
+/// Fase posterior de un jefe (p. ej. Gruzbella Decidida y Temeraria).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct BossPhase {
+    pub name: String,
+    pub movement: u32,
+    pub attack: u8,
+    pub defense: u8,
+    pub body: u8,
+    pub mind: u8,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Entity {
     pub id: EntityId,
@@ -156,6 +167,21 @@ pub struct Entity {
     /// Orbes de Respiración Acuática en posesión (se pierden al acabar la misión).
     #[serde(default)]
     pub water_orbs: u8,
+    /// Aire restante bajo el agua (0 = sin apnea activa).
+    #[serde(default)]
+    pub water_air: u8,
+    /// Respiración acuática mágica activa durante la misión.
+    #[serde(default)]
+    pub water_breathing: bool,
+    /// El daño recibido se descuenta de los Puntos Mentales en vez de Corporales.
+    #[serde(default)]
+    pub water_damage_to_mind: bool,
+    /// +1 Dado Rojo de movimiento mientras esté en agua mágica.
+    #[serde(default)]
+    pub water_movement_bonus: bool,
+    /// Chimenea de llamas azules ya usada por este Héroe.
+    #[serde(default)]
+    pub blue_chimney_used: bool,
     /// Esqueleto controlado por la Varita de Hueso durante su turno.
     #[serde(default)]
     pub skeleton_controlled: bool,
@@ -378,6 +404,22 @@ pub struct Entity {
     /// Un monstruo que sobrevive a un ataque no puede atacar en el siguiente
     /// turno de Zargon.
     pub attack_blocked: bool,
+    /// Fases posteriores de un jefe (Gruzbella). Al llegar a 0 Cuerpo se
+    /// activa la siguiente fase en lugar de morir.
+    #[serde(default)]
+    pub boss_phases: Vec<BossPhase>,
+    /// Índice de la siguiente fase pendiente (0 = aún en la fase inicial).
+    #[serde(default)]
+    pub phase_index: usize,
+    /// Consumir Magia: turnos en que el Héroe no puede lanzar hechizos.
+    #[serde(default)]
+    pub spell_blocked_turns: u8,
+    /// Reflexión / Espejo Mágico: refleja el próximo hechizo de Héroe.
+    #[serde(default)]
+    pub magic_mirror_ready: bool,
+    /// Oscuridad mágica: número de ataques ya realizados a ciegas.
+    #[serde(default)]
+    pub blind_attack_count: u8,
     /// Delthrak (M16): el Héroe se ha sacrificado entrando en la fisura y
     /// queda perdido para siempre en la campaña.
     #[serde(default)]
@@ -399,6 +441,23 @@ impl Entity {
 
     pub fn is_npc(&self) -> bool {
         self.entity_type == EntityType::Npc
+    }
+
+    /// ¿Es un aliado animal (Lobo, Alegraíz, Raptor…)? Se controla tras el
+    /// turno de su Héroe, no usa equipo ni recibe tesoros y solo puede haber
+    /// uno por Héroe.
+    pub fn is_animal_ally(&self) -> bool {
+        if !self.is_ally() {
+            return false;
+        }
+        let race = crate::entity::enemy::normalize_race(&self.identity.race);
+        let name = self.identity.name.to_ascii_lowercase();
+        race == "wolf"
+            || race == "raptor"
+            || race == "plant"
+            || name.contains("lobo")
+            || name.contains("alegra")
+            || name.contains("raptor")
     }
 
     pub fn is_alive(&self) -> bool {
@@ -1157,6 +1216,12 @@ impl Entity {
         if self.dormant {
             return;
         }
+        // Agua mágica (Tormento de la Reina de los Espíritus M8): todo el
+        // daño que reciben los Héroes se descuenta de sus Puntos Mentales.
+        if amount > 0 && amount < 200 && self.is_hero() && self.water_damage_to_mind {
+            self.take_mind_damage(amount);
+            return;
+        }
         // Torrente Giratorio (Monje, Agua): cancela el Daño sufrido, aunque
         // sea durante el turno de un Monstruo. Agota el Estilo de Agua.
         if amount > 0
@@ -1193,6 +1258,21 @@ impl Entity {
             }
         }
         self.vitality.lose_body(amount);
+        // Jefes por fases (Gruzbella): al caer a 0 Cuerpo pasan a la
+        // siguiente fase con sus nuevas características en lugar de morir.
+        if !self.is_alive() && self.is_enemy() && self.phase_index < self.boss_phases.len() {
+            let phase = self.boss_phases[self.phase_index].clone();
+            self.phase_index += 1;
+            self.identity.name = phase.name;
+            self.fixed_movement = phase.movement;
+            self.combat.attack = phase.attack;
+            self.combat.defense = phase.defense;
+            self.vitality.max_body = phase.body;
+            self.vitality.body = phase.body;
+            self.vitality.max_mind = phase.mind;
+            self.vitality.mind = phase.mind;
+            return;
+        }
         // Tenacidad del Caballero: con escudo, sobrevive a 0 con 1 PC (1/misión).
         if !self.is_alive()
             && self.tenacity_available
@@ -1267,6 +1347,9 @@ impl Entity {
         self.ice_fallen = false;
         self.rabbit_boots_used = false;
         self.spells_cast_this_turn = 0;
+        if self.spell_blocked_turns > 0 {
+            self.spell_blocked_turns = self.spell_blocked_turns.saturating_sub(1);
+        }
     }
 
     /// Al terminar la ronda: limpia efectos de ronda.

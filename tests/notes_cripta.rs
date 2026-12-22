@@ -443,7 +443,7 @@ fn m09_notas() {
 }
 
 // 10. La Cripta de la Oscuridad Perpetua: pozos de ácido; A trampa de
-// deslizamiento (aproximada); B puerta bloqueada; C puerta secreta hacia la
+// deslizamiento (indetectable, A→X); B puerta bloqueada; C puerta secreta hacia la
 // guarida; Venim 9/6/6/5/4 con cinco hechizos; D 1.200 oro en tres cofres;
 // E puerta de salida.
 #[test]
@@ -454,10 +454,22 @@ fn m10_notas() {
         "faltan los pozos de ácido"
     );
     assert_eq!(
-        count_traps(&map, TrapType::Spear),
+        count_traps(&map, TrapType::Slide),
         1,
-        "nota A: deslizamiento"
+        "nota A: trampa de deslizamiento"
     );
+    assert!(
+        map.undetectable_traps.contains(&(23, 10)),
+        "nota A: la trampa resbalón es indetectable"
+    );
+    assert!(
+        map.slide_tiles
+            .iter()
+            .any(|s| (s.from_x, s.from_y, s.to_x, s.to_y) == (23, 10, 18, 10)),
+        "nota A: A desliza hasta X"
+    );
+    let dark = map.darkness.as_ref().expect("oscuridad mágica de Venim");
+    assert_eq!(dark.attack_penalty, vec![2, 1], "nota C: -2/-1 dados");
     assert!(
         map.doors.iter().any(|d| d.secret),
         "nota C: puerta secreta de la guarida"
@@ -472,7 +484,7 @@ fn m10_notas() {
         "Miedo",
         "Dominación",
         "Dormir",
-        "Tormenta de Fuego",
+        "Aliento Ácido (Venim)",
     ] {
         assert!(spells.contains(&spell), "Venim: falta {spell}");
     }

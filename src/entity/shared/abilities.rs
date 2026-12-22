@@ -87,6 +87,15 @@ pub struct Abilities {
     /// desaparece si la nueva carta coincide con su forma actual.
     #[serde(default)]
     pub shapeshifter: bool,
+    /// Gruzbella (La Horda del Ogro): Romper (termina un hechizo activo),
+    /// Resistir (ignora el daño de un ataque) y Desviar (redirige un ataque
+    /// a un Héroe cercano). Cada una una vez por misión.
+    #[serde(default)]
+    pub break_magic: bool,
+    #[serde(default)]
+    pub resist_damage: bool,
+    #[serde(default)]
+    pub divert_attack: bool,
     /// Etéreo (Espectros y Apariciones del Terror): puede moverse a través
     /// de héroes, paredes y objetos sólidos, pero debe terminar en un espacio
     /// libre y descubierto. Los Héroes le aciertan con escudos negros en vez
@@ -128,6 +137,9 @@ impl Abilities {
             wake_on_hit: false,
             mind_attack: false,
             shapeshifter: false,
+            break_magic: false,
+            resist_damage: false,
+            divert_attack: false,
             ethereal: false,
         }
     }
@@ -164,6 +176,9 @@ impl Abilities {
             wake_on_hit: false,
             mind_attack: false,
             shapeshifter: false,
+            break_magic: false,
+            resist_damage: false,
+            divert_attack: false,
             ethereal: false,
         }
     }

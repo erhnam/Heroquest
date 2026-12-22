@@ -43,6 +43,19 @@ impl Board {
                     return events;
                 }
             }
+            if self
+                .entity(caster)
+                .is_some_and(|e| e.spell_blocked_turns > 0)
+            {
+                events.push(Event::Blocked {
+                    hero: caster,
+                    name: caster_name.clone(),
+                    reason:
+                        "La magia del Héroe ha sido consumida: no puede lanzar hechizos este turno."
+                            .into(),
+                });
+                return events;
+            }
             if let Some(blocked) = self.sharing_blocked(caster) {
                 events.push(blocked);
                 return events;
@@ -211,6 +224,30 @@ impl Board {
                 target_name: Some(target_name),
                 target_pos: Some(target_pos),
                 text: "¡Contrahechizo! El hechizo queda cancelado".into(),
+            });
+            return events;
+        }
+        let target_mirror = target_entity.magic_mirror_ready
+            && target_entity.is_enemy()
+            && caster_is_hero
+            && !target_only_spirit;
+        if target_mirror {
+            if let Some(entity) = self.entity_mut(target_id) {
+                entity.magic_mirror_ready = false;
+            }
+            if let Some(entity) = self.entity_mut(caster) {
+                entity.take_damage(1);
+            }
+            if let Some(turn) = turn {
+                turn.take_action();
+            }
+            events.push(Event::SpellCast {
+                caster,
+                caster_name,
+                spell: spell.name,
+                target_name: Some(target_name),
+                target_pos: Some(target_pos),
+                text: "¡Reflexión! El hechizo rebota y golpea al lanzador.".into(),
             });
             return events;
         }
@@ -1508,6 +1545,10 @@ impl Board {
                 | crate::game::TerrorEffect::DreadLights
                 | crate::game::TerrorEffect::CounterSpell
                 | crate::game::TerrorEffect::MagicMirror
+                | crate::game::TerrorEffect::Terror
+                | crate::game::TerrorEffect::ConsumeMagic
+                | crate::game::TerrorEffect::ImperiousOrder
+                | crate::game::TerrorEffect::AlterReality
         );
         let target_id = if targeted {
             match target {
@@ -1663,6 +1704,8 @@ impl Board {
                 | crate::game::TerrorEffect::Dominate
                 | crate::game::TerrorEffect::MindLock
                 | crate::game::TerrorEffect::Subjugate
+                | crate::game::TerrorEffect::Terror
+                | crate::game::TerrorEffect::ImperiousOrder
         ) && self
             .entity(target_id)
             .is_some_and(|e| e.abilities.sleep_immune)
@@ -2174,6 +2217,9 @@ impl Board {
                 text = "prepara Contrahechizo para cancelar el próximo Hechizo de Héroe".into();
             }
             crate::game::TerrorEffect::MagicMirror => {
+                if let Some(entity) = self.entity_mut(caster) {
+                    entity.magic_mirror_ready = true;
+                }
                 text = "Espejo Mágico: refleja el próximo Hechizo dirigido al lanzador".into();
             }
             crate::game::TerrorEffect::SpellBind => {
@@ -2302,6 +2348,79 @@ impl Board {
                     }
                     text = format!("Aliento Ácido: {total} de daño en la habitación");
                 }
+            }
+            crate::game::TerrorEffect::Terror => {
+                let bonus = self
+                    .entity(target_id)
+                    .filter(|e| e.is_hero())
+                    .map(|e| e.terror_resist_bonus())
+                    .unwrap_or(0);
+                let roll = dice.d6().saturating_add(bonus);
+                if roll >= 5 {
+                    text = format!("Terror: el Héroe resiste (dado rojo {roll})");
+                } else if let Some(entity) = self.entity_mut(target_id) {
+                    entity.stunned_turns = entity.stunned_turns.saturating_add(1);
+                    text = format!("Terror: el Héroe pierde su siguiente turno (dado rojo {roll})");
+                }
+            }
+            crate::game::TerrorEffect::ConsumeMagic => {
+                if let Some(entity) = self.entity_mut(target_id) {
+                    entity.modifiers.clear();
+                    entity.spell_blocked_turns = entity.spell_blocked_turns.max(2);
+                }
+                text = "Consumir Magia: el Héroe pierde sus modificadores y no podrá lanzar hechizos en su próximo turno".into();
+            }
+            crate::game::TerrorEffect::Reflection => {
+                if let Some(entity) = self.entity_mut(caster) {
+                    entity.magic_mirror_ready = true;
+                }
+                text = "Reflexión: el próximo Hechizo de Héroe rebotará contra su lanzador".into();
+            }
+            crate::game::TerrorEffect::AlterReality => {
+                if let (Some(cpos), Some(tpos)) =
+                    (self.position_of(caster), self.position_of(target_id))
+                {
+                    if cpos != tpos {
+                        if let Some(entity) = self.entity_mut(caster) {
+                            entity.position = tpos;
+                        }
+                        if let Some(entity) = self.entity_mut(target_id) {
+                            entity.position = cpos;
+                        }
+                        text = "Alterar Realidad: Magrian y el Héroe intercambian sus posiciones"
+                            .into();
+                    } else {
+                        text = "Alterar Realidad: no tiene efecto".into();
+                    }
+                }
+            }
+            crate::game::TerrorEffect::ChaosCloud => {
+                let ids: Vec<EntityId> = self
+                    .living_heroes()
+                    .into_iter()
+                    .filter(|id| {
+                        self.entity(*id).is_some_and(|e| {
+                            self.map.room_id_at(e.position.x, e.position.y) == caster_room
+                        })
+                    })
+                    .collect();
+                for id in &ids {
+                    if let Some(entity) = self.entity_mut(*id) {
+                        entity.sleeping = true;
+                        entity.take_mind_damage(1);
+                    }
+                }
+                text = format!(
+                    "Nube del Caos: paraliza a {} Héroe(s) y les hace perder 1 PM",
+                    ids.len()
+                );
+            }
+            crate::game::TerrorEffect::ImperiousOrder => {
+                if let Some(entity) = self.entity_mut(target_id) {
+                    entity.dominated = true;
+                    entity.dominated_by = Some(caster);
+                }
+                text = "Orden Imperiosa: el Héroe obedece a Zargon hasta el final del turno del lanzador".into();
             }
             crate::game::TerrorEffect::CreepingGrasp => {
                 if let Some(entity) = self.entity_mut(target_id) {

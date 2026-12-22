@@ -778,6 +778,7 @@ pub(super) fn open_ready_modal(game: &GameState, ui: &mut UiState) {
             item: 0,
             hero_pos: 0,
             filter: crate::gfx::state::ShopFilter::All,
+            selling: false,
         };
     } else if matches!(game.phase, Phase::Victory | Phase::Defeat) {
         ui.modal = if game.pending_reward_potion_hero().is_some() {

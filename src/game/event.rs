@@ -43,6 +43,7 @@ pub enum InventorySlot {
     Key(usize),
     Tools,
     HolyWater,
+    WaterOrb,
     Abrojos,
     SmokeBomb,
     ReagentCase,
@@ -146,6 +147,8 @@ pub enum Action {
     UseHolyWater {
         target: crate::entity::EntityId,
     },
+    /// Alternar las Fichas de Disfraz del grupo (La Luna del Terror).
+    ToggleDisguise,
     SearchTreasure,
     /// Confirmar la carta de tesoro mostrada y aplicar su efecto.
     ResolveCard,
@@ -1039,5 +1042,7 @@ pub fn trap_name(kind: TrapType) -> &'static str {
         TrapType::Vine => "enredadera",
         TrapType::Stalactite => "estalactita",
         TrapType::WanderingMonster => "monstruo errante",
+        TrapType::Quicksand => "arenas movedizas",
+        TrapType::Slide => "deslizamiento",
     }
 }

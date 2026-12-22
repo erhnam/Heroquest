@@ -540,6 +540,8 @@ pub fn abilities_for(race: &str, class: &str) -> Abilities {
         // La Luna del Terror / La Caída del Caballero: los Espectros y las
         // Apariciones del Terror son etéreos.
         "specter" => abilities.ethereal = true,
+        // Los Lobos (y aliados animales equivalentes) pueden atacar en diagonal.
+        "wolf" => abilities.can_attack_diagonal = true,
         _ => {}
     }
     if matches!(
@@ -658,6 +660,11 @@ pub fn new_enemy(
         raptor_disabled_missions: 0,
         attack_blocked: false,
         sacrificed: false,
+        boss_phases: Vec::new(),
+        phase_index: 0,
+        spell_blocked_turns: 0,
+        magic_mirror_ready: false,
+        blind_attack_count: 0,
         gold: 0,
         potions: Vec::new(),
         scrolls: Vec::new(),
@@ -692,6 +699,11 @@ pub fn new_enemy(
         baculo_ancestral_uses: 0,
         vial_unguento_charges: 0,
         water_orbs: 0,
+        water_air: 0,
+        water_breathing: false,
+        water_damage_to_mind: false,
+        water_movement_bonus: false,
+        blue_chimney_used: false,
         skeleton_controlled: false,
         ring_spell: None,
         ring_spell_extra_used: false,

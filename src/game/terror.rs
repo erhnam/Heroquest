@@ -69,6 +69,20 @@ pub enum TerrorEffect {
     DreadLights,
     /// La Cripta de la Oscuridad Perpetua.
     AcidBreath,
+    /// Magrian (La Luna del Terror): Terror puro que paraliza si no se resiste.
+    Terror,
+    /// Magrian: consume la magia del Héroe (modificadores y próximo hechizo).
+    ConsumeMagic,
+    /// Magrian: refleja el próximo Hechizo de Héroe dirigido al lanzador.
+    Reflection,
+    /// Magrian: intercambia su posición con la del Héroe objetivo.
+    AlterReality,
+    /// Kessandria (El Retorno del Señor de los Brujos): nube que confunde y
+    /// paraliza a los Héroes de la habitación.
+    ChaosCloud,
+    /// Orden Imperiosa (Tormuk / Gárgola): el Héroe objetivo obedece a Zargon
+    /// hasta el final del turno del lanzador.
+    ImperiousOrder,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -274,6 +288,37 @@ pub fn catalog() -> Vec<TerrorSpell> {
             "Llena de ácido la Habitación: 3 Puntos de Daño Corporal a todos los Héroes y Monstruos (salvo el lanzador); 2 Dados Rojos reducen 1 por cada 5-6.",
             TerrorEffect::AcidBreath,
         ),
+        // Jefes con habilidades únicas (aproximación fiel al texto de misión).
+        TerrorSpell::new(
+            "Terror",
+            "Magrian desata el Terror: el Héroe tira 1 Dado Rojo; con 5-6 resiste, si no pierde su siguiente turno.",
+            TerrorEffect::Terror,
+        ),
+        TerrorSpell::new(
+            "Consumir Magia",
+            "Consume la magia del Héroe: pierde sus modificadores activos y no puede lanzar hechizos en su próximo turno.",
+            TerrorEffect::ConsumeMagic,
+        ),
+        TerrorSpell::new(
+            "Reflexión",
+            "Prepara un reflejo: el próximo Hechizo de Héroe dirigido al lanzador rebota contra él.",
+            TerrorEffect::Reflection,
+        ),
+        TerrorSpell::new(
+            "Alterar Realidad",
+            "Intercambia la posición de Magrian con la del Héroe objetivo.",
+            TerrorEffect::AlterReality,
+        ),
+        TerrorSpell::new(
+            "Nube del Caos",
+            "Nube mágica que paraliza a todos los Héroes de la habitación y les hace perder 1 PM.",
+            TerrorEffect::ChaosCloud,
+        ),
+        TerrorSpell::new(
+            "Orden Imperiosa",
+            "El Héroe objetivo obedece una orden de Zargon hasta el final del turno del lanzador.",
+            TerrorEffect::ImperiousOrder,
+        ),
     ]
 }
 
@@ -321,6 +366,12 @@ pub fn by_name(name: &str) -> Option<TerrorSpell> {
         "summon specters" | "summon spectres" => "invocar espectros",
         "dread lights" => "luces del terror",
         "acid breath" | "aliento ácido" | "aliento acido" => "aliento ácido (venim)",
+        "nube del caos" | "chaos cloud" => "nube del caos",
+        "orden imperiosa" | "imperious order" => "orden imperiosa",
+        "consumir magia" | "consume magic" => "consumir magia",
+        "reflexión" | "reflexion" | "reflection" => "reflexión",
+        "alterar realidad" | "alter reality" => "alterar realidad",
+        "terror" => "terror",
         other => other,
     };
     catalog().into_iter().find(|spell| {

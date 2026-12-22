@@ -50,7 +50,7 @@ Enemy, 21, 7, 6, Orc, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2, mov
 Enemy, 23, 7, 10, Skeleton, Warrior, -
 Enemy, 25, 7, 10, OrcArcher, Archer, -, -, ataque=4, defensa=2, cuerpo=3, mente=2, mov=6, nombre=Arquero Elfo
 Enemy, 20, 8, 6, Orc, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2, mov=6, nombre=Guerrero Elfo
-Enemy, 15, 13, 9, Gargoyle, Minion, -, -, nombre=Gárgola, terror=Dominación;Tormenta de Fuego
+Enemy, 15, 13, 9, Gargoyle, Minion, -, -, nombre=Gárgola, terror=Orden Imperiosa;Tormenta de Fuego
 Furniture, 11, 15, 19, Cofre, B, 1, 1, false, Gas tóxico:1
 Furniture, 18, 16, 20, Cofre, D, 1, 1
 Furniture, 24, 15, 24, Cofre, D, 1, 1
@@ -66,10 +66,21 @@ Wandering, TerrorWarrior
 
 # NOTA A: los héroes empiezan en la Escalera de Caracol.
 # NOTA B: el cofre B tiene 500 Monedas de Oro y la Varita de Hueso (se modela como wand).
-# NOTA C: la Gárgola puede lanzar Orden Imperiosa y Tormenta de Fuego; el catálogo no tiene Orden Imperiosa, se usa Dominación. La habitación está dividida por un foso de Arenas Movedizas: se modela con fosos P y se juega en mesa.
+# NOTA C: la Gárgola puede lanzar Orden Imperiosa y Tormenta de Fuego. La
+# habitación está dividida por un foso de Arenas Movedizas: se modela con
+# trampas de arenas movedizas y fosos P (las arenas se juegan con su regla).
 # NOTA D: el cofre D tiene 900 Monedas de Oro; junto a él hay una Poción Heroica.
 # NOTA E: la Escalera de Caracol conduce al siguiente nivel.
 # Monstruo errante: Guerrero del Terror.
+
+[TRAPS]
+# Arenas Movedizas del foso central (regla de 1 Dado de Combate).
+17, 4, arenas
+17, 7, arenas
+17, 8, arenas
+17, 9, arenas
+16, 12, arenas
+16, 13, arenas
 
 [DOORS]
 14, 2, E

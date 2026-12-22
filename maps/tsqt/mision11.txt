@@ -97,3 +97,11 @@ Wandering, Abominación
 # Salida: la escalera del área D, visible al hallar el Elixir de Vida.
 [EXIT]
 12, 11
+
+[WATER]
+# La Torre del Agua: toda bajo el agua. Sin Orbe de Respiración Acuática se
+# tienen 7 turnos de aire; al agotarse, el Héroe muere. Los orbes se comparten
+# con un Héroe adyacente y pierden su encantamiento al acabar la misión.
+inmersion=total
+respiracion=orbes
+apnea=7

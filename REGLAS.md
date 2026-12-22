@@ -235,7 +235,26 @@ Horde (cuchilla). Se ajustarán con los textos oficiales en `docs/fuentes/`.
 | Cuchilla oscilante | `=` | Como el hacha + 1 dado a cada héroe adyacente | Desaparece siempre |
 | Pozo de ácido | `~` | 2 de daño, fin de turno | Permanece (como un foso); se puede saltar |
 
-### 5.5 Trampa de cofre o mobiliario
+### 5.5 Arenas movedizas, deslizamiento y trampas indetectables
+
+- **Arenas movedizas** (`TrapType::Quicksand` / `[TRAPS] arenas`): al entrar
+  se tira 1 Dado de Combate. Escudo Negro = salta con éxito; cualquier otro
+  resultado = el Héroe se hunde, descarta dos objetos (artefactos, pociones,
+  pergaminos, armadura o arma), queda en la casilla y termina el turno.
+- **Deslizamiento forzado** (`TrapType::Slide` / `[TRAPS] x, y, desliz, tx, ty`):
+  al pisar la casilla el Héroe se desliza hasta el destino o la última casilla
+  libre anterior, con movimiento terminado pero acción todavía disponible. Si
+  el camino choca con otra figura tira 2 dados de combate. No se puede desarmar.
+- **Trampas indetectables**: el indicador `indetectable` impide que Buscar
+  Trampas o la Visión las revelen; siguen activándose al pisarlas. La trampa
+  de Monstruo Errante ya es indetectable.
+- **Bloques que se derrumban**: ver la Trampa de bloque movedizo (§5.3); los
+  alias `escombros`/`derrumbar` usan la misma regla.
+- La **oscuridad** (`[DARKNESS]`) puede limitar la línea de visión a N casillas
+  (`radio = N`) y aplicar penalización decreciente a los ataques a ciegas
+  (`ataque = 2,1` o `magica = si`: -2 dados el primer ataque, -1 el segundo).
+
+### 5.6 Trampa de cofre o mobiliario
 
 - `[R]` Solo se activa al buscar tesoro sin buscar antes trampas.
 - `[R]` Sufre el efecto indicado por la misión y termina el turno.
@@ -324,15 +343,54 @@ Horde (cuchilla). Se ajustarán con los textos oficiales en `docs/fuentes/`.
 ## 11. Hechizos de Terror (Zargon)
 
 - `[R]` Solo ciertos monstruos (Hechicero del Caos, Gárgola jefa) los lanzan,
-  contra héroes visibles, un solo uso por misión, en lugar de atacar.
+  contra héroes visibles, un solo uso por misión (salvo `a voluntad`), en lugar
+  de atacar.
 - `[R]` Los 12 oficiales (`src/game/terror.rs`, textos en
   `docs/fuentes/sistema-base.md` §5): Tempestad, Invocar Muertos Vivientes,
   Invocar Orcos, Dormir, Oxidación, Rayo Mortífero, Bola en Llamas, Nube de
   Terror, Dominación, Huída Fugaz, Miedo y Tormenta de Fuego.
+- `[R]` Expansiones modeladas en el motor: Horrores Congelados (Escalofrío,
+  Tormenta de Hielo, Patinar, Calma, Congelación Mental, Muro de Hielo),
+  Maga del Espejo (Contrahechizo, Espejo Mágico, Estallido Mental, Invocar
+  Lobos, Maldición del Hombre Lobo, Reanimación, Restaurar Terror), Luna del
+  Terror (Canalizar el Terror, Agarre Trepador, Invocar Espectros, Luces del
+  Terror), Horda del Ogro (Explosión Mental, Parálisis Mental, Subyugación),
+  Cripta de la Oscuridad Perpetua (Aliento Ácido) y jefes únicos:
+  - **Magrian**: Terror, Consumir Magia, Reflexión y Alterar Realidad
+    (además de Nube de Terror, Miedo, Tormenta de Fuego, Dominación, Dormir y
+    Aliento Ácido).
+  - **Gruzbella Mano de Martillo**: fases Valerosa (5/4/6/5/4) → Decidida
+    (7/5/5/5/4) → Temeraria (8/6/1/5/4); Romper (termina un hechizo activo),
+    Resistir (ignora todo el daño de un ataque) y Desviar (redirige un ataque
+    a un Héroe en 10 casillas), cada una una vez por misión.
+  - **Kessandria**: Nube del Caos (paraliza a los Héroes de la habitación y
+    les quita 1 PM); **Tormuk / Gárgola**: Orden Imperiosa (domina a un Héroe
+    hasta el final del turno del lanzador).
 - `[R]` Un monstruo que sobrevive a un ataque puede lanzar Terror en su turno de
   Zargon como cualquier otro monstruo.
-- `[D]` Dread del set expandido (Dominar, Explosión/Bloqueo Mental): excluidos
-  con el resto del set expandido.
+- `[R]` Los Espectros y Apariciones son etéreos: los Héroes les aciertan con
+  escudos negros salvo artefactos o hechizos, y Canalizar el Terror se lanza a
+  voluntad.
+
+## 11.1 Reglas de expansión (agua, disfraces, tienda, aliados)
+
+- **Agua (`[WATER]`)**: inmersión total o por salas; respiración mágica o
+  mediante Orbe de Respiración Acuática; apnea (al agotarse, daño a Cuerpo);
+  daño a Mente opcional; +1 Dado Rojo de movimiento; chimenea azul que
+  restaura Mente una vez por Héroe.
+- **Gremlin de Hielo**: al atacar a un Héroe o al buscar tesoros puede robar
+  un objeto al azar; si es atacado huye con el botín. El Gremlin enjaulado se
+  rinde y entrega la Ballesta.
+- **Aliados animales**: se reclutan gratis antes de la misión (solo o con
+  menos de 4 Héroes), máximo uno por Héroe; no usan equipo ni reciben tesoros,
+  actúan justo después de su Héroe y se reasignan si el dueño cae.
+- **Mercado Negro (`[BLACK_MARKET]`)**: entre misiones vende equipo especial y
+  permite vender objetos a mitad de precio.
+- **Disfraces y reputación (`[DISGUISE]`, `[REPUTATION]`)**: el grupo puede
+  alternar las Fichas de Disfraz; sin disfraz se usa el errante
+  `WanderingSinDisfraz` y los Ladrones pueden robar oro. Los efectos de misión
+  pueden dar o gastar Fichas de Reputación y gastar oro (`gastar_oro:N`).
+- **Oscuridad y trampas especiales**: ver §5.5 y `[DARKNESS]` en el formato.
 
 ## 12. Guardado
 

@@ -134,3 +134,7 @@ Wandering, Ladrón
 # La Guardia de los Contrabandistas: escondite y plaza.
 4, Shelter_room
 12, Square_room
+
+[BLACK_MARKET]
+
+[DISGUISE]

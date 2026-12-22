@@ -706,6 +706,8 @@ impl PaletteCategory {
 pub enum PaletteAction {
     Brush(Brush),
     Room(u32),
+    /// Herramienta para dividir una ficha de habitación en dos salas (IDs).
+    SplitRoom,
     Hero(usize),
     Monster(usize),
     Furniture(usize),
@@ -794,15 +796,23 @@ pub fn palette_entries(category: PaletteCategory) -> Vec<PaletteEntry> {
                 shortcut: Some(brush.shortcut()),
             })
             .collect(),
-        PaletteCategory::Rooms => (0u32..=35)
-            .map(|id| PaletteEntry {
+        PaletteCategory::Rooms => {
+            let mut entries = vec![PaletteEntry {
+                action: PaletteAction::SplitRoom,
+                label: "Dividir ficha",
+                image: Some("images/Markers/Token_X.png"),
+                description: "Arrastra un rectángulo dentro de una ficha de habitación: esas casillas pasan a una sala (ID) nueva y la imagen sigue cubriendo toda la ficha. Deja una puerta en la línea divisoria para conectarlas.",
+                shortcut: Some("D"),
+            }];
+            entries.extend((0u32..=35).map(|id| PaletteEntry {
                 action: PaletteAction::Room(id),
                 label: ROOM_PALETTE_LABELS[id as usize],
                 image: Some("images/Tiles/floor_yellow.png"),
                 description: "Pinta suelo en la sala indicada. Las salas contiguas con distinto número se separan solas con línea negra; 0 = pasillo.",
                 shortcut: None,
-            })
-            .collect(),
+            }));
+            entries
+        }
         PaletteCategory::RoomTiles => crate::map::room_tile::ROOM_TILE_IMAGES
             .iter()
             .enumerate()
@@ -925,6 +935,7 @@ pub fn is_palette_action_active(ed: &EditorState, action: PaletteAction) -> bool
         PaletteAction::Brush(Brush::Floor) => ed.brush == Brush::Floor && ed.room_paint.is_none(),
         PaletteAction::Brush(brush) => ed.brush == brush,
         PaletteAction::Room(id) => ed.brush == Brush::Floor && ed.room_paint == Some(id),
+        PaletteAction::SplitRoom => ed.room_split_tool,
         PaletteAction::Hero(i) => ed.tool == EntTool::Hero(i),
         PaletteAction::Monster(i) => ed.tool == EntTool::Monster(i),
         PaletteAction::Furniture(i) => ed.tool == EntTool::Furniture(i),
@@ -940,6 +951,8 @@ pub fn is_palette_action_active(ed: &EditorState, action: PaletteAction) -> bool
 pub fn apply_palette_action(ed: &mut EditorState, action: PaletteAction) {
     ed.clear_selection();
     ed.room_paint = None;
+    ed.room_split_tool = false;
+    ed.room_split_drag = None;
     match action {
         PaletteAction::Brush(brush) => {
             ed.brush = brush;
@@ -961,6 +974,16 @@ pub fn apply_palette_action(ed: &mut EditorState, action: PaletteAction) {
             };
             ed.status =
                 format!("Suelo: pinta {label} · salas distintas se separan con línea negra");
+        }
+        PaletteAction::SplitRoom => {
+            ed.brush = Brush::Floor;
+            ed.room_paint = None;
+            ed.room_tile_choice = None;
+            ed.rotation = 0;
+            ed.room_split_tool = true;
+            ed.room_split_drag = None;
+            ed.palette_category = PaletteCategory::Rooms;
+            ed.status = "Dividir ficha: arrastra un rectángulo dentro de una ficha para crear otra sala (ID). La imagen se conserva; pon una puerta en la línea divisoria.".to_string();
         }
         PaletteAction::Hero(i) => {
             if let Some(arch) = HERO_ARCHETYPES.get(i) {
@@ -1099,6 +1122,14 @@ pub fn selected_piece(ed: &EditorState, category: PaletteCategory) -> PieceInfo 
                 crate::map::room_tile::ROOM_TILE_FOLDERS.len(),
                 crate::map::room_tile::ROOM_TILE_IMAGES.len()
             )),
+        };
+    }
+    if ed.step == EditorStep::Paint && ed.room_split_tool {
+        return PieceInfo {
+            label: "Dividir ficha".to_string(),
+            description: "Arrastra un rectángulo dentro de una ficha de habitación (iglesia, taberna, etc.). Las casillas seleccionadas pasan a una sala (ID) nueva conservando la misma imagen; el resto mantiene su ID. Entre salas distintas se dibuja el muro de borde automático: coloca una puerta (tecla 3) en la línea divisoria para conectarlas. Así una ficha grande puede contener varias habitaciones con visión y activación separadas.".to_string(),
+            image: Some("images/Tiles/Church_room.png"),
+            hint: Some("Arrastra con el ratón · Esc o D para salir".to_string()),
         };
     }
     if ed.step == EditorStep::Paint
@@ -1279,6 +1310,8 @@ struct EditorHistory {
     exit_suffix: String,
     extra_sections: Vec<String>,
     extra_entity_lines: Vec<String>,
+    trap_undetectable: HashSet<(i32, i32)>,
+    trap_slides: HashMap<(i32, i32), (i32, i32)>,
 }
 
 #[derive(Clone)]
@@ -1393,6 +1426,10 @@ pub struct EditorState {
     extra_sections: Vec<String>,
     /// Directivas especiales de `[ENTITIES]` (tesoros, objetos, etc.).
     extra_entity_lines: Vec<String>,
+    /// Metadatos de `[TRAPS]` que no viven en el tile: trampas indetectables y
+    /// destino de las trampas de deslizamiento.
+    trap_undetectable: HashSet<(i32, i32)>,
+    trap_slides: HashMap<(i32, i32), (i32, i32)>,
     pub entries: Vec<(i32, i32)>,
     pub exit: Option<(i32, i32)>,
     /// Tipo de contenido a crear al guardar.
@@ -1493,6 +1530,10 @@ pub struct EditorState {
     pan_drag_last: Option<(f32, f32)>,
     /// Capas visuales activas en el tablero.
     pub layers: EditorLayers,
+    /// Herramienta activa para dividir una ficha de habitación en varias salas.
+    room_split_tool: bool,
+    /// Arrastre en curso de la herramienta Dividir ficha: (inicio, casilla actual).
+    room_split_drag: Option<((i32, i32), (i32, i32))>,
     /// Sala seleccionada para el inspector (clic derecho en vacío).
     pub selected_room: Option<u32>,
     /// Ancho configurable del panel lateral (barra divisoria arrastrable).
@@ -1535,6 +1576,8 @@ impl EditorState {
             exit_suffix: String::new(),
             extra_sections: Vec::new(),
             extra_entity_lines: Vec::new(),
+            trap_undetectable: HashSet::new(),
+            trap_slides: HashMap::new(),
             entries: Vec::new(),
             exit: None,
             kind: EditorKind::Mission,
@@ -1552,6 +1595,8 @@ impl EditorState {
             room_tile_choice: None,
             room_tile_folder: None,
             room_paint: None,
+            room_split_tool: false,
+            room_split_drag: None,
             rotation: 0,
             size_edit: None,
             tile_rotations: HashMap::new(),
@@ -1805,6 +1850,8 @@ impl EditorState {
         self.exit_suffix.clear();
         self.extra_sections.clear();
         self.extra_entity_lines.clear();
+        self.trap_undetectable.clear();
+        self.trap_slides.clear();
         self.entries.clear();
         self.exit = None;
         self.no_shop = false;
@@ -1822,6 +1869,8 @@ impl EditorState {
         self.room_tile_choice = None;
         self.room_tile_folder = None;
         self.room_paint = None;
+        self.room_split_tool = false;
+        self.room_split_drag = None;
         self.rotation = 0;
         self.size_edit = None;
         self.effect_index = 0;
@@ -2172,6 +2221,12 @@ impl EditorState {
         if self.wandering.is_empty() {
             self.wandering = map.wandering.clone();
         }
+        self.trap_undetectable = map.undetectable_traps.iter().copied().collect();
+        self.trap_slides = map
+            .slide_tiles
+            .iter()
+            .map(|s| ((s.from_x, s.from_y), (s.to_x, s.to_y)))
+            .collect();
         for f in &map.furniture {
             let rotation = f.rotation.map(|q| (q as u16 * 90) % 360).unwrap_or(0);
             if rotation != 0 {
@@ -2247,6 +2302,8 @@ impl EditorState {
         self.room_tile_choice = None;
         self.room_tile_folder = None;
         self.room_paint = None;
+        self.room_split_tool = false;
+        self.room_split_drag = None;
         self.rotation = 0;
         self.size_edit = None;
         self.effect_index = 0;
@@ -2336,6 +2393,8 @@ impl EditorState {
             exit_suffix: self.exit_suffix.clone(),
             extra_sections: self.extra_sections.clone(),
             extra_entity_lines: self.extra_entity_lines.clone(),
+            trap_undetectable: self.trap_undetectable.clone(),
+            trap_slides: self.trap_slides.clone(),
         }
     }
 
@@ -2377,6 +2436,8 @@ impl EditorState {
         self.exit_suffix = h.exit_suffix;
         self.extra_sections = h.extra_sections;
         self.extra_entity_lines = h.extra_entity_lines;
+        self.trap_undetectable = h.trap_undetectable;
+        self.trap_slides = h.trap_slides;
         self.selection = None;
         self.drag = None;
         if self.effect_index >= self.effects.len() {
@@ -2822,6 +2883,8 @@ impl EditorState {
                 TrapType::Vine => 'v',
                 TrapType::Stalactite => 't',
                 TrapType::WanderingMonster => 'w',
+                TrapType::Quicksand => 'q',
+                TrapType::Slide => 'l',
             },
             Tile::Pit { .. } => 'P',
             Tile::Stairs => '<',
@@ -2915,7 +2978,15 @@ impl EditorState {
                 // convierten después; así las entidades de la casilla validan
                 // su sala y se conserva la sala real del tile.
                 let trap_line = (room > 0)
-                    .then(|| trap_line_for(x as i32, y as i32, tile))
+                    .then(|| {
+                        trap_line_for_with(
+                            x as i32,
+                            y as i32,
+                            tile,
+                            self.trap_undetectable.contains(&(x as i32, y as i32)),
+                            self.trap_slides.get(&(x as i32, y as i32)).copied(),
+                        )
+                    })
                     .flatten();
                 let is_room_special =
                     (matches!(tile, Tile::Stairs) && room > 0) || trap_line.is_some();
@@ -3200,6 +3271,7 @@ impl EditorState {
                         EffectCondition::NoEnemy(v) => format!("sin_enemigo:{v}"),
                         EffectCondition::ObjectiveMet => "objetivo".to_string(),
                         EffectCondition::EnemyName(v) => format!("enemigo:{v}"),
+                        EffectCondition::HasReputation(n) => format!("reputacion:{n}"),
                     };
                     out.push_str(&format!("requiere = {text}\n"));
                 }
@@ -3222,6 +3294,9 @@ impl EditorState {
                         EffectAction::RevealRoom(room) => format!("revelar:{room}"),
                         EffectAction::WakeEnemy(name) => format!("despertar:{name}"),
                         EffectAction::GiveArtifact(id) => format!("artefacto:{id}"),
+                        EffectAction::GiveReputation(n) => format!("reputacion:{n}"),
+                        EffectAction::SpendReputation(n) => format!("gastar_reputacion:{n}"),
+                        EffectAction::SpendGold(n) => format!("gastar_oro:{n}"),
                     };
                     out.push_str(&format!("accion = {text}\n"));
                 }
@@ -4131,6 +4206,123 @@ impl EditorState {
         let i = self.room_tile_choice?;
         let (name, _) = crate::map::room_tile::ROOM_TILE_IMAGES.get(i)?;
         self.room_tile_placement_for(name, self.rotation, x, y).ok()
+    }
+
+    /// Divide una ficha de habitación: las casillas de habitación dentro del
+    /// rectángulo `(x0,y0)-(x1,y1)` pasan a una sala (ID) nueva. La imagen de
+    /// la ficha y su rectángulo no cambian; solo cambia el ID lógico de esas
+    /// casillas, de modo que la visión, la activación de monstruos y los muros
+    /// de borde funcionan por habitación independiente.
+    pub fn split_room_tile_rect(
+        &mut self,
+        x0: i32,
+        y0: i32,
+        x1: i32,
+        y1: i32,
+    ) -> Result<u32, String> {
+        self.ensure_room_grid();
+        let rx0 = x0.min(x1);
+        let rx1 = x0.max(x1);
+        let ry0 = y0.min(y1);
+        let ry1 = y0.max(y1);
+        let rooms = self.effective_room_ids();
+        let intersects = |rt: &crate::map::RoomTile| {
+            let (tx, ty, tw, th) = room_tile_rect_from(rt, &rooms);
+            tw > 0
+                && th > 0
+                && rx0 < tx + tw as i32
+                && rx1 >= tx
+                && ry0 < ty + th as i32
+                && ry1 >= ty
+        };
+        let Some(tile_index) = self
+            .room_tiles
+            .iter()
+            .position(|rt| {
+                let (tx, ty, tw, th) = room_tile_rect_from(rt, &rooms);
+                tw > 0
+                    && th > 0
+                    && rx0 >= tx
+                    && rx0 < tx + tw as i32
+                    && ry0 >= ty
+                    && ry0 < ty + th as i32
+            })
+            .or_else(|| self.room_tiles.iter().position(intersects))
+        else {
+            return Err(
+                "Empieza el rectángulo dentro de una ficha de habitación (iglesia, taberna, etc.)."
+                    .to_string(),
+            );
+        };
+        let rect = room_tile_rect_from(&self.room_tiles[tile_index], &rooms);
+        let (tx, ty, tw, th) = rect;
+        if tw == 0 || th == 0 {
+            return Err("La ficha seleccionada no tiene un rectángulo válido.".to_string());
+        }
+        let sx0 = rx0.max(tx);
+        let sx1 = rx1.min(tx + tw as i32 - 1);
+        let sy0 = ry0.max(ty);
+        let sy1 = ry1.min(ty + th as i32 - 1);
+        if sx0 > sx1 || sy0 > sy1 {
+            return Err("El rectángulo no toca la ficha seleccionada.".to_string());
+        }
+        let mut total_by_room: HashMap<u32, usize> = HashMap::new();
+        for row in &rooms {
+            for &room in row {
+                if room > 0 {
+                    *total_by_room.entry(room).or_default() += 1;
+                }
+            }
+        }
+        let mut cells = Vec::new();
+        let mut selected_by_room: HashMap<u32, usize> = HashMap::new();
+        for cy in sy0..=sy1 {
+            for cx in sx0..=sx1 {
+                let Some(idx) = self.idx(cx, cy) else {
+                    continue;
+                };
+                if !matches!(
+                    self.tiles[idx],
+                    Tile::Floor | Tile::Trap { .. } | Tile::Pit { .. } | Tile::Stairs
+                ) {
+                    continue;
+                }
+                let room = rooms[cy as usize][cx as usize];
+                if room == 0 {
+                    continue;
+                }
+                cells.push((cx, cy));
+                *selected_by_room.entry(room).or_default() += 1;
+            }
+        }
+        if cells.is_empty() {
+            return Err(
+                "El rectángulo no contiene casillas de habitación de la ficha.".to_string(),
+            );
+        }
+        for (room, selected) in &selected_by_room {
+            if total_by_room.get(room).copied().unwrap_or(0) <= *selected {
+                return Err(format!(
+                    "El rectángulo abarcaría toda la sala {room}; deja al menos una casilla en su ID original."
+                ));
+            }
+        }
+        let new_room = self.allocate_room_id();
+        let count = cells.len();
+        self.push_history();
+        for (cx, cy) in cells {
+            self.room_ids[cy as usize][cx as usize] = new_room;
+        }
+        let old_rooms: Vec<u32> = selected_by_room.keys().copied().collect();
+        self.status = format!(
+            "Ficha dividida: {count} casilla(s) pasan de sala {} a la sala nueva {new_room}. La imagen sigue igual; pon una puerta en la línea divisoria.",
+            old_rooms
+                .iter()
+                .map(|r| r.to_string())
+                .collect::<Vec<_>>()
+                .join("/")
+        );
+        Ok(new_room)
     }
 
     /// Coloca la ficha de habitación elegida con un solo clic, ocupando toda
@@ -5759,7 +5951,13 @@ fn apply_selector_choices(ed: &mut EditorState, purpose: SelectorPurpose, values
 }
 
 /// Línea de `[TRAPS]` para una trampa/foso que necesita conservar su sala.
-fn trap_line_for(x: i32, y: i32, tile: Tile) -> Option<String> {
+fn trap_line_for_with(
+    x: i32,
+    y: i32,
+    tile: Tile,
+    undetectable: bool,
+    slide_to: Option<(i32, i32)>,
+) -> Option<String> {
     let flags = |discovered: bool, active: bool, identified: bool| {
         let mut s = String::new();
         if discovered {
@@ -5770,6 +5968,9 @@ fn trap_line_for(x: i32, y: i32, tile: Tile) -> Option<String> {
         }
         if !active {
             s.push_str(", inactiva");
+        }
+        if undetectable {
+            s.push_str(", indetectable");
         }
         s
     };
@@ -5799,11 +6000,17 @@ fn trap_line_for(x: i32, y: i32, tile: Tile) -> Option<String> {
                 TrapType::WanderingMonster => "errante",
                 TrapType::Pit => "foso",
                 TrapType::MovingBlock => return None,
+                TrapType::Quicksand => "arenas",
+                TrapType::Slide => "desliz",
             };
-            Some(format!(
-                "{x}, {y}, {name}{}",
-                flags(discovered, active, identified)
-            ))
+            let mut line = format!("{x}, {y}, {name}");
+            if kind == TrapType::Slide
+                && let Some((tx, ty)) = slide_to
+            {
+                line.push_str(&format!(", {tx}, {ty}"));
+            }
+            line.push_str(&flags(discovered, active, identified));
+            Some(line)
         }
         _ => None,
     }
@@ -7951,6 +8158,28 @@ fn selection_hits_in_cell(ed: &EditorState, cx: i32, cy: i32) -> Vec<EditorSelec
     hits
 }
 
+fn update_room_split_drag(ed: &mut EditorState, cell: Option<(i32, i32)>, over_panel: bool) {
+    use macroquad::prelude::MouseButton;
+    if !over_panel
+        && is_mouse_button_pressed(MouseButton::Left)
+        && let Some(p) = cell
+    {
+        ed.room_split_drag = Some((p, p));
+    }
+    if let Some((start, mut end)) = ed.room_split_drag {
+        if let Some(p) = cell {
+            end = p;
+            ed.room_split_drag = Some((start, end));
+        }
+        if !is_mouse_button_down(MouseButton::Left) {
+            ed.room_split_drag = None;
+            if let Err(err) = ed.split_room_tile_rect(start.0, start.1, end.0, end.1) {
+                ed.status = err;
+            }
+        }
+    }
+}
+
 fn update_drag_input(ed: &mut EditorState, cell: Option<(i32, i32)>, left_down: bool) {
     let Some(mut drag) = ed.drag else {
         return;
@@ -8330,6 +8559,24 @@ fn draw_grid(ed: &EditorState, assets: &Assets) {
         }
     }
     draw_selection_highlight(ed, ox, oy, tile);
+    if ed.room_split_tool
+        && let Some((start, mut end)) = ed.room_split_drag
+    {
+        let (mx, my) = mouse_position();
+        if let Some(p) = pixel_to_cell_editor(ed, mx, my, panel_width(ed)) {
+            end = p;
+        }
+        let x0 = start.0.min(end.0);
+        let y0 = start.1.min(end.1);
+        let x1 = start.0.max(end.0);
+        let y1 = start.1.max(end.1);
+        let px = ox + x0 as f32 * tile;
+        let py = oy + y0 as f32 * tile;
+        let pw = (x1 - x0 + 1) as f32 * tile;
+        let ph = (y1 - y0 + 1) as f32 * tile;
+        draw_rectangle(px, py, pw, ph, Color::new(1.0, 0.20, 0.20, 0.22));
+        draw_rectangle_lines(px, py, pw, ph, 2.5, Color::new(1.0, 0.25, 0.25, 0.95));
+    }
 
     // Hover y previsualización de la pieza activa.
     let (mx, my) = mouse_position();
@@ -9659,13 +9906,19 @@ fn draw_piece_info(ed: &EditorState, assets: &Assets, info_rect: Rect, category:
     } else {
         info_rect.y + info_rect.h - 7.0
     };
-    let mut y = info_rect.y + 56.0;
-    for line in crate::gfx::menu::wrap_all(&info.description, tw, 12) {
-        if y > desc_bottom {
-            break;
-        }
-        crate::gfx::menu::text(&line, tx, y, 12.0, WHITE);
-        y += 15.0;
+    let mut y = info_rect.y + crate::gfx::menu::scaled(56.0);
+    let line_step = crate::gfx::menu::scaled(15.0);
+    let wrapped = crate::gfx::menu::wrap_all(&info.description, tw, 12);
+    let max_lines = (((desc_bottom - y) / line_step).floor() as usize).saturating_add(1);
+    let shown = wrapped.len().min(max_lines);
+    for (i, line) in wrapped.iter().take(shown).enumerate() {
+        let text = if i + 1 == shown && wrapped.len() > shown {
+            crate::gfx::menu::ellipsis(&format!("{line}…"), tw, 12)
+        } else {
+            line.clone()
+        };
+        crate::gfx::menu::text(&text, tx, y, 12.0, WHITE);
+        y += line_step;
     }
     if let Some(furniture) = furniture_info {
         let mp = vec2(mouse_position().0, mouse_position().1);
@@ -12795,6 +13048,25 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
             }
         }
         EditorStep::Paint => {
+            if is_key_pressed(KeyCode::D) {
+                if ed.room_split_tool {
+                    ed.room_split_tool = false;
+                    ed.room_split_drag = None;
+                    ed.status = "Herramienta Dividir desactivada.".to_string();
+                } else {
+                    ed.clear_selection();
+                    ed.room_split_tool = true;
+                    ed.room_split_drag = None;
+                    ed.room_paint = None;
+                    ed.room_tile_choice = None;
+                    ed.brush = Brush::Floor;
+                    ed.palette_category = PaletteCategory::Rooms;
+                    ed.status = "Dividir ficha: arrastra un rectángulo dentro de una ficha para crear otra sala (ID). La imagen se conserva; pon una puerta en la línea divisoria.".to_string();
+                }
+            }
+            if ed.room_split_tool {
+                update_room_split_drag(ed, cell, over_panel);
+            }
             if is_key_pressed(KeyCode::R) {
                 if ed.selected().is_some() {
                     ed.rotate_selected();
@@ -12872,9 +13144,25 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                 let room = ed.room_id_at(cx, cy);
                 if ctrl {
                     if room > 0 {
-                        ed.push_history();
-                        ed.room_tiles.retain(|t| t.room != room);
-                        ed.status = format!("Ficha de sala {room} eliminada.");
+                        let tile_pos = ed.room_tiles.iter().position(|rt| {
+                            let (tx, ty, tw, th) = ed.room_tile_rect(rt);
+                            tw > 0
+                                && th > 0
+                                && cx >= tx
+                                && cx < tx + tw as i32
+                                && cy >= ty
+                                && cy < ty + th as i32
+                        });
+                        if let Some(pos) = tile_pos {
+                            ed.push_history();
+                            let removed = ed.room_tiles.remove(pos);
+                            ed.status = format!(
+                                "Ficha {} eliminada (las salas conservan su ID).",
+                                removed.image
+                            );
+                        } else {
+                            ed.status = "Esa casilla no tiene una ficha de habitación.".to_string();
+                        }
                     } else {
                         ed.status = "Esa casilla no pertenece a ninguna sala.".to_string();
                     }
@@ -12886,7 +13174,16 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                         .room_tile_choice
                         .and_then(|i| images.get(i))
                         .map(|(name, _)| *name);
-                    if let Some(pos) = ed.room_tiles.iter().position(|t| t.room == room) {
+                    let tile_pos = ed.room_tiles.iter().position(|rt| {
+                        let (tx, ty, tw, th) = ed.room_tile_rect(rt);
+                        tw > 0
+                            && th > 0
+                            && cx >= tx
+                            && cx < tx + tw as i32
+                            && cy >= ty
+                            && cy < ty + th as i32
+                    });
+                    if let Some(pos) = tile_pos {
                         ed.push_history();
                         let current = ed.room_tiles[pos].image.clone();
                         let next = if let Some(chosen) = chosen {
@@ -12935,6 +13232,7 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
             let mut room_tile_clicked = false;
             if is_mouse_button_pressed(MouseButton::Left)
                 && !over_panel
+                && !ed.room_split_tool
                 && let Some(sel) = ed.selected()
             {
                 if selection_hit_at(ed, sel, cell, mx, my) {
@@ -12946,7 +13244,8 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                     ed.clear_selection();
                 }
             }
-            if !dragging_selected
+            if !ed.room_split_tool
+                && !dragging_selected
                 && is_mouse_button_pressed(MouseButton::Left)
                 && let Some((x, y)) = cell
             {
@@ -12987,7 +13286,8 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                     }
                 }
             }
-            if !room_tile_clicked
+            if !ed.room_split_tool
+                && !room_tile_clicked
                 && !dragging_selected
                 && ed.drag.is_none()
                 && ed.room_tile_choice.is_none()
@@ -14114,6 +14414,19 @@ fn section_key(line: &str) -> Option<String> {
         "REINFORCEMENTS",
         "FORJA",
         "FORGE",
+        "WATER",
+        "AGUA",
+        "BLACK_MARKET",
+        "MERCADO_NEGRO",
+        "DISGUISE",
+        "DISFRAZ",
+        "REPUTATION",
+        "REPUTACION",
+        "REPUTACIÓN",
+        "DARKNESS",
+        "OSCURIDAD",
+        "OSCURIDAD_MAGICA",
+        "OSCURIDAD_MÁGICA",
         "BASE",
     ];
     if inner == "BASE" {
@@ -15020,10 +15333,12 @@ mod tests {
     #[test]
     fn rooms_palette_exposes_numeric_rooms_and_pasillo() {
         let entries = palette_entries(PaletteCategory::Rooms);
-        assert_eq!(entries.len(), 36);
-        assert_eq!(entries[0].action, PaletteAction::Room(0));
-        assert_eq!(entries[1].label, "Sala 1");
-        assert_eq!(entries[35].label, "Sala 35");
+        assert_eq!(entries.len(), 37);
+        assert_eq!(entries[0].action, PaletteAction::SplitRoom);
+        assert_eq!(entries[0].label, "Dividir ficha");
+        assert_eq!(entries[1].action, PaletteAction::Room(0));
+        assert_eq!(entries[2].label, "Sala 1");
+        assert_eq!(entries[36].label, "Sala 35");
         let mut ed = EditorState::new();
         ed.step = EditorStep::Paint;
         apply_palette_action(&mut ed, PaletteAction::Room(7));
@@ -16753,5 +17068,160 @@ mod tests {
             .expect("parse con ruta fuera del proyecto");
         assert_eq!(map.width, original.width);
         assert!(project_write_path("maps/x.txt").is_absolute());
+    }
+    #[test]
+    fn editor_preserva_secciones_extra_y_trampas_especiales() {
+        let text = "# Misión - Prueba\n\
+[MISSION]\n\
+Prueba.\n\
+[TILES]\n\
+########\n\
+#111111#\n\
+########\n\
+[ENTITIES]\n\
+Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+Wandering, Goblin\n\
+[TRAPS]\n\
+2, 1, desliz, 5, 1, indetectable\n\
+[DISGUISE]\n\
+[REPUTATION]\n\
+2\n\
+[WATER]\n\
+inmersion = total\n\
+respiracion = magica\n\
+[BLACK_MARKET]\n\
+[DARKNESS]\n\
+radio = 3\n\
+ataque = 2,1\n";
+        let path = std::env::temp_dir().join(format!(
+            "rolegame_editor_preserva_{}.txt",
+            std::process::id()
+        ));
+        std::fs::write(&path, text).unwrap();
+        let mut ed = EditorState::new();
+        ed.load_map(path.to_string_lossy().as_ref()).unwrap();
+        let rendered = ed.render_map().expect("render conservando secciones");
+        for needle in [
+            "[DISGUISE]",
+            "[REPUTATION]",
+            "2",
+            "[WATER]",
+            "inmersion = total",
+            "[BLACK_MARKET]",
+            "[DARKNESS]",
+            "radio = 3",
+            "2, 1, desliz, 5, 1, indetectable",
+        ] {
+            assert!(
+                rendered.contains(needle),
+                "falta {needle} en el mapa guardado:\n{rendered}"
+            );
+        }
+        let map = crate::map::Map::parse(&rendered).expect("parse del render");
+        assert!(map.disguise);
+        assert_eq!(map.reputation, 2);
+        assert!(map.water.is_some());
+        assert!(map.black_market);
+        assert!(map.darkness.is_some());
+        assert!(map.undetectable_traps.contains(&(2, 1)));
+        assert!(
+            map.slide_tiles
+                .iter()
+                .any(|s| (s.from_x, s.from_y, s.to_x, s.to_y) == (2, 1, 5, 1))
+        );
+        let _ = std::fs::remove_file(path);
+    }
+    #[test]
+    fn editor_splits_a_room_tile_into_multiple_room_ids_keeping_art() {
+        let mut ed = EditorState::new();
+        ed.load_common_board().expect("tablero común");
+        let idx = crate::map::room_tile::ROOM_TILE_IMAGES
+            .iter()
+            .position(|(n, _)| *n == "Battle_room")
+            .unwrap();
+        ed.room_tile_choice = Some(idx);
+        ed.rotation = 0;
+        ed.place_room_tile_at(2, 2).expect("ficha en sala 1");
+        ed.heroes.push(EditorHero {
+            x: 2,
+            y: 2,
+            class: "Barbarian".to_string(),
+        });
+        let original_tile = ed.room_tiles[0].clone();
+        assert_eq!(ed.room_id_at(2, 2), 1);
+        assert_eq!(ed.room_id_at(2, 4), 1);
+
+        // Arrastra la mitad inferior de la ficha 4x4 (filas 4 y 5) a otra sala.
+        let new_room = ed.split_room_tile_rect(2, 4, 5, 5).expect("dividir ficha");
+        assert!(new_room > 0 && new_room != 1);
+        assert_eq!(ed.room_id_at(2, 2), 1, "la mitad superior conserva su ID");
+        assert_eq!(ed.room_id_at(5, 3), 1);
+        assert_eq!(ed.room_id_at(2, 4), new_room, "la mitad inferior es nueva");
+        assert_eq!(ed.room_id_at(5, 5), new_room);
+        assert_eq!(ed.room_tiles.len(), 1, "sigue habiendo una sola ficha");
+        let tile = &ed.room_tiles[0];
+        assert_eq!(
+            (
+                tile.image.as_str(),
+                tile.x,
+                tile.y,
+                tile.w,
+                tile.h,
+                tile.room
+            ),
+            (
+                original_tile.image.as_str(),
+                original_tile.x,
+                original_tile.y,
+                original_tile.w,
+                original_tile.h,
+                original_tile.room
+            )
+        );
+
+        let text = ed.render_map().expect("render con ficha dividida");
+        assert!(text.contains("[ROOM_TILES]"), "{text}");
+        assert!(text.contains("1, Battle_room"), "{text}");
+        assert_eq!(text.matches("Battle_room").count(), 1, "{text}");
+        let map =
+            crate::map::Map::parse_with_base(&text, "maps/test_split_tile.txt").expect("parse");
+        assert_eq!(
+            map.room_tile_for(1).map(|t| t.image.as_str()),
+            Some("Battle_room")
+        );
+        assert_eq!(
+            map.room_tile_for(new_room).map(|t| t.image.as_str()),
+            Some("Battle_room"),
+            "la sala nueva comparte la misma ficha visual"
+        );
+        assert_eq!(map.room_id_at(2, 2), 1);
+        assert_eq!(map.room_id_at(2, 4), new_room);
+        assert_eq!(
+            map.room_tile_at_cell(2, 2).map(|t| (t.x, t.y, t.w, t.h)),
+            map.room_tile_at_cell(2, 4).map(|t| (t.x, t.y, t.w, t.h))
+        );
+        assert!(
+            map.edge_blocked(2, 3, 2, 4),
+            "entre salas distintas hay muro de borde"
+        );
+
+        // No se puede vaciar una sala existente por completo.
+        let mut all = EditorState::new();
+        all.width = 5;
+        all.height = 5;
+        all.tiles = vec![Tile::Floor; 25];
+        all.room_ids = vec![vec![1; 5]; 5];
+        all.room_tiles.push(crate::map::RoomTile {
+            room: 1,
+            image: "Church_room".to_string(),
+            kind: crate::map::RoomTileKind::Normal,
+            x: 0,
+            y: 0,
+            w: 5,
+            h: 5,
+            rotation: 0,
+            doors: Vec::new(),
+        });
+        assert!(all.split_room_tile_rect(0, 0, 4, 4).is_err());
     }
 }

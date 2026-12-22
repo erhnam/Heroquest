@@ -180,3 +180,5 @@ Wandering, Guardia Mágico
 2, 10, S
 [ROOM_NOTE]
 12, El puesto de venta está en ruinas y parece que lleva así bastante tiempo.
+
+[DISGUISE]

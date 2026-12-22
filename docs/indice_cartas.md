@@ -678,3 +678,20 @@ efectos de misión sin `[EFFECT]`, etc.) siguen documentadas en cada mapa y en `
 | Parálisis Mental | Hechizo de Terror | La Horda del Ogro | exacta |  |
 | Subyugación | Hechizo de Terror | La Horda del Ogro | exacta |  |
 | Explosión Mental | Hechizo de Terror | La Horda del Ogro | exacta |  |
+
+---
+
+## Notas de implementación en el motor
+
+Las cartas de jefe que no aparecen como bloque independiente en `cartas.txt`
+se modelan a partir del texto de misión/libro y quedan cubiertas por tests:
+
+- **Magrian**: Terror, Consumir Magia, Reflexión y Alterar Realidad, además de
+  Nube de Terror, Miedo, Tormenta de Fuego, Dominación, Dormir y Aliento Ácido.
+- **Gruzbella Mano de Martillo**: fases Valerosa/Decidida/Temeraria y
+  habilidades Romper/Resistir/Desviar (una vez cada una).
+- **Kessandria**: Nube del Caos; **Tormuk/Gárgola**: Orden Imperiosa.
+- **Venim**: Aliento Ácido; **Horror Congelado**: los seis hechizos de hielo.
+- **Gremlin de Hielo**, **aliados animales** (Lobo, Alegraíz, Raptor),
+  **Mercado Negro** y **Fichas de Disfraz/Reputación**: implementados en el
+  motor y documentados en `REGLAS.md` y `docs/formato_mapas.md`.

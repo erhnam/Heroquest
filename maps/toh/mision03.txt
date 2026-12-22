@@ -1,6 +1,7 @@
 # Misión 3 - Gloria y Oro (La Horda del Ogro)
-# NOTAS: Gruzbella la Valerosa 4/6/5/5/4. Sus fases Decidida (5/5/7/5/4) y
-# Temeraria (6/1/8/5/4) y las habilidades Romper/Resistir/Desviar no se modelan.
+# NOTAS: Gruzbella la Valerosa 5/4/6/5/4 (mov/atk/def/cuerpo/mente). Sus fases
+# Decidida (7/5/5/5/4) y Temeraria (8/6/1/5/4) y las habilidades Romper,
+# Resistir y Desviar (una vez cada una) sí se modelan en el motor.
 # Recompensa de 1000 monedas anotada como tesoro de la arena.
 [MISSION]
 "Habéis aceptado poneros a prueba en el combate contra Gruzbella Mano de Martillo, la Maestra de la Batalla del Fin del Mundo. No cabe duda de que es una oponente formidable, pero sois los Héroes del reino, y ya os habéis probado en la batalla".
@@ -37,7 +38,7 @@ Hero, 13, 15, 20, Human, Barbarian, broad_sword
 Hero, 14, 15, 20, Dwarf, Dwarf, short_sword
 Hero, 13, 16, 20, Elf, Elf, short_sword
 Hero, 14, 16, 20, Human, Mage, dagger
-Enemy, 15, 10, 12, OgreChampion, -, -, ataque=4, defensa=6, mov=5, cuerpo=5, mente=4, nombre=Gruzbella la Valerosa
+Enemy, 15, 10, 12, OgreChampion, -, -, ataque=4, defensa=6, mov=5, cuerpo=5, mente=4, nombre=Gruzbella la Valerosa, romper=1, resistir=1, desviar=1, fases=Gruzbella la Decidida:7/5/5/5/4;Gruzbella la Temeraria:8/6/1/5/4
 Enemy, 12, 9, 12, OgreWarrior, Warrior, -
 Enemy, 17, 9, 12, OgreWarrior, Warrior, -
 Enemy, 12, 12, 12, OgreWarrior, Warrior, -

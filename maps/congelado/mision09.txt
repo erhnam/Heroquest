@@ -73,7 +73,7 @@ Enemy, 14, 8, 12, Skeleton, Warrior, -
 Enemy, 15, 9, 12, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 Enemy, 17, 10, 12, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo
 Enemy, 18, 8, 6, PolarWarbear, Warrior, -, -, ataque=4, defensa=3, cuerpo=6, mente=2, mov=6, nombre=Oso de Guerra Polar
-Enemy, 13, 10, 12, Abomination, Warrior, -, -, ataque=5, defensa=4, cuerpo=6, mente=4, mov=8, nombre=Horror Congelado, terror=Rayo Mortífero;Tormenta de Fuego;Nube de Terror;Dominación;Tempestad;Miedo
+Enemy, 13, 10, 12, Abomination, Warrior, -, -, ataque=5, defensa=4, cuerpo=6, mente=4, mov=8, nombre=Horror Congelado, terror=Escalofrío;Tormenta de Hielo;Muro de Hielo;Congelación Mental;Patinar;Calma
 Furniture, 17, 7, 12, Trono, R, 1, 1, giro=0
 # Sala 6: cámara noroeste
 Enemy, 2, 3, 1, Goblin, Minion, -, -, ataque=2, defensa=3, cuerpo=3, mente=3, mov=10, nombre=Gremlin de Hielo

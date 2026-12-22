@@ -179,6 +179,7 @@ pub fn poll(state: &mut UiState, game: &GameState, layout: &BoardLayout) -> Opti
                 item: 0,
                 hero_pos: 0,
                 filter: super::state::ShopFilter::All,
+                selling: false,
             };
         }
         return None;

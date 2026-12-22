@@ -438,9 +438,190 @@ impl GameState {
             || self.missions.iter().any(|p| Self::is_delthrak_path(p))
     }
 
+    /// ¿El Mercado Negro está disponible entre misiones?
+    pub fn black_market_open(&self) -> bool {
+        self.board.map.black_market && !self.board.map.no_shop
+    }
+
     /// Catálogo de la tienda contextual para la campaña en curso.
     pub fn shop_catalog(&self) -> Vec<crate::game::shop::ShopItem> {
-        crate::game::shop::catalog_for_pool(self.uses_delthrak_potions(), &self.card_pool)
+        let mut catalog =
+            crate::game::shop::catalog_for_pool(self.uses_delthrak_potions(), &self.card_pool);
+        if self.black_market_open() {
+            let extras = crate::game::shop::black_market_items(&catalog);
+            catalog.extend(extras);
+        }
+        catalog
+    }
+
+    /// Objetos que un Héroe puede vender en el Mercado Negro: (etiqueta, hueco,
+    /// precio de venta = mitad del precio redondeado hacia abajo).
+    pub fn sell_offers(
+        &self,
+        hero: EntityId,
+    ) -> Vec<(String, crate::game::event::InventorySlot, u32)> {
+        use crate::game::ShopEffect;
+        use crate::game::event::InventorySlot;
+        let mut offers = Vec::new();
+        if !self.black_market_open() {
+            return offers;
+        }
+        let Some(entity) = self.board.entity(hero) else {
+            return offers;
+        };
+        let catalog = self.shop_catalog();
+        let half = |price: u32| price / 2;
+        let potion_price = |name: &str| {
+            catalog.iter().find_map(|item| match &item.effect {
+                ShopEffect::Potion(p) if p.name.eq_ignore_ascii_case(name) => {
+                    Some(half(item.price))
+                }
+                _ => None,
+            })
+        };
+        let weapon_price = |name: &str| {
+            catalog.iter().find_map(|item| match &item.effect {
+                ShopEffect::Weapon(w) if w.name.eq_ignore_ascii_case(name) => {
+                    Some(half(item.price))
+                }
+                _ => None,
+            })
+        };
+        let armor_price = |id: &str| {
+            catalog.iter().find_map(|item| match &item.effect {
+                ShopEffect::Armor(piece) if *piece == id => Some(half(item.price)),
+                _ => None,
+            })
+        };
+        let special_price = |pick: fn(&ShopEffect) -> bool| {
+            catalog
+                .iter()
+                .find(|item| pick(&item.effect))
+                .map(|item| half(item.price))
+        };
+        for (i, p) in entity.potions.iter().enumerate() {
+            if let Some(price) = potion_price(&p.name)
+                && price > 0
+            {
+                offers.push((
+                    format!("Poción: {}", p.name),
+                    InventorySlot::Potion(i),
+                    price,
+                ));
+            }
+        }
+        for (i, w) in entity.weapons.iter().enumerate() {
+            if let Some(price) = weapon_price(&w.name)
+                && price > 0
+            {
+                offers.push((format!("Arma: {}", w.name), InventorySlot::Weapon(i), price));
+            }
+        }
+        for i in 0..entity.armor_item_count() {
+            if let Some((piece, _)) = entity.armor_item_at(i)
+                && piece != "hierro_frio"
+                && let Some(price) = armor_price(piece)
+                && price > 0
+            {
+                let name = crate::game::shop::armor_item(piece)
+                    .map(|item| item.name)
+                    .unwrap_or_else(|| piece.to_string());
+                offers.push((format!("Armadura: {name}"), InventorySlot::Armor(i), price));
+            }
+        }
+        if entity.has_tools
+            && let Some(price) = special_price(|e| matches!(e, ShopEffect::Tools))
+            && price > 0
+        {
+            offers.push(("Herramientas".into(), InventorySlot::Tools, price));
+        }
+        if entity.holy_water > 0
+            && let Some(price) = special_price(|e| matches!(e, ShopEffect::HolyWater))
+            && price > 0
+        {
+            offers.push((
+                format!("Agua Bendita (x{})", entity.holy_water),
+                InventorySlot::HolyWater,
+                price,
+            ));
+        }
+        if entity.abrojos > 0
+            && let Some(price) = special_price(|e| matches!(e, ShopEffect::Abrojos))
+            && price > 0
+        {
+            offers.push((
+                format!("Abrojos (x{})", entity.abrojos),
+                InventorySlot::Abrojos,
+                price,
+            ));
+        }
+        if entity.smoke_bombs > 0
+            && let Some(price) = special_price(|e| matches!(e, ShopEffect::SmokeBomb))
+            && price > 0
+        {
+            offers.push((
+                format!("Bombas de Humo (x{})", entity.smoke_bombs),
+                InventorySlot::SmokeBomb,
+                price,
+            ));
+        }
+        if entity.reagent_case_uses > 0
+            && let Some(price) = special_price(|e| matches!(e, ShopEffect::ReagentCase))
+            && price > 0
+        {
+            offers.push((
+                format!("Estuche de Reactivos ({} usos)", entity.reagent_case_uses),
+                InventorySlot::ReagentCase,
+                price,
+            ));
+        }
+        offers
+    }
+
+    /// Vende un objeto del Héroe en el Mercado Negro (mitad de precio).
+    pub fn sell_item(
+        &mut self,
+        hero: EntityId,
+        slot: crate::game::event::InventorySlot,
+    ) -> Vec<Event> {
+        let mut events = Vec::new();
+        if self.phase != Phase::Shop {
+            events.push(Event::Info("Solo se vende entre misiones.".into()));
+            return events;
+        }
+        if !self.black_market_open() {
+            events.push(Event::Info(
+                "El Mercado Negro no está disponible en esta misión.".into(),
+            ));
+            return events;
+        }
+        let Some((label, _, price)) = self
+            .sell_offers(hero)
+            .into_iter()
+            .find(|(_, offer_slot, _)| *offer_slot == slot)
+        else {
+            events.push(Event::Info(
+                "Ese objeto no se puede vender en el Mercado Negro.".into(),
+            ));
+            return events;
+        };
+        let Some(hero_name) = self
+            .board
+            .entity(hero)
+            .filter(|e| e.is_hero() && e.is_alive())
+            .map(|e| e.name().to_string())
+        else {
+            events.push(Event::Info("Héroe no disponible.".into()));
+            return events;
+        };
+        let _ = self.board.drop_item(hero, slot);
+        if let Some(entity) = self.board.entity_mut(hero) {
+            entity.gold += price;
+        }
+        events.push(Event::Info(format!(
+            "{hero_name} vende {label} en el Mercado Negro por {price} de oro."
+        )));
+        events
     }
 
     /// Pociones que pueden elegirse como premio de la Conclusión C (todas
@@ -1336,6 +1517,9 @@ impl GameState {
             crate::game::Action::UseHolyWater { target } => {
                 events.extend(self.board.use_holy_water(hero_id, target, &mut self.turn));
             }
+            crate::game::Action::ToggleDisguise => {
+                events.extend(self.board.toggle_disguise());
+            }
             crate::game::Action::SearchTreasure => {
                 let (search_events, pending) = self.board.search_treasure_deferred(
                     hero_id,
@@ -1902,6 +2086,8 @@ impl GameState {
     }
 
     fn start_hero_turn(&mut self, id: EntityId, events: &mut Vec<Event>) {
+        // Aliados animales cuyo dueño cayó siguen la misión con un Héroe vivo.
+        events.extend(self.board.adopt_orphan_animal_allies());
         // Si el lanzador murió, los hechizos mentales que mantenía terminan.
         let mind_lock_caster_dead = self
             .board
@@ -1956,6 +2142,9 @@ impl GameState {
             .entity(id)
             .is_some_and(|e| e.is_hero() && e.identity.class == "Monk")
             && no_los_foes;
+        let water_move_bonus = self.board.entity(id).is_some_and(|e| {
+            e.water_movement_bonus && self.board.is_water_at(e.position.x, e.position.y)
+        });
         {
             let Some(entity) = self.board.entity_mut(id) else {
                 self.hero_cursor += 1;
@@ -1971,6 +2160,8 @@ impl GameState {
                 entity.monk_styles_exhausted = [false; 4];
             }
         }
+        // Reglas de agua al comenzar el turno (chimenea azul).
+        events.extend(self.board.start_hero_water(id));
         // Reglas de terreno al comenzar el turno (Bóveda de Hielo, Cornisa).
         let (terrain_events, terrain_ends_turn) =
             self.board.start_hero_terrain(id, &mut *self.dice);
@@ -2013,6 +2204,9 @@ impl GameState {
             && !entity.unconscious()
             && entity.artifacts.iter().any(|a| a == "botas_elficas")
         {
+            dice_count = dice_count.saturating_add(1);
+        }
+        if water_move_bonus && !entity.unconscious() {
             dice_count = dice_count.saturating_add(1);
         }
         if entity.double_move && !entity.unconscious() && !entity.has_plate() {
@@ -2436,6 +2630,46 @@ impl GameState {
             .filter_map(|id| self.board.entity(id))
             .map(|h| h.gold)
             .sum()
+    }
+
+    /// Recluta un aliado animal (Lobo, Alegraíz, Lobo de la Horda...) para un
+    /// Héroe antes de comenzar la misión. Sin coste; uno por Héroe; solo en
+    /// misión en solitario o con menos de cuatro Héroes.
+    pub fn recruit_animal_ally(
+        &mut self,
+        hero: EntityId,
+        kind: &str,
+        custom_name: Option<&str>,
+    ) -> Vec<Event> {
+        let mut events = Vec::new();
+        let heroes = self.board.living_heroes();
+        if !self.board.can_recruit_animal_ally(heroes.len()) {
+            events.push(Event::Info(if heroes.len() >= 4 {
+                "Con cuatro Héroes no se puede reclutar un aliado animal.".into()
+            } else {
+                "Los aliados animales se reclutan antes de comenzar la misión.".into()
+            }));
+            return events;
+        }
+        match self.board.add_animal_ally(hero, kind, custom_name) {
+            Ok(id) => {
+                let (ally_name, hero_name) = (
+                    self.board
+                        .entity(id)
+                        .map(|e| e.name().to_string())
+                        .unwrap_or_default(),
+                    self.board
+                        .entity(hero)
+                        .map(|e| e.name().to_string())
+                        .unwrap_or_default(),
+                );
+                events.push(Event::Info(format!(
+                    "{hero_name} recluta a {ally_name} como aliado animal."
+                )));
+            }
+            Err(reason) => events.push(Event::Info(reason)),
+        }
+        events
     }
 
     /// Compra un artículo de la tienda para un héroe (fase Shop).

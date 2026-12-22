@@ -91,6 +91,7 @@ Treasure, 12, Poción al azar (segunda), 0, Alquimia
 # NOTA B: la casa del amigo de la Elfa; sin recompensa mecánica.
 Treasure, 24, Casa del amigo de la Elfa, 0
 Wandering, Espectro
+WanderingSinDisfraz, MagicGuard
 
 [STAIRS]
 15, 17, 20
@@ -184,3 +185,5 @@ Wandering, Espectro
 12, 2, S
 
 [NO_SHOP]
+
+[DISGUISE]

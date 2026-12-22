@@ -26,6 +26,12 @@ pub enum TrapType {
     Stalactite,
     /// El Horror Congelado: trampa indetectable de Monstruo Errante.
     WanderingMonster,
+    /// Arenas Movedizas (La Magia del Espejo M8): intento de salto con Escudo
+    /// Negro o el Héroe empieza a hundirse y pierde dos objetos.
+    Quicksand,
+    /// Trampa de deslizamiento (La Cripta de la Oscuridad Perpetua M10):
+    /// arrastra al Héroe hasta otra casilla y termina su movimiento.
+    Slide,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -287,6 +293,8 @@ pub enum EffectCondition {
     ObjectiveMet,
     /// El monstruo muerto coincide con el nombre o la raza indicados.
     EnemyName(String),
+    /// El grupo tiene al menos N Fichas de Reputación.
+    HasReputation(u32),
 }
 
 /// Acción que ejecuta un efecto. El catálogo es cerrado para que el motor
@@ -324,6 +332,12 @@ pub enum EffectAction {
     WakeEnemy(String),
     /// Entrega un artefacto (por id) al Héroe que dispara.
     GiveArtifact(String),
+    /// Entrega N Fichas de Reputación al grupo.
+    GiveReputation(u32),
+    /// Gasta N Fichas de Reputación del grupo.
+    SpendReputation(u32),
+    /// Gasta N monedas de oro del Héroe que dispara.
+    SpendGold(u32),
 }
 
 /// Efecto declarativo de una misión (sección `[EFFECT]`).
@@ -479,6 +493,19 @@ pub struct Map {
     /// La misión marca [NO_SHOP]: no se abre la tienda al terminarla.
     #[serde(default)]
     pub no_shop: bool,
+    /// La misión marca [BLACK_MARKET]: habilita el Mercado Negro entre misiones.
+    #[serde(default)]
+    pub black_market: bool,
+    /// La misión permite/activa el uso de Fichas de Disfraz (La Luna del Terror).
+    #[serde(default)]
+    pub disguise: bool,
+    /// Fichas de Reputación iniciales del grupo (sección [REPUTATION]).
+    #[serde(default)]
+    pub reputation: u32,
+    /// Monstruo errante alternativo si NO se lleva disfraz (línea
+    /// `WanderingSinDisfraz, raza...`).
+    #[serde(default)]
+    pub wandering_undisguised: Option<Vec<String>>,
     /// Refuerzos al inicio de cada turno de Zargon (sección [REFUERZOS]).
     #[serde(default)]
     pub reinforcements: Vec<ReinforcementSpec>,
@@ -498,6 +525,39 @@ pub struct Map {
     /// Delthrak: corazón del Vástago Putrefacto (sección [HEART]).
     #[serde(default)]
     pub heart: Option<(i32, i32)>,
+    /// Entorno acuático / respiración (sección [WATER]).
+    #[serde(default)]
+    pub water: Option<WaterRules>,
+    /// Oscuridad mágica / visión limitada (sección [DARKNESS] o [OSCURIDAD]).
+    #[serde(default)]
+    pub darkness: Option<DarknessRules>,
+    /// Casillas de trampa de deslizamiento con su destino (sección [TRAPS]).
+    #[serde(default)]
+    pub slide_tiles: Vec<SlideTile>,
+    /// Casillas de trampas indetectables (no las descubre Buscar Trampas).
+    #[serde(default)]
+    pub undetectable_traps: Vec<(i32, i32)>,
+}
+
+/// Reglas de oscuridad/visión limitada (sección `[DARKNESS]`/`[OSCURIDAD]`).
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct DarknessRules {
+    /// Radio máximo de visión en casillas (Chebyshev). `None` = sin límite.
+    #[serde(default)]
+    pub vision_radius: Option<u32>,
+    /// Penalización de dados de ataque para los Héroes que atacan a ciegas
+    /// en orden: p. ej. `[2, 1]` = primer ataque -2 dados, segundo -1.
+    #[serde(default)]
+    pub attack_penalty: Vec<u8>,
+}
+
+/// Trampa de deslizamiento: desde `(from_x, from_y)` arrastra hasta `(to_x, to_y)`.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub struct SlideTile {
+    pub from_x: i32,
+    pub from_y: i32,
+    pub to_x: i32,
+    pub to_y: i32,
 }
 
 /// Oro maldito que se coge al entrar en una sala (Misión 10).
@@ -505,6 +565,44 @@ pub struct Map {
 pub struct MineGold {
     pub room: u32,
     pub amount: u32,
+}
+
+/// Reglas de entorno acuático (sección `[WATER]`).
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct WaterRules {
+    /// Toda la misión está bajo el agua (o solo las salas de `rooms`).
+    #[serde(default)]
+    pub submerged: bool,
+    /// Salas sumergidas si no es toda la misión (vacío = todo el mapa).
+    #[serde(default)]
+    pub rooms: Vec<u32>,
+    /// Los Héroes pueden respirar bajo el agua por magia de misión.
+    #[serde(default)]
+    pub magical_breathing: bool,
+    /// Turnos que un Héroe sin Orbe puede estar bajo el agua (0 = sin apnea).
+    #[serde(default)]
+    pub apnea_turns: u8,
+    /// El daño recibido por Héroes se descuenta de Mente en vez de Cuerpo.
+    #[serde(default)]
+    pub damage_to_mind: bool,
+    /// +1 Dado Rojo de movimiento.
+    #[serde(default)]
+    pub movement_die_bonus: bool,
+    /// Sala de la chimenea de llamas azules que restaura toda la Mente (1/héroe).
+    #[serde(default)]
+    pub blue_chimney_room: Option<u32>,
+}
+
+impl WaterRules {
+    pub fn is_active(&self) -> bool {
+        self.submerged
+            || !self.rooms.is_empty()
+            || self.magical_breathing
+            || self.apnea_turns > 0
+            || self.damage_to_mind
+            || self.movement_die_bonus
+            || self.blue_chimney_room.is_some()
+    }
 }
 
 /// Casilla con un número de teletransporte (2-12; 2 y 12 pueden compartir).
@@ -728,6 +826,7 @@ impl Map {
         let mut stair_lines: Vec<String> = Vec::new();
         let mut tile_rot_lines: Vec<String> = Vec::new();
         let mut trap_lines: Vec<String> = Vec::new();
+        let mut darkness_lines: Vec<String> = Vec::new();
         let mut teleport_lines: Vec<String> = Vec::new();
         let mut mine_gold_lines: Vec<String> = Vec::new();
         let mut trapdoor_lines: Vec<String> = Vec::new();
@@ -744,9 +843,14 @@ impl Map {
         let mut rift_lines: Vec<String> = Vec::new();
         let mut heart_lines: Vec<String> = Vec::new();
         let mut no_shop = false;
+        let mut black_market = false;
+        let mut disguise = false;
+        let mut reputation = 0u32;
+        let mut wandering_undisguised: Option<Vec<String>> = None;
         let mut objective_ends = false;
         let mut reinforcement_lines: Vec<String> = Vec::new();
         let mut forge_hazard_room: Option<u32> = None;
+        let mut water_lines: Vec<String> = Vec::new();
         let mut room_tile_lines: Vec<String> = Vec::new();
         let edge_walls = content
             .lines()
@@ -793,6 +897,14 @@ impl Map {
             }
             if line.eq_ignore_ascii_case("[TRAPS]") || line.eq_ignore_ascii_case("[TRAMPAS]") {
                 section = "TRAPS".into();
+                continue;
+            }
+            if line.eq_ignore_ascii_case("[DARKNESS]")
+                || line.eq_ignore_ascii_case("[OSCURIDAD]")
+                || line.eq_ignore_ascii_case("[OSCURIDAD_MAGICA]")
+                || line.eq_ignore_ascii_case("[OSCURIDAD_MÁGICA]")
+            {
+                section = "DARKNESS".into();
                 continue;
             }
             if line.eq_ignore_ascii_case("[TELEPORT]")
@@ -866,6 +978,25 @@ impl Map {
                 section = "NO_SHOP".into();
                 continue;
             }
+            if line.eq_ignore_ascii_case("[BLACK_MARKET]")
+                || line.eq_ignore_ascii_case("[MERCADO_NEGRO]")
+            {
+                black_market = true;
+                section = "BLACK_MARKET".into();
+                continue;
+            }
+            if line.eq_ignore_ascii_case("[DISGUISE]") || line.eq_ignore_ascii_case("[DISFRAZ]") {
+                disguise = true;
+                section = "DISGUISE".into();
+                continue;
+            }
+            if line.eq_ignore_ascii_case("[REPUTATION]")
+                || line.eq_ignore_ascii_case("[REPUTACION]")
+                || line.eq_ignore_ascii_case("[REPUTACIÓN]")
+            {
+                section = "REPUTATION".into();
+                continue;
+            }
             if line.eq_ignore_ascii_case("[OBJECTIVE_ENDS]")
                 || line.eq_ignore_ascii_case("[OBJETIVO_FINAL]")
             {
@@ -881,6 +1012,10 @@ impl Map {
             }
             if line.eq_ignore_ascii_case("[FORJA]") || line.eq_ignore_ascii_case("[FORGE]") {
                 section = "FORGE".into();
+                continue;
+            }
+            if line.eq_ignore_ascii_case("[WATER]") || line.eq_ignore_ascii_case("[AGUA]") {
+                section = "WATER".into();
                 continue;
             }
             match section.as_str() {
@@ -925,6 +1060,11 @@ impl Map {
                 "TRAPS" => {
                     if !line.starts_with('#') {
                         trap_lines.push(line.to_string());
+                    }
+                }
+                "DARKNESS" => {
+                    if !line.starts_with('#') {
+                        darkness_lines.push(line.to_string());
                     }
                 }
                 "TELEPORT" => {
@@ -1001,6 +1141,31 @@ impl Map {
                         );
                     }
                 }
+                "WATER" => {
+                    if !line.starts_with('#') {
+                        water_lines.push(line.to_string());
+                    }
+                }
+                "REPUTATION" => {
+                    if !line.starts_with('#') {
+                        let raw = line
+                            .split_once('=')
+                            .map(|(k, v)| {
+                                if matches!(
+                                    k.trim().to_lowercase().as_str(),
+                                    "inicial" | "start" | "tokens"
+                                ) {
+                                    v.trim()
+                                } else {
+                                    line.trim()
+                                }
+                            })
+                            .unwrap_or(line.trim());
+                        reputation = raw
+                            .parse::<u32>()
+                            .map_err(|_| format!("Fichas de reputación inválidas: '{line}'"))?;
+                    }
+                }
                 _ => {
                     if !line.starts_with('#') {
                         return Err(format!("Línea fuera de sección: '{}'", line));
@@ -1014,11 +1179,13 @@ impl Map {
         }
 
         let (mut tiles, mut room_ids, width, height) = parse_tiles(&tile_lines)?;
+        let mut undetectable_traps: Vec<(i32, i32)> = Vec::new();
+        let mut slide_tiles: Vec<SlideTile> = Vec::new();
         for line in &trap_lines {
             let parts: Vec<&str> = line.split(',').map(str::trim).collect();
             if parts.len() < 3 {
                 return Err(format!(
-                    "Trampa inválida: '{line}' (x, y, foso|lanza|bloque|hacha|cuchilla|acido|enredadera)"
+                    "Trampa inválida: '{line}' (x, y, foso|lanza|bloque|hacha|cuchilla|acido|enredadera|arenas|desliz)"
                 ));
             }
             let x: i32 = parts[0]
@@ -1033,17 +1200,48 @@ impl Map {
             let kind = parts[2].to_ascii_lowercase();
             let idx = y as usize * width + x as usize;
             let (mut discovered, mut active, mut identified) = (false, true, false);
-            for flag in parts.iter().skip(3) {
+            let mut undetectable = false;
+            let is_slide = matches!(
+                kind.as_str(),
+                "desliz" | "deslizamiento" | "resbalon" | "resbalón" | "slide"
+            );
+            let flag_start = if is_slide && parts.len() >= 5 {
+                let tx: i32 = parts[3]
+                    .parse()
+                    .map_err(|_| format!("Destino X inválido en '{line}'"))?;
+                let ty: i32 = parts[4]
+                    .parse()
+                    .map_err(|_| format!("Destino Y inválido en '{line}'"))?;
+                if tx < 0 || ty < 0 || tx as usize >= width || ty as usize >= height {
+                    return Err(format!(
+                        "Destino de deslizamiento fuera del mapa en '{line}'"
+                    ));
+                }
+                slide_tiles.push(SlideTile {
+                    from_x: x,
+                    from_y: y,
+                    to_x: tx,
+                    to_y: ty,
+                });
+                5
+            } else {
+                3
+            };
+            for flag in parts.iter().skip(flag_start) {
                 match flag.trim().to_ascii_lowercase().as_str() {
                     "descubierta" | "discovered" => discovered = true,
                     "identificada" | "identified" => identified = true,
                     "inactiva" | "inactive" => active = false,
+                    "indetectable" | "undetectable" => undetectable = true,
                     other => {
                         return Err(format!(
                             "Indicador de trampa desconocido '{other}' en '{line}'"
                         ));
                     }
                 }
+            }
+            if undetectable {
+                undetectable_traps.push((x, y));
             }
             let tile = match kind.as_str() {
                 "foso" | "pit" => Tile::Pit {
@@ -1057,7 +1255,8 @@ impl Map {
                     active,
                     identified,
                 },
-                "bloque" | "bloque_movil" | "bloque_móvil" | "falling_block" => Tile::Trap {
+                "bloque" | "bloque_movil" | "bloque_móvil" | "falling_block" | "derrumbar"
+                | "escombros" => Tile::Trap {
                     kind: TrapType::FallingBlock,
                     discovered,
                     active,
@@ -1099,6 +1298,18 @@ impl Map {
                     active,
                     identified,
                 },
+                "arenas" | "arenas_movedizas" | "arena_movediza" | "quicksand" => Tile::Trap {
+                    kind: TrapType::Quicksand,
+                    discovered,
+                    active,
+                    identified,
+                },
+                "desliz" | "deslizamiento" | "resbalon" | "resbalón" | "slide" => Tile::Trap {
+                    kind: TrapType::Slide,
+                    discovered,
+                    active,
+                    identified,
+                },
                 other => {
                     return Err(format!("Tipo de trampa desconocido '{other}' en '{line}'"));
                 }
@@ -1133,7 +1344,9 @@ impl Map {
 
         for line in &entity_lines {
             // Directiva de misión: Wandering, Orco, Momia, ...
+            // Variante sin disfraz: WanderingSinDisfraz, Guardia Mágico.
             if line.trim().to_ascii_lowercase().starts_with("wandering") {
+                let lower = line.trim().to_ascii_lowercase();
                 let parts: Vec<&str> = line.split(',').map(str::trim).collect();
                 let races: Vec<String> = parts
                     .into_iter()
@@ -1142,7 +1355,16 @@ impl Map {
                     .map(|s| s.to_string())
                     .collect();
                 if !races.is_empty() {
-                    wandering = races;
+                    if lower.contains("sin_disfraz")
+                        || lower.contains("sindisfraz")
+                        || lower.contains("sin disfraz")
+                        || lower.contains("undisguised")
+                        || lower.contains("no_disguise")
+                    {
+                        wandering_undisguised = Some(races);
+                    } else {
+                        wandering = races;
+                    }
                 }
                 continue;
             }
@@ -1480,6 +1702,10 @@ impl Map {
                     rescue_flag,
                     avoid_key,
                     shapeshifter,
+                    break_magic,
+                    resist_damage,
+                    divert_attack,
+                    boss_phases,
                 } => {
                     let mut entity = crate::entity::enemy::new_enemy(
                         &race,
@@ -1615,6 +1841,16 @@ impl Map {
                     if shapeshifter.unwrap_or(false) {
                         entity.abilities.shapeshifter = true;
                     }
+                    if break_magic.unwrap_or(false) {
+                        entity.abilities.break_magic = true;
+                    }
+                    if resist_damage.unwrap_or(false) {
+                        entity.abilities.resist_damage = true;
+                    }
+                    if divert_attack.unwrap_or(false) {
+                        entity.abilities.divert_attack = true;
+                    }
+                    entity.boss_phases = boss_phases;
                     if is_ally {
                         entity.entity_type = EntityType::Ally;
                         entity.combat.attack = attack.unwrap_or(0);
@@ -2420,6 +2656,126 @@ impl Map {
             room_tiles.push(tile);
         }
 
+        let water = if water_lines.is_empty() {
+            None
+        } else {
+            let mut rules = WaterRules::default();
+            for line in &water_lines {
+                let Some((key, value)) = line.split_once('=') else {
+                    return Err(format!("Regla de agua inválida: '{line}' (clave=valor)"));
+                };
+                let key = key.trim().to_ascii_lowercase();
+                let value = value.trim();
+                match key.as_str() {
+                    "inmersion" | "inmersión" | "submerged" => {
+                        rules.submerged = match value.to_lowercase().as_str() {
+                            "total" | "toda" | "todo" | "si" | "sí" | "1" | "true" | "yes" => true,
+                            "no" | "0" | "false" | "parcial" => false,
+                            other => return Err(format!("Inmersión inválida: '{other}'")),
+                        };
+                    }
+                    "salas" | "rooms" => {
+                        rules.rooms.clear();
+                        for raw in value.split(';') {
+                            let raw = raw.trim();
+                            if raw.is_empty() {
+                                continue;
+                            }
+                            let room: u32 = raw
+                                .parse()
+                                .map_err(|_| format!("Sala de agua inválida: '{raw}'"))?;
+                            if room == 0 || room as usize >= active_rooms.len() {
+                                return Err(format!("Sala de agua inexistente: '{raw}'"));
+                            }
+                            rules.rooms.push(room);
+                        }
+                    }
+                    "respiracion" | "respiración" | "breathing" => match value
+                        .to_lowercase()
+                        .as_str()
+                    {
+                        "magica" | "mágica" | "magical" => rules.magical_breathing = true,
+                        "orbes" | "orb" | "orbes_magicos" | "orbes_mágicos" => {
+                            rules.magical_breathing = false
+                        }
+                        "ninguna" | "none" | "normal" => rules.magical_breathing = false,
+                        other => return Err(format!("Modo de respiración desconocido: '{other}'")),
+                    },
+                    "apnea" | "apnea_turnos" | "turnos_aire" => {
+                        rules.apnea_turns = value
+                            .parse()
+                            .map_err(|_| format!("Apnea inválida: '{value}'"))?;
+                    }
+                    "dano_mente" | "daño_mente" | "damage_to_mind" => {
+                        rules.damage_to_mind = parse_bool(value)?;
+                    }
+                    "movimiento" | "movimiento_extra" | "movement_die_bonus" => {
+                        rules.movement_die_bonus = parse_bool(value)?;
+                    }
+                    "chimenea" | "chimenea_azul" | "blue_chimney_room" => {
+                        let room: u32 = value
+                            .parse()
+                            .map_err(|_| format!("Sala de chimenea inválida: '{value}'"))?;
+                        if room == 0 || room as usize >= active_rooms.len() {
+                            return Err(format!("Sala de chimenea inexistente: '{value}'"));
+                        }
+                        rules.blue_chimney_room = Some(room);
+                    }
+                    other => return Err(format!("Clave de agua desconocida: '{other}'")),
+                }
+            }
+            if !rules.submerged && rules.rooms.is_empty() {
+                rules.submerged = true;
+            }
+            rules.is_active().then_some(rules)
+        };
+
+        let darkness = if darkness_lines.is_empty() {
+            None
+        } else {
+            let mut rules = DarknessRules::default();
+            for line in &darkness_lines {
+                let lower = line.trim().to_lowercase();
+                let Some((key, value)) = lower.split_once('=') else {
+                    if let Ok(radius) = lower.parse::<u32>() {
+                        rules.vision_radius = Some(radius);
+                        continue;
+                    }
+                    return Err(format!("Línea de oscuridad inválida: '{line}'"));
+                };
+                let key = key.trim();
+                let value = value.trim();
+                match key {
+                    "radio" | "vision" | "visión" | "distancia" | "radius" => {
+                        rules.vision_radius = Some(
+                            value
+                                .parse()
+                                .map_err(|_| format!("Radio de visión inválido: '{value}'"))?,
+                        );
+                    }
+                    "ataque" | "ataque_ciego" | "penalizacion" | "penalización"
+                    | "attack_penalty" => {
+                        rules.attack_penalty.clear();
+                        for raw in value.split([',', ';']).map(str::trim) {
+                            if raw.is_empty() {
+                                continue;
+                            }
+                            rules.attack_penalty.push(raw.parse::<u8>().map_err(|_| {
+                                format!("Penalización de ataque inválida: '{raw}'")
+                            })?);
+                        }
+                    }
+                    "magica" | "mágica" | "magic" => {
+                        if parse_bool(value)? && rules.attack_penalty.is_empty() {
+                            rules.attack_penalty = vec![2, 1];
+                        }
+                    }
+                    other => return Err(format!("Clave de oscuridad desconocida: '{other}'")),
+                }
+            }
+            (rules.vision_radius.is_some() || !rules.attack_penalty.is_empty()).then_some(rules)
+        };
+
         Ok(Self {
             width,
             height,
@@ -2451,11 +2807,19 @@ impl Map {
             room_notes,
             labels,
             no_shop,
+            black_market,
+            disguise,
+            reputation,
+            wandering_undisguised,
             effects,
             rift,
             heart,
             reinforcements,
             forge_hazard_room,
+            water,
+            darkness,
+            slide_tiles,
+            undetectable_traps,
             delthrak_potions: false,
         })
     }
@@ -2494,9 +2858,22 @@ impl Map {
         self.room_ids[y as usize][x as usize]
     }
 
-    /// Tile de habitación asignado a una sala.
+    /// Tile de habitación asignado a una sala. Una ficha grande puede cubrir
+    /// varias salas (divididas por ID); se devuelve la ficha que contiene
+    /// alguna casilla de la sala aunque su `room` principal sea otra.
     pub fn room_tile_for(&self, room: u32) -> Option<&RoomTile> {
-        self.room_tiles.iter().find(|rt| rt.room == room)
+        self.room_tiles.iter().find(|rt| {
+            rt.room == room
+                || (rt.w > 0
+                    && rt.h > 0
+                    && self.room_ids.iter().enumerate().any(|(y, row)| {
+                        (y as i32) >= rt.y
+                            && (y as i32) < rt.y + rt.h as i32
+                            && row.iter().enumerate().any(|(x, &r)| {
+                                r == room && (x as i32) >= rt.x && (x as i32) < rt.x + rt.w as i32
+                            })
+                    }))
+        })
     }
 
     /// Tile de habitación cuyo rectángulo cubre la casilla (si hay).
@@ -2790,6 +3167,24 @@ fn parse_tiles(lines: &[String]) -> Result<ParsedTiles, String> {
                     },
                     0,
                 ),
+                'q' => (
+                    Tile::Trap {
+                        kind: TrapType::Quicksand,
+                        discovered: false,
+                        active: true,
+                        identified: false,
+                    },
+                    0,
+                ),
+                'l' => (
+                    Tile::Trap {
+                        kind: TrapType::Slide,
+                        discovered: false,
+                        active: true,
+                        identified: false,
+                    },
+                    0,
+                ),
                 '^' => (
                     Tile::Trap {
                         kind: TrapType::Spear,
@@ -2959,6 +3354,10 @@ enum EntityKind {
         rescue_flag: Option<String>,
         avoid_key: Option<String>,
         shapeshifter: Option<bool>,
+        break_magic: Option<bool>,
+        resist_damage: Option<bool>,
+        divert_attack: Option<bool>,
+        boss_phases: Vec<crate::entity::BossPhase>,
     },
     Furniture {
         x: i32,
@@ -3049,6 +3448,10 @@ fn parse_entity_line(
             let mut ov_rescue_flag = None;
             let mut ov_avoid_key = None;
             let mut ov_shapeshifter = None;
+            let mut ov_break_magic = None;
+            let mut ov_resist_damage = None;
+            let mut ov_divert_attack = None;
+            let mut ov_boss_phases: Vec<crate::entity::BossPhase> = Vec::new();
             for part in parts.iter().skip(6) {
                 let part = part.trim();
                 if let Some((key, value)) = part.split_once('=') {
@@ -3171,6 +3574,12 @@ fn parse_entity_line(
                         "cambiaformas" | "shapeshifter" => {
                             ov_shapeshifter = Some(parse_bool(value)?)
                         }
+                        "romper" | "break_magic" => ov_break_magic = Some(parse_bool(value)?),
+                        "resistir" | "resist_damage" => ov_resist_damage = Some(parse_bool(value)?),
+                        "desviar" | "divert_attack" => ov_divert_attack = Some(parse_bool(value)?),
+                        "fases" | "phases" => {
+                            ov_boss_phases = parse_boss_phases(value)?;
+                        }
                         "rescatar" | "rescate" | "rescue" => {
                             if value.is_empty() {
                                 return Err("Bandera de rescate vacía".into());
@@ -3274,6 +3683,10 @@ fn parse_entity_line(
                     rescue_flag: ov_rescue_flag,
                     avoid_key: ov_avoid_key,
                     shapeshifter: ov_shapeshifter,
+                    break_magic: ov_break_magic,
+                    resist_damage: ov_resist_damage,
+                    divert_attack: ov_divert_attack,
+                    boss_phases: ov_boss_phases,
                 })
             }
         }
@@ -3616,6 +4029,48 @@ fn parse_spells(value: &str) -> Result<Vec<spell::Spell>, String> {
     Ok(result)
 }
 
+/// Fases de jefe: `Nombre, mov/atk/def/cuerpo/mente; Nombre2, ...`.
+fn parse_boss_phases(value: &str) -> Result<Vec<crate::entity::BossPhase>, String> {
+    let mut phases = Vec::new();
+    for raw in value.split(';') {
+        let raw = raw.trim();
+        if raw.is_empty() {
+            continue;
+        }
+        let (name, stats) = raw
+            .split_once(',')
+            .or_else(|| raw.split_once(':'))
+            .ok_or_else(|| format!("Fase de jefe inválida: '{raw}'"))?;
+        let nums: Vec<&str> = stats.split('/').map(str::trim).collect();
+        if nums.len() != 5 {
+            return Err(format!(
+                "La fase '{raw}' debe ser nombre, mov/atk/def/cuerpo/mente"
+            ));
+        }
+        let parse = |s: &str| {
+            s.parse::<u32>()
+                .map_err(|_| format!("Estadística inválida en fase '{raw}': '{s}'"))
+        };
+        let movement = parse(nums[0])?;
+        let attack = parse(nums[1])? as u8;
+        let defense = parse(nums[2])? as u8;
+        let body = parse(nums[3])? as u8;
+        let mind = parse(nums[4])? as u8;
+        phases.push(crate::entity::BossPhase {
+            name: name.trim().to_string(),
+            movement,
+            attack,
+            defense,
+            body,
+            mind,
+        });
+    }
+    if phases.is_empty() {
+        return Err("Fases de jefe vacías".into());
+    }
+    Ok(phases)
+}
+
 fn parse_terror_spells(value: &str) -> Result<Vec<crate::game::TerrorSpell>, String> {
     let mut result = Vec::new();
     for raw in value.split([';', '|']) {
@@ -3749,6 +4204,10 @@ fn parse_effect_condition(value: &str) -> Result<EffectCondition, String> {
         "sin_enemigo" | "no_enemigo" | "sin_enemigos" | "no_enemy" => {
             Ok(EffectCondition::NoEnemy(rest.to_string()))
         }
+        "reputacion" | "reputación" | "reputation" => Ok(EffectCondition::HasReputation(
+            rest.parse()
+                .map_err(|_| format!("Reputación inválida en condición: '{value}'"))?,
+        )),
         _ => Err(format!("Condición de efecto desconocida: '{value}'")),
     }
 }
@@ -3830,6 +4289,20 @@ fn parse_effect_action(value: &str) -> Result<EffectAction, String> {
         "despertar" | "wake" | "wake_enemy" => Ok(EffectAction::WakeEnemy(rest.to_string())),
         "artefacto" | "artifact" | "reliquia" => {
             Ok(EffectAction::GiveArtifact(rest.to_ascii_lowercase()))
+        }
+        "reputacion" | "reputación" | "reputation" => Ok(EffectAction::GiveReputation(
+            rest.parse()
+                .map_err(|_| format!("Reputación inválida en acción: '{value}'"))?,
+        )),
+        "gastar_reputacion" | "gastar_reputación" | "spend_reputation" => {
+            Ok(EffectAction::SpendReputation(rest.parse().map_err(
+                |_| format!("Reputación inválida en acción: '{value}'"),
+            )?))
+        }
+        "quitar_oro" | "gastar_oro" | "spend_gold" => {
+            Ok(EffectAction::SpendGold(rest.parse().map_err(|_| {
+                format!("Oro inválido en acción: '{value}'")
+            })?))
         }
         _ => Err(format!("Acción de efecto desconocida: '{value}'")),
     }

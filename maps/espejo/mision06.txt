@@ -50,7 +50,7 @@ Enemy, 17, 13, 2, Orc, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2, mo
 Enemy, 13, 15, 2, Orc, Warrior, -, -, ataque=4, defensa=3, cuerpo=3, mente=2, mov=6, nombre=Guerrero Elfo
 Enemy, 15, 17, 20, OrcArcher, Archer, -, -, ataque=4, defensa=2, cuerpo=3, mente=2, mov=6, nombre=Arquero Elfo
 Enemy, 16, 17, 20, Skeleton, Warrior, -
-Enemy, 15, 10, 12, ChaosSorcerer, Mage, -, ataque=4, defensa=4, cuerpo=6, mente=6, mov=8, nombre=Tormuk, terror=Dormir;Dominación;Miedo;Invocar Muertos Vivientes
+Enemy, 15, 10, 12, ChaosSorcerer, Mage, -, ataque=4, defensa=4, cuerpo=6, mente=6, mov=8, nombre=Tormuk, terror=Orden Imperiosa;Espejo Mágico;Estallido Mental;Reanimación;Invocar Lobos;La Maldición del Hombre Lobo
 Furniture, 14, 7, 2, Cofre, A, 1, 1, false, Aguja envenenada:2
 Furniture, 23, 7, 10, Cofre, B, 1, 1, false, Aguja envenenada:2
 Furniture, 23, 15, 24, Cofre, B, 1, 1, false, Aguja envenenada:2
@@ -63,7 +63,7 @@ Artifact, 10, Báculo Ancestral, baculo_ancestral
 Treasure, 24, Cofre B bis, 1000
 Wandering, Abomination
 
-# Tormuk (8/4/4/6/6) conoce Orden Imperiosa, Espejo Mágico, Estallido Mental, Reanimación, Invocar Lobos y La Maldición del Hombre Lobo. El catálogo no tiene esos nombres: se usan Dormir, Dominación, Miedo e Invocar Muertos Vivientes.
+# Tormuk (8/4/4/6/6) conoce Orden Imperiosa, Espejo Mágico, Estallido Mental, Reanimación, Invocar Lobos y La Maldición del Hombre Lobo (todos en el catálogo del motor).
 # NOTA A: el armario A contiene dos Pociones Curativas.
 # NOTA B: todos los cofres tienen trampa; si se busca antes de desactivarla, se pierden 2 PC por trampa. El cofre B tiene 1000 Monedas de Oro y el Báculo Ancestral (se modela como staff).
 # NOTA C: Tormuk está en la casilla TOR.

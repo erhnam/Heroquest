@@ -1,13 +1,13 @@
 # NOTAS oficiales y modelado:
 # Los pozos de ácido se modelan con `~` (pozo de ácido del motor).
-# A: trampa indetectable que desliza al héroe hasta X. No hay deslizamiento en
-#    el motor: se aproxima con una trampa de lanza `^` en A y se documenta.
+# A: trampa indetectable que desliza al Héroe hasta X = (18,10). Se modela con
+#    la trampa de deslizamiento del motor y el destino de X.
 # B: puerta bloqueada que no se puede abrir: no se coloca puerta.
 # C: puerta secreta que oculta la guarida del dragón.
-# La guarida: la oscuridad mágica (-2/-1 dados al atacar) no está modelada;
-#    se documenta. Venim, dragón 9/6/6/5/4, con Vuelo dracónico, se representa con Gárgola (alada)
-#    y overrides; sus hechizos son Nube de Terror, Miedo, Dominación, Dormir y
-#    respirar ácido (Tormenta de Fuego con daño de ácido, aproximada).
+# La guarida: la oscuridad mágica (-2 dados el primer ataque, -1 el segundo)
+#    se modela con [DARKNESS]. Venim, dragón 9/6/6/5/4, con Vuelo dracónico, se
+#    representa con Gárgola (alada) y overrides; sus hechizos son Nube de Terror,
+#    Miedo, Dominación, Dormir y Aliento Ácido (Venim).
 # D: los cofres suman 1.200 monedas de oro (tres cofres de 400).
 # E: al salir por esta puerta se lee el epílogo.
 # Errante: Guerrero del Terror.
@@ -28,7 +28,7 @@ Detrás del trono del caballero de la muerte había un pasaje secreto que revela
 #:#####~###:::::::::::####:#
 #:########::##:::::::#####:#
 ##########::##::::::::####:#
-#DDD:::::#:::#::#:::::6^::##
+#DDD:::::#:::#::#:::::6:::##
 #:::::DDDD:::#::::########:#
 #:::::DDDD::#::#:#########:#
 #:::::DDDD::::::##########:#
@@ -58,7 +58,7 @@ Enemy, 14, 17, 12, Skeleton, Warrior, -
 Enemy, 22, 10, 6, Zombie, Warrior, -
 Enemy, 26, 16, 0, Skeleton, Warrior, -
 # Venim, el dragón (nota C). Sin raza Dragón: Gárgola alada con overrides.
-Enemy, 10, 4, 3, Gargoyle, Minion, -, -, ataque=6, defensa=6, cuerpo=5, mente=4, mov=9, nombre=Venim, terror=Nube de Terror;Miedo;Dominación;Dormir;Tormenta de Fuego, vuelo=1
+Enemy, 10, 4, 3, Gargoyle, Minion, -, -, ataque=6, defensa=6, cuerpo=5, mente=4, mov=9, nombre=Venim, terror=Nube de Terror;Miedo;Dominación;Dormir;Aliento Ácido (Venim), vuelo=1
 # Muebles y tesoros
 Furniture, 12, 16, 19, Cofre, D, 1, 1, giro=0
 Furniture, 13, 16, 12, Cofre, D, 1, 1, giro=0
@@ -67,6 +67,15 @@ Treasure, 12, Cofre D1, 400
 Treasure, 12, Cofre D2, 400
 Treasure, 12, Cofre D3, 400
 Wandering, Guerrero del Terror
+
+[TRAPS]
+# Nota A: trampa resbalón indetectable de A (23,10) que desliza hasta X (18,10).
+23, 10, desliz, 18, 10, indetectable
+
+[DARKNESS]
+# Oscuridad mágica de la guarida de Venim.
+magica = true
+ataque = 2,1
 
 [DOORS]
 12, 1, E

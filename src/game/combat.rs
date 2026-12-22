@@ -85,7 +85,7 @@ impl Board {
     fn attack_action_inner(
         &mut self,
         attacker: EntityId,
-        target: EntityId,
+        mut target: EntityId,
         mut turn: Option<&mut HeroTurnState>,
         dice: &mut dyn Dice,
         from_spell: bool,
@@ -137,7 +137,54 @@ impl Board {
                 return events;
             }
         }
+        // Gruzbella (Desviar, 1/misión): si es el objetivo de un ataque,
+        // redirige el ataque a un Héroe cercano (hasta 10 casillas).
+        let mut diverted = false;
+        if attacker_is_hero && !from_spell {
+            let can_divert = self
+                .entity(target)
+                .is_some_and(|t| t.is_enemy() && t.is_alive() && t.abilities.divert_attack);
+            if can_divert
+                && let Some(tpos) = self.position_of(target)
+                && let Some(redirect) = self
+                    .living_heroes()
+                    .into_iter()
+                    .filter(|id| *id != attacker)
+                    .filter_map(|id| {
+                        let pos = self.position_of(id)?;
+                        let dist = pos.x.abs_diff(tpos.x).max(pos.y.abs_diff(tpos.y));
+                        (dist <= 10).then_some((dist, id, pos))
+                    })
+                    .min_by_key(|(dist, _, _)| *dist)
+                    .map(|(_, id, _)| id)
+            {
+                if let Some(entity) = self.entity_mut(target) {
+                    entity.abilities.divert_attack = false;
+                }
+                let attacker_label = attacker_name.clone();
+                let redirect_name = self
+                    .entity(redirect)
+                    .map(|e| e.name().to_string())
+                    .unwrap_or_default();
+                events.push(Event::Info(format!(
+                    "¡Desviar! {attacker_label} ataca a {redirect_name} en lugar de a {}.",
+                    self.entity(target)
+                        .map(|e| e.name().to_string())
+                        .unwrap_or_default()
+                )));
+                target = redirect;
+                diverted = true;
+            }
+        }
         if self.entity(target).is_some_and(|t| t.dormant) {
+            // Gremlin de Hielo enjaulado: si un Héroe va a liberarlo/atacarlo,
+            // se rinde de inmediato y ofrece la Ballesta a cambio de su vida.
+            if attacker_is_hero && self.ice_gremlin_surrender(attacker, target, &mut events) {
+                if let Some(turn) = turn.as_deref_mut() {
+                    turn.take_action();
+                }
+                return events;
+            }
             events.push(Event::Blocked {
                 hero: attacker,
                 name: attacker_name,
@@ -212,7 +259,7 @@ impl Board {
                 return events;
             }
         }
-        if !self.can_attack(attacker, target) {
+        if !diverted && !self.can_attack(attacker, target) {
             events.push(Event::Blocked {
                 hero: attacker,
                 name: attacker_name,
@@ -590,6 +637,23 @@ impl Board {
                 {
                     dice_count = dice_count.max(5);
                 }
+                // Oscuridad mágica: el Héroe ataca a ciegas con penalización
+                // decreciente (-2 dados el primer ataque, -1 el segundo...).
+                if attacker_is_hero
+                    && let Some(dark) = &self.map.darkness
+                    && !dark.attack_penalty.is_empty()
+                {
+                    let index = self
+                        .entity(attacker)
+                        .map(|e| e.blind_attack_count as usize)
+                        .unwrap_or(usize::MAX);
+                    if let Some(&penalty) = dark.attack_penalty.get(index) {
+                        dice_count = dice_count.saturating_sub(penalty).max(1);
+                        if let Some(entity) = self.entity_mut(attacker) {
+                            entity.blind_attack_count = entity.blind_attack_count.saturating_add(1);
+                        }
+                    }
+                }
                 // Lanza de la Reina de Hielo: 3 dados contra un Oso de Guerra Polar.
                 if self
                     .entity(attacker)
@@ -792,6 +856,20 @@ impl Board {
                 ));
             }
 
+            // Gruzbella (Resistir, 1/misión): ignora todo el daño de un ataque.
+            if damage > 0
+                && self
+                    .entity(target)
+                    .is_some_and(|t| t.is_enemy() && t.abilities.resist_damage)
+            {
+                if let Some(entity) = self.entity_mut(target) {
+                    entity.abilities.resist_damage = false;
+                }
+                damage = 0;
+                events.push(Event::Info(format!(
+                    "¡Resistir! {defender_name} ignora todo el daño del ataque."
+                )));
+            }
             if stunned {
                 let immune = self.entity(target).is_some_and(|t| {
                     t.stun_immune || (!t.is_hero() && large_race(&t.identity.race))
@@ -805,8 +883,20 @@ impl Board {
                     )));
                 }
             }
+            let phase_before = self.entity(target).map(|e| e.phase_index).unwrap_or(0);
             if let Some(defender) = self.entity_mut(target) {
                 defender.take_damage(damage);
+            }
+            if let Some(phase_name) = self.entity(target).and_then(|e| {
+                (e.phase_index > phase_before && e.is_alive()).then(|| e.identity.name.clone())
+            }) {
+                let body = self
+                    .entity(target)
+                    .map(|e| e.vitality.body)
+                    .unwrap_or_default();
+                events.push(Event::Info(format!(
+                    "¡{phase_name} entra en una nueva fase! (Cuerpo {body})"
+                )));
             }
             if damage > 0
                 && !parried
@@ -895,7 +985,12 @@ impl Board {
                 blunt,
                 stunned,
             });
-            if killed {
+            // Gremlin de Hielo: tras atacar a un Héroe (haga o no daño) el
+            // Héroe tira 1 Dado de Combate; Calavera = robo de objeto y huida.
+            if !killed {
+                self.ice_gremlin_attack_effect(attacker, target, dice, &mut events);
+            }
+            if killed || self.entity(attacker).is_none() {
                 break;
             }
         }

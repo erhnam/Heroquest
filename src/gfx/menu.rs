@@ -1886,6 +1886,7 @@ pub fn draw_card_pool(p: &mut CardPoolPicker, _assets: &Assets) -> Option<CardPo
 /// Ajuste de texto completo (sin truncar).
 pub fn wrap_all(s: &str, max_w: f32, size: u16) -> Vec<String> {
     let mut lines = Vec::new();
+    let px_size = scaled(size as f32).round() as u16;
     for paragraph in s.split('\n') {
         let mut line = String::new();
         for word in paragraph.split_whitespace() {
@@ -1894,7 +1895,7 @@ pub fn wrap_all(s: &str, max_w: f32, size: u16) -> Vec<String> {
             } else {
                 format!("{line} {word}")
             };
-            if measure_text(&next, None, size, 1.0).width > max_w && !line.is_empty() {
+            if measure_text(&next, None, px_size, 1.0).width > max_w && !line.is_empty() {
                 lines.push(line);
                 line = word.to_string();
             } else {
@@ -1909,13 +1910,14 @@ pub fn wrap_all(s: &str, max_w: f32, size: u16) -> Vec<String> {
 fn wrap(s: &str, max_w: f32, size: u16) -> Vec<String> {
     let mut lines = Vec::new();
     let mut line = String::new();
+    let px_size = scaled(size as f32).round() as u16;
     for word in s.split_whitespace() {
         let next = if line.is_empty() {
             word.to_string()
         } else {
             format!("{line} {word}")
         };
-        if measure_text(&next, None, size, 1.0).width > max_w && !line.is_empty() {
+        if measure_text(&next, None, px_size, 1.0).width > max_w && !line.is_empty() {
             lines.push(line);
             line = word.to_string();
         } else {

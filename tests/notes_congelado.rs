@@ -607,7 +607,7 @@ fn m09_notas() {
         horror
             .terror_spells
             .iter()
-            .any(|s| s.name == "Tormenta de Fuego")
+            .any(|s| s.name == "Tormenta de Hielo")
     );
 }
 

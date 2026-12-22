@@ -8,7 +8,8 @@
 #   los monstruos en habitaciones con puertas abiertas están activos.
 # - Trampas: están tan bien escondidas que cada héroe que busca trampas
 #   encuentra solo una, la más cercana a él, y no puede encontrar las que no ve.
-#   (El motor no limita la búsqueda a una trampa: se documenta como nota.)
+#   (El motor limita la visión a 3 cuadros con [DARKNESS]; la búsqueda de una
+#   sola trampa se documenta como nota.)
 # - A. La mesa donde alguien (o algo) trabaja para deshacer la magia que cierra
 #   la puerta de los túneles. En el mapa es el banco del alquimista de la sala A.
 # - B. "De la oscuridad salen lo que alguna vez fueron orcos y goblins...
@@ -77,6 +78,10 @@ Los túneles están infundidos en oscuridad: un héroe no puede ver más de 3 cu
 #X::::::::###::^^^::::::::##
 #:::X:<:::::::::::::::X#####
 ############################
+[DARKNESS]
+# Oscuridad de los túneles: no se ve más allá de 3 cuadros.
+radio = 3
+
 [ENTITIES]
 # Héroes en la ENTRADA (borde oeste, fila inferior). El cuarto héroe
 # empieza justo dentro de la antecámara A por la estrechez de la entrada.

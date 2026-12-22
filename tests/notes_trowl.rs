@@ -416,8 +416,8 @@ fn m09_notas_a_b_c() {
     assert!(terror.contains(&"Miedo"));
     assert!(terror.contains(&"Dormir"));
     assert!(
-        terror.contains(&"Nube de Terror"),
-        "M9-C: 'Nube del Caos' se aproxima con 'Nube de Terror'"
+        terror.contains(&"Nube del Caos"),
+        "M9-C: falta 'Nube del Caos'"
     );
     assert!(kessandria.escape_to.is_some(), "M9-C: falta la huida");
 

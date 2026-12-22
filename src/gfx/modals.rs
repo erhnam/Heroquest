@@ -1693,6 +1693,17 @@ fn draw_character_sheet(game: &mut GameState, ui: &mut UiState, assets: &Assets)
                 y += 18.0;
                 backpack_rows += 1;
             }
+            if hero.water_orbs > 0 {
+                super::menu::text(
+                    &format!("  Orbes de Respiración Acuática: {}", hero.water_orbs),
+                    text_x,
+                    y,
+                    14.0,
+                    macroquad::prelude::WHITE,
+                );
+                y += 18.0;
+                backpack_rows += 1;
+            }
             if hero.abrojos > 0 {
                 super::menu::text(
                     &format!("  Abrojos: {} (F para colocar)", hero.abrojos),
@@ -2424,6 +2435,12 @@ fn draw_group(game: &mut GameState, ui: &mut UiState) {
             Some(InventorySlot::HolyWater),
         ));
     }
+    if source.water_orbs > 0 {
+        rows.push((
+            format!("Orbes de Respiración: {}", source.water_orbs),
+            Some(InventorySlot::WaterOrb),
+        ));
+    }
     if source.abrojos > 0 {
         rows.push((
             format!("Abrojos: {}", source.abrojos),
@@ -2701,6 +2718,7 @@ fn draw_group(game: &mut GameState, ui: &mut UiState) {
             item: 0,
             hero_pos: 0,
             filter: super::state::ShopFilter::All,
+            selling: false,
         };
         return;
     }
@@ -2768,6 +2786,13 @@ fn draw_drop_item(game: &mut GameState, ui: &mut UiState) {
     if hero.holy_water > 0 {
         names.push(format!("Agua Bendita: {}", hero.holy_water));
         slots.push(InventorySlot::HolyWater);
+    }
+    if hero.water_orbs > 0 {
+        names.push(format!(
+            "Orbes de Respiración Acuática: {}",
+            hero.water_orbs
+        ));
+        slots.push(InventorySlot::WaterOrb);
     }
     if hero.abrojos > 0 {
         names.push(format!("Abrojos: {}", hero.abrojos));
@@ -2983,19 +3008,21 @@ fn toggle_option(game: &mut GameState, ui: &mut UiState, index: usize) {
 }
 
 fn draw_shop(game: &mut GameState, ui: &mut UiState) {
-    let (mut item, mut hero_pos, mut filter) = match ui.modal {
+    let (mut item, mut hero_pos, mut filter, mut selling) = match ui.modal {
         Modal::Shop {
             item,
             hero_pos,
             filter,
-        } => (item, hero_pos, filter),
-        _ => (0, 0, super::state::ShopFilter::All),
+            selling,
+        } => (item, hero_pos, filter, selling),
+        _ => (0, 0, super::state::ShopFilter::All, false),
     };
     let heroes = game.board.living_heroes();
     let heroes_n = heroes.len().max(1);
     hero_pos = hero_pos.min(heroes_n - 1);
     let catalog = game.shop_catalog();
     let no_shop = game.board.map.no_shop;
+    let black_market = game.black_market_open();
     if is_key_pressed(KeyCode::P) {
         ui.modal = Modal::Group {
             hero: 0,
@@ -3007,7 +3034,11 @@ fn draw_shop(game: &mut GameState, ui: &mut UiState) {
         };
         return;
     }
-    if is_key_pressed(KeyCode::F) {
+    if is_key_pressed(KeyCode::V) && black_market {
+        selling = !selling;
+        item = 0;
+    }
+    if is_key_pressed(KeyCode::F) && !selling {
         let pos = super::state::ShopFilter::ALL
             .iter()
             .position(|candidate| *candidate == filter)
@@ -3015,43 +3046,69 @@ fn draw_shop(game: &mut GameState, ui: &mut UiState) {
         filter = super::state::ShopFilter::ALL[(pos + 1) % super::state::ShopFilter::ALL.len()];
     }
     let mut visible = shop_visible_indices(filter, &catalog);
-    if !visible.contains(&item) {
+    if !selling && !visible.contains(&item) {
         item = visible.first().copied().unwrap_or(0);
-    }
-    if is_key_pressed(KeyCode::Up)
-        && let Some(pos) = visible.iter().position(|index| *index == item)
-    {
-        item = visible[pos.saturating_sub(1)];
-    }
-    if is_key_pressed(KeyCode::Down)
-        && let Some(pos) = visible.iter().position(|index| *index == item)
-    {
-        item = visible[(pos + 1).min(visible.len().saturating_sub(1))];
     }
     if is_key_pressed(KeyCode::Left) {
         hero_pos = hero_pos.saturating_sub(1);
+        item = 0;
     }
     if is_key_pressed(KeyCode::Right) && hero_pos + 1 < heroes_n {
         hero_pos += 1;
+        item = 0;
     }
     if is_key_pressed(KeyCode::Key1) {
         hero_pos = 0;
+        item = 0;
     }
     if is_key_pressed(KeyCode::Key2) && heroes_n > 1 {
         hero_pos = 1;
+        item = 0;
     }
     if is_key_pressed(KeyCode::Key3) && heroes_n > 2 {
         hero_pos = 2;
+        item = 0;
     }
     if is_key_pressed(KeyCode::Key4) && heroes_n > 3 {
         hero_pos = 3;
+        item = 0;
+    }
+    let selected_hero = heroes.get(hero_pos).copied();
+    let offers = if selling && black_market {
+        selected_hero
+            .map(|hero| game.sell_offers(hero))
+            .unwrap_or_default()
+    } else {
+        Vec::new()
+    };
+    if selling {
+        item = item.min(offers.len().saturating_sub(1));
+        if is_key_pressed(KeyCode::Up) {
+            item = item.saturating_sub(1);
+        }
+        if is_key_pressed(KeyCode::Down) && item + 1 < offers.len() {
+            item += 1;
+        }
+    } else {
+        if is_key_pressed(KeyCode::Up)
+            && let Some(pos) = visible.iter().position(|index| *index == item)
+        {
+            item = visible[pos.saturating_sub(1)];
+        }
+        if is_key_pressed(KeyCode::Down)
+            && let Some(pos) = visible.iter().position(|index| *index == item)
+        {
+            item = visible[(pos + 1).min(visible.len().saturating_sub(1))];
+        }
     }
     let mut buy = false;
+    let mut sell: Option<crate::game::event::InventorySlot> = None;
     let mut next = is_key_pressed(KeyCode::N);
     let area = super::menu::modal_frame(
         &format!("Tienda — {}", game.mission_name()),
         700.0,
-        (catalog.len() as f32 * 34.0 + 260.0).clamp(320.0, screen_height() - 70.0),
+        ((if selling { offers.len() } else { catalog.len() }) as f32 * 34.0 + 300.0)
+            .clamp(340.0, screen_height() - 70.0),
     );
     let mouse = mouse_position();
     let mp = vec2(mouse.0, mouse.1);
@@ -3061,7 +3118,8 @@ fn draw_shop(game: &mut GameState, ui: &mut UiState) {
     // Héroes (fila de pestañas).
     super::menu::text(
         &format!(
-            "Héroe comprador (1-4) · oro del grupo: {}",
+            "Héroe {} (1-4) · oro del grupo: {}",
+            if selling { "vendedor" } else { "comprador" },
             game.group_gold()
         ),
         area.x,
@@ -3103,170 +3161,242 @@ fn draw_shop(game: &mut GameState, ui: &mut UiState) {
             super::menu::text(&label, r.x + 12.0, r.y + 21.0, 15.0, WHITE);
             if hover && clicked {
                 hero_pos = i;
+                item = 0;
             }
             hx += bw + 8.0;
         }
     }
     y += 44.0;
 
-    // Filtro de artículos (también se puede pulsar con el ratón).
-    super::menu::text("Filtro (F):", area.x, y + 17.0, 15.0, super::menu::GOLD);
-    let mut fx = area.x + 92.0;
-    for candidate in super::state::ShopFilter::ALL {
-        let label = candidate.label();
-        let bw = measure_text(label, None, 14, 1.0).width + 20.0;
-        let r = macroquad::math::Rect::new(fx, y, bw, 24.0);
-        let hover = mp.x >= r.x && mp.x <= r.x + r.w && mp.y >= r.y && mp.y <= r.y + r.h;
-        let selected = candidate == filter;
-        draw_rectangle(
-            r.x,
-            r.y,
-            r.w,
-            r.h,
-            if selected || hover {
-                super::menu::PANEL_HOVER
-            } else {
-                super::menu::PANEL
-            },
-        );
-        draw_rectangle_lines(
-            r.x,
-            r.y,
-            r.w,
-            r.h,
-            1.0,
-            if selected {
-                super::menu::GOLD
-            } else {
-                super::menu::EDGE
-            },
-        );
-        super::menu::text_centered(
-            label,
-            r.x + r.w / 2.0,
-            r.y + 17.0,
-            14.0,
-            if selected { super::menu::GOLD } else { WHITE },
-        );
-        if hover && clicked && !selected {
-            filter = candidate;
-            visible = shop_visible_indices(filter, &catalog);
-            item = visible.first().copied().unwrap_or(0);
-        }
-        fx += bw + 6.0;
-    }
-    y += 34.0;
-
-    if no_shop {
-        super::menu::text_centered(
-            "Esta misión no permite comprar antes de la siguiente.",
-            area.x + area.w / 2.0,
-            y + 24.0,
-            17.0,
-            super::menu::MUTED,
-        );
-    }
-
-    // Artículos.
-    if visible.is_empty() {
+    if selling {
         super::menu::text(
-            "  (No hay artículos en este filtro.)",
-            area.x + 12.0,
-            y + 22.0,
+            "MERCADO NEGRO · Venta (precio = mitad, redondeado hacia abajo)",
+            area.x,
+            y + 17.0,
             15.0,
-            super::menu::MUTED,
+            super::menu::GOLD,
         );
-    }
-    for (pos, &i) in visible.iter().enumerate() {
-        let shop_item = &catalog[i];
-        let r = macroquad::math::Rect::new(area.x, y, area.w, 32.0);
-        let hover = mp.x >= r.x && mp.x <= r.x + r.w && mp.y >= r.y && mp.y <= r.y + r.h;
-        draw_rectangle(
-            r.x,
-            r.y,
-            r.w,
-            r.h,
-            if i == item || hover {
-                super::menu::PANEL_HOVER
-            } else {
-                super::menu::PANEL
-            },
-        );
-        draw_rectangle_lines(
-            r.x,
-            r.y,
-            r.w,
-            r.h,
-            1.0,
-            if i == item {
-                super::menu::GOLD
-            } else {
-                super::menu::EDGE
-            },
-        );
-        let icon = match &shop_item.effect {
-            crate::game::shop::ShopEffect::Weapon(w) => super::item_icons::weapon_icon(&w.name),
-            crate::game::shop::ShopEffect::Armor("helmet") => super::item_icons::ItemIcon::Helmet,
-            crate::game::shop::ShopEffect::Armor("shield") => super::item_icons::ItemIcon::Shield,
-            crate::game::shop::ShopEffect::Armor(_) => super::item_icons::ItemIcon::Armor,
-            crate::game::shop::ShopEffect::Tools
-            | crate::game::shop::ShopEffect::Bandolier
-            | crate::game::shop::ShopEffect::Abrojos
-            | crate::game::shop::ShopEffect::SmokeBomb
-            | crate::game::shop::ShopEffect::ReagentCase => super::item_icons::ItemIcon::Tools,
-            crate::game::shop::ShopEffect::HolyWater => super::item_icons::ItemIcon::HolyWater,
-            crate::game::shop::ShopEffect::Potion(_) => super::item_icons::ItemIcon::Potion,
-        };
-        super::item_icons::draw_item_icon(icon, Rect::new(r.x + 28.0, r.y + 3.0, 26.0, 26.0));
-        super::menu::text(
-            &format!("{}", pos + 1),
-            r.x + 8.0,
-            r.y + 22.0,
-            16.0,
-            super::menu::MUTED,
-        );
-        let delta = if let crate::game::shop::ShopEffect::Weapon(w) = &shop_item.effect {
-            heroes
-                .get(hero_pos)
-                .and_then(|id| game.board.entity(*id))
-                .and_then(|h| h.weapon.as_ref())
-                .map(|cur| w.attack_dice as i32 - cur.attack_dice as i32)
-                .unwrap_or(0)
-        } else {
-            0
-        };
-        let delta_text = if delta > 0 {
-            format!("  (+{delta})")
-        } else if delta < 0 {
-            format!("  ({delta})")
-        } else {
-            String::new()
-        };
-        let shop_title = crate::game::cartas::titulo_o(&shop_item.name, &shop_item.name);
-        let shop_desc = if shop_item.id == "potion_heal" {
-            shop_item.description.to_string()
-        } else {
-            crate::game::cartas::texto_o(&shop_item.name, &shop_item.description).to_string()
-        };
-        super::menu::text(
-            &format!("{shop_title} — {} oro{}", shop_item.price, delta_text),
-            r.x + 60.0,
-            r.y + 22.0,
-            17.0,
-            WHITE,
-        );
-        super::menu::text(
-            &super::menu::ellipsis(&shop_desc, r.w - 330.0, 14),
-            r.x + 330.0,
-            r.y + 21.0,
-            14.0,
-            super::menu::MUTED,
-        );
-        if hover && clicked {
-            item = i;
-            buy = true;
+        y += 34.0;
+        if offers.is_empty() {
+            super::menu::text(
+                "  (No hay objetos vendibles en la mochila de este Héroe.)",
+                area.x + 12.0,
+                y + 22.0,
+                15.0,
+                super::menu::MUTED,
+            );
+        }
+        for (pos, (label, slot, price)) in offers.iter().enumerate() {
+            let r = macroquad::math::Rect::new(area.x, y, area.w, 32.0);
+            let hover = mp.x >= r.x && mp.x <= r.x + r.w && mp.y >= r.y && mp.y <= r.y + r.h;
+            draw_rectangle(
+                r.x,
+                r.y,
+                r.w,
+                r.h,
+                if pos == item || hover {
+                    super::menu::PANEL_HOVER
+                } else {
+                    super::menu::PANEL
+                },
+            );
+            draw_rectangle_lines(
+                r.x,
+                r.y,
+                r.w,
+                r.h,
+                1.0,
+                if pos == item {
+                    super::menu::GOLD
+                } else {
+                    super::menu::EDGE
+                },
+            );
+            super::menu::text(
+                &format!("{}", pos + 1),
+                r.x + 10.0,
+                r.y + 22.0,
+                16.0,
+                super::menu::MUTED,
+            );
+            super::menu::text(label, r.x + 52.0, r.y + 22.0, 16.0, WHITE);
+            super::menu::text(
+                &format!("Vender por {price} oro"),
+                r.x + r.w - 150.0,
+                r.y + 22.0,
+                15.0,
+                super::menu::GOLD,
+            );
+            if hover && clicked {
+                item = pos;
+                sell = Some(*slot);
+            }
+            y += 34.0;
+        }
+    } else {
+        // Filtro de artículos (también se puede pulsar con el ratón).
+        super::menu::text("Filtro (F):", area.x, y + 17.0, 15.0, super::menu::GOLD);
+        let mut fx = area.x + 92.0;
+        for candidate in super::state::ShopFilter::ALL {
+            let label = candidate.label();
+            let bw = measure_text(label, None, 14, 1.0).width + 20.0;
+            let r = macroquad::math::Rect::new(fx, y, bw, 24.0);
+            let hover = mp.x >= r.x && mp.x <= r.x + r.w && mp.y >= r.y && mp.y <= r.y + r.h;
+            let selected = candidate == filter;
+            draw_rectangle(
+                r.x,
+                r.y,
+                r.w,
+                r.h,
+                if selected || hover {
+                    super::menu::PANEL_HOVER
+                } else {
+                    super::menu::PANEL
+                },
+            );
+            draw_rectangle_lines(
+                r.x,
+                r.y,
+                r.w,
+                r.h,
+                1.0,
+                if selected {
+                    super::menu::GOLD
+                } else {
+                    super::menu::EDGE
+                },
+            );
+            super::menu::text_centered(
+                label,
+                r.x + r.w / 2.0,
+                r.y + 17.0,
+                14.0,
+                if selected { super::menu::GOLD } else { WHITE },
+            );
+            if hover && clicked && !selected {
+                filter = candidate;
+                visible = shop_visible_indices(filter, &catalog);
+                item = visible.first().copied().unwrap_or(0);
+            }
+            fx += bw + 6.0;
         }
         y += 34.0;
+
+        if no_shop {
+            super::menu::text_centered(
+                "Esta misión no permite comprar antes de la siguiente.",
+                area.x + area.w / 2.0,
+                y + 24.0,
+                17.0,
+                super::menu::MUTED,
+            );
+        }
+
+        // Artículos.
+        if visible.is_empty() {
+            super::menu::text(
+                "  (No hay artículos en este filtro.)",
+                area.x + 12.0,
+                y + 22.0,
+                15.0,
+                super::menu::MUTED,
+            );
+        }
+        for (pos, &i) in visible.iter().enumerate() {
+            let shop_item = &catalog[i];
+            let r = macroquad::math::Rect::new(area.x, y, area.w, 32.0);
+            let hover = mp.x >= r.x && mp.x <= r.x + r.w && mp.y >= r.y && mp.y <= r.y + r.h;
+            draw_rectangle(
+                r.x,
+                r.y,
+                r.w,
+                r.h,
+                if i == item || hover {
+                    super::menu::PANEL_HOVER
+                } else {
+                    super::menu::PANEL
+                },
+            );
+            draw_rectangle_lines(
+                r.x,
+                r.y,
+                r.w,
+                r.h,
+                1.0,
+                if i == item {
+                    super::menu::GOLD
+                } else {
+                    super::menu::EDGE
+                },
+            );
+            let icon = match &shop_item.effect {
+                crate::game::shop::ShopEffect::Weapon(w) => super::item_icons::weapon_icon(&w.name),
+                crate::game::shop::ShopEffect::Armor("helmet") => {
+                    super::item_icons::ItemIcon::Helmet
+                }
+                crate::game::shop::ShopEffect::Armor("shield") => {
+                    super::item_icons::ItemIcon::Shield
+                }
+                crate::game::shop::ShopEffect::Armor(_) => super::item_icons::ItemIcon::Armor,
+                crate::game::shop::ShopEffect::Tools
+                | crate::game::shop::ShopEffect::Bandolier
+                | crate::game::shop::ShopEffect::Abrojos
+                | crate::game::shop::ShopEffect::SmokeBomb
+                | crate::game::shop::ShopEffect::ReagentCase => super::item_icons::ItemIcon::Tools,
+                crate::game::shop::ShopEffect::HolyWater => super::item_icons::ItemIcon::HolyWater,
+                crate::game::shop::ShopEffect::Potion(_) => super::item_icons::ItemIcon::Potion,
+            };
+            super::item_icons::draw_item_icon(icon, Rect::new(r.x + 28.0, r.y + 3.0, 26.0, 26.0));
+            super::menu::text(
+                &format!("{}", pos + 1),
+                r.x + 8.0,
+                r.y + 22.0,
+                16.0,
+                super::menu::MUTED,
+            );
+            let delta = if let crate::game::shop::ShopEffect::Weapon(w) = &shop_item.effect {
+                heroes
+                    .get(hero_pos)
+                    .and_then(|id| game.board.entity(*id))
+                    .and_then(|h| h.weapon.as_ref())
+                    .map(|cur| w.attack_dice as i32 - cur.attack_dice as i32)
+                    .unwrap_or(0)
+            } else {
+                0
+            };
+            let delta_text = if delta > 0 {
+                format!("  (+{delta})")
+            } else if delta < 0 {
+                format!("  ({delta})")
+            } else {
+                String::new()
+            };
+            let shop_title = crate::game::cartas::titulo_o(&shop_item.name, &shop_item.name);
+            let shop_desc = if shop_item.id == "potion_heal" {
+                shop_item.description.to_string()
+            } else {
+                crate::game::cartas::texto_o(&shop_item.name, &shop_item.description).to_string()
+            };
+            super::menu::text(
+                &format!("{shop_title} — {} oro{}", shop_item.price, delta_text),
+                r.x + 60.0,
+                r.y + 22.0,
+                17.0,
+                WHITE,
+            );
+            super::menu::text(
+                &super::menu::ellipsis(&shop_desc, r.w - 330.0, 14),
+                r.x + 330.0,
+                r.y + 21.0,
+                14.0,
+                super::menu::MUTED,
+            );
+            if hover && clicked {
+                item = i;
+                buy = true;
+            }
+            y += 34.0;
+        }
     }
 
     // Pie: siguiente misión y ayuda.
@@ -3294,8 +3424,19 @@ fn draw_shop(game: &mut GameState, ui: &mut UiState) {
     if hover && clicked {
         next = true;
     }
+    let footer = format!(
+        "↑ ↓ artículo · {} · 1-4 héroe · Enter {} · P grupo · N siguiente · Esc cerrar",
+        if selling {
+            "V comprar"
+        } else if black_market {
+            "V vender · F filtro"
+        } else {
+            "F filtro"
+        },
+        if selling { "vender" } else { "comprar" }
+    );
     super::menu::text_centered(
-        "↑ ↓ artículo · F filtro · 1-4 héroe · Enter comprar · P grupo · N siguiente · Esc cerrar",
+        &footer,
         area.x + area.w / 2.0,
         area.y + area.h - 10.0,
         13.0,
@@ -3305,7 +3446,15 @@ fn draw_shop(game: &mut GameState, ui: &mut UiState) {
         ui.close_modal();
         return;
     }
-    if buy && !no_shop {
+    if let Some(slot) = sell {
+        if let Some(hero) = selected_hero {
+            let events = game.sell_item(hero, slot);
+            if let Some(event) = events.last() {
+                ui.status = super::panels::clean(&event.text());
+            }
+            item = item.min(offers.len().saturating_sub(1));
+        }
+    } else if buy && !no_shop && !selling {
         if let (Some(hero), Some(shop_item)) = (heroes.get(hero_pos).copied(), catalog.get(item)) {
             let events = game.buy_for(hero, &shop_item.id);
             if let Some(event) = events.last() {
@@ -3323,18 +3472,30 @@ fn draw_shop(game: &mut GameState, ui: &mut UiState) {
                 ui.status = "No hay más misiones.".to_string();
             }
         }
-    } else if is_key_pressed(KeyCode::Enter)
-        && !no_shop
-        && let (Some(hero), Some(shop_item)) = (heroes.get(hero_pos).copied(), catalog.get(item))
-    {
-        let events = game.buy_for(hero, &shop_item.id);
-        if let Some(event) = events.last() {
-            ui.status = super::panels::clean(&event.text());
+    } else if is_key_pressed(KeyCode::Enter) {
+        if selling {
+            if let (Some(hero), Some(slot)) =
+                (selected_hero, offers.get(item).map(|(_, slot, _)| *slot))
+            {
+                let events = game.sell_item(hero, slot);
+                if let Some(event) = events.last() {
+                    ui.status = super::panels::clean(&event.text());
+                }
+            }
+        } else if !no_shop
+            && let (Some(hero), Some(shop_item)) =
+                (heroes.get(hero_pos).copied(), catalog.get(item))
+        {
+            let events = game.buy_for(hero, &shop_item.id);
+            if let Some(event) = events.last() {
+                ui.status = super::panels::clean(&event.text());
+            }
         }
     }
-    if !catalog
-        .get(item)
-        .is_some_and(|shop_item| shop_matches(filter, shop_item))
+    if !selling
+        && !catalog
+            .get(item)
+            .is_some_and(|shop_item| shop_matches(filter, shop_item))
     {
         item = catalog
             .iter()
@@ -3345,6 +3506,7 @@ fn draw_shop(game: &mut GameState, ui: &mut UiState) {
         item,
         hero_pos,
         filter,
+        selling,
     };
 }
 
@@ -3428,6 +3590,7 @@ fn draw_mission_summary_modal(game: &GameState, ui: &mut UiState) {
             item: 0,
             hero_pos: 0,
             filter: crate::gfx::state::ShopFilter::All,
+            selling: false,
         };
     }
 }

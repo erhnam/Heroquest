@@ -42,6 +42,7 @@ pub enum Modal {
         item: usize,
         hero_pos: usize,
         filter: ShopFilter,
+        selling: bool,
     },
     /// Elfo: elige grupo elemental o hechizos élficos al empezar la misión.
     ElfChoice,

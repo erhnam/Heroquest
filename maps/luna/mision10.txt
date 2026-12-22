@@ -50,11 +50,10 @@
 # C. La Reina Terrellia está cautiva en la Prisión Arcana; mientras Magrian
 #    viva, en su turno recupera 1 PC robándoselo a la Reina.
 # D. El primer registro del Tesoro halla 1989 monedas y tres Pociones al azar.
-# Magrian, la Aparición del Terror 9/6/4/5/5, es etéreo y puede lanzar una vez
-# por misión Luces del Terror, Canalizar el Terror, Miedo e Invocar Espectros,
-# además de sus habilidades únicas Terror, Consumir Magia, Reflexión y Alterar
-# Realidad. El catálogo no tiene esos cuatro hechizos: se aproximan con Miedo,
-# Nube de Terror, Invocar Muertos Vivientes y Tormenta de Fuego.
+# Magrian, la Aparición del Terror 9/6/4/5/5, es etéreo y conoce Nube de Terror,
+# Miedo, Tormenta de Fuego, Dominación, Dormir y Aliento Ácido, además de sus
+# habilidades únicas Terror, Consumir Magia, Reflexión y Alterar Realidad
+# (todas modeladas en el catálogo del motor).
 # Héroes en la sala A (proyección de Mentor). Sin escalera: la salida es
 # derrotar a Magrian; los Portales Espejo se juegan en mesa.
 Hero, 2, 17, 21, Human, Barbarian, broad_sword
@@ -75,10 +74,8 @@ Treasure, 23, Poción al azar (primera), 0, Alquimia
 Treasure, 23, Poción al azar (segunda), 0, Alquimia
 Treasure, 23, Poción al azar (tercera), 0, Alquimia
 
-# Magrian: Aparición del Terror 9/6/4/5/5. Sus cuatro habilidades únicas
-# (Luces del Terror, Canalizar el Terror, Reflejo y Alterar Realidad) no
-# tienen efecto equivalente; se aproximan con Hechizos de Terror del catálogo.
-Enemy, 20, 3, 7, TerrorApparition, Mage, -, -, ataque=6, defensa=4, cuerpo=5, mente=5, mov=9, nombre=Magrian, terror=Miedo;Nube de Terror;Invocar Muertos Vivientes;Tormenta de Fuego
+# Magrian: Aparición del Terror 9/6/4/5/5, con sus hechizos y habilidades únicas.
+Enemy, 20, 3, 7, TerrorApparition, Mage, -, -, ataque=6, defensa=4, cuerpo=5, mente=5, mov=9, nombre=Magrian, terror=Nube de Terror;Miedo;Tormenta de Fuego;Dominación;Dormir;Aliento Ácido (Venim);Terror;Consumir Magia;Reflexión;Alterar Realidad
 # Guardia de Magrian
 Enemy, 19, 2, 7, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro
 Enemy, 22, 2, 11, Specter, Warrior, -, -, ataque=3, defensa=3, cuerpo=1, mente=0, mov=8, nombre=Espectro

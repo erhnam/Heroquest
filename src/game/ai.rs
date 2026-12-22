@@ -128,6 +128,42 @@ impl Board {
         events
     }
 
+    /// Gruzbella (Romper, 1/misión): al inicio de su turno termina los
+    /// efectos de cualquier hechizo activo sobre ella y recupera su acción.
+    pub fn try_break_magic(&mut self, enemy_id: EntityId) -> Option<String> {
+        let needs_break = self.entity(enemy_id).is_some_and(|e| {
+            e.is_enemy()
+                && e.is_alive()
+                && e.abilities.break_magic
+                && (e.stunned_turns > 0
+                    || e.sleeping
+                    || e.cowering
+                    || e.hypnotized
+                    || e.feared
+                    || e.dominated
+                    || e.tangled
+                    || !e.modifiers.is_empty())
+        });
+        if !needs_break {
+            return None;
+        }
+        let entity = self.entity_mut(enemy_id)?;
+        entity.abilities.break_magic = false;
+        entity.stunned_turns = 0;
+        entity.sleeping = false;
+        entity.cowering = false;
+        entity.hypnotized = false;
+        entity.feared = false;
+        entity.dominated = false;
+        entity.dominated_by = None;
+        entity.tangled = false;
+        entity.modifiers.clear();
+        let name = entity.name().to_string();
+        Some(format!(
+            "¡Romper! {name} termina los efectos de los hechizos activos sobre ella."
+        ))
+    }
+
     /// Turno de un solo monstruo (para escalonar la fase de Zargon en el gfx).
     pub fn act_enemy(&mut self, enemy_id: EntityId, dice: &mut dyn Dice) -> Vec<Event> {
         let mut events = self.act_enemy_inner(enemy_id, dice);
@@ -140,6 +176,9 @@ impl Board {
 
     fn act_enemy_inner(&mut self, enemy_id: EntityId, dice: &mut dyn Dice) -> Vec<Event> {
         let mut events = Vec::new();
+        if let Some(message) = self.try_break_magic(enemy_id) {
+            events.push(Event::Info(message));
+        }
         let (
             alive,
             active,
@@ -1233,7 +1272,11 @@ impl Board {
                 | E::Subjugate
                 | E::SpellBind
                 | E::Lycanthropy
-                | E::DreadLights => {
+                | E::DreadLights
+                | E::Terror
+                | E::ConsumeMagic
+                | E::ChaosCloud
+                | E::ImperiousOrder => {
                     if control.is_none() {
                         control = Some(index);
                     }
@@ -1259,6 +1302,8 @@ impl Board {
                 | E::IceWall
                 | E::CounterSpell
                 | E::MagicMirror
+                | E::Reflection
+                | E::AlterReality
                 | E::Reanimate
                 | E::RestoreTerror => {
                     if special.is_none() {

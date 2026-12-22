@@ -93,3 +93,13 @@ Wandering, Abominación
 9, 12, E
 [EXIT]
 26, 2
+
+[WATER]
+# Las Catacumbas Inundadas: se respira agua por magia, +1 dado de movimiento,
+# todo el daño va a Mente y la chimenea azul (sala 21) restaura toda la Mente
+# una vez por Héroe.
+inmersion=total
+respiracion=magica
+dano_mente=1
+movimiento=1
+chimenea=21
