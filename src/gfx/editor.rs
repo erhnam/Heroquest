@@ -1181,6 +1181,13 @@ struct MissionEdit {
 }
 
 #[derive(Clone)]
+struct SizeEdit {
+    /// 0 = ancho, 1 = alto.
+    field: u8,
+    buffer: String,
+}
+
+#[derive(Clone)]
 pub struct EditorState {
     pub width: usize,
     pub height: usize,
@@ -1244,6 +1251,8 @@ pub struct EditorState {
     room_paint: Option<u32>,
     /// Orientación activa en grados (0, 90, 180, 270) para la pieza a colocar.
     pub rotation: u16,
+    /// Edición numérica de ancho/alto en la pestaña Tamaño.
+    size_edit: Option<SizeEdit>,
     /// Giros guardados por casilla para escaleras/trampas/fosos/etc.
     tile_rotations: HashMap<(i32, i32), u16>,
     pub name: String,
@@ -1335,6 +1344,7 @@ impl EditorState {
             room_tile_choice: None,
             room_paint: None,
             rotation: 0,
+            size_edit: None,
             tile_rotations: HashMap::new(),
             name: "mision_custom".to_string(),
             mission_title: String::new(),
@@ -1383,6 +1393,120 @@ impl EditorState {
     }
 
     /// Carga una plantilla de tablero (`maps/templates/*.txt`).
+    /// Cambia el tamaño del mapa conservando la parte que cabe en la
+    /// esquina superior izquierda y rellenando el resto con muro. Las
+    /// entidades/muebles que queden fuera se descartan. Invalida [BASE].
+    pub fn resize_map(&mut self, width: usize, height: usize) -> bool {
+        let new_w = width.clamp(MIN_MAP_W, MAX_MAP_W);
+        let new_h = height.clamp(MIN_MAP_H, MAX_MAP_H);
+        if new_w == self.width && new_h == self.height {
+            return false;
+        }
+        let old_w = self.width;
+        let old_h = self.height;
+        let old_tiles = self.tiles.clone();
+        let old_rooms = self.room_ids.clone();
+        self.width = new_w;
+        self.height = new_h;
+        self.tiles = vec![Tile::Wall; new_w * new_h];
+        self.room_ids = vec![vec![0u32; new_w]; new_h];
+        for y in 0..old_h.min(new_h) {
+            for x in 0..old_w.min(new_w) {
+                self.tiles[y * new_w + x] = old_tiles[y * old_w + x];
+                self.room_ids[y][x] = old_rooms[y][x];
+            }
+        }
+        self.tile_rotations
+            .retain(|&(x, y), _| x >= 0 && y >= 0 && (x as usize) < new_w && (y as usize) < new_h);
+        self.heroes
+            .retain(|h| h.x >= 0 && h.y >= 0 && (h.x as usize) < new_w && (h.y as usize) < new_h);
+        self.monsters
+            .retain(|m| m.x >= 0 && m.y >= 0 && (m.x as usize) < new_w && (m.y as usize) < new_h);
+        self.hero_extras.retain(|&(x, y, _), _| {
+            x >= 0 && y >= 0 && (x as usize) < new_w && (y as usize) < new_h
+        });
+        self.monster_meta.retain(|&(x, y, _), _| {
+            x >= 0 && y >= 0 && (x as usize) < new_w && (y as usize) < new_h
+        });
+        let furniture_keep: Vec<bool> = self
+            .furniture
+            .iter()
+            .map(|f| {
+                let (bw, bh) = self.base_footprint(f);
+                let (w, h) = rotated_footprint(bw, bh, self.furniture_rotation_at(f.x, f.y));
+                f.x >= 0
+                    && f.y >= 0
+                    && f.x + w as i32 <= new_w as i32
+                    && f.y + h as i32 <= new_h as i32
+            })
+            .collect();
+        let mut furniture_i = 0usize;
+        self.furniture.retain(|_| {
+            let keep = furniture_keep[furniture_i];
+            furniture_i += 1;
+            keep
+        });
+        let kept_anchors: HashSet<(i32, i32)> = self.furniture.iter().map(|f| (f.x, f.y)).collect();
+        self.furniture_rotations
+            .retain(|p, _| kept_anchors.contains(p));
+        self.furniture_footprints
+            .retain(|p, _| kept_anchors.contains(p));
+        self.furniture_extras
+            .retain(|p, _| kept_anchors.contains(p));
+        self.furniture_explicit_rotation
+            .retain(|p| kept_anchors.contains(p));
+        self.doors.retain(|d| {
+            let (nx, ny) = if d.dir == 0 {
+                (d.x + 1, d.y)
+            } else {
+                (d.x, d.y + 1)
+            };
+            d.x >= 0
+                && d.y >= 0
+                && (d.x as usize) < new_w
+                && (d.y as usize) < new_h
+                && nx >= 0
+                && ny >= 0
+                && (nx as usize) < new_w
+                && (ny as usize) < new_h
+        });
+        self.entries
+            .retain(|&(x, y)| x >= 0 && y >= 0 && (x as usize) < new_w && (y as usize) < new_h);
+        self.teleports
+            .retain(|&(_, x, y)| x >= 0 && y >= 0 && (x as usize) < new_w && (y as usize) < new_h);
+        if self
+            .exit
+            .is_some_and(|(x, y)| x < 0 || y < 0 || (x as usize) >= new_w || (y as usize) >= new_h)
+        {
+            self.exit = None;
+            self.exit_suffix.clear();
+        }
+        let room_tile_keep: Vec<bool> = self
+            .room_tiles
+            .iter()
+            .map(|rt| {
+                let (x, y, w, h) = self.room_tile_rect(rt);
+                x >= 0 && y >= 0 && x + w as i32 <= new_w as i32 && y + h as i32 <= new_h as i32
+            })
+            .collect();
+        let mut room_tile_i = 0usize;
+        self.room_tiles.retain(|_| {
+            let keep = room_tile_keep[room_tile_i];
+            room_tile_i += 1;
+            keep
+        });
+        self.base_path = None;
+        self.base_tiles = None;
+        self.base_rooms = None;
+        self.use_base = false;
+        self.selection = None;
+        self.drag = None;
+        self.undo.clear();
+        self.redo.clear();
+        self.status = format!("Tamaño del mapa: {new_w} × {new_h} casillas.");
+        true
+    }
+
     pub fn load_template(&mut self, path: &str) -> Result<(), String> {
         let candidate = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(path);
         let text = std::fs::read_to_string(&candidate)
@@ -1465,6 +1589,7 @@ impl EditorState {
         self.room_tile_choice = None;
         self.room_paint = None;
         self.rotation = 0;
+        self.size_edit = None;
         self.effect_index = 0;
         self.effect_edit = None;
         self.selection = None;
@@ -1834,6 +1959,7 @@ impl EditorState {
         self.room_tile_choice = None;
         self.room_paint = None;
         self.rotation = 0;
+        self.size_edit = None;
         self.effect_index = 0;
         self.effect_edit = None;
         self.selection = None;
@@ -5279,6 +5405,10 @@ fn room_char(room: u32, fallback: char) -> char {
     }
 }
 
+const MIN_MAP_W: usize = 8;
+const MAX_MAP_W: usize = 64;
+const MIN_MAP_H: usize = 8;
+const MAX_MAP_H: usize = 48;
 const PANEL_W: f32 = 380.0;
 const PANEL_MARGIN: f32 = 10.0;
 const INFO_H: f32 = 146.0;
@@ -5422,7 +5552,7 @@ fn palette_card_rect(grid: Rect, card_w: f32, card_h: f32, row: usize, col: usiz
 fn footer_help(step: EditorStep) -> &'static str {
     match step {
         EditorStep::Size => {
-            "T: misión/campaña · Flechas: tamaño · C/F tableros · F9 cambiar misión · F5 guardar · F6 probar"
+            "T: misión/campaña · Clic/A/H: ancho y alto · Flechas ±1 · C/F tableros · F9 misión · F5 guardar"
         }
         EditorStep::Paint => {
             "Clic: pintar · Clic der.: elegir (repetir: siguiente) · arrastrar: mover · R girar · Supr borrar"
@@ -7448,6 +7578,23 @@ fn editor_kind_rects(body: Rect) -> [(EditorKind, Rect); 2] {
     ]
 }
 
+fn size_control_rects(body: Rect) -> [(Rect, Rect, Rect); 2] {
+    let row_h = 30.0;
+    let label_w = 64.0;
+    let btn_w = 32.0;
+    let val_w = 64.0;
+    let gap = 6.0;
+    let y0 = body.y + 94.0;
+    let y1 = y0 + row_h + 8.0;
+    let make = |y: f32| {
+        let minus = Rect::new(body.x + label_w, y, btn_w, row_h);
+        let value = Rect::new(minus.x + btn_w + gap, y, val_w, row_h);
+        let plus = Rect::new(value.x + val_w + gap, y, btn_w, row_h);
+        (minus, value, plus)
+    };
+    [make(y0), make(y1)]
+}
+
 fn draw_size_body(ed: &EditorState, body: Rect) {
     use macroquad::prelude::*;
     crate::gfx::menu::text(
@@ -7498,17 +7645,101 @@ fn draw_size_body(ed: &EditorState, body: Rect) {
             },
         );
     }
+    let controls = size_control_rects(body);
+    let labels = ["Ancho", "Alto"];
+    let values = [ed.width, ed.height];
+    let limits = [
+        format!("{MIN_MAP_W}-{MAX_MAP_W}"),
+        format!("{MIN_MAP_H}-{MAX_MAP_H}"),
+    ];
+    for (i, (minus, value_rect, plus)) in controls.iter().enumerate() {
+        let row_y = minus.y;
+        crate::gfx::menu::text(labels[i], body.x, row_y + 20.0, 14.0, WHITE);
+        for (rect, symbol) in [(minus, "−"), (plus, "+")] {
+            let hover = mp.x >= rect.x
+                && mp.x <= rect.x + rect.w
+                && mp.y >= rect.y
+                && mp.y <= rect.y + rect.h;
+            draw_rectangle(
+                rect.x,
+                rect.y,
+                rect.w,
+                rect.h,
+                if hover {
+                    crate::gfx::menu::PANEL_HOVER
+                } else {
+                    Color::new(0.11, 0.10, 0.15, 1.0)
+                },
+            );
+            draw_rectangle_lines(rect.x, rect.y, rect.w, rect.h, 1.0, crate::gfx::menu::EDGE);
+            crate::gfx::menu::text_centered(
+                symbol,
+                rect.x + rect.w / 2.0,
+                rect.y + 21.0,
+                18.0,
+                crate::gfx::menu::GOLD,
+            );
+        }
+        let editing = ed.size_edit.as_ref().is_some_and(|e| e.field as usize == i);
+        draw_rectangle(
+            value_rect.x,
+            value_rect.y,
+            value_rect.w,
+            value_rect.h,
+            Color::new(0.06, 0.05, 0.09, 1.0),
+        );
+        draw_rectangle_lines(
+            value_rect.x,
+            value_rect.y,
+            value_rect.w,
+            value_rect.h,
+            if editing { 2.0 } else { 1.0 },
+            if editing {
+                crate::gfx::menu::GOLD
+            } else {
+                crate::gfx::menu::EDGE
+            },
+        );
+        let shown = if let Some(edit) = ed.size_edit.as_ref().filter(|e| e.field as usize == i) {
+            format!("{}_", edit.buffer)
+        } else {
+            values[i].to_string()
+        };
+        crate::gfx::menu::text_centered(
+            &shown,
+            value_rect.x + value_rect.w / 2.0,
+            value_rect.y + 21.0,
+            18.0,
+            if editing {
+                crate::gfx::menu::GOLD
+            } else {
+                WHITE
+            },
+        );
+        crate::gfx::menu::text(
+            &format!("casillas ({})", limits[i]),
+            plus.x + plus.w + 8.0,
+            row_y + 20.0,
+            12.0,
+            crate::gfx::menu::MUTED,
+        );
+    }
+    let mut y = controls[1].0.y + 34.0 + 10.0;
     crate::gfx::menu::text(
-        &format!("{} × {} casillas", ed.width, ed.height),
+        &format!(
+            "Mapa independiente: {} × {} casillas (sin plantilla)",
+            ed.width, ed.height
+        ),
         body.x,
-        body.y + 86.0,
-        26.0,
-        WHITE,
+        y,
+        15.0,
+        crate::gfx::menu::GOLD,
     );
-    let mut y = body.y + 112.0;
+    y += 24.0;
     for text_line in [
         "T o clic: tipo de contenido (misión suelta o campaña/expansión).",
-        "Flechas izquierda/derecha: ancho (8-28). Arriba/abajo: alto (8-21).",
+        "Clic en el número o A/H: escribir ancho/alto exacto. Flechas: ±1.",
+        "Cambiar el tamaño conserva lo que quepa y añade muro en el resto.",
         "Al entrar se muestra la lista para nueva misión o editar. F9: cambiar de misión.",
         "C: cargar tablero común · F: cargar plantilla First Light.",
         "B: guardar con [BASE] + máscara o con [TILES] completo.",
@@ -7929,6 +8160,7 @@ fn set_editor_step(ed: &mut EditorState, step: EditorStep) {
     ed.effect_edit = None;
     ed.treasure_edit = None;
     ed.mission_edit = None;
+    ed.size_edit = None;
     ed.selector = None;
     ed.selector_hold_dir = 0;
     ed.palette_scroll = 0;
@@ -8128,6 +8360,51 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
 
     match ed.step {
         EditorStep::Size => {
+            if let Some(mut edit) = ed.size_edit.clone() {
+                if let Some(ch) = get_char_pressed()
+                    && ch.is_ascii_digit()
+                    && edit.buffer.len() < 3
+                {
+                    edit.buffer.push(ch);
+                }
+                if is_key_pressed(KeyCode::Backspace) {
+                    edit.buffer.pop();
+                }
+                if is_key_pressed(KeyCode::Escape) {
+                    ed.size_edit = None;
+                    ed.status = "Edición de tamaño cancelada.".to_string();
+                } else if is_key_pressed(KeyCode::Enter) {
+                    let parsed = edit.buffer.trim().parse::<usize>();
+                    let (min, max, name) = if edit.field == 0 {
+                        (MIN_MAP_W, MAX_MAP_W, "ancho")
+                    } else {
+                        (MIN_MAP_H, MAX_MAP_H, "alto")
+                    };
+                    match parsed {
+                        Ok(value) if (min..=max).contains(&value) => {
+                            let (w, h) = if edit.field == 0 {
+                                (value, ed.height)
+                            } else {
+                                (ed.width, value)
+                            };
+                            ed.size_edit = None;
+                            ed.resize_map(w, h);
+                        }
+                        Ok(_) => {
+                            ed.status =
+                                format!("El {name} debe estar entre {min} y {max} casillas.");
+                            ed.size_edit = Some(edit);
+                        }
+                        Err(_) => {
+                            ed.status = format!("Escribe un número de {name} válido.");
+                            ed.size_edit = Some(edit);
+                        }
+                    }
+                } else {
+                    ed.size_edit = Some(edit);
+                }
+                return EditorOutcome::Continue;
+            }
             if is_key_pressed(KeyCode::T) {
                 ed.kind = match ed.kind {
                     EditorKind::Mission => EditorKind::Campaign,
@@ -8143,86 +8420,61 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                         ed.status = format!("Tipo: {}", kind.label());
                     }
                 }
+                for (i, (minus, value_rect, plus)) in
+                    size_control_rects(layout.body).iter().enumerate()
+                {
+                    if point_in_rect(*minus, mp) {
+                        let (w, h) = if i == 0 {
+                            (ed.width.saturating_sub(1), ed.height)
+                        } else {
+                            (ed.width, ed.height.saturating_sub(1))
+                        };
+                        ed.resize_map(w.max(MIN_MAP_W), h.max(MIN_MAP_H));
+                    } else if point_in_rect(*plus, mp) {
+                        let (w, h) = if i == 0 {
+                            (ed.width.saturating_add(1), ed.height)
+                        } else {
+                            (ed.width, ed.height.saturating_add(1))
+                        };
+                        ed.resize_map(w.min(MAX_MAP_W), h.min(MAX_MAP_H));
+                    } else if point_in_rect(*value_rect, mp) {
+                        ed.size_edit = Some(SizeEdit {
+                            field: i as u8,
+                            buffer: String::new(),
+                        });
+                        ed.status = if i == 0 {
+                            "Escribe el ancho (8-64) y pulsa Enter.".to_string()
+                        } else {
+                            "Escribe el alto (8-48) y pulsa Enter.".to_string()
+                        };
+                    }
+                }
             }
-            if is_key_pressed(KeyCode::Left) && ed.width > 8 {
-                ed.width -= 1;
-                ed.tiles = vec![crate::map::Tile::Wall; ed.width * ed.height];
-                ed.room_ids = vec![vec![0u32; ed.width]; ed.height];
-                ed.base_path = None;
-                ed.base_tiles = None;
-                ed.base_rooms = None;
-                ed.use_base = false;
-                ed.heroes.clear();
-                ed.monsters.clear();
-                ed.furniture.clear();
-                ed.furniture_rotations.clear();
-                ed.doors.clear();
-                ed.entries.clear();
-                ed.exit = None;
-                ed.teleports.clear();
-                ed.mine_gold = None;
-                ed.room_tiles.clear();
-                ed.tile_rotations.clear();
+            if is_key_pressed(KeyCode::A) {
+                ed.size_edit = Some(SizeEdit {
+                    field: 0,
+                    buffer: String::new(),
+                });
+                ed.status = "Escribe el ancho (8-64) y pulsa Enter.".to_string();
             }
-            if is_key_pressed(KeyCode::Right) && ed.width < 28 {
-                ed.width += 1;
-                ed.tiles = vec![crate::map::Tile::Wall; ed.width * ed.height];
-                ed.room_ids = vec![vec![0u32; ed.width]; ed.height];
-                ed.base_path = None;
-                ed.base_tiles = None;
-                ed.base_rooms = None;
-                ed.use_base = false;
-                ed.heroes.clear();
-                ed.monsters.clear();
-                ed.furniture.clear();
-                ed.furniture_rotations.clear();
-                ed.doors.clear();
-                ed.entries.clear();
-                ed.exit = None;
-                ed.teleports.clear();
-                ed.mine_gold = None;
-                ed.room_tiles.clear();
-                ed.tile_rotations.clear();
+            if is_key_pressed(KeyCode::H) {
+                ed.size_edit = Some(SizeEdit {
+                    field: 1,
+                    buffer: String::new(),
+                });
+                ed.status = "Escribe el alto (8-48) y pulsa Enter.".to_string();
             }
-            if is_key_pressed(KeyCode::Up) && ed.height > 8 {
-                ed.height -= 1;
-                ed.tiles = vec![crate::map::Tile::Wall; ed.width * ed.height];
-                ed.room_ids = vec![vec![0u32; ed.width]; ed.height];
-                ed.base_path = None;
-                ed.base_tiles = None;
-                ed.base_rooms = None;
-                ed.use_base = false;
-                ed.heroes.clear();
-                ed.monsters.clear();
-                ed.furniture.clear();
-                ed.furniture_rotations.clear();
-                ed.doors.clear();
-                ed.entries.clear();
-                ed.exit = None;
-                ed.teleports.clear();
-                ed.mine_gold = None;
-                ed.room_tiles.clear();
-                ed.tile_rotations.clear();
+            if is_key_pressed(KeyCode::Left) && ed.width > MIN_MAP_W {
+                ed.resize_map(ed.width - 1, ed.height);
             }
-            if is_key_pressed(KeyCode::Down) && ed.height < 21 {
-                ed.height += 1;
-                ed.tiles = vec![crate::map::Tile::Wall; ed.width * ed.height];
-                ed.room_ids = vec![vec![0u32; ed.width]; ed.height];
-                ed.base_path = None;
-                ed.base_tiles = None;
-                ed.base_rooms = None;
-                ed.use_base = false;
-                ed.heroes.clear();
-                ed.monsters.clear();
-                ed.furniture.clear();
-                ed.furniture_rotations.clear();
-                ed.doors.clear();
-                ed.entries.clear();
-                ed.exit = None;
-                ed.teleports.clear();
-                ed.mine_gold = None;
-                ed.room_tiles.clear();
-                ed.tile_rotations.clear();
+            if is_key_pressed(KeyCode::Right) && ed.width < MAX_MAP_W {
+                ed.resize_map(ed.width + 1, ed.height);
+            }
+            if is_key_pressed(KeyCode::Up) && ed.height > MIN_MAP_H {
+                ed.resize_map(ed.width, ed.height - 1);
+            }
+            if is_key_pressed(KeyCode::Down) && ed.height < MAX_MAP_H {
+                ed.resize_map(ed.width, ed.height + 1);
             }
             if is_key_pressed(KeyCode::C)
                 && let Err(err) = ed.load_common_board()
@@ -9801,6 +10053,48 @@ mod tests {
             (mesa_f.width, mesa_f.height, mesa_f.rotation),
             (3, 2, Some(2))
         );
+    }
+
+    #[test]
+    fn editor_resize_preserves_overlap_and_clamps_limits() {
+        let mut ed = EditorState::new();
+        ed.tiles[2 * ed.width + 2] = Tile::Floor;
+        ed.room_ids[2][2] = 1;
+        ed.paint_tile_at(2, 2, Brush::Floor);
+        ed.heroes.push(EditorHero {
+            x: 2,
+            y: 2,
+            class: "Barbarian".to_string(),
+        });
+        assert!(ed.resize_map(20, 16));
+        assert_eq!((ed.width, ed.height), (20, 16));
+        assert_eq!(ed.tile_at(2, 2), Tile::Floor);
+        assert_eq!(ed.room_id_at(2, 2), 1);
+        assert_eq!(ed.heroes.len(), 1);
+        assert_eq!(
+            ed.tile_at(19, 15),
+            Tile::Wall,
+            "lo nuevo se rellena con muro"
+        );
+
+        // Al encoger se conserva lo que cabe y se descartan entidades fuera.
+        ed.heroes.push(EditorHero {
+            x: 10,
+            y: 10,
+            class: "Dwarf".to_string(),
+        });
+        assert!(ed.resize_map(8, 8));
+        assert_eq!((ed.width, ed.height), (8, 8));
+        assert_eq!(ed.tile_at(2, 2), Tile::Floor);
+        assert_eq!(ed.heroes.len(), 1);
+        assert_eq!(ed.heroes[0].class, "Barbarian");
+
+        // Límites 8..64 x 8..48 y sin cambios si repite tamaño.
+        assert!(ed.resize_map(1, 999));
+        assert_eq!((ed.width, ed.height), (8, 48));
+        assert!(ed.resize_map(999, 1));
+        assert_eq!((ed.width, ed.height), (64, 8));
+        assert!(!ed.resize_map(64, 8));
     }
 
     #[test]

@@ -879,6 +879,13 @@ Derrota al Señor de los Brujos con el Filo del Espíritu.
   suelta** (`maps/<nombre>.txt`) y **Campaña / expansión**
   (`maps/<nombre>/misionNN.txt`). En Guardar, las flechas ← → cambian el
   número de misión de la campaña.
+- El tamaño de un mapa independiente (sin plantilla) se ajusta en **1 Tamaño**:
+  haz clic en los botones `−`/`+`, en el número para escribirlo (o pulsa `A`
+  para ancho / `H` para alto) o usa las flechas. Límites: **ancho 8–64**,
+  **alto 8–48** casillas. Al cambiar el tamaño se conserva lo que cabe en la
+  esquina superior izquierda, se rellena el resto con muro y se descartan las
+  entidades que queden fuera; si había `[BASE]` o First Light cargado se quita
+  la plantilla para guardar el mapa independiente con `[TILES]` completo.
 - `F6` prueba el borrador actual sin guardarlo como misión final (guarda una
   copia temporal); durante la prueba `F10` o `Q` al terminar vuelven al
   editor conservando el estado. `F5`/Enter guardan y lanzan la misión.
