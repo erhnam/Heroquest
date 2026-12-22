@@ -155,6 +155,20 @@ pub fn furniture_size(name: &str) -> Option<(u32, u32)> {
         "borde" | "borde de acantilado" | "acantilado" => (8, 1),
         "escalera corta" => (3, 1),
         "escalera larga" => (5, 1),
+        "pino" | "pino 1x1" | "pino 70x70" | "pino_70x70" | "pino_1x1" | "arbol" | "árbol"
+        | "arbol 1x1" => (1, 1),
+        "pino grande" | "pino 2x2" | "pino 140x140" | "pino_140x140" | "pino_2x2"
+        | "arbol grande" | "árbol grande" | "arbol 2x2" => (2, 2),
+        "pino nordico" | "pino nórdico" | "pino nordico 1x1" | "pino nordico 70x70"
+        | "pino_nordico_70x70" | "pino_nordico_1x1" | "abeto nordico" | "abeto nórdico" => (1, 1),
+        "pino nordico grande"
+        | "pino nórdico grande"
+        | "pino nordico 2x2"
+        | "pino nordico 140x140"
+        | "pino_nordico_140x140"
+        | "pino_nordico_2x2"
+        | "abeto nordico grande"
+        | "abeto nórdico grande" => (2, 2),
         _ => return None,
     })
 }
@@ -3382,6 +3396,10 @@ pub(crate) fn inferred_blocks_vision(name: &str) -> bool {
         || n.contains("prision")
         || n.contains("prisión")
         || n.contains("muro de")
+        || n.contains("pino")
+        || n.contains("arbol")
+        || n.contains("árbol")
+        || n.contains("tree")
 }
 
 fn parse_object_line(

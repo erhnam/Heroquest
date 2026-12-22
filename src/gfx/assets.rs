@@ -315,6 +315,19 @@ pub fn furniture_icon(name: &str) -> Option<&'static str> {
         "estatua maldita" | "estatua del anciano" | "estatua anciano" => {
             "images/Items/Statue_oldman.png"
         }
+        "pino" | "pino 1x1" | "pino 70x70" | "pino_70x70" | "pino_1x1" | "arbol" | "arbol 1x1" => {
+            "images/Items/Pino_70x70.png"
+        }
+        "pino grande" | "pino 2x2" | "pino 140x140" | "pino_140x140" | "pino_2x2"
+        | "arbol grande" | "arbol 2x2" => "images/Items/Pino_140x140.png",
+        "pino nordico" | "pino nordico 1x1" | "pino nordico 70x70" | "pino_nordico_70x70"
+        | "pino_nordico_1x1" | "abeto nordico" => "images/Items/Pino_Nordico_70x70.png",
+        "pino nordico grande"
+        | "pino nordico 2x2"
+        | "pino nordico 140x140"
+        | "pino_nordico_140x140"
+        | "pino_nordico_2x2"
+        | "abeto nordico grande" => "images/Items/Pino_Nordico_140x140.png",
         "pozo" => "images/Items/Water_well.png",
         "telarana" | "red" => "images/Items/jungle_web.png",
         "capullo" | "crisalida" => "images/Items/Cocoon.png",

@@ -458,6 +458,10 @@ pub const FURNITURE_KINDS: &[(&str, char)] = &[
     ("Columna inestable", 'n'),
     ("Estatua", 'E'),
     ("Estatua maldita", 'e'),
+    ("Pino", 'P'),
+    ("Pino grande", 'p'),
+    ("Pino nórdico", 'N'),
+    ("Pino nórdico grande", 'n'),
     ("Cama", 'c'),
     ("Brasero", 'p'),
     ("Rastrillo", 'G'),
@@ -523,6 +527,19 @@ pub fn canonical_furniture_name(name: &str) -> Option<&'static str> {
         "columna inestable" => "Columna inestable",
         "estatua" => "Estatua",
         "estatua maldita" | "estatua del anciano" | "estatua anciano" => "Estatua maldita",
+        "pino" | "pino 1x1" | "pino 70x70" | "pino_70x70" | "pino_1x1" | "arbol" | "arbol 1x1" => {
+            "Pino"
+        }
+        "pino grande" | "pino 2x2" | "pino 140x140" | "pino_140x140" | "pino_2x2"
+        | "arbol grande" | "arbol 2x2" => "Pino grande",
+        "pino nordico" | "pino nordico 1x1" | "pino nordico 70x70" | "pino_nordico_70x70"
+        | "pino_nordico_1x1" | "abeto nordico" => "Pino nórdico",
+        "pino nordico grande"
+        | "pino nordico 2x2"
+        | "pino nordico 140x140"
+        | "pino_nordico_140x140"
+        | "pino_nordico_2x2"
+        | "abeto nordico grande" => "Pino nórdico grande",
         "cama" => "Cama",
         "brasero" => "Brasero",
         "rastrillo" => "Rastrillo",
@@ -9670,7 +9687,7 @@ pub fn place_at(ed: &mut EditorState, x: i32, y: i32) {
                     name: name.to_string(),
                     symbol: *symbol,
                     blocks_movement: true,
-                    blocks_vision: false,
+                    blocks_vision: crate::map::map::inferred_blocks_vision(name),
                 });
                 ed.status = format!(
                     "Mueble {name} colocado en ({x},{y}) {}x{}, giro {}º",
@@ -10998,6 +11015,10 @@ mod tests {
         assert_eq!(editor_furniture_base_size("Estanque sagrado"), (2, 2));
         assert_eq!(editor_furniture_base_size("Puente de cuerda"), (4, 1));
         assert_eq!(editor_furniture_base_size("Tumba real"), (3, 2));
+        assert_eq!(editor_furniture_base_size("Pino"), (1, 1));
+        assert_eq!(editor_furniture_base_size("Pino grande"), (2, 2));
+        assert_eq!(editor_furniture_base_size("Pino nórdico"), (1, 1));
+        assert_eq!(editor_furniture_base_size("Pino nórdico grande"), (2, 2));
         for (name, _) in FURNITURE_KINDS {
             let path = furniture_icon(name).expect("icono de mueble");
             let (pw, ph) = png_size(&Path::new(env!("CARGO_MANIFEST_DIR")).join(path));
@@ -11060,6 +11081,43 @@ mod tests {
             .find(|f| f.name == "Tumba real")
             .unwrap();
         assert_eq!((placed.width, placed.height), (3, 2));
+    }
+
+    #[test]
+    fn trees_statues_and_columns_are_blocking_furniture() {
+        let cases = [
+            ("Pino", (1, 1)),
+            ("Pino grande", (2, 2)),
+            ("Pino nórdico", (1, 1)),
+            ("Pino nórdico grande", (2, 2)),
+            ("Estatua", (1, 1)),
+            ("Estatua maldita", (1, 1)),
+            ("Columna", (1, 1)),
+            ("Columna inestable", (1, 1)),
+        ];
+        for (name, expected_size) in cases {
+            let idx = FURNITURE_KINDS
+                .iter()
+                .position(|(n, _)| *n == name)
+                .unwrap_or_else(|| panic!("{name} debe estar en la paleta de muebles"));
+            let mut ed = floor_editor(10, 10, 1);
+            ed.tool = EntTool::Furniture(idx);
+            ed.rotation = 0;
+            place_at(&mut ed, 2, 2);
+            assert_eq!(ed.furniture.len(), 1, "{name}");
+            assert!(ed.furniture[0].blocks_movement, "{name}");
+            assert_eq!(editor_furniture_base_size(name), expected_size, "{name}");
+            let text = ed.render_map().expect("render");
+            let map = crate::map::Map::parse(&text).expect("parse");
+            let placed = map.furniture.iter().find(|f| f.name == name).expect(name);
+            assert!(placed.blocks_movement, "{name} debe bloquear el paso");
+            assert!(placed.blocks_vision, "{name} debe bloquear la visión");
+            assert_eq!(
+                (placed.width, placed.height),
+                expected_size,
+                "tamaño de {name}"
+            );
+        }
     }
 
     #[test]

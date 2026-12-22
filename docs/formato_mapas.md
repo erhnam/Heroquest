@@ -369,8 +369,11 @@ ejemplo, un `Estante de armas` de una sola casilla dibujado así en un plano).
 Un `Furniture` bloquea el paso por defecto; un `Overlay`
 (lava, agua, niebla, telaraña...) no lo bloquea. `vision=si` hace que el objeto
 corte la línea de visión. Los objetos altos (`Librería`, `Estantería`,
-`Armario`, `Columna`, `Estatua`, `Chimenea`, `Forja`, `Prisión arcana`,
-`Muro de...`) bloquean visión por defecto aunque no se indique.
+`Armario`, `Columna`, `Estatua`, `Pino`, `Árbol`, `Chimenea`, `Forja`,
+`Prisión arcana`, `Muro de...`) bloquean visión por defecto aunque no se
+indique. Los árboles (`Pino`, `Pino grande`, `Pino nórdico`,
+`Pino nórdico grande`), las estatuas y las columnas son muebles sólidos:
+bloquean el paso y la visión.
 
 ```text
 [OBJECTS]
@@ -1395,6 +1398,12 @@ Tamaños canónicos:
 | `Borde` / `Acantilado` | 8×1 |
 | `Escalera corta` | 3×1 |
 | `Escalera larga` | 5×1 |
+| `Pino` / `Pino nórdico` | 1×1 |
+| `Pino grande` / `Pino nórdico grande` | 2×2 |
+
+Los árboles, las dos estatuas (`Estatua` y `Estatua maldita`) y las columnas
+(`Columna` y `Columna inestable`) se colocan desde la categoría **Muebles** del
+editor y se exportan como `Furniture` sólidos (bloquean paso y visión).
 
 Otros nombres con arte (Barrica, Estatua, Pozo, Red, Crisálida, Portal,
 Palanca, Yunque, Lava, Estanque, Cuenca, Niebla del caos, Bruma mortal,
