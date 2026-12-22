@@ -689,6 +689,10 @@ pub enum PaletteAction {
     Monster(usize),
     Furniture(usize),
     Overlay(usize),
+    /// Abre una carpeta de fichas de habitación.
+    RoomTileFolder(usize),
+    /// Vuelve a la cuadrícula de carpetas de fichas.
+    RoomTilesRoot,
     RoomTile(usize),
     Eraser,
 }
@@ -847,6 +851,54 @@ pub fn palette_entries(category: PaletteCategory) -> Vec<PaletteEntry> {
     }
 }
 
+/// Entradas visibles de la paleta según el estado del editor. En **Fichas**
+/// muestra primero las carpetas (Base, Descent_2_Tiles, Dun, Loke_Maps y
+/// Module_Tiles) y, dentro de una carpeta, sus fichas con una tarjeta para
+/// volver a las carpetas.
+pub fn palette_entries_for_state(ed: &EditorState, category: PaletteCategory) -> Vec<PaletteEntry> {
+    if category != PaletteCategory::RoomTiles {
+        return palette_entries(category);
+    }
+    match ed.room_tile_folder {
+        None => crate::map::room_tile::ROOM_TILE_FOLDERS
+            .iter()
+            .enumerate()
+            .map(|(i, folder)| PaletteEntry {
+                action: PaletteAction::RoomTileFolder(i),
+                label: folder.label,
+                image: Some(folder.icon),
+                description: "Carpeta de fichas de habitación. Haz clic para ver sus fichas.",
+                shortcut: None,
+            })
+            .collect(),
+        Some(folder) => {
+            let mut entries = vec![PaletteEntry {
+                action: PaletteAction::RoomTilesRoot,
+                label: "Volver a carpetas",
+                image: None,
+                description: "Vuelve a la lista de carpetas de fichas de habitación.",
+                shortcut: None,
+            }];
+            entries.extend(
+                crate::map::room_tile::ROOM_TILE_IMAGES
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, (_, path))| {
+                        crate::map::room_tile::room_tile_in_folder(path, folder)
+                    })
+                    .map(|(i, (name, path))| PaletteEntry {
+                        action: PaletteAction::RoomTile(i),
+                        label: name,
+                        image: Some(path),
+                        description: "Ficha de habitación. Un clic en el mapa la coloca desde su esquina superior izquierda; R gira 90º.",
+                        shortcut: Some("G"),
+                    }),
+            );
+            entries
+        }
+    }
+}
+
 pub fn is_palette_action_active(ed: &EditorState, action: PaletteAction) -> bool {
     match action {
         PaletteAction::Brush(Brush::Floor) => ed.brush == Brush::Floor && ed.room_paint.is_none(),
@@ -856,6 +908,8 @@ pub fn is_palette_action_active(ed: &EditorState, action: PaletteAction) -> bool
         PaletteAction::Monster(i) => ed.tool == EntTool::Monster(i),
         PaletteAction::Furniture(i) => ed.tool == EntTool::Furniture(i),
         PaletteAction::Overlay(i) => ed.tool == EntTool::Overlay(i),
+        PaletteAction::RoomTileFolder(i) => ed.room_tile_folder == Some(i),
+        PaletteAction::RoomTilesRoot => false,
         PaletteAction::RoomTile(i) => ed.room_tile_choice == Some(i),
         PaletteAction::Eraser => ed.tool == EntTool::Eraser,
     }
@@ -925,11 +979,37 @@ pub fn apply_palette_action(ed: &mut EditorState, action: PaletteAction) {
                 ed.status = format!("Capa: {name} ({fw}x{fh}) · R rota 90º");
             }
         }
+        PaletteAction::RoomTileFolder(i) => {
+            if let Some(folder) = crate::map::room_tile::ROOM_TILE_FOLDERS.get(i) {
+                ed.palette_category = PaletteCategory::RoomTiles;
+                ed.room_tile_folder = Some(i);
+                ed.room_tile_choice = None;
+                ed.palette_scroll = 0;
+                ed.rotation = 0;
+                ed.status = format!(
+                    "Fichas — {}: elige una ficha de la carpeta; R gira 90º.",
+                    folder.label
+                );
+            }
+        }
+        PaletteAction::RoomTilesRoot => {
+            ed.palette_category = PaletteCategory::RoomTiles;
+            ed.room_tile_folder = None;
+            ed.room_tile_choice = None;
+            ed.palette_scroll = 0;
+            ed.rotation = 0;
+            ed.status = "Fichas: elige una carpeta.".to_string();
+        }
         PaletteAction::RoomTile(i) => {
-            if let Some((name, _)) = crate::map::room_tile::ROOM_TILE_IMAGES.get(i) {
+            if let Some((name, path)) = crate::map::room_tile::ROOM_TILE_IMAGES.get(i) {
                 ed.room_tile_choice = Some(i);
                 ed.rotation = 0;
                 ed.palette_category = PaletteCategory::RoomTiles;
+                if let Some(folder) = (0..crate::map::room_tile::ROOM_TILE_FOLDERS.len())
+                    .find(|folder| crate::map::room_tile::room_tile_in_folder(path, *folder))
+                {
+                    ed.room_tile_folder = Some(folder);
+                }
                 let (w, h) = crate::map::room_tile::room_tile_size(name).unwrap_or((1, 1));
                 ed.status =
                     format!("Ficha {name} ({w}x{h}): clic en el mapa para colocarla; R gira 90º");
@@ -969,16 +1049,33 @@ pub fn selected_piece(ed: &EditorState, category: PaletteCategory) -> PieceInfo 
                 hint: Some(format!("Huella {w}x{h} · giro {}º · Tecla G", ed.rotation)),
             };
         }
+        if let Some(folder_idx) = ed.room_tile_folder
+            && let Some(folder) = crate::map::room_tile::ROOM_TILE_FOLDERS.get(folder_idx)
+        {
+            let count = crate::map::room_tile::ROOM_TILE_IMAGES
+                .iter()
+                .filter(|(_, path)| crate::map::room_tile::room_tile_in_folder(path, folder_idx))
+                .count();
+            return PieceInfo {
+                label: format!("Carpeta {}", folder.label),
+                description:
+                    "Elige una ficha de esta carpeta y haz un clic en el mapa para colocarla ocupando su huella completa; R gira 90º. Usa «Volver a carpetas» para cambiar de carpeta."
+                        .to_string(),
+                image: Some(folder.icon),
+                hint: Some(format!("{count} fichas en la carpeta · Tecla G")),
+            };
+        }
         return PieceInfo {
             label: "Fichas de habitación".to_string(),
             description:
-                "Elige una ficha de la cuadrícula y haz un clic en el mapa para colocarla ocupando su huella completa; R gira 90º."
+                "Elige una carpeta (Base, Descent_2_Tiles, Dun, Loke_Maps o Module_Tiles), entra y elige una ficha; un clic en el mapa la coloca ocupando su huella completa; R gira 90º."
                     .to_string(),
             image: crate::map::room_tile::ROOM_TILE_IMAGES
                 .first()
                 .map(|(_, path)| *path),
             hint: Some(format!(
-                "{} fichas disponibles",
+                "{} carpetas · {} fichas disponibles",
+                crate::map::room_tile::ROOM_TILE_FOLDERS.len(),
                 crate::map::room_tile::ROOM_TILE_IMAGES.len()
             )),
         };
@@ -1246,6 +1343,8 @@ pub struct EditorState {
     pub palette_scroll: usize,
     /// Ficha de habitación elegida en la paleta (si hay alguna).
     pub room_tile_choice: Option<usize>,
+    /// Carpeta de fichas abierta en la paleta; `None` = cuadrícula de carpetas.
+    pub room_tile_folder: Option<usize>,
     /// Si es Some(id), el pincel Suelo pinta esa sala exacta (0 = pasillo)
     /// en lugar de heredar/crear sala automáticamente.
     room_paint: Option<u32>,
@@ -1344,6 +1443,7 @@ impl EditorState {
             palette_category: PaletteCategory::Terrain,
             palette_scroll: 0,
             room_tile_choice: None,
+            room_tile_folder: None,
             room_paint: None,
             rotation: 0,
             size_edit: None,
@@ -1590,6 +1690,7 @@ impl EditorState {
         self.mission_field = 0;
         self.mission_edit = None;
         self.room_tile_choice = None;
+        self.room_tile_folder = None;
         self.room_paint = None;
         self.rotation = 0;
         self.size_edit = None;
@@ -1978,6 +2079,7 @@ impl EditorState {
         self.set_target_from_path(path);
         self.loaded_path = Some(normalized_mission_path(path));
         self.room_tile_choice = None;
+        self.room_tile_folder = None;
         self.room_paint = None;
         self.rotation = 0;
         self.size_edit = None;
@@ -5673,10 +5775,39 @@ fn handle_load_dialog(ed: &mut EditorState) {
     }
 }
 
+/// Geometría del submenú inicial, calcada del menú principal (tarjetas
+/// grandes a la izquierda y panel de detalle a la derecha si hay espacio).
+fn entry_menu_layout() -> ([Rect; 3], Option<Rect>) {
+    use macroquad::prelude::*;
+    let (w, h) = (screen_width(), screen_height());
+    let narrow = w < 1020.0;
+    let card_w = if narrow {
+        (w - 80.0).min(420.0)
+    } else {
+        (w * 0.34).min(400.0)
+    };
+    let info_w = if narrow { 0.0 } else { (w * 0.32).min(440.0) };
+    let card_h = 62.0;
+    let gap = 12.0;
+    let col_gap = 40.0;
+    let block_w = card_w + if narrow { 0.0 } else { col_gap + info_w };
+    let x = (w - block_w) / 2.0;
+    let total = 3.0 * (card_h + gap) - gap;
+    let y0 = ((h - total) * 0.5 + 20.0).max(120.0);
+    let rects =
+        std::array::from_fn(|i| Rect::new(x, y0 + i as f32 * (card_h + gap), card_w, card_h));
+    let info = if narrow {
+        None
+    } else {
+        Some(Rect::new(x + card_w + col_gap, y0, info_w, total))
+    };
+    (rects, info)
+}
+
 fn handle_entry_menu(ed: &mut EditorState) {
     use macroquad::prelude::*;
     const OPTIONS: usize = 3;
-    let area = load_dialog_rect();
+    let (rects, _) = entry_menu_layout();
     if is_key_pressed(KeyCode::Escape) {
         ed.load_open = false;
         ed.load_menu = false;
@@ -5699,7 +5830,7 @@ fn handle_entry_menu(ed: &mut EditorState) {
     let (mx, my) = mouse_position();
     let mp = vec2(mx, my);
     let wheel = mouse_wheel().1;
-    if wheel.abs() > 0.01 && point_in_rect(area, mp) {
+    if wheel.abs() > 0.01 {
         if wheel > 0.0 {
             ed.load_index = ed.load_index.saturating_sub(1);
         } else {
@@ -5721,8 +5852,8 @@ fn handle_entry_menu(ed: &mut EditorState) {
         choose = true;
     }
     if is_mouse_button_pressed(MouseButton::Left) {
-        for row in 0..OPTIONS {
-            if point_in_rect(load_row_rect(area, row), mp) {
+        for (row, rect) in rects.iter().enumerate() {
+            if point_in_rect(*rect, mp) {
                 ed.load_index = row;
                 choose = true;
                 break;
@@ -5881,60 +6012,117 @@ fn draw_entry_row(area: Rect, row: usize, label: &str, selected: bool, hot: bool
     );
 }
 
-fn draw_load_dialog(ed: &EditorState) {
-    if ed.load_menu {
-        draw_entry_menu(ed);
-    } else {
-        draw_edit_list(ed);
-    }
-}
-
 fn draw_entry_menu(ed: &EditorState) {
     use macroquad::prelude::*;
-    let area = load_dialog_rect();
-    let (mx, my) = mouse_position();
-    let mp = vec2(mx, my);
-    draw_rectangle(
-        0.0,
-        0.0,
-        screen_width(),
-        screen_height(),
-        Color::new(0.0, 0.0, 0.0, 0.68),
+    let (w, h) = (screen_width(), screen_height());
+    draw_rectangle(0.0, 0.0, w, h, crate::gfx::menu::BG);
+    for i in 0..12 {
+        let k = i as f32 / 12.0;
+        draw_rectangle_lines(
+            k * w * 0.5,
+            k * h * 0.5,
+            w * (1.0 - k),
+            h * (1.0 - k),
+            1.0,
+            Color::new(0.0, 0.0, 0.0, 0.04),
+        );
+    }
+    let title = "EDITOR DE MISIONES";
+    crate::gfx::menu::text_centered(
+        title,
+        w / 2.0 + 3.0,
+        h * 0.16 + 3.0,
+        54.0,
+        Color::new(0.0, 0.0, 0.0, 0.65),
     );
-    draw_rectangle(area.x, area.y, area.w, area.h, crate::gfx::menu::PANEL);
-    draw_rectangle_lines(area.x, area.y, area.w, area.h, 2.0, crate::gfx::menu::GOLD);
-    crate::gfx::menu::text(
-        "EDITOR DE MISIONES",
-        area.x + 16.0,
-        area.y + 30.0,
-        17.0,
-        crate::gfx::menu::GOLD,
-    );
-    crate::gfx::menu::text(
-        "¿Qué quieres hacer?",
-        area.x + 16.0,
-        area.y + 56.0,
-        13.0,
+    crate::gfx::menu::text_centered(title, w / 2.0, h * 0.16, 54.0, crate::gfx::menu::GOLD);
+    crate::gfx::menu::text_centered(
+        "Crea una campaña, una misión suelta o edita una guardada",
+        w / 2.0,
+        h * 0.16 + 28.0,
+        20.0,
         crate::gfx::menu::MUTED,
     );
-    let labels = [
-        "1. Crear campaña — carpeta maps/<nombre>/misionNN.txt".to_string(),
-        "2. Crear misión — archivo maps/<nombre>.txt".to_string(),
-        format!(
-            "3. Editar misión — elegir entre {} guardadas",
-            ed.load_files.len()
+    let (rects, info_rect) = entry_menu_layout();
+    let (mx, my) = mouse_position();
+    let mp = vec2(mx, my);
+    let selected = ed.load_index.min(2);
+    let opts = [
+        (
+            "Crear campaña",
+            "Carpeta maps/<nombre>/misionNN.txt",
+            "Se guarda en maps/<nombre>/misionNN.txt. En el paso Guardar escribes el nombre de la campaña y eliges el número de misión (1-99) con ← →.",
+        ),
+        (
+            "Crear misión",
+            "Archivo suelto maps/<nombre>.txt",
+            "Se guarda en maps/<nombre>.txt. En el paso Guardar escribes el nombre del archivo.",
+        ),
+        (
+            "Editar misión",
+            "Carga y modifica una misión guardada",
+            "Abre la lista de misiones guardadas en maps/ (sueltas, de campaña o expansiones). Elige una para cargarla en el editor; Esc en la lista vuelve a este menú.",
         ),
     ];
-    for (row, label) in labels.iter().enumerate() {
-        let selected = row == ed.load_index.min(2);
-        let hot = point_in_rect(load_row_rect(area, row), mp);
-        draw_entry_row(area, row, label, selected, hot);
+    for (i, rect) in rects.iter().enumerate() {
+        let hovered = point_in_rect(*rect, mp);
+        crate::gfx::menu::panel_public(*rect, hovered, i == selected);
+        crate::gfx::menu::text(
+            &format!("{}", i + 1),
+            rect.x + 16.0,
+            rect.y + rect.h * 0.5 + 10.0,
+            30.0,
+            if hovered {
+                crate::gfx::menu::GOLD
+            } else {
+                crate::gfx::menu::MUTED
+            },
+        );
+        crate::gfx::menu::text(opts[i].0, rect.x + 52.0, rect.y + 28.0, 26.0, WHITE);
+        crate::gfx::menu::text(
+            opts[i].1,
+            rect.x + 52.0,
+            rect.y + 50.0,
+            15.0,
+            crate::gfx::menu::MUTED,
+        );
     }
-    crate::gfx::menu::text(
-        "↑↓ mover · Enter/clic elegir · 1/2/3 acceso directo · Esc cerrar",
-        area.x + 16.0,
-        area.y + area.h - 14.0,
-        13.0,
+    if let Some(info) = info_rect {
+        draw_rectangle(
+            info.x,
+            info.y,
+            info.w,
+            info.h,
+            Color::new(0.10, 0.09, 0.14, 0.9),
+        );
+        draw_rectangle_lines(info.x, info.y, info.w, info.h, 1.0, crate::gfx::menu::EDGE);
+        crate::gfx::menu::text(
+            opts[selected].0,
+            info.x + 24.0,
+            info.y + 40.0,
+            28.0,
+            crate::gfx::menu::GOLD,
+        );
+        let mut y = info.y + 72.0;
+        for line in crate::gfx::menu::wrap_all(opts[selected].2, info.w - 48.0, 16) {
+            crate::gfx::menu::text(&line, info.x + 24.0, y, 16.0, WHITE);
+            y += 22.0;
+        }
+        if selected == 2 {
+            crate::gfx::menu::text(
+                &format!("{} misiones guardadas en maps/", ed.load_files.len()),
+                info.x + 24.0,
+                info.y + info.h - 24.0,
+                15.0,
+                crate::gfx::menu::MUTED,
+            );
+        }
+    }
+    crate::gfx::menu::text_centered(
+        "↑ ↓ elegir · Enter empezar · 1/2/3 acceso directo · Esc volver",
+        w / 2.0,
+        h - 28.0,
+        16.0,
         crate::gfx::menu::MUTED,
     );
 }
@@ -6309,12 +6497,18 @@ fn draw_selector_dialog(sel: &SelectorState) {
     }
 }
 
-/// Dibuja el editor: rejilla + paleta lateral con miniaturas reales.
+/// Dibuja el editor: rejilla + paleta lateral con miniaturas reales. El
+/// submenú inicial ocupa toda la pantalla como el menú principal; la lista
+/// para editar se muestra como modal sobre el editor.
 pub fn draw_editor(ed: &EditorState, assets: &Assets) {
+    if ed.load_open && ed.load_menu {
+        draw_entry_menu(ed);
+        return;
+    }
     draw_grid(ed, assets);
     draw_panel(ed, assets);
     if ed.load_open {
-        draw_load_dialog(ed);
+        draw_edit_list(ed);
     }
     if let Some(selector) = &ed.selector {
         draw_selector_dialog(selector);
@@ -7429,7 +7623,7 @@ fn draw_palette_body(ed: &EditorState, assets: &Assets, layout: &PanelLayout) {
         }
     }
 
-    let entries = palette_entries(category);
+    let entries = palette_entries_for_state(ed, category);
     let (card_w, card_h, rows_visible) = palette_grid_metrics(layout);
     let total_rows = entries.len().div_ceil(2);
     let max_scroll = total_rows.saturating_sub(rows_visible);
@@ -7473,16 +7667,45 @@ fn draw_palette_body(ed: &EditorState, assets: &Assets, layout: &PanelLayout) {
                 thumb.h,
                 Color::new(0.06, 0.05, 0.09, 0.75),
             );
-            let drawn = entry.image.is_some_and(|path| {
-                crate::gfx::assets::draw_fit(
-                    assets,
-                    path,
+            let drawn = if matches!(entry.action, PaletteAction::RoomTilesRoot) {
+                crate::gfx::menu::text_centered(
+                    "←",
+                    thumb.x + thumb.w / 2.0,
+                    thumb.y + thumb.h * 0.68,
+                    26.0,
+                    crate::gfx::menu::GOLD,
+                );
+                true
+            } else {
+                entry.image.is_some_and(|path| {
+                    crate::gfx::assets::draw_fit(
+                        assets,
+                        path,
+                        thumb.x + 3.0,
+                        thumb.y + 2.0,
+                        thumb.w - 6.0,
+                        thumb.h - 4.0,
+                    )
+                })
+            };
+            if matches!(entry.action, PaletteAction::RoomTileFolder(_)) {
+                // Pestaña dorada para distinguir las tarjetas de carpeta.
+                draw_rectangle(
                     thumb.x + 3.0,
                     thumb.y + 2.0,
-                    thumb.w - 6.0,
-                    thumb.h - 4.0,
-                )
-            });
+                    24.0,
+                    7.0,
+                    crate::gfx::menu::GOLD,
+                );
+                draw_rectangle_lines(
+                    thumb.x + 1.0,
+                    thumb.y + 6.0,
+                    thumb.w - 2.0,
+                    thumb.h - 8.0,
+                    1.5,
+                    crate::gfx::menu::GOLD,
+                );
+            }
             if !drawn {
                 let ch = entry.label.chars().next().unwrap_or('?').to_string();
                 crate::gfx::menu::text_centered(
@@ -8379,7 +8602,7 @@ fn ensure_palette_selection_visible(ed: &mut EditorState) {
         return;
     }
     let category = current_palette_category(ed);
-    let entries = palette_entries(category);
+    let entries = palette_entries_for_state(ed, category);
     let Some(index) = entries
         .iter()
         .position(|entry| is_palette_action_active(ed, entry.action))
@@ -8440,7 +8663,11 @@ fn handle_panel_input(ed: &mut EditorState, mp: Vec2, left_click: bool, wheel: f
         for (i, cat) in cats.iter().enumerate() {
             let rect = palette_cat_rect(layout.rail, i, cats.len());
             if point_in_rect(rect, mp) {
-                if ed.palette_category != *cat {
+                if *cat == PaletteCategory::RoomTiles {
+                    ed.palette_category = *cat;
+                    ed.room_tile_folder = None;
+                    ed.palette_scroll = 0;
+                } else if ed.palette_category != *cat {
                     ed.palette_category = *cat;
                     ed.palette_scroll = 0;
                 }
@@ -8453,7 +8680,7 @@ fn handle_panel_input(ed: &mut EditorState, mp: Vec2, left_click: bool, wheel: f
         ed.palette_category = category;
         ed.palette_scroll = 0;
     }
-    let entries = palette_entries(category);
+    let entries = palette_entries_for_state(ed, category);
     let (card_w, card_h, rows_visible) = palette_grid_metrics(&layout);
     let total_rows = entries.len().div_ceil(2);
     let max_scroll = total_rows.saturating_sub(rows_visible);
@@ -9913,6 +10140,63 @@ mod tests {
         assert_eq!(ed.room_tile_choice, Some(2));
         assert_eq!(ed.palette_category, PaletteCategory::RoomTiles);
         assert!(is_palette_action_active(&ed, PaletteAction::RoomTile(2)));
+    }
+
+    #[test]
+    fn room_tiles_palette_uses_folders_with_base_first() {
+        use crate::map::room_tile::{ROOM_TILE_FOLDERS, ROOM_TILE_IMAGES, room_tile_in_folder};
+        let mut ed = EditorState::new();
+        ed.step = EditorStep::Paint;
+        ed.palette_category = PaletteCategory::RoomTiles;
+
+        let folders = palette_entries_for_state(&ed, PaletteCategory::RoomTiles);
+        assert_eq!(folders.len(), ROOM_TILE_FOLDERS.len());
+        assert_eq!(folders[0].label, "Base");
+        assert_eq!(folders[0].action, PaletteAction::RoomTileFolder(0));
+        assert_eq!(folders[1].label, "Descent_2_Tiles");
+        assert_eq!(folders[2].label, "Dun");
+        assert_eq!(folders[3].label, "Loke_Maps");
+        assert_eq!(folders[4].label, "Module_Tiles");
+        assert!(folders.iter().all(|entry| entry.image.is_some()));
+
+        let mut total_tiles = 0;
+        for folder in 0..ROOM_TILE_FOLDERS.len() {
+            apply_palette_action(&mut ed, PaletteAction::RoomTileFolder(folder));
+            assert_eq!(ed.room_tile_folder, Some(folder));
+            assert_eq!(ed.room_tile_choice, None);
+            assert_eq!(ed.palette_category, PaletteCategory::RoomTiles);
+            let entries = palette_entries_for_state(&ed, PaletteCategory::RoomTiles);
+            assert_eq!(entries[0].action, PaletteAction::RoomTilesRoot);
+            let tiles: Vec<usize> = entries[1..]
+                .iter()
+                .filter_map(|entry| match entry.action {
+                    PaletteAction::RoomTile(i) => Some(i),
+                    _ => None,
+                })
+                .collect();
+            let expected = ROOM_TILE_IMAGES
+                .iter()
+                .filter(|(_, path)| room_tile_in_folder(path, folder))
+                .count();
+            assert_eq!(tiles.len(), expected, "carpeta {folder}");
+            assert!(expected > 0, "carpeta {folder} vacía");
+            if folder == 0 {
+                assert_eq!(expected, 58, "la carpeta Base son las 58 originales");
+            }
+            total_tiles += tiles.len();
+        }
+        assert_eq!(total_tiles, ROOM_TILE_IMAGES.len());
+
+        apply_palette_action(&mut ed, PaletteAction::RoomTilesRoot);
+        assert_eq!(ed.room_tile_folder, None);
+        assert_eq!(ed.room_tile_choice, None);
+        let entries = palette_entries_for_state(&ed, PaletteCategory::RoomTiles);
+        assert_eq!(entries.len(), ROOM_TILE_FOLDERS.len());
+        assert!(
+            entries
+                .iter()
+                .all(|entry| matches!(entry.action, PaletteAction::RoomTileFolder(_)))
+        );
     }
 
     #[test]

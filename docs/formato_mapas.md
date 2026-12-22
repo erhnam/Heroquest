@@ -49,8 +49,10 @@ Notas de la misión (se muestran en Diario → Notas).
 ```
 
 - `[TILES]` es obligatoria.
-- Al entrar en **Editor de Misiones** se abre un submenú con **Crear campaña**,
-  **Crear misión** y **Editar misión** (teclas 1/2/3, ↑↓ + Enter o clic).
+- Al entrar en **Editor de Misiones** se abre una pantalla de submenú con el
+  mismo estilo que el menú principal: tarjetas grandes con **Crear campaña**,
+  **Crear misión** y **Editar misión**, panel de detalle a la derecha y
+  teclas 1/2/3, ↑↓ + Enter o clic.
   Crear campaña prepara una misión nueva en `maps/<nombre>/misionNN.txt`;
   crear misión prepara una misión suelta en `maps/<nombre>.txt`; editar misión
   abre la lista de misiones guardadas en `maps/` (sueltas, de campaña o
@@ -838,9 +840,11 @@ Derrota al Señor de los Brujos con el Filo del Espíritu.
   fichas de habitación, héroes, monstruos, muebles y capas). `R` gira la
   vista previa; en escaleras, trampas, fosos, bloqueos y puertas de casilla el
   giro se guarda en `[TILE_ROT]` (las escaleras 2x2 en sus cuatro casillas).
-  La categoría **Fichas** (paso Pintar) reúne las 408 fichas de habitación del
-  catálogo, incluidas las de `Descent_2_Tiles`, `Dun`, `Loke_Maps` y
-  `Module_Tiles`; usa la rueda o la barra de desplazamiento para recorrerlas.
+  La categoría **Fichas** (paso Pintar) muestra primero las carpetas como
+  iconos con su nombre: **Base** (las 58 fichas originales), `Descent_2_Tiles`,
+  `Dun`, `Loke_Maps` y `Module_Tiles`. Haz clic en una carpeta para ver sus
+  fichas correspondientes (con la tarjeta **Volver a carpetas** para cambiar);
+  la rueda o la barra de desplazamiento recorren las fichas de la carpeta.
 - **5 Tesoros**: añade (`A`) y edita tesoros especiales (`Treasure`, `Scroll`,
   `Weapon`, `Armor`, `Artifact`, `Equipment`, `Reagent`) con `1` sala,
   `2` etiqueta, `3` tipo, `4` valor y `5` opción extra; `Supr`/`X` borra.

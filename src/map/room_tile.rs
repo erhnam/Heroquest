@@ -1202,6 +1202,56 @@ pub const ROOM_TILE_IMAGES: &[(&str, &str)] = &[
     ),
 ];
 
+/// Carpetas visuales de la paleta de fichas de habitación.
+#[derive(Debug, Clone, Copy)]
+pub struct RoomTileFolder {
+    pub label: &'static str,
+    /// Prefijo de ruta de la carpeta; `None` es la carpeta Base (imágenes
+    /// originales sueltas en `images/Tiles/*.png`).
+    pub dir: Option<&'static str>,
+    /// Imagen de portada que se muestra como icono de la carpeta.
+    pub icon: &'static str,
+}
+
+pub const ROOM_TILE_FOLDERS: &[RoomTileFolder] = &[
+    RoomTileFolder {
+        label: "Base",
+        dir: None,
+        icon: "images/Tiles/Throne_room.png",
+    },
+    RoomTileFolder {
+        label: "Descent_2_Tiles",
+        dir: Some("images/Tiles/Descent_2_Tiles/"),
+        icon: "images/Tiles/Descent_2_Tiles/Tile_1A.png",
+    },
+    RoomTileFolder {
+        label: "Dun",
+        dir: Some("images/Tiles/Dun/"),
+        icon: "images/Tiles/Dun/DUN1.png",
+    },
+    RoomTileFolder {
+        label: "Loke_Maps",
+        dir: Some("images/Tiles/Loke_Maps/"),
+        icon: "images/Tiles/Loke_Maps/Dungeon/Vol1/page_03.png",
+    },
+    RoomTileFolder {
+        label: "Module_Tiles",
+        dir: Some("images/Tiles/Module_Tiles/"),
+        icon: "images/Tiles/Module_Tiles/HQ-Cartoon-0_jpg.png",
+    },
+];
+
+/// Indica si la ruta de una ficha pertenece a la carpeta visual `folder`.
+pub fn room_tile_in_folder(path: &str, folder: usize) -> bool {
+    let Some(folder) = ROOM_TILE_FOLDERS.get(folder) else {
+        return false;
+    };
+    match folder.dir {
+        None => path.matches('/').count() == 2,
+        Some(dir) => path.starts_with(dir),
+    }
+}
+
 /// Devuelve la ruta PNG de un tile de habitación por su nombre.
 pub fn room_tile_path(name: &str) -> Option<&'static str> {
     let name = name.trim();
