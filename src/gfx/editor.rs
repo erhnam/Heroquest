@@ -5408,7 +5408,7 @@ fn room_char(room: u32, fallback: char) -> char {
 const MIN_MAP_W: usize = 8;
 const MAX_MAP_W: usize = 64;
 const MIN_MAP_H: usize = 8;
-const MAX_MAP_H: usize = 48;
+const MAX_MAP_H: usize = 64;
 const PANEL_W: f32 = 380.0;
 const PANEL_MARGIN: f32 = 10.0;
 const INFO_H: f32 = 146.0;
@@ -6238,7 +6238,7 @@ fn draw_room_tile_rect(
             let px = ox + cx as f32 * tile;
             let py = oy + cy as f32 * tile;
             draw_texture_ex(
-                tex,
+                &tex,
                 px,
                 py,
                 Color::new(1.0, 1.0, 1.0, alpha),
@@ -8445,7 +8445,7 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                         ed.status = if i == 0 {
                             "Escribe el ancho (8-64) y pulsa Enter.".to_string()
                         } else {
-                            "Escribe el alto (8-48) y pulsa Enter.".to_string()
+                            "Escribe el alto (8-64) y pulsa Enter.".to_string()
                         };
                     }
                 }
@@ -8462,7 +8462,7 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                     field: 1,
                     buffer: String::new(),
                 });
-                ed.status = "Escribe el alto (8-48) y pulsa Enter.".to_string();
+                ed.status = "Escribe el alto (8-64) y pulsa Enter.".to_string();
             }
             if is_key_pressed(KeyCode::Left) && ed.width > MIN_MAP_W {
                 ed.resize_map(ed.width - 1, ed.height);
@@ -9753,12 +9753,51 @@ mod tests {
     }
 
     fn png_size(path: &Path) -> (u32, u32) {
-        let bytes = std::fs::read(path).expect("leer PNG");
-        assert!(bytes.len() >= 24, "PNG demasiado corto: {}", path.display());
-        assert_eq!(&bytes[..8], b"\x89PNG\r\n\x1a\n");
-        let w = u32::from_be_bytes([bytes[16], bytes[17], bytes[18], bytes[19]]);
-        let h = u32::from_be_bytes([bytes[20], bytes[21], bytes[22], bytes[23]]);
-        (w, h)
+        let bytes = std::fs::read(path).expect("leer imagen");
+        if bytes.len() >= 24 && &bytes[..8] == b"\x89PNG\r\n\x1a\n" {
+            let w = u32::from_be_bytes([bytes[16], bytes[17], bytes[18], bytes[19]]);
+            let h = u32::from_be_bytes([bytes[20], bytes[21], bytes[22], bytes[23]]);
+            return (w, h);
+        }
+        // JPEG: buscar un marcador SOF (0xC0..0xCF salvo DHT/JPG/DAC).
+        assert!(
+            bytes.len() >= 4 && bytes[0] == 0xFF && bytes[1] == 0xD8,
+            "no es PNG ni JPEG: {}",
+            path.display()
+        );
+        let mut i = 2;
+        while i + 4 <= bytes.len() {
+            if bytes[i] != 0xFF {
+                i += 1;
+                continue;
+            }
+            while i < bytes.len() && bytes[i] == 0xFF {
+                i += 1;
+            }
+            if i >= bytes.len() {
+                break;
+            }
+            let marker = bytes[i];
+            i += 1;
+            if marker == 0xD8 || marker == 0xD9 || (0xD0..=0xD7).contains(&marker) {
+                continue;
+            }
+            if i + 2 > bytes.len() {
+                break;
+            }
+            let seg_len = u16::from_be_bytes([bytes[i], bytes[i + 1]]) as usize;
+            if matches!(
+                marker,
+                0xC0..=0xC3 | 0xC5..=0xC7 | 0xC9..=0xCB | 0xCD..=0xCF
+            ) {
+                assert!(i + 7 <= bytes.len(), "SOF truncado: {}", path.display());
+                let h = u16::from_be_bytes([bytes[i + 3], bytes[i + 4]]) as u32;
+                let w = u16::from_be_bytes([bytes[i + 5], bytes[i + 6]]) as u32;
+                return (w, h);
+            }
+            i += seg_len;
+        }
+        panic!("JPEG sin cabecera SOF: {}", path.display());
     }
 
     #[test]
@@ -10089,9 +10128,9 @@ mod tests {
         assert_eq!(ed.heroes.len(), 1);
         assert_eq!(ed.heroes[0].class, "Barbarian");
 
-        // Límites 8..64 x 8..48 y sin cambios si repite tamaño.
+        // Límites 8..64 x 8..64 y sin cambios si repite tamaño.
         assert!(ed.resize_map(1, 999));
-        assert_eq!((ed.width, ed.height), (8, 48));
+        assert_eq!((ed.width, ed.height), (8, 64));
         assert!(ed.resize_map(999, 1));
         assert_eq!((ed.width, ed.height), (64, 8));
         assert!(!ed.resize_map(64, 8));

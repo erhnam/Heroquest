@@ -257,7 +257,7 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
                 let dy = y + row as f32 * (die + 10.0);
                 if let Some(tex) = assets.get(path.as_str()) {
                     draw_texture_ex(
-                        tex,
+                        &tex,
                         dx,
                         dy,
                         WHITE,
@@ -812,7 +812,7 @@ fn draw_dice_tray(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
                 && let Some(tex) = assets.get(path)
             {
                 draw_texture_ex(
-                    tex,
+                    &tex,
                     dx,
                     dy,
                     WHITE,

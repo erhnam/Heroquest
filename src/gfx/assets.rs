@@ -5,6 +5,7 @@
 //! no carga, el dibujado usa el glifo de letra anterior (fallback).
 
 use macroquad::prelude::*;
+use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::io::Read;
 use std::sync::{Mutex, OnceLock};
@@ -394,11 +395,14 @@ pub fn furniture_png_footprint(name: &str) -> Option<(u32, u32)> {
     Some(((w / OBJECT_TILE_PX).max(1), (h / OBJECT_TILE_PX).max(1)))
 }
 
-/// Caché de texturas cargadas una vez al arrancar el gfx.
+/// Caché de texturas. Las imágenes fijas se precargan al arrancar; los tiles
+/// de habitación de la paleta se cargan bajo demanda y se reutilizan.
 #[derive(Default)]
 pub struct Assets {
     tex: HashMap<&'static str, Texture2D>,
     failed: HashSet<&'static str>,
+    lazy: RefCell<HashMap<String, Texture2D>>,
+    lazy_failed: RefCell<HashSet<String>>,
 }
 
 impl Assets {
@@ -553,19 +557,8 @@ impl Assets {
                 }
             }
         }
-        // Tiles de habitación de expansiones (se pintan sobre el suelo de la sala).
-        for (_, path) in crate::map::room_tile::ROOM_TILE_IMAGES {
-            if !assets.tex.contains_key(path) && !assets.failed.contains(path) {
-                match load_texture(path).await {
-                    Ok(t) => {
-                        assets.tex.insert(path, t);
-                    }
-                    Err(_) => {
-                        assets.failed.insert(path);
-                    }
-                }
-            }
-        }
+        // Los tiles de habitación (incluida la paleta completa del editor) se
+        // cargan bajo demanda en `get` para no precargar cientos de imágenes.
         for path in [
             crate::gfx::assets::blank_die(),
             "images/Traps/Teletransporte_A.png",
@@ -747,8 +740,31 @@ impl Assets {
         assets
     }
 
-    pub fn get(&self, path: &str) -> Option<&Texture2D> {
-        self.tex.get(path)
+    /// Devuelve la textura de `path`: primero de la caché precargada, luego de
+    /// la caché perezosa; si falta en ambas, intenta cargarla del disco.
+    pub fn get(&self, path: &str) -> Option<Texture2D> {
+        if let Some(tex) = self.tex.get(path) {
+            return Some(tex.clone());
+        }
+        if let Some(tex) = self.lazy.borrow().get(path) {
+            return Some(tex.clone());
+        }
+        if self.failed.iter().any(|p| *p == path) || self.lazy_failed.borrow().contains(path) {
+            return None;
+        }
+        let full = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(path);
+        let data = std::fs::read(path).or_else(|_| std::fs::read(&full));
+        let Ok(bytes) = data else {
+            self.lazy_failed.borrow_mut().insert(path.to_string());
+            return None;
+        };
+        let Ok(image) = Image::from_file_with_format(&bytes, None) else {
+            self.lazy_failed.borrow_mut().insert(path.to_string());
+            return None;
+        };
+        let tex = Texture2D::from_image(&image);
+        self.lazy.borrow_mut().insert(path.to_string(), tex.clone());
+        Some(tex)
     }
 
     pub fn missing(&self) -> Vec<&'static str> {
@@ -772,7 +788,7 @@ pub fn draw_fit(assets: &Assets, path: &str, px: f32, py: f32, w: f32, h: f32) -
         let s = (w / tw).min(h / th);
         let (dw, dh) = (tw * s, th * s);
         draw_texture_ex(
-            tex,
+            &tex,
             px + (w - dw) / 2.0,
             py + (h - dh) / 2.0,
             WHITE,
@@ -825,7 +841,7 @@ pub fn draw_furniture_oriented(
     let cx = px + fw / 2.0;
     let cy = py + fh / 2.0;
     draw_texture_ex(
-        tex,
+        &tex,
         cx - dw / 2.0,
         cy - dh / 2.0,
         color,
@@ -849,7 +865,7 @@ pub fn draw_icon_sized(assets: &Assets, path: &str, px: f32, py: f32, w: f32, h:
 pub fn draw_door(assets: &Assets, path: &str, px: f32, py: f32, tile: f32, rotate: bool) -> bool {
     if let Some(tex) = assets.get(path) {
         draw_texture_ex(
-            tex,
+            &tex,
             px,
             py,
             WHITE,
@@ -904,7 +920,7 @@ pub fn draw_furniture(
         let cx = px + fw / 2.0;
         let cy = py + fh / 2.0;
         draw_texture_ex(
-            tex,
+            &tex,
             cx - dw / 2.0,
             cy - dh / 2.0,
             WHITE,

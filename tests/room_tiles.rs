@@ -303,12 +303,63 @@ fn catalog_paths_and_expansion_maps_are_wired() {
             used.extend(map.room_tiles.iter().map(|tile| tile.image.clone()));
         }
     }
-    for (name, _) in rolegame::map::room_tile::ROOM_TILE_IMAGES {
+    for (name, path) in rolegame::map::room_tile::ROOM_TILE_IMAGES {
+        // Las fichas de campaña (imágenes sueltas en images/Tiles/*.png) deben
+        // seguir asignadas a alguna sala; las carpetas nuevas son además
+        // fichas disponibles en la paleta del editor.
+        if path.matches('/').count() == 2 {
+            assert!(
+                used.contains(*name),
+                "la imagen de tile {name} no está asignada a ninguna sala"
+            );
+        }
+    }
+}
+
+#[test]
+fn new_tile_folders_are_available_in_catalog() {
+    use rolegame::map::room_tile::{ROOM_TILE_IMAGES, room_tile_path, room_tile_size};
+    let check = |name: &str, path: &str, size: (u32, u32)| {
+        assert_eq!(room_tile_path(name), Some(path));
+        assert_eq!(room_tile_size(name), Some(size));
+        assert!(std::path::Path::new(path).exists(), "falta {path}");
+    };
+    check(
+        "Descent2_Tile_1A",
+        "images/Tiles/Descent_2_Tiles/Tile_1A.png",
+        (8, 6),
+    );
+    check("Dun_DUN1", "images/Tiles/Dun/DUN1.png", (8, 10));
+    check(
+        "Loke_Dungeon_Vol1_page_03",
+        "images/Tiles/Loke_Maps/Dungeon/Vol1/page_03.png",
+        (12, 12),
+    );
+    check(
+        "Loke_Dungeon_Vol2_TEST_DB2_P11_L_Great_Hall",
+        "images/Tiles/Loke_Maps/Dungeon/Vol2/TEST/DB2-P11-L-Great Hall.jpg",
+        (50, 50),
+    );
+    check(
+        "Module_HQ_Cartoon_0",
+        "images/Tiles/Module_Tiles/HQ-Cartoon-0_jpg.png",
+        (4, 3),
+    );
+    check(
+        "Module_HQ_Tiles_24_7x2_Corridor",
+        "images/Tiles/Module_Tiles/HQ Tiles 24 (7x2) Corridor.png",
+        (2, 7),
+    );
+    for folder in ["Descent_2_Tiles", "Dun", "Loke_Maps", "Module_Tiles"] {
         assert!(
-            used.contains(*name),
-            "la imagen de tile {name} no está asignada a ninguna sala"
+            ROOM_TILE_IMAGES
+                .iter()
+                .any(|(_, path)| path.contains(&format!("/{folder}/"))),
+            "no hay fichas de {folder} en el catálogo"
         );
     }
+    // 350 imágenes nuevas únicas + las 58 originales.
+    assert_eq!(ROOM_TILE_IMAGES.len(), 408);
 }
 
 #[test]

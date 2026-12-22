@@ -136,7 +136,7 @@ fn draw_room_tile_cell(
     let tw = tex.width();
     let th = tex.height();
     draw_texture_ex(
-        tex,
+        &tex,
         px,
         py,
         WHITE,
@@ -914,7 +914,7 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
         {
             let s = ((tile / tex.width()).min(tile / tex.height())).max(1.0);
             draw_texture_ex(
-                tex,
+                &tex,
                 px + (tile - tex.width() * s) / 2.0,
                 py + (tile - tex.height() * s) / 2.0,
                 Color::new(1.0, 1.0, 1.0, 0.55),

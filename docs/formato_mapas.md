@@ -835,6 +835,9 @@ Derrota al Señor de los Brujos con el Filo del Espíritu.
   fichas de habitación, héroes, monstruos, muebles y capas). `R` gira la
   vista previa; en escaleras, trampas, fosos, bloqueos y puertas de casilla el
   giro se guarda en `[TILE_ROT]` (las escaleras 2x2 en sus cuatro casillas).
+  La categoría **Fichas** (paso Pintar) reúne las 408 fichas de habitación del
+  catálogo, incluidas las de `Descent_2_Tiles`, `Dun`, `Loke_Maps` y
+  `Module_Tiles`; usa la rueda o la barra de desplazamiento para recorrerlas.
 - **5 Tesoros**: añade (`A`) y edita tesoros especiales (`Treasure`, `Scroll`,
   `Weapon`, `Armor`, `Artifact`, `Equipment`, `Reagent`) con `1` sala,
   `2` etiqueta, `3` tipo, `4` valor y `5` opción extra; `Supr`/`X` borra.
@@ -882,7 +885,7 @@ Derrota al Señor de los Brujos con el Filo del Espíritu.
 - El tamaño de un mapa independiente (sin plantilla) se ajusta en **1 Tamaño**:
   haz clic en los botones `−`/`+`, en el número para escribirlo (o pulsa `A`
   para ancho / `H` para alto) o usa las flechas. Límites: **ancho 8–64**,
-  **alto 8–48** casillas. Al cambiar el tamaño se conserva lo que cabe en la
+  **alto 8–64** casillas. Al cambiar el tamaño se conserva lo que cabe en la
   esquina superior izquierda, se rellena el resto con muro y se descartan las
   entidades que queden fuera; si había `[BASE]` o First Light cargado se quita
   la plantilla para guardar el mapa independiente con `[TILES]` completo.
@@ -1024,10 +1027,12 @@ Formato de cada línea:
 
 - **`sala`**: número de la sala a la que pertenece la ficha (no puede ser 0).
   La imagen se pinta sobre sus casillas de suelo visibles.
-- **`imagen`**: nombre del PNG en `images/Tiles/` sin `.png` (por ejemplo
-  `Scepter_room`, `Jungle3`, `Water_room_4x4`). El catálogo completo está en
-  `src/map/room_tile.rs`; una imagen desconocida invalida el mapa. Se puede
-  escribir también la ruta `images/Tiles/<nombre>.png`.
+- **`imagen`**: nombre del catálogo (sin extensión; por ejemplo
+  `Scepter_room`, `Jungle3`, `Water_room_4x4`, `Dun_DUN1`,
+  `Loke_Dungeon_Vol1_page_03`, `Module_HQ_Cartoon_0`). El catálogo completo
+  está en `src/map/room_tile.rs`; una imagen desconocida invalida el mapa. Se
+  puede escribir también la ruta `images/Tiles/<nombre>.png` (o la ruta
+  relativa dentro de una subcarpeta).
 - **`tipo=normal|giratoria|sanctasanctorum|tobogan`** (o `kind=`): `normal`
   por defecto. `giratoria` activa la regla de la Sala Giratoria y exige
   exactamente cuatro puertas. `sanctasanctorum` (alias `sanctum`) marca la
@@ -1191,10 +1196,27 @@ emplea el atajo `campaña/mNN:sX` = `maps/<campaña>/misionNN.txt`, sala `X`.
 > `Tablero.png` no es una ficha de habitación: es la textura completa del
 > tablero común de 26×19 casillas.
 
-La interfaz gráfica carga los PNG de `images/Tiles/` y recorta la porción
-correspondiente a cada casilla visible (con niebla de guerra). El editor aún no
-edita esta sección (si se guarda una misión creada desde el editor, no incluye
-fichas de habitación).
+El catálogo incluye también las cuatro carpetas nuevas de `images/Tiles/`
+(408 fichas en total, con nombres únicos y tamaño calculado como
+`round(píxel / 72)`):
+
+| Carpeta | Prefijo en el catálogo | Fichas |
+|---|---|---:|
+| `Descent_2_Tiles/` | `Descent2_<archivo>` | 69 |
+| `Dun/` | `Dun_<archivo>` | 95 |
+| `Loke_Maps/` | `Loke_<subcarpeta>_<archivo>` | 154 |
+| `Module_Tiles/` | `Module_<archivo>` | 32 |
+
+Las dos páginas `Loke_Maps/Dungeon/Vol2/TEST/page_11.png` y `page_12.png`,
+idénticas a las de `Vol2`, no se duplican en la paleta. Las fichas de
+`Loke_Maps/Dungeon/Vol2/TEST/` de 3600×3600 px ocupan **50×50** casillas, por
+lo que el editor admite mapas de hasta 64×64.
+
+La interfaz gráfica carga los PNG/JPG de `images/Tiles/` **bajo demanda** y
+recorta la porción correspondiente a cada casilla visible (con niebla de
+guerra). El editor permite colocarlas desde la categoría **Fichas** de la
+paleta (con vista previa translúcida, rotación con `R` y guardado en
+`[ROOM_TILES]`).
 
 ---
 
