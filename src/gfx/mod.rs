@@ -523,6 +523,7 @@ fn dice_rolls_for(events: &[Event]) -> VecDeque<state::DiceRoll> {
                         title: format!("Movimiento de {name} ({} dados)", move_faces.len()),
                         faces,
                         faces2: Vec::new(),
+                        faces2_slots: 0,
                         result: format!("Mueves {movement}."),
                     });
                 }
@@ -558,6 +559,7 @@ fn dice_rolls_for(events: &[Event]) -> VecDeque<state::DiceRoll> {
                     ),
                     faces: attack_faces,
                     faces2: defense_faces,
+                    faces2_slots: *defense_dice as usize,
                     result: {
                         let hits = if *blunt { "impactos" } else { "calaveras" };
                         let mut text = format!(
@@ -592,6 +594,7 @@ fn dice_rolls_for(events: &[Event]) -> VecDeque<state::DiceRoll> {
                         ),
                         faces,
                         faces2: Vec::new(),
+                        faces2_slots: 0,
                         result: if *dodged {
                             "¡Esquivada!".into()
                         } else {
@@ -606,6 +609,7 @@ fn dice_rolls_for(events: &[Event]) -> VecDeque<state::DiceRoll> {
                     title: format!("{name} desactiva la trampa"),
                     faces: vec![DiceFaceView::Combat(*face)],
                     faces2: Vec::new(),
+                    faces2_slots: 0,
                     result: "¡Desactivada!".into(),
                 });
             }
@@ -617,6 +621,7 @@ fn dice_rolls_for(events: &[Event]) -> VecDeque<state::DiceRoll> {
                     title: format!("{name} falla al desactivar"),
                     faces: vec![DiceFaceView::Combat(*face)],
                     faces2: Vec::new(),
+                    faces2_slots: 0,
                     result: format!("La trampa se dispara: {damage} de daño."),
                 });
             }
@@ -631,6 +636,7 @@ fn dice_rolls_for(events: &[Event]) -> VecDeque<state::DiceRoll> {
                     title: "Dado de eventos de Zargon".to_string(),
                     faces: vec![DiceFaceView::Red(*roll)],
                     faces2: Vec::new(),
+                    faces2_slots: 0,
                     result: if *drawn {
                         format!("{roll} (umbral {threshold}): ¡se roba carta!")
                     } else {
@@ -650,6 +656,7 @@ fn dice_rolls_for(events: &[Event]) -> VecDeque<state::DiceRoll> {
                     title: title.clone(),
                     faces,
                     faces2: Vec::new(),
+                    faces2_slots: 0,
                     result: result.clone(),
                 });
             }
@@ -666,6 +673,7 @@ fn dice_rolls_for(events: &[Event]) -> VecDeque<state::DiceRoll> {
                     title: format!("Salto de {name}"),
                     faces,
                     faces2: Vec::new(),
+                    faces2_slots: 0,
                     result: if *success {
                         "¡Salta la trampa!".into()
                     } else {
@@ -686,6 +694,7 @@ fn dice_rolls_for(events: &[Event]) -> VecDeque<state::DiceRoll> {
                     title: format!("{spell} ({caster_name})"),
                     faces,
                     faces2: Vec::new(),
+                    faces2_slots: 0,
                     result: result.clone(),
                 });
             }
@@ -701,6 +710,7 @@ fn dice_rolls_for(events: &[Event]) -> VecDeque<state::DiceRoll> {
                     title: title.clone(),
                     faces,
                     faces2: Vec::new(),
+                    faces2_slots: 0,
                     result: result.clone(),
                 });
             }
@@ -716,6 +726,7 @@ fn dice_rolls_for(events: &[Event]) -> VecDeque<state::DiceRoll> {
                     title: "Salida de la escalera mágica (2 dados rojos)".to_string(),
                     faces,
                     faces2: Vec::new(),
+                    faces2_slots: 0,
                     result: if *success {
                         format!("{total}: ¡salís de la misión!")
                     } else {
@@ -742,6 +753,7 @@ fn dice_rolls_for(events: &[Event]) -> VecDeque<state::DiceRoll> {
                     title: format!("Puerta mágica de {name} (2 dados rojos)"),
                     faces,
                     faces2: Vec::new(),
+                    faces2_slots: 0,
                     result,
                 });
             }
@@ -820,6 +832,7 @@ fn resolve_batch(game: &mut GameState, ui: &mut UiState, action: Option<crate::A
     let resolving_card = action
         .as_ref()
         .is_some_and(|a| matches!(a, crate::Action::ResolveCard));
+    let visual_map_before = game.board.map.clone();
     let events = match action {
         Some(action) => game.apply(action),
         None => game.run_pending_enemy_phase(),
@@ -901,6 +914,7 @@ fn resolve_batch(game: &mut GameState, ui: &mut UiState, action: Option<crate::A
             ui.dice_history.drain(0..excess);
         }
         ui.dice_queue.append(&mut rolls);
+        ui.pending_map = Some(visual_map_before);
         ui.pending_commit_silent = resolving_card;
         ui.pending_commit.extend(events);
     }
@@ -940,6 +954,7 @@ fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen
             screen.ui.dice_queue.clear();
             screen.ui.pending_commit.clear();
             screen.ui.pending_commit_silent = false;
+            screen.ui.pending_map = None;
             screen.ui.dead_ghosts.clear();
             screen.ui.enemy_queue.clear();
             screen.ui.enemy_anim = None;
@@ -1101,6 +1116,7 @@ fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen
                     ui.dice_queue.clear();
                     ui.pending_commit.clear();
                     ui.pending_commit_silent = false;
+                    ui.pending_map = None;
                     ui.dead_ghosts.clear();
                     ui.enemy_queue.clear();
                     ui.enemy_anim = None;
@@ -1267,5 +1283,146 @@ fn editor_frame(ed: &mut editor::EditorState, assets: &assets::Assets) -> Option
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::dice::{DiceFace, ScriptedDice};
+    use crate::entity::EntityId;
+    use crate::game::{Action, Event, GameState};
+    use crate::map::{Map, Tile};
+
+    fn attack_event(
+        attack_hits: u8,
+        attack_faces: Vec<DiceFace>,
+        defense_faces: Vec<DiceFace>,
+    ) -> Event {
+        Event::AttackResolved {
+            attacker: EntityId(1),
+            attacker_name: "Bárbaro".to_string(),
+            defender: EntityId(2),
+            defender_name: "Goblin".to_string(),
+            attack_dice: attack_faces.len() as u8,
+            attack_hits,
+            attack_faces,
+            defense_dice: 1,
+            defense_blocks: 0,
+            defense_faces,
+            defender_is_hero: false,
+            damage: 0,
+            killed: false,
+            blunt: false,
+            stunned: false,
+        }
+    }
+
+    #[test]
+    fn attack_roll_keeps_defense_row_slots_on_a_miss() {
+        let event = attack_event(
+            0,
+            vec![
+                DiceFace::WhiteShield,
+                DiceFace::WhiteShield,
+                DiceFace::WhiteShield,
+            ],
+            Vec::new(),
+        );
+        let rolls = dice_rolls_for(&[event]);
+        let roll = &rolls[0];
+        assert_eq!(roll.faces.len(), 3);
+        assert!(
+            roll.faces2.is_empty(),
+            "la defensa no se tira si el ataque falla"
+        );
+        assert_eq!(
+            roll.faces2_slots, 1,
+            "la fila de defensa debe ocupar su hueco aunque no se tire para no delatar el resultado"
+        );
+    }
+
+    #[test]
+    fn attack_roll_shows_rolled_defense_when_attack_hits() {
+        let event = attack_event(
+            1,
+            vec![
+                DiceFace::Skull,
+                DiceFace::WhiteShield,
+                DiceFace::WhiteShield,
+            ],
+            vec![DiceFace::BlackShield],
+        );
+        let rolls = dice_rolls_for(&[event]);
+        let roll = &rolls[0];
+        assert_eq!(roll.faces.len(), 3);
+        assert_eq!(roll.faces2.len(), 1);
+        assert_eq!(roll.faces2_slots, 1);
+    }
+
+    #[test]
+    fn failed_jump_hides_trap_reveal_until_dice_modal_closes() {
+        let map = Map::parse(
+            "[TILES]\n\
+             #####\n\
+             #1P1#\n\
+             #####\n\
+             [ENTITIES]\n\
+             Hero, 1, 1, 1, Human, Barbarian, broad_sword",
+        )
+        .unwrap();
+        let mut game =
+            GameState::with_dice(map, Box::new(ScriptedDice::new(vec![DiceFace::Skull])));
+        game.turn = crate::turn::HeroTurnState {
+            movement_total: 6,
+            movement_remaining: 6,
+            moved: false,
+            action_taken: false,
+            primary_taken: false,
+            search_taken: false,
+            turn_over: false,
+            must_leave: false,
+            door_crossed: false,
+            allow_split_move: false,
+            pending_move: None,
+        };
+        if let Some(Tile::Pit {
+            discovered,
+            identified,
+            ..
+        }) = game.board.map.tile_at_mut(2, 1)
+        {
+            *discovered = true;
+            *identified = false;
+        }
+        let mut ui = UiState::default();
+        resolve_batch(
+            &mut game,
+            &mut ui,
+            Some(Action::Jump(crate::Direction::East)),
+        );
+        assert!(!ui.dice_queue.is_empty());
+        assert!(
+            matches!(
+                ui.pending_map.as_ref().and_then(|m| m.tile_at(2, 1)),
+                Some(Tile::Pit {
+                    identified: false,
+                    ..
+                })
+            ),
+            "la trampa no debe delatarse antes de ver la tirada"
+        );
+        assert!(
+            matches!(
+                game.board.map.tile_at(2, 1),
+                Some(Tile::Pit {
+                    identified: true,
+                    ..
+                })
+            ),
+            "el estado real sí se actualiza para continuar la partida"
+        );
+        ui.close_modal();
+        assert!(ui.pending_map.is_none());
     }
 }

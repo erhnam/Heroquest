@@ -312,7 +312,7 @@ fn stairs_art(w: u32, h: u32) -> Option<TileIcon> {
 }
 
 pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super::assets::Assets) {
-    let map = &game.board.map;
+    let map = ui.pending_map.as_ref().unwrap_or(&game.board.map);
     let tile = layout.tile;
     // Escaleras: un solo PNG por bloque rectangular visible (2x2, 5x1...).
     let blocks = stairs_blocks(map);
@@ -568,7 +568,7 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
     // Muebles (segunda pasada: los PNG pueden ocupar varias casillas y no
     // deben ser tapados por el fondo de las celdas vecinas). Los de sala
     // solo se dibujan si la sala está activa (colocada al abrir su puerta).
-    for furniture in &game.board.map.furniture {
+    for furniture in &map.furniture {
         // Un mueble de varias casillas puede cruzar sala y pasillo: se dibuja
         // si se ve cualquiera de sus casillas, no solo el ancla.
         let mut visible = false;
@@ -580,9 +580,7 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
                 }
                 let room = map.room_id_at(fx, fy);
                 if room == 0
-                    || game
-                        .board
-                        .map
+                    || map
                         .active_rooms
                         .get(room as usize)
                         .copied()

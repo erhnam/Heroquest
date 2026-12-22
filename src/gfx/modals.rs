@@ -691,12 +691,17 @@ fn draw_dice_tray(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
         ui.close_modal();
         return;
     };
-    let rows_data: Vec<&[DiceFaceView]> = if roll.faces2.is_empty() {
-        vec![&roll.faces]
+    let defense_slots = roll.faces2.len().max(roll.faces2_slots);
+    let has_defense_row = defense_slots > 0 || !roll.faces2.is_empty();
+    let rows_data: Vec<(&[DiceFaceView], usize)> = if has_defense_row {
+        vec![
+            (roll.faces.as_slice(), roll.faces.len()),
+            (roll.faces2.as_slice(), defense_slots),
+        ]
     } else {
-        vec![&roll.faces, &roll.faces2]
+        vec![(roll.faces.as_slice(), roll.faces.len())]
     };
-    let n: usize = rows_data.iter().map(|f| f.len()).sum();
+    let n: usize = rows_data.iter().map(|(_, len)| *len).sum();
     let die = if n > 6 { 48.0 } else { 62.0 };
     let per_row = 4usize;
     // Alto real: botón de tirar (si toca), etiquetas, dados, resultado y
@@ -705,11 +710,11 @@ fn draw_dice_tray(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
     if !ui.dice_rolling {
         content += 62.0;
     }
-    for faces in &rows_data {
+    for (_, len) in &rows_data {
         if rows_data.len() > 1 {
             content += 24.0;
         }
-        content += faces.len().div_ceil(per_row).max(1) as f32 * (die + 10.0) + 10.0;
+        content += len.div_ceil(per_row).max(1) as f32 * (die + 10.0) + 10.0;
     }
     let w = 620.0_f32.min(screen_width() - 40.0);
     let h = (content + 112.0).clamp(240.0, screen_height() - 70.0);
@@ -756,7 +761,8 @@ fn draw_dice_tray(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
         y += 62.0;
     }
 
-    for (ri, faces) in rows_data.iter().enumerate() {
+    for (ri, (faces, len)) in rows_data.iter().enumerate() {
+        let len = *len;
         if rows_data.len() > 1 {
             let label = if ri == 0 { "ATAQUE" } else { "DEFENSA" };
             super::menu::text(
@@ -768,31 +774,35 @@ fn draw_dice_tray(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
             );
             y += 24.0;
         }
-        let per = faces.len().min(per_row).max(1);
+        let per = len.min(per_row).max(1);
         let row_w = per as f32 * (die + 10.0) - 10.0;
         let sx = area.x + (area.w - row_w) / 2.0;
-        let rows_here = faces.len().div_ceil(per_row).max(1);
-        for i in 0..faces.len() {
+        let rows_here = len.div_ceil(per_row).max(1);
+        for i in 0..len {
             let shown: Option<&str> = if !rolling {
                 Some(crate::gfx::assets::blank_die())
             } else if !landed {
-                Some(match faces[i] {
-                    DiceFaceView::Combat(_) => [
-                        "images/dice/skull.png",
-                        "images/dice/white_shield.png",
-                        "images/dice/black_shield.png",
-                    ][macroquad::rand::gen_range(0, 3)],
-                    DiceFaceView::Red(_) => match macroquad::rand::gen_range(1, 7) {
+                match faces.get(i) {
+                    Some(DiceFaceView::Combat(_)) | None => Some(
+                        [
+                            "images/dice/skull.png",
+                            "images/dice/white_shield.png",
+                            "images/dice/black_shield.png",
+                        ][macroquad::rand::gen_range(0, 3)],
+                    ),
+                    Some(DiceFaceView::Red(_)) => Some(match macroquad::rand::gen_range(1, 7) {
                         1 => "images/dice/red_1.png",
                         2 => "images/dice/red_2.png",
                         3 => "images/dice/red_3.png",
                         4 => "images/dice/red_4.png",
                         5 => "images/dice/red_5.png",
                         _ => "images/dice/red_6.png",
-                    },
-                })
+                    }),
+                }
+            } else if let Some(face) = faces.get(i) {
+                face.png()
             } else {
-                faces[i].png()
+                Some(crate::gfx::assets::blank_die())
             };
             let col = i % per_row;
             let row = i / per_row;

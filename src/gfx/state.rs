@@ -232,6 +232,10 @@ pub struct DiceRoll {
     pub faces: Vec<DiceFaceView>,
     /// Segunda fila optativa (defensa bajo el ataque).
     pub faces2: Vec<DiceFaceView>,
+    /// Número de casillas de la segunda fila aunque no se hayan tirado dados
+    /// (p. ej. ataque fallido: la defensa no se tira, pero la fila se muestra
+    /// para no delatar el resultado antes de pulsar ¡TIRAR!).
+    pub faces2_slots: usize,
     pub result: String,
 }
 
@@ -390,6 +394,9 @@ pub struct UiState {
     /// El lote de `pending_commit` viene de resolver una carta ya mostrada:
     /// no debe abrir avisos modales duplicados.
     pub pending_commit_silent: bool,
+    /// Foto visual del mapa anterior a la acción cuyas tiradas están en
+    /// pantalla: evita descubrir trampas o cambios antes de tirar/aceptar.
+    pub pending_map: Option<crate::map::Map>,
     last_hero: Option<crate::entity::EntityId>,
 }
 
@@ -449,6 +456,7 @@ impl Default for UiState {
             dice_land_at: 0.0,
             pending_commit: Vec::new(),
             pending_commit_silent: false,
+            pending_map: None,
             last_hero: None,
         }
     }
@@ -464,6 +472,7 @@ impl UiState {
 
     pub fn close_modal(&mut self) {
         self.modal = Modal::None;
+        self.pending_map = None;
         self.mode = InputMode::Move;
         self.drag_path.clear();
         self.pending_drag.clear();
@@ -641,6 +650,7 @@ mod tests {
             after_steps: 0,
             faces: vec![DiceFaceView::Combat(crate::dice::DiceFace::WhiteShield)],
             faces2: Vec::new(),
+            faces2_slots: 0,
             result: "¡Salta la trampa!".to_string(),
         });
         ui.tick_hero(10.0);
