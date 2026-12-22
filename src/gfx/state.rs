@@ -491,6 +491,11 @@ impl UiState {
 
     /// Avanza la cola de pasos de héroes con la misma cadencia que Zargon.
     pub fn tick_hero(&mut self, now: f64) {
+        // El movimiento del héroe se muestra después de ver y aceptar las
+        // tiradas (p. ej. el salto de una trampa): nunca antes de los dados.
+        if self.modal != Modal::None || !self.dice_queue.is_empty() {
+            return;
+        }
         let dur = if self.reduce_motion {
             0.0
         } else {
@@ -602,5 +607,47 @@ impl UiState {
                 self.cursor = (hero.position.x, hero.position.y);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn hero_movement_waits_until_dice_are_seen() {
+        let mut ui = UiState::default();
+        ui.hero_queue.push_back(EnemyStep {
+            id: crate::entity::EntityId(1),
+            from: (0, 0),
+            to: (2, 0),
+        });
+
+        // Con la bandeja de dados abierta el héroe sigue en su casilla de origen.
+        ui.modal = Modal::Dice;
+        ui.tick_hero(10.0);
+        assert!(ui.hero_anim.is_none());
+        assert_eq!(ui.hero_queue.len(), 1);
+
+        // Aunque el modal aún no se haya abierto, una tirada pendiente bloquea
+        // la animación para que no se adelante a los dados.
+        ui.modal = Modal::None;
+        ui.dice_queue.push_back(DiceRoll {
+            title: "Salto de Bárbaro".to_string(),
+            after_steps: 0,
+            faces: vec![DiceFaceView::Combat(crate::dice::DiceFace::WhiteShield)],
+            faces2: Vec::new(),
+            result: "¡Salta la trampa!".to_string(),
+        });
+        ui.tick_hero(10.0);
+        assert!(ui.hero_anim.is_none());
+        assert_eq!(ui.hero_queue.len(), 1);
+
+        // Tras cerrar las tiradas se anima el salto.
+        ui.dice_queue.clear();
+        ui.tick_hero(10.0);
+        let anim = ui.hero_anim.expect("animación de salto");
+        assert_eq!((anim.from, anim.to), ((0, 0), (2, 0)));
+        assert!(ui.hero_queue.is_empty());
     }
 }

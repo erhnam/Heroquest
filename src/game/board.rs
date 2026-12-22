@@ -5133,6 +5133,15 @@ impl Board {
             };
             turn.movement_remaining = turn.movement_remaining.saturating_sub(2);
             turn.end_turn();
+            // Paso visual hasta la trampa: la UI lo anima después de mostrar
+            // la tirada del salto, no antes.
+            events.push(Event::Moved {
+                hero,
+                name: name.clone(),
+                from,
+                to: trap_pos,
+                remaining: turn.movement_remaining,
+            });
             events.push(Event::TrapTriggered {
                 hero,
                 name,

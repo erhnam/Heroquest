@@ -2643,6 +2643,11 @@ fn jump_roll_failure_stays_on_trap_and_triggers_it() {
         e,
         Event::JumpRoll { success: false, faces, .. } if faces == &[DiceFace::Skull]
     )));
+    assert!(events.iter().any(|e| matches!(
+        e,
+        Event::Moved { from, to, .. }
+            if (from.x, from.y) == (1, 1) && (to.x, to.y) == (2, 1)
+    )));
     assert!(
         events
             .iter()
