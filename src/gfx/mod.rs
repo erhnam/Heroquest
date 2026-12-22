@@ -1257,8 +1257,13 @@ fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen
 /// Un frame del editor de misiones.
 fn editor_frame(ed: &mut editor::EditorState, assets: &assets::Assets) -> Option<Screen> {
     use editor::{EditorOutcome, draw_editor, handle_editor};
+    let previous_scale = menu::font_scale();
+    let boost = (screen_height() / 1080.0).clamp(1.0, 1.25) * 1.22;
+    menu::set_font_scale((previous_scale * boost).min(1.6));
     draw_editor(ed, assets);
-    match handle_editor(ed) {
+    let outcome = handle_editor(ed);
+    menu::set_font_scale(previous_scale);
+    match outcome {
         EditorOutcome::Continue => None,
         EditorOutcome::Exit => Some(Screen::Menu(fresh_menu())),
         EditorOutcome::Play(path) => Some(Screen::CardPool {

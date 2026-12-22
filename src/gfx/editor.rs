@@ -5978,22 +5978,33 @@ const MIN_MAP_W: usize = 8;
 const MAX_MAP_W: usize = 64;
 const MIN_MAP_H: usize = 8;
 const MAX_MAP_H: usize = 64;
-const PANEL_W: f32 = 380.0;
+const PANEL_W: f32 = 440.0;
 const PANEL_MARGIN: f32 = 10.0;
-const INFO_H: f32 = 146.0;
+const TOP_BAR_H: f32 = 56.0;
+const BOTTOM_BAR_H: f32 = 30.0;
+const INFO_H: f32 = 176.0;
 const CARD_GAP: f32 = 8.0;
-const CARD_H: f32 = 88.0;
+const CARD_H: f32 = 104.0;
 
 fn point_in_rect(r: Rect, p: Vec2) -> bool {
     p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h
 }
 
+fn canvas_rect(panel_w: f32) -> Rect {
+    Rect::new(
+        8.0,
+        TOP_BAR_H + 8.0,
+        (screen_width() - panel_w - 24.0).max(160.0),
+        (screen_height() - TOP_BAR_H - BOTTOM_BAR_H - 16.0).max(160.0),
+    )
+}
+
 fn panel_rect() -> Rect {
     Rect::new(
         screen_width() - PANEL_W - PANEL_MARGIN,
-        PANEL_MARGIN,
+        TOP_BAR_H + 8.0,
         PANEL_W,
-        screen_height() - PANEL_MARGIN * 2.0,
+        (screen_height() - TOP_BAR_H - BOTTOM_BAR_H - 16.0).max(240.0),
     )
 }
 
@@ -6005,39 +6016,32 @@ struct PanelLayout {
     grid: Rect,
     scrollbar: Rect,
     info: Option<Rect>,
-    footer: Rect,
 }
 
 fn panel_layout(step: EditorStep) -> PanelLayout {
     let panel = panel_rect();
     let pad = 12.0;
-    let header = Rect::new(panel.x + pad, panel.y + 10.0, panel.w - pad * 2.0, 58.0);
-    let footer = Rect::new(
-        panel.x + pad,
-        panel.y + panel.h - 10.0 - 40.0,
-        panel.w - pad * 2.0,
-        40.0,
-    );
+    let header = Rect::new(panel.x + pad, panel.y + 8.0, panel.w - pad * 2.0, 88.0);
     let has_palette = !PaletteCategory::for_step(step).is_empty();
     let info = has_palette.then(|| {
         Rect::new(
             panel.x + pad,
-            footer.y - 8.0 - INFO_H,
+            panel.y + panel.h - pad - INFO_H,
             panel.w - pad * 2.0,
             INFO_H,
         )
     });
-    let body_top = header.y + header.h + 8.0;
-    let body_bottom = info.map(|r| r.y - 8.0).unwrap_or(footer.y - 8.0);
+    let body_top = header.y + header.h + 6.0;
+    let body_bottom = info.map(|r| r.y - 8.0).unwrap_or(panel.y + panel.h - pad);
     let body = Rect::new(
         panel.x + pad,
         body_top,
         panel.w - pad * 2.0,
         (body_bottom - body_top).max(120.0),
     );
-    let rail_w = 116.0;
+    let rail_w = 132.0;
     let rail = Rect::new(body.x, body.y, rail_w, body.h);
-    let grid_x = rail.x + rail.w + 8.0;
+    let grid_x = rail.x + rail.w + 10.0;
     let grid_w = (body.x + body.w - grid_x).max(80.0);
     let grid = Rect::new(grid_x, body.y, grid_w, body.h);
     let scrollbar = Rect::new(grid.x + grid.w - 7.0, grid.y, 7.0, grid.h);
@@ -6049,7 +6053,6 @@ fn panel_layout(step: EditorStep) -> PanelLayout {
         grid,
         scrollbar,
         info,
-        footer,
     }
 }
 
@@ -6097,15 +6100,27 @@ fn step_short_name(step: EditorStep) -> &'static str {
 
 fn step_tab_rects(header: Rect, kind: EditorKind) -> Vec<(EditorStep, Rect)> {
     let steps = editor_steps(kind);
-    let gap = 3.0;
-    let n = steps.len();
-    let w = (header.w - gap * (n.saturating_sub(1)) as f32) / n.max(1) as f32;
-    let y = header.y + 28.0;
-    let h = 26.0;
+    let cols = 5usize;
+    let gap = 5.0;
+    let w = ((header.w - gap * (cols.saturating_sub(1)) as f32) / cols as f32).max(40.0);
+    let y = header.y + 30.0;
+    let h = 25.0;
     steps
         .iter()
         .enumerate()
-        .map(|(i, step)| (*step, Rect::new(header.x + i as f32 * (w + gap), y, w, h)))
+        .map(|(i, step)| {
+            let row = i / cols;
+            let col = i % cols;
+            (
+                *step,
+                Rect::new(
+                    header.x + col as f32 * (w + gap),
+                    y + row as f32 * (h + 4.0),
+                    w,
+                    h,
+                ),
+            )
+        })
         .collect()
 }
 
@@ -6974,6 +6989,247 @@ fn draw_selector_dialog(sel: &SelectorState) {
     }
 }
 
+fn draw_editor_backdrop() {
+    use macroquad::prelude::*;
+    let (w, h) = (screen_width(), screen_height());
+    draw_rectangle(0.0, 0.0, w, h, Color::new(0.050, 0.043, 0.075, 1.0));
+    // Viñeta suave para dar profundidad al lienzo.
+    for i in 0..10 {
+        let k = i as f32 / 10.0;
+        draw_rectangle_lines(
+            k * w * 0.25,
+            k * h * 0.25,
+            w * (1.0 - k * 0.5),
+            h * (1.0 - k * 0.5),
+            2.0,
+            Color::new(0.0, 0.0, 0.0, 0.035),
+        );
+    }
+    let canvas = canvas_rect(PANEL_W);
+    draw_rectangle(
+        canvas.x,
+        canvas.y,
+        canvas.w,
+        canvas.h,
+        Color::new(0.072, 0.065, 0.100, 1.0),
+    );
+    let grid_step = 36.0;
+    let mut x = canvas.x + grid_step;
+    while x < canvas.x + canvas.w {
+        draw_line(
+            x,
+            canvas.y,
+            x,
+            canvas.y + canvas.h,
+            1.0,
+            Color::new(1.0, 1.0, 1.0, 0.022),
+        );
+        x += grid_step;
+    }
+    let mut y = canvas.y + grid_step;
+    while y < canvas.y + canvas.h {
+        draw_line(
+            canvas.x,
+            y,
+            canvas.x + canvas.w,
+            y,
+            1.0,
+            Color::new(1.0, 1.0, 1.0, 0.022),
+        );
+        y += grid_step;
+    }
+    draw_rectangle_lines(
+        canvas.x,
+        canvas.y,
+        canvas.w,
+        canvas.h,
+        1.5,
+        Color::new(0.30, 0.27, 0.38, 1.0),
+    );
+    // Barra superior.
+    draw_rectangle(0.0, 0.0, w, TOP_BAR_H, Color::new(0.088, 0.076, 0.122, 1.0));
+    draw_rectangle(
+        0.0,
+        TOP_BAR_H - 2.0,
+        w,
+        2.0,
+        Color::new(0.95, 0.80, 0.35, 0.55),
+    );
+    // Barra de estado inferior.
+    draw_rectangle(
+        0.0,
+        h - BOTTOM_BAR_H,
+        w,
+        BOTTOM_BAR_H,
+        Color::new(0.078, 0.068, 0.108, 1.0),
+    );
+    draw_rectangle(
+        0.0,
+        h - BOTTOM_BAR_H,
+        w,
+        1.0,
+        Color::new(0.95, 0.80, 0.35, 0.35),
+    );
+}
+
+fn draw_top_bar(ed: &EditorState) {
+    use macroquad::prelude::*;
+    let w = screen_width();
+    // Emblema.
+    draw_circle(
+        28.0,
+        TOP_BAR_H / 2.0,
+        17.0,
+        Color::new(0.12, 0.10, 0.17, 1.0),
+    );
+    draw_circle(28.0, TOP_BAR_H / 2.0, 15.0, crate::gfx::menu::GOLD);
+    draw_circle(
+        28.0,
+        TOP_BAR_H / 2.0,
+        12.0,
+        Color::new(0.09, 0.075, 0.125, 1.0),
+    );
+    crate::gfx::menu::text_centered(
+        "HQ",
+        28.0,
+        TOP_BAR_H / 2.0 + 4.0,
+        10.5,
+        crate::gfx::menu::GOLD,
+    );
+    crate::gfx::menu::text("HEROQUEST", 54.0, 24.0, 16.5, crate::gfx::menu::GOLD);
+    crate::gfx::menu::text(
+        if ed.kind == EditorKind::Campaign {
+            "EDITOR DE CAMPAÑA"
+        } else {
+            "EDITOR DE MISIONES"
+        },
+        54.0,
+        42.0,
+        10.5,
+        crate::gfx::menu::MUTED,
+    );
+    draw_line(
+        236.0,
+        12.0,
+        236.0,
+        TOP_BAR_H - 12.0,
+        1.0,
+        crate::gfx::menu::EDGE,
+    );
+    // Tipo de contenido.
+    let kind_label = match ed.kind {
+        EditorKind::Mission => "MISIÓN",
+        EditorKind::Campaign => "CAMPAÑA",
+    };
+    let pill = Rect::new(250.0, 15.0, 96.0, 26.0);
+    draw_rectangle(
+        pill.x,
+        pill.y,
+        pill.w,
+        pill.h,
+        if ed.kind == EditorKind::Campaign {
+            Color::new(0.22, 0.18, 0.30, 1.0)
+        } else {
+            Color::new(0.18, 0.16, 0.24, 1.0)
+        },
+    );
+    draw_rectangle_lines(pill.x, pill.y, pill.w, pill.h, 1.0, crate::gfx::menu::GOLD);
+    crate::gfx::menu::text_centered(
+        kind_label,
+        pill.x + pill.w / 2.0,
+        pill.y + 18.0,
+        10.5,
+        crate::gfx::menu::GOLD,
+    );
+    // Título de la misión/campaña.
+    let title = if ed.kind == EditorKind::Campaign && !ed.campaign_title.trim().is_empty() {
+        ed.campaign_title.clone()
+    } else if !ed.mission_title.trim().is_empty() {
+        ed.mission_title.clone()
+    } else {
+        ed.name.replace('_', " ")
+    };
+    let title_x = 364.0;
+    let right_reserved = 390.0;
+    let title_w = (w - title_x - right_reserved).max(140.0);
+    let shown = crate::gfx::menu::ellipsis(&title, title_w, 14);
+    crate::gfx::menu::text(&shown, title_x, 35.0, 13.5, WHITE);
+    // Indicadores derecha: tamaño y zoom.
+    let size_pill = Rect::new(w - 300.0, 14.0, 136.0, 28.0);
+    draw_rectangle(
+        size_pill.x,
+        size_pill.y,
+        size_pill.w,
+        size_pill.h,
+        Color::new(0.11, 0.10, 0.15, 1.0),
+    );
+    draw_rectangle_lines(
+        size_pill.x,
+        size_pill.y,
+        size_pill.w,
+        size_pill.h,
+        1.0,
+        crate::gfx::menu::EDGE,
+    );
+    crate::gfx::menu::text_centered(
+        &format!("MAPA {}×{}", ed.width, ed.height),
+        size_pill.x + size_pill.w / 2.0,
+        size_pill.y + 19.0,
+        10.5,
+        WHITE,
+    );
+    let zoom_pill = Rect::new(w - 154.0, 14.0, 132.0, 28.0);
+    draw_rectangle(
+        zoom_pill.x,
+        zoom_pill.y,
+        zoom_pill.w,
+        zoom_pill.h,
+        Color::new(0.11, 0.10, 0.15, 1.0),
+    );
+    draw_rectangle_lines(
+        zoom_pill.x,
+        zoom_pill.y,
+        zoom_pill.w,
+        zoom_pill.h,
+        1.0,
+        crate::gfx::menu::EDGE,
+    );
+    crate::gfx::menu::text_centered(
+        &format!("ZOOM {:.0}%", ed.zoom * 100.0),
+        zoom_pill.x + zoom_pill.w / 2.0,
+        zoom_pill.y + 19.0,
+        10.5,
+        crate::gfx::menu::GOLD,
+    );
+}
+
+fn draw_bottom_bar(ed: &EditorState) {
+    use macroquad::prelude::*;
+    let w = screen_width();
+    let h = screen_height();
+    let y = h - BOTTOM_BAR_H;
+    draw_circle(18.0, y + BOTTOM_BAR_H / 2.0, 4.0, crate::gfx::menu::GOLD);
+    let status_w = (w * 0.52).max(200.0);
+    let status = crate::gfx::menu::ellipsis(&ed.status, status_w, 11);
+    crate::gfx::menu::text(
+        &status,
+        28.0,
+        y + 20.0,
+        11.0,
+        Color::new(1.0, 0.92, 0.68, 1.0),
+    );
+    let help = crate::gfx::menu::ellipsis(footer_help(ed.step), (w * 0.44).max(160.0), 10);
+    let size = crate::gfx::menu::scaled(10.0).round() as u16;
+    let dims = measure_text(&help, None, size, 1.0);
+    crate::gfx::menu::text(
+        &help,
+        (w - 16.0 - dims.width).max(12.0),
+        y + 20.0,
+        10.0,
+        crate::gfx::menu::MUTED,
+    );
+}
+
 /// Dibuja el editor: rejilla + paleta lateral con miniaturas reales. El
 /// submenú inicial ocupa toda la pantalla como el menú principal; la lista
 /// para editar se muestra como modal sobre el editor.
@@ -6982,8 +7238,11 @@ pub fn draw_editor(ed: &mut EditorState, assets: &Assets) {
         draw_entry_menu(ed);
         return;
     }
+    draw_editor_backdrop();
     draw_grid(ed, assets);
     draw_panel(ed, assets);
+    draw_top_bar(ed);
+    draw_bottom_bar(ed);
     if ed.load_open {
         draw_edit_list(ed);
     }
@@ -6993,14 +7252,13 @@ pub fn draw_editor(ed: &mut EditorState, assets: &Assets) {
 }
 
 fn tile_px(ed: &EditorState, panel_w: f32) -> (f32, f32, f32) {
-    use macroquad::prelude::screen_height;
-    use macroquad::prelude::screen_width;
-    let base = ((screen_width() - panel_w - 20.0) / ed.width as f32)
-        .min((screen_height() - 20.0) / ed.height as f32)
-        .clamp(4.0, 48.0);
-    let tile = (base * ed.zoom).clamp(3.0, 120.0);
-    let ox = (screen_width() - panel_w - tile * ed.width as f32) / 2.0 + ed.pan.0;
-    let oy = (screen_height() - tile * ed.height as f32) / 2.0 + ed.pan.1;
+    let canvas = canvas_rect(panel_w);
+    let base = (canvas.w / ed.width as f32)
+        .min(canvas.h / ed.height as f32)
+        .clamp(4.0, 96.0);
+    let tile = (base * ed.zoom).clamp(3.0, 144.0);
+    let ox = canvas.x + (canvas.w - tile * ed.width as f32) / 2.0 + ed.pan.0;
+    let oy = canvas.y + (canvas.h - tile * ed.height as f32) / 2.0 + ed.pan.1;
     (ox, oy, tile)
 }
 
@@ -7031,17 +7289,20 @@ const LAYER_CHIP_LABELS: [&str; 11] = [
 
 fn layer_chip_rects() -> [(usize, Rect); 11] {
     use macroquad::prelude::*;
-    let w = 54.0;
-    let h = 18.0;
-    let gap = 4.0;
+    let avail = (canvas_rect(PANEL_W).w - 24.0).max(320.0);
+    let w = ((avail - 5.0 * 6.0) / 6.0).clamp(56.0, 82.0);
+    let h = 23.0;
+    let gap = 6.0;
+    let x0 = canvas_rect(PANEL_W).x + 10.0;
+    let y0 = canvas_rect(PANEL_W).y + 10.0;
     std::array::from_fn(|i| {
         let row = i / 6;
         let col = i % 6;
         (
             i,
             Rect::new(
-                8.0 + col as f32 * (w + gap),
-                8.0 + row as f32 * (h + 3.0),
+                x0 + col as f32 * (w + gap),
+                y0 + row as f32 * (h + 4.0),
                 w,
                 h,
             ),
@@ -7092,10 +7353,16 @@ fn toggle_layer(ed: &mut EditorState, index: usize) {
 
 fn minimap_rect(ed: &EditorState) -> Rect {
     use macroquad::prelude::*;
-    let max_w = 120.0;
-    let max_h = 88.0;
+    let canvas = canvas_rect(PANEL_W);
+    let max_w = 176.0;
+    let max_h = 130.0;
     let scale = (max_w / ed.width.max(1) as f32).min(max_h / ed.height.max(1) as f32);
-    Rect::new(8.0, 56.0, ed.width as f32 * scale, ed.height as f32 * scale)
+    Rect::new(
+        canvas.x + 10.0,
+        canvas.y + 66.0,
+        ed.width as f32 * scale,
+        ed.height as f32 * scale,
+    )
 }
 
 fn room_inspector_rect(ed: &EditorState) -> Option<Rect> {
@@ -7104,11 +7371,13 @@ fn room_inspector_rect(ed: &EditorState) -> Option<Rect> {
     if room == 0 {
         return None;
     }
-    let h = 176.0;
+    let canvas = canvas_rect(PANEL_W);
+    let h = 214.0;
+    let w = 320.0f32.min(canvas.w - 20.0);
     Some(Rect::new(
-        8.0,
-        (screen_height() - h - 8.0).max(150.0),
-        262.0,
+        canvas.x + 10.0,
+        (canvas.y + canvas.h - h - 10.0).max(canvas.y + 10.0),
+        w,
         h,
     ))
 }
@@ -8105,12 +8374,12 @@ fn draw_layer_chips(ed: &EditorState) {
                 crate::gfx::menu::EDGE
             },
         );
-        let label = crate::gfx::menu::ellipsis(LAYER_CHIP_LABELS[index], rect.w - 4.0, 8);
+        let label = crate::gfx::menu::ellipsis(LAYER_CHIP_LABELS[index], rect.w - 4.0, 10);
         crate::gfx::menu::text_centered(
             &label,
             rect.x + rect.w / 2.0,
-            rect.y + 13.0,
-            8.0,
+            rect.y + 16.0,
+            9.5,
             if active {
                 crate::gfx::menu::GOLD
             } else {
@@ -8209,10 +8478,12 @@ fn draw_minimap(ed: &EditorState, ox: f32, oy: f32, tile: f32) {
         );
     }
     // Rectángulo de la zona visible del tablero.
-    let board_right = (screen_width() - PANEL_W - 12.0).max(0.0);
-    let board_bottom = (screen_height() - 6.0).max(0.0);
-    let vx0 = ((0.0 - ox) / tile).clamp(0.0, ed.width as f32);
-    let vy0 = ((0.0 - oy) / tile).clamp(0.0, ed.height as f32);
+    let canvas = canvas_rect(PANEL_W);
+    let board_right = canvas.x + canvas.w;
+    let board_top = canvas.y;
+    let board_bottom = canvas.y + canvas.h;
+    let vx0 = ((canvas.x - ox) / tile).clamp(0.0, ed.width as f32);
+    let vy0 = ((board_top - oy) / tile).clamp(0.0, ed.height as f32);
     let vx1 = ((board_right - ox) / tile).clamp(0.0, ed.width as f32);
     let vy1 = ((board_bottom - oy) / tile).clamp(0.0, ed.height as f32);
     draw_rectangle_lines(
@@ -8226,8 +8497,8 @@ fn draw_minimap(ed: &EditorState, ox: f32, oy: f32, tile: f32) {
     crate::gfx::menu::text_centered(
         &format!("{:.0}%", ed.zoom * 100.0),
         rect.x + rect.w / 2.0,
-        rect.y + rect.h + 11.0,
-        9.0,
+        rect.y + rect.h + 13.0,
+        10.5,
         crate::gfx::menu::MUTED,
     );
 }
@@ -8590,12 +8861,20 @@ fn draw_room_inspector(
     draw_rectangle_lines(rect.x, rect.y, rect.w, rect.h, 1.5, crate::gfx::menu::GOLD);
     crate::gfx::menu::text(
         &format!("INSPECTOR · SALA {room} ({})", room_char(room, '?')),
-        rect.x + 8.0,
-        rect.y + 17.0,
-        12.0,
+        rect.x + 10.0,
+        rect.y + 20.0,
+        13.5,
         crate::gfx::menu::GOLD,
     );
-    let mut y = rect.y + 34.0;
+    draw_line(
+        rect.x + 8.0,
+        rect.y + 28.0,
+        rect.x + rect.w - 8.0,
+        rect.y + 28.0,
+        1.0,
+        crate::gfx::menu::EDGE,
+    );
+    let mut y = rect.y + 46.0;
     let lines = [
         format!("Rol: {}", tags.join(" / ")),
         format!("Casillas: {} · Ficha: {tile_name}", cells.len()),
@@ -8606,26 +8885,25 @@ fn draw_room_inspector(
         ),
     ];
     for line in lines {
-        for wrapped in crate::gfx::menu::wrap_all(&line, rect.w - 16.0, 11) {
+        for wrapped in crate::gfx::menu::wrap_all(&line, rect.w - 20.0, 12) {
             if y > rect.y + rect.h - 20.0 {
                 break;
             }
-            crate::gfx::menu::text(&wrapped, rect.x + 8.0, y, 11.0, WHITE);
-            y += 14.0;
+            crate::gfx::menu::text(&wrapped, rect.x + 10.0, y, 12.0, WHITE);
+            y += 16.0;
         }
     }
     if let Some(map) = map
         && let Some((_, note)) = map.room_notes.iter().find(|(r, _)| *r == room)
     {
-        for wrapped in crate::gfx::menu::wrap_all(&format!("Nota: {note}"), rect.w - 16.0, 10)
-            .into_iter()
-            .take(2)
+        for wrapped in
+            crate::gfx::menu::ellipsis(&format!("Nota: {note}"), rect.w - 20.0, 11).lines()
         {
-            if y + 12.0 > rect.y + rect.h - 4.0 {
+            if y + 15.0 > rect.y + rect.h - 4.0 {
                 break;
             }
-            crate::gfx::menu::text(&wrapped, rect.x + 8.0, y, 10.0, crate::gfx::menu::MUTED);
-            y += 12.0;
+            crate::gfx::menu::text(wrapped, rect.x + 10.0, y, 11.0, crate::gfx::menu::MUTED);
+            y += 15.0;
         }
     }
 }
@@ -8654,29 +8932,43 @@ fn draw_panel(ed: &mut EditorState, assets: &Assets) {
     let layout = panel_layout(ed.step);
     let mp = vec2(mouse_position().0, mouse_position().1);
     draw_rectangle(
+        layout.panel.x + 4.0,
+        layout.panel.y + 5.0,
+        layout.panel.w,
+        layout.panel.h,
+        Color::new(0.0, 0.0, 0.0, 0.35),
+    );
+    draw_rectangle(
         layout.panel.x,
         layout.panel.y,
         layout.panel.w,
         layout.panel.h,
-        crate::gfx::menu::PANEL,
+        Color::new(0.095, 0.085, 0.128, 1.0),
     );
     draw_rectangle_lines(
         layout.panel.x,
         layout.panel.y,
         layout.panel.w,
         layout.panel.h,
-        1.0,
+        1.5,
         crate::gfx::menu::EDGE,
+    );
+    draw_rectangle(
+        layout.panel.x,
+        layout.panel.y,
+        layout.panel.w,
+        3.0,
+        Color::new(0.95, 0.80, 0.35, 0.75),
     );
     crate::gfx::menu::text(
         if ed.kind == EditorKind::Campaign {
-            "EDITOR DE CAMPAÑA"
+            "PANEL DE CAMPAÑA"
         } else {
-            "EDITOR DE MISIONES"
+            "PANEL DE MISIÓN"
         },
         layout.header.x,
         layout.header.y + 20.0,
-        20.0,
+        16.0,
         crate::gfx::menu::GOLD,
     );
     for (tab_index, (step, rect)) in step_tab_rects(layout.header, ed.kind)
@@ -8736,22 +9028,6 @@ fn draw_panel(ed: &mut EditorState, assets: &Assets) {
     if let Some(info) = layout.info {
         draw_piece_info(ed, assets, info, current_palette_category(ed));
     }
-    let status = crate::gfx::menu::ellipsis(&ed.status, layout.footer.w, 12);
-    crate::gfx::menu::text(
-        &status,
-        layout.footer.x,
-        layout.footer.y + 13.0,
-        12.0,
-        crate::gfx::menu::GOLD,
-    );
-    let help = crate::gfx::menu::ellipsis(footer_help(ed.step), layout.footer.w, 11);
-    crate::gfx::menu::text(
-        &help,
-        layout.footer.x,
-        layout.footer.y + 31.0,
-        11.0,
-        crate::gfx::menu::MUTED,
-    );
 }
 
 fn draw_palette_body(ed: &EditorState, assets: &Assets, layout: &PanelLayout) {
@@ -8786,7 +9062,7 @@ fn draw_palette_body(ed: &EditorState, assets: &Assets, layout: &PanelLayout) {
                 crate::gfx::menu::EDGE
             },
         );
-        let icon_size = (rect.h - 8.0).clamp(16.0, 22.0);
+        let icon_size = (rect.h - 10.0).clamp(20.0, 28.0);
         let drawn = cat.icon().is_some_and(|path| {
             crate::gfx::assets::draw_fit(
                 assets,
@@ -8806,13 +9082,13 @@ fn draw_palette_body(ed: &EditorState, assets: &Assets, layout: &PanelLayout) {
                 crate::gfx::menu::EDGE,
             );
         }
-        let max_label_w = rect.w - 30.0 - if cat.shortcut().is_some() { 14.0 } else { 4.0 };
-        let label = crate::gfx::menu::ellipsis(cat.label(), max_label_w, 11);
+        let max_label_w = rect.w - 38.0 - if cat.shortcut().is_some() { 14.0 } else { 4.0 };
+        let label = crate::gfx::menu::ellipsis(cat.label(), max_label_w, 12);
         crate::gfx::menu::text(
             &label,
-            rect.x + 28.0,
+            rect.x + 36.0,
             rect.y + rect.h * 0.64,
-            11.0,
+            12.0,
             if selected {
                 crate::gfx::menu::GOLD
             } else {
@@ -8824,7 +9100,7 @@ fn draw_palette_body(ed: &EditorState, assets: &Assets, layout: &PanelLayout) {
                 shortcut,
                 rect.x + rect.w - 15.0,
                 rect.y + rect.h * 0.64,
-                10.0,
+                10.5,
                 crate::gfx::menu::MUTED,
             );
         }
