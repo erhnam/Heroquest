@@ -893,6 +893,13 @@ Derrota al Señor de los Brujos con el Filo del Espíritu.
   tras elegirla). Si la huella ya tiene suelo, se **respeta el id de sala
   existente** de cada casilla; las casillas de muro que falten se rellenan con
   el id de la sala existente más cercana de la ficha.
+- Las **fichas de habitación** y los **elementos del terreno** (escaleras,
+  trampas, fosos, rocas, puertas de casilla) también se pueden **mover**: clic
+  derecho para seleccionarlos y arrastrar con el botón izquierdo. Al mover una
+  ficha que ocupa exactamente su sala, la sala y el suelo generado se trasladan
+  con ella (el hueco antiguo vuelve a ser muro y el nuevo se rellena de suelo,
+  respetando los ids de las casillas que ya tenían suelo). Las escaleras 2×2 se
+  mueven completas conservando su giro.
 - **5 Tesoros**: añade (`A`) y edita tesoros especiales (`Treasure`, `Scroll`,
   `Weapon`, `Armor`, `Artifact`, `Equipment`, `Reagent`) con `1` sala,
   `2` etiqueta, `3` tipo, `4` valor y `5` opción extra; `Supr`/`X` borra.

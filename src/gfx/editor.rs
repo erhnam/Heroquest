@@ -3356,11 +3356,6 @@ impl EditorState {
         };
         let sel = EditorSelection { kind, index };
         self.selection = Some(sel);
-        if kind == SelectionKind::Tile {
-            self.drag = None;
-            self.status = format!("{} seleccionado · Supr borrar", self.selection_label(sel));
-            return true;
-        }
         self.drag = Some(DragState {
             offset_x: click_x - ax,
             offset_y: click_y - ay,
@@ -3556,38 +3551,8 @@ impl EditorState {
                 );
                 true
             }
-            SelectionKind::RoomTile => {
-                let Some(rt) = self.room_tiles.get(sel.index) else {
-                    return false;
-                };
-                let (old_x, old_y, w, h) = self.room_tile_rect(rt);
-                if w == 0 || h == 0 {
-                    return false;
-                }
-                if x < 0
-                    || y < 0
-                    || x + w as i32 > self.width as i32
-                    || y + h as i32 > self.height as i32
-                {
-                    self.status = "La ficha no cabe en esa posición.".into();
-                    return false;
-                }
-                if (old_x, old_y) == (x, y) {
-                    return true;
-                }
-                let image = self.room_tiles[sel.index].image.clone();
-                self.room_tiles[sel.index].x = x;
-                self.room_tiles[sel.index].y = y;
-                self.room_tiles[sel.index].w = w;
-                self.room_tiles[sel.index].h = h;
-                self.status = format!("Ficha {image} movida a ({x}, {y}).");
-                true
-            }
-            SelectionKind::Tile => {
-                self.status = "Los elementos del terreno no se arrastran; pulsa Supr para borrar."
-                    .to_string();
-                false
-            }
+            SelectionKind::RoomTile => self.drag_room_tile_to(sel.index, x, y),
+            SelectionKind::Tile => self.drag_tile_feature_to(sel.index, x, y),
         }
     }
 
@@ -3600,6 +3565,204 @@ impl EditorState {
         let target_x = click_x - drag.offset_x;
         let target_y = click_y - drag.offset_y;
         self.drag_selected_to(target_x, target_y)
+    }
+
+    /// Mueve una ficha de habitación a `(x, y)`. Si la ficha representa toda
+    /// su sala (huella = bbox de la sala), la sala y su suelo se trasladan con
+    /// ella: el hueco antiguo vuelve a ser muro y el nuevo se rellena con
+    /// suelo. Las casillas del destino que ya tenían suelo conservan su id.
+    fn drag_room_tile_to(&mut self, index: usize, x: i32, y: i32) -> bool {
+        let Some(rt) = self.room_tiles.get(index) else {
+            return false;
+        };
+        let (old_x, old_y, w, h) = self.room_tile_rect(rt);
+        let room = rt.room;
+        if w == 0 || h == 0 {
+            return false;
+        }
+        if x < 0 || y < 0 || x + w as i32 > self.width as i32 || y + h as i32 > self.height as i32 {
+            self.status = "La ficha no cabe en esa posición.".into();
+            return false;
+        }
+        if (old_x, old_y) == (x, y) {
+            return true;
+        }
+        let image = rt.image.clone();
+        let rooms = self.effective_room_ids();
+        let old_rect = (old_x, old_y, w, h);
+        let room_is_tile = room_bbox_from_rooms(&rooms, room) == Some(old_rect)
+            && (old_y..old_y + h as i32).all(|cy| {
+                (old_x..old_x + w as i32).all(|cx| {
+                    rooms
+                        .get(cy as usize)
+                        .and_then(|row| row.get(cx as usize))
+                        .copied()
+                        == Some(room)
+                })
+            });
+        // Sala de destino: la primera sala existente en la huella (se respeta
+        // su id en las casillas que ya tenían suelo) o la propia sala movida.
+        let dest_room = (y..y + h as i32)
+            .flat_map(|cy| (x..x + w as i32).map(move |cx| (cx, cy)))
+            .find_map(|(cx, cy)| {
+                let r = rooms
+                    .get(cy as usize)
+                    .and_then(|row| row.get(cx as usize))
+                    .copied()
+                    .unwrap_or(0);
+                let has_floor = self
+                    .idx(cx, cy)
+                    .is_some_and(|i| !matches!(self.tiles[i], Tile::Wall | Tile::Blocked));
+                (has_floor && r > 0).then_some(r)
+            })
+            .or_else(|| room_is_tile.then_some(room))
+            .unwrap_or_else(|| self.allocate_room_id());
+        if room_is_tile {
+            for cy in old_y..old_y + h as i32 {
+                for cx in old_x..old_x + w as i32 {
+                    let Some(i) = self.idx(cx, cy) else {
+                        continue;
+                    };
+                    if self.room_ids[cy as usize][cx as usize] == room {
+                        if matches!(self.tiles[i], Tile::Floor) {
+                            self.tiles[i] = Tile::Wall;
+                        }
+                        self.room_ids[cy as usize][cx as usize] = 0;
+                        self.tile_rotations.remove(&(cx, cy));
+                    }
+                }
+            }
+        }
+        let mut generated = 0usize;
+        for cy in y..y + h as i32 {
+            for cx in x..x + w as i32 {
+                let Some(i) = self.idx(cx, cy) else {
+                    continue;
+                };
+                match self.tiles[i] {
+                    Tile::Wall | Tile::Blocked => {
+                        self.tiles[i] = Tile::Floor;
+                        self.room_ids[cy as usize][cx as usize] = dest_room;
+                        self.tile_rotations.remove(&(cx, cy));
+                        generated += 1;
+                    }
+                    _ => {
+                        if self.room_ids[cy as usize][cx as usize] == 0 {
+                            self.room_ids[cy as usize][cx as usize] = dest_room;
+                        }
+                    }
+                }
+            }
+        }
+        let dx = x - old_x;
+        let dy = y - old_y;
+        let tile = &mut self.room_tiles[index];
+        tile.x = x;
+        tile.y = y;
+        tile.w = w;
+        tile.h = h;
+        if !room_is_tile && dest_room != room {
+            tile.room = dest_room;
+        }
+        for door in &mut tile.doors {
+            door.0 += dx;
+            door.1 += dy;
+        }
+        let suffix = if generated > 0 {
+            format!(" · suelo generado: {generated} casillas")
+        } else {
+            String::new()
+        };
+        self.status = format!("Ficha {image} movida a ({x}, {y}){suffix}.");
+        true
+    }
+
+    /// Mueve una casilla con elemento del terreno (trampa, foso, escalera,
+    /// roca, puerta de casilla) a otra posición. Las escaleras multipieza se
+    /// mueven completas conservando su orientación.
+    fn drag_tile_feature_to(&mut self, index: usize, x: i32, y: i32) -> bool {
+        let Some((sx, sy)) = self.tile_index_coords(index) else {
+            return false;
+        };
+        let source_tile = self.tile_at(sx, sy);
+        if !tile_feature_selectable(source_tile) {
+            return false;
+        }
+        let (bx, by, bw, bh) = if matches!(source_tile, Tile::Stairs) {
+            stairs_block_rect_at(self, sx, sy).unwrap_or((sx, sy, 1, 1))
+        } else {
+            (sx, sy, 1, 1)
+        };
+        let off_x = sx - bx;
+        let off_y = sy - by;
+        let nx = bx + (x - sx);
+        let ny = by + (y - sy);
+        if nx < 0
+            || ny < 0
+            || nx + bw as i32 > self.width as i32
+            || ny + bh as i32 > self.height as i32
+        {
+            self.status = "El elemento no cabe en esa posición.".to_string();
+            return false;
+        }
+        if (nx, ny) == (bx, by) {
+            return true;
+        }
+        let label = tile_feature_label(self, sx, sy);
+        // Captura las casillas de origen antes de tocar nada.
+        let mut cells: Vec<(i32, i32, Tile, u16, u32)> = Vec::new();
+        for ly in 0..bh as i32 {
+            for lx in 0..bw as i32 {
+                let cx = bx + lx;
+                let cy = by + ly;
+                let t = self.tile_at(cx, cy);
+                let room = self.room_id_at(cx, cy);
+                let rot = self.tile_rotation_at(cx, cy);
+                cells.push((cx, cy, t, rot, room));
+            }
+        }
+        if cells.is_empty() {
+            return false;
+        }
+        // Restaura el origen como suelo conservando su sala.
+        for &(cx, cy, _, _, room) in &cells {
+            if let Some(i) = self.idx(cx, cy) {
+                self.tiles[i] = Tile::Floor;
+            }
+            self.room_ids[cy as usize][cx as usize] = if room != 0 {
+                room
+            } else {
+                self.inherit_room_for_special(cx, cy)
+            };
+            self.tile_rotations.remove(&(cx, cy));
+        }
+        // Coloca las casillas en el destino conservando el id si ya había
+        // suelo allí (o el de origen si la casilla era muro/pasillo).
+        for &(cx, cy, t, rot, room) in cells.iter() {
+            let dx = nx + (cx - bx);
+            let dy = ny + (cy - by);
+            let Some(i) = self.idx(dx, dy) else {
+                continue;
+            };
+            let dest_room = self.room_id_at(dx, dy);
+            self.tiles[i] = t;
+            self.room_ids[dy as usize][dx as usize] = if dest_room != 0 { dest_room } else { room };
+            if rot != 0 {
+                self.tile_rotations.insert((dx, dy), rot);
+            } else {
+                self.tile_rotations.remove(&(dx, dy));
+            }
+        }
+        let new_sx = nx + off_x;
+        let new_sy = ny + off_y;
+        if let Some(new_index) = self.idx(new_sx, new_sy) {
+            self.selection = Some(EditorSelection {
+                kind: SelectionKind::Tile,
+                index: new_index,
+            });
+        }
+        self.status = format!("{label} movido a ({new_sx}, {new_sy}).");
+        true
     }
 
     /// Gira 90º el elemento seleccionado si es una puerta, ficha o mueble.
@@ -6933,7 +7096,10 @@ fn selection_hit_at(
                 .get(sel.index)
                 .is_some_and(|f| ed.furniture_covers(f, x, y))
         }),
-        SelectionKind::Tile => false,
+        SelectionKind::Tile => cell.is_some_and(|(x, y)| {
+            ed.selected_rect()
+                .is_some_and(|rect| rect_contains_cell(rect, x, y))
+        }),
     }
 }
 
@@ -12114,6 +12280,71 @@ mod tests {
         );
         assert!(ed.delete_selected());
         assert!(ed.room_tiles.is_empty());
+    }
+
+    #[test]
+    fn moving_room_tile_carries_generated_room_and_floor() {
+        let mut ed = EditorState::new();
+        let idx = crate::map::room_tile::ROOM_TILE_IMAGES
+            .iter()
+            .position(|(n, _)| *n == "Throne_room")
+            .expect("Throne_room");
+        ed.room_tile_choice = Some(idx);
+        ed.rotation = 0;
+        ed.place_room_tile_at(0, 0).expect("colocar ficha");
+        let room = ed.room_tiles[0].room;
+        assert_eq!(ed.tile_at(0, 0), Tile::Floor);
+        assert_eq!(ed.room_id_at(0, 0), room);
+        assert!(ed.select_placed(SelectionKind::RoomTile, 0, 0, 0));
+        assert!(ed.drag_selected_to(5, 5), "mover la ficha a zona vacía");
+        assert_eq!((ed.room_tiles[0].x, ed.room_tiles[0].y), (5, 5));
+        // El hueco antiguo vuelve a ser muro y el nuevo tiene suelo y sala.
+        assert_eq!(ed.tile_at(0, 0), Tile::Wall);
+        assert_eq!(ed.room_id_at(0, 0), 0);
+        for y in 5..11 {
+            for x in 5..10 {
+                assert_eq!(ed.tile_at(x, y), Tile::Floor, "suelo en ({x},{y})");
+                assert_eq!(ed.room_id_at(x, y), room, "sala en ({x},{y})");
+            }
+        }
+        assert_eq!(ed.room_id_at(5, 5), room);
+    }
+
+    #[test]
+    fn moving_selected_terrain_feature_relocates_block_and_selection() {
+        let mut ed = floor_editor(10, 8, 2);
+        ed.rotation = 90;
+        assert!(ed.place_stairs_block_at(1, 1));
+        let idx = ed.idx(2, 2).unwrap();
+        assert!(ed.select_placed(SelectionKind::Tile, idx, 2, 2));
+        assert_eq!(ed.selected_rect(), Some((1, 1, 2, 2)));
+        assert!(ed.drag_selected_to(5, 4), "mover escalera 2x2");
+        for (x, y) in [(1, 1), (2, 1), (1, 2), (2, 2)] {
+            assert_eq!(ed.tile_at(x, y), Tile::Floor, "origen ({x},{y})");
+            assert_eq!(ed.room_id_at(x, y), 2);
+        }
+        for (x, y) in [(4, 3), (5, 3), (4, 4), (5, 4)] {
+            assert_eq!(ed.tile_at(x, y), Tile::Stairs, "escalera en ({x},{y})");
+            assert_eq!(ed.tile_rotation_at(x, y), 90);
+        }
+        assert_eq!(ed.selected_rect(), Some((4, 3, 2, 2)));
+
+        ed.rotation = 270;
+        ed.paint_tile_at(8, 1, Brush::Spear);
+        let idx = ed.idx(8, 1).unwrap();
+        assert!(ed.select_placed(SelectionKind::Tile, idx, 8, 1));
+        assert!(ed.drag_selected_to(8, 6), "mover trampa");
+        assert_eq!(ed.tile_at(8, 1), Tile::Floor);
+        assert_eq!(ed.room_id_at(8, 1), 2);
+        assert!(matches!(
+            ed.tile_at(8, 6),
+            Tile::Trap {
+                kind: TrapType::Spear,
+                ..
+            }
+        ));
+        assert_eq!(ed.tile_rotation_at(8, 6), 270);
+        assert_eq!(ed.selected_rect(), Some((8, 6, 1, 1)));
     }
 
     #[test]
