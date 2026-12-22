@@ -576,6 +576,88 @@ fn click_as_direction(state: &UiState, game: &GameState) -> Option<Action> {
     })
 }
 
+/// Acciones disponibles al pulsar una trampa descubierta adyacente.
+pub(super) struct TrapActions {
+    pub title: String,
+    pub options: Vec<(String, crate::Action)>,
+}
+
+/// Describe las opciones (desactivar y/o saltar) de la trampa adyacente en
+/// `dir`. Devuelve `None` si en esa casilla no hay una trampa descubierta.
+pub(super) fn trap_actions(game: &GameState, dir: Direction) -> Option<TrapActions> {
+    let hero = game.current_hero()?;
+    let (dx, dy) = dir.delta();
+    let x = hero.position.x + dx;
+    let y = hero.position.y + dy;
+    let can_disarm = hero.identity.can_always_disarm || hero.has_tools;
+
+    // Trampa de mueble descubierta: solo se desactiva desde la casilla
+    // adyacente (no se puede saltar dentro del mueble).
+    if let Some((index, trap)) = game.board.furniture_trap_at(x, y)
+        && trap.discovered
+    {
+        let furniture_name = game
+            .board
+            .map
+            .furniture
+            .get(index)
+            .map(|f| f.name.clone())
+            .unwrap_or_else(|| "mueble".to_string());
+        if !can_disarm {
+            return Some(TrapActions {
+                title: "Necesitas un Conjunto de Herramientas o ser el Enano para desactivar esa trampa.".to_string(),
+                options: Vec::new(),
+            });
+        }
+        return Some(TrapActions {
+            title: format!("Trampa en {furniture_name}: {}", trap.name),
+            options: vec![(
+                format!("Desactivar la trampa del {furniture_name} (tirar dado)"),
+                crate::Action::Disarm(dir),
+            )],
+        });
+    }
+
+    let kind = match game.board.map.tile_at(x, y) {
+        Some(crate::map::Tile::Trap {
+            kind,
+            discovered: true,
+            active: true,
+            ..
+        }) => Some(*kind),
+        Some(crate::map::Tile::Pit {
+            discovered: true,
+            active: true,
+            ..
+        }) => Some(crate::map::TrapType::Pit),
+        _ => None,
+    }?;
+
+    let mut options = Vec::new();
+    if can_disarm && kind != crate::map::TrapType::MovingBlock {
+        options.push((
+            "Desactivar la trampa (gastar acción y movimiento)".to_string(),
+            crate::Action::Disarm(dir),
+        ));
+    }
+    options.push((
+        "Saltar la trampa (2 casillas de movimiento)".to_string(),
+        crate::Action::Jump(dir),
+    ));
+    let hint = if can_disarm {
+        "desactivar o saltar"
+    } else {
+        "sin herramientas: solo saltar"
+    };
+    Some(TrapActions {
+        title: format!(
+            "Trampa descubierta: {} · {hint}",
+            crate::game::event::trap_name(kind)
+        ),
+        options,
+    })
+}
+
 /// Click según InputMode.
 fn click_action(state: &mut UiState, game: &GameState) -> Option<Action> {
     let hero = game.current_hero()?;
@@ -616,6 +698,21 @@ fn click_action(state: &mut UiState, game: &GameState) -> Option<Action> {
                 return None;
             }
             state.inspect = None;
+            // Si hay una trampa descubierta adyacente, preguntar qué hacer
+            // (desactivarla si hay herramientas o saltarla) en vez de pisarla.
+            if let Some(dir) = dir
+                && let Some(actions) = trap_actions(game, dir)
+            {
+                state.cursor = (cx, cy);
+                if actions.options.is_empty() {
+                    state.status = actions.title;
+                    return None;
+                }
+                state.modal = Modal::TrapChoice { dir };
+                state.modal_index = 0;
+                state.modal_scroll = 0;
+                return None;
+            }
             // Click en adyacente = paso; en otra parte = mover cursor.
             if let Some(dir) = dir {
                 state.cursor = (cx, cy);
@@ -720,5 +817,112 @@ fn click_action(state: &mut UiState, game: &GameState) -> Option<Action> {
             state.cursor = (cx, cy);
             None
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::dice::ScriptedDice;
+    use crate::game::GameState;
+    use crate::map::{Map, Tile};
+
+    fn game_with(map: Map) -> GameState {
+        GameState::with_dice(map, Box::new(ScriptedDice::new(vec![])))
+    }
+
+    #[test]
+    fn click_on_adjacent_discovered_trap_offers_disarm_and_jump() {
+        let map = Map::parse(
+            "[TILES]\n\
+             #######\n\
+             #1^111#\n\
+             #######\n\
+             [ENTITIES]\n\
+             Hero, 1, 1, 1, Human, Barbarian, broad_sword",
+        )
+        .unwrap();
+        let mut game = game_with(map);
+        if let Some(Tile::Trap { discovered, .. }) = game.board.map.tile_at_mut(2, 1) {
+            *discovered = true;
+        }
+        assert!(
+            game.turn.can_take_action(),
+            "el turno del héroe está activo"
+        );
+
+        // Sin herramientas: solo se ofrece saltar.
+        let actions = trap_actions(&game, Direction::East).expect("trampa adyacente");
+        assert!(
+            actions
+                .options
+                .iter()
+                .any(|(_, a)| matches!(a, Action::Jump(Direction::East)))
+        );
+        assert!(
+            !actions
+                .options
+                .iter()
+                .any(|(_, a)| matches!(a, Action::Disarm(_)))
+        );
+        assert!(actions.title.contains("solo saltar"), "{}", actions.title);
+
+        // Con herramientas: desactivar y saltar.
+        let hero = game.current_hero_id().expect("héroe activo");
+        game.board.entity_mut(hero).unwrap().has_tools = true;
+        let actions = trap_actions(&game, Direction::East).expect("trampa adyacente");
+        assert!(
+            actions
+                .options
+                .iter()
+                .any(|(_, a)| matches!(a, Action::Disarm(Direction::East)))
+        );
+        assert!(
+            actions
+                .options
+                .iter()
+                .any(|(_, a)| matches!(a, Action::Jump(Direction::East)))
+        );
+
+        // En otra dirección o si la trampa no está descubierta, no hay menú.
+        assert!(trap_actions(&game, Direction::West).is_none());
+        if let Some(Tile::Trap { discovered, .. }) = game.board.map.tile_at_mut(2, 1) {
+            *discovered = false;
+        }
+        assert!(trap_actions(&game, Direction::East).is_none());
+    }
+
+    #[test]
+    fn click_on_adjacent_furniture_trap_requires_tools_to_disarm() {
+        let map = Map::parse(
+            "[TILES]\n\
+             #######\n\
+             #11111#\n\
+             #######\n\
+             [ENTITIES]\n\
+             Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+             Furniture, 2, 1, 1, Armero, A, 3, 1, false, Dardo de pared:1",
+        )
+        .unwrap();
+        let mut game = game_with(map);
+        if let Some(trap) = game.board.map.furniture[0].trap.as_mut() {
+            trap.discovered = true;
+        }
+
+        // Sin herramientas no hay acción, pero se explica por qué.
+        let actions = trap_actions(&game, Direction::East).expect("trampa de mueble");
+        assert!(actions.options.is_empty());
+        assert!(actions.title.contains("Conjunto de Herramientas"));
+
+        // Con herramientas se desactiva desde la casilla adyacente (no se salta).
+        let hero = game.current_hero_id().unwrap();
+        game.board.entity_mut(hero).unwrap().has_tools = true;
+        let actions = trap_actions(&game, Direction::East).expect("trampa de mueble");
+        assert_eq!(actions.options.len(), 1);
+        assert!(matches!(
+            actions.options[0].1,
+            Action::Disarm(Direction::East)
+        ));
+        assert!(actions.title.contains("Armero"), "{}", actions.title);
     }
 }

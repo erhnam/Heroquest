@@ -187,6 +187,72 @@ fn chest_trap_triggers_on_treasure_search() {
     assert_eq!(board.entity(hero).unwrap().vitality.body, body_before - 1);
 }
 
+// §5.4: una trampa de mueble ya descubierta sigue saltando al buscar tesoro
+// y el tesoro especial se reclama en la siguiente búsqueda (tras gastarla).
+#[test]
+fn discovered_furniture_trap_triggers_before_special_treasure() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Armor, 1, Armero, shield\n\
+         [OBJECTS]\n\
+         Furniture, 3, 1, 1, Armero, 3, 1, trampa=Dardo de pared:1",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    let mut dice = ScriptedDice::new(vec![]).with_fallback_dice();
+    for (x, y) in [(3, 1), (4, 1), (5, 1)] {
+        board.map.mark_visible(x, y);
+    }
+    let mut turn = turn_with(6);
+    let find = board.search_traps(hero, &mut turn);
+    assert!(
+        find.iter()
+            .any(|e| matches!(e, Event::FurnitureTrapDiscovered { .. }))
+    );
+    assert!(
+        board.map.furniture[0]
+            .trap
+            .as_ref()
+            .is_some_and(|t| t.discovered && t.active)
+    );
+
+    let body_before = board.entity(hero).unwrap().vitality.body;
+    let mut turn = turn_with(6);
+    let mut deck = rolegame::game::TreasureDeck::full();
+    let events = board.search_treasure(hero, &mut turn, &mut dice, &mut deck);
+    assert!(events.iter().any(|e| matches!(
+        e,
+        Event::HazardDrawn {
+            damage: 1,
+            card: None,
+            ..
+        }
+    )));
+    assert!(!events.iter().any(|e| matches!(e, Event::ArmorFound { .. })));
+    assert_eq!(board.entity(hero).unwrap().vitality.body, body_before - 1);
+    assert!(turn.turn_over);
+    assert!(
+        board.map.furniture[0]
+            .trap
+            .as_ref()
+            .is_some_and(|t| !t.active)
+    );
+
+    // El escudo aparece en la siguiente búsqueda, ya sin trampa activa.
+    let mut turn = turn_with(6);
+    let events = board.search_treasure(hero, &mut turn, &mut dice, &mut deck);
+    assert!(events.iter().any(|e| matches!(
+        e,
+        Event::ArmorFound { armor, .. } if armor == "Escudo"
+    )));
+}
+
 // §5.4: la trampa de cofre se revela al buscar trampas y se puede desactivar.
 #[test]
 fn chest_trap_reveal_and_disarm() {

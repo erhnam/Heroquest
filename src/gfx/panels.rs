@@ -65,6 +65,19 @@ pub fn push_notices(ui: &mut UiState, game: &GameState, events: &[Event]) {
             } => {
                 format!("{name} sufre una carta de peligro:\n\n{card}\n\nDaño: {damage}.")
             }
+            Event::HazardDrawn {
+                name,
+                hazard,
+                damage,
+                ..
+            } => {
+                let title = if hazard.to_lowercase().contains("trampa") {
+                    "¡Trampa activada!"
+                } else {
+                    "¡Peligro!"
+                };
+                format!("{title}\n\n{name}: {hazard}.\n\nDaño: {damage} Punto(s) Corporal(es).")
+            }
             Event::PotionFound { potion, .. } => {
                 let titulo = crate::game::cartas::titulo_o(potion, potion);
                 let texto = crate::game::cartas::texto_o(potion, "");
@@ -129,12 +142,12 @@ pub fn push_notices(ui: &mut UiState, game: &GameState, events: &[Event]) {
                 format!("{name} bebe {titulo}.\n\n{texto}")
             }
             Event::TrapDiscovered { .. } => {
-                "¡Trampa descubierta!\n\nEn tu próximo turno, colócate junto a ella y pulsa Desactivar (o J) + dirección. Necesitas un Conjunto de Herramientas o ser el Enano.".to_string()
+                "¡Trampa descubierta!\n\nEn tu próximo turno, colócate junto a ella y haz clic sobre la trampa para elegir entre desactivarla (si tienes un Conjunto de Herramientas o eres el Enano) o saltarla. También puedes usar Desactivar/J + dirección.".to_string()
             }
             Event::SecretDoorDiscovered { .. } => "¡Puerta secreta descubierta!".to_string(),
             Event::FurnitureTrapDiscovered { name, .. } => {
                 format!(
-                    "El {name} parece peligroso.\n\nEn tu próximo turno, colócate junto a él y pulsa Desactivar (o J) + dirección hacia el mueble. Necesitas un Conjunto de Herramientas o ser el Enano."
+                    "El {name} parece peligroso.\n\nEn tu próximo turno, colócate junto a él y haz clic sobre el mueble para desactivar su trampa (necesitas un Conjunto de Herramientas o ser el Enano). También puedes usar Desactivar/J + dirección."
                 )
             }
             Event::SearchResult(text) => clean(text),

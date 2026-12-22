@@ -180,6 +180,29 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
                 }
             });
         }
+        Modal::TrapChoice { dir } => {
+            let Some(actions) = super::input::trap_actions(game, dir) else {
+                ui.close_modal();
+                return;
+            };
+            if actions.options.is_empty() {
+                ui.close_modal();
+                ui.status = actions.title;
+                return;
+            }
+            let names: Vec<String> = actions
+                .options
+                .iter()
+                .map(|(label, _)| label.clone())
+                .collect();
+            let title = actions.title;
+            let options = actions.options;
+            modal_list(ui, &title, &names, |ui, i| {
+                if let Some((_, action)) = options.get(i) {
+                    ui.push(action.clone());
+                }
+            });
+        }
         Modal::Jump | Modal::Disarm | Modal::OpenDoor | Modal::CutVines | Modal::Familiar => {
             let title = match ui.modal {
                 Modal::Jump => "Saltar: elige dirección (flechas)",

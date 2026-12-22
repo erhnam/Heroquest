@@ -7129,7 +7129,7 @@ impl Board {
             .furniture
             .iter()
             .enumerate()
-            .filter(|(_, f)| f.room_id == room)
+            .filter(|(_, f)| f.room_id == room || self.map.room_id_at(f.x, f.y) == room)
             .find_map(|(i, f)| {
                 f.trap
                     .as_ref()

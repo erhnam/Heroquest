@@ -27,6 +27,10 @@ pub enum Modal {
     },
     HolyWater,
     Search,
+    /// Menú al pulsar una trampa descubierta adyacente: desactivar o saltar.
+    TrapChoice {
+        dir: crate::game::Direction,
+    },
     Jump,
     Disarm,
     OpenDoor,
