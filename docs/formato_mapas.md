@@ -823,11 +823,17 @@ Derrota al Señor de los Brujos con el Filo del Espíritu.
 - Para recolocar elementos ya colocados: en **Entidades**, haz clic sobre un
   héroe, monstruo, mueble o capa para seleccionarlo; arrastra con el ratón para
   moverlo, `R` lo gira (muebles/capas/overlays) y `Supr`/`Backspace` lo borra.
-  Con un mueble seleccionado (también en **Pintar** con clic derecho), pulsa
-  `P` o haz clic en el botón **Trampa** de la ficha inferior del panel para
-  abrir el selector de **trampa** del objeto (`Sin trampa` o el catálogo de
-  trampas de cofre/mobiliario) y después el daño (1-6 PC); se guarda como
-  `trampa=Nombre:daño` conservando las demás opciones del mueble.
+  Con un mueble seleccionado (también en **Pintar** con clic derecho), la
+  ficha inferior del panel muestra dos botones:
+  - **Añadir tesoro**: abre el selector múltiple con todo el catálogo (oro,
+    pociones, pergaminos, armas, armaduras, artefactos, equipo y reactivos).
+    Lo marcado se guarda en la **sala del mueble** usando su **nombre como
+    etiqueta**; si ya hay tesoros con esa sala/etiqueta, el botón indica
+    cuántos existen.
+  - **Trampa** (o la tecla `P`): abre el selector de trampa del objeto
+    (`Sin trampa` o el catálogo de cofre/mobiliario) y después el daño
+    (1-6 PC); se guarda como `trampa=Nombre:daño` conservando las demás
+    opciones del mueble.
   En **Pintar**, el clic derecho selecciona (o deselecciona) cualquier
   elemento colocado (puerta, mueble/capa, héroe, monstruo o ficha de
   habitación) para arrastrarlo, girarlo con `R` o borrarlo con `Supr`. El clic

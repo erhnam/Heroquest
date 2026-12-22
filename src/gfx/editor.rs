@@ -4520,20 +4520,41 @@ fn open_treasure_potion_selector(ed: &mut EditorState, index: usize) {
     }
 }
 
+fn open_treasure_multi_add_for(ed: &mut EditorState, room: u32, label: &str) {
+    let label = clean_treasure_label(label);
+    open_selector(
+        ed,
+        format!("Añadir tesoro(s) · sala {room} · {label}"),
+        treasure_multi_add_options(),
+        None,
+        true,
+        SelectorPurpose::TreasureMultiAdd { room, label },
+    );
+}
+
 fn open_treasure_multi_add_selector(ed: &mut EditorState) {
     let (room, label) = ed
         .treasures
         .get(ed.treasure_index)
         .map(|t| (t.room, clean_treasure_label(&t.label)))
         .unwrap_or_else(|| (1, "Cofre".to_string()));
-    open_selector(
-        ed,
-        format!("Añadir varios tesoros · sala {room} · {label}"),
-        treasure_multi_add_options(),
-        None,
-        true,
-        SelectorPurpose::TreasureMultiAdd { room, label },
-    );
+    open_treasure_multi_add_for(ed, room, &label);
+}
+
+/// Abre el selector de tesoros para un mueble seleccionado: usa la sala del
+/// mueble y su nombre como etiqueta.
+fn open_furniture_treasure_selector(ed: &mut EditorState, index: usize) {
+    let Some(furniture) = ed.furniture.get(index) else {
+        ed.status = "Selecciona un mueble para añadirle un tesoro.".to_string();
+        return;
+    };
+    let room = ed.room_id_at(furniture.x, furniture.y);
+    if room == 0 {
+        ed.status = "El mueble debe estar dentro de una sala para añadir un tesoro.".to_string();
+        return;
+    }
+    let label = clean_treasure_label(&furniture.name);
+    open_treasure_multi_add_for(ed, room, &label);
 }
 
 fn open_furniture_trap_selector(ed: &mut EditorState, index: usize) {
@@ -5004,7 +5025,7 @@ fn room_char(room: u32, fallback: char) -> char {
 
 const PANEL_W: f32 = 380.0;
 const PANEL_MARGIN: f32 = 10.0;
-const INFO_H: f32 = 118.0;
+const INFO_H: f32 = 146.0;
 const CARD_GAP: f32 = 8.0;
 const CARD_H: f32 = 88.0;
 
@@ -6725,7 +6746,16 @@ fn draw_palette_scrollbar(scroll: usize, total: usize, visible: usize, track: Re
     );
 }
 
-fn selected_furniture_trap_info(ed: &EditorState) -> Option<(usize, String, bool)> {
+struct SelectedFurnitureInfo {
+    index: usize,
+    room: u32,
+    treasure_count: usize,
+    treasure_label: String,
+    trap_label: String,
+    has_trap: bool,
+}
+
+fn selected_furniture_info(ed: &EditorState) -> Option<SelectedFurnitureInfo> {
     if !matches!(ed.step, EditorStep::Paint | EditorStep::Entities) {
         return None;
     }
@@ -6734,13 +6764,43 @@ fn selected_furniture_trap_info(ed: &EditorState) -> Option<(usize, String, bool
         return None;
     }
     let furniture = ed.furniture.get(sel.index)?;
+    let room = ed.room_id_at(furniture.x, furniture.y);
+    let label = clean_treasure_label(&furniture.name);
+    let treasure_count = ed
+        .treasures
+        .iter()
+        .filter(|t| t.room == room && clean_treasure_label(&t.label).eq_ignore_ascii_case(&label))
+        .count();
+    let treasure_label = if room == 0 {
+        "Tesoro: mueble fuera de sala".to_string()
+    } else if treasure_count == 0 {
+        "Añadir tesoro · clic".to_string()
+    } else {
+        format!("Añadir tesoro ({treasure_count} existente(s)) · clic")
+    };
     let trap = current_furniture_trap(ed, (furniture.x, furniture.y));
     let has_trap = trap.is_some();
-    let label = match trap {
+    let trap_label = match trap {
         Some(trap) => format!("Trampa: {trap} · clic/P"),
         None => "Añadir trampa · clic/P".to_string(),
     };
-    Some((sel.index, label, has_trap))
+    Some(SelectedFurnitureInfo {
+        index: sel.index,
+        room,
+        treasure_count,
+        treasure_label,
+        trap_label,
+        has_trap,
+    })
+}
+
+fn furniture_treasure_button_rect(info_rect: Rect) -> Rect {
+    Rect::new(
+        info_rect.x + 6.0,
+        info_rect.y + info_rect.h - 62.0,
+        info_rect.w - 12.0,
+        26.0,
+    )
 }
 
 fn furniture_trap_button_rect(info_rect: Rect) -> Rect {
@@ -6807,9 +6867,9 @@ fn draw_piece_info(ed: &EditorState, assets: &Assets, info_rect: Rect, category:
         let hint = crate::gfx::menu::ellipsis(hint, tw, 10);
         crate::gfx::menu::text(&hint, tx, info_rect.y + 38.0, 10.0, crate::gfx::menu::MUTED);
     }
-    let trap_info = selected_furniture_trap_info(ed);
-    let desc_bottom = if trap_info.is_some() {
-        info_rect.y + info_rect.h - 38.0
+    let furniture_info = selected_furniture_info(ed);
+    let desc_bottom = if furniture_info.is_some() {
+        info_rect.y + info_rect.h - 68.0
     } else {
         info_rect.y + info_rect.h - 7.0
     };
@@ -6821,48 +6881,66 @@ fn draw_piece_info(ed: &EditorState, assets: &Assets, info_rect: Rect, category:
         crate::gfx::menu::text(&line, tx, y, 12.0, WHITE);
         y += 15.0;
     }
-    if let Some((_index, label, has_trap)) = trap_info {
-        let btn = furniture_trap_button_rect(info_rect);
+    if let Some(furniture) = furniture_info {
         let mp = vec2(mouse_position().0, mouse_position().1);
-        let hovered = point_in_rect(btn, mp);
-        draw_rectangle(
-            btn.x,
-            btn.y,
-            btn.w,
-            btn.h,
-            if hovered {
-                Color::new(0.27, 0.22, 0.15, 1.0)
-            } else {
-                Color::new(0.14, 0.12, 0.16, 1.0)
-            },
-        );
-        draw_rectangle_lines(
-            btn.x,
-            btn.y,
-            btn.w,
-            btn.h,
-            if hovered { 2.0 } else { 1.0 },
-            if has_trap {
-                crate::gfx::menu::GOLD
-            } else {
-                crate::gfx::menu::MUTED
-            },
-        );
-        let icon =
-            crate::gfx::assets::tile_icon(crate::gfx::assets::TileIcon::Trap(TrapType::Spear));
-        let _ = crate::gfx::assets::draw_fit(assets, icon, btn.x + 5.0, btn.y + 4.0, 18.0, 18.0);
-        let label = crate::gfx::menu::ellipsis(&label, btn.w - 34.0, 12);
-        crate::gfx::menu::text(
-            &label,
-            btn.x + 28.0,
-            btn.y + 17.0,
-            12.0,
-            if has_trap {
-                crate::gfx::menu::GOLD
-            } else {
-                WHITE
-            },
-        );
+        let buttons = [
+            (
+                furniture_treasure_button_rect(info_rect),
+                furniture.treasure_label,
+                crate::gfx::assets::tile_icon(crate::gfx::assets::TileIcon::Loot),
+                furniture.treasure_count > 0 && furniture.room > 0,
+                furniture.room > 0,
+            ),
+            (
+                furniture_trap_button_rect(info_rect),
+                furniture.trap_label,
+                crate::gfx::assets::tile_icon(crate::gfx::assets::TileIcon::Trap(TrapType::Spear)),
+                furniture.has_trap,
+                true,
+            ),
+        ];
+        for (btn, label, icon, highlighted, enabled) in buttons {
+            let hovered = point_in_rect(btn, mp);
+            draw_rectangle(
+                btn.x,
+                btn.y,
+                btn.w,
+                btn.h,
+                if hovered && enabled {
+                    Color::new(0.27, 0.22, 0.15, 1.0)
+                } else {
+                    Color::new(0.14, 0.12, 0.16, 1.0)
+                },
+            );
+            draw_rectangle_lines(
+                btn.x,
+                btn.y,
+                btn.w,
+                btn.h,
+                if hovered && enabled { 2.0 } else { 1.0 },
+                if highlighted {
+                    crate::gfx::menu::GOLD
+                } else {
+                    crate::gfx::menu::MUTED
+                },
+            );
+            let _ =
+                crate::gfx::assets::draw_fit(assets, icon, btn.x + 5.0, btn.y + 4.0, 18.0, 18.0);
+            let label = crate::gfx::menu::ellipsis(&label, btn.w - 34.0, 12);
+            crate::gfx::menu::text(
+                &label,
+                btn.x + 28.0,
+                btn.y + 17.0,
+                12.0,
+                if highlighted {
+                    crate::gfx::menu::GOLD
+                } else if enabled {
+                    WHITE
+                } else {
+                    crate::gfx::menu::MUTED
+                },
+            );
+        }
     }
 }
 
@@ -7413,13 +7491,17 @@ fn sync_palette_to_tool(ed: &mut EditorState) {
 fn handle_panel_input(ed: &mut EditorState, mp: Vec2, left_click: bool, wheel: f32) {
     let layout = panel_layout(ed.step);
     if left_click
-        && let Some((index, _, _)) = selected_furniture_trap_info(ed)
-        && layout
-            .info
-            .is_some_and(|info| point_in_rect(furniture_trap_button_rect(info), mp))
+        && let Some(furniture) = selected_furniture_info(ed)
+        && let Some(info) = layout.info
     {
-        open_furniture_trap_selector(ed, index);
-        return;
+        if point_in_rect(furniture_treasure_button_rect(info), mp) {
+            open_furniture_treasure_selector(ed, furniture.index);
+            return;
+        }
+        if point_in_rect(furniture_trap_button_rect(info), mp) {
+            open_furniture_trap_selector(ed, furniture.index);
+            return;
+        }
     }
     if left_click {
         for (step, rect) in step_tab_rects(layout.header) {
@@ -10442,6 +10524,100 @@ mod tests {
         assert_eq!(
             sel.index, 1,
             "la trampa personalizada actual está preseleccionada"
+        );
+    }
+
+    #[test]
+    fn selected_furniture_offers_add_treasure_in_its_room() {
+        let mut ed = floor_editor(8, 8, 3);
+        ed.step = EditorStep::Paint;
+        ed.furniture.push(EditorFurniture {
+            x: 2,
+            y: 2,
+            name: "Cofre".to_string(),
+            symbol: 'C',
+            blocks_movement: true,
+            blocks_vision: false,
+        });
+        ed.selection = Some(EditorSelection {
+            kind: SelectionKind::Furniture,
+            index: 0,
+        });
+
+        let info = selected_furniture_info(&ed).expect("información del mueble");
+        assert_eq!(info.index, 0);
+        assert_eq!(info.room, 3);
+        assert_eq!(info.treasure_count, 0);
+        assert!(
+            info.treasure_label.contains("Añadir tesoro"),
+            "{}",
+            info.treasure_label
+        );
+        assert!(
+            info.trap_label.contains("Añadir trampa"),
+            "{}",
+            info.trap_label
+        );
+
+        open_furniture_treasure_selector(&mut ed, 0);
+        let sel = ed.selector.take().expect("selector de tesoro del mueble");
+        assert!(sel.multi, "permite elegir una o varias cosas");
+        assert!(sel.title.contains("sala 3"), "{}", sel.title);
+        assert!(sel.title.contains("Cofre"), "{}", sel.title);
+        apply_selector_choices(
+            &mut ed,
+            sel.purpose,
+            vec![
+                "artifact|retorno".to_string(),
+                "scroll|Bola de Fuego".to_string(),
+                "gold|50".to_string(),
+            ],
+        );
+        assert_eq!(ed.treasures.len(), 3);
+        for tr in &ed.treasures {
+            assert_eq!(tr.room, 3, "usa la sala del mueble");
+            assert_eq!(tr.label, "Cofre", "usa el nombre del mueble como etiqueta");
+        }
+        assert_eq!(ed.treasures[0].artifact.as_deref(), Some("retorno"));
+        assert_eq!(ed.treasures[1].scroll.as_deref(), Some("Bola de Fuego"));
+        assert_eq!(ed.treasures[2].gold, 50);
+
+        let info = selected_furniture_info(&ed).unwrap();
+        assert_eq!(info.treasure_count, 3);
+        assert!(
+            info.treasure_label.contains("3 existente"),
+            "{}",
+            info.treasure_label
+        );
+        let text = ed.render_map().expect("render tesoro de mueble");
+        let map = crate::map::Map::parse(&text).expect("parse tesoro de mueble");
+        assert_eq!(map.special_treasures.len(), 3);
+        assert!(map.special_treasures.iter().all(|t| t.room == 3));
+
+        // Un mueble fuera de sala avisa y no abre el selector.
+        let mut wall = EditorState::new();
+        wall.step = EditorStep::Entities;
+        wall.furniture.push(EditorFurniture {
+            x: 2,
+            y: 2,
+            name: "Armero".to_string(),
+            symbol: 'A',
+            blocks_movement: true,
+            blocks_vision: false,
+        });
+        wall.selection = Some(EditorSelection {
+            kind: SelectionKind::Furniture,
+            index: 0,
+        });
+        let info = selected_furniture_info(&wall).unwrap();
+        assert_eq!(info.room, 0);
+        assert!(info.treasure_label.contains("fuera de sala"));
+        open_furniture_treasure_selector(&mut wall, 0);
+        assert!(wall.selector.is_none());
+        assert!(
+            wall.status.contains("dentro de una sala"),
+            "{}",
+            wall.status
         );
     }
 
