@@ -267,12 +267,22 @@ fn door_should_rotate(map: &crate::map::Map, x: i32, y: i32) -> bool {
 }
 
 /// Bloques de escalera conectados (para dibujar un solo PNG por bloque).
-fn stairs_blocks(map: &crate::map::Map) -> Vec<(i32, i32, u32, u32)> {
+pub(crate) fn stairs_blocks_for_tiles(
+    tiles: &[Tile],
+    width: usize,
+    height: usize,
+) -> Vec<(i32, i32, u32, u32)> {
+    let tile_at = |x: i32, y: i32| -> Option<Tile> {
+        if x < 0 || y < 0 || x >= width as i32 || y >= height as i32 {
+            return None;
+        }
+        tiles.get(y as usize * width + x as usize).copied()
+    };
     let mut seen = std::collections::HashSet::new();
     let mut out = Vec::new();
-    for y in 0..map.height as i32 {
-        for x in 0..map.width as i32 {
-            if !matches!(map.tile_at(x, y), Some(Tile::Stairs)) || !seen.insert((x, y)) {
+    for y in 0..height as i32 {
+        for x in 0..width as i32 {
+            if !matches!(tile_at(x, y), Some(Tile::Stairs)) || !seen.insert((x, y)) {
                 continue;
             }
             let mut stack = vec![(x, y)];
@@ -285,7 +295,7 @@ fn stairs_blocks(map: &crate::map::Map) -> Vec<(i32, i32, u32, u32)> {
                 x1 = x1.max(cx);
                 y1 = y1.max(cy);
                 for (nx, ny) in [(cx + 1, cy), (cx - 1, cy), (cx, cy + 1), (cx, cy - 1)] {
-                    if matches!(map.tile_at(nx, ny), Some(Tile::Stairs)) && seen.insert((nx, ny)) {
+                    if matches!(tile_at(nx, ny), Some(Tile::Stairs)) && seen.insert((nx, ny)) {
                         stack.push((nx, ny));
                     }
                 }
@@ -299,9 +309,13 @@ fn stairs_blocks(map: &crate::map::Map) -> Vec<(i32, i32, u32, u32)> {
     out
 }
 
+fn stairs_blocks(map: &crate::map::Map) -> Vec<(i32, i32, u32, u32)> {
+    stairs_blocks_for_tiles(&map.tiles, map.width, map.height)
+}
+
 /// PNG de escalera según la huella del bloque (2x2, 5x1, 3x1, 2x1...).
 /// Lo de 1xN vertical se rota al dibujar.
-fn stairs_art(w: u32, h: u32) -> Option<TileIcon> {
+pub(crate) fn stairs_art(w: u32, h: u32) -> Option<TileIcon> {
     match (w, h) {
         (2, 2) => Some(TileIcon::Stairs),
         (5, 1) | (1, 5) => Some(TileIcon::StairsLong),

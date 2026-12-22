@@ -161,7 +161,7 @@ impl Brush {
             Brush::Vine => "Enredadera",
             Brush::Stalactite => "Estalactita",
             Brush::WanderingMonster => "Errante",
-            Brush::Stairs => "Escalera",
+            Brush::Stairs => "Escalera 2x2",
             Brush::MovingBlock => "Movedizo",
             Brush::Entry => "Entrada",
             Brush::Exit => "Salida / fin",
@@ -218,7 +218,7 @@ impl Brush {
             Brush::Vine => "Trampa de enredadera (Delthrak): puede atrapar al héroe.",
             Brush::Stalactite => "Trampa de estalactita (El Horror Congelado).",
             Brush::WanderingMonster => "Trampa de Monstruo Errante (El Horror Congelado).",
-            Brush::Stairs => "Escalera hacia otra planta o nivel.",
+            Brush::Stairs => "Escalera 2x2 hacia otra planta o nivel (ocupa 4 casillas).",
             Brush::MovingBlock => "Bloque movedizo que se desplaza por la sala.",
             Brush::Entry => "Marca la entrada exterior de la misión (se guarda en [ENTRY]).",
             Brush::Exit => "Marca la casilla de salida / fin de misión (se guarda en [EXIT]).",
@@ -2219,8 +2219,55 @@ impl EditorState {
         }
     }
 
+    /// Coloca la ficha de escalera inicial de 2x2 casillas (4 casillas
+    /// `Tile::Stairs`) en un solo gesto; ajusta el ancla para que quepa.
+    pub fn place_stairs_block_at(&mut self, x: i32, y: i32) -> bool {
+        self.ensure_room_grid();
+        let w = self.width as i32;
+        let h = self.height as i32;
+        if w < 2 || h < 2 {
+            self.status = "No cabe una escalera 2x2 en este tablero.".to_string();
+            return false;
+        }
+        let x = x.clamp(0, w - 2);
+        let y = y.clamp(0, h - 2);
+        let cells = [(x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1)];
+        if cells
+            .iter()
+            .all(|&(cx, cy)| self.tile_at(cx, cy) == Tile::Stairs)
+        {
+            self.status = format!("Escalera 2x2 ya colocada en ({x},{y}).");
+            return false;
+        }
+        let old_rooms: Vec<u32> = cells
+            .iter()
+            .map(|&(cx, cy)| self.room_ids[cy as usize][cx as usize])
+            .collect();
+        self.push_history();
+        for &(cx, cy) in &cells {
+            if let Some(i) = self.idx(cx, cy) {
+                self.tiles[i] = Tile::Stairs;
+            }
+        }
+        for ((cx, cy), old_room) in cells.iter().zip(old_rooms) {
+            let room = if old_room != 0 {
+                old_room
+            } else {
+                self.inherit_room_for_special(*cx, *cy)
+            };
+            self.room_ids[*cy as usize][*cx as usize] = room;
+        }
+        self.reconcile_room_components();
+        self.status = format!("Escalera 2x2 colocada en ({x},{y}).");
+        true
+    }
+
     /// Pinta una casilla con una brocha de terreno y mantiene las salas.
     pub fn paint_tile_at(&mut self, x: i32, y: i32, brush: Brush) {
+        if brush == Brush::Stairs {
+            self.place_stairs_block_at(x, y);
+            return;
+        }
         self.ensure_room_grid();
         let Some(i) = self.idx(x, y) else {
             return;
@@ -6074,6 +6121,20 @@ fn draw_grid(ed: &EditorState, assets: &Assets) {
     use macroquad::prelude::*;
     let (ox, oy, tile) = tile_px(ed, PANEL_W);
     let rooms = ed.effective_room_ids();
+    let stair_blocks = crate::gfx::map::stairs_blocks_for_tiles(&ed.tiles, ed.width, ed.height);
+    let mut stair_covered: HashSet<(i32, i32)> = HashSet::new();
+    let mut stair_spans = Vec::new();
+    for (bx, by, w, h) in stair_blocks {
+        let Some(art) = crate::gfx::map::stairs_art(w, h) else {
+            continue;
+        };
+        for sy in by..by + h as i32 {
+            for sx in bx..bx + w as i32 {
+                stair_covered.insert((sx, sy));
+            }
+        }
+        stair_spans.push((bx, by, w, h, art));
+    }
     for y in 0..ed.height as i32 {
         for x in 0..ed.width as i32 {
             let px = ox + x as f32 * tile;
@@ -6097,12 +6158,24 @@ fn draw_grid(ed: &EditorState, assets: &Assets) {
                 draw_rectangle(px, py, tile, tile, room_tint_color(room));
             }
             if tile >= 14.0
+                && !stair_covered.contains(&(x, y))
                 && let Some(path) = tile_editor_icon(kind)
             {
                 draw_icon(assets, path, px + 1.0, py + 1.0, tile - 2.0);
             }
             draw_rectangle_lines(px, py, tile, tile, 1.0, BLACK);
         }
+    }
+    // Escaleras multipieza: un solo PNG para toda la ficha (p. ej. 2x2).
+    for (bx, by, w, h, art) in &stair_spans {
+        crate::gfx::assets::draw_fit(
+            assets,
+            crate::gfx::assets::tile_icon(*art),
+            ox + *bx as f32 * tile,
+            oy + *by as f32 * tile,
+            *w as f32 * tile,
+            *h as f32 * tile,
+        );
     }
     // Fichas de habitación existentes (debajo de muros/entidades).
     for rt in &ed.room_tiles {
@@ -6336,6 +6409,18 @@ fn draw_grid(ed: &EditorState, assets: &Assets) {
                 );
                 previewed = true;
             }
+        } else if ed.step == EditorStep::Paint && ed.brush == Brush::Stairs {
+            let bx = cx.clamp(0, (ed.width as i32 - 2).max(0));
+            let by = cy.clamp(0, (ed.height as i32 - 2).max(0));
+            draw_rectangle_lines(
+                ox + bx as f32 * tile,
+                oy + by as f32 * tile,
+                tile * 2.0,
+                tile * 2.0,
+                2.0,
+                YELLOW,
+            );
+            previewed = true;
         } else if ed.step == EditorStep::Paint
             && let Some(base) = ed.brush.edge_dir()
         {
@@ -9866,19 +9951,26 @@ mod tests {
     fn stairs_in_room_keep_room_and_reveal_room_in_game() {
         let mut ed = EditorState::new();
         ed.load_common_board().expect("tablero común");
-        // (5,2) es la esquina superior derecha de la sala 1, pegada al
-        // pasillo (arriba) y a la sala 9 (derecha).
-        ed.paint_tile_at(5, 2, Brush::Stairs);
-        assert_eq!(ed.room_id_at(5, 2), 1, "la escalera conserva la sala 1");
+        // (4,2) es la esquina superior izquierda interior de la sala 1;
+        // la ficha de escalera inicial ocupa 2x2 casillas.
+        ed.paint_tile_at(4, 2, Brush::Stairs);
+        for (x, y) in [(4, 2), (5, 2), (4, 3), (5, 3)] {
+            assert_eq!(ed.tile_at(x, y), Tile::Stairs, "escalera en ({x},{y})");
+            assert_eq!(ed.room_id_at(x, y), 1, "la escalera conserva la sala 1");
+        }
         ed.heroes.push(EditorHero {
-            x: 5,
+            x: 4,
             y: 2,
             class: "Barbarian".to_string(),
         });
         let text = ed.render_map().expect("render");
-        assert!(text.contains("\n[STAIRS]\n5, 2, 1\n"), "{text}");
+        assert!(
+            text.contains("\n[STAIRS]\n4, 2, 1\n5, 2, 1\n4, 3, 1\n5, 3, 1\n"),
+            "{text}"
+        );
         let map = crate::map::Map::parse_with_base(&text, "maps/test_stairs.txt").expect("parse");
-        assert_eq!(map.room_id_at(5, 2), 1);
+        assert_eq!(map.room_id_at(4, 2), 1);
+        assert_eq!(map.room_id_at(5, 3), 1);
         assert_eq!(
             map.entity_placements
                 .iter()
