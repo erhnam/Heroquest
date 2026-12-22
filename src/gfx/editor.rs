@@ -6725,6 +6725,33 @@ fn draw_palette_scrollbar(scroll: usize, total: usize, visible: usize, track: Re
     );
 }
 
+fn selected_furniture_trap_info(ed: &EditorState) -> Option<(usize, String, bool)> {
+    if !matches!(ed.step, EditorStep::Paint | EditorStep::Entities) {
+        return None;
+    }
+    let sel = ed.selected()?;
+    if sel.kind != SelectionKind::Furniture {
+        return None;
+    }
+    let furniture = ed.furniture.get(sel.index)?;
+    let trap = current_furniture_trap(ed, (furniture.x, furniture.y));
+    let has_trap = trap.is_some();
+    let label = match trap {
+        Some(trap) => format!("Trampa: {trap} · clic/P"),
+        None => "Añadir trampa · clic/P".to_string(),
+    };
+    Some((sel.index, label, has_trap))
+}
+
+fn furniture_trap_button_rect(info_rect: Rect) -> Rect {
+    Rect::new(
+        info_rect.x + 6.0,
+        info_rect.y + info_rect.h - 32.0,
+        info_rect.w - 12.0,
+        26.0,
+    )
+}
+
 fn draw_piece_info(ed: &EditorState, assets: &Assets, info_rect: Rect, category: PaletteCategory) {
     use macroquad::prelude::*;
     let info = selected_piece(ed, category);
@@ -6780,13 +6807,62 @@ fn draw_piece_info(ed: &EditorState, assets: &Assets, info_rect: Rect, category:
         let hint = crate::gfx::menu::ellipsis(hint, tw, 10);
         crate::gfx::menu::text(&hint, tx, info_rect.y + 38.0, 10.0, crate::gfx::menu::MUTED);
     }
+    let trap_info = selected_furniture_trap_info(ed);
+    let desc_bottom = if trap_info.is_some() {
+        info_rect.y + info_rect.h - 38.0
+    } else {
+        info_rect.y + info_rect.h - 7.0
+    };
     let mut y = info_rect.y + 56.0;
     for line in crate::gfx::menu::wrap_all(&info.description, tw, 12) {
-        if y > info_rect.y + info_rect.h - 7.0 {
+        if y > desc_bottom {
             break;
         }
         crate::gfx::menu::text(&line, tx, y, 12.0, WHITE);
         y += 15.0;
+    }
+    if let Some((_index, label, has_trap)) = trap_info {
+        let btn = furniture_trap_button_rect(info_rect);
+        let mp = vec2(mouse_position().0, mouse_position().1);
+        let hovered = point_in_rect(btn, mp);
+        draw_rectangle(
+            btn.x,
+            btn.y,
+            btn.w,
+            btn.h,
+            if hovered {
+                Color::new(0.27, 0.22, 0.15, 1.0)
+            } else {
+                Color::new(0.14, 0.12, 0.16, 1.0)
+            },
+        );
+        draw_rectangle_lines(
+            btn.x,
+            btn.y,
+            btn.w,
+            btn.h,
+            if hovered { 2.0 } else { 1.0 },
+            if has_trap {
+                crate::gfx::menu::GOLD
+            } else {
+                crate::gfx::menu::MUTED
+            },
+        );
+        let icon =
+            crate::gfx::assets::tile_icon(crate::gfx::assets::TileIcon::Trap(TrapType::Spear));
+        let _ = crate::gfx::assets::draw_fit(assets, icon, btn.x + 5.0, btn.y + 4.0, 18.0, 18.0);
+        let label = crate::gfx::menu::ellipsis(&label, btn.w - 34.0, 12);
+        crate::gfx::menu::text(
+            &label,
+            btn.x + 28.0,
+            btn.y + 17.0,
+            12.0,
+            if has_trap {
+                crate::gfx::menu::GOLD
+            } else {
+                WHITE
+            },
+        );
     }
 }
 
@@ -7336,6 +7412,15 @@ fn sync_palette_to_tool(ed: &mut EditorState) {
 /// Gestiona clics/rueda sobre la pestaña de pasos y la paleta lateral.
 fn handle_panel_input(ed: &mut EditorState, mp: Vec2, left_click: bool, wheel: f32) {
     let layout = panel_layout(ed.step);
+    if left_click
+        && let Some((index, _, _)) = selected_furniture_trap_info(ed)
+        && layout
+            .info
+            .is_some_and(|info| point_in_rect(furniture_trap_button_rect(info), mp))
+    {
+        open_furniture_trap_selector(ed, index);
+        return;
+    }
     if left_click {
         for (step, rect) in step_tab_rects(layout.header) {
             if point_in_rect(rect, mp) {
