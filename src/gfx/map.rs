@@ -527,16 +527,13 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
                         }
                         continue;
                     }
-                    let thick = if d.double { wall_w * 3.2 } else { wall_w * 2.0 };
                     let (dx, dy, dw, dh) = if dir == 0 {
-                        (px + tile - thick / 2.0, py + 2.0, thick, tile - 4.0)
+                        (px + tile - wall_w, py + 2.0, wall_w * 2.0, tile - 4.0)
                     } else {
-                        (px + 2.0, py + tile - thick / 2.0, tile - 4.0, thick)
+                        (px + 2.0, py + tile - wall_w, tile - 4.0, wall_w * 2.0)
                     };
                     let color = if d.open {
                         Color::new(0.55, 0.45, 0.30, 0.9)
-                    } else if d.double {
-                        Color::new(0.86, 0.72, 0.34, 1.0)
                     } else {
                         Color::new(0.72, 0.55, 0.25, 1.0)
                     };

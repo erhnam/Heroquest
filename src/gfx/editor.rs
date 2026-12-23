@@ -222,7 +222,7 @@ impl Brush {
                 "Puerta secreta en el borde: se descubre al buscar. R la gira 90º (E→S→O→N)."
             }
             Brush::DoubleDoor => {
-                "Puerta doble en el borde de la casilla; se abre al cruzarla. R la gira 90º."
+                "Puerta doble: ocupa dos casillas seguidas de la misma pared (dos cuadros amarillos). R la gira 90º."
             }
             Brush::IceTunnel => {
                 "Túnel de hielo: haz clic en dos casillas para enlazarlas (traslado instantáneo sin daño)."
@@ -4873,6 +4873,84 @@ impl EditorState {
         Ok(())
     }
 
+    /// Coloca o quita una puerta doble: dos puertas de borde adyacentes en
+    /// la misma pared, de modo que ocupa dos casillas seguidas (dos cuadros
+    /// amarillos en el editor). `rotation` usa 0=E, 90=S, 180=O, 270=N.
+    pub fn toggle_double_door_at(&mut self, x: i32, y: i32, rotation: u16) -> Result<(), String> {
+        let side = ((rotation / 90) % 4) as u8;
+        let Some(first) = self.edge_for_cell_side(x, y, side) else {
+            let msg = "La puerta doble quedaría fuera del tablero.".to_string();
+            self.status = msg.clone();
+            return Err(msg);
+        };
+        let (second, nx, ny) = {
+            let positive = if side.is_multiple_of(2) {
+                (x, y + 1)
+            } else {
+                (x + 1, y)
+            };
+            let negative = if side.is_multiple_of(2) {
+                (x, y - 1)
+            } else {
+                (x - 1, y)
+            };
+            if let Some(edge) = self.edge_for_cell_side(positive.0, positive.1, side) {
+                (edge, positive.0, positive.1)
+            } else if let Some(edge) = self.edge_for_cell_side(negative.0, negative.1, side) {
+                (edge, negative.0, negative.1)
+            } else {
+                let msg = "La puerta doble no cabe en el tablero.".to_string();
+                self.status = msg.clone();
+                return Err(msg);
+            }
+        };
+        let targets = [first, second];
+        let both_present = targets.iter().all(|&(ex, ey, dir)| {
+            self.doors
+                .iter()
+                .any(|d| d.x == ex && d.y == ey && d.dir == dir)
+        });
+        let both_double = targets.iter().all(|&(ex, ey, dir)| {
+            self.doors
+                .iter()
+                .any(|d| d.x == ex && d.y == ey && d.dir == dir && d.double)
+        });
+        self.push_history();
+        if both_present && both_double {
+            self.doors.retain(|d| {
+                !targets
+                    .iter()
+                    .any(|&(ex, ey, dir)| d.x == ex && d.y == ey && d.dir == dir)
+            });
+            self.status = format!("Puerta doble quitada en ({x},{y}) y ({nx},{ny}).");
+        } else {
+            for (ex, ey, dir) in targets {
+                if let Some(door) = self
+                    .doors
+                    .iter_mut()
+                    .find(|d| d.x == ex && d.y == ey && d.dir == dir)
+                {
+                    door.secret = false;
+                    door.double = true;
+                } else {
+                    self.doors.push(crate::map::map::DoorEdge {
+                        x: ex,
+                        y: ey,
+                        dir,
+                        open: false,
+                        secret: false,
+                        double: true,
+                    });
+                }
+            }
+            self.status = format!(
+                "Puerta doble en ({x},{y}) y ({nx},{ny}) borde {}.",
+                edge_side_label(side)
+            );
+        }
+        Ok(())
+    }
+
     /// Coloca un túnel de hielo o una trampilla enlazando dos casillas con
     /// dos clics. Un clic sobre una casilla ya enlazada quita su enlace.
     fn place_link_at(&mut self, x: i32, y: i32) {
@@ -8941,29 +9019,16 @@ fn draw_grid(ed: &EditorState, assets: &Assets) {
                         Color::new(0.62, 0.38, 0.82, 1.0)
                     } else if d.open {
                         Color::new(0.62, 0.50, 0.30, 1.0)
-                    } else if d.double {
-                        Color::new(0.88, 0.76, 0.42, 1.0)
                     } else {
                         Color::new(0.92, 0.70, 0.28, 1.0)
                     };
-                    let thick = if d.double { wall_w * 3.2 } else { wall_w * 2.0 };
                     let (dx, dy, dw, dh) = if dir == 0 {
-                        (px + tile - thick / 2.0, py + 2.0, thick, tile - 4.0)
+                        (px + tile - wall_w, py + 2.0, wall_w * 2.0, tile - 4.0)
                     } else {
-                        (px + 2.0, py + tile - thick / 2.0, tile - 4.0, thick)
+                        (px + 2.0, py + tile - wall_w, tile - 4.0, wall_w * 2.0)
                     };
                     draw_rectangle(dx, dy, dw, dh, color);
                     draw_rectangle_lines(dx, dy, dw, dh, 1.0, Color::new(0.2, 0.1, 0.1, 1.0));
-                    if d.double {
-                        draw_rectangle_lines(
-                            dx,
-                            dy,
-                            dw,
-                            dh,
-                            1.5,
-                            Color::new(0.25, 0.18, 0.10, 1.0),
-                        );
-                    }
                     continue;
                 }
                 if editor_edge_blocked(ed, &rooms, x, y, nx, ny) {
@@ -9278,28 +9343,63 @@ fn draw_grid(ed: &EditorState, assets: &Assets) {
             && let Some(base) = ed.brush.edge_dir()
         {
             let side = (base + (ed.rotation / 90) as u8) % 4;
-            let valid = ed.edge_for_cell_side(cx, cy, side).is_some();
-            let color = if valid { GOLD } else { RED };
-            let px = ox + cx as f32 * tile;
-            let py = oy + cy as f32 * tile;
-            let thick = (tile * 0.18).max(3.0);
-            match side {
-                0 => draw_rectangle(px + tile - thick / 2.0, py, thick, tile, color),
-                1 => draw_rectangle(px, py + tile - thick / 2.0, tile, thick, color),
-                2 => draw_rectangle(px - thick / 2.0, py, thick, tile, color),
-                3 => draw_rectangle(px, py - thick / 2.0, tile, thick, color),
-                _ => {}
+            let mut cells = vec![(cx, cy)];
+            if ed.brush == Brush::DoubleDoor {
+                let positive = if side.is_multiple_of(2) {
+                    (cx, cy + 1)
+                } else {
+                    (cx + 1, cy)
+                };
+                let negative = if side.is_multiple_of(2) {
+                    (cx, cy - 1)
+                } else {
+                    (cx - 1, cy)
+                };
+                let second = if ed
+                    .edge_for_cell_side(positive.0, positive.1, side)
+                    .is_some()
+                {
+                    Some(positive)
+                } else if ed
+                    .edge_for_cell_side(negative.0, negative.1, side)
+                    .is_some()
+                {
+                    Some(negative)
+                } else {
+                    None
+                };
+                if let Some(second) = second {
+                    cells.push(second);
+                }
             }
-            let _ = draw_furniture_oriented(
-                assets,
-                ed.brush.icon(),
-                px,
-                py,
-                tile,
-                tile,
-                (ed.rotation / 90) as u8,
-                Color::new(1.0, 1.0, 1.0, 0.50),
-            );
+            let valid = cells
+                .iter()
+                .all(|&(cx, cy)| ed.edge_for_cell_side(cx, cy, side).is_some());
+            let color = if valid { GOLD } else { RED };
+            let thick = (tile * 0.18).max(3.0);
+            for &(cx, cy) in &cells {
+                let px = ox + cx as f32 * tile;
+                let py = oy + cy as f32 * tile;
+                match side {
+                    0 => draw_rectangle(px + tile - thick / 2.0, py, thick, tile, color),
+                    1 => draw_rectangle(px, py + tile - thick / 2.0, tile, thick, color),
+                    2 => draw_rectangle(px - thick / 2.0, py, thick, tile, color),
+                    3 => draw_rectangle(px, py - thick / 2.0, tile, thick, color),
+                    _ => {}
+                }
+                if ed.brush != Brush::DoubleDoor {
+                    let _ = draw_furniture_oriented(
+                        assets,
+                        ed.brush.icon(),
+                        px,
+                        py,
+                        tile,
+                        tile,
+                        (ed.rotation / 90) as u8,
+                        Color::new(1.0, 1.0, 1.0, 0.50),
+                    );
+                }
+            }
             previewed = true;
         } else if ed.step == EditorStep::Paint && !ed.entity_tool_active {
             let px = ox + cx as f32 * tile;
@@ -13979,6 +14079,8 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                     if ed.room_tile_choice.is_some() {
                         let _ = ed.place_room_tile_at(x, y);
                         room_tile_clicked = true;
+                    } else if ed.brush == Brush::DoubleDoor {
+                        let _ = ed.toggle_double_door_at(x, y, ed.rotation);
                     } else if let Some(base) = ed.brush.edge_dir() {
                         let side = (base + (ed.rotation / 90) as u8) % 4;
                         let _ = ed.toggle_door_edge_kind_at(
@@ -17978,18 +18080,16 @@ ataque = 2,1\n";
         let mut ed = floor_editor(10, 10, 1);
         ed.brush = Brush::DoubleDoor;
         ed.rotation = 90;
-        let side =
-            ((Brush::DoubleDoor.edge_dir().unwrap() + (ed.rotation / 90) as u8) % 4) as u16 * 90;
-        ed.toggle_door_edge_kind_at(
-            2,
-            2,
-            Brush::DoubleDoor.edge_secret(),
-            Brush::DoubleDoor.edge_double(),
-            side,
-        )
-        .unwrap();
-        assert!(ed.doors[0].double);
-        assert!(!ed.doors[0].secret);
+        ed.toggle_double_door_at(2, 2, ed.rotation).unwrap();
+        assert_eq!(ed.doors.len(), 2, "la puerta doble ocupa dos casillas");
+        assert!(ed.doors.iter().all(|d| d.double && !d.secret));
+        assert_eq!(
+            ed.doors
+                .iter()
+                .map(|d| (d.x, d.y, d.dir))
+                .collect::<Vec<_>>(),
+            vec![(2, 2, 1), (3, 2, 1)]
+        );
 
         ed.brush = Brush::IceTunnel;
         ed.place_link_at(1, 2);
@@ -18002,11 +18102,21 @@ ataque = 2,1\n";
         assert_eq!(ed.trapdoors.len(), 1);
 
         let text = ed.render_map().expect("render puertas y enlaces");
-        assert!(text.contains("[DOORS]\n2, 2, S, doble"), "{text}");
+        assert!(
+            text.contains("[DOORS]\n2, 2, S, doble\n3, 2, S, doble"),
+            "{text}"
+        );
         assert!(text.contains("[TUNNEL]\n1, 2, 5, 6"), "{text}");
         assert!(text.contains("[TRAPDOOR]\n2, 3, 6, 7"), "{text}");
         let map = crate::map::Map::parse(&text).expect("parse puertas y enlaces");
-        assert!(map.doors.iter().any(|d| d.double && d.x == 2 && d.y == 2));
+        assert_eq!(
+            map.doors
+                .iter()
+                .filter(|d| d.double)
+                .map(|d| (d.x, d.y, d.dir))
+                .collect::<Vec<_>>(),
+            vec![(2, 2, 1), (3, 2, 1)]
+        );
         assert_eq!(map.tunnels.len(), 1);
         assert_eq!(
             (
