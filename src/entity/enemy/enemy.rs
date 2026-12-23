@@ -353,6 +353,350 @@ pub fn stats_for(race: &str) -> MonsterStats {
             body: 1,
             mind: 0,
         },
+        "archimage" => MonsterStats {
+            name: "Archimago",
+            movement: 6,
+            attack: 3,
+            defense: 3,
+            body: 4,
+            mind: 5,
+        },
+        "artificier" => MonsterStats {
+            name: "Artificiero",
+            movement: 6,
+            attack: 3,
+            defense: 3,
+            body: 2,
+            mind: 3,
+        },
+        "balrog" => MonsterStats {
+            name: "Balrog",
+            movement: 6,
+            attack: 5,
+            defense: 5,
+            body: 6,
+            mind: 6,
+        },
+        "banshee" => MonsterStats {
+            name: "Banshee",
+            movement: 8,
+            attack: 3,
+            defense: 3,
+            body: 2,
+            mind: 4,
+        },
+        "beastlord" => MonsterStats {
+            name: "Señor de las Bestias",
+            movement: 8,
+            attack: 4,
+            defense: 4,
+            body: 5,
+            mind: 4,
+        },
+        "beastshaman" => MonsterStats {
+            name: "Chamán de las Bestias",
+            movement: 7,
+            attack: 2,
+            defense: 2,
+            body: 2,
+            mind: 4,
+        },
+        "beholder" => MonsterStats {
+            name: "Beholder",
+            movement: 6,
+            attack: 4,
+            defense: 4,
+            body: 5,
+            mind: 5,
+        },
+        "cyclops" => MonsterStats {
+            name: "Cíclope",
+            movement: 6,
+            attack: 4,
+            defense: 4,
+            body: 4,
+            mind: 2,
+        },
+        "dragon" => MonsterStats {
+            name: "Dragón",
+            movement: 9,
+            attack: 6,
+            defense: 6,
+            body: 5,
+            mind: 4,
+        },
+        "dreadcultist" => MonsterStats {
+            name: "Cultista del Terror",
+            movement: 7,
+            attack: 2,
+            defense: 2,
+            body: 1,
+            mind: 2,
+        },
+        "frozenhorror" => MonsterStats {
+            name: "Horror Congelado",
+            movement: 8,
+            attack: 5,
+            defense: 4,
+            body: 6,
+            mind: 4,
+        },
+        "ghoul" => MonsterStats {
+            name: "Ghoul",
+            movement: 7,
+            attack: 2,
+            defense: 3,
+            body: 1,
+            mind: 2,
+        },
+        "ghoulnew" => MonsterStats {
+            name: "Ghoul Carroñero",
+            movement: 7,
+            attack: 3,
+            defense: 3,
+            body: 2,
+            mind: 2,
+        },
+        "giantspider" => MonsterStats {
+            name: "Araña Gigante",
+            movement: 7,
+            attack: 3,
+            defense: 3,
+            body: 2,
+            mind: 1,
+        },
+        "spider" => MonsterStats {
+            name: "Araña",
+            movement: 7,
+            attack: 2,
+            defense: 3,
+            body: 1,
+            mind: 1,
+        },
+        "golem" => MonsterStats {
+            name: "Gólem de Piedra",
+            movement: 6,
+            attack: 4,
+            defense: 4,
+            body: 4,
+            mind: 0,
+        },
+        "highmage" => MonsterStats {
+            name: "Alto Mago",
+            movement: 6,
+            attack: 3,
+            defense: 2,
+            body: 3,
+            mind: 5,
+        },
+        "insatiable" => MonsterStats {
+            name: "Insaciable",
+            movement: 6,
+            attack: 4,
+            defense: 3,
+            body: 5,
+            mind: 3,
+        },
+        "kraken" => MonsterStats {
+            name: "Kraken",
+            movement: 6,
+            attack: 5,
+            defense: 5,
+            body: 6,
+            mind: 4,
+        },
+        "liche" => MonsterStats {
+            name: "Liche",
+            movement: 6,
+            attack: 4,
+            defense: 4,
+            body: 4,
+            mind: 5,
+        },
+        "lizardmanwarrior" => MonsterStats {
+            name: "Guerrero Lagarto",
+            movement: 8,
+            attack: 3,
+            defense: 3,
+            body: 2,
+            mind: 2,
+        },
+        "lizardmanspear" => MonsterStats {
+            name: "Lancero Lagarto",
+            movement: 8,
+            attack: 3,
+            defense: 3,
+            body: 2,
+            mind: 2,
+        },
+        "medusa" => MonsterStats {
+            name: "Medusa",
+            movement: 6,
+            attack: 3,
+            defense: 3,
+            body: 3,
+            mind: 4,
+        },
+        "minotaur" => MonsterStats {
+            name: "Minotauro",
+            movement: 8,
+            attack: 4,
+            defense: 4,
+            body: 5,
+            mind: 1,
+        },
+        "nazgul" => MonsterStats {
+            name: "Nazgul",
+            movement: 8,
+            attack: 5,
+            defense: 4,
+            body: 4,
+            mind: 5,
+        },
+        "nigromante" => MonsterStats {
+            name: "Nigromante",
+            movement: 6,
+            attack: 2,
+            defense: 2,
+            body: 3,
+            mind: 5,
+        },
+        "orcshaman" => MonsterStats {
+            name: "Chamán Orco",
+            movement: 6,
+            attack: 2,
+            defense: 2,
+            body: 2,
+            mind: 4,
+        },
+        "skeletonwarrior" => MonsterStats {
+            name: "Guerrero Esqueleto",
+            movement: 6,
+            attack: 3,
+            defense: 2,
+            body: 2,
+            mind: 0,
+        },
+        "stonetroll" => MonsterStats {
+            name: "Troll de Piedra",
+            movement: 6,
+            attack: 4,
+            defense: 4,
+            body: 5,
+            mind: 1,
+        },
+        "stormmaster" => MonsterStats {
+            name: "Señor de la Tormenta",
+            movement: 7,
+            attack: 3,
+            defense: 3,
+            body: 3,
+            mind: 4,
+        },
+        "taumaturga" => MonsterStats {
+            name: "Taumaturga",
+            movement: 6,
+            attack: 2,
+            defense: 2,
+            body: 2,
+            mind: 5,
+        },
+        "tiamat" => MonsterStats {
+            name: "Tiamat",
+            movement: 9,
+            attack: 6,
+            defense: 6,
+            body: 8,
+            mind: 6,
+        },
+        "trollcavern" => MonsterStats {
+            name: "Troll de la Caverna",
+            movement: 7,
+            attack: 4,
+            defense: 4,
+            body: 5,
+            mind: 2,
+        },
+        "wendigo" => MonsterStats {
+            name: "Wendigo",
+            movement: 8,
+            attack: 4,
+            defense: 4,
+            body: 4,
+            mind: 3,
+        },
+        "wraith" => MonsterStats {
+            name: "Espectro Funesto",
+            movement: 8,
+            attack: 3,
+            defense: 3,
+            body: 2,
+            mind: 0,
+        },
+        "terrorapparition" => MonsterStats {
+            name: "Aparición del Terror",
+            movement: 9,
+            attack: 6,
+            defense: 4,
+            body: 5,
+            mind: 5,
+        },
+        "saprolite" => MonsterStats {
+            name: "Saprolito",
+            movement: 6,
+            attack: 3,
+            defense: 3,
+            body: 4,
+            mind: 2,
+        },
+        "giantserpent" => MonsterStats {
+            name: "Serpiente Gigante",
+            movement: 8,
+            attack: 5,
+            defense: 3,
+            body: 6,
+            mind: 3,
+        },
+        "crossbowman" => MonsterStats {
+            name: "Ballestero",
+            movement: 6,
+            attack: 3,
+            defense: 3,
+            body: 2,
+            mind: 2,
+        },
+        "halberdier" => MonsterStats {
+            name: "Alabardera",
+            movement: 6,
+            attack: 3,
+            defense: 3,
+            body: 2,
+            mind: 2,
+        },
+        "swordman" => MonsterStats {
+            name: "Espadachín",
+            movement: 5,
+            attack: 4,
+            defense: 5,
+            body: 2,
+            mind: 2,
+        },
+        "scout" => MonsterStats {
+            name: "Exploradora Mercenaria",
+            movement: 9,
+            attack: 2,
+            defense: 3,
+            body: 2,
+            mind: 2,
+        },
+        "skaven" => MonsterStats {
+            name: "Skaven",
+            movement: 8,
+            attack: 3,
+            defense: 3,
+            body: 2,
+            mind: 2,
+        },
         _ => MonsterStats {
             name: "Monstruo",
             movement: 6,
@@ -367,51 +711,7 @@ pub fn stats_for(race: &str) -> MonsterStats {
 /// Razas con ficha propia en el catálogo de monstruos. Se usa para validar
 /// secciones de mapa como `[REFUERZOS]` y acciones `spawn` de efectos.
 pub fn is_known_race(race: &str) -> bool {
-    matches!(
-        normalize_race(race).as_str(),
-        "goblin"
-            | "orc"
-            | "abomination"
-            | "skeleton"
-            | "zombie"
-            | "mummy"
-            | "terrorwarrior"
-            | "gargoyle"
-            | "chaoswarrior"
-            | "chaossorcerer"
-            | "fimir"
-            | "ogrewarrior"
-            | "ogrechampion"
-            | "ogrecommander"
-            | "ogrelord"
-            | "ogremercenary"
-            | "goblinarcher"
-            | "orcarcher"
-            | "skeletonarcher"
-            | "polarwarbear"
-            | "blightcrawler"
-            | "blightweaver"
-            | "giantape"
-            | "raptor"
-            | "serpent"
-            | "skullblight"
-            | "engendro"
-            | "stonesentry"
-            | "forgeheart"
-            | "arcanemummy"
-            | "reservoirguardian"
-            | "tendril"
-            | "crystalcore"
-            | "wolf"
-            | "specter"
-            | "yeti"
-            | "magicguard"
-            | "assassin"
-            | "elfwarrior"
-            | "elfarcher"
-            | "gremlin"
-            | "sectario"
-    )
+    stats_for(race).name != "Monstruo"
 }
 
 pub fn normalize_race(race: &str) -> String {
@@ -442,25 +742,27 @@ pub fn normalize_race(race: &str) -> String {
         "ogremercenary" | "ogromercenario" => "ogremercenary".into(),
         "polarwarbear" | "osopolar" | "osopolardeguerra" => "polarwarbear".into(),
         "yeti" => "yeti".into(),
-        "magicguard" | "guardiamagico" | "guardiamágico" => "magicguard".into(),
+        "magicguard" | "guardiamagico" | "guardiamágico" | "magicguardian" => "magicguard".into(),
         "assassin" | "asesino" | "asesina" => "assassin".into(),
-        "elfwarrior" | "guerreroelfico" | "guerreroélfico" => "elfwarrior".into(),
-        "elfarcher" | "arqueroelfico" | "arqueroélfico" => "elfarcher".into(),
+        "elfwarrior" | "elvishwarrior" | "elvenwarrior" | "guerreroelfico" | "guerreroélfico" => {
+            "elfwarrior".into()
+        }
+        "elfarcher" | "elvisharcher" | "elvenarcher" | "arqueroelfico" | "arqueroélfico" => {
+            "elfarcher".into()
+        }
         "gremlin" | "gremlindehielo" | "gremlinice" => "gremlin".into(),
         "sectario" | "sectariodelterror" => "sectario".into(),
         "blightcrawler"
         | "arañadelamaldicion"
         | "arañadelamaldición"
         | "aranadelamaldicion"
-        | "aranadelamaldición"
-        | "spider"
-        | "giantspider" => "blightcrawler".into(),
+        | "aranadelamaldición" => "blightcrawler".into(),
         "blightweaver" | "sectariodelamaldicion" | "sectariodelamaldición" => {
             "blightweaver".into()
         }
         "giantape" | "simiogigante" | "ape" => "giantape".into(),
         "raptor" => "raptor".into(),
-        "serpent" | "serpiente" | "giantserpent" => "serpent".into(),
+        "serpent" | "serpiente" => "serpent".into(),
         "skullblight" | "calaveradelamaldicion" | "calaveradelamaldición" => "skullblight".into(),
         "engendro" | "spawnling" => "engendro".into(),
         "stonesentry" | "centineladepiedra" | "sentineladepiedra" => "stonesentry".into(),
@@ -476,7 +778,56 @@ pub fn normalize_race(race: &str) -> String {
         "tendril" | "zarzillo" | "zarcillo" => "tendril".into(),
         "crystalcore" | "nucleodecristal" | "núcleodecristal" => "crystalcore".into(),
         "wolf" | "giantwolf" | "lobogigante" => "wolf".into(),
-        "specter" | "spectre" | "espectro" | "fantasma" | "terrorapparition" => "specter".into(),
+        "specter" | "spectre" | "espectro" | "fantasma" => "specter".into(),
+        "archimago" | "archimage" => "archimage".into(),
+        "artificiero" | "artificier" => "artificier".into(),
+        "balrog" => "balrog".into(),
+        "banshee" | "banshi" => "banshee".into(),
+        "beastlord" | "senordelasbestias" | "señordelasbestias" => "beastlord".into(),
+        "beastshaman" | "chamandelasbestias" | "chamándelasbestias" => "beastshaman".into(),
+        "beholder" | "observador" => "beholder".into(),
+        "cyclops" | "ciclope" | "cíclope" => "cyclops".into(),
+        "dragon" | "dragón" => "dragon".into(),
+        "dreadcultist" | "cultist" | "cultistadelterror" => "dreadcultist".into(),
+        "frozenhorror" | "horrorcongelado" => "frozenhorror".into(),
+        "ghoul" | "gul" => "ghoul".into(),
+        "ghoulnew" | "ghoulcarronero" | "ghoulcarroñero" => "ghoulnew".into(),
+        "giantspider" | "aranagigante" | "arañagigante" => "giantspider".into(),
+        "spider" | "arana" | "araña" => "spider".into(),
+        "golem" | "gólem" | "golemdepiedra" | "gólemdepiedra" => "golem".into(),
+        "highmage" | "altomago" => "highmage".into(),
+        "insatiable" | "insaciable" => "insatiable".into(),
+        "kraken" => "kraken".into(),
+        "liche" | "lich" => "liche".into(),
+        "lizardmanwarrior" | "lizardman" | "guerrerolagarto" | "hombreslagarto" => {
+            "lizardmanwarrior".into()
+        }
+        "lizardmanspear" | "lancerolagarto" => "lizardmanspear".into(),
+        "medusa" => "medusa".into(),
+        "minotaur" | "minotauro" => "minotaur".into(),
+        "nazgul" | "nazgûl" => "nazgul".into(),
+        "nigromante" | "necromancer" | "necromante" => "nigromante".into(),
+        "orcshaman" | "orcochaman" | "orcochamán" | "ogreshaman" | "chamanorco" | "chamánorco" => {
+            "orcshaman".into()
+        }
+        "skeletonwarrior" | "esqueletoguerrero" | "guerreroesqueleto" => "skeletonwarrior".into(),
+        "stonetroll" | "troll" | "trolldepiedra" => "stonetroll".into(),
+        "stormmaster" | "senordelatormenta" | "señordelatormenta" => "stormmaster".into(),
+        "taumaturga" | "thaumaturge" => "taumaturga".into(),
+        "tiamat" => "tiamat".into(),
+        "trollcavern" | "trolldecaverna" | "trolldelacaverna" => "trollcavern".into(),
+        "wendigo" => "wendigo".into(),
+        "wraith" | "espectrofunesto" => "wraith".into(),
+        "terrorapparition" | "apariciondelterror" | "aparicióndelterror" => {
+            "terrorapparition".into()
+        }
+        "saprolite" | "saprolito" => "saprolite".into(),
+        "giantserpent" | "serpientegigante" => "giantserpent".into(),
+        "crossbowman" | "ballestero" => "crossbowman".into(),
+        "halberdier" | "alabardera" | "alabardero" => "halberdier".into(),
+        "swordman" | "espadachin" | "espadachín" => "swordman".into(),
+        "scout" | "exploradoramercenaria" | "mercenaria" => "scout".into(),
+        "skaven" | "ratahombre" => "skaven".into(),
         other => other.to_string(),
     }
 }
@@ -539,7 +890,7 @@ pub fn abilities_for(race: &str, class: &str) -> Abilities {
         }
         // La Luna del Terror / La Caída del Caballero: los Espectros y las
         // Apariciones del Terror son etéreos.
-        "specter" => abilities.ethereal = true,
+        "specter" | "terrorapparition" => abilities.ethereal = true,
         // Los Lobos (y aliados animales equivalentes) pueden atacar en diagonal.
         "wolf" => abilities.can_attack_diagonal = true,
         _ => {}
@@ -582,7 +933,7 @@ pub fn starting_terror_spells(race: &str, class: &str) -> Vec<crate::game::Terro
             .filter_map(terror::by_name)
             .collect();
     }
-    if key == "specter" {
+    if key == "specter" || key == "terrorapparition" {
         // Cada Espectro puede lanzar Canalizar el Terror siempre que quiera
         // (una vez por turno, sin consumir el uso de la misión).
         return ["Canalizar el Terror"]

@@ -39,7 +39,8 @@ pub fn monster_icon(normalized_race: &str) -> Option<&'static str> {
         "giantwolf" => "images/Monsters/Giant_Wolf.png",
         "giantspider" => "images/Monsters/Giant_Spider.png",
         "spider" => "images/Monsters/Spider.png",
-        "serpent" | "giantserpent" => "images/Monsters/Serpent.png",
+        "serpent" => "images/Monsters/Serpent.png",
+        "giantserpent" => "images/Monsters/Giant_Serpent.png",
         "yeti" => "images/Monsters/Yeti.png",
         "troll" | "stonetroll" => "images/Monsters/Stone_Troll.png",
         "minotaur" => "images/Monsters/Minotaur.png",
@@ -49,6 +50,7 @@ pub fn monster_icon(normalized_race: &str) -> Option<&'static str> {
         "cultist" | "dreadcultist" => "images/Monsters/Dread_Cultist.png",
         "lich" | "liche" => "images/Monsters/Liche.png",
         "ghoul" => "images/Monsters/Ghoul.png",
+        "ghoulnew" => "images/Monsters/Ghoul_new.png",
         "cyclops" => "images/Monsters/Cyclops.png",
         "medusa" => "images/Monsters/Medusa.png",
         "dragon" => "images/Monsters/Dragon.png",
@@ -97,6 +99,10 @@ pub fn monster_icon(normalized_race: &str) -> Option<&'static str> {
         "blightweaver" => "images/Monsters/Beast_Shaman.png",
         "skullblight" => "images/Monsters/Skullblight.png",
         "crystalcore" => "images/Items/Cristal_Core.png",
+        "crossbowman" => "images/Monsters/Men_at_arms_crossbowman.png",
+        "halberdier" => "images/Monsters/Men_at_arms_halberdier.png",
+        "swordman" => "images/Monsters/Men_at_arms_sword_man.png",
+        "scout" => "images/Monsters/Men_at_arms_scout.png",
         "engendro" => "images/Monsters/Spider.png",
         _ => return None,
     })
@@ -311,12 +317,14 @@ pub fn furniture_icon(name: &str) -> Option<&'static str> {
         "banco" | "banca" | "tonel" | "barril" | "barrica" => return None,
         "prision arcana" => "images/Furniture/Arcane_prison.png",
         "banco del alquimista" | "mesa del alquimista" => "images/Furniture/alchemists_bench.png",
-        // Piezas sueltas de expansiones (images/Items/).
         "columna" | "columna inestable" | "pilar" => "images/Items/Column.png",
         "estatua" => "images/Items/Statue.png",
-        "estatua maldita" | "estatua del anciano" | "estatua anciano" => {
-            "images/Items/Statue_oldman.png"
-        }
+        "estatua maldita"
+        | "estatua del anciano"
+        | "estatua anciano"
+        | "estatua maldita (peligro)"
+        | "estatua maldita peligro"
+        | "estatua maldita activa" => "images/Items/Statue_oldman.png",
         "pino" | "pino 1x1" | "pino 70x70" | "pino_70x70" | "pino_1x1" | "arbol" | "arbol 1x1" => {
             "images/Items/Pino_70x70.png"
         }
@@ -332,11 +340,16 @@ pub fn furniture_icon(name: &str) -> Option<&'static str> {
         | "abeto nordico grande" => "images/Items/Pino_Nordico_140x140.png",
         "pozo" => "images/Items/Water_well.png",
         "telarana" | "red" => "images/Items/jungle_web.png",
+        "telarana vieja" | "telarana densa" | "web" => "images/Items/Web.png",
+        "llave de hielo" | "key ice" => "images/Items/Key_ice.png",
+        "bloque doble" | "doubleblockedsquare" => "images/Items/DoubleBlockedSquare.png",
         "capullo" | "crisalida" => "images/Items/Cocoon.png",
         "escombros" => "images/Items/rubble_1x1.png",
+        "escombros grandes" | "escombros 2x1" | "escombros largos" => "images/Items/rubble_1x2.png",
         "portal" => "images/Items/Portal.png",
         "palanca" => "images/Items/Switch_lever.png",
         "forja" | "forja enana" => "images/Items/forge.png",
+        "forja grande" | "horno" | "forja doble" => "images/Items/forge2.png",
         "yunque" => "images/Items/Anvil.png",
         "espejo arquera" | "arquera del espejo" => "images/Items/Mirror_Archer.png",
         "espejo princesa" | "princesa del espejo" => "images/Items/Mirror_Princess.png",
@@ -459,6 +472,7 @@ impl Assets {
             "dreadcultist",
             "liche",
             "ghoul",
+            "ghoulnew",
             "cyclops",
             "medusa",
             "dragon",
@@ -498,6 +512,45 @@ impl Assets {
             "stormmaster",
             "taumaturga",
             "trollcavern",
+            "archimage",
+            "artificier",
+            "balrog",
+            "banshee",
+            "beastlord",
+            "beastshaman",
+            "beholder",
+            "cyclops",
+            "dragon",
+            "frozenhorror",
+            "giantserpent",
+            "giantspider",
+            "golem",
+            "highmage",
+            "insatiable",
+            "kraken",
+            "liche",
+            "lizardmanspear",
+            "lizardmanwarrior",
+            "medusa",
+            "minotaur",
+            "nazgul",
+            "nigromante",
+            "orcshaman",
+            "saprolite",
+            "skeletonwarrior",
+            "skaven",
+            "spider",
+            "stonetroll",
+            "stormmaster",
+            "taumaturga",
+            "terrorapparition",
+            "tiamat",
+            "wendigo",
+            "wraith",
+            "crossbowman",
+            "halberdier",
+            "swordman",
+            "scout",
         ] {
             if let Some(p) = monster_icon(race)
                 && !paths.contains(&p)

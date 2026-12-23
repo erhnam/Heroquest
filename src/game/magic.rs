@@ -1764,8 +1764,11 @@ impl Board {
                     .filter(|e| e.is_hero())
                     .map(|e| e.terror_resist_bonus())
                     .unwrap_or(0);
+                let mut faces = Vec::new();
                 for _ in 0..resist_dice {
-                    if dice.d6() >= 5 {
+                    let value = dice.d6();
+                    faces.push(value);
+                    if value >= 5 {
                         damage = damage.saturating_sub(1);
                     }
                 }
@@ -1777,6 +1780,12 @@ impl Board {
                     }
                     text = format!("{damage} de daño");
                 }
+                events.push(Event::SpellRoll {
+                    caster_name: caster_name.clone(),
+                    spell: spell.name.clone(),
+                    faces,
+                    result: format!("{damage} de daño a {target_name}"),
+                });
             }
             crate::game::TerrorEffect::Oxidize => {
                 let destroyed = if let Some(entity) = self.entity_mut(target_id) {
@@ -1877,6 +1886,7 @@ impl Board {
                     .map(|e| e.id)
                     .collect();
                 let mut total = 0;
+                let mut all_faces = Vec::new();
                 for id in ids {
                     let mut damage = 3u8;
                     let resist_dice = 2 + self
@@ -1885,7 +1895,9 @@ impl Board {
                         .map(|e| e.terror_resist_bonus())
                         .unwrap_or(0);
                     for _ in 0..resist_dice {
-                        if dice.d6() >= 5 {
+                        let value = dice.d6();
+                        all_faces.push(value);
+                        if value >= 5 {
                             damage = damage.saturating_sub(1);
                         }
                     }
@@ -1897,6 +1909,12 @@ impl Board {
                         total += damage;
                     }
                 }
+                events.push(Event::SpellRoll {
+                    caster_name: caster_name.clone(),
+                    spell: spell.name.clone(),
+                    faces: all_faces,
+                    result: format!("{total} de daño en la habitación"),
+                });
                 text = format!("{total} de daño en la habitación");
             }
             crate::game::TerrorEffect::ChannelDread => {
@@ -1954,6 +1972,16 @@ impl Board {
                         format!("{damage} de daño")
                     }
                 );
+                events.push(Event::SpellRoll {
+                    caster_name: caster_name.clone(),
+                    spell: spell.name.clone(),
+                    faces: vec![roll],
+                    result: if damage == 0 {
+                        format!("{total} (resiste)")
+                    } else {
+                        format!("{total} ({damage} PC)")
+                    },
+                });
             }
             crate::game::TerrorEffect::MindBurst => {
                 let caster_mind = self.entity(caster).map(|e| e.vitality.mind).unwrap_or(0);
@@ -2250,12 +2278,22 @@ impl Board {
             }
             crate::game::TerrorEffect::Lycanthropy => {
                 let roll = dice.d6();
-                if roll == 6 {
+                let result = if roll == 6 {
                     text = "La Maldición del Hombre Lobo no tiene efecto (6)".into();
+                    "6: sin efecto".to_string()
                 } else if let Some(entity) = self.entity_mut(target_id) {
                     entity.werewolf = true;
                     text = format!("sufre la maldición del Hombre Lobo (dado rojo {roll})");
-                }
+                    "maldición aplicada".to_string()
+                } else {
+                    String::new()
+                };
+                events.push(Event::SpellRoll {
+                    caster_name: caster_name.clone(),
+                    spell: spell.name.clone(),
+                    faces: vec![roll],
+                    result,
+                });
             }
             crate::game::TerrorEffect::Reanimate => {
                 let mut count = 0;
@@ -2306,13 +2344,23 @@ impl Board {
             }
             crate::game::TerrorEffect::DreadLights => {
                 let roll = dice.d6();
-                if roll >= 5 {
+                let result = if roll >= 5 {
                     text =
                         format!("Luces del Terror neutralizadas de inmediato (dado rojo {roll})");
+                    "neutralizadas".to_string()
                 } else if let Some(entity) = self.entity_mut(target_id) {
                     entity.dread_lights = true;
                     text = "Luces del Terror: los monstruos atacan con +1 dado".into();
-                }
+                    "+1 dado a los monstruos".to_string()
+                } else {
+                    String::new()
+                };
+                events.push(Event::SpellRoll {
+                    caster_name: caster_name.clone(),
+                    spell: spell.name.clone(),
+                    faces: vec![roll],
+                    result,
+                });
             }
             crate::game::TerrorEffect::AcidBreath => {
                 if caster_room == 0 {
@@ -2329,6 +2377,7 @@ impl Board {
                         .map(|e| e.id)
                         .collect();
                     let mut total = 0u8;
+                    let mut all_faces = Vec::new();
                     for id in ids {
                         let mut damage = 3u8;
                         let resist_dice = 2 + self
@@ -2337,7 +2386,9 @@ impl Board {
                             .map(|e| e.terror_resist_bonus())
                             .unwrap_or(0);
                         for _ in 0..resist_dice {
-                            if dice.d6() >= 5 {
+                            let value = dice.d6();
+                            all_faces.push(value);
+                            if value >= 5 {
                                 damage = damage.saturating_sub(1);
                             }
                         }
@@ -2346,6 +2397,12 @@ impl Board {
                             total = total.saturating_add(damage);
                         }
                     }
+                    events.push(Event::SpellRoll {
+                        caster_name: caster_name.clone(),
+                        spell: spell.name.clone(),
+                        faces: all_faces,
+                        result: format!("{total} de daño en la habitación"),
+                    });
                     text = format!("Aliento Ácido: {total} de daño en la habitación");
                 }
             }
@@ -2355,13 +2412,24 @@ impl Board {
                     .filter(|e| e.is_hero())
                     .map(|e| e.terror_resist_bonus())
                     .unwrap_or(0);
-                let roll = dice.d6().saturating_add(bonus);
-                if roll >= 5 {
+                let raw_roll = dice.d6();
+                let roll = raw_roll.saturating_add(bonus);
+                let result = if roll >= 5 {
                     text = format!("Terror: el Héroe resiste (dado rojo {roll})");
+                    "resiste".to_string()
                 } else if let Some(entity) = self.entity_mut(target_id) {
                     entity.stunned_turns = entity.stunned_turns.saturating_add(1);
                     text = format!("Terror: el Héroe pierde su siguiente turno (dado rojo {roll})");
-                }
+                    "pierde el siguiente turno".to_string()
+                } else {
+                    String::new()
+                };
+                events.push(Event::SpellRoll {
+                    caster_name: caster_name.clone(),
+                    spell: spell.name.clone(),
+                    faces: vec![raw_roll],
+                    result,
+                });
             }
             crate::game::TerrorEffect::ConsumeMagic => {
                 if let Some(entity) = self.entity_mut(target_id) {

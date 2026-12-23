@@ -14,6 +14,9 @@ pub enum Brush {
     Blocked,
     Door,
     SecretDoor,
+    DoubleDoor,
+    IceTunnel,
+    Trapdoor,
     Spear,
     Pit,
     FallingBlock,
@@ -35,12 +38,12 @@ impl Brush {
     pub const ALL: &'static [(Self, &'static str, KeyCode)] = &[
         (Brush::Wall, "1 Muro", KeyCode::Key1),
         (Brush::Floor, "2 Suelo", KeyCode::Key2),
-        (Brush::Blocked, "B Roca", KeyCode::B),
+        (Brush::Blocked, "B Bloqueo", KeyCode::B),
         (Brush::Door, "3 Puerta", KeyCode::Key3),
         (Brush::SecretDoor, "4 P.Secreta", KeyCode::Key4),
         (Brush::Spear, "5 Lanza", KeyCode::Key5),
         (Brush::Pit, "6 Foso", KeyCode::Key6),
-        (Brush::FallingBlock, "7 Bloque", KeyCode::Key7),
+        (Brush::FallingBlock, "7 Roca", KeyCode::Key7),
         (Brush::Axe, "8 Hacha", KeyCode::Key8),
         (Brush::Blade, "9 Cuchilla", KeyCode::Key9),
         (Brush::Acid, "0 Ácido", KeyCode::Key0),
@@ -60,11 +63,12 @@ impl Brush {
             Brush::Wall => Tile::Wall,
             Brush::Floor => Tile::Floor,
             Brush::Blocked => Tile::Blocked,
-            Brush::Door => Tile::Door { open: false },
+            Brush::Door | Brush::DoubleDoor => Tile::Door { open: false },
             Brush::SecretDoor => Tile::SecretDoor {
                 discovered: false,
                 open: false,
             },
+            Brush::IceTunnel | Brush::Trapdoor => Tile::Floor,
             Brush::Spear => Tile::Trap {
                 kind: TrapType::Spear,
                 discovered: false,
@@ -135,13 +139,17 @@ impl Brush {
     /// defecto; R las gira 90º (E → S → O → N).
     pub fn edge_dir(self) -> Option<u8> {
         match self {
-            Brush::Door | Brush::SecretDoor => Some(0),
+            Brush::Door | Brush::SecretDoor | Brush::DoubleDoor => Some(0),
             _ => None,
         }
     }
 
     pub fn edge_secret(self) -> bool {
         matches!(self, Brush::SecretDoor)
+    }
+
+    pub fn edge_double(self) -> bool {
+        matches!(self, Brush::DoubleDoor)
     }
 
     /// Nombre corto para la paleta visual.
@@ -152,9 +160,12 @@ impl Brush {
             Brush::Blocked => "Bloqueo",
             Brush::Door => "Puerta",
             Brush::SecretDoor => "P. secreta",
+            Brush::DoubleDoor => "Puerta doble",
+            Brush::IceTunnel => "Túnel de hielo",
+            Brush::Trapdoor => "Trampilla",
             Brush::Spear => "Lanza",
             Brush::Pit => "Foso",
-            Brush::FallingBlock => "Bloque",
+            Brush::FallingBlock => "Roca",
             Brush::Axe => "Hacha",
             Brush::Blade => "Cuchilla",
             Brush::Acid => "Ácido",
@@ -178,6 +189,7 @@ impl Brush {
             Brush::Blocked => "B",
             Brush::Door => "3",
             Brush::SecretDoor => "4",
+            Brush::DoubleDoor | Brush::IceTunnel | Brush::Trapdoor => "",
             Brush::Spear => "5",
             Brush::Pit => "6",
             Brush::FallingBlock => "7",
@@ -209,9 +221,18 @@ impl Brush {
             Brush::SecretDoor => {
                 "Puerta secreta en el borde: se descubre al buscar. R la gira 90º (E→S→O→N)."
             }
+            Brush::DoubleDoor => {
+                "Puerta doble en el borde de la casilla; se abre al cruzarla. R la gira 90º."
+            }
+            Brush::IceTunnel => {
+                "Túnel de hielo: haz clic en dos casillas para enlazarlas (traslado instantáneo sin daño)."
+            }
+            Brush::Trapdoor => {
+                "Trampilla de madera: haz clic en dos casillas para enlazarlas (caída de 1 PC)."
+            }
             Brush::Spear => "Trampa de lanzas: hiere al héroe que la pisa.",
             Brush::Pit => "Foso: obliga a saltar o buscar otra ruta.",
-            Brush::FallingBlock => "Bloque que cae del techo al pisar la casilla.",
+            Brush::FallingBlock => "Roca que cae del techo al pisar la casilla (trampa).",
             Brush::Axe => "Trampa de hacha oscilante.",
             Brush::Blade => "Trampa de cuchilla oscilante.",
             Brush::Acid => "Charco de ácido: daña al cruzarlo.",
@@ -231,11 +252,14 @@ impl Brush {
     pub fn icon(self) -> &'static str {
         use crate::gfx::assets::{TileIcon, tile_icon};
         match self {
-            Brush::Wall => "images/Items/wall_of_stone.png",
+            Brush::Wall => "images/Items/wall_gray.png",
             Brush::Floor => "images/Tiles/floor_yellow.png",
             Brush::Blocked => tile_icon(TileIcon::Blocked),
             Brush::Door => tile_icon(TileIcon::DoorClosed),
             Brush::SecretDoor => tile_icon(TileIcon::SecretClosed),
+            Brush::DoubleDoor => "images/Doors/Door_Double.png",
+            Brush::IceTunnel => "images/Doors/Ice_tunnel_1.png",
+            Brush::Trapdoor => "images/Doors/trapdoor.png",
             Brush::Spear => tile_icon(TileIcon::Trap(TrapType::Spear)),
             Brush::Pit => tile_icon(TileIcon::Pit),
             Brush::FallingBlock => tile_icon(TileIcon::Trap(TrapType::FallingBlock)),
@@ -432,6 +456,49 @@ pub const MONSTER_RACES: &[(&str, &str)] = &[
     ("Guardián del Estanque", "ReservoirGuardian"),
     ("Zarzillo", "Tendril"),
     ("Núcleo de Cristal (monstruo)", "CrystalCore"),
+    ("Archimago", "Archimage"),
+    ("Artificiero", "Artificier"),
+    ("Balrog", "Balrog"),
+    ("Banshee", "Banshee"),
+    ("Señor de las Bestias", "BeastLord"),
+    ("Chamán de las Bestias", "BeastShaman"),
+    ("Beholder", "Beholder"),
+    ("Cíclope", "Cyclops"),
+    ("Dragón", "Dragon"),
+    ("Cultista del Terror", "DreadCultist"),
+    ("Horror Congelado", "FrozenHorror"),
+    ("Ghoul", "Ghoul"),
+    ("Ghoul Carroñero", "GhoulNew"),
+    ("Araña Gigante", "GiantSpider"),
+    ("Araña", "Spider"),
+    ("Gólem de Piedra", "Golem"),
+    ("Alto Mago", "HighMage"),
+    ("Insaciable", "Insatiable"),
+    ("Kraken", "Kraken"),
+    ("Liche", "Liche"),
+    ("Guerrero Lagarto", "LizardmanWarrior"),
+    ("Lancero Lagarto", "LizardmanSpear"),
+    ("Medusa", "Medusa"),
+    ("Minotauro", "Minotaur"),
+    ("Nazgul", "Nazgul"),
+    ("Nigromante", "Nigromante"),
+    ("Chamán Orco", "OrcShaman"),
+    ("Guerrero Esqueleto", "SkeletonWarrior"),
+    ("Troll de Piedra", "StoneTroll"),
+    ("Señor de la Tormenta", "StormMaster"),
+    ("Taumaturga", "Taumaturga"),
+    ("Tiamat", "Tiamat"),
+    ("Troll de la Caverna", "TrollCavern"),
+    ("Wendigo", "Wendigo"),
+    ("Espectro Funesto", "Wraith"),
+    ("Aparición del Terror", "TerrorApparition"),
+    ("Saprolito", "Saprolite"),
+    ("Serpiente Gigante", "GiantSerpent"),
+    ("Ballestero", "Crossbowman"),
+    ("Alabardera", "Halberdier"),
+    ("Espadachín", "SwordMan"),
+    ("Exploradora Mercenaria", "Scout"),
+    ("Skaven", "Skaven"),
 ];
 
 pub const FURNITURE_KINDS: &[(&str, char)] = &[
@@ -453,7 +520,8 @@ pub const FURNITURE_KINDS: &[(&str, char)] = &[
     ("Prisión arcana", 'J'),
     ("Banco del alquimista", 'Q'),
     ("Forja", 'f'),
-    ("Roca", 'o'),
+    ("Forja grande", 'f'),
+    ("Escombros grandes", 'e'),
     ("Escombros", 'e'),
     ("Borde", 'b'),
     ("Escalera corta", 's'),
@@ -462,6 +530,7 @@ pub const FURNITURE_KINDS: &[(&str, char)] = &[
     ("Columna inestable", 'n'),
     ("Estatua", 'E'),
     ("Estatua maldita", 'e'),
+    ("Estatua maldita (peligro)", 'e'),
     ("Pino", 'P'),
     ("Pino grande", 'p'),
     ("Pino nórdico", 'N'),
@@ -498,6 +567,9 @@ pub const OVERLAY_KINDS: &[(&str, char, bool)] = &[
     ("Cuchillas giratorias", 'C', false),
     ("Puente de cuerda", 'U', false),
     ("Jungla", 'J', false),
+    ("Telaraña vieja", 'W', false),
+    ("Llave de hielo", 'K', false),
+    ("Bloque doble", 'D', false),
 ];
 
 /// Nombre canónico de la paleta para un mueble (acepta alias de los mapas).
@@ -522,6 +594,8 @@ pub fn canonical_furniture_name(name: &str) -> Option<&'static str> {
         "prision arcana" => "Prisión arcana",
         "banco del alquimista" | "mesa del alquimista" => "Banco del alquimista",
         "forja" | "forja enana" => "Forja",
+        "forja grande" | "horno" | "forja doble" => "Forja grande",
+        "escombros grandes" | "escombros 2x1" | "escombros largos" => "Escombros grandes",
         "roca" | "piedra" => "Roca",
         "escombros" => "Escombros",
         "borde" | "borde de acantilado" | "acantilado" => "Borde",
@@ -531,6 +605,9 @@ pub fn canonical_furniture_name(name: &str) -> Option<&'static str> {
         "columna inestable" => "Columna inestable",
         "estatua" => "Estatua",
         "estatua maldita" | "estatua del anciano" | "estatua anciano" => "Estatua maldita",
+        "estatua maldita (peligro)" | "estatua maldita peligro" | "estatua maldita activa" => {
+            "Estatua maldita (peligro)"
+        }
         "pino" | "pino 1x1" | "pino 70x70" | "pino_70x70" | "pino_1x1" | "arbol" | "arbol 1x1" => {
             "Pino"
         }
@@ -581,6 +658,9 @@ pub fn canonical_overlay_name(name: &str) -> Option<&'static str> {
         "cuchillas giratorias" => "Cuchillas giratorias",
         "puente de cuerda" => "Puente de cuerda",
         "jungla" | "terreno peligroso" | "terreno_peligroso" => "Jungla",
+        "telarana vieja" | "telarana densa" | "web" => "Telaraña vieja",
+        "llave de hielo" | "key ice" => "Llave de hielo",
+        "bloque doble" | "doubleblockedsquare" => "Bloque doble",
         _ => return None,
     })
 }
@@ -591,7 +671,6 @@ pub enum PaletteCategory {
     Terrain,
     Doors,
     Traps,
-    Special,
     Rooms,
     RoomTiles,
     Heroes,
@@ -606,11 +685,8 @@ impl PaletteCategory {
         Self::Terrain,
         Self::Doors,
         Self::Traps,
-        Self::Special,
         Self::Rooms,
         Self::RoomTiles,
-    ];
-    pub const ENTITIES: &'static [Self] = &[
         Self::Heroes,
         Self::Monsters,
         Self::Furniture,
@@ -621,7 +697,6 @@ impl PaletteCategory {
     pub fn for_step(step: EditorStep) -> &'static [Self] {
         match step {
             EditorStep::Paint => Self::PAINT,
-            EditorStep::Entities => Self::ENTITIES,
             _ => &[],
         }
     }
@@ -631,13 +706,12 @@ impl PaletteCategory {
             Self::Terrain => "Terreno",
             Self::Doors => "Puertas",
             Self::Traps => "Trampas",
-            Self::Special => "Especial",
             Self::Rooms => "Salas",
             Self::RoomTiles => "Fichas",
             Self::Heroes => "Héroes",
             Self::Monsters => "Monstruos",
             Self::Furniture => "Muebles",
-            Self::Overlays => "Capas",
+            Self::Overlays => "Items",
             Self::Eraser => "Borrar",
         }
     }
@@ -648,7 +722,6 @@ impl PaletteCategory {
             Self::Terrain => "images/Tiles/floor_yellow.png",
             Self::Doors => tile_icon(TileIcon::DoorClosed),
             Self::Traps => tile_icon(TileIcon::Trap(TrapType::Spear)),
-            Self::Special => tile_icon(TileIcon::Stairs),
             Self::Rooms => "images/Tiles/floor_yellow.png",
             Self::RoomTiles => "images/Tiles/Throne_room.png",
             Self::Heroes => "images/Heroes/Barbarian.png",
@@ -685,8 +758,9 @@ impl PaletteCategory {
             | Brush::Stalactite
             | Brush::WanderingMonster
             | Brush::MovingBlock => Self::Traps,
+            Brush::DoubleDoor | Brush::IceTunnel | Brush::Trapdoor => Self::Doors,
             Brush::Entry | Brush::Exit | Brush::Stairs | Brush::Teleport | Brush::MineGold => {
-                Self::Special
+                Self::Overlays
             }
         }
     }
@@ -782,20 +856,31 @@ const ROOM_PALETTE_LABELS: [&str; 36] = [
 pub fn palette_entries(category: PaletteCategory) -> Vec<PaletteEntry> {
     use crate::gfx::assets::{furniture_icon, token_icon};
     match category {
-        PaletteCategory::Terrain
-        | PaletteCategory::Doors
-        | PaletteCategory::Traps
-        | PaletteCategory::Special => Brush::ALL
-            .iter()
-            .filter(|(brush, _, _)| PaletteCategory::for_brush(*brush) == category)
-            .map(|(brush, _, _)| PaletteEntry {
-                action: PaletteAction::Brush(*brush),
-                label: brush.label(),
-                image: Some(brush.icon()),
-                description: brush.description(),
-                shortcut: Some(brush.shortcut()),
-            })
-            .collect(),
+        PaletteCategory::Terrain | PaletteCategory::Doors | PaletteCategory::Traps => {
+            let mut entries: Vec<PaletteEntry> = Brush::ALL
+                .iter()
+                .filter(|(brush, _, _)| PaletteCategory::for_brush(*brush) == category)
+                .map(|(brush, _, _)| PaletteEntry {
+                    action: PaletteAction::Brush(*brush),
+                    label: brush.label(),
+                    image: Some(brush.icon()),
+                    description: brush.description(),
+                    shortcut: Some(brush.shortcut()),
+                })
+                .collect();
+            if category == PaletteCategory::Doors {
+                for brush in [Brush::DoubleDoor, Brush::IceTunnel, Brush::Trapdoor] {
+                    entries.push(PaletteEntry {
+                        action: PaletteAction::Brush(brush),
+                        label: brush.label(),
+                        image: Some(brush.icon()),
+                        description: brush.description(),
+                        shortcut: None,
+                    });
+                }
+            }
+            entries
+        }
         PaletteCategory::Rooms => {
             let mut entries = vec![PaletteEntry {
                 action: PaletteAction::SplitRoom,
@@ -857,26 +942,41 @@ pub fn palette_entries(category: PaletteCategory) -> Vec<PaletteEntry> {
                 shortcut: Some("F"),
             })
             .collect(),
-        PaletteCategory::Overlays => OVERLAY_KINDS
-            .iter()
-            .enumerate()
-            .map(|(i, (name, _, vision))| PaletteEntry {
-                action: PaletteAction::Overlay(i),
-                label: name,
-                image: furniture_icon(name),
-                description: if *vision {
-                    "Superposición sobre el suelo: bloquea la visión pero no el paso; R la gira 90º."
-                } else {
-                    "Superposición sobre el suelo: no bloquea el paso; R la gira 90º."
-                },
-                shortcut: Some("O"),
-            })
-            .collect(),
+        PaletteCategory::Overlays => {
+            let mut entries: Vec<PaletteEntry> = Brush::ALL
+                .iter()
+                .filter(|(brush, _, _)| PaletteCategory::for_brush(*brush) == category)
+                .map(|(brush, _, _)| PaletteEntry {
+                    action: PaletteAction::Brush(*brush),
+                    label: brush.label(),
+                    image: Some(brush.icon()),
+                    description: brush.description(),
+                    shortcut: Some(brush.shortcut()),
+                })
+                .collect();
+            entries.extend(
+                OVERLAY_KINDS
+                    .iter()
+                    .enumerate()
+                    .map(|(i, (name, _, vision))| PaletteEntry {
+                        action: PaletteAction::Overlay(i),
+                        label: name,
+                        image: furniture_icon(name),
+                        description: if *vision {
+                            "Item sobre el suelo: bloquea la visión pero no el paso; R lo gira 90º."
+                        } else {
+                            "Item sobre el suelo: no bloquea el paso; R lo gira 90º."
+                        },
+                        shortcut: Some("O"),
+                    }),
+            );
+            entries
+        }
         PaletteCategory::Eraser => vec![PaletteEntry {
             action: PaletteAction::Eraser,
             label: "Borrar",
             image: token_icon('X'),
-            description: "Borra héroes, monstruos, muebles y capas de la casilla. También puedes seleccionar un elemento, arrastrarlo, girarlo con R y borrarlo con Supr.",
+            description: "Borra héroes, monstruos, muebles e items de la casilla. También puedes seleccionar un elemento, arrastrarlo, girarlo con R y borrarlo con Supr.",
             shortcut: Some("X"),
         }],
     }
@@ -932,18 +1032,22 @@ pub fn palette_entries_for_state(ed: &EditorState, category: PaletteCategory) ->
 
 pub fn is_palette_action_active(ed: &EditorState, action: PaletteAction) -> bool {
     match action {
-        PaletteAction::Brush(Brush::Floor) => ed.brush == Brush::Floor && ed.room_paint.is_none(),
-        PaletteAction::Brush(brush) => ed.brush == brush,
-        PaletteAction::Room(id) => ed.brush == Brush::Floor && ed.room_paint == Some(id),
+        PaletteAction::Brush(Brush::Floor) => {
+            !ed.entity_tool_active && ed.brush == Brush::Floor && ed.room_paint.is_none()
+        }
+        PaletteAction::Brush(brush) => !ed.entity_tool_active && ed.brush == brush,
+        PaletteAction::Room(id) => {
+            !ed.entity_tool_active && ed.brush == Brush::Floor && ed.room_paint == Some(id)
+        }
         PaletteAction::SplitRoom => ed.room_split_tool,
-        PaletteAction::Hero(i) => ed.tool == EntTool::Hero(i),
-        PaletteAction::Monster(i) => ed.tool == EntTool::Monster(i),
-        PaletteAction::Furniture(i) => ed.tool == EntTool::Furniture(i),
-        PaletteAction::Overlay(i) => ed.tool == EntTool::Overlay(i),
+        PaletteAction::Hero(i) => ed.entity_tool_active && ed.tool == EntTool::Hero(i),
+        PaletteAction::Monster(i) => ed.entity_tool_active && ed.tool == EntTool::Monster(i),
+        PaletteAction::Furniture(i) => ed.entity_tool_active && ed.tool == EntTool::Furniture(i),
+        PaletteAction::Overlay(i) => ed.entity_tool_active && ed.tool == EntTool::Overlay(i),
         PaletteAction::RoomTileFolder(i) => ed.room_tile_folder == Some(i),
         PaletteAction::RoomTilesRoot => false,
         PaletteAction::RoomTile(i) => ed.room_tile_choice == Some(i),
-        PaletteAction::Eraser => ed.tool == EntTool::Eraser,
+        PaletteAction::Eraser => ed.entity_tool_active && ed.tool == EntTool::Eraser,
     }
 }
 
@@ -953,9 +1057,11 @@ pub fn apply_palette_action(ed: &mut EditorState, action: PaletteAction) {
     ed.room_paint = None;
     ed.room_split_tool = false;
     ed.room_split_drag = None;
+    ed.link_start = None;
     match action {
         PaletteAction::Brush(brush) => {
             ed.brush = brush;
+            ed.entity_tool_active = false;
             ed.room_tile_choice = None;
             ed.rotation = 0;
             ed.palette_category = PaletteCategory::for_brush(brush);
@@ -963,6 +1069,7 @@ pub fn apply_palette_action(ed: &mut EditorState, action: PaletteAction) {
         }
         PaletteAction::Room(id) => {
             ed.brush = Brush::Floor;
+            ed.entity_tool_active = false;
             ed.room_paint = Some(id.min(35));
             ed.room_tile_choice = None;
             ed.rotation = 0;
@@ -977,6 +1084,7 @@ pub fn apply_palette_action(ed: &mut EditorState, action: PaletteAction) {
         }
         PaletteAction::SplitRoom => {
             ed.brush = Brush::Floor;
+            ed.entity_tool_active = false;
             ed.room_paint = None;
             ed.room_tile_choice = None;
             ed.rotation = 0;
@@ -988,6 +1096,7 @@ pub fn apply_palette_action(ed: &mut EditorState, action: PaletteAction) {
         PaletteAction::Hero(i) => {
             if let Some(arch) = HERO_ARCHETYPES.get(i) {
                 ed.tool = EntTool::Hero(i);
+                ed.entity_tool_active = true;
                 ed.room_tile_choice = None;
                 ed.rotation = 0;
                 ed.palette_category = PaletteCategory::Heroes;
@@ -997,6 +1106,7 @@ pub fn apply_palette_action(ed: &mut EditorState, action: PaletteAction) {
         PaletteAction::Monster(i) => {
             if let Some((name, _)) = MONSTER_RACES.get(i) {
                 ed.tool = EntTool::Monster(i);
+                ed.entity_tool_active = true;
                 ed.room_tile_choice = None;
                 ed.rotation = 0;
                 ed.palette_category = PaletteCategory::Monsters;
@@ -1006,6 +1116,7 @@ pub fn apply_palette_action(ed: &mut EditorState, action: PaletteAction) {
         PaletteAction::Furniture(i) => {
             if let Some((name, _)) = FURNITURE_KINDS.get(i) {
                 ed.tool = EntTool::Furniture(i);
+                ed.entity_tool_active = true;
                 ed.room_tile_choice = None;
                 ed.rotation = 0;
                 let (fw, fh) = editor_furniture_base_size(name);
@@ -1016,15 +1127,17 @@ pub fn apply_palette_action(ed: &mut EditorState, action: PaletteAction) {
         PaletteAction::Overlay(i) => {
             if let Some((name, _, _)) = OVERLAY_KINDS.get(i) {
                 ed.tool = EntTool::Overlay(i);
+                ed.entity_tool_active = true;
                 ed.room_tile_choice = None;
                 ed.rotation = 0;
                 let (fw, fh) = editor_furniture_base_size(name);
                 ed.palette_category = PaletteCategory::Overlays;
-                ed.status = format!("Capa: {name} ({fw}x{fh}) · R rota 90º");
+                ed.status = format!("Item: {name} ({fw}x{fh}) · R rota 90º");
             }
         }
         PaletteAction::RoomTileFolder(i) => {
             if let Some(folder) = crate::map::room_tile::ROOM_TILE_FOLDERS.get(i) {
+                ed.entity_tool_active = false;
                 ed.palette_category = PaletteCategory::RoomTiles;
                 ed.room_tile_folder = Some(i);
                 ed.room_tile_choice = None;
@@ -1037,6 +1150,7 @@ pub fn apply_palette_action(ed: &mut EditorState, action: PaletteAction) {
             }
         }
         PaletteAction::RoomTilesRoot => {
+            ed.entity_tool_active = false;
             ed.palette_category = PaletteCategory::RoomTiles;
             ed.room_tile_folder = None;
             ed.room_tile_choice = None;
@@ -1046,6 +1160,7 @@ pub fn apply_palette_action(ed: &mut EditorState, action: PaletteAction) {
         }
         PaletteAction::RoomTile(i) => {
             if let Some((name, path)) = crate::map::room_tile::ROOM_TILE_IMAGES.get(i) {
+                ed.entity_tool_active = false;
                 ed.room_tile_choice = Some(i);
                 ed.rotation = 0;
                 ed.palette_category = PaletteCategory::RoomTiles;
@@ -1061,6 +1176,7 @@ pub fn apply_palette_action(ed: &mut EditorState, action: PaletteAction) {
         }
         PaletteAction::Eraser => {
             ed.tool = EntTool::Eraser;
+            ed.entity_tool_active = true;
             ed.room_tile_choice = None;
             ed.rotation = 0;
             ed.palette_category = PaletteCategory::Eraser;
@@ -1124,7 +1240,7 @@ pub fn selected_piece(ed: &EditorState, category: PaletteCategory) -> PieceInfo 
             )),
         };
     }
-    if ed.step == EditorStep::Paint && ed.room_split_tool {
+    if ed.step == EditorStep::Paint && !ed.entity_tool_active && ed.room_split_tool {
         return PieceInfo {
             label: "Dividir ficha".to_string(),
             description: "Dibuja un rectángulo sobre la zona que quieres convertir en otra sala, o una línea recta de borde a borde para cortar la ficha en dos mitades (la más pequeña recibe el ID nuevo). La imagen se conserva en toda la ficha. Entre salas distintas se dibuja el muro de borde automático: coloca una puerta (tecla 3) en la línea divisoria para conectarlas. Así una ficha grande puede contener varias habitaciones con visión y activación separadas.".to_string(),
@@ -1133,6 +1249,7 @@ pub fn selected_piece(ed: &EditorState, category: PaletteCategory) -> PieceInfo 
         };
     }
     if ed.step == EditorStep::Paint
+        && !ed.entity_tool_active
         && ed.brush == Brush::Floor
         && let Some(id) = ed.room_paint
     {
@@ -1148,8 +1265,13 @@ pub fn selected_piece(ed: &EditorState, category: PaletteCategory) -> PieceInfo 
             hint: Some("Tecla 2: vuelve al Suelo automático".to_string()),
         };
     }
-    if ed.step == EditorStep::Paint {
-        let mut hint = format!("Tecla {}", ed.brush.shortcut());
+    if ed.step == EditorStep::Paint && !ed.entity_tool_active {
+        let shortcut = ed.brush.shortcut();
+        let mut hint = if shortcut.is_empty() {
+            format!("R: girar / orientar · {}º", ed.rotation)
+        } else {
+            format!("Tecla {shortcut}")
+        };
         if ed.brush.edge_dir().is_some() {
             let base = ed.brush.edge_dir().unwrap_or(0);
             let side = (base + (ed.rotation / 90) as u8) % 4;
@@ -1158,6 +1280,8 @@ pub fn selected_piece(ed: &EditorState, category: PaletteCategory) -> PieceInfo 
                 edge_side_label(side),
                 ed.rotation
             );
+        } else if matches!(ed.brush, Brush::IceTunnel | Brush::Trapdoor) {
+            hint = "Dos clics para enlazar las casillas".to_string();
         }
         return PieceInfo {
             label: ed.brush.label().to_string(),
@@ -1235,9 +1359,9 @@ pub fn selected_piece(ed: &EditorState, category: PaletteCategory) -> PieceInfo 
                 PieceInfo {
                     label: (*name).to_string(),
                     description: if *vision {
-                        "Superposición sobre el suelo: bloquea la visión pero no el paso. Clic en una colocada la elige; arrastra para mover, R gira 90º y Supr la borra.".to_string()
+                        "Item sobre el suelo: bloquea la visión pero no el paso. Clic en uno colocado lo elige; arrastra para mover, R gira 90º y Supr lo borra.".to_string()
                     } else {
-                        "Superposición sobre el suelo: no bloquea el paso. Clic en una colocada la elige; arrastra para mover, R gira 90º y Supr la borra.".to_string()
+                        "Item sobre el suelo: no bloquea el paso. Clic en uno colocado lo elige; arrastra para mover, R gira 90º y Supr lo borra.".to_string()
                     },
                     image: furniture_icon(name),
                     hint: Some(format!(
@@ -1248,8 +1372,8 @@ pub fn selected_piece(ed: &EditorState, category: PaletteCategory) -> PieceInfo 
                 }
             } else {
                 PieceInfo {
-                    label: "Capa".to_string(),
-                    description: "Elige una capa en la paleta.".to_string(),
+                    label: "Item".to_string(),
+                    description: "Elige un item en la paleta.".to_string(),
                     image: None,
                     hint: None,
                 }
@@ -1269,7 +1393,6 @@ pub enum EditorStep {
     Size,
     Campaign,
     Paint,
-    Entities,
     Effects,
     Treasures,
     Mission,
@@ -1283,6 +1406,8 @@ struct EditorHistory {
     tile_rotations: HashMap<(i32, i32), u16>,
     room_ids: Vec<Vec<u32>>,
     doors: Vec<crate::map::map::DoorEdge>,
+    tunnels: Vec<crate::map::map::TunnelLink>,
+    trapdoors: Vec<crate::map::map::TrapdoorLink>,
     entries: Vec<(i32, i32)>,
     exit: Option<(i32, i32)>,
     exit_requires: crate::map::ExitRequirement,
@@ -1400,6 +1525,12 @@ pub struct EditorState {
     /// letras originales de cada habitación.
     pub room_ids: Vec<Vec<u32>>,
     pub doors: Vec<crate::map::map::DoorEdge>,
+    /// Túneles de hielo enlazados de dos en dos (`[TUNNEL]`).
+    pub tunnels: Vec<crate::map::map::TunnelLink>,
+    /// Trampillas de madera enlazadas de dos en dos (`[TRAPDOOR]`).
+    pub trapdoors: Vec<crate::map::map::TrapdoorLink>,
+    /// Primera casilla elegida al crear un túnel/trampilla de dos clics.
+    link_start: Option<(i32, i32)>,
     pub teleports: Vec<(u8, i32, i32)>,
     pub mine_gold: Option<(u32, u32)>,
     undo: Vec<EditorHistory>,
@@ -1446,6 +1577,9 @@ pub struct EditorState {
     base_rooms: Option<Vec<Vec<u32>>>,
     pub brush: Brush,
     pub tool: EntTool,
+    /// true = la paleta activa coloca entidades/items con `tool`; false = pinta
+    /// terreno/puertas/trampas/salas/fichas con `brush`.
+    pub entity_tool_active: bool,
     pub step: EditorStep,
     /// Categoría visible en la paleta lateral.
     pub palette_category: PaletteCategory,
@@ -1561,6 +1695,9 @@ impl EditorState {
             tiles: vec![Tile::Wall; width * height],
             room_ids: vec![vec![0u32; width]; height],
             doors: Vec::new(),
+            tunnels: Vec::new(),
+            trapdoors: Vec::new(),
+            link_start: None,
             teleports: Vec::new(),
             mine_gold: None,
             undo: Vec::new(),
@@ -1591,6 +1728,7 @@ impl EditorState {
             base_rooms: None,
             brush: Brush::Floor,
             tool: EntTool::Hero(0),
+            entity_tool_active: false,
             step: EditorStep::Size,
             palette_category: PaletteCategory::Terrain,
             palette_scroll: 0,
@@ -1751,6 +1889,27 @@ impl EditorState {
                 && (nx as usize) < new_w
                 && (ny as usize) < new_h
         });
+        self.tunnels.retain(|t| {
+            t.ax >= 0
+                && t.ay >= 0
+                && t.bx >= 0
+                && t.by >= 0
+                && (t.ax as usize) < new_w
+                && (t.ay as usize) < new_h
+                && (t.bx as usize) < new_w
+                && (t.by as usize) < new_h
+        });
+        self.trapdoors.retain(|t| {
+            t.ax >= 0
+                && t.ay >= 0
+                && t.bx >= 0
+                && t.by >= 0
+                && (t.ax as usize) < new_w
+                && (t.ay as usize) < new_h
+                && (t.bx as usize) < new_w
+                && (t.by as usize) < new_h
+        });
+        self.link_start = None;
         self.entries
             .retain(|&(x, y)| x >= 0 && y >= 0 && (x as usize) < new_w && (y as usize) < new_h);
         self.teleports
@@ -1838,6 +1997,9 @@ impl EditorState {
         self.tile_rotations.clear();
         self.room_ids = rooms;
         self.doors.clear();
+        self.tunnels.clear();
+        self.trapdoors.clear();
+        self.link_start = None;
         self.teleports.clear();
         self.mine_gold = None;
         self.heroes.clear();
@@ -2032,6 +2194,9 @@ impl EditorState {
             .collect();
         self.room_ids = map.room_ids.clone();
         self.doors = map.doors.clone();
+        self.tunnels = map.tunnels.clone();
+        self.trapdoors = map.trapdoors.clone();
+        self.link_start = None;
         self.teleports = map
             .teleport_cells
             .iter()
@@ -2372,6 +2537,8 @@ impl EditorState {
             tile_rotations: self.tile_rotations.clone(),
             room_ids: self.room_ids.clone(),
             doors: self.doors.clone(),
+            tunnels: self.tunnels.clone(),
+            trapdoors: self.trapdoors.clone(),
             entries: self.entries.clone(),
             exit: self.exit,
             exit_requires: self.exit_requires.clone(),
@@ -2409,6 +2576,9 @@ impl EditorState {
         self.tile_rotations = h.tile_rotations;
         self.room_ids = h.room_ids;
         self.doors = h.doors;
+        self.tunnels = h.tunnels;
+        self.trapdoors = h.trapdoors;
+        self.link_start = None;
         self.entries = h.entries;
         self.exit = h.exit;
         self.exit_requires = h.exit_requires;
@@ -3333,7 +3503,23 @@ impl EditorState {
         for door in &self.doors {
             let dir = if door.dir == 0 { "E" } else { "S" };
             let secret = if door.secret { ", secreta" } else { "" };
-            out.push_str(&format!("{}, {}, {}{}\n", door.x, door.y, dir, secret));
+            let double = if door.double { ", doble" } else { "" };
+            out.push_str(&format!(
+                "{}, {}, {}{}{}\n",
+                door.x, door.y, dir, secret, double
+            ));
+        }
+        if !self.tunnels.is_empty() {
+            out.push_str("\n[TUNNEL]\n");
+            for t in &self.tunnels {
+                out.push_str(&format!("{}, {}, {}, {}\n", t.ax, t.ay, t.bx, t.by));
+            }
+        }
+        if !self.trapdoors.is_empty() {
+            out.push_str("\n[TRAPDOOR]\n");
+            for t in &self.trapdoors {
+                out.push_str(&format!("{}, {}, {}, {}\n", t.ax, t.ay, t.bx, t.by));
+            }
         }
         if !self.locks.is_empty() {
             out.push_str("\n[LOCK]\n");
@@ -3357,7 +3543,29 @@ impl EditorState {
     pub fn rotate_active(&mut self) -> u16 {
         self.rotation = (self.rotation + 90) % 360;
         let msg = if self.step == EditorStep::Paint {
-            if let Some(base) = self.brush.edge_dir() {
+            if self.entity_tool_active {
+                match self.tool {
+                    EntTool::Furniture(i) => {
+                        if let Some((name, _)) = FURNITURE_KINDS.get(i) {
+                            let (bw, bh) = editor_furniture_base_size(name);
+                            let (w, h) = rotated_footprint(bw, bh, self.rotation);
+                            format!("Giro {}º · {name} ({w}x{h})", self.rotation)
+                        } else {
+                            format!("Giro {}º", self.rotation)
+                        }
+                    }
+                    EntTool::Overlay(i) => {
+                        if let Some((name, _, _)) = OVERLAY_KINDS.get(i) {
+                            let (bw, bh) = editor_furniture_base_size(name);
+                            let (w, h) = rotated_footprint(bw, bh, self.rotation);
+                            format!("Giro {}º · {name} ({w}x{h})", self.rotation)
+                        } else {
+                            format!("Giro {}º", self.rotation)
+                        }
+                    }
+                    _ => format!("Giro {}º (esta pieza no usa orientación)", self.rotation),
+                }
+            } else if let Some(base) = self.brush.edge_dir() {
                 let side = (base + (self.rotation / 90) as u8) % 4;
                 format!(
                     "Giro {}º · {} (borde {})",
@@ -3375,28 +3583,6 @@ impl EditorState {
                 }
             } else {
                 format!("Giro {}º · {}", self.rotation, self.brush.label())
-            }
-        } else if self.step == EditorStep::Entities {
-            match self.tool {
-                EntTool::Furniture(i) => {
-                    if let Some((name, _)) = FURNITURE_KINDS.get(i) {
-                        let (bw, bh) = editor_furniture_base_size(name);
-                        let (w, h) = rotated_footprint(bw, bh, self.rotation);
-                        format!("Giro {}º · {name} ({w}x{h})", self.rotation)
-                    } else {
-                        format!("Giro {}º", self.rotation)
-                    }
-                }
-                EntTool::Overlay(i) => {
-                    if let Some((name, _, _)) = OVERLAY_KINDS.get(i) {
-                        let (bw, bh) = editor_furniture_base_size(name);
-                        let (w, h) = rotated_footprint(bw, bh, self.rotation);
-                        format!("Giro {}º · {name} ({w}x{h})", self.rotation)
-                    } else {
-                        format!("Giro {}º", self.rotation)
-                    }
-                }
-                _ => format!("Giro {}º (esta pieza no usa orientación)", self.rotation),
             }
         } else {
             format!("Giro {}º", self.rotation)
@@ -3486,11 +3672,23 @@ impl EditorState {
                     if f.blocks_movement {
                         format!("Mueble {}", f.name)
                     } else {
-                        format!("Capa {}", f.name)
+                        format!("Item {}", f.name)
                     }
                 })
                 .unwrap_or_else(|| "Mueble".into()),
-            SelectionKind::Door => "Puerta".to_string(),
+            SelectionKind::Door => self
+                .doors
+                .get(sel.index)
+                .map(|d| {
+                    if d.secret {
+                        "Puerta secreta".to_string()
+                    } else if d.double {
+                        "Puerta doble".to_string()
+                    } else {
+                        "Puerta".to_string()
+                    }
+                })
+                .unwrap_or_else(|| "Puerta".into()),
             SelectionKind::RoomTile => self
                 .room_tiles
                 .get(sel.index)
@@ -4611,11 +4809,30 @@ impl EditorState {
         secret: bool,
         rotation: u16,
     ) -> Result<(), String> {
+        self.toggle_door_edge_kind_at(x, y, secret, false, rotation)
+    }
+
+    /// Como `toggle_door_edge_at`, pero distingue puertas dobles. Si ya hay
+    /// una puerta en ese borde del mismo tipo se quita; si es de otro tipo se
+    /// convierte (normal, secreta o doble).
+    pub fn toggle_door_edge_kind_at(
+        &mut self,
+        x: i32,
+        y: i32,
+        secret: bool,
+        double: bool,
+        rotation: u16,
+    ) -> Result<(), String> {
         let side = ((rotation / 90) % 4) as u8;
         let Some((ex, ey, dir)) = self.edge_for_cell_side(x, y, side) else {
             let msg = "La puerta quedaría fuera del tablero.".to_string();
             self.status = msg.clone();
             return Err(msg);
+        };
+        let kind = match (secret, double) {
+            (true, _) => "secreta",
+            (_, true) => "doble",
+            _ => "normal",
         };
         if let Some(pos) = self
             .doors
@@ -4623,11 +4840,21 @@ impl EditorState {
             .position(|d| d.x == ex && d.y == ey && d.dir == dir)
         {
             self.push_history();
-            self.doors.remove(pos);
-            self.status = format!(
-                "Puerta quitada en ({ex},{ey}) borde {}",
-                edge_side_label(if dir == 0 { 0 } else { 1 })
-            );
+            if self.doors[pos].secret == secret && self.doors[pos].double == double {
+                self.doors.remove(pos);
+                self.status = format!(
+                    "Puerta quitada en ({ex},{ey}) borde {}",
+                    edge_side_label(if dir == 0 { 0 } else { 1 })
+                );
+            } else {
+                let door = &mut self.doors[pos];
+                door.secret = secret;
+                door.double = double;
+                self.status = format!(
+                    "Puerta convertida a {kind} en ({ex},{ey}) borde {}",
+                    edge_side_label(if dir == 0 { 0 } else { 1 })
+                );
+            }
         } else {
             self.push_history();
             self.doors.push(crate::map::map::DoorEdge {
@@ -4636,14 +4863,92 @@ impl EditorState {
                 dir,
                 open: false,
                 secret,
+                double,
             });
             self.status = format!(
-                "Puerta {} en ({ex},{ey}) borde {}",
-                if secret { "secreta" } else { "normal" },
+                "Puerta {kind} en ({ex},{ey}) borde {}",
                 edge_side_label(if dir == 0 { 0 } else { 1 })
             );
         }
         Ok(())
+    }
+
+    /// Coloca un túnel de hielo o una trampilla enlazando dos casillas con
+    /// dos clics. Un clic sobre una casilla ya enlazada quita su enlace.
+    fn place_link_at(&mut self, x: i32, y: i32) {
+        if self.idx(x, y).is_none() {
+            return;
+        }
+        let tunnel = self.brush == Brush::IceTunnel;
+        let label = if tunnel {
+            "Túnel de hielo"
+        } else {
+            "Trampilla"
+        };
+        if let Some((sx, sy)) = self.link_start.take() {
+            if (sx, sy) == (x, y) {
+                self.status = format!("{label}: enlace cancelado.");
+                return;
+            }
+            self.push_history();
+            if tunnel {
+                self.tunnels.retain(|t| {
+                    !((t.ax == sx && t.ay == sy)
+                        || (t.bx == sx && t.by == sy)
+                        || (t.ax == x && t.ay == y)
+                        || (t.bx == x && t.by == y))
+                });
+                self.tunnels.push(crate::map::map::TunnelLink {
+                    ax: sx,
+                    ay: sy,
+                    bx: x,
+                    by: y,
+                });
+            } else {
+                self.trapdoors.retain(|t| {
+                    !((t.ax == sx && t.ay == sy)
+                        || (t.bx == sx && t.by == sy)
+                        || (t.ax == x && t.ay == y)
+                        || (t.bx == x && t.by == y))
+                });
+                self.trapdoors.push(crate::map::map::TrapdoorLink {
+                    ax: sx,
+                    ay: sy,
+                    bx: x,
+                    by: y,
+                });
+            }
+            self.status = format!("{label}: ({sx},{sy}) ↔ ({x},{y}).");
+            return;
+        }
+        let existing = if tunnel {
+            self.tunnels
+                .iter()
+                .position(|t| (t.ax == x && t.ay == y) || (t.bx == x && t.by == y))
+        } else {
+            None
+        };
+        let existing = existing.or_else(|| {
+            if tunnel {
+                None
+            } else {
+                self.trapdoors
+                    .iter()
+                    .position(|t| (t.ax == x && t.ay == y) || (t.bx == x && t.by == y))
+            }
+        });
+        if let Some(pos) = existing {
+            self.push_history();
+            if tunnel {
+                self.tunnels.remove(pos);
+            } else {
+                self.trapdoors.remove(pos);
+            }
+            self.status = format!("{label} quitada de ({x},{y}).");
+        } else {
+            self.link_start = Some((x, y));
+            self.status = format!("{label}: primer extremo en ({x},{y}); haz clic en el otro.");
+        }
     }
 
     /// Gira 90º (horario) una puerta existente alrededor de la casilla
@@ -6366,7 +6671,6 @@ fn editor_steps(kind: EditorKind) -> &'static [EditorStep] {
     const MISSION_STEPS: &[EditorStep] = &[
         EditorStep::Size,
         EditorStep::Paint,
-        EditorStep::Entities,
         EditorStep::Effects,
         EditorStep::Treasures,
         EditorStep::Mission,
@@ -6377,7 +6681,6 @@ fn editor_steps(kind: EditorKind) -> &'static [EditorStep] {
         EditorStep::Size,
         EditorStep::Campaign,
         EditorStep::Paint,
-        EditorStep::Entities,
         EditorStep::Effects,
         EditorStep::Treasures,
         EditorStep::Mission,
@@ -6395,7 +6698,6 @@ fn step_short_name(step: EditorStep) -> &'static str {
         EditorStep::Size => "Tamaño",
         EditorStep::Campaign => "Campaña",
         EditorStep::Paint => "Pintar",
-        EditorStep::Entities => "Ent.",
         EditorStep::Effects => "Efectos",
         EditorStep::Treasures => "Tesoros",
         EditorStep::Mission => "Misión",
@@ -6462,7 +6764,7 @@ fn palette_card_rect(grid: Rect, card_w: f32, card_h: f32, row: usize, col: usiz
     )
 }
 
-fn footer_help(step: EditorStep) -> &'static str {
+fn footer_help(step: EditorStep, entity_tool_active: bool) -> &'static str {
     match step {
         EditorStep::Size => {
             "T: misión/campaña · Clic/A/H: ancho y alto · Flechas ±1 · C/F tableros · F9 submenú · F5 guardar"
@@ -6471,10 +6773,11 @@ fn footer_help(step: EditorStep) -> &'static str {
             "↑↓ campo · 1-7 editar · N nueva misión · Enter guardar · F9 submenú · Esc atrás"
         }
         EditorStep::Paint => {
-            "Clic: pintar · Clic der.: elegir (repetir: siguiente) · arrastrar: mover · R girar · Supr borrar"
-        }
-        EditorStep::Entities => {
-            "Clic: colocar/elegir · arrastrar: mover · R girar · P trampa · Supr borrar · clic der.: borrar"
+            if entity_tool_active {
+                "Clic: colocar/elegir · arrastrar: mover · R girar · P trampa · Supr borrar · clic der.: borrar"
+            } else {
+                "Clic: pintar · Clic der.: elegir (repetir: siguiente) · arrastrar: mover · R girar · Supr borrar"
+            }
         }
         EditorStep::Effects => {
             "A añadir · Supr borrar · 1-6 editar · ↑↓ elegir · F9 submenú · Enter tesoros · Esc atrás"
@@ -7916,7 +8219,11 @@ fn draw_bottom_bar(ed: &EditorState) {
         11.0,
         Color::new(1.0, 0.92, 0.68, 1.0),
     );
-    let help = crate::gfx::menu::ellipsis(footer_help(ed.step), (w * 0.44).max(160.0), 10);
+    let help = crate::gfx::menu::ellipsis(
+        footer_help(ed.step, ed.entity_tool_active),
+        (w * 0.44).max(160.0),
+        10,
+    );
     let size = crate::gfx::menu::scaled(10.0).round() as u16;
     let dims = measure_text(&help, None, size, 1.0);
     crate::gfx::menu::text(
@@ -7975,7 +8282,7 @@ fn zoom_editor_at(ed: &mut EditorState, mx: f32, my: f32, delta: f32) {
 const LAYER_CHIP_LABELS: [&str; 11] = [
     "Terreno",
     "Muebles",
-    "Capas",
+    "Items",
     "Héroes",
     "Monstruos",
     "Trampas",
@@ -8041,7 +8348,7 @@ fn toggle_layer(ed: &mut EditorState, index: usize) {
         _ => ed.layers.footprints = !ed.layers.footprints,
     }
     ed.status = format!(
-        "Capa {}: {}",
+        "Item {}: {}",
         LAYER_CHIP_LABELS[index.min(LAYER_CHIP_LABELS.len() - 1)],
         if layer_enabled(ed, index) {
             "visible"
@@ -8324,7 +8631,7 @@ fn selection_hit_at(
 }
 
 /// Todos los elementos seleccionables bajo una casilla, de arriba a abajo:
-/// puertas de borde, muebles/capas, monstruos, héroes, elemento del terreno
+/// puertas de borde, muebles/items, monstruos, héroes, elemento del terreno
 /// (escalera, trampa, foso...) y ficha de habitación. Clic derecho repite
 /// para ir pasando entre elementos apilados.
 fn selection_hits_at(
@@ -8634,16 +8941,29 @@ fn draw_grid(ed: &EditorState, assets: &Assets) {
                         Color::new(0.62, 0.38, 0.82, 1.0)
                     } else if d.open {
                         Color::new(0.62, 0.50, 0.30, 1.0)
+                    } else if d.double {
+                        Color::new(0.88, 0.76, 0.42, 1.0)
                     } else {
                         Color::new(0.92, 0.70, 0.28, 1.0)
                     };
+                    let thick = if d.double { wall_w * 3.2 } else { wall_w * 2.0 };
                     let (dx, dy, dw, dh) = if dir == 0 {
-                        (px + tile - wall_w, py + 2.0, wall_w * 2.0, tile - 4.0)
+                        (px + tile - thick / 2.0, py + 2.0, thick, tile - 4.0)
                     } else {
-                        (px + 2.0, py + tile - wall_w, tile - 4.0, wall_w * 2.0)
+                        (px + 2.0, py + tile - thick / 2.0, tile - 4.0, thick)
                     };
                     draw_rectangle(dx, dy, dw, dh, color);
                     draw_rectangle_lines(dx, dy, dw, dh, 1.0, Color::new(0.2, 0.1, 0.1, 1.0));
+                    if d.double {
+                        draw_rectangle_lines(
+                            dx,
+                            dy,
+                            dw,
+                            dh,
+                            1.5,
+                            Color::new(0.25, 0.18, 0.10, 1.0),
+                        );
+                    }
                     continue;
                 }
                 if editor_edge_blocked(ed, &rooms, x, y, nx, ny) {
@@ -8655,6 +8975,77 @@ fn draw_grid(ed: &EditorState, assets: &Assets) {
                 }
             }
         }
+    }
+    // Enlaces de túnel de hielo y trampillas: línea guía + icono en cada extremo.
+    for t in &ed.tunnels {
+        let (ax, ay) = (
+            ox + t.ax as f32 * tile + tile / 2.0,
+            oy + t.ay as f32 * tile + tile / 2.0,
+        );
+        let (bx, by) = (
+            ox + t.bx as f32 * tile + tile / 2.0,
+            oy + t.by as f32 * tile + tile / 2.0,
+        );
+        draw_line(
+            ax,
+            ay,
+            bx,
+            by,
+            (tile * 0.12).max(2.0),
+            Color::new(0.35, 0.85, 1.0, 0.55),
+        );
+        for (tx, ty) in [(t.ax, t.ay), (t.bx, t.by)] {
+            let px = ox + tx as f32 * tile;
+            let py = oy + ty as f32 * tile;
+            let _ = crate::gfx::assets::draw_icon(
+                assets,
+                crate::gfx::assets::tile_icon(crate::gfx::assets::TileIcon::IceTunnel),
+                px,
+                py,
+                tile,
+            );
+        }
+    }
+    for t in &ed.trapdoors {
+        let (ax, ay) = (
+            ox + t.ax as f32 * tile + tile / 2.0,
+            oy + t.ay as f32 * tile + tile / 2.0,
+        );
+        let (bx, by) = (
+            ox + t.bx as f32 * tile + tile / 2.0,
+            oy + t.by as f32 * tile + tile / 2.0,
+        );
+        draw_line(
+            ax,
+            ay,
+            bx,
+            by,
+            (tile * 0.12).max(2.0),
+            Color::new(0.90, 0.72, 0.35, 0.55),
+        );
+        for (tx, ty) in [(t.ax, t.ay), (t.bx, t.by)] {
+            let px = ox + tx as f32 * tile;
+            let py = oy + ty as f32 * tile;
+            let _ = crate::gfx::assets::draw_icon(
+                assets,
+                crate::gfx::assets::tile_icon(crate::gfx::assets::TileIcon::Trapdoor),
+                px,
+                py,
+                tile,
+            );
+        }
+    }
+    if let Some((sx, sy)) = ed.link_start {
+        let px = ox + sx as f32 * tile;
+        let py = oy + sy as f32 * tile;
+        draw_rectangle_lines(
+            px + 2.0,
+            py + 2.0,
+            tile - 4.0,
+            tile - 4.0,
+            2.5,
+            Color::new(0.4, 0.95, 1.0, 0.95),
+        );
     }
     for &(ex, ey) in &ed.entries {
         let (px, py) = (ox + ex as f32 * tile, oy + ey as f32 * tile);
@@ -8852,7 +9243,10 @@ fn draw_grid(ed: &EditorState, assets: &Assets) {
                 );
                 previewed = true;
             }
-        } else if ed.step == EditorStep::Paint && ed.brush == Brush::Stairs {
+        } else if ed.step == EditorStep::Paint
+            && !ed.entity_tool_active
+            && ed.brush == Brush::Stairs
+        {
             let bx = cx.clamp(0, (ed.width as i32 - 2).max(0));
             let by = cy.clamp(0, (ed.height as i32 - 2).max(0));
             let px = ox + bx as f32 * tile;
@@ -8880,6 +9274,7 @@ fn draw_grid(ed: &EditorState, assets: &Assets) {
             draw_rectangle_lines(px, py, tile * 2.0, tile * 2.0, 2.0, YELLOW);
             previewed = true;
         } else if ed.step == EditorStep::Paint
+            && !ed.entity_tool_active
             && let Some(base) = ed.brush.edge_dir()
         {
             let side = (base + (ed.rotation / 90) as u8) % 4;
@@ -8906,7 +9301,7 @@ fn draw_grid(ed: &EditorState, assets: &Assets) {
                 Color::new(1.0, 1.0, 1.0, 0.50),
             );
             previewed = true;
-        } else if ed.step == EditorStep::Paint {
+        } else if ed.step == EditorStep::Paint && !ed.entity_tool_active {
             let px = ox + cx as f32 * tile;
             let py = oy + cy as f32 * tile;
             let ghost = Color::new(1.0, 1.0, 1.0, 0.55);
@@ -8931,7 +9326,7 @@ fn draw_grid(ed: &EditorState, assets: &Assets) {
             }
             draw_rectangle_lines(px, py, tile, tile, 2.0, YELLOW);
             previewed = true;
-        } else if ed.step == EditorStep::Entities {
+        } else if ed.step == EditorStep::Paint && ed.entity_tool_active {
             let name_opt = match ed.tool {
                 EntTool::Furniture(i) => FURNITURE_KINDS.get(i).map(|(n, _)| *n),
                 EntTool::Overlay(i) => OVERLAY_KINDS.get(i).map(|(n, _, _)| *n),
@@ -9756,7 +10151,7 @@ fn draw_panel(ed: &mut EditorState, assets: &Assets) {
     match ed.step {
         EditorStep::Size => draw_size_body(ed, layout.body),
         EditorStep::Campaign => draw_campaign_body(ed, layout.body),
-        EditorStep::Paint | EditorStep::Entities => {
+        EditorStep::Paint => {
             draw_palette_body(ed, assets, &layout);
         }
         EditorStep::Effects => draw_effects_body(ed, layout.body),
@@ -10021,7 +10416,7 @@ struct SelectedFurnitureInfo {
 }
 
 fn selected_furniture_info(ed: &EditorState) -> Option<SelectedFurnitureInfo> {
-    if !matches!(ed.step, EditorStep::Paint | EditorStep::Entities) {
+    if !matches!(ed.step, EditorStep::Paint) {
         return None;
     }
     let sel = ed.selected()?;
@@ -12368,7 +12763,7 @@ fn editor_review(ed: &EditorState) -> EditorReview {
         ed.wandering.len()
     ));
     report.metrics.push(format!(
-        "Muebles sólidos {} · Capas {} · Trampas/fosos {} ({} en muebles) · Escaleras {} casillas",
+        "Muebles sólidos {} · Items {} · Trampas/fosos {} ({} en muebles) · Escaleras {} casillas",
         solid_furniture,
         overlays,
         tile_traps + furniture_traps,
@@ -12376,12 +12771,14 @@ fn editor_review(ed: &EditorState) -> EditorReview {
         stair_cells
     ));
     report.metrics.push(format!(
-        "Tesoros {} ({} oro) · Efectos {} · Fichas de sala {} · Puertas de borde {} · Entradas {}",
+        "Tesoros {} ({} oro) · Efectos {} · Fichas de sala {} · Puertas {} · Túneles {} · Trampillas {} · Entradas {}",
         ed.treasures.len(),
         gold,
         ed.effects.len(),
         ed.room_tiles.len(),
         ed.doors.len(),
+        ed.tunnels.len(),
+        ed.trapdoors.len(),
         ed.entries.len()
     ));
 
@@ -12725,14 +13122,13 @@ fn set_editor_step(ed: &mut EditorState, step: EditorStep) {
     ed.selector = None;
     ed.selector_hold_dir = 0;
     ed.palette_scroll = 0;
-    match step {
-        EditorStep::Paint => {
-            ed.palette_category = PaletteCategory::for_brush(ed.brush);
-        }
-        EditorStep::Entities => {
-            ed.palette_category = PaletteCategory::for_tool(ed.tool);
-        }
-        _ => {}
+    ed.link_start = None;
+    if step == EditorStep::Paint {
+        ed.palette_category = if ed.entity_tool_active {
+            PaletteCategory::for_tool(ed.tool)
+        } else {
+            PaletteCategory::for_brush(ed.brush)
+        };
     }
 }
 
@@ -12762,11 +13158,13 @@ fn ensure_palette_selection_visible(ed: &mut EditorState) {
 }
 
 fn sync_palette_to_brush(ed: &mut EditorState) {
+    ed.entity_tool_active = false;
     ed.palette_category = PaletteCategory::for_brush(ed.brush);
     ensure_palette_selection_visible(ed);
 }
 
 fn sync_palette_to_tool(ed: &mut EditorState) {
+    ed.entity_tool_active = true;
     ed.palette_category = PaletteCategory::for_tool(ed.tool);
     ensure_palette_selection_visible(ed);
 }
@@ -12976,7 +13374,7 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
         is_mouse_button_pressed(MouseButton::Left),
         mouse_wheel().1,
     );
-    if matches!(ed.step, EditorStep::Paint | EditorStep::Entities)
+    if matches!(ed.step, EditorStep::Paint)
         && ed.selected().is_some()
         && (is_key_pressed(KeyCode::Delete) || is_key_pressed(KeyCode::Backspace))
     {
@@ -13280,102 +13678,227 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
             }
         }
         EditorStep::Paint => {
-            if is_key_pressed(KeyCode::D) {
-                if ed.room_split_tool {
-                    ed.room_split_tool = false;
-                    ed.room_split_drag = None;
-                    ed.status = "Herramienta Dividir desactivada.".to_string();
-                } else {
-                    ed.clear_selection();
-                    ed.room_split_tool = true;
-                    ed.room_split_drag = None;
-                    ed.room_paint = None;
-                    ed.room_tile_choice = None;
-                    ed.brush = Brush::Floor;
-                    ed.palette_category = PaletteCategory::Rooms;
-                    ed.status = "Dividir ficha: arrastra un rectángulo dentro de una ficha para crear otra sala (ID). La imagen se conserva; pon una puerta en la línea divisoria.".to_string();
-                }
-            }
-            if ed.room_split_tool {
-                update_room_split_drag(ed, cell, over_panel);
-            }
-            if is_key_pressed(KeyCode::R) {
-                if ed.selected().is_some() {
-                    ed.rotate_selected();
-                } else {
-                    ed.rotate_at_or_active(cell);
-                }
-            }
-            if is_key_pressed(KeyCode::P) {
-                match ed.selected() {
-                    Some(EditorSelection {
-                        kind: SelectionKind::Furniture,
-                        index,
-                    }) => open_furniture_trap_selector(ed, index),
-                    _ => {
-                        ed.status = "Selecciona un mueble (clic derecho) para elegir su trampa."
-                            .to_string();
-                    }
-                }
-            }
-            if is_key_pressed(KeyCode::K) {
-                handle_door_lock_key(ed);
-            }
-            if is_mouse_button_pressed(MouseButton::Right) && !over_panel {
-                // Clic derecho en Pintar: elige cualquier elemento ya colocado.
-                // Si hay varios apilados (p. ej. héroe sobre una escalera),
-                // clic derecho otra vez pasa al siguiente.
-                let hits = selection_hits_at(ed, cell, mx, my);
-                if hits.is_empty() {
-                    ed.clear_selection();
-                    if let Some((cx, cy)) = cell
-                        && ed.room_id_at(cx, cy) > 0
-                    {
-                        let room = ed.room_id_at(cx, cy);
-                        ed.selected_room = Some(room);
-                        ed.status = format!(
-                            "Sala {room} seleccionada · Inspector abajo a la izquierda · F2 limpia"
-                        );
+            if ed.entity_tool_active {
+                if is_key_pressed(KeyCode::R) {
+                    if ed.selected().is_some() {
+                        ed.rotate_selected();
                     } else {
-                        ed.selected_room = None;
-                        ed.status = "Sin elemento seleccionado.".to_string();
-                    }
-                } else {
-                    let current = ed.selected();
-                    let next = current
-                        .and_then(|sel| hits.iter().position(|hit| *hit == sel))
-                        .map(|pos| pos + 1);
-                    match next {
-                        Some(pos) if pos < hits.len() => {
-                            let hit = hits[pos];
-                            let (cx, cy) = cell.unwrap_or((0, 0));
-                            ed.select_placed(hit.kind, hit.index, cx, cy);
-                            if hits.len() > 1 {
-                                ed.status = format!("{} · clic der.: siguiente", ed.status);
-                            }
-                        }
-                        None => {
-                            let hit = hits[0];
-                            let (cx, cy) = cell.unwrap_or((0, 0));
-                            ed.select_placed(hit.kind, hit.index, cx, cy);
-                            if hits.len() > 1 {
-                                ed.status = format!("{} · clic der.: siguiente", ed.status);
-                            }
-                        }
-                        _ => {
-                            ed.clear_selection();
-                            ed.status = "Selección quitada.".to_string();
+                        let rotated_existing =
+                            cell.is_some_and(|(cx, cy)| ed.rotate_furniture_at(cx, cy));
+                        if !rotated_existing {
+                            ed.rotate_active();
                         }
                     }
                 }
-            }
-            if is_key_pressed(KeyCode::G)
-                && let Some((cx, cy)) = cell
-            {
-                ed.ensure_room_grid();
-                let room = ed.room_id_at(cx, cy);
-                if ctrl {
-                    if room > 0 {
+                if is_key_pressed(KeyCode::P) {
+                    match ed.selected() {
+                        Some(EditorSelection {
+                            kind: SelectionKind::Furniture,
+                            index,
+                        }) => open_furniture_trap_selector(ed, index),
+                        _ => {
+                            ed.status = "Selecciona un mueble para elegir su trampa.".to_string();
+                        }
+                    }
+                }
+                if is_key_pressed(KeyCode::K) {
+                    handle_door_lock_key(ed);
+                }
+                if is_key_pressed(KeyCode::H) {
+                    ed.tool = EntTool::Hero(0);
+                    ed.rotation = 0;
+                    sync_palette_to_tool(ed);
+                }
+                if is_key_pressed(KeyCode::M) {
+                    ed.tool = EntTool::Monster(0);
+                    ed.rotation = 0;
+                    sync_palette_to_tool(ed);
+                }
+                if is_key_pressed(KeyCode::F) {
+                    ed.tool = EntTool::Furniture(0);
+                    ed.rotation = 0;
+                    sync_palette_to_tool(ed);
+                }
+                if is_key_pressed(KeyCode::O) {
+                    ed.tool = EntTool::Overlay(0);
+                    ed.rotation = 0;
+                    sync_palette_to_tool(ed);
+                }
+                if is_key_pressed(KeyCode::X) {
+                    ed.tool = EntTool::Eraser;
+                    ed.rotation = 0;
+                    sync_palette_to_tool(ed);
+                }
+                if is_key_pressed(KeyCode::E) {
+                    set_editor_step(ed, EditorStep::Effects);
+                }
+                if is_key_pressed(KeyCode::Tab) {
+                    cycle_tool(ed);
+                    sync_palette_to_tool(ed);
+                }
+                if is_mouse_button_pressed(MouseButton::Left)
+                    && let Some((x, y)) = cell
+                {
+                    let hit = if ed.tool != EntTool::Eraser {
+                        ed.placed_hit_at(x, y).or_else(|| {
+                            door_hit_at_pixel(ed, mx, my).map(|i| EditorSelection {
+                                kind: SelectionKind::Door,
+                                index: i,
+                            })
+                        })
+                    } else {
+                        None
+                    };
+                    if let Some(sel) = hit {
+                        ed.select_placed(sel.kind, sel.index, x, y);
+                    } else {
+                        ed.clear_selection();
+                        ed.push_history();
+                        place_at(ed, x, y);
+                    }
+                }
+                if is_mouse_button_pressed(MouseButton::Right)
+                    && let Some((x, y)) = cell
+                {
+                    ed.push_history();
+                    erase_at(ed, x, y);
+                }
+                if is_key_pressed(KeyCode::Enter) {
+                    set_editor_step(ed, EditorStep::Effects);
+                    ed.status = "Efectos de misión: A añadir, 1-6 editar.".to_string();
+                }
+                if is_key_pressed(KeyCode::Escape) {
+                    set_editor_step(ed, EditorStep::Size);
+                }
+            } else {
+                if is_key_pressed(KeyCode::D) {
+                    if ed.room_split_tool {
+                        ed.room_split_tool = false;
+                        ed.room_split_drag = None;
+                        ed.status = "Herramienta Dividir desactivada.".to_string();
+                    } else {
+                        ed.clear_selection();
+                        ed.room_split_tool = true;
+                        ed.room_split_drag = None;
+                        ed.room_paint = None;
+                        ed.room_tile_choice = None;
+                        ed.brush = Brush::Floor;
+                        ed.palette_category = PaletteCategory::Rooms;
+                        ed.status = "Dividir ficha: arrastra un rectángulo dentro de una ficha para crear otra sala (ID). La imagen se conserva; pon una puerta en la línea divisoria.".to_string();
+                    }
+                }
+                if ed.room_split_tool {
+                    update_room_split_drag(ed, cell, over_panel);
+                }
+                if is_key_pressed(KeyCode::R) {
+                    if ed.selected().is_some() {
+                        ed.rotate_selected();
+                    } else {
+                        ed.rotate_at_or_active(cell);
+                    }
+                }
+                if is_key_pressed(KeyCode::P) {
+                    match ed.selected() {
+                        Some(EditorSelection {
+                            kind: SelectionKind::Furniture,
+                            index,
+                        }) => open_furniture_trap_selector(ed, index),
+                        _ => {
+                            ed.status =
+                                "Selecciona un mueble (clic derecho) para elegir su trampa."
+                                    .to_string();
+                        }
+                    }
+                }
+                if is_key_pressed(KeyCode::K) {
+                    handle_door_lock_key(ed);
+                }
+                if is_mouse_button_pressed(MouseButton::Right) && !over_panel {
+                    // Clic derecho en Pintar: elige cualquier elemento ya colocado.
+                    // Si hay varios apilados (p. ej. héroe sobre una escalera),
+                    // clic derecho otra vez pasa al siguiente.
+                    let hits = selection_hits_at(ed, cell, mx, my);
+                    if hits.is_empty() {
+                        ed.clear_selection();
+                        if let Some((cx, cy)) = cell
+                            && ed.room_id_at(cx, cy) > 0
+                        {
+                            let room = ed.room_id_at(cx, cy);
+                            ed.selected_room = Some(room);
+                            ed.status = format!(
+                                "Sala {room} seleccionada · Inspector abajo a la izquierda · F2 limpia"
+                            );
+                        } else {
+                            ed.selected_room = None;
+                            ed.status = "Sin elemento seleccionado.".to_string();
+                        }
+                    } else {
+                        let current = ed.selected();
+                        let next = current
+                            .and_then(|sel| hits.iter().position(|hit| *hit == sel))
+                            .map(|pos| pos + 1);
+                        match next {
+                            Some(pos) if pos < hits.len() => {
+                                let hit = hits[pos];
+                                let (cx, cy) = cell.unwrap_or((0, 0));
+                                ed.select_placed(hit.kind, hit.index, cx, cy);
+                                if hits.len() > 1 {
+                                    ed.status = format!("{} · clic der.: siguiente", ed.status);
+                                }
+                            }
+                            None => {
+                                let hit = hits[0];
+                                let (cx, cy) = cell.unwrap_or((0, 0));
+                                ed.select_placed(hit.kind, hit.index, cx, cy);
+                                if hits.len() > 1 {
+                                    ed.status = format!("{} · clic der.: siguiente", ed.status);
+                                }
+                            }
+                            _ => {
+                                ed.clear_selection();
+                                ed.status = "Selección quitada.".to_string();
+                            }
+                        }
+                    }
+                }
+                if is_key_pressed(KeyCode::G)
+                    && let Some((cx, cy)) = cell
+                {
+                    ed.ensure_room_grid();
+                    let room = ed.room_id_at(cx, cy);
+                    if ctrl {
+                        if room > 0 {
+                            let tile_pos = ed.room_tiles.iter().position(|rt| {
+                                let (tx, ty, tw, th) = ed.room_tile_rect(rt);
+                                tw > 0
+                                    && th > 0
+                                    && cx >= tx
+                                    && cx < tx + tw as i32
+                                    && cy >= ty
+                                    && cy < ty + th as i32
+                            });
+                            if let Some(pos) = tile_pos {
+                                ed.push_history();
+                                let removed = ed.room_tiles.remove(pos);
+                                ed.status = format!(
+                                    "Ficha {} eliminada (las salas conservan su ID).",
+                                    removed.image
+                                );
+                            } else {
+                                ed.status =
+                                    "Esa casilla no tiene una ficha de habitación.".to_string();
+                            }
+                        } else {
+                            ed.status = "Esa casilla no pertenece a ninguna sala.".to_string();
+                        }
+                    } else if ed.room_tile_choice.is_some() {
+                        let _ = ed.place_room_tile_at(cx, cy);
+                    } else if room > 0 {
+                        let images = crate::map::room_tile::ROOM_TILE_IMAGES;
+                        let chosen = ed
+                            .room_tile_choice
+                            .and_then(|i| images.get(i))
+                            .map(|(name, _)| *name);
                         let tile_pos = ed.room_tiles.iter().position(|rt| {
                             let (tx, ty, tw, th) = ed.room_tile_rect(rt);
                             tw > 0
@@ -13387,263 +13910,156 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                         });
                         if let Some(pos) = tile_pos {
                             ed.push_history();
-                            let removed = ed.room_tiles.remove(pos);
-                            ed.status = format!(
-                                "Ficha {} eliminada (las salas conservan su ID).",
-                                removed.image
-                            );
-                        } else {
-                            ed.status = "Esa casilla no tiene una ficha de habitación.".to_string();
+                            let current = ed.room_tiles[pos].image.clone();
+                            let next = if let Some(chosen) = chosen {
+                                chosen
+                            } else {
+                                images
+                                    .iter()
+                                    .position(|(n, _)| *n == current)
+                                    .map(|p| images[(p + 1) % images.len()].0)
+                                    .unwrap_or(images[0].0)
+                            };
+                            ed.room_tiles[pos].image = next.to_string();
+                            ed.status = format!("Sala {room}: ficha {next}");
+                        } else if let Some(chosen) =
+                            chosen.or_else(|| images.first().map(|(name, _)| *name))
+                        {
+                            ed.push_history();
+                            ed.room_tiles.push(crate::map::RoomTile {
+                                room,
+                                image: chosen.to_string(),
+                                kind: crate::map::RoomTileKind::Normal,
+                                x: 0,
+                                y: 0,
+                                w: 0,
+                                h: 0,
+                                rotation: 0,
+                                doors: Vec::new(),
+                            });
+                            ed.status = format!("Sala {room}: ficha {chosen}");
                         }
                     } else {
                         ed.status = "Esa casilla no pertenece a ninguna sala.".to_string();
                     }
-                } else if ed.room_tile_choice.is_some() {
-                    let _ = ed.place_room_tile_at(cx, cy);
-                } else if room > 0 {
-                    let images = crate::map::room_tile::ROOM_TILE_IMAGES;
-                    let chosen = ed
-                        .room_tile_choice
-                        .and_then(|i| images.get(i))
-                        .map(|(name, _)| *name);
-                    let tile_pos = ed.room_tiles.iter().position(|rt| {
-                        let (tx, ty, tw, th) = ed.room_tile_rect(rt);
-                        tw > 0
-                            && th > 0
-                            && cx >= tx
-                            && cx < tx + tw as i32
-                            && cy >= ty
-                            && cy < ty + th as i32
-                    });
-                    if let Some(pos) = tile_pos {
-                        ed.push_history();
-                        let current = ed.room_tiles[pos].image.clone();
-                        let next = if let Some(chosen) = chosen {
-                            chosen
-                        } else {
-                            images
-                                .iter()
-                                .position(|(n, _)| *n == current)
-                                .map(|p| images[(p + 1) % images.len()].0)
-                                .unwrap_or(images[0].0)
-                        };
-                        ed.room_tiles[pos].image = next.to_string();
-                        ed.status = format!("Sala {room}: ficha {next}");
-                    } else if let Some(chosen) =
-                        chosen.or_else(|| images.first().map(|(name, _)| *name))
-                    {
-                        ed.push_history();
-                        ed.room_tiles.push(crate::map::RoomTile {
-                            room,
-                            image: chosen.to_string(),
-                            kind: crate::map::RoomTileKind::Normal,
-                            x: 0,
-                            y: 0,
-                            w: 0,
-                            h: 0,
-                            rotation: 0,
-                            doors: Vec::new(),
-                        });
-                        ed.status = format!("Sala {room}: ficha {chosen}");
-                    }
-                } else {
-                    ed.status = "Esa casilla no pertenece a ninguna sala.".to_string();
                 }
-            }
-            for (brush, _, code) in Brush::ALL {
-                if is_key_pressed(*code) {
-                    ed.brush = *brush;
-                    ed.room_paint = None;
-                    ed.room_tile_choice = None;
-                    ed.rotation = 0;
-                    ed.status = format!("Brocha: {} · R gira 90º", brush.label());
-                    sync_palette_to_brush(ed);
-                }
-            }
-            let mut dragging_selected = false;
-            let mut room_tile_clicked = false;
-            if is_mouse_button_pressed(MouseButton::Left)
-                && !over_panel
-                && !ed.room_split_tool
-                && let Some(sel) = ed.selected()
-            {
-                if selection_hit_at(ed, sel, cell, mx, my) {
-                    if let Some((cx, cy)) = cell {
-                        ed.select_placed(sel.kind, sel.index, cx, cy);
-                        dragging_selected = true;
+                for (brush, _, code) in Brush::ALL {
+                    if is_key_pressed(*code) {
+                        ed.brush = *brush;
+                        ed.entity_tool_active = false;
+                        ed.link_start = None;
+                        ed.room_paint = None;
+                        ed.room_tile_choice = None;
+                        ed.rotation = 0;
+                        ed.status = format!("Brocha: {} · R gira 90º", brush.label());
+                        sync_palette_to_brush(ed);
                     }
-                } else if cell.is_some() {
-                    ed.clear_selection();
                 }
-            }
-            if !ed.room_split_tool
-                && !dragging_selected
-                && is_mouse_button_pressed(MouseButton::Left)
-                && let Some((x, y)) = cell
-            {
-                if ed.room_tile_choice.is_some() {
-                    let _ = ed.place_room_tile_at(x, y);
-                    room_tile_clicked = true;
-                } else if let Some(base) = ed.brush.edge_dir() {
-                    let side = (base + (ed.rotation / 90) as u8) % 4;
-                    let _ = ed.toggle_door_edge_at(x, y, ed.brush.edge_secret(), side as u16 * 90);
-                } else if ed.brush == Brush::Exit {
-                    ed.toggle_exit_at(x, y);
-                } else if ed.brush == Brush::Teleport {
-                    ed.push_history();
-                    if let Some(pos) = ed.teleports.iter().position(|t| t.1 == x && t.2 == y) {
-                        ed.teleports.remove(pos);
-                    } else {
-                        let n = 2 + (ed.teleports.len() as u8 % 11);
-                        ed.teleports.push((n, x, y));
-                    }
-                } else if ed.brush == Brush::MineGold {
-                    ed.ensure_room_grid();
-                    let room = ed.room_id_at(x, y);
-                    ed.push_history();
-                    ed.mine_gold = Some((room, 5000));
-                    ed.status = format!("Mina de oro en sala {room}.");
-                } else if ed.brush == Brush::Entry {
-                    ed.ensure_room_grid();
-                    ed.push_history();
-                    if let Some(pos) = ed.entries.iter().position(|&(ex, ey)| ex == x && ey == y) {
-                        ed.entries.remove(pos);
-                    } else {
-                        ed.entries.push((x, y));
-                        if let Some(i) = ed.idx(x, y) {
-                            ed.tiles[i] = Tile::Floor;
+                let mut dragging_selected = false;
+                let mut room_tile_clicked = false;
+                if is_mouse_button_pressed(MouseButton::Left)
+                    && !over_panel
+                    && !ed.room_split_tool
+                    && let Some(sel) = ed.selected()
+                {
+                    if selection_hit_at(ed, sel, cell, mx, my) {
+                        if let Some((cx, cy)) = cell {
+                            ed.select_placed(sel.kind, sel.index, cx, cy);
+                            dragging_selected = true;
                         }
-                        ed.room_ids[y as usize][x as usize] = 0;
-                        ed.reconcile_room_components();
+                    } else if cell.is_some() {
+                        ed.clear_selection();
                     }
                 }
-            }
-            if !ed.room_split_tool
-                && !room_tile_clicked
-                && !dragging_selected
-                && ed.drag.is_none()
-                && ed.room_tile_choice.is_none()
-                && is_mouse_button_down(MouseButton::Left)
-                && let Some((x, y)) = cell
-                && !matches!(
-                    ed.brush,
-                    Brush::Door
-                        | Brush::SecretDoor
-                        | Brush::Teleport
-                        | Brush::MineGold
-                        | Brush::Entry
-                        | Brush::Exit
-                )
-            {
-                ed.paint_tile_at(x, y, ed.brush);
-            }
-            if is_key_pressed(KeyCode::N) {
-                ed.push_history();
-                ed.no_shop = !ed.no_shop;
-                ed.status = if ed.no_shop {
-                    "Misión sin tienda al terminar.".to_string()
-                } else {
-                    "Misión con tienda al terminar.".to_string()
-                };
-            }
-            if is_key_pressed(KeyCode::Enter) {
-                set_editor_step(ed, EditorStep::Entities);
-            }
-            if is_key_pressed(KeyCode::Escape) {
-                set_editor_step(ed, EditorStep::Size);
-            }
-        }
-        EditorStep::Entities => {
-            if is_key_pressed(KeyCode::R) {
-                if ed.selected().is_some() {
-                    ed.rotate_selected();
-                } else {
-                    let rotated_existing =
-                        cell.is_some_and(|(cx, cy)| ed.rotate_furniture_at(cx, cy));
-                    if !rotated_existing {
-                        ed.rotate_active();
+                if !ed.room_split_tool
+                    && !dragging_selected
+                    && is_mouse_button_pressed(MouseButton::Left)
+                    && let Some((x, y)) = cell
+                {
+                    if ed.room_tile_choice.is_some() {
+                        let _ = ed.place_room_tile_at(x, y);
+                        room_tile_clicked = true;
+                    } else if let Some(base) = ed.brush.edge_dir() {
+                        let side = (base + (ed.rotation / 90) as u8) % 4;
+                        let _ = ed.toggle_door_edge_kind_at(
+                            x,
+                            y,
+                            ed.brush.edge_secret(),
+                            ed.brush.edge_double(),
+                            side as u16 * 90,
+                        );
+                    } else if matches!(ed.brush, Brush::IceTunnel | Brush::Trapdoor) {
+                        ed.place_link_at(x, y);
+                    } else if ed.brush == Brush::Exit {
+                        ed.toggle_exit_at(x, y);
+                    } else if ed.brush == Brush::Teleport {
+                        ed.push_history();
+                        if let Some(pos) = ed.teleports.iter().position(|t| t.1 == x && t.2 == y) {
+                            ed.teleports.remove(pos);
+                        } else {
+                            let n = 2 + (ed.teleports.len() as u8 % 11);
+                            ed.teleports.push((n, x, y));
+                        }
+                    } else if ed.brush == Brush::MineGold {
+                        ed.ensure_room_grid();
+                        let room = ed.room_id_at(x, y);
+                        ed.push_history();
+                        ed.mine_gold = Some((room, 5000));
+                        ed.status = format!("Mina de oro en sala {room}.");
+                    } else if ed.brush == Brush::Entry {
+                        ed.ensure_room_grid();
+                        ed.push_history();
+                        if let Some(pos) =
+                            ed.entries.iter().position(|&(ex, ey)| ex == x && ey == y)
+                        {
+                            ed.entries.remove(pos);
+                        } else {
+                            ed.entries.push((x, y));
+                            if let Some(i) = ed.idx(x, y) {
+                                ed.tiles[i] = Tile::Floor;
+                            }
+                            ed.room_ids[y as usize][x as usize] = 0;
+                            ed.reconcile_room_components();
+                        }
                     }
                 }
-            }
-            if is_key_pressed(KeyCode::P) {
-                match ed.selected() {
-                    Some(EditorSelection {
-                        kind: SelectionKind::Furniture,
-                        index,
-                    }) => open_furniture_trap_selector(ed, index),
-                    _ => {
-                        ed.status = "Selecciona un mueble para elegir su trampa.".to_string();
-                    }
+                if !ed.room_split_tool
+                    && !room_tile_clicked
+                    && !dragging_selected
+                    && ed.drag.is_none()
+                    && ed.room_tile_choice.is_none()
+                    && is_mouse_button_down(MouseButton::Left)
+                    && let Some((x, y)) = cell
+                    && !matches!(
+                        ed.brush,
+                        Brush::Door
+                            | Brush::SecretDoor
+                            | Brush::DoubleDoor
+                            | Brush::IceTunnel
+                            | Brush::Trapdoor
+                            | Brush::Teleport
+                            | Brush::MineGold
+                            | Brush::Entry
+                            | Brush::Exit
+                    )
+                {
+                    ed.paint_tile_at(x, y, ed.brush);
                 }
-            }
-            if is_key_pressed(KeyCode::K) {
-                handle_door_lock_key(ed);
-            }
-            if is_key_pressed(KeyCode::H) {
-                ed.tool = EntTool::Hero(0);
-                ed.rotation = 0;
-                sync_palette_to_tool(ed);
-            }
-            if is_key_pressed(KeyCode::M) {
-                ed.tool = EntTool::Monster(0);
-                ed.rotation = 0;
-                sync_palette_to_tool(ed);
-            }
-            if is_key_pressed(KeyCode::F) {
-                ed.tool = EntTool::Furniture(0);
-                ed.rotation = 0;
-                sync_palette_to_tool(ed);
-            }
-            if is_key_pressed(KeyCode::O) {
-                ed.tool = EntTool::Overlay(0);
-                ed.rotation = 0;
-                sync_palette_to_tool(ed);
-            }
-            if is_key_pressed(KeyCode::X) {
-                ed.tool = EntTool::Eraser;
-                ed.rotation = 0;
-                sync_palette_to_tool(ed);
-            }
-            if is_key_pressed(KeyCode::E) {
-                set_editor_step(ed, EditorStep::Effects);
-            }
-            if is_key_pressed(KeyCode::Tab) {
-                cycle_tool(ed);
-                sync_palette_to_tool(ed);
-            }
-            if is_mouse_button_pressed(MouseButton::Left)
-                && let Some((x, y)) = cell
-            {
-                let hit = if ed.tool != EntTool::Eraser {
-                    ed.placed_hit_at(x, y).or_else(|| {
-                        door_hit_at_pixel(ed, mx, my).map(|i| EditorSelection {
-                            kind: SelectionKind::Door,
-                            index: i,
-                        })
-                    })
-                } else {
-                    None
-                };
-                if let Some(sel) = hit {
-                    ed.select_placed(sel.kind, sel.index, x, y);
-                } else {
-                    ed.clear_selection();
+                if is_key_pressed(KeyCode::N) {
                     ed.push_history();
-                    place_at(ed, x, y);
+                    ed.no_shop = !ed.no_shop;
+                    ed.status = if ed.no_shop {
+                        "Misión sin tienda al terminar.".to_string()
+                    } else {
+                        "Misión con tienda al terminar.".to_string()
+                    };
                 }
-            }
-            if is_mouse_button_pressed(MouseButton::Right)
-                && let Some((x, y)) = cell
-            {
-                ed.push_history();
-                erase_at(ed, x, y);
-            }
-            if is_key_pressed(KeyCode::Enter) {
-                set_editor_step(ed, EditorStep::Effects);
-                ed.status = "Efectos de misión: A añadir, 1-6 editar.".to_string();
-            }
-            if is_key_pressed(KeyCode::Escape) {
-                set_editor_step(ed, EditorStep::Paint);
+                if is_key_pressed(KeyCode::Enter) {
+                    set_editor_step(ed, EditorStep::Effects);
+                }
+                if is_key_pressed(KeyCode::Escape) {
+                    set_editor_step(ed, EditorStep::Size);
+                }
             }
         }
         EditorStep::Effects => {
@@ -13814,7 +14230,7 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                     "Tesoros: A añadir, M varios, 1-5 selector/editar, Enter misión.".to_string();
             }
             if is_key_pressed(KeyCode::Escape) {
-                set_editor_step(ed, EditorStep::Entities);
+                set_editor_step(ed, EditorStep::Paint);
             }
         }
         EditorStep::Treasures => {
@@ -14360,7 +14776,7 @@ pub fn place_at(ed: &mut EditorState, x: i32, y: i32) {
                 let (bw, bh) = editor_furniture_base_size(name);
                 let (w, h) = rotated_footprint(bw, bh, ed.rotation);
                 if x + w as i32 > ed.width as i32 || y + h as i32 > ed.height as i32 {
-                    ed.status = format!("La capa {name} ({w}x{h}) no cabe en ({x},{y}).");
+                    ed.status = format!("El item {name} ({w}x{h}) no cabe en ({x},{y}).");
                     return;
                 }
                 erase_at(ed, x, y);
@@ -14374,7 +14790,7 @@ pub fn place_at(ed: &mut EditorState, x: i32, y: i32) {
                     blocks_vision: *vision,
                 });
                 ed.status = format!(
-                    "Capa {name} colocada en ({x},{y}) {}x{}, giro {}º",
+                    "Item {name} colocado en ({x},{y}) {}x{}, giro {}º",
                     w, h, ed.rotation
                 );
             }
@@ -14723,6 +15139,11 @@ fn is_regenerated_section(key: &str) -> bool {
             | "MINE_GOLD"
             | "ORO_MINA"
             | "DOORS"
+            | "TUNNEL"
+            | "TUNEL"
+            | "TÚNEL"
+            | "TRAPDOOR"
+            | "TRAMPILLA"
             | "LOCK"
             | "CERRADURA"
             | "BASE"
@@ -14737,9 +15158,7 @@ mod tests {
     use std::path::Path;
 
     fn all_categories() -> Vec<PaletteCategory> {
-        let mut cats = PaletteCategory::PAINT.to_vec();
-        cats.extend_from_slice(PaletteCategory::ENTITIES);
-        cats
+        PaletteCategory::PAINT.to_vec()
     }
 
     #[test]
@@ -14790,7 +15209,7 @@ mod tests {
         );
         assert_eq!(
             palette_entries(PaletteCategory::Overlays).len(),
-            OVERLAY_KINDS.len()
+            OVERLAY_KINDS.len() + 5
         );
         assert_eq!(
             palette_entries(PaletteCategory::RoomTiles).len(),
@@ -14811,7 +15230,7 @@ mod tests {
             PaletteAction::Brush(Brush::Door)
         ));
 
-        ed.step = EditorStep::Entities;
+        ed.step = EditorStep::Paint;
         apply_palette_action(&mut ed, PaletteAction::Hero(3));
         assert_eq!(ed.tool, EntTool::Hero(3));
         assert_eq!(ed.palette_category, PaletteCategory::Heroes);
@@ -14900,8 +15319,9 @@ mod tests {
         assert!(piece.description.contains("Trampas") || piece.description.contains("Trampa"));
         assert_eq!(piece.image, Some(Brush::Spear.icon()));
 
-        ed.step = EditorStep::Entities;
+        ed.step = EditorStep::Paint;
         ed.tool = EntTool::Monster(0);
+        ed.entity_tool_active = true;
         let piece = selected_piece(&ed, PaletteCategory::Monsters);
         assert_eq!(piece.label, "Goblin");
         assert!(piece.image.is_some());
@@ -15232,6 +15652,7 @@ mod tests {
             dir: 0,
             open: false,
             secret: false,
+            double: false,
         });
         assert!(ed.rotate_door_at(2, 2));
         assert_eq!((ed.doors[0].x, ed.doors[0].y, ed.doors[0].dir), (2, 2, 1));
@@ -15253,6 +15674,7 @@ mod tests {
             dir: 1,
             open: false,
             secret: false,
+            double: false,
         }];
         assert!(!ed.rotate_door_at(0, 0));
         assert_eq!((ed.doors[0].x, ed.doors[0].y, ed.doors[0].dir), (0, 0, 1));
@@ -15609,7 +16031,7 @@ mod tests {
             "images/Items/SingleBlockedSquare.png"
         );
         assert_ne!(Brush::Wall.icon(), Brush::Blocked.icon());
-        assert_eq!(Brush::Wall.icon(), "images/Items/wall_of_stone.png");
+        assert_eq!(Brush::Wall.icon(), "images/Items/wall_gray.png");
         for brush in [Brush::Wall, Brush::Blocked] {
             let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(brush.icon());
             assert!(
@@ -15715,6 +16137,7 @@ mod tests {
             dir: 0,
             open: false,
             secret: false,
+            double: false,
         });
         // Con una ficha de habitación bajo el cursor, R debe girar la puerta
         // incidente antes que la ficha.
@@ -15866,12 +16289,22 @@ mod tests {
     }
 
     #[test]
-    fn doors_palette_has_only_one_normal_and_one_secret_rotatable() {
+    fn doors_palette_includes_double_ice_tunnel_and_trapdoor() {
         let entries = palette_entries(PaletteCategory::Doors);
-        assert_eq!(entries.len(), 2, "solo Puerta y Puerta secreta");
+        assert_eq!(
+            entries.len(),
+            5,
+            "Puerta, secreta, doble, túnel y trampilla"
+        );
         let labels: Vec<&str> = entries.iter().map(|e| e.label).collect();
         assert!(labels.contains(&"Puerta"), "{labels:?}");
         assert!(labels.contains(&"P. secreta"), "{labels:?}");
+        assert!(labels.contains(&"Puerta doble"), "{labels:?}");
+        assert!(labels.contains(&"Túnel de hielo"), "{labels:?}");
+        assert!(labels.contains(&"Trampilla"), "{labels:?}");
+        assert_eq!(Brush::DoubleDoor.edge_dir(), Some(0));
+        assert!(Brush::DoubleDoor.edge_double());
+        assert!(!Brush::DoubleDoor.edge_secret());
         assert!(
             !labels.iter().any(|l| l.ends_with(" E")
                 || l.ends_with(" S")
@@ -15929,7 +16362,7 @@ mod tests {
         // La brocha Salida existe en la paleta especial.
         assert_eq!(Brush::Exit.shortcut(), "S");
         assert!(
-            palette_entries(PaletteCategory::Special)
+            palette_entries(PaletteCategory::Overlays)
                 .iter()
                 .any(|e| e.action == PaletteAction::Brush(Brush::Exit))
         );
@@ -16198,6 +16631,7 @@ mod tests {
             dir: 0,
             open: false,
             secret: false,
+            double: false,
         });
         assert!(ed.select_placed(SelectionKind::Door, 0, 2, 3));
         assert!(ed.drag_selected_to(4, 5));
@@ -17080,7 +17514,7 @@ mod tests {
 
         // Un mueble fuera de sala avisa y no abre el selector.
         let mut wall = EditorState::new();
-        wall.step = EditorStep::Entities;
+        wall.step = EditorStep::Paint;
         wall.furniture.push(EditorFurniture {
             x: 2,
             y: 2,
@@ -17538,5 +17972,59 @@ ataque = 2,1\n";
             doors: Vec::new(),
         });
         assert!(all.split_room_tile_rect(0, 0, 4, 4).is_err());
+    }
+    #[test]
+    fn editor_places_double_doors_tunnels_and_trapdoors_roundtrip() {
+        let mut ed = floor_editor(10, 10, 1);
+        ed.brush = Brush::DoubleDoor;
+        ed.rotation = 90;
+        let side =
+            ((Brush::DoubleDoor.edge_dir().unwrap() + (ed.rotation / 90) as u8) % 4) as u16 * 90;
+        ed.toggle_door_edge_kind_at(
+            2,
+            2,
+            Brush::DoubleDoor.edge_secret(),
+            Brush::DoubleDoor.edge_double(),
+            side,
+        )
+        .unwrap();
+        assert!(ed.doors[0].double);
+        assert!(!ed.doors[0].secret);
+
+        ed.brush = Brush::IceTunnel;
+        ed.place_link_at(1, 2);
+        assert_eq!(ed.tunnels.len(), 0);
+        ed.place_link_at(5, 6);
+        assert_eq!(ed.tunnels.len(), 1);
+        ed.brush = Brush::Trapdoor;
+        ed.place_link_at(2, 3);
+        ed.place_link_at(6, 7);
+        assert_eq!(ed.trapdoors.len(), 1);
+
+        let text = ed.render_map().expect("render puertas y enlaces");
+        assert!(text.contains("[DOORS]\n2, 2, S, doble"), "{text}");
+        assert!(text.contains("[TUNNEL]\n1, 2, 5, 6"), "{text}");
+        assert!(text.contains("[TRAPDOOR]\n2, 3, 6, 7"), "{text}");
+        let map = crate::map::Map::parse(&text).expect("parse puertas y enlaces");
+        assert!(map.doors.iter().any(|d| d.double && d.x == 2 && d.y == 2));
+        assert_eq!(map.tunnels.len(), 1);
+        assert_eq!(
+            (
+                map.tunnels[0].ax,
+                map.tunnels[0].ay,
+                map.tunnels[0].bx,
+                map.tunnels[0].by
+            ),
+            (1, 2, 5, 6)
+        );
+        assert_eq!(map.trapdoors.len(), 1);
+
+        // Clic en un extremo existente quita el enlace y se puede deshacer.
+        ed.brush = Brush::IceTunnel;
+        ed.place_link_at(5, 6);
+        assert!(ed.tunnels.is_empty());
+        ed.undo();
+        assert_eq!(ed.tunnels.len(), 1);
+        assert_eq!(ed.trapdoors.len(), 1);
     }
 }

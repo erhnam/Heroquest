@@ -182,6 +182,24 @@ pub fn push_notices(ui: &mut UiState, game: &GameState, events: &[Event]) {
                 };
                 text.clone()
             }
+            Event::SpellCast {
+                caster,
+                caster_name,
+                spell,
+                target_name,
+                text,
+                ..
+            } if game
+                .board
+                .entity(*caster)
+                .is_some_and(|entity| entity.is_enemy()) =>
+            {
+                let target = target_name
+                    .as_deref()
+                    .map(|t| format!(" sobre {t}"))
+                    .unwrap_or_default();
+                format!("{caster_name} lanza {spell}{target}: {text}.")
+            }
             Event::DungeonEventCard { card, outcome } => {
                 // La carta ya se ha mostrado antes de resolverla: aquí solo
                 // va el resultado, sin repetir su texto.

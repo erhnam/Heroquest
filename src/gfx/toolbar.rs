@@ -38,6 +38,10 @@ fn open_spells(game: &GameState, ui: &mut UiState, only_scrolls: bool) {
     if game.phase != Phase::HeroTurn {
         return;
     }
+    if let Some(reason) = game.cast_block_reason() {
+        ui.status = reason;
+        return;
+    }
     if only_scrolls {
         let has = game.current_hero().is_some_and(|h| !h.scrolls.is_empty());
         if !has {

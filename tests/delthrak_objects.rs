@@ -249,7 +249,7 @@ fn rope_bridge_slips_and_spider_steps_ignores_it() {
 #[test]
 fn cursed_statue_damages_on_end_turn() {
     let map = room_map(
-        "Furniture, 4, 2, 1, Estatua maldita, 1, 1, bloquea=si, vision=si",
+        "Furniture, 4, 2, 1, Estatua maldita (peligro), 1, 1, bloquea=si, vision=si",
         "",
     );
     let mut board = Board::new(map);
@@ -263,6 +263,22 @@ fn cursed_statue_damages_on_end_turn() {
             .any(|e| matches!(e, Event::HazardDrawn { .. }))
     );
     assert_eq!(board.entity(hero).unwrap().vitality.body, before - 1);
+
+    // La estatua maldita decorativa no activa el peligro por sí sola.
+    let map = room_map(
+        "Furniture, 4, 2, 1, Estatua maldita, 1, 1, bloquea=si, vision=si",
+        "",
+    );
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    let before = board.entity(hero).unwrap().vitality.body;
+    let events = board.end_turn_hazards(hero, &mut dice);
+    assert!(
+        !events
+            .iter()
+            .any(|e| matches!(e, Event::HazardDrawn { .. }))
+    );
+    assert_eq!(board.entity(hero).unwrap().vitality.body, before);
 }
 
 #[test]

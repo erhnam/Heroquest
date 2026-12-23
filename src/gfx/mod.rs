@@ -788,6 +788,9 @@ pub(super) fn open_ready_modal(game: &GameState, ui: &mut UiState) {
         };
     } else if game.pending_card_info().is_some() {
         ui.modal = Modal::Card;
+        // Evita que un Enter/clic que venía de cerrar la tirada anterior
+        // descarte la carta en el mismo frame en que aparece.
+        ui.modal_guard_until = macroquad::time::get_time() + 0.20;
     } else if !ui.notices.is_empty() {
         ui.modal = Modal::Notice;
     } else if matches!(game.phase, Phase::EventChoice) {
@@ -904,7 +907,11 @@ fn resolve_batch(game: &mut GameState, ui: &mut UiState, action: Option<crate::A
             ui.status = panels::clean(&event.text());
         }
         panels::push_log(ui, &events);
-        if !resolving_card {
+        let enemy_spell_cast = events.iter().any(|e| {
+            matches!(e, Event::SpellCast { caster, .. }
+                if game.board.entity(*caster).is_some_and(|c| c.is_enemy()))
+        });
+        if !resolving_card || enemy_spell_cast {
             panels::push_notices(ui, game, &events);
         }
         panels::push_events(ui, game, &events);

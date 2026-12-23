@@ -355,6 +355,8 @@ pub struct UiState {
     pub want_missions: bool,
     /// El jugador pulsó deshacer; lo aplica game_frame.
     pub want_undo: bool,
+    /// Evita que la misma pulsación que abre un modal lo cierre en el acto.
+    pub modal_guard_until: f64,
     /// Fila seleccionada en el modal de lista actual.
     pub modal_index: usize,
     /// Primera fila visible del modal de lista.
@@ -426,6 +428,7 @@ impl Default for UiState {
             enemy_steps_done: 0,
             debug_revealed: false,
             debug_coords: false,
+            modal_guard_until: 0.0,
             modal_index: 0,
             modal_scroll: 0,
             prayer_hero: None,

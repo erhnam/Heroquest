@@ -647,6 +647,9 @@ pub struct DoorEdge {
     pub dir: u8,
     pub open: bool,
     pub secret: bool,
+    /// Puerta doble (puerta ancha de expansión).
+    #[serde(default)]
+    pub double: bool,
 }
 
 impl Map {
@@ -2118,13 +2121,15 @@ impl Map {
             };
             let mut secret = false;
             let mut open = false;
+            let mut double = false;
             for flag in parts.iter().skip(3) {
                 match flag.trim().to_ascii_lowercase().as_str() {
                     "secreta" | "secret" => secret = true,
                     "abierta" | "abierto" | "open" => open = true,
+                    "doble" | "double" => double = true,
                     other => {
                         return Err(format!(
-                            "Atributo de puerta desconocido '{other}' en '{line}' (secreta|abierta)"
+                            "Atributo de puerta desconocido '{other}' en '{line}' (secreta|abierta|doble)"
                         ));
                     }
                 }
@@ -2138,6 +2143,7 @@ impl Map {
                 dir,
                 open,
                 secret,
+                double,
             });
         }
 

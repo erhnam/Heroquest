@@ -2029,6 +2029,7 @@ impl GameState {
                         dir: d,
                         open: true,
                         secret: false,
+                        double: false,
                     });
                 }
                 self.board.map.mark_visible(x, y);

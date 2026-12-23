@@ -361,16 +361,23 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
             }
         }
         Modal::Card => {
-            let Some((_caster, card_title, card_text)) = game.pending_card_info() else {
+            let Some((caster, card_title, card_text)) = game.pending_card_info() else {
                 ui.close_modal();
                 return;
+            };
+            let header = if game.board.pending_enemy_spell.is_some() {
+                format!("{caster} lanza {card_title}")
+            } else if game.pending_treasure.is_some() {
+                format!("Carta de tesoro: {card_title}")
+            } else {
+                format!("{caster}: {card_title}")
             };
             let width = (screen_width() - 40.0).min(760.0);
             let wrap_w = width - 60.0;
             let lines = super::menu::wrap_all(&card_text, wrap_w, 19);
             let h = (lines.len() as f32 * 25.0 + 190.0).clamp(220.0, screen_height() - 70.0);
-            let area =
-                super::menu::modal_frame(&format!("Carta de tesoro: {card_title}"), width, h);
+            let area = super::menu::modal_frame(&header, width, h);
+            let guarded = get_time() < ui.modal_guard_until;
             let mouse = mouse_position();
             let mp = vec2(mouse.0, mouse.1);
             let clicked = is_mouse_button_pressed(MouseButton::Left);
@@ -393,9 +400,10 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
                 21.0,
                 super::menu::GOLD,
             );
-            if (hover && clicked)
-                || is_key_pressed(KeyCode::Enter)
-                || is_key_pressed(KeyCode::Space)
+            if !guarded
+                && ((hover && clicked)
+                    || is_key_pressed(KeyCode::Enter)
+                    || is_key_pressed(KeyCode::Space))
             {
                 ui.close_modal();
                 ui.push(crate::Action::ResolveCard);

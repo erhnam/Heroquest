@@ -1045,6 +1045,11 @@ impl App {
     }
 
     fn start_spells(&mut self) {
+        if let Some(reason) = self.game.cast_block_reason() {
+            self.status = reason;
+            self.mode = Mode::Normal;
+            return;
+        }
         let spells = self.game.available_casts();
         if spells.is_empty() {
             self.status =
@@ -1056,6 +1061,11 @@ impl App {
     }
 
     fn start_abilities(&mut self) {
+        if let Some(reason) = self.game.cast_block_reason() {
+            self.status = reason;
+            self.mode = Mode::Normal;
+            return;
+        }
         let abilities = self.game.available_abilities();
         if abilities.is_empty() {
             self.status =

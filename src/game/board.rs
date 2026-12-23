@@ -2446,8 +2446,11 @@ impl Board {
         let room = self.map.room_id_at(x, y);
         self.map.furniture.iter().any(|f| {
             let n = f.name.to_ascii_lowercase();
-            (n.contains("estatua maldita")
-                || n.contains("estatua maldición")
+            // Solo la pieza explícita de peligro activa la regla; la estatua
+            // maldita normal del editor es decorativa y no daña por sí sola.
+            (n.contains("estatua maldita (peligro)")
+                || n.contains("estatua maldita peligro")
+                || n.contains("estatua maldita activa")
                 || n.contains("cursed"))
                 && (0..f.height).any(|dy| {
                     (0..f.width)

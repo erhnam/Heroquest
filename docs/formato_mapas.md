@@ -1502,7 +1502,7 @@ ancho y el tablero se numera desde `(0,0)` arriba-izquierda.
 | `[NOTES]` / `[NOTAS]` | texto libre | Notas de misión (Diario → Notas). |
 | `[TILES]` | filas ASCII | Geometría. Obligatoria. |
 | `[ENTITIES]` | líneas `Hero`, `Enemy`, `Ally`, `Npc`, `Furniture`, tesoros, `Wandering` | Todo lo que se coloca encima del tablero. |
-| `[DOORS]` | `x, y, E\|S[, secreta]` | Puertas en bordes entre casillas. |
+| `[DOORS]` | `x, y, E\|S[, secreta][, doble]` | Puertas en bordes entre casillas (normales, secretas o dobles). |
 | `[LOCK]` | `x, y, E\|S, objeto` | Puertas cerradas con llave. |
 | `[EFFECT]` | bloques `clave = valor` | Efectos declarativos de misión. |
 | `[STAIRS]` | `x, y, sala` | Casillas de escalera para inicio/salida. |

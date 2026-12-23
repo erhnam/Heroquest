@@ -71,7 +71,7 @@ Enemy, 19, 16, 23, Orc, Warrior, -
 Enemy, 22, 17, 24, Abomination, Warrior, -
 Enemy, 3, 5, 4, CrystalCore, Minion, -
 # Muebles
-Furniture, 4, 4, 1, Estatua maldita, E, 1, 1, true, giro=0
+Furniture, 4, 4, 1, Estatua maldita (peligro), E, 1, 1, true, giro=0
 Furniture, 12, 3, 3, Cofre, C, 1, 1, giro=0
 Furniture, 7, 12, 13, Cofre, C, 1, 1, giro=0
 Furniture, 4, 3, 1, Roca, R, 1, 1

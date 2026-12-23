@@ -136,6 +136,7 @@ fn editor_exports_doors_and_new_tiles_without_corrupting_rooms() {
         dir: 1,
         open: false,
         secret: false,
+        double: false,
     });
     let text = ed.render_map().expect("render");
     let map = Map::parse(&text).expect("parse");
@@ -502,11 +503,11 @@ fn reinforcements_validate_races_and_fields() {
     assert_eq!(map.reinforcements.len(), 1);
     assert_eq!(map.reinforcements[0].cells, vec![(2, 1)]);
 
-    let bad_race = Map::parse(&base("celdas = 2,1\nrazas = Dragon\npor_turno = 1"))
+    let bad_race = Map::parse(&base("celdas = 2,1\nrazas = Unicornio\npor_turno = 1"))
         .err()
         .expect("raza desconocida");
     assert!(
-        bad_race.contains("Raza de refuerzo desconocida: 'Dragon'"),
+        bad_race.contains("Raza de refuerzo desconocida: 'Unicornio'"),
         "{bad_race}"
     );
 

@@ -1100,6 +1100,15 @@ impl GameState {
                     && let Some(sp) = entity.spells.get(*spell)
                 {
                     let name = entity.name().to_string();
+                    if let Some(reason) = self.cast_block_reason() {
+                        events.push(Event::Blocked {
+                            hero: caster,
+                            name,
+                            reason,
+                        });
+                        self.commit(events);
+                        return self.events.clone();
+                    }
                     let title = crate::game::cartas::titulo_o(&sp.name, &sp.name).to_string();
                     let tipo = match sp.element {
                         crate::entity::shared::spell::SpellElement::Style
@@ -1125,6 +1134,15 @@ impl GameState {
                     && let Some(name) = entity.scrolls.get(*scroll)
                 {
                     let caster_name = entity.name().to_string();
+                    if let Some(reason) = self.cast_block_reason() {
+                        events.push(Event::Blocked {
+                            hero: caster,
+                            name: caster_name,
+                            reason,
+                        });
+                        self.commit(events);
+                        return self.events.clone();
+                    }
                     let title = crate::game::cartas::titulo_o(name, name).to_string();
                     let fallback = crate::entity::shared::spell::by_name(name)
                         .map(|sp| sp.description)
@@ -4079,6 +4097,36 @@ impl GameState {
     /// Objetivos válidos para una habilidad (mismo sistema que hechizos).
     pub fn valid_ability_targets(&self, ability_index: usize) -> Vec<EntityId> {
         self.valid_spell_targets(ability_index)
+    }
+
+    /// Motivo por el que el héroe activo no puede iniciar un lanzamiento
+    /// (acción gastada, magia consumida o casilla compartida). Devuelve `None`
+    /// si puede lanzar ahora mismo. Se comprueba antes de mostrar la carta
+    /// para no enseñar un hechizo que luego el motor va a bloquear.
+    pub fn cast_block_reason(&self) -> Option<String> {
+        if self.phase != Phase::HeroTurn {
+            return Some("No es el turno de los héroes.".into());
+        }
+        let hero_id = self.active_hero?;
+        let entity = self.board.entity(hero_id)?;
+        if !self.turn.can_take_action() {
+            let wand_second = !self.turn.turn_over
+                && !self.turn.must_leave
+                && entity.artifacts.iter().any(|a| a == "varita_magica")
+                && entity.spells_cast_this_turn == 1;
+            if !wand_second {
+                return Some("Ya has realizado tu acción.".into());
+            }
+        }
+        if entity.spell_blocked_turns > 0 {
+            return Some(
+                "La magia del Héroe ha sido consumida: no puede lanzar hechizos este turno.".into(),
+            );
+        }
+        if let Some(Event::Blocked { reason, .. }) = self.board.sharing_blocked(hero_id) {
+            return Some(reason);
+        }
+        None
     }
 
     /// Hechizos + pergaminos lanzables (tecla `c`): cada entrada indica si

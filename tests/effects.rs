@@ -457,12 +457,12 @@ fn rejects_invalid_effect_actions_and_zargon_room() {
     );
 
     let bad_spawn_race = Map::parse(&map_with(
-        "id = malo\ntrigger = inicio\naccion = spawn:Dragon,2,1,1",
+        "id = malo\ntrigger = inicio\naccion = spawn:Unicornio,2,1,1",
     ))
     .err()
     .expect("raza inválida");
     assert!(
-        bad_spawn_race.contains("raza desconocida") && bad_spawn_race.contains("Dragon"),
+        bad_spawn_race.contains("raza desconocida") && bad_spawn_race.contains("Unicornio"),
         "{bad_spawn_race}"
     );
 

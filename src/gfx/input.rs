@@ -273,7 +273,9 @@ pub fn poll(state: &mut UiState, game: &GameState, layout: &BoardLayout) -> Opti
         return None;
     }
     if is_key_pressed(KeyCode::C) {
-        if game.available_casts().is_empty() {
+        if let Some(reason) = game.cast_block_reason() {
+            state.status = reason;
+        } else if game.available_casts().is_empty() {
             state.status =
                 "No te quedan hechizos ni pergaminos (C). Las habilidades van con H.".to_string();
         } else {
@@ -282,7 +284,9 @@ pub fn poll(state: &mut UiState, game: &GameState, layout: &BoardLayout) -> Opti
         return None;
     }
     if is_key_pressed(KeyCode::H) {
-        if game.available_abilities().is_empty() {
+        if let Some(reason) = game.cast_block_reason() {
+            state.status = reason;
+        } else if game.available_abilities().is_empty() {
             state.status = "Sin habilidades (H). Los hechizos van con C.".to_string();
         } else {
             state.modal = Modal::AbilityList;
