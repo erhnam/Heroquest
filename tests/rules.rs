@@ -1445,6 +1445,10 @@ fn hidden_edge_secret_door_blocks_and_does_not_leak_until_searched() {
             .any(|e| matches!(e, Event::SecretDoorDiscovered { .. }))
     );
     assert!(!board.map.doors[0].secret);
+    assert!(
+        board.map.doors[0].was_secret,
+        "la puerta descubierta conserva su ficha visual de secreta"
+    );
 
     let mut turn = turn_with(6);
     let moved = board.move_step(hero, Direction::East, &mut turn, &mut dice);
@@ -1538,6 +1542,7 @@ fn fairy_and_debug_reveal_discover_edge_secret_doors() {
     let mut board = Board::new(make_map());
     board.debug_reveal_all();
     assert!(!board.map.doors[0].secret, "F2 revela todas las secretas");
+    assert!(board.map.doors[0].was_secret);
 }
 
 // La sala vecina tras la esquina del muro no se filtra: con puerta cerrada

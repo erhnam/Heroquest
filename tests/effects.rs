@@ -208,6 +208,14 @@ fn effect_waits_for_conditions_and_fires_only_once() {
             .any(|event| event.text().contains("La cerradura cede")),
         "debe avisar del efecto"
     );
+    assert!(board.has_pending_effect());
+    assert_eq!(
+        board.entity(hero).unwrap().gold,
+        0,
+        "el resto del efecto espera a cerrar el mensaje"
+    );
+    assert!(!board.has_effect_flag("cofre_abierto"));
+    board.resume_pending_effect();
     assert_eq!(board.entity(hero).unwrap().gold, 40);
     assert!(board.has_effect_flag("cofre_abierto"));
 
@@ -243,9 +251,10 @@ fn start_effects_fire_when_the_mission_begins() {
          accion = spawn:Orc,4,1,2",
     )
     .unwrap();
-    let state = GameState::with_dice(map, Box::new(dice(vec![])));
-    assert!(state.board.has_effect_flag("refuerzos"));
-    assert_eq!(state.board.living_enemies().len(), 1);
+    let mut state = GameState::with_dice(map, Box::new(dice(vec![])));
+    assert!(state.board.has_pending_effect());
+    assert!(!state.board.has_effect_flag("refuerzos"));
+    assert!(state.board.living_enemies().is_empty());
     assert!(
         state
             .events
@@ -253,6 +262,9 @@ fn start_effects_fire_when_the_mission_begins() {
             .any(|event| event.text().contains("Llegan refuerzos")),
         "el mensaje de inicio debe llegar al registro"
     );
+    state.apply(Action::ResolveEffectMessage);
+    assert!(state.board.has_effect_flag("refuerzos"));
+    assert_eq!(state.board.living_enemies().len(), 1);
     let orc = state.board.living_enemies()[0];
     assert_eq!(
         state.board.entity(orc).unwrap().position,
@@ -285,7 +297,8 @@ fn entering_a_room_through_a_door_triggers_its_effect() {
     state.apply(Action::Step(Direction::East));
     let events = state.apply(Action::Step(Direction::East));
     assert!(state.board.map.active_rooms[2]);
-    assert!(state.board.has_effect_flag("sala_2"));
+    assert!(state.board.has_pending_effect());
+    assert!(!state.board.has_effect_flag("sala_2"));
     assert!(
         events
             .iter()
@@ -293,6 +306,8 @@ fn entering_a_room_through_a_door_triggers_its_effect() {
         "eventos: {:?}",
         events.iter().map(|event| event.text()).collect::<Vec<_>>()
     );
+    state.apply(Action::ResolveEffectMessage);
+    assert!(state.board.has_effect_flag("sala_2"));
 }
 
 #[test]
@@ -319,7 +334,8 @@ fn killing_a_matching_enemy_triggers_the_effect() {
     let enemy = enemy_id(&state.board);
     let events = state.apply(Action::Attack(enemy));
     assert!(state.board.living_enemies().is_empty());
-    assert!(state.board.has_effect_flag("goblin_muerto"));
+    assert!(state.board.has_pending_effect());
+    assert!(!state.board.has_effect_flag("goblin_muerto"));
     assert!(
         events
             .iter()
@@ -328,6 +344,9 @@ fn killing_a_matching_enemy_triggers_the_effect() {
         events.iter().map(|event| event.text()).collect::<Vec<_>>()
     );
     let hero = hero_id(&state.board);
+    assert_eq!(state.board.entity(hero).unwrap().gold, 0);
+    state.apply(Action::ResolveEffectMessage);
+    assert!(state.board.has_effect_flag("goblin_muerto"));
     assert_eq!(state.board.entity(hero).unwrap().gold, 15);
 }
 
@@ -672,4 +691,139 @@ fn teleport_rejects_occupied_or_furnished_destination() {
         },
     );
     assert_eq!(board.entity(hero).unwrap().position, Position::new(4, 1));
+}
+
+#[test]
+fn effect_message_action_emits_modal_message_event() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         [EFFECT]\n\
+         id = aviso\n\
+         trigger = inicio\n\
+         accion = mensaje:El suelo tiembla bajo vuestros pies.",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let events = board.fire_effects(EffectTrigger::Start, EffectContext::default());
+    assert!(events.iter().any(|event| matches!(
+        event,
+        Event::EffectMessage(text) if text == "El suelo tiembla bajo vuestros pies."
+    )));
+    assert!(!events.iter().any(|event| matches!(
+        event,
+        Event::Info(text) if text == "El suelo tiembla bajo vuestros pies."
+    )));
+    assert!(board.has_pending_effect());
+    board.resume_pending_effect();
+    assert!(!board.has_pending_effect());
+}
+
+#[test]
+fn consecutive_effect_messages_wait_for_each_ok_before_rest() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         [EFFECT]\n\
+         id = secuencia\n\
+         trigger = inicio\n\
+         accion = mensaje:Primero.\n\
+         accion = flag:paso_uno\n\
+         accion = mensaje:Segundo.\n\
+         accion = oro:10\n\
+         accion = flag:paso_dos",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    let ctx = || EffectContext {
+        hero: Some(hero),
+        ..Default::default()
+    };
+    let events = board.fire_effects(EffectTrigger::Start, ctx());
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::EffectMessage(t) if t == "Primero."))
+    );
+    assert!(!board.has_effect_flag("paso_uno"));
+    assert!(!board.has_effect_flag("paso_dos"));
+    assert_eq!(board.entity(hero).unwrap().gold, 0);
+
+    let events = board.resume_pending_effect();
+    assert!(board.has_effect_flag("paso_uno"));
+    assert!(!board.has_effect_flag("paso_dos"));
+    assert_eq!(board.entity(hero).unwrap().gold, 0);
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::EffectMessage(t) if t == "Segundo."))
+    );
+    assert!(board.has_pending_effect());
+
+    let events = board.resume_pending_effect();
+    assert!(board.has_effect_flag("paso_dos"));
+    assert_eq!(board.entity(hero).unwrap().gold, 10);
+    assert!(!board.has_pending_effect());
+    assert!(!events.iter().any(|e| matches!(e, Event::EffectMessage(_))));
+}
+
+#[test]
+fn end_turn_effect_spawns_before_enemy_phase_after_ok() {
+    let map = Map::parse(
+        "[TILES]\n\
+         ########\n\
+         #111111#\n\
+         #111111#\n\
+         ########\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         [EXIT]\n\
+         6, 2\n\
+         [EFFECT]\n\
+         id = emboscada\n\
+         trigger = fin_turno\n\
+         accion = mensaje:¡Esqueletos en la sala!\n\
+         accion = spawn:Skeleton,6,1,1",
+    )
+    .unwrap();
+    let mut state = GameState::with_dice(map, Box::new(dice(vec![])));
+    let events = state.apply(Action::EndTurn);
+    assert!(state.board.has_pending_effect());
+    assert_eq!(state.board.living_enemies().len(), 0, "aún no se invoca");
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::EffectMessage(t) if t.contains("Esqueletos")))
+    );
+
+    // Al confirmar el mensaje se invoca al Esqueleto y le toca actuar a Zargon.
+    let events = state.apply(Action::ResolveEffectMessage);
+    assert_eq!(state.board.living_enemies().len(), 1);
+    let skeleton = state.board.living_enemies()[0];
+    assert_ne!(
+        state.board.entity(skeleton).unwrap().position,
+        Position::new(6, 1),
+        "el Esqueleto debe moverse en el turno de Zargon tras aparecer"
+    );
+    assert!(
+        events.iter().any(|e| matches!(
+            e,
+            Event::MonsterMoved { name, .. } if name.contains("Esqueleto")
+        )),
+        "eventos: {:?}",
+        events.iter().map(|e| e.text()).collect::<Vec<_>>()
+    );
+    assert!(
+        state.active_hero.is_some(),
+        "tras el turno de Zargon vuelve a empezar el turno de los héroes"
+    );
 }

@@ -12,13 +12,21 @@ pub enum Brush {
     Wall,
     Floor,
     Blocked,
+    DoubleBlock,
     Door,
     SecretDoor,
     DoubleDoor,
+    DoorEntrance,
+    DoorExit,
+    DoorStone,
+    DoorLarge,
+    DoorGrilled,
     IceTunnel,
     Trapdoor,
     Spear,
     Pit,
+    Pit2x1,
+    Pit2x2,
     FallingBlock,
     Axe,
     Blade,
@@ -31,6 +39,8 @@ pub enum Brush {
     Entry,
     Exit,
     Teleport,
+    TeleportB,
+    MagicTeleport,
     MineGold,
 }
 
@@ -54,7 +64,7 @@ impl Brush {
         (Brush::MovingBlock, "= Movedizo", KeyCode::Equal),
         (Brush::Entry, "E Entrada exterior", KeyCode::E),
         (Brush::Exit, "S Salida / fin", KeyCode::S),
-        (Brush::Teleport, ", Teletransporte", KeyCode::Comma),
+        (Brush::Teleport, ", Teletransp. A", KeyCode::Comma),
         (Brush::MineGold, ". Oro de mina", KeyCode::Period),
     ];
 
@@ -62,8 +72,14 @@ impl Brush {
         match self {
             Brush::Wall => Tile::Wall,
             Brush::Floor => Tile::Floor,
-            Brush::Blocked => Tile::Blocked,
-            Brush::Door | Brush::DoubleDoor => Tile::Door { open: false },
+            Brush::Blocked | Brush::DoubleBlock => Tile::Blocked,
+            Brush::Door
+            | Brush::DoubleDoor
+            | Brush::DoorEntrance
+            | Brush::DoorExit
+            | Brush::DoorStone
+            | Brush::DoorLarge
+            | Brush::DoorGrilled => Tile::Door { open: false },
             Brush::SecretDoor => Tile::SecretDoor {
                 discovered: false,
                 open: false,
@@ -75,7 +91,7 @@ impl Brush {
                 active: true,
                 identified: false,
             },
-            Brush::Pit => Tile::Pit {
+            Brush::Pit | Brush::Pit2x1 | Brush::Pit2x2 => Tile::Pit {
                 discovered: false,
                 active: true,
                 identified: false,
@@ -130,8 +146,10 @@ impl Brush {
                 active: true,
                 identified: true,
             },
-            // Puertas de borde, teletransporte y mina se gestionan aparte.
-            Brush::Teleport | Brush::MineGold => Tile::Floor,
+            // Puertas de borde, teletransportes y mina se gestionan aparte.
+            Brush::Teleport | Brush::TeleportB | Brush::MagicTeleport | Brush::MineGold => {
+                Tile::Floor
+            }
         }
     }
 
@@ -139,7 +157,14 @@ impl Brush {
     /// defecto; R las gira 90º (E → S → O → N).
     pub fn edge_dir(self) -> Option<u8> {
         match self {
-            Brush::Door | Brush::SecretDoor | Brush::DoubleDoor => Some(0),
+            Brush::Door
+            | Brush::SecretDoor
+            | Brush::DoubleDoor
+            | Brush::DoorEntrance
+            | Brush::DoorExit
+            | Brush::DoorStone
+            | Brush::DoorLarge
+            | Brush::DoorGrilled => Some(0),
             _ => None,
         }
     }
@@ -152,19 +177,54 @@ impl Brush {
         matches!(self, Brush::DoubleDoor)
     }
 
+    /// Estilo de puerta de borde que coloca esta brocha.
+    pub fn edge_kind(self) -> crate::map::DoorKind {
+        match self {
+            Brush::DoorEntrance => crate::map::DoorKind::Entrance,
+            Brush::DoorExit => crate::map::DoorKind::Exit,
+            Brush::DoorStone => crate::map::DoorKind::Stone,
+            Brush::DoorLarge => crate::map::DoorKind::Large,
+            Brush::DoorGrilled => crate::map::DoorKind::Grilled,
+            _ => crate::map::DoorKind::Normal,
+        }
+    }
+
+    /// Huella de una brocha que ocupa varias casillas en un solo clic.
+    pub fn multi_footprint(self, rotation: u16) -> Option<(u32, u32)> {
+        match self {
+            Brush::Stairs | Brush::Pit2x2 => Some((2, 2)),
+            Brush::DoubleBlock | Brush::Pit2x1 => {
+                if matches!(rotation % 360, 90 | 270) {
+                    Some((1, 2))
+                } else {
+                    Some((2, 1))
+                }
+            }
+            _ => None,
+        }
+    }
+
     /// Nombre corto para la paleta visual.
     pub fn label(self) -> &'static str {
         match self {
             Brush::Wall => "Muro",
             Brush::Floor => "Suelo",
             Brush::Blocked => "Bloqueo",
+            Brush::DoubleBlock => "Bloqueo doble",
             Brush::Door => "Puerta",
             Brush::SecretDoor => "P. secreta",
             Brush::DoubleDoor => "Puerta doble",
+            Brush::DoorEntrance => "Puerta de entrada",
+            Brush::DoorExit => "Puerta de salida",
+            Brush::DoorStone => "Puerta de piedra",
+            Brush::DoorLarge => "Puerta grande",
+            Brush::DoorGrilled => "Puerta enrejada",
             Brush::IceTunnel => "Túnel de hielo",
             Brush::Trapdoor => "Trampilla",
             Brush::Spear => "Lanza",
             Brush::Pit => "Foso",
+            Brush::Pit2x1 => "Foso 2x1",
+            Brush::Pit2x2 => "Foso 2x2",
             Brush::FallingBlock => "Roca",
             Brush::Axe => "Hacha",
             Brush::Blade => "Cuchilla",
@@ -176,7 +236,9 @@ impl Brush {
             Brush::MovingBlock => "Movedizo",
             Brush::Entry => "Entrada",
             Brush::Exit => "Salida / fin",
-            Brush::Teleport => "Teletransp.",
+            Brush::Teleport => "Teletransp. A",
+            Brush::TeleportB => "Teletransp. B",
+            Brush::MagicTeleport => "Destino mágico",
             Brush::MineGold => "Oro mina",
         }
     }
@@ -187,11 +249,20 @@ impl Brush {
             Brush::Wall => "1",
             Brush::Floor => "2",
             Brush::Blocked => "B",
+            Brush::DoubleBlock => "",
             Brush::Door => "3",
             Brush::SecretDoor => "4",
-            Brush::DoubleDoor | Brush::IceTunnel | Brush::Trapdoor => "",
+            Brush::DoubleDoor
+            | Brush::DoorEntrance
+            | Brush::DoorExit
+            | Brush::DoorStone
+            | Brush::DoorLarge
+            | Brush::DoorGrilled
+            | Brush::IceTunnel
+            | Brush::Trapdoor => "",
             Brush::Spear => "5",
             Brush::Pit => "6",
+            Brush::Pit2x1 | Brush::Pit2x2 => "",
             Brush::FallingBlock => "7",
             Brush::Axe => "8",
             Brush::Blade => "9",
@@ -204,6 +275,7 @@ impl Brush {
             Brush::Entry => "E",
             Brush::Exit => "S",
             Brush::Teleport => ",",
+            Brush::TeleportB | Brush::MagicTeleport => "",
             Brush::MineGold => ".",
         }
     }
@@ -215,6 +287,9 @@ impl Brush {
                 "Suelo transitable. Si pintas en zona vacía hereda la sala vecina o crea una nueva; R rota la pieza activa."
             }
             Brush::Blocked => "Roca/bloqueo: bloquea el paso y la visión.",
+            Brush::DoubleBlock => {
+                "Bloqueo doble: ocupa dos casillas seguidas (2x1). R lo gira 90º para colocarlo en vertical."
+            }
             Brush::Door => {
                 "Puerta en el borde de la casilla; al cruzarla se abre. R la gira 90º (E→S→O→N)."
             }
@@ -224,6 +299,19 @@ impl Brush {
             Brush::DoubleDoor => {
                 "Puerta doble: ocupa dos casillas seguidas de la misma pared (dos cuadros amarillos). R la gira 90º."
             }
+            Brush::DoorEntrance => {
+                "Puerta de entrada: puerta de borde con el arte de entrada. R la gira 90º (E→S→O→N)."
+            }
+            Brush::DoorExit => {
+                "Puerta de salida: puerta de borde con el arte de salida. R la gira 90º (E→S→O→N)."
+            }
+            Brush::DoorStone => {
+                "Puerta de piedra (La Horda del Ogro): puerta de borde de piedra. R la gira 90º (E→S→O→N)."
+            }
+            Brush::DoorLarge => "Puerta grande: puerta de borde ancha. R la gira 90º (E→S→O→N).",
+            Brush::DoorGrilled => {
+                "Puerta enrejada: puerta de borde con reja metálica. R la gira 90º (E→S→O→N)."
+            }
             Brush::IceTunnel => {
                 "Túnel de hielo: haz clic en dos casillas para enlazarlas (traslado instantáneo sin daño)."
             }
@@ -232,6 +320,10 @@ impl Brush {
             }
             Brush::Spear => "Trampa de lanzas: hiere al héroe que la pisa.",
             Brush::Pit => "Foso: obliga a saltar o buscar otra ruta.",
+            Brush::Pit2x1 => {
+                "Foso 2x1: trampa de foso que ocupa dos casillas seguidas. R la gira 90º."
+            }
+            Brush::Pit2x2 => "Foso 2x2: trampa de foso que ocupa cuatro casillas.",
             Brush::FallingBlock => "Roca que cae del techo al pisar la casilla (trampa).",
             Brush::Axe => "Trampa de hacha oscilante.",
             Brush::Blade => "Trampa de cuchilla oscilante.",
@@ -243,7 +335,15 @@ impl Brush {
             Brush::MovingBlock => "Bloque movedizo que se desplaza por la sala.",
             Brush::Entry => "Marca la entrada exterior de la misión (se guarda en [ENTRY]).",
             Brush::Exit => "Marca la casilla de salida / fin de misión (se guarda en [EXIT]).",
-            Brush::Teleport => "Casilla de teletransporte (se guarda en [TELEPORT]).",
+            Brush::Teleport => {
+                "Teletransporte A (origen): marca la casilla de salida y luego usa Teletransporte B para fijar el destino. Va solo de A a B."
+            }
+            Brush::TeleportB => {
+                "Teletransporte B (destino): con un A pendiente, colócalo en la casilla de llegada."
+            }
+            Brush::MagicTeleport => {
+                "Casilla numerada de destino para puertas mágicas de Misión 10 (se guarda en [TELEPORT])."
+            }
             Brush::MineGold => "Marca la sala como mina de oro (se guarda en [MINE_GOLD]).",
         }
     }
@@ -255,13 +355,21 @@ impl Brush {
             Brush::Wall => "images/Items/wall_gray.png",
             Brush::Floor => "images/Tiles/floor_yellow.png",
             Brush::Blocked => tile_icon(TileIcon::Blocked),
+            Brush::DoubleBlock => tile_icon(TileIcon::BlockedDouble),
             Brush::Door => tile_icon(TileIcon::DoorClosed),
             Brush::SecretDoor => tile_icon(TileIcon::SecretClosed),
             Brush::DoubleDoor => "images/Doors/Door_Double.png",
+            Brush::DoorEntrance => "images/Doors/Door_in.png",
+            Brush::DoorExit => "images/Doors/Door_out.png",
+            Brush::DoorStone => "images/Doors/Door_Stone.png",
+            Brush::DoorLarge => "images/Doors/Door_large.png",
+            Brush::DoorGrilled => "images/Doors/Grilled_door.png",
             Brush::IceTunnel => "images/Doors/Ice_tunnel_1.png",
             Brush::Trapdoor => "images/Doors/trapdoor.png",
             Brush::Spear => tile_icon(TileIcon::Trap(TrapType::Spear)),
             Brush::Pit => tile_icon(TileIcon::Pit),
+            Brush::Pit2x1 => tile_icon(TileIcon::PitDouble),
+            Brush::Pit2x2 => tile_icon(TileIcon::PitSquare),
             Brush::FallingBlock => tile_icon(TileIcon::Trap(TrapType::FallingBlock)),
             Brush::Axe => tile_icon(TileIcon::Trap(TrapType::SwingingAxe)),
             Brush::Blade => tile_icon(TileIcon::Trap(TrapType::SwingingBlade)),
@@ -273,7 +381,9 @@ impl Brush {
             Brush::MovingBlock => tile_icon(TileIcon::Trap(TrapType::MovingBlock)),
             Brush::Entry => tile_icon(TileIcon::DoorOpen),
             Brush::Exit => "images/Items/Treasure.png",
-            Brush::Teleport => "images/Traps/Teletransporte_A.png",
+            Brush::Teleport => tile_icon(TileIcon::TeleportA),
+            Brush::TeleportB => tile_icon(TileIcon::TeleportB),
+            Brush::MagicTeleport => "images/Items/Portal.png",
             Brush::MineGold => "images/Items/Pickaxe.png",
         }
     }
@@ -350,6 +460,31 @@ enum SelectorPurpose {
     DoorLockKey {
         index: usize,
     },
+    EffectTrigger {
+        index: usize,
+    },
+    EffectRoom {
+        index: usize,
+    },
+    EffectConditionAdd {
+        index: usize,
+    },
+    EffectConditionValue {
+        effect: usize,
+        condition: usize,
+    },
+    EffectActionAdd {
+        index: usize,
+    },
+    EffectActionValue {
+        effect: usize,
+        action: usize,
+    },
+    /// Selector del monstruo que se colocará en la acción de invocación.
+    SpawnRace,
+    /// Selector de la cantidad total de monstruos a invocar.
+    SpawnCount,
+    EffectMultiAdd,
 }
 
 #[derive(Debug, Clone)]
@@ -455,7 +590,6 @@ pub const MONSTER_RACES: &[(&str, &str)] = &[
     ("Momia Arcana", "ArcaneMummy"),
     ("Guardián del Estanque", "ReservoirGuardian"),
     ("Zarzillo", "Tendril"),
-    ("Núcleo de Cristal (monstruo)", "CrystalCore"),
     ("Archimago", "Archimage"),
     ("Artificiero", "Artificier"),
     ("Balrog", "Balrog"),
@@ -468,7 +602,6 @@ pub const MONSTER_RACES: &[(&str, &str)] = &[
     ("Cultista del Terror", "DreadCultist"),
     ("Horror Congelado", "FrozenHorror"),
     ("Ghoul", "Ghoul"),
-    ("Ghoul Carroñero", "GhoulNew"),
     ("Araña Gigante", "GiantSpider"),
     ("Araña", "Spider"),
     ("Gólem de Piedra", "Golem"),
@@ -569,7 +702,6 @@ pub const OVERLAY_KINDS: &[(&str, char, bool)] = &[
     ("Jungla", 'J', false),
     ("Telaraña vieja", 'W', false),
     ("Llave de hielo", 'K', false),
-    ("Bloque doble", 'D', false),
 ];
 
 /// Nombre canónico de la paleta para un mueble (acepta alias de los mapas).
@@ -665,6 +797,15 @@ pub fn canonical_overlay_name(name: &str) -> Option<&'static str> {
     })
 }
 
+/// Superposiciones que son trampas de terreno: se ofrecen en la categoría
+/// **Trampas** del editor aunque se sigan guardando como `Overlay`.
+pub fn overlay_is_trap(name: &str) -> bool {
+    matches!(
+        crate::gfx::assets::normalize_piece_name(name).as_str(),
+        "abrojos" | "cuchillas giratorias"
+    )
+}
+
 /// Categorías visuales de la paleta lateral del editor.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PaletteCategory {
@@ -707,7 +848,7 @@ impl PaletteCategory {
             Self::Doors => "Puertas",
             Self::Traps => "Trampas",
             Self::Rooms => "Salas",
-            Self::RoomTiles => "Fichas",
+            Self::RoomTiles => "Losetas",
             Self::Heroes => "Héroes",
             Self::Monsters => "Monstruos",
             Self::Furniture => "Muebles",
@@ -717,18 +858,17 @@ impl PaletteCategory {
     }
 
     pub fn icon(self) -> Option<&'static str> {
-        use crate::gfx::assets::{TileIcon, tile_icon};
         Some(match self {
-            Self::Terrain => "images/Tiles/floor_yellow.png",
-            Self::Doors => tile_icon(TileIcon::DoorClosed),
-            Self::Traps => tile_icon(TileIcon::Trap(TrapType::Spear)),
-            Self::Rooms => "images/Tiles/floor_yellow.png",
-            Self::RoomTiles => "images/Tiles/Throne_room.png",
-            Self::Heroes => "images/Heroes/Barbarian.png",
-            Self::Monsters => "images/Monsters/Goblin.png",
-            Self::Furniture => "images/Furniture/Table.png",
-            Self::Overlays => "images/Items/Lava.png",
-            Self::Eraser => "images/Markers/Token_X.png",
+            Self::Terrain => "images/Editor/pal_terreno.png",
+            Self::Doors => "images/Editor/pal_puertas.png",
+            Self::Traps => "images/Editor/pal_trampas.png",
+            Self::Rooms => "images/Editor/pal_salas.png",
+            Self::RoomTiles => "images/Editor/pal_losetas.png",
+            Self::Heroes => "images/Editor/pal_heroes.png",
+            Self::Monsters => "images/Editor/pal_monstruos.png",
+            Self::Furniture => "images/Editor/pal_muebles.png",
+            Self::Overlays => "images/Editor/pal_items.png",
+            Self::Eraser => "images/Editor/pal_borrar.png",
         })
     }
 
@@ -746,10 +886,18 @@ impl PaletteCategory {
 
     pub fn for_brush(brush: Brush) -> Self {
         match brush {
-            Brush::Wall | Brush::Floor | Brush::Blocked => Self::Terrain,
-            Brush::Door | Brush::SecretDoor => Self::Doors,
+            Brush::Wall | Brush::Floor | Brush::Blocked | Brush::DoubleBlock => Self::Terrain,
+            Brush::Door
+            | Brush::SecretDoor
+            | Brush::DoorEntrance
+            | Brush::DoorExit
+            | Brush::DoorStone
+            | Brush::DoorLarge
+            | Brush::DoorGrilled => Self::Doors,
             Brush::Spear
             | Brush::Pit
+            | Brush::Pit2x1
+            | Brush::Pit2x2
             | Brush::FallingBlock
             | Brush::Axe
             | Brush::Blade
@@ -759,9 +907,13 @@ impl PaletteCategory {
             | Brush::WanderingMonster
             | Brush::MovingBlock => Self::Traps,
             Brush::DoubleDoor | Brush::IceTunnel | Brush::Trapdoor => Self::Doors,
-            Brush::Entry | Brush::Exit | Brush::Stairs | Brush::Teleport | Brush::MineGold => {
-                Self::Overlays
-            }
+            Brush::Entry
+            | Brush::Exit
+            | Brush::Stairs
+            | Brush::Teleport
+            | Brush::TeleportB
+            | Brush::MagicTeleport
+            | Brush::MineGold => Self::Overlays,
         }
     }
 
@@ -770,7 +922,16 @@ impl PaletteCategory {
             EntTool::Hero(_) => Self::Heroes,
             EntTool::Monster(_) => Self::Monsters,
             EntTool::Furniture(_) => Self::Furniture,
-            EntTool::Overlay(_) => Self::Overlays,
+            EntTool::Overlay(i) => OVERLAY_KINDS
+                .get(i)
+                .map(|(name, _, _)| {
+                    if overlay_is_trap(name) {
+                        Self::Traps
+                    } else {
+                        Self::Overlays
+                    }
+                })
+                .unwrap_or(Self::Overlays),
             EntTool::Eraser => Self::Eraser,
         }
     }
@@ -780,15 +941,15 @@ impl PaletteCategory {
 pub enum PaletteAction {
     Brush(Brush),
     Room(u32),
-    /// Herramienta para dividir una ficha de habitación en dos salas (IDs).
+    /// Herramienta para dividir una loseta de habitación en dos salas (IDs).
     SplitRoom,
     Hero(usize),
     Monster(usize),
     Furniture(usize),
     Overlay(usize),
-    /// Abre una carpeta de fichas de habitación.
+    /// Abre una carpeta de losetas de habitación.
     RoomTileFolder(usize),
-    /// Vuelve a la cuadrícula de carpetas de fichas.
+    /// Vuelve a la cuadrícula de carpetas de losetas.
     RoomTilesRoot,
     RoomTile(usize),
     Eraser,
@@ -868,8 +1029,64 @@ pub fn palette_entries(category: PaletteCategory) -> Vec<PaletteEntry> {
                     shortcut: Some(brush.shortcut()),
                 })
                 .collect();
+            if category == PaletteCategory::Terrain {
+                entries.push(PaletteEntry {
+                    action: PaletteAction::Brush(Brush::DoubleBlock),
+                    label: Brush::DoubleBlock.label(),
+                    image: Some(Brush::DoubleBlock.icon()),
+                    description: Brush::DoubleBlock.description(),
+                    shortcut: None,
+                });
+            }
+            if category == PaletteCategory::Traps {
+                let pos = entries
+                    .iter()
+                    .position(|e| e.action == PaletteAction::Brush(Brush::Pit))
+                    .map(|i| i + 1)
+                    .unwrap_or(entries.len());
+                for (offset, brush) in [Brush::Pit2x1, Brush::Pit2x2].into_iter().enumerate() {
+                    entries.insert(
+                        (pos + offset).min(entries.len()),
+                        PaletteEntry {
+                            action: PaletteAction::Brush(brush),
+                            label: brush.label(),
+                            image: Some(brush.icon()),
+                            description: brush.description(),
+                            shortcut: None,
+                        },
+                    );
+                }
+                // Abrojos y Cuchillas giratorias son trampas de terreno,
+                // aunque se guarden como Overlay para conservar su mecánica.
+                entries.extend(
+                    OVERLAY_KINDS
+                        .iter()
+                        .enumerate()
+                        .filter(|(_, (name, _, _))| overlay_is_trap(name))
+                        .map(|(i, (name, _, vision))| PaletteEntry {
+                            action: PaletteAction::Overlay(i),
+                            label: name,
+                            image: furniture_icon(name),
+                            description: if *vision {
+                                "Trampa sobre el suelo: bloquea la visión pero no el paso; R la gira 90º."
+                            } else {
+                                "Trampa sobre el suelo: no bloquea el paso; R la gira 90º."
+                            },
+                            shortcut: Some("O"),
+                        }),
+                );
+            }
             if category == PaletteCategory::Doors {
-                for brush in [Brush::DoubleDoor, Brush::IceTunnel, Brush::Trapdoor] {
+                for brush in [
+                    Brush::DoubleDoor,
+                    Brush::DoorEntrance,
+                    Brush::DoorExit,
+                    Brush::DoorStone,
+                    Brush::DoorLarge,
+                    Brush::DoorGrilled,
+                    Brush::IceTunnel,
+                    Brush::Trapdoor,
+                ] {
                     entries.push(PaletteEntry {
                         action: PaletteAction::Brush(brush),
                         label: brush.label(),
@@ -884,9 +1101,9 @@ pub fn palette_entries(category: PaletteCategory) -> Vec<PaletteEntry> {
         PaletteCategory::Rooms => {
             let mut entries = vec![PaletteEntry {
                 action: PaletteAction::SplitRoom,
-                label: "Dividir ficha",
+                label: "Dividir loseta",
                 image: Some("images/Markers/Token_X.png"),
-                description: "Arrastra un rectángulo dentro de una ficha para pasar esa zona a una sala (ID) nueva, o una línea recta de borde a borde para cortar la ficha en dos. La imagen sigue cubriendo toda la ficha; deja una puerta en la línea divisoria para conectarlas.",
+                description: "Arrastra un rectángulo dentro de una loseta para pasar esa zona a una sala (ID) nueva, o una línea recta de borde a borde para cortar la loseta en dos. La imagen sigue cubriendo toda la loseta; deja una puerta en la línea divisoria para conectarlas.",
                 shortcut: Some("D"),
             }];
             entries.extend((0u32..=35).map(|id| PaletteEntry {
@@ -905,7 +1122,7 @@ pub fn palette_entries(category: PaletteCategory) -> Vec<PaletteEntry> {
                 action: PaletteAction::RoomTile(i),
                 label: name,
                 image: Some(path),
-                description: "Ficha de habitación. Un clic en el mapa la coloca desde su esquina superior izquierda; R gira 90º.",
+                description: "Loseta de habitación. Un clic en el mapa la coloca desde su esquina superior izquierda; R gira 90º.",
                 shortcut: Some("G"),
             })
             .collect(),
@@ -954,10 +1171,30 @@ pub fn palette_entries(category: PaletteCategory) -> Vec<PaletteEntry> {
                     shortcut: Some(brush.shortcut()),
                 })
                 .collect();
+            // Teletransporte A, B y destino mágico, juntos en la paleta.
+            if let Some(pos) = entries
+                .iter()
+                .position(|e| e.action == PaletteAction::Brush(Brush::Teleport))
+            {
+                for (offset, brush) in [Brush::TeleportB, Brush::MagicTeleport].into_iter().enumerate()
+                {
+                    entries.insert(
+                        pos + 1 + offset,
+                        PaletteEntry {
+                            action: PaletteAction::Brush(brush),
+                            label: brush.label(),
+                            image: Some(brush.icon()),
+                            description: brush.description(),
+                            shortcut: (!brush.shortcut().is_empty()).then_some(brush.shortcut()),
+                        },
+                    );
+                }
+            }
             entries.extend(
                 OVERLAY_KINDS
                     .iter()
                     .enumerate()
+                    .filter(|(_, (name, _, _))| !overlay_is_trap(name))
                     .map(|(i, (name, _, vision))| PaletteEntry {
                         action: PaletteAction::Overlay(i),
                         label: name,
@@ -982,9 +1219,9 @@ pub fn palette_entries(category: PaletteCategory) -> Vec<PaletteEntry> {
     }
 }
 
-/// Entradas visibles de la paleta según el estado del editor. En **Fichas**
+/// Entradas visibles de la paleta según el estado del editor. En **Losetas**
 /// muestra primero las carpetas (Base, Descent_2_Tiles, Dun, Loke_Maps y
-/// Module_Tiles) y, dentro de una carpeta, sus fichas con una tarjeta para
+/// Module_Tiles) y, dentro de una carpeta, sus losetas con una tarjeta para
 /// volver a las carpetas.
 pub fn palette_entries_for_state(ed: &EditorState, category: PaletteCategory) -> Vec<PaletteEntry> {
     if category != PaletteCategory::RoomTiles {
@@ -998,7 +1235,7 @@ pub fn palette_entries_for_state(ed: &EditorState, category: PaletteCategory) ->
                 action: PaletteAction::RoomTileFolder(i),
                 label: folder.label,
                 image: Some(folder.icon),
-                description: "Carpeta de fichas de habitación. Haz clic para ver sus fichas.",
+                description: "Carpeta de losetas de habitación. Haz clic para ver sus losetas.",
                 shortcut: None,
             })
             .collect(),
@@ -1007,7 +1244,7 @@ pub fn palette_entries_for_state(ed: &EditorState, category: PaletteCategory) ->
                 action: PaletteAction::RoomTilesRoot,
                 label: "Volver a carpetas",
                 image: None,
-                description: "Vuelve a la lista de carpetas de fichas de habitación.",
+                description: "Vuelve a la lista de carpetas de losetas de habitación.",
                 shortcut: None,
             }];
             entries.extend(
@@ -1021,7 +1258,7 @@ pub fn palette_entries_for_state(ed: &EditorState, category: PaletteCategory) ->
                         action: PaletteAction::RoomTile(i),
                         label: name,
                         image: Some(path),
-                        description: "Ficha de habitación. Un clic en el mapa la coloca desde su esquina superior izquierda; R gira 90º.",
+                        description: "Loseta de habitación. Un clic en el mapa la coloca desde su esquina superior izquierda; R gira 90º.",
                         shortcut: Some("G"),
                     }),
             );
@@ -1031,6 +1268,9 @@ pub fn palette_entries_for_state(ed: &EditorState, category: PaletteCategory) ->
 }
 
 pub fn is_palette_action_active(ed: &EditorState, action: PaletteAction) -> bool {
+    if ed.selection_mode {
+        return false;
+    }
     match action {
         PaletteAction::Brush(Brush::Floor) => {
             !ed.entity_tool_active && ed.brush == Brush::Floor && ed.room_paint.is_none()
@@ -1053,11 +1293,15 @@ pub fn is_palette_action_active(ed: &EditorState, action: PaletteAction) -> bool
 
 /// Aplica la pieza elegida en la paleta como herramienta activa.
 pub fn apply_palette_action(ed: &mut EditorState, action: PaletteAction) {
+    ed.selection_mode = false;
     ed.clear_selection();
     ed.room_paint = None;
     ed.room_split_tool = false;
     ed.room_split_drag = None;
     ed.link_start = None;
+    if !matches!(action, PaletteAction::Brush(Brush::TeleportB)) {
+        ed.portal_start = None;
+    }
     match action {
         PaletteAction::Brush(brush) => {
             ed.brush = brush;
@@ -1091,7 +1335,7 @@ pub fn apply_palette_action(ed: &mut EditorState, action: PaletteAction) {
             ed.room_split_tool = true;
             ed.room_split_drag = None;
             ed.palette_category = PaletteCategory::Rooms;
-            ed.status = "Dividir ficha: arrastra un rectángulo sobre una zona o una línea de borde a borde para cortar la ficha en otra sala (ID). La imagen se conserva; pon una puerta en la línea divisoria.".to_string();
+            ed.status = "Dividir loseta: arrastra un rectángulo sobre una zona o una línea de borde a borde para cortar la loseta en otra sala (ID). La imagen se conserva; pon una puerta en la línea divisoria.".to_string();
         }
         PaletteAction::Hero(i) => {
             if let Some(arch) = HERO_ARCHETYPES.get(i) {
@@ -1131,8 +1375,16 @@ pub fn apply_palette_action(ed: &mut EditorState, action: PaletteAction) {
                 ed.room_tile_choice = None;
                 ed.rotation = 0;
                 let (fw, fh) = editor_furniture_base_size(name);
-                ed.palette_category = PaletteCategory::Overlays;
-                ed.status = format!("Item: {name} ({fw}x{fh}) · R rota 90º");
+                ed.palette_category = if overlay_is_trap(name) {
+                    PaletteCategory::Traps
+                } else {
+                    PaletteCategory::Overlays
+                };
+                ed.status = if overlay_is_trap(name) {
+                    format!("Trampa: {name} ({fw}x{fh}) · R rota 90º")
+                } else {
+                    format!("Item: {name} ({fw}x{fh}) · R rota 90º")
+                };
             }
         }
         PaletteAction::RoomTileFolder(i) => {
@@ -1144,7 +1396,7 @@ pub fn apply_palette_action(ed: &mut EditorState, action: PaletteAction) {
                 ed.palette_scroll = 0;
                 ed.rotation = 0;
                 ed.status = format!(
-                    "Fichas — {}: elige una ficha de la carpeta; R gira 90º.",
+                    "Losetas — {}: elige una loseta de la carpeta; R gira 90º.",
                     folder.label
                 );
             }
@@ -1156,7 +1408,7 @@ pub fn apply_palette_action(ed: &mut EditorState, action: PaletteAction) {
             ed.room_tile_choice = None;
             ed.palette_scroll = 0;
             ed.rotation = 0;
-            ed.status = "Fichas: elige una carpeta.".to_string();
+            ed.status = "Losetas: elige una carpeta.".to_string();
         }
         PaletteAction::RoomTile(i) => {
             if let Some((name, path)) = crate::map::room_tile::ROOM_TILE_IMAGES.get(i) {
@@ -1171,7 +1423,7 @@ pub fn apply_palette_action(ed: &mut EditorState, action: PaletteAction) {
                 }
                 let (w, h) = crate::map::room_tile::room_tile_size(name).unwrap_or((1, 1));
                 ed.status =
-                    format!("Ficha {name} ({w}x{h}): clic en el mapa para colocarla; R gira 90º");
+                    format!("Loseta {name} ({w}x{h}): clic en el mapa para colocarla; R gira 90º");
             }
         }
         PaletteAction::Eraser => {
@@ -1195,6 +1447,14 @@ pub struct PieceInfo {
 
 pub fn selected_piece(ed: &EditorState, category: PaletteCategory) -> PieceInfo {
     use crate::gfx::assets::{furniture_icon, token_icon};
+    if ed.step == EditorStep::Paint && ed.selection_mode {
+        return PieceInfo {
+            label: "Seleccionar".to_string(),
+            description: "Modo selección: haz clic en un objeto del mapa para elegirlo y arrastra para moverlo. R lo gira, Supr/Retroceso lo borra y el clic derecho deselecciona.".to_string(),
+            image: Some("images/Editor/pal_seleccion.png"),
+            hint: Some("Estado por defecto del editor · elige una pieza en la paleta para pintar".to_string()),
+        };
+    }
     if category == PaletteCategory::RoomTiles {
         if let Some((name, path)) = ed
             .room_tile_choice
@@ -1204,7 +1464,7 @@ pub fn selected_piece(ed: &EditorState, category: PaletteCategory) -> PieceInfo 
             let (w, h) = crate::map::room_tile::rotated_room_tile_footprint(bw, bh, ed.rotation);
             return PieceInfo {
                 label: name.replace('_', " "),
-                description: "Ficha de habitación: un clic la coloca con la casilla clicada como esquina superior izquierda (se ajusta si toca el borde). R gira 90º; G también la coloca y Ctrl+G la quita.".to_string(),
+                description: "Loseta de habitación: un clic la coloca con la casilla clicada como esquina superior izquierda (se ajusta si toca el borde). R gira 90º; G también la coloca y Ctrl+G la quita.".to_string(),
                 image: Some(path),
                 hint: Some(format!("Huella {w}x{h} · giro {}º · Tecla G", ed.rotation)),
             };
@@ -1219,22 +1479,22 @@ pub fn selected_piece(ed: &EditorState, category: PaletteCategory) -> PieceInfo 
             return PieceInfo {
                 label: format!("Carpeta {}", folder.label),
                 description:
-                    "Elige una ficha de esta carpeta y haz un clic en el mapa para colocarla ocupando su huella completa; R gira 90º. Usa «Volver a carpetas» para cambiar de carpeta."
+                    "Elige una loseta de esta carpeta y haz un clic en el mapa para colocarla ocupando su huella completa; R gira 90º. Usa «Volver a carpetas» para cambiar de carpeta."
                         .to_string(),
                 image: Some(folder.icon),
-                hint: Some(format!("{count} fichas en la carpeta · Tecla G")),
+                hint: Some(format!("{count} losetas en la carpeta · Tecla G")),
             };
         }
         return PieceInfo {
-            label: "Fichas de habitación".to_string(),
+            label: "Losetas de habitación".to_string(),
             description:
-                "Elige una carpeta (Base, Descent_2_Tiles, Dun, Loke_Maps o Module_Tiles), entra y elige una ficha; un clic en el mapa la coloca ocupando su huella completa; R gira 90º."
+                "Elige una carpeta (Base, Descent_2_Tiles, Dun, Loke_Maps o Module_Tiles), entra y elige una loseta; un clic en el mapa la coloca ocupando su huella completa; R gira 90º."
                     .to_string(),
             image: crate::map::room_tile::ROOM_TILE_IMAGES
                 .first()
                 .map(|(_, path)| *path),
             hint: Some(format!(
-                "{} carpetas · {} fichas disponibles",
+                "{} carpetas · {} losetas disponibles",
                 crate::map::room_tile::ROOM_TILE_FOLDERS.len(),
                 crate::map::room_tile::ROOM_TILE_IMAGES.len()
             )),
@@ -1242,8 +1502,8 @@ pub fn selected_piece(ed: &EditorState, category: PaletteCategory) -> PieceInfo 
     }
     if ed.step == EditorStep::Paint && !ed.entity_tool_active && ed.room_split_tool {
         return PieceInfo {
-            label: "Dividir ficha".to_string(),
-            description: "Dibuja un rectángulo sobre la zona que quieres convertir en otra sala, o una línea recta de borde a borde para cortar la ficha en dos mitades (la más pequeña recibe el ID nuevo). La imagen se conserva en toda la ficha. Entre salas distintas se dibuja el muro de borde automático: coloca una puerta (tecla 3) en la línea divisoria para conectarlas. Así una ficha grande puede contener varias habitaciones con visión y activación separadas.".to_string(),
+            label: "Dividir loseta".to_string(),
+            description: "Dibuja un rectángulo sobre la zona que quieres convertir en otra sala, o una línea recta de borde a borde para cortar la loseta en dos mitades (la más pequeña recibe el ID nuevo). La imagen se conserva en toda la loseta. Entre salas distintas se dibuja el muro de borde automático: coloca una puerta (tecla 3) en la línea divisoria para conectarlas. Así una loseta grande puede contener varias habitaciones con visión y activación separadas.".to_string(),
             image: Some("images/Tiles/Church_room.png"),
             hint: Some("Arrastra con el ratón · Esc o D para salir".to_string()),
         };
@@ -1358,7 +1618,9 @@ pub fn selected_piece(ed: &EditorState, category: PaletteCategory) -> PieceInfo 
                 let (fw, fh) = rotated_footprint(bw, bh, ed.rotation);
                 PieceInfo {
                     label: (*name).to_string(),
-                    description: if *vision {
+                    description: if overlay_is_trap(name) {
+                        "Trampa sobre el suelo: no bloquea el paso. Clic en una colocada la elige; arrastra para mover, R gira 90º y Supr la borra.".to_string()
+                    } else if *vision {
                         "Item sobre el suelo: bloquea la visión pero no el paso. Clic en uno colocado lo elige; arrastra para mover, R gira 90º y Supr lo borra.".to_string()
                     } else {
                         "Item sobre el suelo: no bloquea el paso. Clic en uno colocado lo elige; arrastra para mover, R gira 90º y Supr lo borra.".to_string()
@@ -1413,6 +1675,7 @@ struct EditorHistory {
     exit_requires: crate::map::ExitRequirement,
     locks: Vec<crate::map::map::MapLock>,
     teleports: Vec<(u8, i32, i32)>,
+    portals: Vec<crate::map::PortalLink>,
     mine_gold: Option<(u32, u32)>,
     heroes: Vec<EditorHero>,
     monsters: Vec<EditorMonster>,
@@ -1441,9 +1704,43 @@ struct EditorHistory {
 
 #[derive(Clone)]
 struct EffectEdit {
-    /// 0 = id, 1 = mensaje.
+    /// 0 = id, 1 = mensaje principal, 2 = valor de condición, 3 = valor de acción.
     field: u8,
     buffer: String,
+    /// Posición del cursor en caracteres (0 = inicio, len = final).
+    cursor: usize,
+    effect_index: usize,
+    target_index: usize,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum EffectEditHold {
+    Left,
+    Right,
+    Backspace,
+    Delete,
+}
+
+/// Monstruo ya colocado en el mapa durante la edición de una acción `spawn`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct SpawnPlacement {
+    race: String,
+    x: i32,
+    y: i32,
+    room: u32,
+}
+
+/// Borrador de una acción de invocación: permite elegir cuántos monstruos,
+/// de qué raza y colocarlos uno a uno con clics en el tablero. Al confirmar
+/// se convierte en una o varias acciones `EffectAction::Spawn`.
+#[derive(Clone)]
+struct SpawnEdit {
+    effect_index: usize,
+    /// Acción `Spawn` existente que se está editando, o `None` si es nueva.
+    action_index: Option<usize>,
+    race: String,
+    count: u32,
+    placements: Vec<SpawnPlacement>,
 }
 
 #[derive(Clone)]
@@ -1532,6 +1829,10 @@ pub struct EditorState {
     /// Primera casilla elegida al crear un túnel/trampilla de dos clics.
     link_start: Option<(i32, i32)>,
     pub teleports: Vec<(u8, i32, i32)>,
+    /// Portales A → B de un solo sentido (sección [PORTAL]).
+    pub portals: Vec<crate::map::PortalLink>,
+    /// Casilla A pendiente de emparejar con una B.
+    portal_start: Option<(i32, i32)>,
     pub mine_gold: Option<(u32, u32)>,
     undo: Vec<EditorHistory>,
     redo: Vec<EditorHistory>,
@@ -1578,16 +1879,16 @@ pub struct EditorState {
     pub brush: Brush,
     pub tool: EntTool,
     /// true = la paleta activa coloca entidades/items con `tool`; false = pinta
-    /// terreno/puertas/trampas/salas/fichas con `brush`.
+    /// terreno/puertas/trampas/salas/losetas con `brush`.
     pub entity_tool_active: bool,
     pub step: EditorStep,
     /// Categoría visible en la paleta lateral.
     pub palette_category: PaletteCategory,
     /// Primera fila visible de la cuadrícula de la paleta.
     pub palette_scroll: usize,
-    /// Ficha de habitación elegida en la paleta (si hay alguna).
+    /// Loseta de habitación elegida en la paleta (si hay alguna).
     pub room_tile_choice: Option<usize>,
-    /// Carpeta de fichas abierta en la paleta; `None` = cuadrícula de carpetas.
+    /// Carpeta de losetas abierta en la paleta; `None` = cuadrícula de carpetas.
     pub room_tile_folder: Option<usize>,
     /// Si es Some(id), el pincel Suelo pinta esa sala exacta (0 = pasillo)
     /// en lugar de heredar/crear sala automáticamente.
@@ -1639,6 +1940,13 @@ pub struct EditorState {
     treasure_edit: Option<TreasureEdit>,
     pub effect_index: usize,
     effect_edit: Option<EffectEdit>,
+    effect_edit_hold: Option<EffectEditHold>,
+    effect_edit_hold_since: f64,
+    effect_edit_repeat_at: f64,
+    effect_req_scroll: usize,
+    effect_act_scroll: usize,
+    /// Edición interactiva de una acción `spawn` (colocar monstruos en el mapa).
+    spawn_edit: Option<SpawnEdit>,
     /// Elemento colocado actualmente seleccionado.
     selection: Option<EditorSelection>,
     /// Arrastre en curso del elemento seleccionado.
@@ -1660,15 +1968,21 @@ pub struct EditorState {
     load_hold_dir: i8,
     load_hold_since: f64,
     load_repeat_at: f64,
+    /// Ruta de misión pendiente de confirmar con un segundo Supr.
+    load_delete_pending: Option<String>,
     /// Zoom y desplazamiento del tablero (rueda y clic central).
     pub zoom: f32,
     pub pan: (f32, f32),
     pan_drag_last: Option<(f32, f32)>,
     /// Capas visuales activas en el tablero.
     pub layers: EditorLayers,
-    /// Herramienta activa para dividir una ficha de habitación en varias salas.
+    /// Herramienta activa para dividir una loseta de habitación en varias salas.
     room_split_tool: bool,
-    /// Arrastre en curso de la herramienta Dividir ficha: (inicio, casilla actual).
+    /// Modo Seleccionar (por defecto al abrir el editor): sin brocha activa,
+    /// el cursor es un cuadrado para elegir/mover objetos con clic izquierdo
+    /// y clic derecho deselecciona.
+    pub selection_mode: bool,
+    /// Arrastre en curso de la herramienta Dividir loseta: (inicio, casilla actual).
     room_split_drag: Option<((i32, i32), (i32, i32))>,
     /// Sala seleccionada para el inspector (clic derecho en vacío).
     pub selected_room: Option<u32>,
@@ -1699,6 +2013,8 @@ impl EditorState {
             trapdoors: Vec::new(),
             link_start: None,
             teleports: Vec::new(),
+            portals: Vec::new(),
+            portal_start: None,
             mine_gold: None,
             undo: Vec::new(),
             redo: Vec::new(),
@@ -1736,6 +2052,7 @@ impl EditorState {
             room_tile_folder: None,
             room_paint: None,
             room_split_tool: false,
+            selection_mode: false,
             room_split_drag: None,
             rotation: 0,
             size_edit: None,
@@ -1770,6 +2087,12 @@ impl EditorState {
             treasure_edit: None,
             effect_index: 0,
             effect_edit: None,
+            effect_edit_hold: None,
+            effect_edit_hold_since: 0.0,
+            effect_edit_repeat_at: 0.0,
+            effect_req_scroll: 0,
+            effect_act_scroll: 0,
+            spawn_edit: None,
             selection: None,
             drag: None,
             selector: None,
@@ -1785,6 +2108,7 @@ impl EditorState {
             load_hold_dir: 0,
             load_hold_since: 0.0,
             load_repeat_at: 0.0,
+            load_delete_pending: None,
             zoom: 1.0,
             pan: (0.0, 0.0),
             pan_drag_last: None,
@@ -1801,6 +2125,7 @@ impl EditorState {
     /// crear misión o editar una misión guardada.
     pub fn new_editor() -> Self {
         let mut ed = Self::new();
+        ed.selection_mode = true;
         ed.open_entry_menu();
         ed
     }
@@ -1914,6 +2239,12 @@ impl EditorState {
             .retain(|&(x, y)| x >= 0 && y >= 0 && (x as usize) < new_w && (y as usize) < new_h);
         self.teleports
             .retain(|&(_, x, y)| x >= 0 && y >= 0 && (x as usize) < new_w && (y as usize) < new_h);
+        self.portals.retain(|p| {
+            let inside =
+                |x: i32, y: i32| x >= 0 && y >= 0 && (x as usize) < new_w && (y as usize) < new_h;
+            inside(p.ax, p.ay) && inside(p.bx, p.by)
+        });
+        self.portal_start = None;
         if self
             .exit
             .is_some_and(|(x, y)| x < 0 || y < 0 || (x as usize) >= new_w || (y as usize) >= new_h)
@@ -2001,6 +2332,8 @@ impl EditorState {
         self.trapdoors.clear();
         self.link_start = None;
         self.teleports.clear();
+        self.portals.clear();
+        self.portal_start = None;
         self.mine_gold = None;
         self.heroes.clear();
         self.monsters.clear();
@@ -2035,17 +2368,23 @@ impl EditorState {
         self.room_tile_folder = None;
         self.room_paint = None;
         self.room_split_tool = false;
+        self.selection_mode = true;
         self.room_split_drag = None;
         self.rotation = 0;
         self.size_edit = None;
         self.effect_index = 0;
         self.effect_edit = None;
+        self.effect_edit_hold = None;
+        self.effect_req_scroll = 0;
+        self.effect_act_scroll = 0;
+        self.spawn_edit = None;
         self.selection = None;
         self.drag = None;
         self.selector = None;
         self.palette_scroll = 0;
         self.load_open = false;
         self.load_menu = false;
+        self.load_delete_pending = None;
         self.undo.clear();
         self.redo.clear();
         self.status = "Tablero común cargado: borra las zonas que no uses.".to_string();
@@ -2099,6 +2438,7 @@ impl EditorState {
     /// editar una misión guardada.
     pub fn open_entry_menu(&mut self) {
         self.selector = None;
+        self.spawn_edit = None;
         self.load_files = Self::mission_files();
         self.load_dir.clear();
         self.load_index = 0;
@@ -2106,6 +2446,7 @@ impl EditorState {
         self.load_hold_dir = 0;
         self.load_hold_since = 0.0;
         self.load_repeat_at = 0.0;
+        self.load_delete_pending = None;
         self.load_open = true;
         self.load_menu = true;
         self.status = "Elige: crear campaña, crear misión o editar misión.".to_string();
@@ -2114,6 +2455,7 @@ impl EditorState {
     /// Abre la lista de misiones guardadas para elegir cuál editar.
     pub fn open_load_dialog(&mut self) {
         self.selector = None;
+        self.spawn_edit = None;
         self.load_files = Self::mission_files();
         self.load_dir.clear();
         self.load_index = 0;
@@ -2121,6 +2463,7 @@ impl EditorState {
         self.load_hold_dir = 0;
         self.load_hold_since = 0.0;
         self.load_repeat_at = 0.0;
+        self.load_delete_pending = None;
         self.load_open = true;
         self.load_menu = false;
         self.status = "Elige una carpeta o misión dentro de maps/ para editarla.".to_string();
@@ -2202,6 +2545,8 @@ impl EditorState {
             .iter()
             .map(|t| (t.number, t.x, t.y))
             .collect();
+        self.portals = map.portals.clone();
+        self.portal_start = None;
         self.mine_gold = map.mine_gold.as_ref().map(|m| (m.room, m.amount));
         self.entries = map.entries.clone();
         self.exit = map.exit;
@@ -2473,17 +2818,23 @@ impl EditorState {
         self.room_tile_folder = None;
         self.room_paint = None;
         self.room_split_tool = false;
+        self.selection_mode = true;
         self.room_split_drag = None;
         self.rotation = 0;
         self.size_edit = None;
         self.effect_index = 0;
         self.effect_edit = None;
+        self.effect_edit_hold = None;
+        self.effect_req_scroll = 0;
+        self.effect_act_scroll = 0;
+        self.spawn_edit = None;
         self.selection = None;
         self.drag = None;
         self.selector = None;
         self.palette_scroll = 0;
         self.load_open = false;
         self.load_menu = false;
+        self.load_delete_pending = None;
         self.load_dir.clear();
         self.load_index = 0;
         self.load_scroll = 0;
@@ -2544,6 +2895,7 @@ impl EditorState {
             exit_requires: self.exit_requires.clone(),
             locks: self.locks.clone(),
             teleports: self.teleports.clone(),
+            portals: self.portals.clone(),
             mine_gold: self.mine_gold,
             heroes: self.heroes.clone(),
             monsters: self.monsters.clone(),
@@ -2584,6 +2936,8 @@ impl EditorState {
         self.exit_requires = h.exit_requires;
         self.locks = h.locks;
         self.teleports = h.teleports;
+        self.portals = h.portals;
+        self.portal_start = None;
         self.mine_gold = h.mine_gold;
         self.heroes = h.heroes;
         self.monsters = h.monsters;
@@ -2620,6 +2974,10 @@ impl EditorState {
             self.effect_index = self.effects.len().saturating_sub(1);
         }
         self.effect_edit = None;
+        self.effect_edit_hold = None;
+        self.effect_req_scroll = 0;
+        self.effect_act_scroll = 0;
+        self.spawn_edit = None;
     }
 
     fn push_history(&mut self) {
@@ -2913,7 +3271,7 @@ impl EditorState {
         }
     }
 
-    /// Coloca la ficha de escalera inicial de 2x2 casillas (4 casillas
+    /// Coloca la loseta de escalera inicial de 2x2 casillas (4 casillas
     /// `Tile::Stairs`) en un solo gesto; ajusta el ancla para que quepa.
     pub fn place_stairs_block_at(&mut self, x: i32, y: i32) -> bool {
         self.ensure_room_grid();
@@ -2958,10 +3316,79 @@ impl EditorState {
         true
     }
 
+    /// Coloca un bloque de terreno multipieza (bloqueo doble, foso 2x1 o
+    /// foso 2x2) en un solo gesto, ajustando el ancla para que quepa.
+    pub fn place_feature_block_at(&mut self, x: i32, y: i32, brush: Brush) -> bool {
+        if brush == Brush::Stairs {
+            return self.place_stairs_block_at(x, y);
+        }
+        let Some((bw, bh)) = brush.multi_footprint(self.rotation) else {
+            return false;
+        };
+        self.ensure_room_grid();
+        let w = self.width as i32;
+        let h = self.height as i32;
+        if bw as i32 > w || bh as i32 > h {
+            self.status = format!(
+                "No cabe {} {}x{} en este tablero.",
+                brush.label().to_lowercase(),
+                bw,
+                bh
+            );
+            return false;
+        }
+        let x = x.clamp(0, w - bw as i32);
+        let y = y.clamp(0, h - bh as i32);
+        let rotation = self.rotation % 360;
+        let tile = brush.to_tile();
+        let cells: Vec<(i32, i32)> = (0..bh as i32)
+            .flat_map(|ly| (0..bw as i32).map(move |lx| (x + lx, y + ly)))
+            .collect();
+        let all_same = cells.iter().all(|&(cx, cy)| {
+            self.tile_at(cx, cy) == tile && self.tile_rotation_at(cx, cy) == rotation
+        });
+        if all_same {
+            self.status = format!("{} ya colocado en ({x},{y}).", brush.label());
+            return false;
+        }
+        let old_rooms: Vec<u32> = cells
+            .iter()
+            .map(|&(cx, cy)| self.room_ids[cy as usize][cx as usize])
+            .collect();
+        self.push_history();
+        for &(cx, cy) in &cells {
+            if let Some(i) = self.idx(cx, cy) {
+                self.tiles[i] = tile;
+            }
+            self.set_tile_rotation(cx, cy, rotation);
+        }
+        if matches!(tile, Tile::Blocked) {
+            for &(cx, cy) in &cells {
+                self.room_ids[cy as usize][cx as usize] = 0;
+            }
+        } else {
+            for ((cx, cy), old_room) in cells.iter().zip(old_rooms) {
+                let room = if old_room != 0 {
+                    old_room
+                } else {
+                    self.inherit_room_for_special(*cx, *cy)
+                };
+                self.room_ids[*cy as usize][*cx as usize] = room;
+            }
+        }
+        self.reconcile_room_components();
+        self.status = format!("{} colocado en ({x},{y}) ({bw}x{bh}).", brush.label());
+        true
+    }
+
     /// Pinta una casilla con una brocha de terreno y mantiene las salas.
     pub fn paint_tile_at(&mut self, x: i32, y: i32, brush: Brush) {
         if brush == Brush::Stairs {
             self.place_stairs_block_at(x, y);
+            return;
+        }
+        if brush.multi_footprint(self.rotation).is_some() {
+            self.place_feature_block_at(x, y, brush);
             return;
         }
         self.ensure_room_grid();
@@ -2999,8 +3426,14 @@ impl EditorState {
                 new_room = 0;
                 changed = old_tile != new_tile || old_room != 0;
             }
+            Brush::DoubleBlock => {
+                new_room = 0;
+                changed = old_tile != new_tile || old_room != 0;
+            }
             Brush::Spear
             | Brush::Pit
+            | Brush::Pit2x1
+            | Brush::Pit2x2
             | Brush::FallingBlock
             | Brush::Axe
             | Brush::Blade
@@ -3490,6 +3923,12 @@ impl EditorState {
                 out.push_str(&format!("{n}, {x}, {y}\n"));
             }
         }
+        if !self.portals.is_empty() {
+            out.push_str("\n[PORTAL]\n");
+            for p in &self.portals {
+                out.push_str(&format!("{}, {}, {}, {}\n", p.ax, p.ay, p.bx, p.by));
+            }
+        }
         if let Some((room, amount)) = self.mine_gold {
             out.push_str("\n[MINE_GOLD]\n");
             out.push_str(&format!("{room}, {amount}\n"));
@@ -3504,9 +3943,14 @@ impl EditorState {
             let dir = if door.dir == 0 { "E" } else { "S" };
             let secret = if door.secret { ", secreta" } else { "" };
             let double = if door.double { ", doble" } else { "" };
+            let kind = door
+                .kind
+                .token()
+                .map(|t| format!(", {t}"))
+                .unwrap_or_default();
             out.push_str(&format!(
-                "{}, {}, {}{}{}\n",
-                door.x, door.y, dir, secret, double
+                "{}, {}, {}{}{}{}\n",
+                door.x, door.y, dir, secret, double, kind
             ));
         }
         if !self.tunnels.is_empty() {
@@ -3577,7 +4021,7 @@ impl EditorState {
                 if let Some((name, _)) = crate::map::room_tile::ROOM_TILE_IMAGES.get(i) {
                     let (bw, bh) = crate::map::room_tile::room_tile_size(name).unwrap_or((1, 1));
                     let (w, h) = rotated_footprint(bw, bh, self.rotation);
-                    format!("Giro {}º · Ficha {name} ({w}x{h})", self.rotation)
+                    format!("Giro {}º · Loseta {name} ({w}x{h})", self.rotation)
                 } else {
                     format!("Giro {}º", self.rotation)
                 }
@@ -3591,7 +4035,7 @@ impl EditorState {
         self.rotation
     }
 
-    /// Rectángulo efectivo de una ficha de habitación (explícito o bbox de sala).
+    /// Rectángulo efectivo de una loseta de habitación (explícito o bbox de sala).
     fn room_tile_rect(&self, rt: &crate::map::RoomTile) -> (i32, i32, u32, u32) {
         let rooms = self.effective_room_ids();
         room_tile_rect_from(rt, &rooms)
@@ -3643,9 +4087,7 @@ impl EditorState {
             }
             SelectionKind::Tile => {
                 let (x, y) = self.tile_index_coords(sel.index)?;
-                if matches!(self.tile_at(x, y), Tile::Stairs)
-                    && let Some(rect) = stairs_block_rect_at(self, x, y)
-                {
+                if let Some(rect) = feature_block_rect_at(self, x, y) {
                     return Some(rect);
                 }
                 Some((x, y, 1, 1))
@@ -3685,15 +4127,15 @@ impl EditorState {
                     } else if d.double {
                         "Puerta doble".to_string()
                     } else {
-                        "Puerta".to_string()
+                        d.kind.label().to_string()
                     }
                 })
                 .unwrap_or_else(|| "Puerta".into()),
             SelectionKind::RoomTile => self
                 .room_tiles
                 .get(sel.index)
-                .map(|rt| format!("Ficha {}", rt.image))
-                .unwrap_or_else(|| "Ficha".into()),
+                .map(|rt| format!("Loseta {}", rt.image))
+                .unwrap_or_else(|| "Loseta".into()),
             SelectionKind::Tile => self
                 .tile_index_coords(sel.index)
                 .map(|(x, y)| tile_feature_label(self, x, y))
@@ -3952,7 +4394,7 @@ impl EditorState {
         self.drag_selected_to(target_x, target_y)
     }
 
-    /// Mueve una ficha de habitación a `(x, y)`. Si la ficha representa toda
+    /// Mueve una loseta de habitación a `(x, y)`. Si la loseta representa toda
     /// su sala (huella = bbox de la sala), la sala y su suelo se trasladan con
     /// ella: el hueco antiguo vuelve a ser muro y el nuevo se rellena con
     /// suelo. Las casillas del destino que ya tenían suelo conservan su id.
@@ -3966,7 +4408,7 @@ impl EditorState {
             return false;
         }
         if x < 0 || y < 0 || x + w as i32 > self.width as i32 || y + h as i32 > self.height as i32 {
-            self.status = "La ficha no cabe en esa posición.".into();
+            self.status = "La loseta no cabe en esa posición.".into();
             return false;
         }
         if (old_x, old_y) == (x, y) {
@@ -4058,7 +4500,7 @@ impl EditorState {
         } else {
             String::new()
         };
-        self.status = format!("Ficha {image} movida a ({x}, {y}){suffix}.");
+        self.status = format!("Loseta {image} movida a ({x}, {y}){suffix}.");
         true
     }
 
@@ -4073,11 +4515,7 @@ impl EditorState {
         if !tile_feature_selectable(source_tile) {
             return false;
         }
-        let (bx, by, bw, bh) = if matches!(source_tile, Tile::Stairs) {
-            stairs_block_rect_at(self, sx, sy).unwrap_or((sx, sy, 1, 1))
-        } else {
-            (sx, sy, 1, 1)
-        };
+        let (bx, by, bw, bh) = feature_block_rect_at(self, sx, sy).unwrap_or((sx, sy, 1, 1));
         let off_x = sx - bx;
         let off_y = sy - by;
         let nx = bx + (x - sx);
@@ -4150,7 +4588,7 @@ impl EditorState {
         true
     }
 
-    /// Gira 90º el elemento seleccionado si es una puerta, ficha o mueble.
+    /// Gira 90º el elemento seleccionado si es una puerta, loseta o mueble.
     pub fn rotate_selected(&mut self) -> bool {
         let Some(sel) = self.selected() else {
             return false;
@@ -4213,18 +4651,83 @@ impl EditorState {
                     return false;
                 };
                 let label = tile_feature_label(self, x, y);
-                let cells: Vec<(i32, i32)> = if matches!(self.tile_at(x, y), Tile::Stairs) {
-                    stairs_block_rect_at(self, x, y)
-                        .map(|(bx, by, w, h)| {
-                            (by..by + h as i32)
-                                .flat_map(|cy| (bx..bx + w as i32).map(move |cx| (cx, cy)))
-                                .collect()
-                        })
-                        .unwrap_or_else(|| vec![(x, y)])
-                } else {
-                    vec![(x, y)]
-                };
+                let source_tile = self.tile_at(x, y);
                 let next = (self.tile_rotation_at(x, y) + 90) % 360;
+                if let Some((bx, by, bw, bh)) = feature_block_rect_at(self, x, y)
+                    && bw != bh
+                    && matches!(source_tile, Tile::Pit { .. } | Tile::Blocked)
+                {
+                    // Foso 2x1 y bloqueo doble cambian de huella al girar.
+                    let (nw, nh) = (bh, bw);
+                    let (nx, ny) = (
+                        bx.min(self.width as i32 - nw as i32).max(0),
+                        by.min(self.height as i32 - nh as i32).max(0),
+                    );
+                    if nw as usize > self.width || nh as usize > self.height {
+                        self.status = "El elemento no cabe girado en el tablero.".into();
+                        return false;
+                    }
+                    let mut old_cells: Vec<(i32, i32, u32)> = Vec::new();
+                    for cy in by..by + bh as i32 {
+                        for cx in bx..bx + bw as i32 {
+                            old_cells.push((cx, cy, self.room_id_at(cx, cy)));
+                        }
+                    }
+                    self.push_history();
+                    for &(cx, cy, room) in &old_cells {
+                        if let Some(i) = self.idx(cx, cy) {
+                            self.tiles[i] = Tile::Floor;
+                        }
+                        self.room_ids[cy as usize][cx as usize] = room;
+                        self.tile_rotations.remove(&(cx, cy));
+                    }
+                    for ly in 0..nh as i32 {
+                        for lx in 0..nw as i32 {
+                            let cx = nx + lx;
+                            let cy = ny + ly;
+                            if let Some(i) = self.idx(cx, cy) {
+                                self.tiles[i] = source_tile;
+                            }
+                            self.set_tile_rotation(cx, cy, next);
+                            let room = if matches!(source_tile, Tile::Blocked) {
+                                0
+                            } else {
+                                let old = old_cells
+                                    .iter()
+                                    .find(|&&(ox, oy, _)| ox == cx && oy == cy)
+                                    .map(|&(_, _, room)| room)
+                                    .unwrap_or(0);
+                                if old != 0 {
+                                    old
+                                } else {
+                                    let current = self.room_id_at(cx, cy);
+                                    if current != 0 {
+                                        current
+                                    } else {
+                                        self.inherit_room_for_special(cx, cy)
+                                    }
+                                }
+                            };
+                            self.room_ids[cy as usize][cx as usize] = room;
+                        }
+                    }
+                    self.reconcile_room_components();
+                    if let Some(new_index) = self.idx(nx, ny) {
+                        self.selection = Some(EditorSelection {
+                            kind: SelectionKind::Tile,
+                            index: new_index,
+                        });
+                    }
+                    self.status = format!("{label} girada a {next}º ({nw}x{nh}).");
+                    return true;
+                }
+                let cells: Vec<(i32, i32)> = feature_block_rect_at(self, x, y)
+                    .map(|(bx, by, w, h)| {
+                        (by..by + h as i32)
+                            .flat_map(|cy| (bx..bx + w as i32).map(move |cx| (cx, cy)))
+                            .collect()
+                    })
+                    .unwrap_or_else(|| vec![(x, y)]);
                 self.push_history();
                 for (cx, cy) in cells {
                     self.set_tile_rotation(cx, cy, next);
@@ -4264,12 +4767,14 @@ impl EditorState {
                 self.status = format!("{} borrado.", furniture.name);
             }
             SelectionKind::Door => {
-                self.doors.remove(sel.index);
+                let door = self.doors.remove(sel.index);
+                self.locks
+                    .retain(|l| !(l.x == door.x && l.y == door.y && l.dir == door.dir));
                 self.status = "Puerta borrada.".to_string();
             }
             SelectionKind::RoomTile => {
                 let tile = self.room_tiles.remove(sel.index);
-                self.status = format!("Ficha {} borrada.", tile.image);
+                self.status = format!("Loseta {} borrada.", tile.image);
             }
             SelectionKind::Tile => {
                 let Some((x, y)) = self.tile_index_coords(sel.index) else {
@@ -4277,17 +4782,13 @@ impl EditorState {
                     return false;
                 };
                 let label = tile_feature_label(self, x, y);
-                let cells: Vec<(i32, i32)> = if matches!(self.tile_at(x, y), Tile::Stairs) {
-                    stairs_block_rect_at(self, x, y)
-                        .map(|(bx, by, w, h)| {
-                            (by..by + h as i32)
-                                .flat_map(|cy| (bx..bx + w as i32).map(move |cx| (cx, cy)))
-                                .collect()
-                        })
-                        .unwrap_or_else(|| vec![(x, y)])
-                } else {
-                    vec![(x, y)]
-                };
+                let cells: Vec<(i32, i32)> = feature_block_rect_at(self, x, y)
+                    .map(|(bx, by, w, h)| {
+                        (by..by + h as i32)
+                            .flat_map(|cy| (bx..bx + w as i32).map(move |cx| (cx, cy)))
+                            .collect()
+                    })
+                    .unwrap_or_else(|| vec![(x, y)]);
                 let old_rooms: Vec<u32> = cells
                     .iter()
                     .map(|&(cx, cy)| self.room_ids[cy as usize][cx as usize])
@@ -4315,8 +4816,8 @@ impl EditorState {
     }
 
     /// Acción de la tecla R: gira la puerta bajo el cursor si existe (aunque
-    /// la casilla esté cubierta por una ficha de habitación), después la
-    /// ficha de habitación bajo el cursor, y si no la orientación activa.
+    /// la casilla esté cubierta por una loseta de habitación), después la
+    /// loseta de habitación bajo el cursor, y si no la orientación activa.
     pub fn rotate_at_or_active(&mut self, cell: Option<(i32, i32)>) -> bool {
         if let Some((cx, cy)) = cell {
             if self.rotate_door_at(cx, cy) {
@@ -4343,11 +4844,11 @@ impl EditorState {
             return Err("Haz clic dentro del tablero.".to_string());
         }
         let (bw, bh) = crate::map::room_tile::room_tile_size(name)
-            .ok_or_else(|| format!("La ficha '{name}' no tiene tamaño conocido."))?;
+            .ok_or_else(|| format!("La loseta '{name}' no tiene tamaño conocido."))?;
         let (w, h) = rotated_footprint(bw, bh, rotation);
         if w as usize > self.width || h as usize > self.height {
             return Err(format!(
-                "La ficha {name} ({w}x{h}) no cabe en el tablero ({}x{}).",
+                "La loseta {name} ({w}x{h}) no cabe en el tablero ({}x{}).",
                 self.width, self.height
             ));
         }
@@ -4361,7 +4862,7 @@ impl EditorState {
             .unwrap_or(0);
         if room == 0 {
             // Si la esquina cae sobre un muro, busca la sala más cercana
-            // dentro de la huella de la ficha.
+            // dentro de la huella de la loseta.
             let mut best: Option<(i32, u32)> = None;
             for fy in y..y + h as i32 {
                 for fx in x..x + w as i32 {
@@ -4394,7 +4895,7 @@ impl EditorState {
             x < ox + ow as i32 && x + w as i32 > ox && y < oy + oh as i32 && y + h as i32 > oy
         });
         if overlaps {
-            return Err("La ficha se solapa con otra ficha de habitación.".to_string());
+            return Err("La loseta se solapa con otra loseta de habitación.".to_string());
         }
         Ok(RoomTilePlacement {
             x,
@@ -4412,9 +4913,9 @@ impl EditorState {
         self.room_tile_placement_for(name, self.rotation, x, y).ok()
     }
 
-    /// Divide una ficha de habitación: las casillas de habitación dentro del
+    /// Divide una loseta de habitación: las casillas de habitación dentro del
     /// rectángulo `(x0,y0)-(x1,y1)` pasan a una sala (ID) nueva. La imagen de
-    /// la ficha y su rectángulo no cambian; solo cambia el ID lógico de esas
+    /// la loseta y su rectángulo no cambian; solo cambia el ID lógico de esas
     /// casillas, de modo que la visión, la activación de monstruos y los muros
     /// de borde funcionan por habitación independiente.
     pub fn split_room_tile_rect(
@@ -4454,21 +4955,21 @@ impl EditorState {
             .or_else(|| self.room_tiles.iter().position(intersects))
         else {
             return Err(
-                "Empieza el rectángulo dentro de una ficha de habitación (iglesia, taberna, etc.)."
+                "Empieza el rectángulo dentro de una loseta de habitación (iglesia, taberna, etc.)."
                     .to_string(),
             );
         };
         let rect = room_tile_rect_from(&self.room_tiles[tile_index], &rooms);
         let (tx, ty, tw, th) = rect;
         if tw == 0 || th == 0 {
-            return Err("La ficha seleccionada no tiene un rectángulo válido.".to_string());
+            return Err("La loseta seleccionada no tiene un rectángulo válido.".to_string());
         }
         let sx0 = rx0.max(tx);
         let sx1 = rx1.min(tx + tw as i32 - 1);
         let sy0 = ry0.max(ty);
         let sy1 = ry1.min(ty + th as i32 - 1);
         if sx0 > sx1 || sy0 > sy1 {
-            return Err("El rectángulo no toca la ficha seleccionada.".to_string());
+            return Err("El rectángulo no toca la loseta seleccionada.".to_string());
         }
         let mut total_by_room: HashMap<u32, usize> = HashMap::new();
         for row in &rooms {
@@ -4504,8 +5005,8 @@ impl EditorState {
             .or_else(|| (full_height && sx0 == sx1 && tw >= 3).then_some(1));
         let mut cells = Vec::new();
         if let Some(axis) = line_cut {
-            // Un arrastre en línea recta de borde a borde de la ficha se
-            // interpreta como un corte: la ficha se parte en dos mitades y
+            // Un arrastre en línea recta de borde a borde de la loseta se
+            // interpreta como un corte: la loseta se parte en dos mitades y
             // la más pequeña (o la que no vacía una sala) recibe el ID nuevo.
             let (side_a, side_b) = if axis == 0 {
                 let boundary = if sy0 > ty { sy0 } else { sy0 + 1 };
@@ -4522,7 +5023,7 @@ impl EditorState {
             };
             if side_a.is_empty() || side_b.is_empty() {
                 return Err(
-                    "La línea de corte debe dejar casillas a ambos lados de la ficha.".to_string(),
+                    "La línea de corte debe dejar casillas a ambos lados de la loseta.".to_string(),
                 );
             }
             let primary = self.room_tiles[tile_index].room;
@@ -4563,7 +5064,7 @@ impl EditorState {
         }
         if cells.is_empty() {
             return Err(
-                "El rectángulo no contiene casillas de habitación de la ficha.".to_string(),
+                "El rectángulo no contiene casillas de habitación de la loseta.".to_string(),
             );
         }
         let mut selected_by_room: HashMap<u32, usize> = HashMap::new();
@@ -4587,7 +5088,7 @@ impl EditorState {
         }
         let old_rooms: Vec<u32> = selected_by_room.keys().copied().collect();
         self.status = format!(
-            "Ficha dividida: {count} casilla(s) pasan de sala {} a la sala nueva {new_room}. La imagen sigue igual; pon una puerta en la línea divisoria.",
+            "Loseta dividida: {count} casilla(s) pasan de sala {} a la sala nueva {new_room}. La imagen sigue igual; pon una puerta en la línea divisoria.",
             old_rooms
                 .iter()
                 .map(|r| r.to_string())
@@ -4597,18 +5098,18 @@ impl EditorState {
         Ok(new_room)
     }
 
-    /// Coloca la ficha de habitación elegida con un solo clic, ocupando toda
+    /// Coloca la loseta de habitación elegida con un solo clic, ocupando toda
     /// su huella (esquina superior izquierda en la casilla clicada, ajustada
     /// al tablero si toca el borde).
     pub fn place_room_tile_at(&mut self, x: i32, y: i32) -> Result<(), String> {
         self.ensure_room_grid();
         let Some(i) = self.room_tile_choice else {
-            let msg = "Elige una ficha de habitación en la paleta.".to_string();
+            let msg = "Elige una loseta de habitación en la paleta.".to_string();
             self.status = msg.clone();
             return Err(msg);
         };
         let Some((name, _)) = crate::map::room_tile::ROOM_TILE_IMAGES.get(i) else {
-            let msg = "Ficha de habitación inválida.".to_string();
+            let msg = "Loseta de habitación inválida.".to_string();
             self.status = msg.clone();
             return Err(msg);
         };
@@ -4625,7 +5126,7 @@ impl EditorState {
             placement.room = self.allocate_room_id();
         }
         self.push_history();
-        // La ficha genera suelo en las casillas que no lo tenían (muros o
+        // La loseta genera suelo en las casillas que no lo tenían (muros o
         // bloqueos) y les asigna una sala: la existente de la huella o una
         // nueva. Las casillas que ya eran suelo conservan su id de sala.
         let mut generated = 0usize;
@@ -4674,13 +5175,13 @@ impl EditorState {
             placement.room.to_string()
         };
         self.status = format!(
-            "Ficha {name} en sala {room_label}: ({}, {}) {}x{}, giro {}º{suffix}",
+            "Loseta {name} en sala {room_label}: ({}, {}) {}x{}, giro {}º{suffix}",
             placement.x, placement.y, placement.w, placement.h, placement.rotation
         );
         Ok(())
     }
 
-    /// Gira 90º una ficha ya colocada bajo la casilla indicada. Intercambia
+    /// Gira 90º una loseta ya colocada bajo la casilla indicada. Intercambia
     /// ancho y alto de su rectángulo y la mantiene dentro del tablero.
     pub fn rotate_room_tile_at(&mut self, x: i32, y: i32) -> bool {
         self.ensure_room_grid();
@@ -4712,7 +5213,7 @@ impl EditorState {
             (base_w, base_h)
         };
         if w as usize > self.width || h as usize > self.height {
-            self.status = format!("La ficha {} no cabe girada en el tablero.", old.image);
+            self.status = format!("La loseta {} no cabe girada en el tablero.", old.image);
             return false;
         }
         let nx = base_x.clamp(0, self.width as i32 - w as i32);
@@ -4735,7 +5236,7 @@ impl EditorState {
                 && ny + h as i32 > oy
         });
         if overlaps {
-            self.status = "No se puede girar: la ficha se solaparía con otra.".to_string();
+            self.status = "No se puede girar: la loseta se solaparía con otra.".to_string();
             return false;
         }
         self.push_history();
@@ -4746,7 +5247,7 @@ impl EditorState {
         tile.w = w;
         tile.h = h;
         self.status = format!(
-            "Ficha {} girada a {}º ({}x{})",
+            "Loseta {} girada a {}º ({}x{})",
             tile.image, tile.rotation, tile.w, tile.h
         );
         true
@@ -4823,6 +5324,27 @@ impl EditorState {
         double: bool,
         rotation: u16,
     ) -> Result<(), String> {
+        self.toggle_door_edge_styled_at(
+            x,
+            y,
+            secret,
+            double,
+            crate::map::DoorKind::Normal,
+            rotation,
+        )
+    }
+
+    /// Coloca, quita o convierte una puerta de borde con su estilo visual
+    /// (normal, entrada, salida, piedra, grande o enrejada).
+    pub fn toggle_door_edge_styled_at(
+        &mut self,
+        x: i32,
+        y: i32,
+        secret: bool,
+        double: bool,
+        door_kind: crate::map::DoorKind,
+        rotation: u16,
+    ) -> Result<(), String> {
         let side = ((rotation / 90) % 4) as u8;
         let Some((ex, ey, dir)) = self.edge_for_cell_side(x, y, side) else {
             let msg = "La puerta quedaría fuera del tablero.".to_string();
@@ -4832,7 +5354,7 @@ impl EditorState {
         let kind = match (secret, double) {
             (true, _) => "secreta",
             (_, true) => "doble",
-            _ => "normal",
+            _ => door_kind.token().unwrap_or("normal"),
         };
         if let Some(pos) = self
             .doors
@@ -4840,7 +5362,10 @@ impl EditorState {
             .position(|d| d.x == ex && d.y == ey && d.dir == dir)
         {
             self.push_history();
-            if self.doors[pos].secret == secret && self.doors[pos].double == double {
+            if self.doors[pos].secret == secret
+                && self.doors[pos].double == double
+                && self.doors[pos].kind == door_kind
+            {
                 self.doors.remove(pos);
                 self.status = format!(
                     "Puerta quitada en ({ex},{ey}) borde {}",
@@ -4849,7 +5374,9 @@ impl EditorState {
             } else {
                 let door = &mut self.doors[pos];
                 door.secret = secret;
+                door.was_secret = secret;
                 door.double = double;
+                door.kind = door_kind;
                 self.status = format!(
                     "Puerta convertida a {kind} en ({ex},{ey}) borde {}",
                     edge_side_label(if dir == 0 { 0 } else { 1 })
@@ -4863,7 +5390,9 @@ impl EditorState {
                 dir,
                 open: false,
                 secret,
+                was_secret: secret,
                 double,
+                kind: door_kind,
             });
             self.status = format!(
                 "Puerta {kind} en ({ex},{ey}) borde {}",
@@ -4871,6 +5400,59 @@ impl EditorState {
             );
         }
         Ok(())
+    }
+
+    /// Borra la puerta (o pareja de puerta doble contigua) en `index`,
+    /// junto con su cerradura si la tenía. No registra historial.
+    fn remove_door_edge_at(&mut self, index: usize) -> Option<(i32, i32, u8)> {
+        let target = self.doors.get(index)?.clone();
+        let mut edges = vec![(target.x, target.y, target.dir)];
+        if target.double {
+            loop {
+                let before = edges.len();
+                for d in &self.doors {
+                    let edge = (d.x, d.y, d.dir);
+                    if !d.double || d.dir != target.dir || edges.contains(&edge) {
+                        continue;
+                    }
+                    let adjacent = edges.iter().any(|&(ex, ey, edir)| {
+                        edir == d.dir
+                            && if d.dir == 0 {
+                                d.x == ex && (d.y - ey).abs() == 1
+                            } else {
+                                d.y == ey && (d.x - ex).abs() == 1
+                            }
+                    });
+                    if adjacent {
+                        edges.push(edge);
+                    }
+                }
+                if edges.len() == before {
+                    break;
+                }
+            }
+        }
+        self.doors.retain(|d| !edges.contains(&(d.x, d.y, d.dir)));
+        self.locks.retain(|l| !edges.contains(&(l.x, l.y, l.dir)));
+        self.clear_selection();
+        Some((target.x, target.y, target.dir))
+    }
+
+    /// Borra la puerta de borde bajo el cursor (con su pareja si es doble).
+    pub fn erase_door_at_pixel(&mut self, mx: f32, my: f32) -> bool {
+        let Some(index) = door_hit_at_pixel(self, mx, my) else {
+            return false;
+        };
+        self.push_history();
+        if let Some((x, y, dir)) = self.remove_door_edge_at(index) {
+            self.status = format!(
+                "Puerta borrada en ({x},{y}) borde {}.",
+                edge_side_label(if dir == 0 { 0 } else { 1 })
+            );
+            true
+        } else {
+            false
+        }
     }
 
     /// Coloca o quita una puerta doble: dos puertas de borde adyacentes en
@@ -4931,6 +5513,7 @@ impl EditorState {
                     .find(|d| d.x == ex && d.y == ey && d.dir == dir)
                 {
                     door.secret = false;
+                    door.was_secret = false;
                     door.double = true;
                 } else {
                     self.doors.push(crate::map::map::DoorEdge {
@@ -4939,7 +5522,9 @@ impl EditorState {
                         dir,
                         open: false,
                         secret: false,
+                        was_secret: false,
                         double: true,
+                        kind: Default::default(),
                     });
                 }
             }
@@ -5027,6 +5612,61 @@ impl EditorState {
             self.link_start = Some((x, y));
             self.status = format!("{label}: primer extremo en ({x},{y}); haz clic en el otro.");
         }
+    }
+
+    /// Coloca A o B de un portal A → B de un solo sentido. Con una A
+    /// pendiente, el clic con la brocha B crea el enlace. Un clic sobre una
+    /// casilla que ya es extremo de un portal quita ese enlace.
+    pub fn place_portal_at(&mut self, x: i32, y: i32, as_destination: bool) {
+        if self.idx(x, y).is_none() {
+            return;
+        }
+        if let Some(pos) = self
+            .portals
+            .iter()
+            .position(|p| (p.ax == x && p.ay == y) || (p.bx == x && p.by == y))
+        {
+            self.push_history();
+            let p = self.portals.remove(pos);
+            if self.portal_start == Some((x, y)) {
+                self.portal_start = None;
+            }
+            self.status = format!(
+                "Portal quitado en ({x},{y}): era {} de A ({},{}) → B ({},{}).",
+                if p.ax == x && p.ay == y { "A" } else { "B" },
+                p.ax,
+                p.ay,
+                p.bx,
+                p.by
+            );
+            return;
+        }
+        if !as_destination {
+            self.portal_start = Some((x, y));
+            self.status = format!(
+                "Teletransporte A en ({x},{y}): elige Teletransporte B para marcar el destino."
+            );
+            return;
+        }
+        let Some((ax, ay)) = self.portal_start else {
+            self.status = "Coloca primero un Teletransporte A en la casilla de origen.".to_string();
+            return;
+        };
+        if (ax, ay) == (x, y) {
+            self.status = "A y B deben ocupar casillas distintas.".to_string();
+            return;
+        }
+        self.push_history();
+        self.portals
+            .retain(|p| !((p.ax == ax && p.ay == ay) || (p.ax == x && p.ay == y)));
+        self.portals.push(crate::map::PortalLink {
+            ax,
+            ay,
+            bx: x,
+            by: y,
+        });
+        self.portal_start = None;
+        self.status = format!("Teletransporte A ({ax},{ay}) → B ({x},{y}) (un solo sentido).");
     }
 
     /// Gira 90º (horario) una puerta existente alrededor de la casilla
@@ -5412,6 +6052,7 @@ fn treasure_field_value(tr: &SpecialTreasure, field: u8) -> String {
     match field {
         1 => tr.room.to_string(),
         2 => tr.label.clone(),
+        3 => treasure_kind_label(treasure_kind(tr)).to_string(),
         4 => match treasure_kind(tr) {
             0 => tr.gold.to_string(),
             1 => tr.scroll.clone().unwrap_or_default(),
@@ -5440,6 +6081,7 @@ fn treasure_edit_label(tr: &SpecialTreasure, field: u8) -> String {
     match field {
         1 => "Sala (1-35)".to_string(),
         2 => "Etiqueta del tesoro (p. ej. Cofre, Armero)".to_string(),
+        3 => "Tipo de tesoro (selector)".to_string(),
         4 => match treasure_kind(tr) {
             0 => "Oro (número de monedas)".to_string(),
             1 => "Hechizo del pergamino".to_string(),
@@ -6404,6 +7046,216 @@ fn apply_selector_choices(ed: &mut EditorState, purpose: SelectorPurpose, values
                 );
             }
         }
+        SelectorPurpose::EffectTrigger { index } => {
+            let Some(trigger) = effect_trigger_from_token(&first) else {
+                ed.status = "Disparador de efecto inválido.".to_string();
+                return;
+            };
+            let Some(effect) = ed.effects.get(index) else {
+                return;
+            };
+            if effect.trigger == trigger {
+                ed.status = format!("Disparador: {}.", effect_trigger_label(trigger));
+                return;
+            }
+            ed.push_history();
+            if let Some(effect) = ed.effects.get_mut(index) {
+                effect.trigger = trigger;
+                if matches!(trigger, EffectTrigger::Start | EffectTrigger::ZargonTurn) {
+                    effect.room = None;
+                }
+            }
+            ed.effect_edit = None;
+            ed.status = format!("Disparador del efecto: {}.", effect_trigger_label(trigger));
+        }
+        SelectorPurpose::EffectRoom { index } => {
+            let room = if first.trim().is_empty() {
+                None
+            } else {
+                match first.trim().parse::<u32>() {
+                    Ok(0) => {
+                        ed.status = "Sala inválida: elige una sala o «Ninguna».".to_string();
+                        return;
+                    }
+                    Ok(room) => Some(room),
+                    Err(_) => {
+                        ed.status = "Sala inválida.".to_string();
+                        return;
+                    }
+                }
+            };
+            let Some(effect) = ed.effects.get(index) else {
+                return;
+            };
+            if room.is_some()
+                && matches!(
+                    effect.trigger,
+                    EffectTrigger::Start | EffectTrigger::ZargonTurn
+                )
+            {
+                ed.status = "Este disparador no admite sala.".to_string();
+                return;
+            }
+            if effect.room == room {
+                ed.status = match room {
+                    Some(room) => format!("Sala del efecto: {room}."),
+                    None => "Efecto sin sala (cualquier sala / pasillo).".to_string(),
+                };
+                return;
+            }
+            ed.push_history();
+            if let Some(effect) = ed.effects.get_mut(index) {
+                effect.room = room;
+            }
+            ed.status = match room {
+                Some(room) => format!("Sala del efecto: {room}."),
+                None => "Efecto sin sala (cualquier sala / pasillo).".to_string(),
+            };
+        }
+        SelectorPurpose::EffectConditionAdd { index } => {
+            let Some(condition) = effect_condition_default(&first) else {
+                ed.status = "Condición de efecto inválida.".to_string();
+                return;
+            };
+            if ed.effects.get(index).is_none() {
+                return;
+            }
+            ed.push_history();
+            let cond_idx = {
+                let effect = &mut ed.effects[index];
+                effect.requires.push(condition);
+                effect.requires.len() - 1
+            };
+            ed.effect_req_scroll = usize::MAX;
+            ed.effect_edit = None;
+            ed.status = format!(
+                "Condición añadida: {}.",
+                effect_condition_kind_label(&first)
+            );
+            open_effect_condition_value_editor(ed, index, cond_idx);
+        }
+        SelectorPurpose::EffectConditionValue { effect, condition } => {
+            let Some(current) = ed
+                .effects
+                .get(effect)
+                .and_then(|effect| effect.requires.get(condition))
+                .cloned()
+            else {
+                return;
+            };
+            let kind = effect_condition_kind(&current);
+            if first == EFFECT_CUSTOM_VALUE {
+                let buffer = effect_condition_value_text(&current);
+                start_effect_condition_text_edit(ed, effect, condition, kind, buffer);
+                return;
+            }
+            match effect_condition_parse(kind, &first) {
+                Ok(updated) => {
+                    if updated != current {
+                        ed.push_history();
+                        ed.effects[effect].requires[condition] = updated;
+                    }
+                    ed.effect_edit = None;
+                    ed.status = format!(
+                        "Condición actualizada: {}.",
+                        effect_condition_kind_label(kind)
+                    );
+                }
+                Err(err) => ed.status = err,
+            }
+        }
+        SelectorPurpose::EffectActionAdd { index } => {
+            if ed.effects.get(index).is_none() {
+                return;
+            }
+            if first == "spawn" {
+                start_spawn_edit(ed, index, None);
+                return;
+            }
+            let Some(action) = effect_action_default(&first) else {
+                ed.status = "Acción de efecto inválida.".to_string();
+                return;
+            };
+            ed.push_history();
+            let act_idx = {
+                let effect = &mut ed.effects[index];
+                effect.actions.push(action);
+                effect.actions.len() - 1
+            };
+            ed.effect_act_scroll = usize::MAX;
+            ed.effect_edit = None;
+            ed.status = format!("Acción añadida: {}.", effect_action_kind_label(&first));
+            open_effect_action_value_editor(ed, index, act_idx);
+        }
+        SelectorPurpose::EffectActionValue { effect, action } => {
+            let Some(current) = ed
+                .effects
+                .get(effect)
+                .and_then(|effect| effect.actions.get(action))
+                .cloned()
+            else {
+                return;
+            };
+            let kind = effect_action_kind(&current);
+            if first == EFFECT_CUSTOM_VALUE {
+                let buffer = effect_action_value_text(&current);
+                start_effect_action_text_edit(ed, effect, action, kind, buffer);
+                return;
+            }
+            match effect_action_parse(kind, &first) {
+                Ok(updated) => {
+                    if updated != current {
+                        ed.push_history();
+                        ed.effects[effect].actions[action] = updated;
+                    }
+                    ed.effect_edit = None;
+                    ed.status = format!("Acción actualizada: {}.", effect_action_kind_label(kind));
+                }
+                Err(err) => ed.status = err,
+            }
+        }
+        SelectorPurpose::SpawnRace => {
+            let Some(spawn) = ed.spawn_edit.as_mut() else {
+                return;
+            };
+            let race = first.trim().to_string();
+            if race.is_empty() {
+                return;
+            }
+            spawn.race = race.clone();
+            // Si se está editando una única invocación existente, cambiar de
+            // monstruo actualiza esa colocación; con varias, solo afecta a las
+            // siguientes que se coloquen.
+            if spawn.count == 1 && spawn.placements.len() == 1 {
+                spawn.placements[0].race = race;
+            }
+            let label = spawn_race_label(&spawn.race);
+            ed.status = format!(
+                "Monstruo a invocar: {label}. Clic en el mapa para colocar ({}/{}).",
+                spawn.placements.len(),
+                spawn.count
+            );
+        }
+        SelectorPurpose::SpawnCount => {
+            let Ok(count) = first.trim().parse::<u32>() else {
+                ed.status = "Cantidad inválida.".to_string();
+                return;
+            };
+            let count = count.clamp(1, SPAWN_EDIT_MAX);
+            let Some(spawn) = ed.spawn_edit.as_mut() else {
+                return;
+            };
+            spawn.count = count;
+            spawn.placements.truncate(count as usize);
+            ed.status = format!(
+                "Cantidad fijada: {count} monstruo(s). Colocados {}/{}.",
+                spawn.placements.len(),
+                spawn.count
+            );
+        }
+        SelectorPurpose::EffectMultiAdd => {
+            add_effects_from_templates(ed, &values);
+        }
     }
 }
 
@@ -6512,6 +7364,22 @@ fn stairs_block_rect_at(ed: &EditorState, x: i32, y: i32) -> Option<(i32, i32, u
         .find(|(bx, by, w, h)| x >= *bx && y >= *by && x < bx + *w as i32 && y < by + *h as i32)
 }
 
+/// Bloque multipieza (escalera, foso 2x1/2x2 o bloqueo doble) que contiene
+/// la casilla indicada. Devuelve `None` para piezas de 1x1.
+fn feature_block_rect_at(ed: &EditorState, x: i32, y: i32) -> Option<(i32, i32, u32, u32)> {
+    let blocks = match ed.tile_at(x, y) {
+        Tile::Stairs => {
+            return stairs_block_rect_at(ed, x, y);
+        }
+        Tile::Pit { .. } => crate::gfx::map::pit_blocks_for_tiles(&ed.tiles, ed.width, ed.height),
+        Tile::Blocked => crate::gfx::map::blocked_blocks_for_tiles(&ed.tiles, ed.width, ed.height),
+        _ => return None,
+    };
+    blocks
+        .into_iter()
+        .find(|(bx, by, w, h)| x >= *bx && y >= *by && x < bx + *w as i32 && y < by + *h as i32)
+}
+
 fn tile_feature_label(ed: &EditorState, x: i32, y: i32) -> String {
     match ed.tile_at(x, y) {
         Tile::Stairs => {
@@ -6524,8 +7392,22 @@ fn tile_feature_label(ed: &EditorState, x: i32, y: i32) -> String {
             }
         }
         Tile::Trap { kind, .. } => format!("Trampa de {}", crate::game::event::trap_name(kind)),
-        Tile::Pit { .. } => "Foso".to_string(),
-        Tile::Blocked => "Roca / bloqueo".to_string(),
+        Tile::Pit { .. } => {
+            if let Some((_, _, w, h)) = feature_block_rect_at(ed, x, y)
+                && (w > 1 || h > 1)
+            {
+                format!("Foso {w}x{h}")
+            } else {
+                "Foso".to_string()
+            }
+        }
+        Tile::Blocked => {
+            if feature_block_rect_at(ed, x, y).is_some() {
+                "Bloqueo doble".to_string()
+            } else {
+                "Roca / bloqueo".to_string()
+            }
+        }
         Tile::Door { .. } => "Puerta".to_string(),
         Tile::SecretDoor { .. } => "Puerta secreta".to_string(),
         Tile::Wall => "Muro".to_string(),
@@ -6842,35 +7724,37 @@ fn palette_card_rect(grid: Rect, card_w: f32, card_h: f32, row: usize, col: usiz
     )
 }
 
-fn footer_help(step: EditorStep, entity_tool_active: bool) -> &'static str {
+fn footer_help(step: EditorStep, entity_tool_active: bool, selection_mode: bool) -> &'static str {
     match step {
         EditorStep::Size => {
-            "T: misión/campaña · Clic/A/H: ancho y alto · Flechas ±1 · C/F tableros · F9 submenú · F5 guardar"
+            "T: misión/campaña · Clic/A/H: ancho y alto · C/F tableros · F5 guardar · F9 submenú · F10 menú principal"
         }
         EditorStep::Campaign => {
-            "↑↓ campo · 1-7 editar · N nueva misión · Enter guardar · F9 submenú · Esc atrás"
+            "↑↓ campo · 1-7 editar · N nueva misión · Enter guardar · F9 submenú · Esc atrás · F10 menú principal"
         }
         EditorStep::Paint => {
-            if entity_tool_active {
-                "Clic: colocar/elegir · arrastrar: mover · R girar · P trampa · Supr borrar · clic der.: borrar"
+            if selection_mode {
+                "Clic: elegir · arrastrar: mover · R girar · Supr borrar · clic der.: deseleccionar · F10 menú"
+            } else if entity_tool_active {
+                "Clic: colocar/elegir · arrastrar: mover · R girar · P trampa · Supr borrar · clic der.: seleccionar · F10 menú"
             } else {
-                "Clic: pintar · Clic der.: elegir (repetir: siguiente) · arrastrar: mover · R girar · Supr borrar"
+                "Clic: pintar · Clic der.: seleccionar/deseleccionar · arrastrar: mover · R girar · Supr borrar · F10 menú"
             }
         }
         EditorStep::Effects => {
-            "A añadir · Supr borrar · 1-6 editar · ↑↓ elegir · F9 submenú · Enter tesoros · Esc atrás"
+            "A añadir · M varios · Supr/X borrar · ↑↓ · 1 trigger · 2 sala · 3 id · 4 mensaje · 5 objetivo · 6 repetir · F9 submenú · Enter tesoros · Esc atrás · F10 menú"
         }
         EditorStep::Treasures => {
-            "A añadir · M varios · Supr/X borrar · ↑↓ · 1-5 selector/editar · Enter misión · Esc atrás"
+            "A añadir · M varios · Supr/X borrar · ↑↓ · 1-5 editar · Enter misión · Esc atrás · F10 menú"
         }
         EditorStep::Mission => {
-            "↑↓ campo · 1 Título · 2 Descripción · 3 Objetivo · 4 Notas · Enter lógica · Esc atrás"
+            "↑↓ campo · 1 Título · 2 Descripción · 3 Objetivo · 4 Notas · Enter lógica · Esc atrás · F10 menú"
         }
         EditorStep::Logic => {
-            "1-5 objetivo · T texto · I objeto · K llave · M mueble · N enemigo · E efecto · L puerta · Esc atrás"
+            "1-5 objetivo · T texto · I objeto · K llave · M mueble · N enemigo · E efecto · L puerta · F10 menú"
         }
         EditorStep::Save => {
-            "Enter/F5 guardar y jugar · F6 probar · F9 submenú · ←→ nº misión · Esc menú"
+            "Enter/F5 guardar y jugar · F6 probar · F9 submenú · ←→ nº misión · Esc/F10 menú principal"
         }
     }
 }
@@ -7050,6 +7934,7 @@ fn apply_entry_choice(ed: &mut EditorState, choice: usize) {
     match choice {
         0 => {
             *ed = EditorState::new();
+            ed.selection_mode = true;
             ed.kind = EditorKind::Campaign;
             ed.name = "campana_custom".to_string();
             ed.campaign_name_auto = true;
@@ -7061,6 +7946,7 @@ fn apply_entry_choice(ed: &mut EditorState, choice: usize) {
         }
         1 => {
             *ed = EditorState::new();
+            ed.selection_mode = true;
             ed.kind = EditorKind::Mission;
             ed.status =
                 "Nueva misión en blanco. Flechas/IzqDer: tamaño. Enter: pintar.".to_string();
@@ -7070,11 +7956,11 @@ fn apply_entry_choice(ed: &mut EditorState, choice: usize) {
     }
 }
 
-fn handle_load_dialog(ed: &mut EditorState) {
+fn handle_load_dialog(ed: &mut EditorState) -> bool {
     if ed.load_menu {
-        handle_entry_menu(ed);
+        handle_entry_menu(ed)
     } else {
-        handle_edit_list(ed);
+        handle_edit_list(ed)
     }
 }
 
@@ -7110,7 +7996,7 @@ fn entry_menu_layout() -> ([Rect; 3], Option<Rect>) {
     (rects, info)
 }
 
-fn handle_entry_menu(ed: &mut EditorState) {
+fn handle_entry_menu(ed: &mut EditorState) -> bool {
     use macroquad::prelude::*;
     const OPTIONS: usize = 3;
     let (rects, _) = entry_menu_layout();
@@ -7118,8 +8004,9 @@ fn handle_entry_menu(ed: &mut EditorState) {
         ed.load_open = false;
         ed.load_menu = false;
         ed.load_hold_dir = 0;
-        ed.status = "Submenú cerrado: misión nueva en blanco.".to_string();
-        return;
+        ed.load_delete_pending = None;
+        ed.status = "Volviendo al menú principal.".to_string();
+        return true;
     }
     if is_key_pressed(KeyCode::Up) {
         ed.load_index = ed.load_index.saturating_sub(1);
@@ -7173,23 +8060,68 @@ fn handle_entry_menu(ed: &mut EditorState) {
         let choice = ed.load_index.min(OPTIONS - 1);
         apply_entry_choice(ed, choice);
     }
+    false
 }
 
-fn handle_edit_list(ed: &mut EditorState) {
+fn handle_edit_list(ed: &mut EditorState) -> bool {
     use macroquad::prelude::*;
     let area = load_dialog_rect();
     let rows = load_visible_rows(area);
+    if is_key_pressed(KeyCode::Escape) && ed.load_delete_pending.is_some() {
+        let pending = ed.load_delete_pending.take().unwrap_or_default();
+        ed.status = format!("Borrado cancelado: {pending}.");
+        return false;
+    }
     if is_key_pressed(KeyCode::Escape)
         || is_key_pressed(KeyCode::Left)
         || is_key_pressed(KeyCode::Backspace)
     {
         leave_load_folder(ed);
-        return;
+        return false;
     }
     let entries = load_browser_entries(ed);
     let total = entries.len();
     if total == 0 {
-        return;
+        return false;
+    }
+    if is_key_pressed(KeyCode::Delete) {
+        let index = ed.load_index.min(total - 1);
+        match &entries[index] {
+            LoadEntry::Mission { label, path } => {
+                if ed.load_delete_pending.as_deref() == Some(path.as_str()) {
+                    match delete_mission_file(path) {
+                        Ok(()) => {
+                            ed.load_delete_pending = None;
+                            ed.load_files = EditorState::mission_files();
+                            let new_total = load_browser_entries(ed).len();
+                            ed.load_index = ed.load_index.min(new_total.saturating_sub(1));
+                            ed.load_scroll = 0;
+                            ed.status = format!("Misión borrada: {label}.");
+                        }
+                        Err(err) => {
+                            ed.load_delete_pending = None;
+                            ed.status = format!("No se pudo borrar {label}: {err}");
+                        }
+                    }
+                } else {
+                    ed.load_delete_pending = Some(path.clone());
+                    ed.status = format!(
+                        "¿Borrar la misión {label}? Pulsa Supr otra vez para confirmar o Esc para cancelar."
+                    );
+                }
+            }
+            LoadEntry::Folder { name, .. } => {
+                ed.load_delete_pending = None;
+                ed.status = format!(
+                    "Entra en la carpeta {name}/ para borrar sus misiones (no se borran carpetas completas)."
+                );
+            }
+            LoadEntry::Parent { .. } => {
+                ed.load_delete_pending = None;
+                ed.status = "Selecciona una misión para borrarla.".to_string();
+            }
+        }
+        return false;
     }
     let now = get_time();
     let up_pressed = is_key_pressed(KeyCode::Up);
@@ -7292,6 +8224,19 @@ fn handle_edit_list(ed: &mut EditorState) {
             let _ = activate_load_entry(ed, &entry);
         }
     }
+    false
+}
+
+/// Borra del disco una misión de `maps/` (solo archivos .txt dentro de maps/).
+fn delete_mission_file(path: &str) -> Result<(), String> {
+    if !path.starts_with("maps/") || !path.ends_with(".txt") || path.contains("..") {
+        return Err("ruta no permitida".to_string());
+    }
+    let full = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(path);
+    if !full.is_file() {
+        return Err("el archivo ya no existe".to_string());
+    }
+    std::fs::remove_file(&full).map_err(|e| e.to_string())
 }
 
 fn draw_entry_row(area: Rect, row: usize, label: &str, selected: bool, hot: bool, folder: bool) {
@@ -7341,7 +8286,7 @@ const ENTRY_OPTIONS: [EntryOption; 3] = [
         title: "Crear campaña",
         hint: "Carpeta maps/<nombre>/ con campana.txt y misiones",
         tag: "NUEVA CAMPAÑA",
-        icon: "images/Tiles/Throne_room.png",
+        icon: "images/Editor/menu_crear_campana.png",
         description: "Organiza una campaña completa en su propia carpeta, con narrativa y varias misiones dentro.",
         bullets: &[
             "Crea maps/<nombre>/campana.txt con historia, reglas, notas y cartas.",
@@ -7354,7 +8299,7 @@ const ENTRY_OPTIONS: [EntryOption; 3] = [
         title: "Crear misión",
         hint: "Archivo suelto maps/<nombre>.txt",
         tag: "MISIÓN SUELTA",
-        icon: "images/Items/Stairway.png",
+        icon: "images/Editor/menu_crear_mision.png",
         description: "Un único archivo .txt listo para jugar o compartir, sin carpeta de campaña.",
         bullets: &[
             "Se guarda en maps/<nombre>.txt.",
@@ -7367,7 +8312,7 @@ const ENTRY_OPTIONS: [EntryOption; 3] = [
         title: "Editar misión",
         hint: "Carga y modifica una misión guardada",
         tag: "EDITAR",
-        icon: "images/Items/Portal.png",
+        icon: "images/Editor/menu_editar_mision.png",
         description: "Abre una misión ya guardada y sigue trabajando exactamente sobre su archivo original.",
         bullets: &[
             "Misiones sueltas, de campaña o expansiones de maps/.",
@@ -7611,7 +8556,7 @@ fn draw_entry_menu(ed: &EditorState, assets: &Assets) {
     }
 
     crate::gfx::menu::text_centered(
-        "↑ ↓ elegir  ·  Enter empezar  ·  1 / 2 / 3 acceso directo  ·  Esc volver",
+        "↑ ↓ elegir  ·  Enter empezar  ·  1 / 2 / 3 acceso directo  ·  Esc/F10 menú principal",
         cx,
         h - 24.0,
         11.5,
@@ -7694,9 +8639,9 @@ fn draw_edit_list(ed: &EditorState) {
         }
     }
     let hint = if ed.load_dir.is_empty() {
-        "↑↓ mantener · rueda · Enter/clic abrir carpeta o misión · Esc volver al submenú"
+        "↑↓ mantener · rueda · Enter/clic abrir · Supr borrar misión · Esc submenú · F10 menú principal"
     } else {
-        "↑↓ mantener · rueda · Enter/clic abrir/cargar · ←/Esc/Retroceso subir de carpeta"
+        "↑↓ mantener · rueda · Enter/clic abrir/cargar · Supr borrar · ←/Esc/Retroceso subir · F10 menú principal"
     };
     crate::gfx::menu::text(
         hint,
@@ -8297,11 +9242,12 @@ fn draw_bottom_bar(ed: &EditorState) {
         11.0,
         Color::new(1.0, 0.92, 0.68, 1.0),
     );
-    let help = crate::gfx::menu::ellipsis(
-        footer_help(ed.step, ed.entity_tool_active),
-        (w * 0.44).max(160.0),
-        10,
-    );
+    let help_text = if ed.spawn_edit.is_some() {
+        "Clic mapa: colocar · clic der./Retroceso: quitar · M monstruo · Enter confirmar · Esc cancelar"
+    } else {
+        footer_help(ed.step, ed.entity_tool_active, ed.selection_mode)
+    };
+    let help = crate::gfx::menu::ellipsis(help_text, (w * 0.44).max(160.0), 10);
     let size = crate::gfx::menu::scaled(10.0).round() as u16;
     let dims = measure_text(&help, None, size, 1.0);
     crate::gfx::menu::text(
@@ -8506,23 +9452,37 @@ fn tile_editor_icon(tile: Tile) -> Option<&'static str> {
     }
 }
 
+fn hsv_to_rgb(h: f32, s: f32, v: f32) -> (f32, f32, f32) {
+    let h = (h.rem_euclid(1.0)) * 6.0;
+    let i = h.floor() as i32;
+    let f = h - i as f32;
+    let p = v * (1.0 - s);
+    let q = v * (1.0 - s * f);
+    let t = v * (1.0 - s * (1.0 - f));
+    match i.rem_euclid(6) {
+        0 => (v, t, p),
+        1 => (q, v, p),
+        2 => (p, v, t),
+        3 => (p, q, v),
+        4 => (t, p, v),
+        _ => (v, p, q),
+    }
+}
+
+/// Color opaco de cada sala para la paleta; el pasillo (0) es gris neutro y
+/// cada sala recibe un tono distinto (ángulo áureo para separar vecinas).
+fn room_swatch_color(room: u32) -> Color {
+    if room == 0 {
+        return Color::new(0.42, 0.42, 0.48, 1.0);
+    }
+    let hue = (room as f32 * 137.508) / 360.0;
+    let (r, g, b) = hsv_to_rgb(hue, 0.55, 0.95);
+    Color::new(r, g, b, 1.0)
+}
+
 fn room_tint_color(room: u32) -> Color {
-    const TINTS: [[f32; 3]; 12] = [
-        [0.95, 0.55, 0.35],
-        [0.35, 0.75, 0.95],
-        [0.45, 0.85, 0.45],
-        [0.85, 0.75, 0.30],
-        [0.75, 0.45, 0.90],
-        [0.30, 0.85, 0.75],
-        [0.95, 0.45, 0.65],
-        [0.60, 0.65, 0.95],
-        [0.90, 0.65, 0.30],
-        [0.45, 0.80, 0.60],
-        [0.80, 0.55, 0.55],
-        [0.55, 0.70, 0.45],
-    ];
-    let t = TINTS[(room as usize * 5) % TINTS.len()];
-    Color::new(t[0], t[1], t[2], 0.16)
+    let c = room_swatch_color(room);
+    Color::new(c.r, c.g, c.b, 0.30)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -8672,6 +9632,55 @@ fn door_hit_at_pixel(ed: &EditorState, mx: f32, my: f32) -> Option<usize> {
     best.map(|(_, i)| i)
 }
 
+/// Vuelve al modo Seleccionar: sin brocha activa, cuadrado bajo el cursor y
+/// clic derecho para deseleccionar.
+fn enter_selection_mode(ed: &mut EditorState) {
+    ed.clear_selection();
+    ed.selected_room = None;
+    ed.selection_mode = true;
+    ed.entity_tool_active = false;
+    ed.room_paint = None;
+    ed.room_tile_choice = None;
+    ed.room_split_tool = false;
+    ed.room_split_drag = None;
+    ed.link_start = None;
+    ed.rotation = 0;
+    ed.status =
+        "Selección: clic en un objeto para elegirlo · arrastrar para mover · R girar · Supr borrar · clic der.: deseleccionar"
+            .to_string();
+}
+
+/// Elige el primer objeto bajo el cursor en modo Seleccionar; si no hay,
+/// deselecciona (y deja la sala activa para el inspector si es una sala).
+fn select_object_at_cursor(
+    ed: &mut EditorState,
+    cell: Option<(i32, i32)>,
+    mx: f32,
+    my: f32,
+) -> bool {
+    let hits = selection_hits_at(ed, cell, mx, my);
+    if let Some(hit) = hits.first() {
+        let (cx, cy) = cell.unwrap_or((0, 0));
+        ed.selected_room = None;
+        if ed.select_placed(hit.kind, hit.index, cx, cy) {
+            return true;
+        }
+    }
+    ed.clear_selection();
+    if let Some((cx, cy)) = cell
+        && ed.room_id_at(cx, cy) > 0
+    {
+        let room = ed.room_id_at(cx, cy);
+        ed.selected_room = Some(room);
+        ed.status =
+            format!("Sala {room} seleccionada · Inspector abajo a la izquierda · F2 limpia");
+    } else {
+        ed.selected_room = None;
+        ed.status = "Sin elemento seleccionado.".to_string();
+    }
+    false
+}
+
 fn selection_hit_at(
     ed: &EditorState,
     sel: EditorSelection,
@@ -8710,7 +9719,7 @@ fn selection_hit_at(
 
 /// Todos los elementos seleccionables bajo una casilla, de arriba a abajo:
 /// puertas de borde, muebles/items, monstruos, héroes, elemento del terreno
-/// (escalera, trampa, foso...) y ficha de habitación. Clic derecho repite
+/// (escalera, trampa, foso...) y loseta de habitación. Clic derecho repite
 /// para ir pasando entre elementos apilados.
 fn selection_hits_at(
     ed: &EditorState,
@@ -8878,18 +9887,44 @@ fn draw_grid(ed: &EditorState, assets: &Assets) {
     let (ox, oy, tile) = tile_px(ed, panel_width(ed));
     let rooms = ed.effective_room_ids();
     let stair_blocks = crate::gfx::map::stairs_blocks_for_tiles(&ed.tiles, ed.width, ed.height);
-    let mut stair_covered: HashSet<(i32, i32)> = HashSet::new();
-    let mut stair_spans = Vec::new();
+    let mut multi_covered: HashSet<(i32, i32)> = HashSet::new();
+    let mut multi_spans: Vec<(i32, i32, u32, u32, crate::gfx::assets::TileIcon)> = Vec::new();
     for (bx, by, w, h) in stair_blocks {
         let Some(art) = crate::gfx::map::stairs_art(w, h) else {
             continue;
         };
         for sy in by..by + h as i32 {
             for sx in bx..bx + w as i32 {
-                stair_covered.insert((sx, sy));
+                multi_covered.insert((sx, sy));
             }
         }
-        stair_spans.push((bx, by, w, h, art));
+        multi_spans.push((bx, by, w, h, art));
+    }
+    if ed.layers.traps {
+        for (bx, by, w, h) in crate::gfx::map::pit_blocks_for_tiles(&ed.tiles, ed.width, ed.height)
+        {
+            let art = if w == 2 && h == 2 {
+                crate::gfx::assets::TileIcon::PitSquare
+            } else {
+                crate::gfx::assets::TileIcon::PitDouble
+            };
+            for sy in by..by + h as i32 {
+                for sx in bx..bx + w as i32 {
+                    multi_covered.insert((sx, sy));
+                }
+            }
+            multi_spans.push((bx, by, w, h, art));
+        }
+        for (bx, by, w, h) in
+            crate::gfx::map::blocked_blocks_for_tiles(&ed.tiles, ed.width, ed.height)
+        {
+            for sy in by..by + h as i32 {
+                for sx in bx..bx + w as i32 {
+                    multi_covered.insert((sx, sy));
+                }
+            }
+            multi_spans.push((bx, by, w, h, crate::gfx::assets::TileIcon::BlockedDouble));
+        }
     }
     for y in 0..ed.height as i32 {
         for x in 0..ed.width as i32 {
@@ -8936,7 +9971,7 @@ fn draw_grid(ed: &EditorState, assets: &Assets) {
             }
             if ed.layers.terrain
                 && tile >= 14.0
-                && !stair_covered.contains(&(x, y))
+                && !multi_covered.contains(&(x, y))
                 && let Some(path) = tile_editor_icon(kind)
             {
                 let rot = ed.tile_rotation_at(x, y);
@@ -8956,9 +9991,9 @@ fn draw_grid(ed: &EditorState, assets: &Assets) {
             draw_rectangle_lines(px, py, tile, tile, 1.0, BLACK);
         }
     }
-    // Escaleras multipieza: un solo PNG para toda la ficha (p. ej. 2x2).
+    // Escaleras, fosos y bloqueos multipieza: un solo PNG para toda la loseta.
     if ed.layers.terrain {
-        for (bx, by, w, h, art) in &stair_spans {
+        for (bx, by, w, h, art) in &multi_spans {
             let rot = ed.tile_rotation_at(*bx, *by);
             draw_furniture_oriented(
                 assets,
@@ -8967,12 +10002,12 @@ fn draw_grid(ed: &EditorState, assets: &Assets) {
                 oy + *by as f32 * tile,
                 *w as f32 * tile,
                 *h as f32 * tile,
-                (rot / 90) as u8,
+                crate::gfx::map::block_art_quarter_turns(*w, *h, rot),
                 WHITE,
             );
         }
     }
-    // Fichas de habitación existentes (debajo de muros/entidades).
+    // Losetas de habitación existentes (debajo de muros/entidades).
     for rt in &ed.room_tiles {
         if !ed.layers.terrain {
             break;
@@ -9015,6 +10050,52 @@ fn draw_grid(ed: &EditorState, assets: &Assets) {
                     .iter()
                     .find(|d| d.x == x && d.y == y && d.dir == dir)
                 {
+                    // Las puertas dobles ocupan dos bordes contiguos: un solo
+                    // PNG doble dibujado desde la casilla ancla (menor x/y).
+                    if d.double {
+                        let prev = if d.dir == 0 {
+                            (d.x, d.y - 1)
+                        } else {
+                            (d.x - 1, d.y)
+                        };
+                        if ed
+                            .doors
+                            .iter()
+                            .any(|o| o.double && o.dir == d.dir && o.x == prev.0 && o.y == prev.1)
+                        {
+                            continue;
+                        }
+                    }
+                    // La puerta secreta usa su ficha propia de casilla completa
+                    // (SecretDoor.png); el bloqueo/efecto sigue en el borde.
+                    if d.secret
+                        && draw_icon(
+                            assets,
+                            crate::gfx::assets::tile_icon(
+                                crate::gfx::assets::TileIcon::SecretClosed,
+                            ),
+                            px + 1.0,
+                            py + 1.0,
+                            tile - 2.0,
+                        )
+                    {
+                        continue;
+                    }
+                    let path = if d.double {
+                        "images/Doors/Door_Double.png"
+                    } else {
+                        crate::gfx::assets::door_kind_icon(d.kind, d.open)
+                    };
+                    let tint = if d.open {
+                        Color::new(1.0, 1.0, 1.0, 0.72)
+                    } else {
+                        WHITE
+                    };
+                    if crate::gfx::assets::draw_edge_door(
+                        assets, path, px, py, tile, dir, d.double, tint,
+                    ) {
+                        continue;
+                    }
                     let color = if d.secret {
                         Color::new(0.62, 0.38, 0.82, 1.0)
                     } else if d.open {
@@ -9110,6 +10191,70 @@ fn draw_grid(ed: &EditorState, assets: &Assets) {
             tile - 4.0,
             2.5,
             Color::new(0.4, 0.95, 1.0, 0.95),
+        );
+    }
+    // Portales A → B (un solo sentido) y destinos mágicos numerados.
+    for p in &ed.portals {
+        let (ax, ay) = (
+            ox + p.ax as f32 * tile + tile / 2.0,
+            oy + p.ay as f32 * tile + tile / 2.0,
+        );
+        let (bx, by) = (
+            ox + p.bx as f32 * tile + tile / 2.0,
+            oy + p.by as f32 * tile + tile / 2.0,
+        );
+        draw_line(
+            ax,
+            ay,
+            bx,
+            by,
+            (tile * 0.10).max(1.5),
+            Color::new(0.75, 0.55, 1.0, 0.55),
+        );
+        for (tx, ty, art) in [
+            (p.ax, p.ay, crate::gfx::assets::TileIcon::TeleportA),
+            (p.bx, p.by, crate::gfx::assets::TileIcon::TeleportB),
+        ] {
+            let px = ox + tx as f32 * tile;
+            let py = oy + ty as f32 * tile;
+            let _ = draw_icon(
+                assets,
+                crate::gfx::assets::tile_icon(art),
+                px + tile * 0.04,
+                py + tile * 0.04,
+                tile * 0.92,
+            );
+        }
+    }
+    if let Some((sx, sy)) = ed.portal_start {
+        let px = ox + sx as f32 * tile;
+        let py = oy + sy as f32 * tile;
+        let _ = draw_icon(
+            assets,
+            crate::gfx::assets::tile_icon(crate::gfx::assets::TileIcon::TeleportA),
+            px + tile * 0.04,
+            py + tile * 0.04,
+            tile * 0.92,
+        );
+        draw_rectangle_lines(px + 2.0, py + 2.0, tile - 4.0, tile - 4.0, 2.5, YELLOW);
+    }
+    for &(number, tx, ty) in &ed.teleports {
+        let px = ox + tx as f32 * tile;
+        let py = oy + ty as f32 * tile;
+        let badge = (tile * 0.48).clamp(10.0, 20.0);
+        let bx = px + (tile - badge) / 2.0;
+        let by = py + (tile - badge) / 2.0;
+        draw_rectangle(bx, by, badge, badge, Color::new(0.22, 0.12, 0.36, 0.92));
+        draw_rectangle_lines(bx, by, badge, badge, 1.5, Color::new(0.85, 0.70, 1.0, 1.0));
+        let label = number.to_string();
+        let size = (badge * 0.72).max(8.0);
+        let width = measure_text(&label, None, size as u16, 1.0).width;
+        draw_text(
+            &label,
+            bx + (badge - width) / 2.0,
+            by + badge * 0.78,
+            size,
+            Color::new(0.95, 0.90, 1.0, 1.0),
         );
     }
     for &(ex, ey) in &ed.entries {
@@ -9266,6 +10411,75 @@ fn draw_grid(ed: &EditorState, assets: &Assets) {
         draw_rectangle_lines(px, py, pw, ph, 2.5, Color::new(1.0, 0.25, 0.25, 0.95));
     }
 
+    // Invocaciones en edición: marca cada monstruo ya colocado sobre el mapa.
+    if ed.step == EditorStep::Effects
+        && let Some(spawn) = &ed.spawn_edit
+    {
+        for (i, placement) in spawn.placements.iter().enumerate() {
+            let px = ox + placement.x as f32 * tile;
+            let py = oy + placement.y as f32 * tile;
+            draw_rectangle(
+                px + 1.0,
+                py + 1.0,
+                (tile - 2.0).max(2.0),
+                (tile - 2.0).max(2.0),
+                Color::new(0.98, 0.78, 0.22, 0.20),
+            );
+            if let Some(path) = monster_palette_image(&placement.race) {
+                draw_furniture_oriented(
+                    assets,
+                    path,
+                    px + tile * 0.08,
+                    py + tile * 0.08,
+                    (tile * 0.84).max(2.0),
+                    (tile * 0.84).max(2.0),
+                    0,
+                    WHITE,
+                );
+            } else {
+                let name = spawn_race_label(&placement.race);
+                crate::gfx::menu::text_centered(
+                    &name.chars().next().unwrap_or('M').to_string(),
+                    px + tile / 2.0,
+                    py + tile * 0.68,
+                    (tile * 0.55).max(8.0),
+                    WHITE,
+                );
+            }
+            draw_rectangle_lines(
+                px + 1.5,
+                py + 1.5,
+                (tile - 3.0).max(2.0),
+                (tile - 3.0).max(2.0),
+                2.0,
+                crate::gfx::menu::GOLD,
+            );
+            let badge = (tile * 0.42).clamp(9.0, 17.0);
+            draw_rectangle(
+                px + 2.0,
+                py + 2.0,
+                badge,
+                badge,
+                Color::new(0.08, 0.06, 0.10, 0.92),
+            );
+            draw_rectangle_lines(
+                px + 2.0,
+                py + 2.0,
+                badge,
+                badge,
+                1.0,
+                crate::gfx::menu::GOLD,
+            );
+            crate::gfx::menu::text_centered(
+                &format!("{}", i + 1),
+                px + 2.0 + badge / 2.0,
+                py + 2.0 + badge * 0.72,
+                (badge * 0.62).max(7.5),
+                crate::gfx::menu::GOLD,
+            );
+        }
+    }
+
     // Hover y previsualización de la pieza activa.
     let (mx, my) = mouse_position();
     let mp = vec2(mx, my);
@@ -9273,7 +10487,64 @@ fn draw_grid(ed: &EditorState, assets: &Assets) {
         && let Some((cx, cy)) = pixel_to_cell_editor(ed, mx, my, panel_width(ed))
     {
         let mut previewed = false;
-        if ed.step == EditorStep::Paint && ed.room_tile_choice.is_some() {
+        if ed.step == EditorStep::Effects
+            && let Some(spawn) = &ed.spawn_edit
+        {
+            let px = ox + cx as f32 * tile;
+            let py = oy + cy as f32 * tile;
+            let can_place = spawn.placements.len() < spawn.count as usize
+                && spawn_cell_valid(ed, cx, cy)
+                && !spawn.placements.iter().any(|p| p.x == cx && p.y == cy);
+            let color = if can_place {
+                crate::gfx::menu::GOLD
+            } else {
+                Color::new(1.0, 0.32, 0.28, 0.95)
+            };
+            draw_rectangle(
+                px + 2.0,
+                py + 2.0,
+                (tile - 4.0).max(2.0),
+                (tile - 4.0).max(2.0),
+                if can_place {
+                    Color::new(0.98, 0.78, 0.22, 0.14)
+                } else {
+                    Color::new(1.0, 0.25, 0.20, 0.14)
+                },
+            );
+            if let Some(path) = monster_palette_image(&spawn.race) {
+                draw_furniture_oriented(
+                    assets,
+                    path,
+                    px + tile * 0.08,
+                    py + tile * 0.08,
+                    (tile * 0.84).max(2.0),
+                    (tile * 0.84).max(2.0),
+                    0,
+                    Color::new(1.0, 1.0, 1.0, if can_place { 0.62 } else { 0.28 }),
+                );
+            }
+            draw_rectangle_lines(
+                px + 1.5,
+                py + 1.5,
+                (tile - 3.0).max(2.0),
+                (tile - 3.0).max(2.0),
+                2.0,
+                color,
+            );
+            previewed = true;
+        } else if ed.step == EditorStep::Paint && ed.selection_mode {
+            let px = ox + cx as f32 * tile;
+            let py = oy + cy as f32 * tile;
+            draw_rectangle(
+                px + 2.0,
+                py + 2.0,
+                tile - 4.0,
+                tile - 4.0,
+                Color::new(0.95, 0.80, 0.35, 0.12),
+            );
+            draw_rectangle_lines(px + 1.5, py + 1.5, tile - 3.0, tile - 3.0, 2.0, YELLOW);
+            previewed = true;
+        } else if ed.step == EditorStep::Paint && ed.room_tile_choice.is_some() {
             if let Some(i) = ed.room_tile_choice
                 && let Some((name, _)) = crate::map::room_tile::ROOM_TILE_IMAGES.get(i)
             {
@@ -9310,33 +10581,37 @@ fn draw_grid(ed: &EditorState, assets: &Assets) {
             }
         } else if ed.step == EditorStep::Paint
             && !ed.entity_tool_active
-            && ed.brush == Brush::Stairs
+            && let Some((fw, fh)) = ed.brush.multi_footprint(ed.rotation)
         {
-            let bx = cx.clamp(0, (ed.width as i32 - 2).max(0));
-            let by = cy.clamp(0, (ed.height as i32 - 2).max(0));
+            let bx = cx.clamp(0, (ed.width as i32 - fw as i32).max(0));
+            let by = cy.clamp(0, (ed.height as i32 - fh as i32).max(0));
             let px = ox + bx as f32 * tile;
             let py = oy + by as f32 * tile;
             let ghost = Color::new(1.0, 1.0, 1.0, 0.55);
-            let path = crate::gfx::assets::tile_icon(crate::gfx::assets::TileIcon::Stairs);
+            let path = if ed.brush == Brush::Stairs {
+                crate::gfx::assets::tile_icon(crate::gfx::assets::TileIcon::Stairs)
+            } else {
+                ed.brush.icon()
+            };
             if !draw_furniture_oriented(
                 assets,
                 path,
                 px,
                 py,
-                tile * 2.0,
-                tile * 2.0,
-                (ed.rotation / 90) as u8,
+                fw as f32 * tile,
+                fh as f32 * tile,
+                crate::gfx::map::block_art_quarter_turns(fw, fh, ed.rotation),
                 ghost,
             ) {
                 draw_rectangle(
                     px,
                     py,
-                    tile * 2.0,
-                    tile * 2.0,
+                    fw as f32 * tile,
+                    fh as f32 * tile,
                     Color::new(1.0, 1.0, 1.0, 0.18),
                 );
             }
-            draw_rectangle_lines(px, py, tile * 2.0, tile * 2.0, 2.0, YELLOW);
+            draw_rectangle_lines(px, py, fw as f32 * tile, fh as f32 * tile, 2.0, YELLOW);
             previewed = true;
         } else if ed.step == EditorStep::Paint
             && !ed.entity_tool_active
@@ -9742,7 +11017,7 @@ fn draw_board_hud(ed: &EditorState, _assets: &Assets, ox: f32, oy: f32, tile: f3
     use macroquad::prelude::*;
     let rooms = ed.effective_room_ids();
 
-    // Huellas de muebles, fichas y entidades.
+    // Huellas de muebles, losetas y entidades.
     if ed.layers.footprints {
         for f in &ed.furniture {
             let (bw, bh) = ed.base_footprint(f);
@@ -10112,7 +11387,7 @@ fn draw_room_inspector(
     let mut y = rect.y + 46.0;
     let lines = [
         format!("Rol: {}", tags.join(" / ")),
-        format!("Casillas: {} · Ficha: {tile_name}", cells.len()),
+        format!("Casillas: {} · Loseta: {tile_name}", cells.len()),
         format!("Héroes {heroes} · Enemigos {enemies} · Muebles {furniture} · Trampas {traps}"),
         format!(
             "Tesoros {treasures} · Efectos {effects} · Puertas {} · Cerraduras {locks}",
@@ -10254,7 +11529,7 @@ fn draw_panel(ed: &mut EditorState, assets: &Assets) {
         EditorStep::Paint => {
             draw_palette_body(ed, assets, &layout);
         }
-        EditorStep::Effects => draw_effects_body(ed, layout.body),
+        EditorStep::Effects => draw_effects_body(ed, assets, layout.body),
         EditorStep::Treasures => draw_treasures_body(ed, assets, layout.body),
         EditorStep::Mission => draw_mission_body(ed, layout.body),
         EditorStep::Logic => draw_logic_body(ed, layout.body),
@@ -10392,6 +11667,26 @@ fn draw_palette_body(ed: &EditorState, assets: &Assets, layout: &PanelLayout) {
                     thumb.y + thumb.h * 0.68,
                     26.0,
                     crate::gfx::menu::GOLD,
+                );
+                true
+            } else if let PaletteAction::Room(id) = entry.action {
+                let color = room_swatch_color(id);
+                let sw = (thumb.w - 24.0).max(8.0);
+                let sh = (thumb.h - 14.0).max(8.0);
+                draw_rectangle(
+                    thumb.x + (thumb.w - sw) / 2.0,
+                    thumb.y + (thumb.h - sh) / 2.0,
+                    sw,
+                    sh,
+                    color,
+                );
+                draw_rectangle_lines(
+                    thumb.x + (thumb.w - sw) / 2.0,
+                    thumb.y + (thumb.h - sh) / 2.0,
+                    sw,
+                    sh,
+                    1.5,
+                    Color::new(0.05, 0.04, 0.08, 0.85),
                 );
                 true
             } else {
@@ -10599,16 +11894,41 @@ fn draw_piece_info(ed: &EditorState, assets: &Assets, info_rect: Rect, category:
         img_rect.h,
         Color::new(0.05, 0.04, 0.08, 0.85),
     );
-    let drawn = info.image.is_some_and(|path| {
-        crate::gfx::assets::draw_fit(
-            assets,
-            path,
-            img_rect.x + 3.0,
-            img_rect.y + 3.0,
-            img_rect.w - 6.0,
-            img_rect.h - 6.0,
-        )
-    });
+    let room_paint_swatch =
+        (ed.step == EditorStep::Paint && !ed.entity_tool_active && ed.brush == Brush::Floor)
+            .then_some(ed.room_paint)
+            .flatten();
+    let drawn = if let Some(id) = room_paint_swatch {
+        let sw = (img_rect.w - 12.0).max(8.0);
+        let sh = (img_rect.h - 12.0).max(8.0);
+        draw_rectangle(
+            img_rect.x + 6.0,
+            img_rect.y + 6.0,
+            sw,
+            sh,
+            room_swatch_color(id),
+        );
+        draw_rectangle_lines(
+            img_rect.x + 6.0,
+            img_rect.y + 6.0,
+            sw,
+            sh,
+            1.5,
+            Color::new(0.05, 0.04, 0.08, 0.85),
+        );
+        true
+    } else {
+        info.image.is_some_and(|path| {
+            crate::gfx::assets::draw_fit(
+                assets,
+                path,
+                img_rect.x + 3.0,
+                img_rect.y + 3.0,
+                img_rect.w - 6.0,
+                img_rect.h - 6.0,
+            )
+        })
+    };
     if !drawn {
         let ch = info.label.chars().next().unwrap_or('?').to_string();
         crate::gfx::menu::text_centered(
@@ -10922,71 +12242,2831 @@ fn effect_trigger_label(trigger: EffectTrigger) -> &'static str {
     }
 }
 
-fn draw_effects_body(ed: &EditorState, body: Rect) {
+fn effect_trigger_options() -> Vec<SelectorOption> {
+    [
+        (EffectTrigger::Start, "Inicio (al empezar la misión)"),
+        (EffectTrigger::EnterRoom, "Entrar en una sala"),
+        (EffectTrigger::SearchTreasure, "Buscar tesoro en una sala"),
+        (EffectTrigger::Kill, "Matar a un monstruo"),
+        (EffectTrigger::SearchTraps, "Buscar trampas"),
+        (EffectTrigger::EndTurn, "Fin del turno de un héroe"),
+        (EffectTrigger::ZargonTurn, "Inicio del turno de Zargon"),
+    ]
+    .into_iter()
+    .map(|(trigger, label)| SelectorOption {
+        value: effect_trigger_label(trigger).to_string(),
+        label: format!("{label} ({})", effect_trigger_label(trigger)),
+    })
+    .collect()
+}
+
+fn effect_trigger_from_token(value: &str) -> Option<EffectTrigger> {
+    Some(match value.trim() {
+        "inicio" => EffectTrigger::Start,
+        "entrar_sala" => EffectTrigger::EnterRoom,
+        "buscar_tesoro" => EffectTrigger::SearchTreasure,
+        "matar" => EffectTrigger::Kill,
+        "buscar_trampas" => EffectTrigger::SearchTraps,
+        "fin_turno" => EffectTrigger::EndTurn,
+        "turno_zargon" => EffectTrigger::ZargonTurn,
+        _ => return None,
+    })
+}
+
+fn effect_room_options(current: Option<u32>) -> Vec<SelectorOption> {
+    let mut rooms: Vec<u32> = (1..=35).collect();
+    if let Some(room) = current
+        && room > 0
+        && !rooms.contains(&room)
+    {
+        rooms.push(room);
+    }
+    let mut options = vec![SelectorOption {
+        value: String::new(),
+        label: "Ninguna (cualquier sala / pasillo)".to_string(),
+    }];
+    for room in rooms {
+        options.push(SelectorOption {
+            value: room.to_string(),
+            label: if current == Some(room) {
+                format!("Sala {room} (actual)")
+            } else {
+                format!("Sala {room}")
+            },
+        });
+    }
+    options
+}
+
+fn effect_condition_kind(condition: &EffectCondition) -> &'static str {
+    match condition {
+        EffectCondition::HasKey(_) => "llave",
+        EffectCondition::HasFlag(_) => "flag",
+        EffectCondition::NotFlag(_) => "no_flag",
+        EffectCondition::Gold(_) => "oro",
+        EffectCondition::NoEnemies => "sin_monstruos",
+        EffectCondition::NoEnemy(_) => "sin_enemigo",
+        EffectCondition::ObjectiveMet => "objetivo",
+        EffectCondition::EnemyName(_) => "enemigo",
+        EffectCondition::HasReputation(_) => "reputacion",
+    }
+}
+
+fn effect_condition_kind_label(kind: &str) -> &'static str {
+    match kind {
+        "llave" => "Llevar llave/objeto",
+        "flag" => "Bandera activa",
+        "no_flag" => "Bandera inactiva",
+        "oro" => "Oro mínimo",
+        "sin_monstruos" => "Sin monstruos",
+        "sin_enemigo" => "Sin ese enemigo",
+        "objetivo" => "Objetivo cumplido",
+        "enemigo" => "Enemigo concreto",
+        "reputacion" => "Reputación mínima",
+        _ => "Condición",
+    }
+}
+
+fn effect_condition_kind_options() -> Vec<SelectorOption> {
+    [
+        ("llave", "Llevar llave/objeto (llave:...)"),
+        ("flag", "Bandera activa (flag:...)"),
+        ("no_flag", "Bandera inactiva (no_flag:...)"),
+        ("oro", "Oro mínimo (oro:N)"),
+        ("sin_monstruos", "Sin monstruos (sin_monstruos)"),
+        ("enemigo", "Enemigo concreto (enemigo:...)"),
+        ("sin_enemigo", "Sin ese enemigo (sin_enemigo:...)"),
+        ("objetivo", "Objetivo cumplido (objetivo)"),
+        ("reputacion", "Reputación mínima (reputacion:N)"),
+    ]
+    .into_iter()
+    .map(|(kind, label)| SelectorOption {
+        value: kind.to_string(),
+        label: label.to_string(),
+    })
+    .collect()
+}
+
+fn effect_condition_needs_value(kind: &str) -> bool {
+    !matches!(kind, "sin_monstruos" | "objetivo")
+}
+
+fn effect_condition_default(kind: &str) -> Option<EffectCondition> {
+    Some(match kind {
+        "llave" => EffectCondition::HasKey("Llave de la misión".to_string()),
+        "flag" => EffectCondition::HasFlag("flag_mision".to_string()),
+        "no_flag" => EffectCondition::NotFlag("flag_mision".to_string()),
+        "oro" => EffectCondition::Gold(50),
+        "sin_monstruos" => EffectCondition::NoEnemies,
+        "enemigo" => EffectCondition::EnemyName("Goblin".to_string()),
+        "sin_enemigo" => EffectCondition::NoEnemy("Goblin".to_string()),
+        "objetivo" => EffectCondition::ObjectiveMet,
+        "reputacion" => EffectCondition::HasReputation(1),
+        _ => return None,
+    })
+}
+
+fn effect_condition_value_text(condition: &EffectCondition) -> String {
+    match condition {
+        EffectCondition::HasKey(value)
+        | EffectCondition::HasFlag(value)
+        | EffectCondition::NotFlag(value)
+        | EffectCondition::NoEnemy(value)
+        | EffectCondition::EnemyName(value) => value.clone(),
+        EffectCondition::Gold(value) | EffectCondition::HasReputation(value) => value.to_string(),
+        EffectCondition::NoEnemies | EffectCondition::ObjectiveMet => String::new(),
+    }
+}
+
+fn effect_condition_token(condition: &EffectCondition) -> String {
+    match condition {
+        EffectCondition::HasKey(v) => format!("llave:{v}"),
+        EffectCondition::HasFlag(v) => format!("flag:{v}"),
+        EffectCondition::NotFlag(v) => format!("no_flag:{v}"),
+        EffectCondition::Gold(n) => format!("oro:{n}"),
+        EffectCondition::NoEnemies => "sin_monstruos".to_string(),
+        EffectCondition::NoEnemy(v) => format!("sin_enemigo:{v}"),
+        EffectCondition::ObjectiveMet => "objetivo".to_string(),
+        EffectCondition::EnemyName(v) => format!("enemigo:{v}"),
+        EffectCondition::HasReputation(n) => format!("reputacion:{n}"),
+    }
+}
+
+fn effect_condition_parse(kind: &str, value: &str) -> Result<EffectCondition, String> {
+    let trimmed = value.trim();
+    let require_text = |what: &str| -> Result<String, String> {
+        if trimmed.is_empty() {
+            Err(format!("{what} no puede estar vacío."))
+        } else {
+            Ok(trimmed.to_string())
+        }
+    };
+    let require_number = |what: &str| -> Result<u32, String> {
+        trimmed
+            .parse::<u32>()
+            .map_err(|_| format!("{what} inválido: escribe un número entero."))
+    };
+    match kind {
+        "llave" => Ok(EffectCondition::HasKey(require_text("La llave/objeto")?)),
+        "flag" => Ok(EffectCondition::HasFlag(require_text("La bandera")?)),
+        "no_flag" => Ok(EffectCondition::NotFlag(require_text("La bandera")?)),
+        "oro" => Ok(EffectCondition::Gold(require_number("El oro")?)),
+        "sin_monstruos" => Ok(EffectCondition::NoEnemies),
+        "enemigo" => Ok(EffectCondition::EnemyName(require_text("El enemigo")?)),
+        "sin_enemigo" => Ok(EffectCondition::NoEnemy(require_text("El enemigo")?)),
+        "objetivo" => Ok(EffectCondition::ObjectiveMet),
+        "reputacion" => Ok(EffectCondition::HasReputation(require_number(
+            "La reputación",
+        )?)),
+        _ => Err(format!("Condición desconocida: '{kind}'.")),
+    }
+}
+
+fn effect_action_kind(action: &EffectAction) -> &'static str {
+    match action {
+        EffectAction::Message(_) => "mensaje",
+        EffectAction::SetFlag(_) => "flag",
+        EffectAction::ClearFlag(_) => "quitar_flag",
+        EffectAction::GiveKey(_) => "llave",
+        EffectAction::GiveGold(_) => "oro",
+        EffectAction::OpenDoor { .. } => "abrir",
+        EffectAction::Spawn { .. } => "spawn",
+        EffectAction::Heal(_) => "curar",
+        EffectAction::MarkObjective => "objetivo",
+        EffectAction::Teleport { .. } => "teleport",
+        EffectAction::RevealRoom(_) => "revelar",
+        EffectAction::WakeEnemy(_) => "despertar",
+        EffectAction::GiveArtifact(_) => "artefacto",
+        EffectAction::GiveReputation(_) => "reputacion",
+        EffectAction::SpendReputation(_) => "gastar_reputacion",
+        EffectAction::SpendGold(_) => "gastar_oro",
+    }
+}
+
+fn effect_action_kind_label(kind: &str) -> &'static str {
+    match kind {
+        "mensaje" => "Mensaje",
+        "flag" => "Activar bandera",
+        "quitar_flag" => "Desactivar bandera",
+        "llave" => "Entregar llave/objeto",
+        "oro" => "Entregar oro",
+        "abrir" => "Abrir puerta de borde",
+        "spawn" => "Invocar monstruo",
+        "curar" => "Curar",
+        "objetivo" => "Marcar objetivo",
+        "teleport" => "Teletransportar",
+        "revelar" => "Revelar sala",
+        "despertar" => "Despertar monstruo",
+        "artefacto" => "Entregar artefacto",
+        "reputacion" => "Entregar reputación",
+        "gastar_reputacion" => "Gastar reputación",
+        "gastar_oro" => "Gastar oro",
+        _ => "Acción",
+    }
+}
+
+fn effect_action_kind_options() -> Vec<SelectorOption> {
+    [
+        ("mensaje", "Mensaje (mensaje:...)"),
+        ("flag", "Activar bandera (flag:...)"),
+        ("quitar_flag", "Desactivar bandera (quitar_flag:...)"),
+        ("llave", "Entregar llave/objeto (llave:...)"),
+        ("oro", "Entregar oro (oro:N)"),
+        ("abrir", "Abrir puerta de borde (abrir:x,y,E|S)"),
+        ("spawn", "Invocar monstruo (spawn:Raza,x,y,sala)"),
+        ("curar", "Curar (curar:N)"),
+        ("objetivo", "Marcar objetivo (objetivo)"),
+        ("teleport", "Teletransportar (teleport:x,y)"),
+        ("revelar", "Revelar sala (revelar:N)"),
+        ("despertar", "Despertar monstruo (despertar:Nombre)"),
+        ("artefacto", "Entregar artefacto (artefacto:id)"),
+        ("reputacion", "Entregar reputación (reputacion:N)"),
+        (
+            "gastar_reputacion",
+            "Gastar reputación (gastar_reputacion:N)",
+        ),
+        ("gastar_oro", "Gastar oro (gastar_oro:N)"),
+    ]
+    .into_iter()
+    .map(|(kind, label)| SelectorOption {
+        value: kind.to_string(),
+        label: label.to_string(),
+    })
+    .collect()
+}
+
+fn effect_action_needs_value(kind: &str) -> bool {
+    kind != "objetivo"
+}
+
+fn effect_action_default(kind: &str) -> Option<EffectAction> {
+    Some(match kind {
+        "mensaje" => EffectAction::Message("Nuevo efecto de misión.".to_string()),
+        "flag" => EffectAction::SetFlag("flag_mision".to_string()),
+        "quitar_flag" => EffectAction::ClearFlag("flag_mision".to_string()),
+        "llave" => EffectAction::GiveKey("Llave de la misión".to_string()),
+        "oro" => EffectAction::GiveGold(50),
+        "abrir" => EffectAction::OpenDoor { x: 1, y: 1, dir: 0 },
+        "spawn" => EffectAction::Spawn {
+            race: "Goblin".to_string(),
+            x: 1,
+            y: 1,
+            room: 1,
+        },
+        "curar" => EffectAction::Heal(1),
+        "objetivo" => EffectAction::MarkObjective,
+        "teleport" => EffectAction::Teleport { x: 1, y: 1 },
+        "revelar" => EffectAction::RevealRoom(1),
+        "despertar" => EffectAction::WakeEnemy("Goblin".to_string()),
+        "artefacto" => EffectAction::GiveArtifact("retorno".to_string()),
+        "reputacion" => EffectAction::GiveReputation(1),
+        "gastar_reputacion" => EffectAction::SpendReputation(1),
+        "gastar_oro" => EffectAction::SpendGold(50),
+        _ => return None,
+    })
+}
+
+fn effect_action_value_text(action: &EffectAction) -> String {
+    match action {
+        EffectAction::Message(value)
+        | EffectAction::SetFlag(value)
+        | EffectAction::ClearFlag(value)
+        | EffectAction::GiveKey(value)
+        | EffectAction::WakeEnemy(value)
+        | EffectAction::GiveArtifact(value) => value.clone(),
+        EffectAction::GiveGold(value)
+        | EffectAction::RevealRoom(value)
+        | EffectAction::GiveReputation(value)
+        | EffectAction::SpendReputation(value)
+        | EffectAction::SpendGold(value) => value.to_string(),
+        EffectAction::Heal(value) => value.to_string(),
+        EffectAction::OpenDoor { x, y, dir } => {
+            format!("{x},{y},{}", if *dir == 0 { "E" } else { "S" })
+        }
+        EffectAction::Spawn { race, x, y, room } => format!("{race},{x},{y},{room}"),
+        EffectAction::MarkObjective => String::new(),
+        EffectAction::Teleport { x, y } => format!("{x},{y}"),
+    }
+}
+
+fn effect_action_token(action: &EffectAction) -> String {
+    match action {
+        EffectAction::Message(v) => format!("mensaje:{v}"),
+        EffectAction::SetFlag(v) => format!("flag:{v}"),
+        EffectAction::ClearFlag(v) => format!("quitar_flag:{v}"),
+        EffectAction::GiveKey(v) => format!("llave:{v}"),
+        EffectAction::GiveGold(n) => format!("oro:{n}"),
+        EffectAction::Heal(n) => format!("curar:{n}"),
+        EffectAction::OpenDoor { x, y, dir } => {
+            format!("abrir:{x},{y},{}", if *dir == 0 { "E" } else { "S" })
+        }
+        EffectAction::Spawn { race, x, y, room } => format!("spawn:{race},{x},{y},{room}"),
+        EffectAction::MarkObjective => "objetivo".to_string(),
+        EffectAction::Teleport { x, y } => format!("teleport:{x},{y}"),
+        EffectAction::RevealRoom(room) => format!("revelar:{room}"),
+        EffectAction::WakeEnemy(name) => format!("despertar:{name}"),
+        EffectAction::GiveArtifact(id) => format!("artefacto:{id}"),
+        EffectAction::GiveReputation(n) => format!("reputacion:{n}"),
+        EffectAction::SpendReputation(n) => format!("gastar_reputacion:{n}"),
+        EffectAction::SpendGold(n) => format!("gastar_oro:{n}"),
+    }
+}
+
+fn effect_action_parse(kind: &str, value: &str) -> Result<EffectAction, String> {
+    let trimmed = value.trim();
+    let require_text = |what: &str| -> Result<String, String> {
+        if trimmed.is_empty() {
+            Err(format!("{what} no puede estar vacío."))
+        } else {
+            Ok(trimmed.to_string())
+        }
+    };
+    let parse_u32 = |what: &str| -> Result<u32, String> {
+        trimmed
+            .parse::<u32>()
+            .map_err(|_| format!("{what} inválido: escribe un número entero."))
+    };
+    match kind {
+        "mensaje" => Ok(EffectAction::Message(trimmed.to_string())),
+        "flag" => Ok(EffectAction::SetFlag(require_text("La bandera")?)),
+        "quitar_flag" => Ok(EffectAction::ClearFlag(require_text("La bandera")?)),
+        "llave" => Ok(EffectAction::GiveKey(require_text("La llave/objeto")?)),
+        "oro" => Ok(EffectAction::GiveGold(parse_u32("El oro")?)),
+        "abrir" => {
+            let parts: Vec<&str> = trimmed.split(',').map(str::trim).collect();
+            if parts.len() < 3 {
+                return Err("Apertura inválida: escribe x,y,Borde (E o S).".into());
+            }
+            let x = parts[0]
+                .parse::<i32>()
+                .map_err(|_| "Coordenada x inválida.".to_string())?;
+            let y = parts[1]
+                .parse::<i32>()
+                .map_err(|_| "Coordenada y inválida.".to_string())?;
+            let dir = match parts[2].to_ascii_uppercase().as_str() {
+                "E" | "ESTE" | "0" => 0u8,
+                "S" | "SUR" | "1" => 1u8,
+                _ => return Err("Borde de puerta inválido: usa E o S.".into()),
+            };
+            Ok(EffectAction::OpenDoor { x, y, dir })
+        }
+        "spawn" => {
+            let parts: Vec<&str> = trimmed.split(',').map(str::trim).collect();
+            if parts.len() < 4 {
+                return Err("Invocación inválida: escribe Raza,x,y,sala.".into());
+            }
+            if parts[0].is_empty() {
+                return Err("La raza no puede estar vacía.".into());
+            }
+            let x = parts[1]
+                .parse::<i32>()
+                .map_err(|_| "Coordenada x inválida.".to_string())?;
+            let y = parts[2]
+                .parse::<i32>()
+                .map_err(|_| "Coordenada y inválida.".to_string())?;
+            let room = parts[3]
+                .parse::<u32>()
+                .map_err(|_| "Sala inválida.".to_string())?;
+            Ok(EffectAction::Spawn {
+                race: parts[0].to_string(),
+                x,
+                y,
+                room,
+            })
+        }
+        "curar" => {
+            let value = trimmed
+                .parse::<u8>()
+                .map_err(|_| "Curación inválida: escribe un número entre 0 y 255.".to_string())?;
+            Ok(EffectAction::Heal(value))
+        }
+        "objetivo" => Ok(EffectAction::MarkObjective),
+        "teleport" => {
+            let parts: Vec<&str> = trimmed.split([',', ':', '/']).collect();
+            if parts.len() != 2 {
+                return Err("Destino inválido: escribe x,y.".into());
+            }
+            let x = parts[0]
+                .trim()
+                .parse::<i32>()
+                .map_err(|_| "Coordenada x inválida.".to_string())?;
+            let y = parts[1]
+                .trim()
+                .parse::<i32>()
+                .map_err(|_| "Coordenada y inválida.".to_string())?;
+            Ok(EffectAction::Teleport { x, y })
+        }
+        "revelar" => Ok(EffectAction::RevealRoom(parse_u32("La sala")?)),
+        "despertar" => Ok(EffectAction::WakeEnemy(require_text("El monstruo")?)),
+        "artefacto" => Ok(EffectAction::GiveArtifact(
+            require_text("El artefacto")?.to_ascii_lowercase(),
+        )),
+        "reputacion" => Ok(EffectAction::GiveReputation(parse_u32("La reputación")?)),
+        "gastar_reputacion" => Ok(EffectAction::SpendReputation(parse_u32("La reputación")?)),
+        "gastar_oro" => Ok(EffectAction::SpendGold(parse_u32("El oro")?)),
+        _ => Err(format!("Acción desconocida: '{kind}'.")),
+    }
+}
+
+const EFFECT_CUSTOM_VALUE: &str = "__custom__";
+
+fn push_selector_option(options: &mut Vec<SelectorOption>, value: &str, label: String) {
+    let value = value.trim();
+    if value.is_empty() || options.iter().any(|o| o.value.eq_ignore_ascii_case(value)) {
+        return;
+    }
+    options.push(SelectorOption {
+        value: value.to_string(),
+        label,
+    });
+}
+
+fn selector_options_with_custom(
+    mut options: Vec<SelectorOption>,
+    current: &str,
+) -> Vec<SelectorOption> {
+    let current = current.trim();
+    if !current.is_empty()
+        && !options
+            .iter()
+            .any(|o| o.value.eq_ignore_ascii_case(current))
+    {
+        options.insert(
+            0,
+            SelectorOption {
+                value: current.to_string(),
+                label: format!("{current} (actual)"),
+            },
+        );
+    }
+    options.push(SelectorOption {
+        value: EFFECT_CUSTOM_VALUE.to_string(),
+        label: "Escribir otro valor…".to_string(),
+    });
+    options
+}
+
+fn effect_key_value_options(ed: &EditorState, current: &str) -> Vec<SelectorOption> {
+    let mut options = Vec::new();
+    for key in mission_key_names(ed) {
+        push_selector_option(&mut options, &key, format!("Llave/objeto: {key}"));
+    }
+    for effect in &ed.effects {
+        for condition in &effect.requires {
+            if let EffectCondition::HasKey(key) = condition {
+                push_selector_option(&mut options, key, format!("Llave/objeto: {key}"));
+            }
+        }
+    }
+    selector_options_with_custom(options, current)
+}
+
+fn effect_flag_value_options(ed: &EditorState, current: &str) -> Vec<SelectorOption> {
+    let mut options = Vec::new();
+    for effect in &ed.effects {
+        for condition in &effect.requires {
+            match condition {
+                EffectCondition::HasFlag(flag) | EffectCondition::NotFlag(flag) => {
+                    push_selector_option(&mut options, flag, format!("Bandera: {flag}"));
+                }
+                _ => {}
+            }
+        }
+        for action in &effect.actions {
+            match action {
+                EffectAction::SetFlag(flag) | EffectAction::ClearFlag(flag) => {
+                    push_selector_option(&mut options, flag, format!("Bandera: {flag}"));
+                }
+                _ => {}
+            }
+        }
+    }
+    selector_options_with_custom(options, current)
+}
+
+fn effect_enemy_value_options(ed: &EditorState, current: &str) -> Vec<SelectorOption> {
+    let mut options = Vec::new();
+    for monster in &ed.monsters {
+        push_selector_option(
+            &mut options,
+            &monster.race,
+            format!("Enemigo: {}", monster.race),
+        );
+    }
+    for (name, race) in MONSTER_RACES {
+        push_selector_option(&mut options, name, format!("{name} ({race})"));
+    }
+    for effect in &ed.effects {
+        for condition in &effect.requires {
+            match condition {
+                EffectCondition::EnemyName(name) | EffectCondition::NoEnemy(name) => {
+                    push_selector_option(&mut options, name, format!("Enemigo: {name}"));
+                }
+                _ => {}
+            }
+        }
+        for action in &effect.actions {
+            if let EffectAction::WakeEnemy(name) = action {
+                push_selector_option(&mut options, name, format!("Enemigo: {name}"));
+            }
+        }
+    }
+    selector_options_with_custom(options, current)
+}
+
+fn effect_artifact_value_options(current: &str) -> Vec<SelectorOption> {
+    selector_options_with_custom(artifact_selector_options(), current)
+}
+
+fn open_effect_trigger_selector(ed: &mut EditorState, index: usize) {
+    let Some(effect) = ed.effects.get(index) else {
+        return;
+    };
+    let current = effect_trigger_label(effect.trigger).to_string();
+    open_selector(
+        ed,
+        format!("Disparador del efecto '{}'", effect.id),
+        effect_trigger_options(),
+        Some(&current),
+        false,
+        SelectorPurpose::EffectTrigger { index },
+    );
+}
+
+fn open_effect_room_selector(ed: &mut EditorState, index: usize) {
+    let Some(effect) = ed.effects.get(index) else {
+        return;
+    };
+    if matches!(
+        effect.trigger,
+        EffectTrigger::Start | EffectTrigger::ZargonTurn
+    ) {
+        ed.status = "Este disparador no admite sala: el efecto se aplica siempre.".to_string();
+        return;
+    }
+    let current = effect.room.map(|room| room.to_string()).unwrap_or_default();
+    open_selector(
+        ed,
+        format!("Sala del efecto '{}'", effect.id),
+        effect_room_options(effect.room),
+        Some(&current),
+        false,
+        SelectorPurpose::EffectRoom { index },
+    );
+}
+
+fn open_effect_condition_add_selector(ed: &mut EditorState, index: usize) {
+    let Some(effect) = ed.effects.get(index) else {
+        return;
+    };
+    open_selector(
+        ed,
+        format!("Añadir condición al efecto '{}'", effect.id),
+        effect_condition_kind_options(),
+        None,
+        false,
+        SelectorPurpose::EffectConditionAdd { index },
+    );
+}
+
+fn open_effect_action_add_selector(ed: &mut EditorState, index: usize) {
+    let Some(effect) = ed.effects.get(index) else {
+        return;
+    };
+    open_selector(
+        ed,
+        format!("Añadir acción al efecto '{}'", effect.id),
+        effect_action_kind_options(),
+        None,
+        false,
+        SelectorPurpose::EffectActionAdd { index },
+    );
+}
+
+fn start_effect_condition_text_edit(
+    ed: &mut EditorState,
+    effect_index: usize,
+    condition_index: usize,
+    kind: &str,
+    buffer: String,
+) {
+    let cursor = buffer.chars().count();
+    ed.effect_edit = Some(EffectEdit {
+        field: 2,
+        buffer,
+        cursor,
+        effect_index,
+        target_index: condition_index,
+    });
+    ed.effect_edit_hold = None;
+    ed.status = match kind {
+        "oro" => "Oro mínimo: escribe un número y pulsa Enter.".to_string(),
+        "reputacion" => "Reputación mínima: escribe un número y pulsa Enter.".to_string(),
+        _ => format!(
+            "{}: escribe el valor y pulsa Enter.",
+            effect_condition_kind_label(kind)
+        ),
+    };
+}
+
+fn start_effect_action_text_edit(
+    ed: &mut EditorState,
+    effect_index: usize,
+    action_index: usize,
+    kind: &str,
+    buffer: String,
+) {
+    let cursor = buffer.chars().count();
+    ed.effect_edit = Some(EffectEdit {
+        field: 3,
+        buffer,
+        cursor,
+        effect_index,
+        target_index: action_index,
+    });
+    ed.effect_edit_hold = None;
+    ed.status = match kind {
+        "mensaje" => {
+            "Mensaje del efecto (modal al activarse): escribe el texto · ←→/Inicio/Fin mueven el cursor · Retroceso/Supr borran (mantén pulsado) · Enter guarda."
+                .to_string()
+        }
+        "oro" | "gastar_oro" => "Oro: escribe un número y pulsa Enter.".to_string(),
+        "curar" => "Curación: escribe los PC y pulsa Enter.".to_string(),
+        "abrir" => "Puerta: escribe x,y,E|S y pulsa Enter.".to_string(),
+        "spawn" => "Invocar: escribe Raza,x,y,sala y pulsa Enter.".to_string(),
+        "teleport" => "Destino: escribe x,y y pulsa Enter.".to_string(),
+        "revelar" => "Sala a revelar: escribe un número y pulsa Enter.".to_string(),
+        "reputacion" | "gastar_reputacion" => {
+            "Reputación: escribe un número y pulsa Enter.".to_string()
+        }
+        _ => format!(
+            "{}: escribe el valor y pulsa Enter.",
+            effect_action_kind_label(kind)
+        ),
+    };
+}
+
+fn open_effect_condition_value_editor(
+    ed: &mut EditorState,
+    effect_index: usize,
+    condition_index: usize,
+) {
+    let Some(condition) = ed
+        .effects
+        .get(effect_index)
+        .and_then(|effect| effect.requires.get(condition_index))
+        .cloned()
+    else {
+        return;
+    };
+    let kind = effect_condition_kind(&condition);
+    let current = effect_condition_value_text(&condition);
+    let title = format!("Valor de condición: {}", effect_condition_kind_label(kind));
+    match kind {
+        "llave" => open_selector(
+            ed,
+            title,
+            effect_key_value_options(ed, &current),
+            Some(&current),
+            false,
+            SelectorPurpose::EffectConditionValue {
+                effect: effect_index,
+                condition: condition_index,
+            },
+        ),
+        "flag" | "no_flag" => open_selector(
+            ed,
+            title,
+            effect_flag_value_options(ed, &current),
+            Some(&current),
+            false,
+            SelectorPurpose::EffectConditionValue {
+                effect: effect_index,
+                condition: condition_index,
+            },
+        ),
+        "enemigo" | "sin_enemigo" => open_selector(
+            ed,
+            title,
+            effect_enemy_value_options(ed, &current),
+            Some(&current),
+            false,
+            SelectorPurpose::EffectConditionValue {
+                effect: effect_index,
+                condition: condition_index,
+            },
+        ),
+        _ if effect_condition_needs_value(kind) => {
+            start_effect_condition_text_edit(ed, effect_index, condition_index, kind, current)
+        }
+        _ => {
+            ed.status = "Esta condición no necesita valor.".to_string();
+        }
+    }
+}
+
+const SPAWN_EDIT_MAX: u32 = 20;
+
+/// Etiqueta legible de una raza de monstruo (acepta tanto el nombre visible
+/// como la raza interna o alias normalizados).
+fn spawn_race_label(race: &str) -> String {
+    let key = crate::entity::enemy::normalize_race(race);
+    MONSTER_RACES
+        .iter()
+        .find(|(label, internal)| {
+            crate::entity::enemy::normalize_race(label) == key
+                || crate::entity::enemy::normalize_race(internal) == key
+        })
+        .map(|(label, _)| (*label).to_string())
+        .unwrap_or_else(|| race.to_string())
+}
+
+fn spawn_race_selector_value(race: &str) -> String {
+    let key = crate::entity::enemy::normalize_race(race);
+    MONSTER_RACES
+        .iter()
+        .find(|(label, internal)| {
+            crate::entity::enemy::normalize_race(label) == key
+                || crate::entity::enemy::normalize_race(internal) == key
+        })
+        .map(|(_, internal)| (*internal).to_string())
+        .unwrap_or_else(|| race.to_string())
+}
+
+fn spawn_race_options() -> Vec<SelectorOption> {
+    MONSTER_RACES
+        .iter()
+        .map(|(label, race)| SelectorOption {
+            value: (*race).to_string(),
+            label: if label.eq_ignore_ascii_case(race) {
+                (*label).to_string()
+            } else {
+                format!("{label} ({race})")
+            },
+        })
+        .collect()
+}
+
+fn start_spawn_edit(ed: &mut EditorState, effect_index: usize, action_index: Option<usize>) {
+    if ed.effects.get(effect_index).is_none() {
+        return;
+    }
+    ed.ensure_room_grid();
+    let id = ed.effects[effect_index].id.clone();
+    let action_index = action_index.filter(|idx| *idx < ed.effects[effect_index].actions.len());
+    let (race, placements) =
+        match action_index.and_then(|idx| ed.effects[effect_index].actions.get(idx).cloned()) {
+            Some(EffectAction::Spawn { race, x, y, room }) => {
+                let placement = SpawnPlacement {
+                    race: race.clone(),
+                    x,
+                    y,
+                    room,
+                };
+                (race, vec![placement])
+            }
+            _ => ("Goblin".to_string(), Vec::new()),
+        };
+    let is_editing = action_index.is_some();
+    let count = 1u32;
+    ed.spawn_edit = Some(SpawnEdit {
+        effect_index,
+        action_index,
+        race: race.clone(),
+        count,
+        placements,
+    });
+    ed.effect_edit = None;
+    ed.selector = None;
+    ed.status = if is_editing {
+        format!(
+            "Editando invocación de '{id}': {} colocado(s) de {count}. Clic en el mapa para añadir · M monstruo · Enter confirma · Esc cancela.",
+            ed.spawn_edit
+                .as_ref()
+                .map(|s| s.placements.len())
+                .unwrap_or(0)
+        )
+    } else {
+        format!(
+            "Invocar en '{id}': elige monstruo y cantidad; haz clic en el mapa para colocar (0/{count}). M monstruo · Enter confirma · Esc cancela."
+        )
+    };
+}
+
+fn open_spawn_race_selector(ed: &mut EditorState) {
+    let Some(spawn) = ed.spawn_edit.as_ref() else {
+        return;
+    };
+    let current = spawn_race_selector_value(&spawn.race);
+    open_selector(
+        ed,
+        "Monstruo a invocar",
+        spawn_race_options(),
+        Some(&current),
+        false,
+        SelectorPurpose::SpawnRace,
+    );
+}
+
+fn open_spawn_count_selector(ed: &mut EditorState) {
+    let Some(spawn) = ed.spawn_edit.as_ref() else {
+        return;
+    };
+    let current = spawn.count.to_string();
+    let options = (1..=SPAWN_EDIT_MAX)
+        .map(|n| SelectorOption {
+            value: n.to_string(),
+            label: if n == 1 {
+                "1 monstruo".to_string()
+            } else {
+                format!("{n} monstruos")
+            },
+        })
+        .collect();
+    open_selector(
+        ed,
+        "Cantidad de monstruos a invocar",
+        options,
+        Some(&current),
+        false,
+        SelectorPurpose::SpawnCount,
+    );
+}
+
+/// ¿Se puede colocar una invocación en esta casilla? Debe estar dentro del
+/// mapa y no ser muro ni bloqueo (igual que valida el formato de mapas).
+fn spawn_cell_valid(ed: &EditorState, x: i32, y: i32) -> bool {
+    ed.idx(x, y).is_some() && !matches!(ed.tile_at(x, y), Tile::Wall | Tile::Blocked)
+}
+
+fn adjust_spawn_count(ed: &mut EditorState, delta: i32) {
+    let Some(spawn) = ed.spawn_edit.as_mut() else {
+        return;
+    };
+    let count = (spawn.count as i32 + delta).clamp(1, SPAWN_EDIT_MAX as i32) as u32;
+    spawn.count = count;
+    spawn.placements.truncate(count as usize);
+    ed.status = format!(
+        "Cantidad: {count} monstruo(s). Colocados {}/{}.",
+        ed.spawn_edit
+            .as_ref()
+            .map(|s| s.placements.len())
+            .unwrap_or(0),
+        count
+    );
+}
+
+fn remove_last_spawn_placement(ed: &mut EditorState) {
+    let Some(spawn) = ed.spawn_edit.as_mut() else {
+        return;
+    };
+    let Some(removed) = spawn.placements.pop() else {
+        ed.status = "No hay ningún monstruo colocado que quitar.".to_string();
+        return;
+    };
+    ed.status = format!(
+        "Quitado {} de ({},{}). Colocados {}/{}.",
+        spawn_race_label(&removed.race),
+        removed.x,
+        removed.y,
+        spawn.placements.len(),
+        spawn.count
+    );
+}
+
+fn place_spawn_at(ed: &mut EditorState, x: i32, y: i32) {
+    if ed.spawn_edit.is_none() {
+        return;
+    }
+    ed.ensure_room_grid();
+    if !spawn_cell_valid(ed, x, y) {
+        ed.status = format!("No se puede invocar en ({x},{y}): es un muro o un bloqueo.");
+        return;
+    }
+    let room = ed.room_id_at(x, y);
+    let Some(spawn) = ed.spawn_edit.as_mut() else {
+        return;
+    };
+    if spawn.placements.len() >= spawn.count as usize {
+        ed.status = format!(
+            "Ya has colocado {} monstruo(s). Aumenta la cantidad o pulsa Enter para confirmar.",
+            spawn.placements.len()
+        );
+        return;
+    }
+    if spawn.placements.iter().any(|p| p.x == x && p.y == y) {
+        ed.status = format!("Ya hay un monstruo asignado a ({x},{y}). Elige otra casilla.");
+        return;
+    }
+    let race = spawn.race.clone();
+    let label = spawn_race_label(&race);
+    spawn.placements.push(SpawnPlacement { race, x, y, room });
+    let placed = spawn.placements.len();
+    let done = placed >= spawn.count as usize;
+    ed.status = if done {
+        format!(
+            "Colocado {label} en ({x},{y}) [sala {room}] · {placed}/{} · ¡Todos colocados! Pulsa Enter para confirmar.",
+            spawn.count
+        )
+    } else {
+        format!(
+            "Colocado {label} en ({x},{y}) [sala {room}] · {placed}/{}. Sigue colocando o cambia de monstruo (M).",
+            spawn.count
+        )
+    };
+}
+
+fn commit_spawn_edit(ed: &mut EditorState) -> bool {
+    let Some(spawn) = ed.spawn_edit.clone() else {
+        return true;
+    };
+    if spawn.placements.is_empty() {
+        ed.status =
+            "Haz clic en el mapa para colocar al menos un monstruo (o pulsa Esc para cancelar)."
+                .to_string();
+        return false;
+    }
+    if ed.effects.get(spawn.effect_index).is_none() {
+        ed.spawn_edit = None;
+        ed.status = "El efecto ya no existe.".to_string();
+        return false;
+    }
+    let actions: Vec<EffectAction> = spawn
+        .placements
+        .iter()
+        .map(|p| EffectAction::Spawn {
+            race: p.race.clone(),
+            x: p.x,
+            y: p.y,
+            room: p.room,
+        })
+        .collect();
+    let replace_at = spawn.action_index.filter(|idx| {
+        ed.effects
+            .get(spawn.effect_index)
+            .is_some_and(|effect| *idx < effect.actions.len())
+    });
+    ed.push_history();
+    let effect = &mut ed.effects[spawn.effect_index];
+    match replace_at {
+        Some(idx) => {
+            effect.actions.splice(idx..=idx, actions);
+        }
+        None => {
+            effect.actions.extend(actions);
+        }
+    }
+    ed.effect_act_scroll = usize::MAX;
+    ed.effect_edit = None;
+    ed.spawn_edit = None;
+    let summary = spawn
+        .placements
+        .iter()
+        .take(4)
+        .map(|p| format!("{} ({},{})", spawn_race_label(&p.race), p.x, p.y))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let extra = if spawn.placements.len() > 4 {
+        format!(" … +{}", spawn.placements.len() - 4)
+    } else {
+        String::new()
+    };
+    ed.status = format!(
+        "Invocación guardada: {} monstruo(s) · {summary}{extra}.",
+        spawn.placements.len()
+    );
+    true
+}
+
+fn cancel_spawn_edit(ed: &mut EditorState) {
+    ed.spawn_edit = None;
+    ed.status = "Edición de invocación cancelada.".to_string();
+}
+
+fn open_effect_action_value_editor(ed: &mut EditorState, effect_index: usize, action_index: usize) {
+    let Some(action) = ed
+        .effects
+        .get(effect_index)
+        .and_then(|effect| effect.actions.get(action_index))
+        .cloned()
+    else {
+        return;
+    };
+    let kind = effect_action_kind(&action);
+    let current = effect_action_value_text(&action);
+    let title = format!("Valor de acción: {}", effect_action_kind_label(kind));
+    match kind {
+        "flag" | "quitar_flag" => open_selector(
+            ed,
+            title,
+            effect_flag_value_options(ed, &current),
+            Some(&current),
+            false,
+            SelectorPurpose::EffectActionValue {
+                effect: effect_index,
+                action: action_index,
+            },
+        ),
+        "llave" => open_selector(
+            ed,
+            title,
+            effect_key_value_options(ed, &current),
+            Some(&current),
+            false,
+            SelectorPurpose::EffectActionValue {
+                effect: effect_index,
+                action: action_index,
+            },
+        ),
+        "artefacto" => open_selector(
+            ed,
+            title,
+            effect_artifact_value_options(&current),
+            Some(&current),
+            false,
+            SelectorPurpose::EffectActionValue {
+                effect: effect_index,
+                action: action_index,
+            },
+        ),
+        "despertar" => open_selector(
+            ed,
+            title,
+            effect_enemy_value_options(ed, &current),
+            Some(&current),
+            false,
+            SelectorPurpose::EffectActionValue {
+                effect: effect_index,
+                action: action_index,
+            },
+        ),
+        "spawn" => {
+            start_spawn_edit(ed, effect_index, Some(action_index));
+        }
+        "objetivo" => {
+            ed.status = "La acción «Marcar objetivo» no necesita valor.".to_string();
+        }
+        _ if effect_action_needs_value(kind) => {
+            start_effect_action_text_edit(ed, effect_index, action_index, kind, current)
+        }
+        _ => {}
+    }
+}
+
+fn add_mission_effect(ed: &mut EditorState) {
+    ed.push_history();
+    let mut n = ed.effects.len() + 1;
+    let id = loop {
+        let candidate = format!("efecto_{n}");
+        if !ed.effects.iter().any(|effect| effect.id == candidate) {
+            break candidate;
+        }
+        n += 1;
+    };
+    ed.effects.push(MissionEffect {
+        id: id.clone(),
+        trigger: EffectTrigger::SearchTreasure,
+        room: None,
+        requires: Vec::new(),
+        actions: vec![EffectAction::Message("Nuevo efecto de misión.".to_string())],
+        repeat: false,
+    });
+    ed.effect_index = ed.effects.len() - 1;
+    ed.effect_edit = None;
+    ed.effect_edit_hold = None;
+    ed.effect_req_scroll = 0;
+    ed.effect_act_scroll = 0;
+    ed.spawn_edit = None;
+    ed.status = format!("Efecto '{id}' añadido: edita sus datos en el panel inferior.");
+}
+
+fn delete_selected_effect(ed: &mut EditorState) {
+    if ed.effects.is_empty() {
+        return;
+    }
+    let idx = ed.effect_index.min(ed.effects.len() - 1);
+    ed.push_history();
+    ed.effects.remove(idx);
+    ed.effect_index = idx.min(ed.effects.len().saturating_sub(1));
+    ed.effect_edit = None;
+    ed.effect_edit_hold = None;
+    ed.effect_req_scroll = 0;
+    ed.effect_act_scroll = 0;
+    ed.spawn_edit = None;
+    ed.status = "Efecto borrado.".to_string();
+}
+
+fn remove_effect_condition(ed: &mut EditorState, effect_index: usize, condition_index: usize) {
+    let Some(effect) = ed.effects.get(effect_index) else {
+        return;
+    };
+    if condition_index >= effect.requires.len() {
+        return;
+    }
+    ed.push_history();
+    ed.effects[effect_index].requires.remove(condition_index);
+    ed.effect_edit = None;
+    ed.status = "Condición quitada.".to_string();
+}
+
+fn remove_effect_action(ed: &mut EditorState, effect_index: usize, action_index: usize) {
+    let Some(effect) = ed.effects.get(effect_index) else {
+        return;
+    };
+    if action_index >= effect.actions.len() {
+        return;
+    }
+    ed.push_history();
+    ed.effects[effect_index].actions.remove(action_index);
+    ed.effect_edit = None;
+    ed.status = "Acción quitada.".to_string();
+}
+
+fn toggle_effect_repeat(ed: &mut EditorState, effect_index: usize) {
+    if ed.effects.get(effect_index).is_none() {
+        return;
+    }
+    ed.push_history();
+    ed.effects[effect_index].repeat = !ed.effects[effect_index].repeat;
+    ed.status = if ed.effects[effect_index].repeat {
+        "Efecto repetible activado.".to_string()
+    } else {
+        "Efecto repetible desactivado.".to_string()
+    };
+}
+
+fn toggle_effect_objective(ed: &mut EditorState, effect_index: usize) {
+    if ed.effects.get(effect_index).is_none() {
+        return;
+    }
+    ed.push_history();
+    let effect = &mut ed.effects[effect_index];
+    if let Some(pos) = effect
+        .actions
+        .iter()
+        .position(|action| matches!(action, EffectAction::MarkObjective))
+    {
+        effect.actions.remove(pos);
+    } else {
+        effect.actions.push(EffectAction::MarkObjective);
+    }
+}
+
+fn effect_multi_add_options() -> Vec<SelectorOption> {
+    [
+        ("aviso_inicio", "Aviso al iniciar la misión"),
+        ("aviso_sala", "Aviso al entrar en una sala"),
+        ("llave_tesoro", "Dar llave al buscar tesoro"),
+        ("objetivo_matar", "Marcar objetivo al matar a un enemigo"),
+        ("flag_trampas", "Activar bandera al buscar trampas"),
+        ("oro_sala", "Dar oro al entrar en una sala"),
+    ]
+    .into_iter()
+    .map(|(value, label)| SelectorOption {
+        value: value.to_string(),
+        label: label.to_string(),
+    })
+    .collect()
+}
+
+fn open_effect_multi_add_selector(ed: &mut EditorState) {
+    open_selector(
+        ed,
+        "Añadir varios efectos de misión",
+        effect_multi_add_options(),
+        None,
+        true,
+        SelectorPurpose::EffectMultiAdd,
+    );
+}
+
+fn effect_from_template(ed: &EditorState, code: &str) -> Option<MissionEffect> {
+    let first_room = ed
+        .effective_room_ids()
+        .iter()
+        .flatten()
+        .copied()
+        .find(|room| *room > 0);
+    let room = first_room.or(Some(1));
+    match code {
+        "aviso_inicio" => Some(MissionEffect {
+            id: next_effect_id(ed, "aviso_inicio"),
+            trigger: EffectTrigger::Start,
+            room: None,
+            requires: Vec::new(),
+            actions: vec![EffectAction::Message("La misión comienza.".to_string())],
+            repeat: false,
+        }),
+        "aviso_sala" => Some(MissionEffect {
+            id: next_effect_id(ed, "aviso_sala"),
+            trigger: EffectTrigger::EnterRoom,
+            room,
+            requires: Vec::new(),
+            actions: vec![EffectAction::Message(
+                "Habéis entrado en una sala importante.".to_string(),
+            )],
+            repeat: false,
+        }),
+        "llave_tesoro" => Some(MissionEffect {
+            id: next_effect_id(ed, "dar_llave"),
+            trigger: EffectTrigger::SearchTreasure,
+            room,
+            requires: Vec::new(),
+            actions: vec![
+                EffectAction::Message("¡Encontráis una llave!".to_string()),
+                EffectAction::GiveKey("Llave de la misión".to_string()),
+            ],
+            repeat: false,
+        }),
+        "objetivo_matar" => Some(MissionEffect {
+            id: next_effect_id(ed, "objetivo_matar"),
+            trigger: EffectTrigger::Kill,
+            room: None,
+            requires: vec![EffectCondition::EnemyName("Jefe".to_string())],
+            actions: vec![
+                EffectAction::Message("¡Habéis derrotado al enemigo!".to_string()),
+                EffectAction::MarkObjective,
+            ],
+            repeat: false,
+        }),
+        "flag_trampas" => Some(MissionEffect {
+            id: next_effect_id(ed, "flag_trampas"),
+            trigger: EffectTrigger::SearchTraps,
+            room: None,
+            requires: Vec::new(),
+            actions: vec![EffectAction::SetFlag("flag_mision".to_string())],
+            repeat: false,
+        }),
+        "oro_sala" => Some(MissionEffect {
+            id: next_effect_id(ed, "oro_sala"),
+            trigger: EffectTrigger::EnterRoom,
+            room,
+            requires: Vec::new(),
+            actions: vec![
+                EffectAction::Message("¡Encontráis un pequeño tesoro!".to_string()),
+                EffectAction::GiveGold(50),
+            ],
+            repeat: false,
+        }),
+        _ => None,
+    }
+}
+
+fn add_effects_from_templates(ed: &mut EditorState, codes: &[String]) {
+    let mut created = Vec::new();
+    for code in codes {
+        if let Some(effect) = effect_from_template(ed, code) {
+            created.push(effect);
+        }
+    }
+    if created.is_empty() {
+        ed.status = "No se seleccionó ningún efecto válido.".to_string();
+        return;
+    }
+    ed.push_history();
+    let count = created.len();
+    let first_index = ed.effects.len();
+    ed.effects.extend(created);
+    ed.effect_index = first_index;
+    ed.effect_edit = None;
+    ed.effect_edit_hold = None;
+    ed.effect_req_scroll = 0;
+    ed.effect_act_scroll = 0;
+    ed.status = format!("Añadidos {count} efecto(s) de misión.");
+}
+
+fn apply_effect_edit(ed: &mut EditorState, edit: &EffectEdit) -> Result<(), String> {
+    let idx = edit.effect_index;
+    if ed.effects.get(idx).is_none() {
+        return Err("Efecto no encontrado.".to_string());
+    }
+    match edit.field {
+        0 => {
+            let text = edit.buffer.trim().to_string();
+            if text.is_empty() {
+                return Err("El id del efecto no puede estar vacío.".to_string());
+            }
+            if ed
+                .effects
+                .iter()
+                .enumerate()
+                .any(|(i, effect)| i != idx && effect.id == text)
+            {
+                return Err("Id de efecto duplicado.".to_string());
+            }
+            if ed.effects[idx].id == text {
+                return Ok(());
+            }
+            ed.push_history();
+            ed.effects[idx].id = text;
+        }
+        1 => {
+            let text = edit.buffer.trim().to_string();
+            ed.push_history();
+            let effect = &mut ed.effects[idx];
+            if let Some(EffectAction::Message(value)) = effect
+                .actions
+                .iter_mut()
+                .find(|action| matches!(action, EffectAction::Message(_)))
+            {
+                *value = text;
+            } else {
+                effect.actions.push(EffectAction::Message(text));
+            }
+        }
+        2 => {
+            let cond_idx = edit.target_index;
+            let Some(current) = ed.effects[idx].requires.get(cond_idx).cloned() else {
+                return Err("Condición no encontrada.".to_string());
+            };
+            let kind = effect_condition_kind(&current);
+            let updated = effect_condition_parse(kind, &edit.buffer)?;
+            if updated == current {
+                return Ok(());
+            }
+            ed.push_history();
+            ed.effects[idx].requires[cond_idx] = updated;
+        }
+        3 => {
+            let action_idx = edit.target_index;
+            let Some(current) = ed.effects[idx].actions.get(action_idx).cloned() else {
+                return Err("Acción no encontrada.".to_string());
+            };
+            let kind = effect_action_kind(&current);
+            let updated = effect_action_parse(kind, &edit.buffer)?;
+            if updated == current {
+                return Ok(());
+            }
+            ed.push_history();
+            ed.effects[idx].actions[action_idx] = updated;
+        }
+        _ => {}
+    }
+    Ok(())
+}
+
+fn effect_edit_label(effect: &MissionEffect, edit: &EffectEdit) -> String {
+    match edit.field {
+        0 => format!("Id del efecto (actual: {})", effect.id),
+        1 => "Mensaje principal del efecto".to_string(),
+        2 => effect
+            .requires
+            .get(edit.target_index)
+            .map(|condition| {
+                format!(
+                    "Condición #{} ({})",
+                    edit.target_index + 1,
+                    effect_condition_kind_label(effect_condition_kind(condition))
+                )
+            })
+            .unwrap_or_else(|| "Condición".to_string()),
+        3 => effect
+            .actions
+            .get(edit.target_index)
+            .map(|action| {
+                format!(
+                    "Acción #{} ({})",
+                    edit.target_index + 1,
+                    effect_action_kind_label(effect_action_kind(action))
+                )
+            })
+            .unwrap_or_else(|| "Acción".to_string()),
+        _ => "Efecto".to_string(),
+    }
+}
+
+fn effect_first_message(effect: &MissionEffect) -> String {
+    effect
+        .actions
+        .iter()
+        .find_map(|action| match action {
+            EffectAction::Message(message) => Some(message.clone()),
+            _ => None,
+        })
+        .unwrap_or_default()
+}
+
+fn effect_card_summary(effect: &MissionEffect) -> String {
+    let room = effect
+        .room
+        .map(|room| format!("sala {room}"))
+        .unwrap_or_else(|| "sin sala".to_string());
+    format!(
+        "{} · {room} · {} req · {} acc{}",
+        effect_trigger_label(effect.trigger),
+        effect.requires.len(),
+        effect.actions.len(),
+        if effect.repeat { " · repite" } else { "" }
+    )
+}
+
+const EFFECT_CARD_H: f32 = 50.0;
+const EFFECT_CARD_GAP: f32 = 6.0;
+const EFFECT_ROW_H: f32 = 21.0;
+const EFFECT_ROW_GAP: f32 = 3.0;
+
+fn effect_toolbar_rects(body: Rect) -> [Rect; 3] {
     use macroquad::prelude::*;
+    let gap = 6.0;
+    let w = ((body.w - gap * 2.0) / 3.0).max(70.0);
+    let y = body.y + 50.0;
+    std::array::from_fn(|i| Rect::new(body.x + i as f32 * (w + gap), y, w, 32.0))
+}
+
+fn effect_detail_height(body: Rect) -> f32 {
+    let max = (body.h - 146.0).max(160.0);
+    (body.h * 0.60).clamp(200.0, 310.0).min(max)
+}
+
+fn effect_list_rect(body: Rect, has_selected: bool) -> Rect {
+    use macroquad::prelude::*;
+    let top = body.y + 90.0;
+    let bottom = if has_selected {
+        body.y + body.h - effect_detail_height(body) - 8.0
+    } else {
+        body.y + body.h
+    };
+    Rect::new(body.x, top, body.w, (bottom - top).max(44.0))
+}
+
+fn effect_detail_rect(body: Rect) -> Rect {
+    use macroquad::prelude::*;
+    let h = effect_detail_height(body);
+    Rect::new(body.x, body.y + body.h - h, body.w, h)
+}
+
+fn effect_list_visible(ed: &EditorState, list: Rect) -> (usize, usize) {
+    let row_step = EFFECT_CARD_H + EFFECT_CARD_GAP;
+    let rows = (((list.h + EFFECT_CARD_GAP) / row_step).floor() as usize).max(1);
+    let total = ed.effects.len();
+    if total <= rows {
+        return (0, rows.min(total));
+    }
+    let max_scroll = total - rows;
+    let mut start = ed
+        .effect_index
+        .saturating_sub(rows.saturating_sub(1))
+        .min(max_scroll);
+    if ed.effect_index < start {
+        start = ed.effect_index;
+    }
+    (start, rows.min(total.saturating_sub(start)))
+}
+
+fn effect_list_card_rect(list: Rect, row: usize) -> Rect {
+    use macroquad::prelude::*;
+    Rect::new(
+        list.x,
+        list.y + row as f32 * (EFFECT_CARD_H + EFFECT_CARD_GAP),
+        list.w,
+        EFFECT_CARD_H,
+    )
+}
+
+fn effect_field_rects(detail: Rect) -> (Rect, Rect, Rect, Rect) {
+    use macroquad::prelude::*;
+    let x = detail.x + 8.0;
+    let w = detail.w - 16.0;
+    let gap = 8.0;
+    let half = ((w - gap) / 2.0).max(60.0);
+    let id = Rect::new(x, detail.y + 32.0, w, 30.0);
+    let trigger = Rect::new(x, detail.y + 66.0, half, 30.0);
+    let room = Rect::new(x + half + gap, detail.y + 66.0, w - half - gap, 30.0);
+    let repeat = Rect::new(x, detail.y + 100.0, w, 24.0);
+    (id, trigger, room, repeat)
+}
+
+fn effect_section_rects(detail: Rect) -> (Rect, Rect) {
+    use macroquad::prelude::*;
+    let x = detail.x + 8.0;
+    let w = detail.w - 16.0;
+    let gap = 8.0;
+    let half = ((w - gap) / 2.0).max(60.0);
+    let y = detail.y + 132.0;
+    let h = (detail.y + detail.h - 22.0 - y).max(48.0);
+    (
+        Rect::new(x, y, half, h),
+        Rect::new(x + half + gap, y, w - half - gap, h),
+    )
+}
+
+fn effect_section_add_rect(section: Rect) -> Rect {
+    use macroquad::prelude::*;
+    Rect::new(section.x, section.y + 18.0, section.w, 24.0)
+}
+
+fn effect_section_list_rect(section: Rect) -> Rect {
+    use macroquad::prelude::*;
+    Rect::new(
+        section.x,
+        section.y + 46.0,
+        section.w,
+        (section.h - 46.0).max(24.0),
+    )
+}
+
+fn effect_section_visible_rows(list: Rect) -> usize {
+    let step = EFFECT_ROW_H + EFFECT_ROW_GAP;
+    (((list.h + EFFECT_ROW_GAP) / step).floor() as usize).max(1)
+}
+
+fn effect_section_row_rect(list: Rect, row: usize) -> Rect {
+    use macroquad::prelude::*;
+    Rect::new(
+        list.x,
+        list.y + row as f32 * (EFFECT_ROW_H + EFFECT_ROW_GAP),
+        list.w,
+        EFFECT_ROW_H,
+    )
+}
+
+fn effect_row_remove_rect(row: Rect) -> Rect {
+    use macroquad::prelude::*;
+    Rect::new(row.x + row.w - 22.0, row.y, 22.0, row.h)
+}
+
+fn effect_row_main_rect(row: Rect) -> Rect {
+    use macroquad::prelude::*;
+    Rect::new(row.x, row.y, (row.w - 24.0).max(20.0), row.h)
+}
+
+fn effect_section_start(scroll: usize, total: usize, visible: usize) -> usize {
+    scroll.min(total.saturating_sub(visible))
+}
+
+fn draw_effect_field_box(
+    rect: Rect,
+    label: &str,
+    value: &str,
+    badge: &str,
+    editing: bool,
+    disabled: bool,
+    hover: bool,
+    mp: Vec2,
+) {
+    use crate::gfx::menu::{EDGE, GOLD, MUTED, PANEL_HOVER};
+    use macroquad::prelude::*;
+    let hovered = hover && point_in_rect(rect, mp) && !disabled;
+    draw_rectangle(
+        rect.x,
+        rect.y,
+        rect.w,
+        rect.h,
+        if editing {
+            Color::new(0.20, 0.16, 0.10, 1.0)
+        } else if hovered {
+            PANEL_HOVER
+        } else {
+            Color::new(0.10, 0.09, 0.15, 1.0)
+        },
+    );
+    draw_rectangle_lines(
+        rect.x,
+        rect.y,
+        rect.w,
+        rect.h,
+        if editing { 2.0 } else { 1.0 },
+        if editing {
+            GOLD
+        } else if hovered {
+            Color::new(0.65, 0.58, 0.45, 1.0)
+        } else {
+            EDGE
+        },
+    );
     crate::gfx::menu::text(
-        "EFECTOS DE MISIÓN",
+        label,
+        rect.x + 8.0,
+        rect.y + 11.0,
+        8.5,
+        if disabled {
+            Color::new(0.45, 0.43, 0.50, 1.0)
+        } else {
+            MUTED
+        },
+    );
+    let value = crate::gfx::menu::ellipsis(value, (rect.w - 38.0).max(20.0), 11);
+    crate::gfx::menu::text(
+        &value,
+        rect.x + 8.0,
+        rect.y + rect.h - 5.0,
+        11.0,
+        if disabled {
+            Color::new(0.45, 0.43, 0.50, 1.0)
+        } else if editing {
+            GOLD
+        } else {
+            WHITE
+        },
+    );
+    let badge_rect = Rect::new(rect.x + rect.w - 25.0, rect.y + 6.0, 19.0, 18.0);
+    draw_rectangle(
+        badge_rect.x,
+        badge_rect.y,
+        badge_rect.w,
+        badge_rect.h,
+        Color::new(0.06, 0.05, 0.09, 0.95),
+    );
+    draw_rectangle_lines(
+        badge_rect.x,
+        badge_rect.y,
+        badge_rect.w,
+        badge_rect.h,
+        1.0,
+        EDGE,
+    );
+    crate::gfx::menu::text_centered(
+        badge,
+        badge_rect.x + badge_rect.w / 2.0,
+        badge_rect.y + 13.0,
+        9.0,
+        MUTED,
+    );
+}
+
+struct SpawnEditorRects {
+    monster: Rect,
+    minus: Rect,
+    count: Rect,
+    plus: Rect,
+    undo: Rect,
+    list: Rect,
+    confirm: Rect,
+    cancel: Rect,
+}
+
+fn spawn_editor_rects(body: Rect) -> SpawnEditorRects {
+    use macroquad::prelude::*;
+    let monster = Rect::new(body.x, body.y + 72.0, body.w, 40.0);
+    let controls_y = body.y + 124.0;
+    let minus = Rect::new(body.x, controls_y, 36.0, 32.0);
+    let count = Rect::new(body.x + 40.0, controls_y, 70.0, 32.0);
+    let plus = Rect::new(body.x + 114.0, controls_y, 36.0, 32.0);
+    let undo = Rect::new(body.x + 160.0, controls_y, (body.w - 160.0).max(60.0), 32.0);
+    let confirm = Rect::new(body.x, body.y + body.h - 38.0, (body.w - 8.0) / 2.0, 32.0);
+    let cancel = Rect::new(
+        body.x + (body.w + 8.0) / 2.0,
+        body.y + body.h - 38.0,
+        (body.w - 8.0) / 2.0,
+        32.0,
+    );
+    let list_y = body.y + 184.0;
+    let list = Rect::new(
+        body.x,
+        list_y,
+        body.w,
+        (confirm.y - 10.0 - list_y).max(24.0),
+    );
+    SpawnEditorRects {
+        monster,
+        minus,
+        count,
+        plus,
+        undo,
+        list,
+        confirm,
+        cancel,
+    }
+}
+
+fn draw_spawn_editor_body(ed: &EditorState, assets: &Assets, body: Rect) {
+    use crate::gfx::menu::{EDGE, GOLD, MUTED, PANEL_HOVER};
+    use macroquad::prelude::*;
+    let mp = vec2(mouse_position().0, mouse_position().1);
+    let Some(spawn) = ed.spawn_edit.as_ref() else {
+        return;
+    };
+    let effect_id = ed
+        .effects
+        .get(spawn.effect_index)
+        .map(|effect| effect.id.as_str())
+        .unwrap_or("?");
+    let label = spawn_race_label(&spawn.race);
+    crate::gfx::menu::text(
+        "INVOCAR MONSTRUOS EN EL MAPA",
         body.x,
         body.y + 18.0,
         16.0,
-        crate::gfx::menu::GOLD,
+        GOLD,
     );
-    let mut y = body.y + 40.0;
-    for line in crate::gfx::menu::wrap_all(
-        "A: añadir · Supr/X: borrar · ↑↓: elegir · 1: trigger · 2: sala · 3: id · 4: mensaje · 5: objetivo · 6: repetir · Enter: guardar.",
-        body.w,
-        12,
-    ) {
-        crate::gfx::menu::text(&line, body.x, y, 12.0, crate::gfx::menu::MUTED);
-        y += 16.0;
+    let help = format!(
+        "Efecto '{effect_id}'. Elige cuántos monstruos y de qué tipo; haz clic en las casillas del tablero para colocarlos uno a uno. Cada casilla guarda su sala."
+    );
+    let mut y = body.y + 36.0;
+    for line in crate::gfx::menu::wrap_all(&help, body.w, 11) {
+        crate::gfx::menu::text(&line, body.x, y, 11.0, MUTED);
+        y += 14.0;
     }
-    y += 8.0;
-    if ed.effects.is_empty() {
-        crate::gfx::menu::text("(sin efectos)", body.x, y, 13.0, crate::gfx::menu::MUTED);
+    let rects = spawn_editor_rects(body);
+
+    // Selector de monstruo.
+    let monster_hover = point_in_rect(rects.monster, mp);
+    draw_rectangle(
+        rects.monster.x,
+        rects.monster.y,
+        rects.monster.w,
+        rects.monster.h,
+        if monster_hover {
+            PANEL_HOVER
+        } else {
+            Color::new(0.10, 0.09, 0.15, 1.0)
+        },
+    );
+    draw_rectangle_lines(
+        rects.monster.x,
+        rects.monster.y,
+        rects.monster.w,
+        rects.monster.h,
+        if monster_hover { 2.0 } else { 1.0 },
+        if monster_hover { GOLD } else { EDGE },
+    );
+    if let Some(path) = monster_palette_image(&spawn.race) {
+        crate::gfx::assets::draw_furniture_oriented(
+            assets,
+            path,
+            rects.monster.x + 4.0,
+            rects.monster.y + 4.0,
+            32.0,
+            32.0,
+            0,
+            WHITE,
+        );
+    }
+    crate::gfx::menu::text(
+        "Monstruo (clic / M)",
+        rects.monster.x + 44.0,
+        rects.monster.y + 13.0,
+        9.0,
+        MUTED,
+    );
+    crate::gfx::menu::text(
+        &format!("{}  ·  interno: {}", label, spawn.race),
+        rects.monster.x + 44.0,
+        rects.monster.y + 31.0,
+        12.0,
+        if monster_hover { GOLD } else { WHITE },
+    );
+
+    // Cantidad: − / selector / +.
+    for (rect, symbol, hover) in [
+        (rects.minus, "−", point_in_rect(rects.minus, mp)),
+        (rects.count, "", point_in_rect(rects.count, mp)),
+        (rects.plus, "+", point_in_rect(rects.plus, mp)),
+    ] {
+        draw_rectangle(
+            rect.x,
+            rect.y,
+            rect.w,
+            rect.h,
+            if hover {
+                PANEL_HOVER
+            } else {
+                Color::new(0.10, 0.09, 0.15, 1.0)
+            },
+        );
+        draw_rectangle_lines(
+            rect.x,
+            rect.y,
+            rect.w,
+            rect.h,
+            if hover { 2.0 } else { 1.0 },
+            if hover { GOLD } else { EDGE },
+        );
+        if symbol.is_empty() {
+            crate::gfx::menu::text("Cantidad", rect.x + 6.0, rect.y + 12.0, 8.5, MUTED);
+            crate::gfx::menu::text_centered(
+                &spawn.count.to_string(),
+                rect.x + rect.w / 2.0,
+                rect.y + 26.0,
+                14.0,
+                if hover { GOLD } else { WHITE },
+            );
+        } else {
+            crate::gfx::menu::text_centered(
+                symbol,
+                rect.x + rect.w / 2.0,
+                rect.y + 22.0,
+                20.0,
+                if hover { GOLD } else { WHITE },
+            );
+        }
+    }
+    let undo_hover = point_in_rect(rects.undo, mp);
+    let can_undo = !spawn.placements.is_empty();
+    draw_rectangle(
+        rects.undo.x,
+        rects.undo.y,
+        rects.undo.w,
+        rects.undo.h,
+        if undo_hover && can_undo {
+            PANEL_HOVER
+        } else {
+            Color::new(0.10, 0.09, 0.15, 1.0)
+        },
+    );
+    draw_rectangle_lines(
+        rects.undo.x,
+        rects.undo.y,
+        rects.undo.w,
+        rects.undo.h,
+        if undo_hover && can_undo { 2.0 } else { 1.0 },
+        if undo_hover && can_undo { GOLD } else { EDGE },
+    );
+    crate::gfx::menu::text_centered(
+        "Quitar último (Retroceso)",
+        rects.undo.x + rects.undo.w / 2.0,
+        rects.undo.y + 20.0,
+        10.5,
+        if can_undo { WHITE } else { MUTED },
+    );
+
+    // Lista de monstruos ya colocados.
+    crate::gfx::menu::text(
+        &format!(
+            "MONSTRUOS COLOCADOS ({}/{})",
+            spawn.placements.len(),
+            spawn.count
+        ),
+        body.x,
+        body.y + 176.0,
+        11.0,
+        GOLD,
+    );
+    draw_rectangle(
+        rects.list.x,
+        rects.list.y,
+        rects.list.w,
+        rects.list.h,
+        Color::new(0.055, 0.048, 0.082, 0.85),
+    );
+    draw_rectangle_lines(
+        rects.list.x,
+        rects.list.y,
+        rects.list.w,
+        rects.list.h,
+        1.0,
+        EDGE,
+    );
+    if spawn.placements.is_empty() {
+        crate::gfx::menu::text(
+            "Haz clic en una casilla libre del mapa para colocar el primero.",
+            rects.list.x + 8.0,
+            rects.list.y + 18.0,
+            11.0,
+            MUTED,
+        );
+        crate::gfx::menu::text(
+            "Puedes cambiar de monstruo entre una colocación y otra.",
+            rects.list.x + 8.0,
+            rects.list.y + 34.0,
+            10.5,
+            MUTED,
+        );
+    } else {
+        let col_w = ((rects.list.w - 8.0) / 2.0).max(80.0);
+        let row_h = 22.0;
+        let max_rows = ((rects.list.h - 4.0) / row_h).floor() as usize;
+        let max_items = max_rows * 2;
+        for (i, placement) in spawn.placements.iter().take(max_items).enumerate() {
+            let col = i % 2;
+            let row = i / 2;
+            let x = rects.list.x + 4.0 + col as f32 * (col_w + 4.0);
+            let y = rects.list.y + 3.0 + row as f32 * row_h;
+            let item = format!(
+                "{}. {} ({},{}) S{}",
+                i + 1,
+                spawn_race_label(&placement.race),
+                placement.x,
+                placement.y,
+                placement.room
+            );
+            let item = crate::gfx::menu::ellipsis(&item, col_w - 8.0, 10);
+            crate::gfx::menu::text(&item, x + 4.0, y + 15.0, 10.0, WHITE);
+        }
+        if spawn.placements.len() > max_items {
+            crate::gfx::menu::text(
+                &format!("… y {} más", spawn.placements.len() - max_items),
+                rects.list.x + 8.0,
+                rects.list.y + rects.list.h - 4.0,
+                9.5,
+                MUTED,
+            );
+        }
+    }
+
+    // Botones de confirmar / cancelar.
+    for (rect, label, active_color) in [
+        (rects.confirm, "Enter · Confirmar invocación", GOLD),
+        (rects.cancel, "Esc · Cancelar", WHITE),
+    ] {
+        let hover = point_in_rect(rect, mp);
+        draw_rectangle(
+            rect.x,
+            rect.y,
+            rect.w,
+            rect.h,
+            if hover {
+                Color::new(0.27, 0.22, 0.15, 1.0)
+            } else if rect == rects.confirm {
+                Color::new(0.20, 0.16, 0.10, 1.0)
+            } else {
+                Color::new(0.10, 0.09, 0.15, 1.0)
+            },
+        );
+        draw_rectangle_lines(
+            rect.x,
+            rect.y,
+            rect.w,
+            rect.h,
+            if hover { 2.0 } else { 1.0 },
+            if hover { GOLD } else { EDGE },
+        );
+        let can_confirm = rect != rects.confirm || !spawn.placements.is_empty();
+        crate::gfx::menu::text_centered(
+            label,
+            rect.x + rect.w / 2.0,
+            rect.y + 21.0,
+            11.0,
+            if hover && can_confirm {
+                active_color
+            } else if can_confirm {
+                WHITE
+            } else {
+                MUTED
+            },
+        );
+    }
+}
+
+fn effect_char_to_byte(text: &str, char_index: usize) -> usize {
+    text.char_indices()
+        .nth(char_index)
+        .map(|(byte, _)| byte)
+        .unwrap_or(text.len())
+}
+
+/// Texto con el cursor visible insertado en su posición actual.
+fn effect_edit_display_with_cursor(buffer: &str, cursor: usize) -> String {
+    let count = buffer.chars().count();
+    let cursor = cursor.min(count);
+    let mut out = String::with_capacity(buffer.len() + 1);
+    for (i, ch) in buffer.chars().enumerate() {
+        if i == cursor {
+            out.push('_');
+        }
+        out.push(ch);
+    }
+    if cursor >= count {
+        out.push('_');
+    }
+    out
+}
+
+fn effect_edit_insert_char(edit: &mut EffectEdit, ch: char, limit: usize) {
+    let count = edit.buffer.chars().count();
+    if count >= limit {
         return;
     }
-    let row_h = 26.0;
-    for (i, effect) in ed.effects.iter().enumerate() {
-        if y + row_h > body.y + body.h {
-            break;
+    let cursor = edit.cursor.min(count);
+    let byte = effect_char_to_byte(&edit.buffer, cursor);
+    edit.buffer.insert(byte, ch);
+    edit.cursor = cursor + 1;
+}
+
+fn effect_edit_backspace(edit: &mut EffectEdit) {
+    let count = edit.buffer.chars().count();
+    let cursor = edit.cursor.min(count);
+    if cursor == 0 {
+        edit.cursor = 0;
+        return;
+    }
+    let start = effect_char_to_byte(&edit.buffer, cursor - 1);
+    let end = effect_char_to_byte(&edit.buffer, cursor);
+    edit.buffer.replace_range(start..end, "");
+    edit.cursor = cursor - 1;
+}
+
+fn effect_edit_delete_forward(edit: &mut EffectEdit) {
+    let count = edit.buffer.chars().count();
+    let cursor = edit.cursor.min(count);
+    if cursor >= count {
+        edit.cursor = count;
+        return;
+    }
+    let start = effect_char_to_byte(&edit.buffer, cursor);
+    let end = effect_char_to_byte(&edit.buffer, cursor + 1);
+    edit.buffer.replace_range(start..end, "");
+}
+
+fn effect_edit_char_limit(field: u8) -> usize {
+    match field {
+        0 => 48,
+        1 => 240,
+        2 | 3 => 200,
+        _ => 48,
+    }
+}
+
+struct EffectTextEditorRects {
+    field: Rect,
+    save: Rect,
+    cancel: Rect,
+    delete: Option<Rect>,
+}
+
+fn effect_text_editor_rects(body: Rect, has_delete: bool) -> EffectTextEditorRects {
+    use macroquad::prelude::*;
+    let buttons_y = body.y + body.h - 40.0;
+    let field = Rect::new(
+        body.x,
+        body.y + 86.0,
+        body.w,
+        (buttons_y - 10.0 - (body.y + 86.0)).max(60.0),
+    );
+    let gap = 6.0;
+    if has_delete {
+        let w = ((body.w - gap * 2.0) / 3.0).max(50.0);
+        EffectTextEditorRects {
+            field,
+            save: Rect::new(body.x, buttons_y, w, 34.0),
+            cancel: Rect::new(body.x + w + gap, buttons_y, w, 34.0),
+            delete: Some(Rect::new(body.x + (w + gap) * 2.0, buttons_y, w, 34.0)),
         }
-        let selected = i == ed.effect_index;
-        let rect = Rect::new(body.x, y - 18.0, body.w, row_h - 4.0);
-        if selected {
-            draw_rectangle(
-                rect.x,
-                rect.y,
-                rect.w,
-                rect.h,
-                Color::new(0.23, 0.19, 0.14, 1.0),
-            );
-            draw_rectangle_lines(rect.x, rect.y, rect.w, rect.h, 1.0, crate::gfx::menu::GOLD);
+    } else {
+        let w = ((body.w - gap) / 2.0).max(70.0);
+        EffectTextEditorRects {
+            field,
+            save: Rect::new(body.x, buttons_y, w, 34.0),
+            cancel: Rect::new(body.x + w + gap, buttons_y, w, 34.0),
+            delete: None,
         }
-        let room = effect
-            .room
-            .map(|r| format!(" · sala {r}"))
-            .unwrap_or_default();
-        let label = format!(
-            "{} {}{} [{}]",
-            if selected { ">" } else { " " },
-            effect.id,
-            room,
-            effect_trigger_label(effect.trigger)
+    }
+}
+
+fn draw_effect_text_editor(ed: &EditorState, body: Rect, edit: &EffectEdit) {
+    use crate::gfx::menu::{EDGE, GOLD, MUTED};
+    use macroquad::prelude::*;
+    let mp = vec2(mouse_position().0, mouse_position().1);
+    let effect_id = ed
+        .effects
+        .get(edit.effect_index)
+        .map(|effect| effect.id.as_str())
+        .unwrap_or("?");
+    let action = ed
+        .effects
+        .get(edit.effect_index)
+        .and_then(|effect| effect.actions.get(edit.target_index));
+    let (title, subtitle, has_delete) = match edit.field {
+        1 => (
+            "EDITAR MENSAJE PRINCIPAL DEL EFECTO".to_string(),
+            format!(
+                "Efecto '{effect_id}'. Este texto se muestra como modal cuando se activa el efecto."
+            ),
+            false,
+        ),
+        3 => {
+            let kind = action.map(effect_action_kind).unwrap_or("acción");
+            let kind_label = effect_action_kind_label(kind);
+            if kind == "mensaje" {
+                (
+                    format!("EDITAR MENSAJE · ACCIÓN #{}", edit.target_index + 1),
+                    format!(
+                        "Efecto '{effect_id}'. Este texto se muestra como modal cuando se activa el efecto."
+                    ),
+                    true,
+                )
+            } else {
+                (
+                    format!(
+                        "EDITAR {} · ACCIÓN #{}",
+                        kind_label.to_uppercase(),
+                        edit.target_index + 1
+                    ),
+                    format!("Efecto '{effect_id}'. Edita el valor de la acción y pulsa Guardar."),
+                    true,
+                )
+            }
+        }
+        _ => (
+            "EDITAR VALOR".to_string(),
+            format!("Efecto '{effect_id}'."),
+            false,
+        ),
+    };
+    let rects = effect_text_editor_rects(body, has_delete && action.is_some());
+    crate::gfx::menu::text(&title, body.x, body.y + 18.0, 15.0, GOLD);
+    let mut sy = body.y + 36.0;
+    for line in crate::gfx::menu::wrap_all(&subtitle, body.w, 11) {
+        crate::gfx::menu::text(&line, body.x, sy, 11.0, MUTED);
+        sy += 14.0;
+    }
+
+    // Cuadro de texto completo (con ajuste de líneas y cursor al final).
+    draw_rectangle(
+        rects.field.x,
+        rects.field.y,
+        rects.field.w,
+        rects.field.h,
+        Color::new(0.055, 0.048, 0.082, 1.0),
+    );
+    draw_rectangle_lines(
+        rects.field.x,
+        rects.field.y,
+        rects.field.w,
+        rects.field.h,
+        2.0,
+        GOLD,
+    );
+    let with_cursor = effect_edit_display_with_cursor(&edit.buffer, edit.cursor);
+    let lines = crate::gfx::menu::wrap_all(&with_cursor, rects.field.w - 16.0, 16);
+    let max_lines = (((rects.field.h - 24.0) / 21.0).floor() as usize).max(1);
+    let start = lines.len().saturating_sub(max_lines);
+    let mut ty = rects.field.y + 22.0;
+    for (row, line) in lines.iter().skip(start).enumerate() {
+        let prefix = if row == 0 && start > 0 { "…" } else { "" };
+        let shown =
+            crate::gfx::menu::ellipsis(&format!("{prefix}{line}"), rects.field.w - 16.0, 15);
+        crate::gfx::menu::text(&shown, rects.field.x + 8.0, ty, 15.0, WHITE);
+        ty += 21.0;
+    }
+    let count = format!(
+        "{} / {} caracteres",
+        edit.buffer.chars().count(),
+        effect_edit_char_limit(edit.field)
+    );
+    crate::gfx::menu::text(
+        &count,
+        rects.field.x + rects.field.w - 116.0,
+        rects.field.y + rects.field.h - 8.0,
+        10.0,
+        MUTED,
+    );
+
+    let draw_button = |rect: Rect, label: &str, danger: bool| {
+        let hover = point_in_rect(rect, mp);
+        let fill = if danger {
+            if hover {
+                Color::new(0.38, 0.14, 0.14, 1.0)
+            } else {
+                Color::new(0.22, 0.09, 0.10, 1.0)
+            }
+        } else if hover {
+            Color::new(0.27, 0.22, 0.15, 1.0)
+        } else if rect == rects.save {
+            Color::new(0.20, 0.16, 0.10, 1.0)
+        } else {
+            Color::new(0.10, 0.09, 0.15, 1.0)
+        };
+        draw_rectangle(rect.x, rect.y, rect.w, rect.h, fill);
+        draw_rectangle_lines(
+            rect.x,
+            rect.y,
+            rect.w,
+            rect.h,
+            if hover { 2.0 } else { 1.0 },
+            if hover { GOLD } else { EDGE },
         );
-        let shown = crate::gfx::menu::ellipsis(&label, rect.w - 8.0, 13);
-        crate::gfx::menu::text(
-            &shown,
-            rect.x + 6.0,
-            y,
-            13.0,
-            if selected {
-                crate::gfx::menu::GOLD
+        let text_label = crate::gfx::menu::ellipsis(label, rect.w - 8.0, 11);
+        crate::gfx::menu::text_centered(
+            &text_label,
+            rect.x + rect.w / 2.0,
+            rect.y + 22.0,
+            11.0,
+            if hover {
+                GOLD
+            } else if danger {
+                Color::new(1.0, 0.65, 0.55, 1.0)
             } else {
                 WHITE
             },
         );
-        y += row_h;
+    };
+    draw_button(rects.save, "Guardar (Enter)", false);
+    draw_button(rects.cancel, "Cancelar (Esc)", false);
+    if let Some(delete) = rects.delete {
+        draw_button(delete, "Eliminar acción", true);
     }
+}
+
+fn commit_effect_edit(ed: &mut EditorState, edit: EffectEdit) {
+    match apply_effect_edit(ed, &edit) {
+        Ok(()) => {
+            let msg = match edit.field {
+                0 => "Id de efecto actualizado.",
+                1 => "Mensaje actualizado.",
+                2 => "Condición actualizada.",
+                3 => "Acción actualizada.",
+                _ => "Efecto actualizado.",
+            };
+            ed.effect_edit = None;
+            ed.effect_edit_hold = None;
+            ed.status = msg.to_string();
+        }
+        Err(err) => {
+            ed.status = err;
+            ed.effect_edit = Some(edit);
+        }
+    }
+}
+
+fn draw_effects_body(ed: &EditorState, assets: &Assets, body: Rect) {
+    if ed.spawn_edit.is_some() {
+        draw_spawn_editor_body(ed, assets, body);
+        return;
+    }
+    if let Some(edit) = ed
+        .effect_edit
+        .as_ref()
+        .filter(|edit| matches!(edit.field, 1 | 3))
+    {
+        draw_effect_text_editor(ed, body, edit);
+        return;
+    }
+    use crate::gfx::menu::{EDGE, GOLD, MUTED, PANEL_HOVER};
+    use macroquad::prelude::*;
+    let mp = vec2(mouse_position().0, mouse_position().1);
+    crate::gfx::menu::text("EFECTOS DE MISIÓN", body.x, body.y + 18.0, 16.0, GOLD);
+    let count_badge = Rect::new(body.x + body.w - 94.0, body.y + 4.0, 94.0, 22.0);
+    draw_rectangle(
+        count_badge.x,
+        count_badge.y,
+        count_badge.w,
+        count_badge.h,
+        Color::new(0.16, 0.14, 0.22, 1.0),
+    );
+    draw_rectangle_lines(
+        count_badge.x,
+        count_badge.y,
+        count_badge.w,
+        count_badge.h,
+        1.0,
+        EDGE,
+    );
+    crate::gfx::menu::text_centered(
+        &format!("{} efecto(s)", ed.effects.len()),
+        count_badge.x + count_badge.w / 2.0,
+        count_badge.y + 15.0,
+        10.5,
+        GOLD,
+    );
+    crate::gfx::menu::text(
+        "Se ejecutan según su disparador. Selecciona una tarjeta para editar el efecto.",
+        body.x,
+        body.y + 38.0,
+        10.5,
+        MUTED,
+    );
+    let toolbar = effect_toolbar_rects(body);
+    let action_labels = ["+ Añadir", "+ Varios", "Eliminar"];
+    let action_hints = ["A", "M", "Supr"];
+    for (i, rect) in toolbar.iter().enumerate() {
+        let hover = point_in_rect(*rect, mp);
+        let enabled = i != 2 || !ed.effects.is_empty();
+        draw_rectangle(
+            rect.x,
+            rect.y,
+            rect.w,
+            rect.h,
+            if hover && enabled {
+                Color::new(0.27, 0.22, 0.15, 1.0)
+            } else if i == 0 {
+                Color::new(0.20, 0.16, 0.10, 1.0)
+            } else {
+                Color::new(0.10, 0.09, 0.145, 1.0)
+            },
+        );
+        draw_rectangle_lines(
+            rect.x,
+            rect.y,
+            rect.w,
+            rect.h,
+            if hover && enabled { 2.0 } else { 1.0 },
+            if i == 0 {
+                Color::new(0.95, 0.80, 0.35, 0.75)
+            } else if hover && enabled {
+                GOLD
+            } else {
+                EDGE
+            },
+        );
+        let color = if enabled {
+            if hover { GOLD } else { WHITE }
+        } else {
+            MUTED
+        };
+        crate::gfx::menu::text(action_labels[i], rect.x + 8.0, rect.y + 21.0, 11.5, color);
+        let hint = action_hints[i];
+        let size = crate::gfx::menu::scaled(9.0).round() as u16;
+        let dims = measure_text(hint, None, size, 1.0);
+        crate::gfx::menu::text(
+            hint,
+            rect.x + rect.w - dims.width - 6.0,
+            rect.y + 20.0,
+            9.0,
+            MUTED,
+        );
+    }
+
+    if ed.effects.is_empty() {
+        let empty = Rect::new(body.x + 10.0, body.y + 120.0, body.w - 20.0, 140.0);
+        draw_rectangle(
+            empty.x,
+            empty.y,
+            empty.w,
+            empty.h,
+            Color::new(0.08, 0.07, 0.12, 0.75),
+        );
+        draw_rectangle_lines(empty.x, empty.y, empty.w, empty.h, 1.0, EDGE);
+        crate::gfx::menu::text_centered(
+            "Aún no hay efectos de misión",
+            empty.x + empty.w / 2.0,
+            empty.y + 62.0,
+            14.0,
+            WHITE,
+        );
+        crate::gfx::menu::text_centered(
+            "Pulsa A o el botón Añadir para crear el primero",
+            empty.x + empty.w / 2.0,
+            empty.y + 84.0,
+            11.0,
+            MUTED,
+        );
+        return;
+    }
+
+    let idx = ed.effect_index.min(ed.effects.len() - 1);
+    let list = effect_list_rect(body, true);
+    let (start, rows) = effect_list_visible(ed, list);
+    if ed.effects.len() > rows {
+        let track = Rect::new(list.x + list.w - 5.0, list.y, 4.0, list.h);
+        draw_rectangle(
+            track.x,
+            track.y,
+            track.w,
+            track.h,
+            Color::new(0.06, 0.05, 0.09, 1.0),
+        );
+        let total = ed.effects.len() as f32;
+        let thumb_h = (track.h * rows as f32 / total).max(18.0);
+        let max_start = ed.effects.len().saturating_sub(rows).max(1) as f32;
+        let thumb_y = track.y + (start as f32 / max_start) * (track.h - thumb_h);
+        draw_rectangle(track.x, thumb_y, track.w, thumb_h, GOLD);
+    }
+    for row in 0..rows {
+        let i = start + row;
+        let Some(effect) = ed.effects.get(i) else {
+            break;
+        };
+        let rect = effect_list_card_rect(list, row);
+        let selected = i == idx;
+        let hover = point_in_rect(rect, mp);
+        draw_rectangle(
+            rect.x,
+            rect.y,
+            rect.w,
+            rect.h,
+            if selected {
+                Color::new(0.22, 0.18, 0.12, 1.0)
+            } else if hover {
+                PANEL_HOVER
+            } else {
+                Color::new(0.085, 0.075, 0.125, 1.0)
+            },
+        );
+        draw_rectangle_lines(
+            rect.x,
+            rect.y,
+            rect.w,
+            rect.h,
+            if selected { 2.0 } else { 1.0 },
+            if selected {
+                GOLD
+            } else if hover {
+                Color::new(0.55, 0.50, 0.45, 1.0)
+            } else {
+                EDGE
+            },
+        );
+        if selected {
+            draw_rectangle(rect.x, rect.y, 4.0, rect.h, GOLD);
+        }
+        let fx_rect = Rect::new(rect.x + 10.0, rect.y + 10.0, 30.0, 30.0);
+        draw_rectangle(
+            fx_rect.x,
+            fx_rect.y,
+            fx_rect.w,
+            fx_rect.h,
+            Color::new(0.13, 0.10, 0.18, 1.0),
+        );
+        draw_rectangle_lines(
+            fx_rect.x,
+            fx_rect.y,
+            fx_rect.w,
+            fx_rect.h,
+            1.0,
+            if selected { GOLD } else { EDGE },
+        );
+        crate::gfx::menu::text_centered(
+            "EF",
+            fx_rect.x + fx_rect.w / 2.0,
+            fx_rect.y + 20.0,
+            11.0,
+            if selected { GOLD } else { MUTED },
+        );
+        let room_badge = Rect::new(rect.x + rect.w - 48.0, rect.y + 8.0, 40.0, 19.0);
+        draw_rectangle(
+            room_badge.x,
+            room_badge.y,
+            room_badge.w,
+            room_badge.h,
+            Color::new(0.17, 0.15, 0.24, 1.0),
+        );
+        draw_rectangle_lines(
+            room_badge.x,
+            room_badge.y,
+            room_badge.w,
+            room_badge.h,
+            1.0,
+            EDGE,
+        );
+        crate::gfx::menu::text_centered(
+            &effect
+                .room
+                .map(|room| format!("S{room}"))
+                .unwrap_or_else(|| "—".to_string()),
+            room_badge.x + room_badge.w / 2.0,
+            room_badge.y + 14.0,
+            10.0,
+            GOLD,
+        );
+        let text_x = fx_rect.x + fx_rect.w + 8.0;
+        let text_w = (room_badge.x - text_x - 6.0).max(70.0);
+        let title = crate::gfx::menu::ellipsis(&effect.id, text_w, 13);
+        crate::gfx::menu::text(
+            &title,
+            text_x,
+            rect.y + 21.0,
+            12.5,
+            if selected { GOLD } else { WHITE },
+        );
+        let subtitle = effect_card_summary(effect);
+        let subtitle = crate::gfx::menu::ellipsis(&subtitle, text_w, 10);
+        crate::gfx::menu::text(&subtitle, text_x, rect.y + 39.0, 10.0, MUTED);
+    }
+
+    let detail = effect_detail_rect(body);
+    draw_rectangle(
+        detail.x,
+        detail.y,
+        detail.w,
+        detail.h,
+        Color::new(0.075, 0.065, 0.105, 1.0),
+    );
+    draw_rectangle_lines(detail.x, detail.y, detail.w, detail.h, 1.0, EDGE);
+    draw_rectangle(
+        detail.x,
+        detail.y,
+        detail.w,
+        2.0,
+        Color::new(0.95, 0.80, 0.35, 0.65),
+    );
+    let effect = &ed.effects[idx];
+    crate::gfx::menu::text(
+        "EDITAR EFECTO SELECCIONADO",
+        detail.x + 10.0,
+        detail.y + 19.0,
+        12.0,
+        GOLD,
+    );
+    let (id_rect, trigger_rect, room_rect, repeat_rect) = effect_field_rects(detail);
+    let editing_id = ed
+        .effect_edit
+        .as_ref()
+        .is_some_and(|edit| edit.field == 0 && edit.effect_index == idx);
+    let id_value = if let Some(edit) = ed
+        .effect_edit
+        .as_ref()
+        .filter(|edit| edit.field == 0 && edit.effect_index == idx)
+    {
+        effect_edit_display_with_cursor(&edit.buffer, edit.cursor)
+    } else {
+        effect.id.clone()
+    };
+    draw_effect_field_box(id_rect, "Id", &id_value, "3", editing_id, false, true, mp);
+    draw_effect_field_box(
+        trigger_rect,
+        "Trigger",
+        effect_trigger_label(effect.trigger),
+        "1",
+        false,
+        false,
+        true,
+        mp,
+    );
+    let room_disabled = matches!(
+        effect.trigger,
+        EffectTrigger::Start | EffectTrigger::ZargonTurn
+    );
+    let room_value = if room_disabled {
+        "No aplica".to_string()
+    } else if let Some(room) = effect.room {
+        format!("Sala {room}")
+    } else {
+        "Ninguna (pasillo)".to_string()
+    };
+    draw_effect_field_box(
+        room_rect,
+        "Sala",
+        &room_value,
+        "2",
+        false,
+        room_disabled,
+        true,
+        mp,
+    );
+    draw_effect_field_box(
+        repeat_rect,
+        "Repetir",
+        if effect.repeat {
+            "Sí (puede dispararse varias veces)"
+        } else {
+            "No (una sola vez)"
+        },
+        "6",
+        false,
+        false,
+        true,
+        mp,
+    );
+
+    let (req_section, act_section) = effect_section_rects(detail);
+    for (section, title, add_label, total) in [
+        (
+            req_section,
+            format!("REQUISITOS ({})", effect.requires.len()),
+            "+ Añadir requisito",
+            effect.requires.len(),
+        ),
+        (
+            act_section,
+            format!("ACCIONES ({})", effect.actions.len()),
+            "+ Añadir acción",
+            effect.actions.len(),
+        ),
+    ] {
+        crate::gfx::menu::text(&title, section.x + 2.0, section.y + 12.0, 10.0, GOLD);
+        let add_rect = effect_section_add_rect(section);
+        let hover = point_in_rect(add_rect, mp);
+        draw_rectangle(
+            add_rect.x,
+            add_rect.y,
+            add_rect.w,
+            add_rect.h,
+            if hover {
+                Color::new(0.27, 0.22, 0.15, 1.0)
+            } else {
+                Color::new(0.12, 0.105, 0.16, 1.0)
+            },
+        );
+        draw_rectangle_lines(
+            add_rect.x,
+            add_rect.y,
+            add_rect.w,
+            add_rect.h,
+            if hover { 2.0 } else { 1.0 },
+            if hover { GOLD } else { EDGE },
+        );
+        let label = crate::gfx::menu::ellipsis(add_label, add_rect.w - 10.0, 10);
+        crate::gfx::menu::text(
+            &label,
+            add_rect.x + 6.0,
+            add_rect.y + 16.0,
+            10.5,
+            if hover { GOLD } else { WHITE },
+        );
+        let list_rect = effect_section_list_rect(section);
+        draw_rectangle(
+            list_rect.x,
+            list_rect.y,
+            list_rect.w,
+            list_rect.h,
+            Color::new(0.055, 0.048, 0.082, 0.8),
+        );
+        draw_rectangle_lines(
+            list_rect.x,
+            list_rect.y,
+            list_rect.w,
+            list_rect.h,
+            1.0,
+            Color::new(0.24, 0.22, 0.30, 1.0),
+        );
+        if total == 0 {
+            crate::gfx::menu::text(
+                "(ninguno)",
+                list_rect.x + 6.0,
+                list_rect.y + 16.0,
+                10.0,
+                MUTED,
+            );
+        }
+    }
+
+    // Filas de requisitos.
+    let req_list = effect_section_list_rect(req_section);
+    let req_visible = effect_section_visible_rows(req_list);
+    let req_start = effect_section_start(ed.effect_req_scroll, effect.requires.len(), req_visible);
+    for row in 0..req_visible {
+        let cond_idx = req_start + row;
+        let Some(condition) = effect.requires.get(cond_idx) else {
+            break;
+        };
+        let row_rect = effect_section_row_rect(req_list, row);
+        let hover = point_in_rect(row_rect, mp);
+        let editing = ed.effect_edit.as_ref().is_some_and(|edit| {
+            edit.field == 2 && edit.effect_index == idx && edit.target_index == cond_idx
+        });
+        draw_rectangle(
+            row_rect.x,
+            row_rect.y,
+            row_rect.w,
+            row_rect.h,
+            if editing {
+                Color::new(0.23, 0.19, 0.12, 1.0)
+            } else if hover {
+                PANEL_HOVER
+            } else {
+                Color::new(0.09, 0.08, 0.13, 1.0)
+            },
+        );
+        draw_rectangle_lines(
+            row_rect.x,
+            row_rect.y,
+            row_rect.w,
+            row_rect.h,
+            1.0,
+            if editing { GOLD } else { EDGE },
+        );
+        let token = effect_condition_token(condition);
+        let label = format!("{}. {token}", cond_idx + 1);
+        let shown = crate::gfx::menu::ellipsis(&label, row_rect.w - 30.0, 10);
+        crate::gfx::menu::text(
+            &shown,
+            row_rect.x + 5.0,
+            row_rect.y + 15.0,
+            10.5,
+            if editing { GOLD } else { WHITE },
+        );
+        let remove = effect_row_remove_rect(row_rect);
+        let remove_hover = point_in_rect(remove, mp);
+        draw_rectangle(
+            remove.x,
+            remove.y,
+            remove.w,
+            remove.h,
+            if remove_hover {
+                Color::new(0.32, 0.12, 0.12, 1.0)
+            } else {
+                Color::new(0.10, 0.08, 0.11, 1.0)
+            },
+        );
+        draw_rectangle_lines(remove.x, remove.y, remove.w, remove.h, 1.0, EDGE);
+        crate::gfx::menu::text_centered(
+            "x",
+            remove.x + remove.w / 2.0,
+            remove.y + 15.0,
+            10.5,
+            if remove_hover { WHITE } else { MUTED },
+        );
+    }
+    if effect.requires.len() > req_visible {
+        crate::gfx::menu::text(
+            &format!(
+                "{}-{} de {}",
+                req_start + 1,
+                (req_start + req_visible).min(effect.requires.len()),
+                effect.requires.len()
+            ),
+            req_section.x + req_section.w - 72.0,
+            req_section.y + 12.0,
+            8.5,
+            MUTED,
+        );
+    }
+
+    // Filas de acciones.
+    let act_list = effect_section_list_rect(act_section);
+    let act_visible = effect_section_visible_rows(act_list);
+    let act_start = effect_section_start(ed.effect_act_scroll, effect.actions.len(), act_visible);
+    for row in 0..act_visible {
+        let act_idx = act_start + row;
+        let Some(action) = effect.actions.get(act_idx) else {
+            break;
+        };
+        let row_rect = effect_section_row_rect(act_list, row);
+        let hover = point_in_rect(row_rect, mp);
+        let editing = ed.effect_edit.as_ref().is_some_and(|edit| {
+            edit.field == 3 && edit.effect_index == idx && edit.target_index == act_idx
+        });
+        draw_rectangle(
+            row_rect.x,
+            row_rect.y,
+            row_rect.w,
+            row_rect.h,
+            if editing {
+                Color::new(0.23, 0.19, 0.12, 1.0)
+            } else if hover {
+                PANEL_HOVER
+            } else {
+                Color::new(0.09, 0.08, 0.13, 1.0)
+            },
+        );
+        draw_rectangle_lines(
+            row_rect.x,
+            row_rect.y,
+            row_rect.w,
+            row_rect.h,
+            1.0,
+            if editing { GOLD } else { EDGE },
+        );
+        let label = if editing && let Some(edit) = ed.effect_edit.as_ref() {
+            let kind = effect_action_kind(action);
+            let shown_buffer = effect_edit_display_with_cursor(&edit.buffer, edit.cursor);
+            if kind == "mensaje" {
+                format!("{}. mensaje:{shown_buffer}", act_idx + 1)
+            } else {
+                format!("{}. {kind}:{shown_buffer}", act_idx + 1)
+            }
+        } else {
+            let token = effect_action_token(action);
+            format!("{}. {token}", act_idx + 1)
+        };
+        let shown = crate::gfx::menu::ellipsis(&label, row_rect.w - 30.0, 10);
+        crate::gfx::menu::text(
+            &shown,
+            row_rect.x + 5.0,
+            row_rect.y + 15.0,
+            10.5,
+            if editing { GOLD } else { WHITE },
+        );
+        let remove = effect_row_remove_rect(row_rect);
+        let remove_hover = point_in_rect(remove, mp);
+        draw_rectangle(
+            remove.x,
+            remove.y,
+            remove.w,
+            remove.h,
+            if remove_hover {
+                Color::new(0.32, 0.12, 0.12, 1.0)
+            } else {
+                Color::new(0.10, 0.08, 0.11, 1.0)
+            },
+        );
+        draw_rectangle_lines(remove.x, remove.y, remove.w, remove.h, 1.0, EDGE);
+        crate::gfx::menu::text_centered(
+            "x",
+            remove.x + remove.w / 2.0,
+            remove.y + 15.0,
+            10.5,
+            if remove_hover { WHITE } else { MUTED },
+        );
+    }
+    if effect.actions.len() > act_visible {
+        crate::gfx::menu::text(
+            &format!(
+                "{}-{} de {}",
+                act_start + 1,
+                (act_start + act_visible).min(effect.actions.len()),
+                effect.actions.len()
+            ),
+            act_section.x + act_section.w - 72.0,
+            act_section.y + 12.0,
+            8.5,
+            MUTED,
+        );
+    }
+
+    let footer = if let Some(edit) = &ed.effect_edit {
+        let label = effect_edit_label(effect, edit);
+        crate::gfx::menu::ellipsis(
+            &format!("Editando: {label} · Enter confirmar · Esc cancelar"),
+            detail.w - 24.0,
+            10,
+        )
+    } else {
+        "Clic en una fila para editarla · Supr/X borra · Enter siguiente pestaña · Esc atrás"
+            .to_string()
+    };
+    crate::gfx::menu::text(
+        &footer,
+        detail.x + 12.0,
+        detail.y + detail.h - 8.0,
+        10.0,
+        if ed.effect_edit.is_some() {
+            GOLD
+        } else {
+            MUTED
+        },
+    );
 }
 
 fn treasure_kind_icon(kind: u8) -> &'static str {
@@ -11081,6 +15161,10 @@ fn treasure_field_display(tr: &SpecialTreasure, field: u8) -> (String, String) {
     match field {
         1 => ("Sala".to_string(), format!("Sala {}", tr.room)),
         2 => ("Etiqueta".to_string(), clean_treasure_label(&tr.label)),
+        3 => (
+            "Tipo".to_string(),
+            treasure_kind_label(treasure_kind(tr)).to_string(),
+        ),
         4 => {
             let label = match treasure_kind(tr) {
                 0 => "Oro",
@@ -11443,7 +15527,7 @@ fn draw_treasures_body(ed: &EditorState, assets: &Assets, body: Rect) {
         crate::gfx::menu::text(&subtitle, text_x, rect.y + 46.0, 10.5, MUTED);
     }
 
-    // Ficha de edición del tesoro seleccionado.
+    // Loseta de edición del tesoro seleccionado.
     let detail = treasure_detail_rect(body);
     draw_rectangle(
         detail.x,
@@ -12871,7 +16955,7 @@ fn editor_review(ed: &EditorState) -> EditorReview {
         stair_cells
     ));
     report.metrics.push(format!(
-        "Tesoros {} ({} oro) · Efectos {} · Fichas de sala {} · Puertas {} · Túneles {} · Trampillas {} · Entradas {}",
+        "Tesoros {} ({} oro) · Efectos {} · Losetas de sala {} · Puertas {} · Túneles {} · Trampillas {} · Entradas {}",
         ed.treasures.len(),
         gold,
         ed.effects.len(),
@@ -13214,6 +17298,10 @@ fn set_editor_step(ed: &mut EditorState, step: EditorStep) {
     }
     ed.step = step;
     ed.effect_edit = None;
+    ed.effect_edit_hold = None;
+    ed.effect_req_scroll = 0;
+    ed.effect_act_scroll = 0;
+    ed.spawn_edit = None;
     ed.treasure_edit = None;
     ed.mission_edit = None;
     ed.logic_edit = None;
@@ -13258,12 +17346,14 @@ fn ensure_palette_selection_visible(ed: &mut EditorState) {
 }
 
 fn sync_palette_to_brush(ed: &mut EditorState) {
+    ed.selection_mode = false;
     ed.entity_tool_active = false;
     ed.palette_category = PaletteCategory::for_brush(ed.brush);
     ensure_palette_selection_visible(ed);
 }
 
 fn sync_palette_to_tool(ed: &mut EditorState) {
+    ed.selection_mode = false;
     ed.entity_tool_active = true;
     ed.palette_category = PaletteCategory::for_tool(ed.tool);
     ensure_palette_selection_visible(ed);
@@ -13352,12 +17442,212 @@ fn handle_panel_input(ed: &mut EditorState, mp: Vec2, left_click: bool, wheel: f
     }
 }
 
+fn handle_effects_mouse(ed: &mut EditorState, mp: Vec2, left_click: bool, wheel: f32) {
+    let body = panel_layout(ed, EditorStep::Effects).body;
+    if ed.spawn_edit.is_some() {
+        if left_click {
+            let rects = spawn_editor_rects(body);
+            if point_in_rect(rects.monster, mp) {
+                open_spawn_race_selector(ed);
+            } else if point_in_rect(rects.minus, mp) {
+                adjust_spawn_count(ed, -1);
+            } else if point_in_rect(rects.count, mp) {
+                open_spawn_count_selector(ed);
+            } else if point_in_rect(rects.plus, mp) {
+                adjust_spawn_count(ed, 1);
+            } else if point_in_rect(rects.undo, mp) {
+                remove_last_spawn_placement(ed);
+            } else if point_in_rect(rects.confirm, mp) {
+                commit_spawn_edit(ed);
+            } else if point_in_rect(rects.cancel, mp) {
+                cancel_spawn_edit(ed);
+            }
+        }
+        return;
+    }
+    if left_click {
+        for (i, rect) in effect_toolbar_rects(body).iter().enumerate() {
+            if point_in_rect(*rect, mp) {
+                match i {
+                    0 => add_mission_effect(ed),
+                    1 => open_effect_multi_add_selector(ed),
+                    _ if !ed.effects.is_empty() => delete_selected_effect(ed),
+                    _ => {}
+                }
+                return;
+            }
+        }
+        if ed.effects.is_empty() {
+            return;
+        }
+        let list = effect_list_rect(body, true);
+        if point_in_rect(list, mp) {
+            let (start, rows) = effect_list_visible(ed, list);
+            for row in 0..rows {
+                if point_in_rect(effect_list_card_rect(list, row), mp) {
+                    let idx = start + row;
+                    if idx < ed.effects.len() {
+                        ed.effect_index = idx;
+                        ed.effect_edit = None;
+                        ed.effect_req_scroll = 0;
+                        ed.effect_act_scroll = 0;
+                        ed.status = format!("Efecto seleccionado: {}", ed.effects[idx].id);
+                    }
+                    return;
+                }
+            }
+        }
+        let detail = effect_detail_rect(body);
+        if !point_in_rect(detail, mp) {
+            return;
+        }
+        let idx = ed.effect_index.min(ed.effects.len() - 1);
+        let (id_rect, trigger_rect, room_rect, repeat_rect) = effect_field_rects(detail);
+        if point_in_rect(id_rect, mp) {
+            let id = ed.effects[idx].id.clone();
+            let cursor = id.chars().count();
+            ed.effect_edit = Some(EffectEdit {
+                field: 0,
+                buffer: id,
+                cursor,
+                effect_index: idx,
+                target_index: 0,
+            });
+            ed.effect_edit_hold = None;
+            ed.status = "Id del efecto: escribe el nuevo id y pulsa Enter.".to_string();
+            return;
+        }
+        if point_in_rect(trigger_rect, mp) {
+            open_effect_trigger_selector(ed, idx);
+            return;
+        }
+        if point_in_rect(room_rect, mp) {
+            open_effect_room_selector(ed, idx);
+            return;
+        }
+        if point_in_rect(repeat_rect, mp) {
+            toggle_effect_repeat(ed, idx);
+            return;
+        }
+        let (req_section, act_section) = effect_section_rects(detail);
+        if point_in_rect(effect_section_add_rect(req_section), mp) {
+            open_effect_condition_add_selector(ed, idx);
+            return;
+        }
+        if point_in_rect(effect_section_add_rect(act_section), mp) {
+            open_effect_action_add_selector(ed, idx);
+            return;
+        }
+        let req_list = effect_section_list_rect(req_section);
+        if point_in_rect(req_list, mp) {
+            let visible = effect_section_visible_rows(req_list);
+            let total = ed.effects[idx].requires.len();
+            let start = effect_section_start(ed.effect_req_scroll, total, visible);
+            for row in 0..visible {
+                let cond_idx = start + row;
+                if cond_idx >= total {
+                    break;
+                }
+                let row_rect = effect_section_row_rect(req_list, row);
+                if point_in_rect(effect_row_remove_rect(row_rect), mp) {
+                    remove_effect_condition(ed, idx, cond_idx);
+                    return;
+                }
+                if point_in_rect(effect_row_main_rect(row_rect), mp) {
+                    open_effect_condition_value_editor(ed, idx, cond_idx);
+                    return;
+                }
+            }
+            return;
+        }
+        let act_list = effect_section_list_rect(act_section);
+        if point_in_rect(act_list, mp) {
+            let visible = effect_section_visible_rows(act_list);
+            let total = ed.effects[idx].actions.len();
+            let start = effect_section_start(ed.effect_act_scroll, total, visible);
+            for row in 0..visible {
+                let act_idx = start + row;
+                if act_idx >= total {
+                    break;
+                }
+                let row_rect = effect_section_row_rect(act_list, row);
+                if point_in_rect(effect_row_remove_rect(row_rect), mp) {
+                    remove_effect_action(ed, idx, act_idx);
+                    return;
+                }
+                if point_in_rect(effect_row_main_rect(row_rect), mp) {
+                    open_effect_action_value_editor(ed, idx, act_idx);
+                    return;
+                }
+            }
+        }
+        return;
+    }
+    if wheel.abs() <= 0.01 || ed.effects.is_empty() {
+        return;
+    }
+    let list = effect_list_rect(body, true);
+    if point_in_rect(list, mp) {
+        if wheel > 0.0 {
+            ed.effect_index = ed.effect_index.saturating_sub(1);
+        } else if ed.effect_index + 1 < ed.effects.len() {
+            ed.effect_index += 1;
+        }
+        ed.effect_edit = None;
+        ed.effect_req_scroll = 0;
+        ed.effect_act_scroll = 0;
+        return;
+    }
+    let detail = effect_detail_rect(body);
+    if !point_in_rect(detail, mp) {
+        return;
+    }
+    let idx = ed.effect_index.min(ed.effects.len() - 1);
+    let (req_section, act_section) = effect_section_rects(detail);
+    let req_list = effect_section_list_rect(req_section);
+    if point_in_rect(req_list, mp) {
+        let visible = effect_section_visible_rows(req_list);
+        let total = ed.effects[idx].requires.len();
+        let max_scroll = total.saturating_sub(visible);
+        let start = effect_section_start(ed.effect_req_scroll, total, visible);
+        let next = if wheel > 0.0 {
+            start.saturating_sub(1)
+        } else {
+            (start + 1).min(max_scroll)
+        };
+        ed.effect_req_scroll = next;
+        return;
+    }
+    let act_list = effect_section_list_rect(act_section);
+    if point_in_rect(act_list, mp) {
+        let visible = effect_section_visible_rows(act_list);
+        let total = ed.effects[idx].actions.len();
+        let max_scroll = total.saturating_sub(visible);
+        let start = effect_section_start(ed.effect_act_scroll, total, visible);
+        let next = if wheel > 0.0 {
+            start.saturating_sub(1)
+        } else {
+            (start + 1).min(max_scroll)
+        };
+        ed.effect_act_scroll = next;
+    }
+}
+
 /// Teclas y ratón del editor. Devuelve el resultado del frame.
 pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
     use macroquad::prelude::*;
     ed.ensure_room_grid();
+    if is_key_pressed(KeyCode::F10) {
+        ed.load_open = false;
+        ed.load_menu = false;
+        ed.load_delete_pending = None;
+        ed.status = "Volviendo al menú principal.".to_string();
+        return EditorOutcome::Exit;
+    }
     if ed.load_open {
-        handle_load_dialog(ed);
+        if handle_load_dialog(ed) {
+            return EditorOutcome::Exit;
+        }
         return EditorOutcome::Continue;
     }
     if ed.selector.is_some() {
@@ -13453,6 +17743,11 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
     if ctrl && is_key_pressed(KeyCode::Y) {
         ed.redo();
         return EditorOutcome::Continue;
+    }
+    if (is_key_pressed(KeyCode::F5) || is_key_pressed(KeyCode::F6)) && ed.spawn_edit.is_some() {
+        if !commit_spawn_edit(ed) {
+            return EditorOutcome::Continue;
+        }
     }
     if is_key_pressed(KeyCode::F5) {
         match ed.save() {
@@ -13778,7 +18073,57 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
             }
         }
         EditorStep::Paint => {
-            if ed.entity_tool_active {
+            if ed.selection_mode {
+                if is_mouse_button_pressed(MouseButton::Right) && !over_panel {
+                    ed.clear_selection();
+                    ed.selected_room = None;
+                    ed.status =
+                        "Selección: clic en un objeto para elegirlo · clic der.: deseleccionar"
+                            .to_string();
+                }
+                if is_key_pressed(KeyCode::R) {
+                    if ed.selected().is_some() {
+                        ed.rotate_selected();
+                    } else {
+                        ed.rotate_at_or_active(cell);
+                    }
+                }
+                if is_key_pressed(KeyCode::P) {
+                    match ed.selected() {
+                        Some(EditorSelection {
+                            kind: SelectionKind::Furniture,
+                            index,
+                        }) => open_furniture_trap_selector(ed, index),
+                        _ => {
+                            ed.status = "Selecciona un mueble para elegir su trampa.".to_string();
+                        }
+                    }
+                }
+                if is_key_pressed(KeyCode::K) {
+                    handle_door_lock_key(ed);
+                }
+                if is_mouse_button_pressed(MouseButton::Left) && !over_panel {
+                    let mut hit_selected = false;
+                    if let Some(sel) = ed.selected()
+                        && selection_hit_at(ed, sel, cell, mx, my)
+                    {
+                        if let Some((cx, cy)) = cell {
+                            ed.select_placed(sel.kind, sel.index, cx, cy);
+                            hit_selected = true;
+                        }
+                    }
+                    if !hit_selected {
+                        select_object_at_cursor(ed, cell, mx, my);
+                    }
+                }
+                if is_key_pressed(KeyCode::Enter) {
+                    set_editor_step(ed, EditorStep::Effects);
+                    ed.status = "Efectos de misión: A añadir, 1-6 editar.".to_string();
+                }
+                if is_key_pressed(KeyCode::Escape) {
+                    set_editor_step(ed, EditorStep::Size);
+                }
+            } else if ed.entity_tool_active {
                 if is_key_pressed(KeyCode::R) {
                     if ed.selected().is_some() {
                         ed.rotate_selected();
@@ -13839,29 +18184,30 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                 if is_mouse_button_pressed(MouseButton::Left)
                     && let Some((x, y)) = cell
                 {
-                    let hit = if ed.tool != EntTool::Eraser {
-                        ed.placed_hit_at(x, y).or_else(|| {
+                    if ed.tool == EntTool::Eraser {
+                        if !ed.erase_door_at_pixel(mx, my) {
+                            ed.clear_selection();
+                            ed.push_history();
+                            erase_at(ed, x, y);
+                        }
+                    } else {
+                        let hit = ed.placed_hit_at(x, y).or_else(|| {
                             door_hit_at_pixel(ed, mx, my).map(|i| EditorSelection {
                                 kind: SelectionKind::Door,
                                 index: i,
                             })
-                        })
-                    } else {
-                        None
-                    };
-                    if let Some(sel) = hit {
-                        ed.select_placed(sel.kind, sel.index, x, y);
-                    } else {
-                        ed.clear_selection();
-                        ed.push_history();
-                        place_at(ed, x, y);
+                        });
+                        if let Some(sel) = hit {
+                            ed.select_placed(sel.kind, sel.index, x, y);
+                        } else {
+                            ed.clear_selection();
+                            ed.push_history();
+                            place_at(ed, x, y);
+                        }
                     }
                 }
-                if is_mouse_button_pressed(MouseButton::Right)
-                    && let Some((x, y)) = cell
-                {
-                    ed.push_history();
-                    erase_at(ed, x, y);
+                if is_mouse_button_pressed(MouseButton::Right) && !over_panel {
+                    enter_selection_mode(ed);
                 }
                 if is_key_pressed(KeyCode::Enter) {
                     set_editor_step(ed, EditorStep::Effects);
@@ -13884,7 +18230,7 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                         ed.room_tile_choice = None;
                         ed.brush = Brush::Floor;
                         ed.palette_category = PaletteCategory::Rooms;
-                        ed.status = "Dividir ficha: arrastra un rectángulo dentro de una ficha para crear otra sala (ID). La imagen se conserva; pon una puerta en la línea divisoria.".to_string();
+                        ed.status = "Dividir loseta: arrastra un rectángulo dentro de una loseta para crear otra sala (ID). La imagen se conserva; pon una puerta en la línea divisoria.".to_string();
                     }
                 }
                 if ed.room_split_tool {
@@ -13914,52 +18260,7 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                     handle_door_lock_key(ed);
                 }
                 if is_mouse_button_pressed(MouseButton::Right) && !over_panel {
-                    // Clic derecho en Pintar: elige cualquier elemento ya colocado.
-                    // Si hay varios apilados (p. ej. héroe sobre una escalera),
-                    // clic derecho otra vez pasa al siguiente.
-                    let hits = selection_hits_at(ed, cell, mx, my);
-                    if hits.is_empty() {
-                        ed.clear_selection();
-                        if let Some((cx, cy)) = cell
-                            && ed.room_id_at(cx, cy) > 0
-                        {
-                            let room = ed.room_id_at(cx, cy);
-                            ed.selected_room = Some(room);
-                            ed.status = format!(
-                                "Sala {room} seleccionada · Inspector abajo a la izquierda · F2 limpia"
-                            );
-                        } else {
-                            ed.selected_room = None;
-                            ed.status = "Sin elemento seleccionado.".to_string();
-                        }
-                    } else {
-                        let current = ed.selected();
-                        let next = current
-                            .and_then(|sel| hits.iter().position(|hit| *hit == sel))
-                            .map(|pos| pos + 1);
-                        match next {
-                            Some(pos) if pos < hits.len() => {
-                                let hit = hits[pos];
-                                let (cx, cy) = cell.unwrap_or((0, 0));
-                                ed.select_placed(hit.kind, hit.index, cx, cy);
-                                if hits.len() > 1 {
-                                    ed.status = format!("{} · clic der.: siguiente", ed.status);
-                                }
-                            }
-                            None => {
-                                let hit = hits[0];
-                                let (cx, cy) = cell.unwrap_or((0, 0));
-                                ed.select_placed(hit.kind, hit.index, cx, cy);
-                                if hits.len() > 1 {
-                                    ed.status = format!("{} · clic der.: siguiente", ed.status);
-                                }
-                            }
-                            _ => {
-                                ed.clear_selection();
-                                ed.status = "Selección quitada.".to_string();
-                            }
-                        }
-                    }
+                    enter_selection_mode(ed);
                 }
                 if is_key_pressed(KeyCode::G)
                     && let Some((cx, cy)) = cell
@@ -13981,12 +18282,12 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                                 ed.push_history();
                                 let removed = ed.room_tiles.remove(pos);
                                 ed.status = format!(
-                                    "Ficha {} eliminada (las salas conservan su ID).",
+                                    "Loseta {} eliminada (las salas conservan su ID).",
                                     removed.image
                                 );
                             } else {
                                 ed.status =
-                                    "Esa casilla no tiene una ficha de habitación.".to_string();
+                                    "Esa casilla no tiene una loseta de habitación.".to_string();
                             }
                         } else {
                             ed.status = "Esa casilla no pertenece a ninguna sala.".to_string();
@@ -14021,7 +18322,7 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                                     .unwrap_or(images[0].0)
                             };
                             ed.room_tiles[pos].image = next.to_string();
-                            ed.status = format!("Sala {room}: ficha {next}");
+                            ed.status = format!("Sala {room}: loseta {next}");
                         } else if let Some(chosen) =
                             chosen.or_else(|| images.first().map(|(name, _)| *name))
                         {
@@ -14037,7 +18338,7 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                                 rotation: 0,
                                 doors: Vec::new(),
                             });
-                            ed.status = format!("Sala {room}: ficha {chosen}");
+                            ed.status = format!("Sala {room}: loseta {chosen}");
                         }
                     } else {
                         ed.status = "Esa casilla no pertenece a ninguna sala.".to_string();
@@ -14083,18 +18384,21 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                         let _ = ed.toggle_double_door_at(x, y, ed.rotation);
                     } else if let Some(base) = ed.brush.edge_dir() {
                         let side = (base + (ed.rotation / 90) as u8) % 4;
-                        let _ = ed.toggle_door_edge_kind_at(
+                        let _ = ed.toggle_door_edge_styled_at(
                             x,
                             y,
                             ed.brush.edge_secret(),
                             ed.brush.edge_double(),
+                            ed.brush.edge_kind(),
                             side as u16 * 90,
                         );
                     } else if matches!(ed.brush, Brush::IceTunnel | Brush::Trapdoor) {
                         ed.place_link_at(x, y);
                     } else if ed.brush == Brush::Exit {
                         ed.toggle_exit_at(x, y);
-                    } else if ed.brush == Brush::Teleport {
+                    } else if matches!(ed.brush, Brush::Teleport | Brush::TeleportB) {
+                        ed.place_portal_at(x, y, ed.brush == Brush::TeleportB);
+                    } else if ed.brush == Brush::MagicTeleport {
                         ed.push_history();
                         if let Some(pos) = ed.teleports.iter().position(|t| t.1 == x && t.2 == y) {
                             ed.teleports.remove(pos);
@@ -14137,9 +18441,16 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                         Brush::Door
                             | Brush::SecretDoor
                             | Brush::DoubleDoor
+                            | Brush::DoorEntrance
+                            | Brush::DoorExit
+                            | Brush::DoorStone
+                            | Brush::DoorLarge
+                            | Brush::DoorGrilled
                             | Brush::IceTunnel
                             | Brush::Trapdoor
                             | Brush::Teleport
+                            | Brush::TeleportB
+                            | Brush::MagicTeleport
                             | Brush::MineGold
                             | Brush::Entry
                             | Brush::Exit
@@ -14165,165 +18476,227 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
             }
         }
         EditorStep::Effects => {
-            if !ed.effects.is_empty() {
-                if is_key_pressed(KeyCode::Up) {
-                    ed.effect_index = ed.effect_index.saturating_sub(1);
-                    ed.effect_edit = None;
+            if ed.effect_index >= ed.effects.len() && !ed.effects.is_empty() {
+                ed.effect_index = ed.effects.len() - 1;
+            }
+            if ed.spawn_edit.is_some() {
+                if is_mouse_button_pressed(MouseButton::Left)
+                    && !over_panel
+                    && let Some((x, y)) = cell
+                {
+                    place_spawn_at(ed, x, y);
+                    return EditorOutcome::Continue;
                 }
-                if is_key_pressed(KeyCode::Down) && ed.effect_index + 1 < ed.effects.len() {
-                    ed.effect_index += 1;
-                    ed.effect_edit = None;
+                if is_mouse_button_pressed(MouseButton::Right) && !over_panel {
+                    remove_last_spawn_placement(ed);
+                    return EditorOutcome::Continue;
                 }
+                if is_key_pressed(KeyCode::Backspace) || is_key_pressed(KeyCode::Delete) {
+                    remove_last_spawn_placement(ed);
+                    return EditorOutcome::Continue;
+                }
+                if is_key_pressed(KeyCode::M) {
+                    open_spawn_race_selector(ed);
+                    return EditorOutcome::Continue;
+                }
+                if is_key_pressed(KeyCode::Enter) {
+                    commit_spawn_edit(ed);
+                    return EditorOutcome::Continue;
+                }
+                if is_key_pressed(KeyCode::Escape) {
+                    cancel_spawn_edit(ed);
+                    return EditorOutcome::Continue;
+                }
+                let mp = vec2(mouse_position().0, mouse_position().1);
+                handle_effects_mouse(
+                    ed,
+                    mp,
+                    is_mouse_button_pressed(MouseButton::Left),
+                    mouse_wheel().1,
+                );
+                return EditorOutcome::Continue;
             }
             if let Some(mut edit) = ed.effect_edit.clone() {
+                // Botones del editor de texto (Guardar / Cancelar / Eliminar acción).
+                if matches!(edit.field, 1 | 3) && is_mouse_button_pressed(MouseButton::Left) {
+                    let body = panel_layout(ed, EditorStep::Effects).body;
+                    let has_delete = edit.field == 3
+                        && ed
+                            .effects
+                            .get(edit.effect_index)
+                            .is_some_and(|effect| edit.target_index < effect.actions.len());
+                    let rects = effect_text_editor_rects(body, has_delete);
+                    let mp = vec2(mouse_position().0, mouse_position().1);
+                    if point_in_rect(rects.save, mp) {
+                        commit_effect_edit(ed, edit);
+                        return EditorOutcome::Continue;
+                    }
+                    if point_in_rect(rects.cancel, mp) {
+                        ed.effect_edit = None;
+                        ed.status = "Edición de efecto cancelada.".to_string();
+                        return EditorOutcome::Continue;
+                    }
+                    if let Some(delete) = rects.delete
+                        && point_in_rect(delete, mp)
+                    {
+                        remove_effect_action(ed, edit.effect_index, edit.target_index);
+                        ed.effect_edit = None;
+                        return EditorOutcome::Continue;
+                    }
+                }
+                // Teclas de cursor y borrado con repetición continua al mantenerlas.
+                let now = get_time();
+                let held = if is_key_down(KeyCode::Backspace) {
+                    Some(EffectEditHold::Backspace)
+                } else if is_key_down(KeyCode::Delete) {
+                    Some(EffectEditHold::Delete)
+                } else if is_key_down(KeyCode::Left) {
+                    Some(EffectEditHold::Left)
+                } else if is_key_down(KeyCode::Right) {
+                    Some(EffectEditHold::Right)
+                } else {
+                    None
+                };
+                let mut action = None;
+                if let Some(held) = held {
+                    let pressed = match held {
+                        EffectEditHold::Left => is_key_pressed(KeyCode::Left),
+                        EffectEditHold::Right => is_key_pressed(KeyCode::Right),
+                        EffectEditHold::Backspace => is_key_pressed(KeyCode::Backspace),
+                        EffectEditHold::Delete => is_key_pressed(KeyCode::Delete),
+                    };
+                    if pressed || ed.effect_edit_hold != Some(held) {
+                        action = Some(held);
+                        ed.effect_edit_hold = Some(held);
+                        ed.effect_edit_hold_since = now;
+                        ed.effect_edit_repeat_at = now + 0.32;
+                    } else if now >= ed.effect_edit_repeat_at {
+                        action = Some(held);
+                        let interval = if now - ed.effect_edit_hold_since > 1.2 {
+                            0.025
+                        } else {
+                            0.055
+                        };
+                        ed.effect_edit_repeat_at = now + interval;
+                    }
+                } else {
+                    ed.effect_edit_hold = None;
+                }
+                if let Some(action) = action {
+                    match action {
+                        EffectEditHold::Left => {
+                            edit.cursor = edit.cursor.min(edit.buffer.chars().count());
+                            edit.cursor = edit.cursor.saturating_sub(1);
+                        }
+                        EffectEditHold::Right => {
+                            let count = edit.buffer.chars().count();
+                            edit.cursor = (edit.cursor.min(count) + 1).min(count);
+                        }
+                        EffectEditHold::Backspace => effect_edit_backspace(&mut edit),
+                        EffectEditHold::Delete => effect_edit_delete_forward(&mut edit),
+                    }
+                }
+                if is_key_pressed(KeyCode::Home) || is_key_pressed(KeyCode::Up) {
+                    edit.cursor = 0;
+                }
+                if is_key_pressed(KeyCode::End) || is_key_pressed(KeyCode::Down) {
+                    edit.cursor = edit.buffer.chars().count();
+                }
+                let limit = effect_edit_char_limit(edit.field);
                 if let Some(ch) = get_char_pressed()
                     && !ch.is_control()
-                    && edit.buffer.chars().count() < 48
                 {
-                    edit.buffer.push(ch);
-                }
-                if is_key_pressed(KeyCode::Backspace) {
-                    edit.buffer.pop();
+                    effect_edit_insert_char(&mut edit, ch, limit);
                 }
                 if is_key_pressed(KeyCode::Escape) {
                     ed.effect_edit = None;
+                    ed.effect_edit_hold = None;
+                    ed.status = "Edición de efecto cancelada.".to_string();
                 } else if is_key_pressed(KeyCode::Enter) {
-                    let text = edit.buffer.trim().to_string();
-                    let idx = ed.effect_index;
-                    if edit.field == 0 && !text.is_empty() {
-                        let duplicate = ed
-                            .effects
-                            .iter()
-                            .enumerate()
-                            .any(|(i, e)| i != idx && e.id == text);
-                        if duplicate {
-                            ed.status = "Id de efecto duplicado.".to_string();
-                        } else if let Some(effect) = ed.effects.get_mut(idx) {
-                            effect.id = text;
-                            ed.effect_edit = None;
-                            ed.status = "Efecto actualizado.".to_string();
-                        }
-                    } else if edit.field == 1
-                        && let Some(effect) = ed.effects.get_mut(idx)
-                    {
-                        let mut updated = false;
-                        for action in effect.actions.iter_mut() {
-                            if let EffectAction::Message(value) = action {
-                                *value = text.clone();
-                                updated = true;
-                                break;
-                            }
-                        }
-                        if !updated {
-                            effect.actions.push(EffectAction::Message(text));
-                        }
-                        ed.effect_edit = None;
-                        ed.status = "Mensaje actualizado.".to_string();
-                    }
+                    commit_effect_edit(ed, edit);
                 } else {
                     ed.effect_edit = Some(edit);
                 }
                 return EditorOutcome::Continue;
             }
+            if !ed.effects.is_empty() {
+                if is_key_pressed(KeyCode::Up) {
+                    ed.effect_index = ed.effect_index.saturating_sub(1);
+                    ed.effect_edit = None;
+                    ed.effect_req_scroll = 0;
+                    ed.effect_act_scroll = 0;
+                }
+                if is_key_pressed(KeyCode::Down) && ed.effect_index + 1 < ed.effects.len() {
+                    ed.effect_index += 1;
+                    ed.effect_edit = None;
+                    ed.effect_req_scroll = 0;
+                    ed.effect_act_scroll = 0;
+                }
+            }
+            let mp = vec2(mouse_position().0, mouse_position().1);
+            handle_effects_mouse(
+                ed,
+                mp,
+                is_mouse_button_pressed(MouseButton::Left),
+                mouse_wheel().1,
+            );
             if is_key_pressed(KeyCode::A) {
-                ed.push_history();
-                let mut n = ed.effects.len() + 1;
-                let id = loop {
-                    let candidate = format!("efecto_{n}");
-                    if !ed.effects.iter().any(|e| e.id == candidate) {
-                        break candidate;
-                    }
-                    n += 1;
-                };
-                ed.effects.push(MissionEffect {
-                    id,
-                    trigger: EffectTrigger::SearchTreasure,
-                    room: None,
-                    requires: Vec::new(),
-                    actions: vec![EffectAction::Message("Nuevo efecto de misión.".to_string())],
-                    repeat: false,
-                });
-                ed.effect_index = ed.effects.len() - 1;
-                ed.status = "Efecto añadido.".to_string();
+                add_mission_effect(ed);
+            }
+            if is_key_pressed(KeyCode::M) {
+                open_effect_multi_add_selector(ed);
             }
             if (is_key_pressed(KeyCode::Delete) || is_key_pressed(KeyCode::X))
                 && !ed.effects.is_empty()
             {
-                ed.push_history();
-                ed.effects.remove(ed.effect_index);
-                ed.effect_index = ed.effect_index.min(ed.effects.len().saturating_sub(1));
-                ed.status = "Efecto borrado.".to_string();
+                delete_selected_effect(ed);
+            }
+            if ed.effect_index >= ed.effects.len() && !ed.effects.is_empty() {
+                ed.effect_index = ed.effects.len() - 1;
             }
             let idx = ed.effect_index;
-            if is_key_pressed(KeyCode::Key1) && ed.effects.get(idx).is_some() {
-                ed.push_history();
-                if let Some(effect) = ed.effects.get_mut(idx) {
-                    effect.trigger = match effect.trigger {
-                        EffectTrigger::Start => EffectTrigger::EnterRoom,
-                        EffectTrigger::EnterRoom => EffectTrigger::SearchTreasure,
-                        EffectTrigger::SearchTreasure => EffectTrigger::SearchTraps,
-                        EffectTrigger::SearchTraps => EffectTrigger::Kill,
-                        EffectTrigger::Kill => EffectTrigger::EndTurn,
-                        EffectTrigger::EndTurn => EffectTrigger::ZargonTurn,
-                        EffectTrigger::ZargonTurn => EffectTrigger::Start,
-                    };
+            if ed.effects.get(idx).is_some() {
+                if is_key_pressed(KeyCode::Key1) {
+                    open_effect_trigger_selector(ed, idx);
                 }
-            }
-            if is_key_pressed(KeyCode::Key2) && ed.effects.get(idx).is_some() {
-                ed.push_history();
-                if let Some(effect) = ed.effects.get_mut(idx) {
-                    effect.room = match effect.room {
-                        None => Some(1),
-                        Some(r) if r < 26 => Some(r + 1),
-                        Some(_) => None,
-                    };
-                    if effect.trigger == EffectTrigger::Start {
-                        effect.room = None;
-                    }
+                if is_key_pressed(KeyCode::Key2) {
+                    open_effect_room_selector(ed, idx);
                 }
-            }
-            if is_key_pressed(KeyCode::Key3)
-                && let Some(effect) = ed.effects.get(idx)
-            {
-                ed.effect_edit = Some(EffectEdit {
-                    field: 0,
-                    buffer: effect.id.clone(),
-                });
-            }
-            if is_key_pressed(KeyCode::Key4)
-                && let Some(effect) = ed.effects.get(idx)
-            {
-                let current = effect
-                    .actions
-                    .iter()
-                    .find_map(|a| match a {
-                        EffectAction::Message(m) => Some(m.clone()),
-                        _ => None,
-                    })
-                    .unwrap_or_default();
-                ed.effect_edit = Some(EffectEdit {
-                    field: 1,
-                    buffer: current,
-                });
-            }
-            if is_key_pressed(KeyCode::Key5) && ed.effects.get(idx).is_some() {
-                ed.push_history();
-                if let Some(effect) = ed.effects.get_mut(idx) {
-                    if let Some(pos) = effect
-                        .actions
-                        .iter()
-                        .position(|a| matches!(a, EffectAction::MarkObjective))
-                    {
-                        effect.actions.remove(pos);
-                    } else {
-                        effect.actions.push(EffectAction::MarkObjective);
-                    }
+                if is_key_pressed(KeyCode::Key3)
+                    && let Some(effect) = ed.effects.get(idx)
+                {
+                    let buffer = effect.id.clone();
+                    let cursor = buffer.chars().count();
+                    ed.effect_edit = Some(EffectEdit {
+                        field: 0,
+                        buffer,
+                        cursor,
+                        effect_index: idx,
+                        target_index: 0,
+                    });
+                    ed.effect_edit_hold = None;
+                    ed.status = "Id del efecto: escribe el nuevo id y pulsa Enter.".to_string();
                 }
-            }
-            if is_key_pressed(KeyCode::Key6) && ed.effects.get(idx).is_some() {
-                ed.push_history();
-                if let Some(effect) = ed.effects.get_mut(idx) {
-                    effect.repeat = !effect.repeat;
+                if is_key_pressed(KeyCode::Key4)
+                    && let Some(effect) = ed.effects.get(idx)
+                {
+                    let buffer = effect_first_message(effect);
+                    let cursor = buffer.chars().count();
+                    ed.effect_edit = Some(EffectEdit {
+                        field: 1,
+                        buffer,
+                        cursor,
+                        effect_index: idx,
+                        target_index: 0,
+                    });
+                    ed.effect_edit_hold = None;
+                    ed.status = "Mensaje: escribe el texto · flechas mueven el cursor · Retroceso/Supr borran (mantén pulsado) · Enter guarda.".to_string();
+                }
+                if is_key_pressed(KeyCode::Key5) && ed.effects.get(idx).is_some() {
+                    toggle_effect_objective(ed, idx);
+                }
+                if is_key_pressed(KeyCode::Key6) && ed.effects.get(idx).is_some() {
+                    toggle_effect_repeat(ed, idx);
                 }
             }
             if is_key_pressed(KeyCode::Enter) {
@@ -14382,7 +18755,7 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                     ed.treasure_index += 1;
                 }
             }
-            // Ratón: barra de acciones, tarjetas y filas de la ficha.
+            // Ratón: barra de acciones, tarjetas y filas de la loseta.
             let body = panel_layout(ed, EditorStep::Treasures).body;
             let mp = vec2(mouse_position().0, mouse_position().1);
             let wheel = mouse_wheel().1;
@@ -15135,6 +19508,8 @@ fn section_key(line: &str) -> Option<String> {
         "TRAMPILLA",
         "TUNNEL",
         "TUNEL",
+        "PORTAL",
+        "PORTALES",
         "EXIT",
         "SALIDA",
         "ROOM_NOTE",
@@ -15244,6 +19619,8 @@ fn is_regenerated_section(key: &str) -> bool {
             | "TUNNEL"
             | "TUNEL"
             | "TÚNEL"
+            | "PORTAL"
+            | "PORTALES"
             | "TRAPDOOR"
             | "TRAMPILLA"
             | "LOCK"
@@ -15311,7 +19688,7 @@ mod tests {
         );
         assert_eq!(
             palette_entries(PaletteCategory::Overlays).len(),
-            OVERLAY_KINDS.len() + 5
+            OVERLAY_KINDS.len() - 2 + 7
         );
         assert_eq!(
             palette_entries(PaletteCategory::RoomTiles).len(),
@@ -15535,7 +19912,7 @@ mod tests {
         for (name, _) in crate::map::room_tile::ROOM_TILE_IMAGES {
             assert!(
                 crate::map::room_tile::room_tile_size(name).is_some(),
-                "ficha sin tamaño nominal: {name}"
+                "loseta sin tamaño nominal: {name}"
             );
         }
         // Todos los muebles/objetos usados en los mapas deben estar cubiertos
@@ -15629,7 +20006,7 @@ mod tests {
             .expect("Throne_room");
         ed.room_tile_choice = Some(idx);
         ed.rotation = 90;
-        ed.place_room_tile_at(2, 1).expect("colocar ficha");
+        ed.place_room_tile_at(2, 1).expect("colocar loseta");
         assert_eq!(ed.room_tiles.len(), 1);
         let tile = &ed.room_tiles[0];
         assert_eq!(
@@ -15642,12 +20019,13 @@ mod tests {
             "{text}"
         );
         let map = crate::map::Map::parse(&text).expect("parse");
-        let rt = map.room_tile_for(1).expect("ficha");
+        let rt = map.room_tile_for(1).expect("loseta");
         assert_eq!((rt.x, rt.y, rt.w, rt.h, rt.rotation), (2, 1, 6, 5, 90));
 
         // Un clic junto al borde ajusta el ancla para no salir del tablero.
         ed.rotation = 0;
-        ed.place_room_tile_at(13, 11).expect("ficha junto al borde");
+        ed.place_room_tile_at(13, 11)
+            .expect("loseta junto al borde");
         let tile = ed.room_tiles.iter().find(|t| t.room == 1).unwrap();
         assert_eq!(
             (tile.x, tile.y, tile.w, tile.h, tile.rotation),
@@ -15658,7 +20036,7 @@ mod tests {
         assert!(rt.x >= 0 && rt.y >= 0);
         assert!(rt.x + rt.w as i32 <= 14 && rt.y + rt.h as i32 <= 12);
 
-        // Girar la ficha existente intercambia ancho/alto y sigue siendo válida.
+        // Girar la loseta existente intercambia ancho/alto y sigue siendo válida.
         assert!(ed.rotate_room_tile_at(10, 7));
         let tile = ed.room_tiles.iter().find(|t| t.room == 1).unwrap();
         assert_eq!(tile.rotation, 90);
@@ -15683,7 +20061,7 @@ mod tests {
         );
         walls
             .place_room_tile_at(0, 0)
-            .expect("generar sala desde la ficha");
+            .expect("generar sala desde la loseta");
         assert_eq!(walls.room_tiles.len(), 1);
         let rt = walls.room_tiles[0].clone();
         assert!(rt.room > 0, "se asigna una sala nueva");
@@ -15705,12 +20083,12 @@ mod tests {
         assert_eq!(map.room_id_at(2, 2), rt.room);
         assert_eq!(map.tile_at(2, 2), Some(&Tile::Floor));
 
-        // Otra ficha en zona vacía distinta recibe otra sala y no borra la anterior.
+        // Otra loseta en zona vacía distinta recibe otra sala y no borra la anterior.
         walls.rotation = 0;
         walls.place_room_tile_at(0, 6).expect("segunda sala nueva");
         assert_eq!(walls.room_tiles.len(), 2);
         let rooms: HashSet<u32> = walls.room_tiles.iter().map(|t| t.room).collect();
-        assert_eq!(rooms.len(), 2, "cada ficha nueva genera su propia sala");
+        assert_eq!(rooms.len(), 2, "cada loseta nueva genera su propia sala");
         assert!(rooms.iter().all(|&r| r > 0));
     }
 
@@ -15754,7 +20132,9 @@ mod tests {
             dir: 0,
             open: false,
             secret: false,
+            was_secret: false,
             double: false,
+            kind: Default::default(),
         });
         assert!(ed.rotate_door_at(2, 2));
         assert_eq!((ed.doors[0].x, ed.doors[0].y, ed.doors[0].dir), (2, 2, 1));
@@ -15776,7 +20156,9 @@ mod tests {
             dir: 1,
             open: false,
             secret: false,
+            was_secret: false,
             double: false,
+            kind: Default::default(),
         }];
         assert!(!ed.rotate_door_at(0, 0));
         assert_eq!((ed.doors[0].x, ed.doors[0].y, ed.doors[0].dir), (0, 0, 1));
@@ -15952,7 +20334,7 @@ mod tests {
             .unwrap();
         ed.room_tile_choice = Some(idx);
         ed.rotation = 0;
-        ed.place_room_tile_at(2, 2).expect("ficha en sala 1");
+        ed.place_room_tile_at(2, 2).expect("loseta en sala 1");
         assert_eq!(ed.room_tiles[0].room, 1);
         assert_eq!(
             (
@@ -15983,7 +20365,7 @@ mod tests {
         });
         let text = ed.render_map().expect("render");
         let map = crate::map::Map::parse_with_base(&text, "maps/test_rooms.txt").expect("parse");
-        let rt = map.room_tile_for(1).expect("ficha sala 1");
+        let rt = map.room_tile_for(1).expect("loseta sala 1");
         assert_eq!(rt.image, "Battle_room");
         assert!(map.entity_placements.iter().any(|p| {
             p.entity.position.x == 2 && p.entity.position.y == 2 && p.declared_room == 1
@@ -16091,7 +20473,7 @@ mod tests {
         let entries = palette_entries(PaletteCategory::Rooms);
         assert_eq!(entries.len(), 37);
         assert_eq!(entries[0].action, PaletteAction::SplitRoom);
-        assert_eq!(entries[0].label, "Dividir ficha");
+        assert_eq!(entries[0].label, "Dividir loseta");
         assert_eq!(entries[1].action, PaletteAction::Room(0));
         assert_eq!(entries[2].label, "Sala 1");
         assert_eq!(entries[36].label, "Sala 35");
@@ -16114,14 +20496,30 @@ mod tests {
     }
 
     #[test]
-    fn floor_palette_icon_is_the_yellow_square() {
+    fn floor_palette_icon_is_the_yellow_square_and_categories_have_custom_icons() {
         assert_eq!(Brush::Floor.icon(), "images/Tiles/floor_yellow.png");
         assert_eq!(
             PaletteCategory::Terrain.icon(),
-            Some("images/Tiles/floor_yellow.png")
+            Some("images/Editor/pal_terreno.png")
         );
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(Brush::Floor.icon());
         assert!(path.is_file(), "falta {}", path.display());
+        for category in all_categories() {
+            let p = category.icon().expect("icono de categoría");
+            assert!(
+                Path::new(env!("CARGO_MANIFEST_DIR")).join(p).is_file(),
+                "falta {p} para {category:?}"
+            );
+        }
+        for (i, opt) in ENTRY_OPTIONS.iter().enumerate() {
+            assert!(
+                Path::new(env!("CARGO_MANIFEST_DIR"))
+                    .join(opt.icon)
+                    .is_file(),
+                "falta icono de menú {i}: {}",
+                opt.icon
+            );
+        }
     }
 
     #[test]
@@ -16179,6 +20577,28 @@ mod tests {
                 "no existe {image} para {label}"
             );
         }
+        // Enemigos inventados o que no son monstruos genéricos no deben
+        // ofrecerse en la paleta. Los cuatro monstruos de Delthrak sí existen
+        // en el libreto oficial (`docs/fuentes/nuevos-heroes-delthrak.md`).
+        for forbidden in ["Ghoul Carroñero", "Núcleo de Cristal (monstruo)"] {
+            assert!(
+                !MONSTER_RACES
+                    .iter()
+                    .any(|(label, _)| label.eq_ignore_ascii_case(forbidden)),
+                "{forbidden} no debe estar en la paleta de monstruos"
+            );
+        }
+        for real in [
+            "Centinela de Piedra",
+            "Gólem Corazón de Forja",
+            "Momia Arcana",
+            "Guardián del Estanque",
+        ] {
+            assert!(
+                MONSTER_RACES.iter().any(|(label, _)| *label == real),
+                "falta el monstruo oficial de Delthrak {real}"
+            );
+        }
         // Cobertura de los enemigos que aparecen en los mapas (razas genéricas).
         let maps_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("maps");
         let mut files = Vec::new();
@@ -16207,7 +20627,13 @@ mod tests {
                     if key == "sirragnar" || key.starts_with("ladr") {
                         continue;
                     }
-                    // `ChaosWarrior` es el alias histórico de la misma ficha
+                    // El Núcleo de cristal de Delthrak es un objeto destructible
+                    // que se modela como entidad para poder atacarlo (6 PC),
+                    // no un monstruo genérico; en el editor está en Muebles.
+                    if key == "crystalcore" {
+                        continue;
+                    }
+                    // `ChaosWarrior` es el alias histórico de la misma loseta
                     // que la paleta ofrece como Guerrero del Terror.
                     let key = if key == "chaoswarrior" {
                         "terrorwarrior".to_string()
@@ -16231,7 +20657,7 @@ mod tests {
             .position(|(n, _)| *n == "Throne_room")
             .expect("Throne_room");
         ed.room_tile_choice = Some(idx);
-        ed.place_room_tile_at(1, 1).expect("colocar ficha");
+        ed.place_room_tile_at(1, 1).expect("colocar loseta");
         let tile_before = ed.room_tiles[0].clone();
         ed.doors.push(crate::map::map::DoorEdge {
             x: 2,
@@ -16239,10 +20665,12 @@ mod tests {
             dir: 0,
             open: false,
             secret: false,
+            was_secret: false,
             double: false,
+            kind: Default::default(),
         });
-        // Con una ficha de habitación bajo el cursor, R debe girar la puerta
-        // incidente antes que la ficha.
+        // Con una loseta de habitación bajo el cursor, R debe girar la puerta
+        // incidente antes que la loseta.
         assert!(ed.rotate_at_or_active(Some((2, 2))));
         assert_eq!((ed.doors[0].x, ed.doors[0].y, ed.doors[0].dir), (2, 2, 1));
         assert_eq!(
@@ -16261,11 +20689,11 @@ mod tests {
                 tile_before.rotation
             )
         );
-        // Sin puerta incidente, gira la ficha de habitación.
+        // Sin puerta incidente, gira la loseta de habitación.
         ed.doors.clear();
         assert!(ed.rotate_at_or_active(Some((2, 2))));
         assert_eq!(ed.room_tiles[0].rotation, 90);
-        // Sin ficha ni puerta, gira la orientación activa.
+        // Sin loseta ni puerta, gira la orientación activa.
         ed.room_tiles.clear();
         ed.rotation = 0;
         assert!(!ed.rotate_at_or_active(Some((9, 9))));
@@ -16395,15 +20823,52 @@ mod tests {
         let entries = palette_entries(PaletteCategory::Doors);
         assert_eq!(
             entries.len(),
-            5,
-            "Puerta, secreta, doble, túnel y trampilla"
+            10,
+            "Puerta, secreta, doble, entrada, salida, piedra, grande, enrejada, túnel y trampilla"
         );
         let labels: Vec<&str> = entries.iter().map(|e| e.label).collect();
-        assert!(labels.contains(&"Puerta"), "{labels:?}");
-        assert!(labels.contains(&"P. secreta"), "{labels:?}");
-        assert!(labels.contains(&"Puerta doble"), "{labels:?}");
-        assert!(labels.contains(&"Túnel de hielo"), "{labels:?}");
-        assert!(labels.contains(&"Trampilla"), "{labels:?}");
+        for expected in [
+            "Puerta",
+            "P. secreta",
+            "Puerta doble",
+            "Puerta de entrada",
+            "Puerta de salida",
+            "Puerta de piedra",
+            "Puerta grande",
+            "Puerta enrejada",
+            "Túnel de hielo",
+            "Trampilla",
+        ] {
+            assert!(labels.contains(&expected), "falta {expected}: {labels:?}");
+        }
+        for (brush, image) in [
+            (Brush::DoorEntrance, "images/Doors/Door_in.png"),
+            (Brush::DoorExit, "images/Doors/Door_out.png"),
+            (Brush::DoorStone, "images/Doors/Door_Stone.png"),
+            (Brush::DoorLarge, "images/Doors/Door_large.png"),
+            (Brush::DoorGrilled, "images/Doors/Grilled_door.png"),
+        ] {
+            assert_eq!(brush.icon(), image);
+            assert!(
+                std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                    .join(image)
+                    .is_file(),
+                "falta {image}"
+            );
+            assert_eq!(PaletteCategory::for_brush(brush), PaletteCategory::Doors);
+            assert_eq!(brush.edge_dir(), Some(0));
+        }
+        assert_eq!(
+            Brush::DoorEntrance.edge_kind(),
+            crate::map::DoorKind::Entrance
+        );
+        assert_eq!(Brush::DoorExit.edge_kind(), crate::map::DoorKind::Exit);
+        assert_eq!(Brush::DoorStone.edge_kind(), crate::map::DoorKind::Stone);
+        assert_eq!(Brush::DoorLarge.edge_kind(), crate::map::DoorKind::Large);
+        assert_eq!(
+            Brush::DoorGrilled.edge_kind(),
+            crate::map::DoorKind::Grilled
+        );
         assert_eq!(Brush::DoubleDoor.edge_dir(), Some(0));
         assert!(Brush::DoubleDoor.edge_double());
         assert!(!Brush::DoubleDoor.edge_secret());
@@ -16448,6 +20913,156 @@ mod tests {
             .unwrap();
         assert!(ed.doors[0].secret);
         assert_eq!((ed.doors[0].x, ed.doors[0].y, ed.doors[0].dir), (2, 2, 1));
+    }
+
+    #[test]
+    fn styled_doors_roundtrip_in_map_and_keep_kind_in_editor() {
+        let mut ed = floor_editor(12, 10, 1);
+        for (i, (brush, kind)) in [
+            (Brush::DoorEntrance, crate::map::DoorKind::Entrance),
+            (Brush::DoorExit, crate::map::DoorKind::Exit),
+            (Brush::DoorStone, crate::map::DoorKind::Stone),
+            (Brush::DoorLarge, crate::map::DoorKind::Large),
+            (Brush::DoorGrilled, crate::map::DoorKind::Grilled),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            ed.rotation = 0;
+            ed.brush = brush;
+            let side = ((brush.edge_dir().unwrap() + (ed.rotation / 90) as u8) % 4) as u16 * 90;
+            ed.toggle_door_edge_styled_at(
+                2 + i as i32,
+                2,
+                brush.edge_secret(),
+                brush.edge_double(),
+                brush.edge_kind(),
+                side,
+            )
+            .unwrap();
+            let placed = ed
+                .doors
+                .iter()
+                .find(|d| d.x == 2 + i as i32 && d.y == 2 && d.dir == 0)
+                .expect("puerta colocada");
+            assert_eq!(placed.kind, kind);
+        }
+        let text = ed.render_map().expect("render");
+        for token in ["entrada", "salida", "piedra", "grande", "enrejada"] {
+            assert!(text.contains(token), "falta {token} en {text}");
+        }
+        let map = crate::map::Map::parse(&text).expect("parse");
+        assert_eq!(map.doors.len(), 5);
+        assert_eq!(
+            map.doors.iter().map(|d| d.kind).collect::<Vec<_>>(),
+            vec![
+                crate::map::DoorKind::Entrance,
+                crate::map::DoorKind::Exit,
+                crate::map::DoorKind::Stone,
+                crate::map::DoorKind::Large,
+                crate::map::DoorKind::Grilled,
+            ]
+        );
+
+        // Repetir la misma brocha sobre una puerta de otro estilo la convierte,
+        // y repetir la del mismo estilo la quita.
+        let mut ed2 = floor_editor(8, 8, 1);
+        ed2.rotation = 0;
+        ed2.toggle_door_edge_styled_at(2, 2, false, false, crate::map::DoorKind::Stone, 0)
+            .unwrap();
+        ed2.toggle_door_edge_styled_at(2, 2, false, false, crate::map::DoorKind::Grilled, 0)
+            .unwrap();
+        assert_eq!(ed2.doors.len(), 1);
+        assert_eq!(ed2.doors[0].kind, crate::map::DoorKind::Grilled);
+        ed2.toggle_door_edge_styled_at(2, 2, false, false, crate::map::DoorKind::Grilled, 0)
+            .unwrap();
+        assert!(ed2.doors.is_empty());
+    }
+
+    #[test]
+    fn portals_ab_are_one_way_and_roundtrip() {
+        let mut ed = floor_editor(8, 8, 1);
+        ed.place_portal_at(2, 2, false);
+        assert_eq!(ed.portal_start, Some((2, 2)));
+        assert!(ed.portals.is_empty());
+        ed.place_portal_at(5, 2, true);
+        assert_eq!(ed.portal_start, None);
+        assert_eq!(
+            ed.portals,
+            vec![crate::map::PortalLink {
+                ax: 2,
+                ay: 2,
+                bx: 5,
+                by: 2
+            }]
+        );
+        let text = ed.render_map().expect("render portales");
+        assert!(text.contains("\n[PORTAL]\n2, 2, 5, 2\n"), "{text}");
+        let map = crate::map::Map::parse(&text).expect("parse portales");
+        assert_eq!(map.portal_destination(2, 2), Some((5, 2)));
+        assert_eq!(
+            map.portal_destination(5, 2),
+            None,
+            "el portal va solo de A a B"
+        );
+        assert_eq!(map.portal_side_at(2, 2), Some(crate::map::PortalSide::A));
+        assert_eq!(map.portal_side_at(5, 2), Some(crate::map::PortalSide::B));
+
+        // Volver a pulsar un extremo quita el enlace y se puede deshacer.
+        ed.place_portal_at(5, 2, true);
+        assert!(ed.portals.is_empty());
+        ed.undo();
+        assert_eq!(ed.portals.len(), 1);
+
+        let entries = palette_entries(PaletteCategory::Overlays);
+        for (label, image) in [
+            ("Teletransp. A", "images/Traps/Teletransporte_A.png"),
+            ("Teletransp. B", "images/Traps/Teletransporte_B.png"),
+        ] {
+            let entry = entries
+                .iter()
+                .find(|e| e.label == label)
+                .unwrap_or_else(|| panic!("falta {label}"));
+            assert_eq!(entry.image, Some(image));
+            assert!(
+                std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                    .join(image)
+                    .is_file(),
+                "falta {image}"
+            );
+        }
+    }
+
+    #[test]
+    fn treasure_detail_shows_type_field() {
+        let tr = SpecialTreasure {
+            room: 5,
+            label: "B".to_string(),
+            gold: 0,
+            scroll: None,
+            potion: None,
+            weapon: Some("Filo del Espíritu".to_string()),
+            armor: None,
+            artifact: None,
+            equipment: None,
+            equipment_count: 0,
+            random_potion: false,
+            reagent: None,
+        };
+        let (label, value) = treasure_field_display(&tr, 3);
+        assert_eq!(label, "Tipo");
+        assert_eq!(value, "Arma");
+        assert_eq!(
+            treasure_field_display(
+                &SpecialTreasure {
+                    weapon: None,
+                    gold: 125,
+                    ..tr
+                },
+                3
+            ),
+            ("Tipo".to_string(), "Oro / Poción".to_string())
+        );
     }
 
     #[test]
@@ -16555,6 +21170,196 @@ mod tests {
     }
 
     #[test]
+    fn abrojos_and_rotating_blades_are_listed_under_traps() {
+        let traps = palette_entries(PaletteCategory::Traps);
+        let overlays = palette_entries(PaletteCategory::Overlays);
+        for name in ["Abrojos", "Cuchillas giratorias"] {
+            let idx = OVERLAY_KINDS
+                .iter()
+                .position(|(n, _, _)| *n == name)
+                .unwrap_or_else(|| panic!("falta {name} en OVERLAY_KINDS"));
+            assert!(
+                traps
+                    .iter()
+                    .any(|e| e.action == PaletteAction::Overlay(idx) && e.label == name),
+                "{name} debe estar en Trampas"
+            );
+            assert!(
+                !overlays
+                    .iter()
+                    .any(|e| e.action == PaletteAction::Overlay(idx)),
+                "{name} no debe estar en Items"
+            );
+            assert!(overlay_is_trap(name));
+        }
+        let mut ed = EditorState::new();
+        ed.step = EditorStep::Paint;
+        let blades = OVERLAY_KINDS
+            .iter()
+            .position(|(n, _, _)| *n == "Cuchillas giratorias")
+            .unwrap();
+        apply_palette_action(&mut ed, PaletteAction::Overlay(blades));
+        assert_eq!(ed.palette_category, PaletteCategory::Traps);
+        assert_eq!(
+            PaletteCategory::for_tool(EntTool::Overlay(blades)),
+            PaletteCategory::Traps
+        );
+        let lava = OVERLAY_KINDS
+            .iter()
+            .position(|(n, _, _)| *n == "Lava")
+            .unwrap();
+        apply_palette_action(&mut ed, PaletteAction::Overlay(lava));
+        assert_eq!(ed.palette_category, PaletteCategory::Overlays);
+    }
+
+    #[test]
+    fn multicell_block_and_pits_palette_place_rotate_and_roundtrip() {
+        use crate::gfx::assets::{TileIcon, tile_icon};
+        // Las nuevas piezas están en la paleta con sus iconos reales.
+        let terrain = palette_entries(PaletteCategory::Terrain);
+        assert!(
+            terrain
+                .iter()
+                .any(|e| e.action == PaletteAction::Brush(Brush::DoubleBlock)
+                    && e.label == "Bloqueo doble"
+                    && e.image == Some(tile_icon(TileIcon::BlockedDouble)))
+        );
+        let traps = palette_entries(PaletteCategory::Traps);
+        assert!(
+            traps
+                .iter()
+                .any(|e| e.action == PaletteAction::Brush(Brush::Pit2x1)
+                    && e.label == "Foso 2x1"
+                    && e.image == Some(tile_icon(TileIcon::PitDouble)))
+        );
+        assert!(
+            traps
+                .iter()
+                .any(|e| e.action == PaletteAction::Brush(Brush::Pit2x2)
+                    && e.label == "Foso 2x2"
+                    && e.image == Some(tile_icon(TileIcon::PitSquare)))
+        );
+        assert_eq!(PaletteCategory::RoomTiles.label(), "Losetas");
+        for path in [
+            tile_icon(TileIcon::BlockedDouble),
+            tile_icon(TileIcon::PitDouble),
+            tile_icon(TileIcon::PitSquare),
+        ] {
+            assert!(Path::new(env!("CARGO_MANIFEST_DIR")).join(path).exists());
+        }
+
+        // Bloqueo doble 2x1: ocupa dos casillas y se puede girar a 1x2.
+        let mut ed = floor_editor(10, 10, 1);
+        ed.rotation = 0;
+        ed.paint_tile_at(2, 2, Brush::DoubleBlock);
+        assert_eq!(ed.tile_at(2, 2), Tile::Blocked);
+        assert_eq!(ed.tile_at(3, 2), Tile::Blocked);
+        assert_eq!(ed.room_id_at(2, 2), 0, "el bloqueo sale de la sala");
+        assert_eq!(ed.room_id_at(3, 2), 0);
+        assert_eq!(
+            crate::gfx::map::blocked_blocks_for_tiles(&ed.tiles, ed.width, ed.height),
+            vec![(2, 2, 2, 1)]
+        );
+        let idx = ed.idx(2, 2).unwrap();
+        assert!(ed.select_placed(SelectionKind::Tile, idx, 2, 2));
+        assert_eq!(ed.selected_rect(), Some((2, 2, 2, 1)));
+        assert!(ed.rotate_selected());
+        assert_eq!(ed.tile_at(2, 2), Tile::Blocked);
+        assert_eq!(ed.tile_at(2, 3), Tile::Blocked);
+        assert_eq!(ed.tile_at(3, 2), Tile::Floor);
+        assert_eq!(
+            crate::gfx::map::blocked_blocks_for_tiles(&ed.tiles, ed.width, ed.height),
+            vec![(2, 2, 1, 2)]
+        );
+        let text = ed.render_map().expect("render bloqueo doble");
+        let map = crate::map::Map::parse(&text).expect("parse bloqueo doble");
+        assert_eq!(map.tile_at(2, 2), Some(&Tile::Blocked));
+        assert_eq!(map.tile_at(2, 3), Some(&Tile::Blocked));
+        assert!(ed.delete_selected());
+        assert_eq!(ed.tile_at(2, 2), Tile::Floor);
+        assert_eq!(ed.tile_at(2, 3), Tile::Floor);
+
+        // Foso 2x1 vertical y giro a horizontal conservando la sala.
+        let mut ed = floor_editor(10, 10, 3);
+        ed.rotation = 90;
+        ed.paint_tile_at(5, 4, Brush::Pit2x1);
+        assert!(matches!(ed.tile_at(5, 4), Tile::Pit { .. }));
+        assert!(matches!(ed.tile_at(5, 5), Tile::Pit { .. }));
+        assert_eq!(ed.tile_at(6, 4), Tile::Floor);
+        assert_eq!(ed.room_id_at(5, 4), 3);
+        assert_eq!(ed.room_id_at(5, 5), 3);
+        assert_eq!(
+            crate::gfx::map::pit_blocks_for_tiles(&ed.tiles, ed.width, ed.height),
+            vec![(5, 4, 1, 2)]
+        );
+        let idx = ed.idx(5, 4).unwrap();
+        assert!(ed.select_placed(SelectionKind::Tile, idx, 5, 4));
+        assert_eq!(ed.selected_rect(), Some((5, 4, 1, 2)));
+        assert!(ed.rotate_selected());
+        assert!(matches!(ed.tile_at(5, 4), Tile::Pit { .. }));
+        assert!(matches!(ed.tile_at(6, 4), Tile::Pit { .. }));
+        assert_eq!(ed.tile_at(5, 5), Tile::Floor);
+        assert_eq!(
+            crate::gfx::map::pit_blocks_for_tiles(&ed.tiles, ed.width, ed.height),
+            vec![(5, 4, 2, 1)]
+        );
+        let text = ed.render_map().expect("render foso 2x1");
+        assert!(
+            text.contains("5, 4, foso") && text.contains("6, 4, foso"),
+            "{text}"
+        );
+        let map = crate::map::Map::parse(&text).expect("parse foso 2x1");
+        assert!(matches!(map.tile_at(5, 4), Some(Tile::Pit { .. })));
+        assert!(matches!(map.tile_at(6, 4), Some(Tile::Pit { .. })));
+        assert!(ed.delete_selected());
+        assert_eq!(ed.tile_at(5, 4), Tile::Floor);
+        assert_eq!(ed.tile_at(6, 4), Tile::Floor);
+
+        // Foso 2x2: cuatro casillas en un solo clic.
+        let mut ed = floor_editor(10, 10, 2);
+        ed.rotation = 0;
+        ed.paint_tile_at(7, 7, Brush::Pit2x2);
+        for (x, y) in [(7, 7), (8, 7), (7, 8), (8, 8)] {
+            assert!(matches!(ed.tile_at(x, y), Tile::Pit { .. }), "({x},{y})");
+            assert_eq!(ed.room_id_at(x, y), 2);
+        }
+        assert_eq!(
+            crate::gfx::map::pit_blocks_for_tiles(&ed.tiles, ed.width, ed.height),
+            vec![(7, 7, 2, 2)]
+        );
+        let idx = ed.idx(8, 8).unwrap();
+        assert!(ed.select_placed(SelectionKind::Tile, idx, 8, 8));
+        assert_eq!(ed.selected_rect(), Some((7, 7, 2, 2)));
+        let text = ed.render_map().expect("render foso 2x2");
+        let map = crate::map::Map::parse(&text).expect("parse foso 2x2");
+        for (x, y) in [(7, 7), (8, 7), (7, 8), (8, 8)] {
+            assert!(matches!(map.tile_at(x, y), Some(Tile::Pit { .. })));
+        }
+        assert!(ed.delete_selected());
+        for (x, y) in [(7, 7), (8, 7), (7, 8), (8, 8)] {
+            assert_eq!(ed.tile_at(x, y), Tile::Floor);
+        }
+    }
+
+    #[test]
+    fn room_swatches_give_each_room_a_distinct_color() {
+        assert_eq!(room_swatch_color(0), Color::new(0.42, 0.42, 0.48, 1.0));
+        let mut seen = HashSet::new();
+        for room in 1..=35 {
+            let c = room_swatch_color(room);
+            assert!(
+                seen.insert((c.r.to_bits(), c.g.to_bits(), c.b.to_bits())),
+                "color repetido en sala {room}"
+            );
+            assert!(
+                room_tint_color(room).a < 1.0 && room_tint_color(room).a > 0.1,
+                "tinte visible en sala {room}"
+            );
+        }
+        assert_ne!(room_swatch_color(1), room_swatch_color(2));
+    }
+
+    #[test]
     fn editor_selects_and_deletes_legacy_single_stairs_tile() {
         let mut ed = floor_editor(8, 8, 3);
         let idx = ed.idx(2, 2).unwrap();
@@ -16608,7 +21413,7 @@ mod tests {
         let mut ed = EditorState::new();
         ed.load_common_board().expect("tablero común");
         // (4,2) es la esquina superior izquierda interior de la sala 1;
-        // la ficha de escalera inicial ocupa 2x2 casillas.
+        // la loseta de escalera inicial ocupa 2x2 casillas.
         ed.paint_tile_at(4, 2, Brush::Stairs);
         for (x, y) in [(4, 2), (5, 2), (4, 3), (5, 3)] {
             assert_eq!(ed.tile_at(x, y), Tile::Stairs, "escalera en ({x},{y})");
@@ -16725,6 +21530,95 @@ mod tests {
     }
 
     #[test]
+    fn editor_starts_in_selection_mode_and_palette_leaves_it() {
+        let mut ed = EditorState::new_editor();
+        assert!(ed.selection_mode, "el submenú abre en modo selección");
+        assert!(
+            !is_palette_action_active(&ed, PaletteAction::Brush(Brush::Wall)),
+            "en modo selección ninguna pieza está activa"
+        );
+        ed.step = EditorStep::Paint;
+        let piece = selected_piece(&ed, PaletteCategory::Terrain);
+        assert_eq!(piece.label, "Seleccionar");
+        assert_eq!(piece.image, Some("images/Editor/pal_seleccion.png"));
+        apply_palette_action(&mut ed, PaletteAction::Brush(Brush::Wall));
+        assert!(!ed.selection_mode);
+        assert!(is_palette_action_active(
+            &ed,
+            PaletteAction::Brush(Brush::Wall)
+        ));
+        // El clic derecho vuelve al estado por defecto sin pieza activa.
+        ed.selected_room = Some(3);
+        enter_selection_mode(&mut ed);
+        assert!(ed.selection_mode);
+        assert!(ed.selected().is_none());
+        assert!(ed.selected_room.is_none());
+        assert!(!is_palette_action_active(
+            &ed,
+            PaletteAction::Brush(Brush::Wall)
+        ));
+        assert!(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("images/Editor/pal_seleccion.png")
+                .is_file()
+        );
+    }
+
+    #[test]
+    fn eraser_removes_single_and_double_doors_with_their_locks() {
+        let mut ed = floor_editor(10, 10, 1);
+        ed.doors.push(crate::map::map::DoorEdge {
+            x: 2,
+            y: 2,
+            dir: 0,
+            open: false,
+            secret: false,
+            was_secret: false,
+            double: false,
+            kind: Default::default(),
+        });
+        ed.locks.push(crate::map::map::MapLock {
+            x: 2,
+            y: 2,
+            dir: 0,
+            item: "Llave de hierro".to_string(),
+        });
+        assert!(ed.remove_door_edge_at(0).is_some());
+        assert!(ed.doors.is_empty());
+        assert!(
+            ed.locks.is_empty(),
+            "la cerradura de la puerta se borra con ella"
+        );
+
+        ed.doors.push(crate::map::map::DoorEdge {
+            x: 4,
+            y: 4,
+            dir: 0,
+            open: false,
+            secret: false,
+            was_secret: false,
+            double: true,
+            kind: Default::default(),
+        });
+        ed.doors.push(crate::map::map::DoorEdge {
+            x: 4,
+            y: 5,
+            dir: 0,
+            open: false,
+            secret: false,
+            was_secret: false,
+            double: true,
+            kind: Default::default(),
+        });
+        assert!(ed.remove_door_edge_at(0).is_some());
+        assert!(
+            ed.doors.is_empty(),
+            "borrar una puerta doble quita las dos casillas"
+        );
+        assert!(ed.remove_door_edge_at(0).is_none());
+    }
+
+    #[test]
     fn editor_selects_drags_rotates_and_deletes_doors_and_room_tiles() {
         let mut ed = floor_editor(12, 10, 1);
         ed.doors.push(crate::map::map::DoorEdge {
@@ -16733,7 +21627,9 @@ mod tests {
             dir: 0,
             open: false,
             secret: false,
+            was_secret: false,
             double: false,
+            kind: Default::default(),
         });
         assert!(ed.select_placed(SelectionKind::Door, 0, 2, 3));
         assert!(ed.drag_selected_to(4, 5));
@@ -16781,12 +21677,12 @@ mod tests {
             .expect("Throne_room");
         ed.room_tile_choice = Some(idx);
         ed.rotation = 0;
-        ed.place_room_tile_at(0, 0).expect("colocar ficha");
+        ed.place_room_tile_at(0, 0).expect("colocar loseta");
         let room = ed.room_tiles[0].room;
         assert_eq!(ed.tile_at(0, 0), Tile::Floor);
         assert_eq!(ed.room_id_at(0, 0), room);
         assert!(ed.select_placed(SelectionKind::RoomTile, 0, 0, 0));
-        assert!(ed.drag_selected_to(5, 5), "mover la ficha a zona vacía");
+        assert!(ed.drag_selected_to(5, 5), "mover la loseta a zona vacía");
         assert_eq!((ed.room_tiles[0].x, ed.room_tiles[0].y), (5, 5));
         // El hueco antiguo vuelve a ser muro y el nuevo tiene suelo y sala.
         assert_eq!(ed.tile_at(0, 0), Tile::Wall);
@@ -16921,7 +21817,7 @@ mod tests {
         assert!(ed.select_placed(SelectionKind::RoomTile, 0, 2, 2));
         assert!(
             !ed.drag_selected_to(7, 8),
-            "la ficha no debe salir del tablero"
+            "la loseta no debe salir del tablero"
         );
         assert_eq!((ed.room_tiles[0].x, ed.room_tiles[0].y), (2, 2));
         assert!(!ed.drag_selected_to(7, 2), "tampoco por la derecha");
@@ -16963,6 +21859,7 @@ mod tests {
     fn editor_edit_dialog_browses_maps_by_folders() {
         let mut ed = EditorState::new_editor();
         apply_entry_choice(&mut ed, 2);
+        ed.load_files.push("maps/level_prueba.txt".to_string());
         assert!(ed.load_open && !ed.load_menu);
         assert!(ed.load_dir.is_empty(), "empieza en maps/");
         let root = load_browser_entries(&ed);
@@ -16986,7 +21883,7 @@ mod tests {
         assert!(
             root.iter().any(|e| matches!(
                 e,
-                LoadEntry::Mission { path, .. } if path == "maps/level1.txt"
+                LoadEntry::Mission { path, .. } if path == "maps/level_prueba.txt"
             )),
             "las misiones sueltas de maps/ sí aparecen en la raíz"
         );
@@ -17855,7 +22752,7 @@ mod tests {
             assert_eq!(
                 roundtrip.room_tiles.len(),
                 original.room_tiles.len(),
-                "{path}: fichas"
+                "{path}: losetas"
             );
             assert_eq!(roundtrip.room_ids, original.room_ids, "{path}: salas");
             assert_eq!(roundtrip.wandering, original.wandering, "{path}: errantes");
@@ -17992,7 +22889,7 @@ ataque = 2,1\n";
             .unwrap();
         ed.room_tile_choice = Some(idx);
         ed.rotation = 0;
-        ed.place_room_tile_at(2, 2).expect("ficha en sala 1");
+        ed.place_room_tile_at(2, 2).expect("loseta en sala 1");
         ed.heroes.push(EditorHero {
             x: 2,
             y: 2,
@@ -18002,14 +22899,14 @@ ataque = 2,1\n";
         assert_eq!(ed.room_id_at(2, 2), 1);
         assert_eq!(ed.room_id_at(2, 4), 1);
 
-        // Arrastra la mitad inferior de la ficha 4x4 (filas 4 y 5) a otra sala.
-        let new_room = ed.split_room_tile_rect(2, 4, 5, 5).expect("dividir ficha");
+        // Arrastra la mitad inferior de la loseta 4x4 (filas 4 y 5) a otra sala.
+        let new_room = ed.split_room_tile_rect(2, 4, 5, 5).expect("dividir loseta");
         assert!(new_room > 0 && new_room != 1);
         assert_eq!(ed.room_id_at(2, 2), 1, "la mitad superior conserva su ID");
         assert_eq!(ed.room_id_at(5, 3), 1);
         assert_eq!(ed.room_id_at(2, 4), new_room, "la mitad inferior es nueva");
         assert_eq!(ed.room_id_at(5, 5), new_room);
-        assert_eq!(ed.room_tiles.len(), 1, "sigue habiendo una sola ficha");
+        assert_eq!(ed.room_tiles.len(), 1, "sigue habiendo una sola loseta");
         let tile = &ed.room_tiles[0];
         assert_eq!(
             (
@@ -18030,7 +22927,7 @@ ataque = 2,1\n";
             )
         );
 
-        let text = ed.render_map().expect("render con ficha dividida");
+        let text = ed.render_map().expect("render con loseta dividida");
         assert!(text.contains("[ROOM_TILES]"), "{text}");
         assert!(text.contains("1, Battle_room"), "{text}");
         assert_eq!(text.matches("Battle_room").count(), 1, "{text}");
@@ -18043,7 +22940,7 @@ ataque = 2,1\n";
         assert_eq!(
             map.room_tile_for(new_room).map(|t| t.image.as_str()),
             Some("Battle_room"),
-            "la sala nueva comparte la misma ficha visual"
+            "la sala nueva comparte la misma loseta visual"
         );
         assert_eq!(map.room_id_at(2, 2), 1);
         assert_eq!(map.room_id_at(2, 4), new_room);
@@ -18136,5 +23033,608 @@ ataque = 2,1\n";
         ed.undo();
         assert_eq!(ed.tunnels.len(), 1);
         assert_eq!(ed.trapdoors.len(), 1);
+    }
+
+    #[test]
+    fn effect_editor_adds_varios_and_deletes_effects() {
+        let mut ed = floor_editor(8, 8, 1);
+        add_mission_effect(&mut ed);
+        assert_eq!(ed.effects.len(), 1);
+        assert_eq!(ed.effects[0].id, "efecto_1");
+        assert_eq!(ed.effect_index, 0);
+        assert_eq!(ed.effects[0].trigger, EffectTrigger::SearchTreasure);
+        assert!(effect_card_summary(&ed.effects[0]).contains("sin sala"));
+
+        open_effect_multi_add_selector(&mut ed);
+        let multi = ed.selector.take().expect("selector de varios efectos");
+        assert!(multi.multi);
+        assert!(multi.options.len() >= 4);
+        apply_selector_choices(
+            &mut ed,
+            multi.purpose,
+            vec!["aviso_inicio".to_string(), "llave_tesoro".to_string()],
+        );
+        assert_eq!(ed.effects.len(), 3);
+        assert!(
+            ed.effects
+                .iter()
+                .any(|effect| effect.trigger == EffectTrigger::Start && effect.room.is_none())
+        );
+        assert!(ed.effects.iter().any(|effect| {
+            effect.trigger == EffectTrigger::SearchTreasure
+                && effect
+                    .actions
+                    .iter()
+                    .any(|action| matches!(action, EffectAction::GiveKey(_)))
+        }));
+
+        let before = ed.effects.len();
+        delete_selected_effect(&mut ed);
+        assert_eq!(ed.effects.len(), before - 1);
+        assert!(ed.effect_index < ed.effects.len());
+    }
+
+    #[test]
+    fn effect_editor_changes_trigger_room_repeat_and_objective() {
+        let mut ed = floor_editor(8, 8, 1);
+        add_mission_effect(&mut ed);
+
+        open_effect_trigger_selector(&mut ed, 0);
+        let sel = ed.selector.take().expect("selector de trigger");
+        assert_eq!(sel.options.len(), 7);
+        apply_selector_choices(&mut ed, sel.purpose, vec!["entrar_sala".to_string()]);
+        assert_eq!(ed.effects[0].trigger, EffectTrigger::EnterRoom);
+
+        open_effect_room_selector(&mut ed, 0);
+        let sel = ed.selector.take().expect("selector de sala");
+        assert_eq!(sel.options[0].label, "Ninguna (cualquier sala / pasillo)");
+        assert_eq!(sel.options[0].value, "");
+        apply_selector_choices(&mut ed, sel.purpose, vec!["3".to_string()]);
+        assert_eq!(ed.effects[0].room, Some(3));
+        apply_selector_choices(
+            &mut ed,
+            SelectorPurpose::EffectRoom { index: 0 },
+            vec![String::new()],
+        );
+        assert_eq!(ed.effects[0].room, None);
+
+        // Cambiar a un disparador sin sala limpia la sala y no abre selector.
+        open_effect_trigger_selector(&mut ed, 0);
+        let sel = ed.selector.take().unwrap();
+        apply_selector_choices(&mut ed, sel.purpose, vec!["inicio".to_string()]);
+        assert_eq!(ed.effects[0].trigger, EffectTrigger::Start);
+        assert_eq!(ed.effects[0].room, None);
+        open_effect_room_selector(&mut ed, 0);
+        assert!(ed.selector.is_none());
+        assert!(ed.status.contains("no admite sala"), "{}", ed.status);
+
+        // Volver a entrar_sala y asignar sala por selector.
+        apply_selector_choices(
+            &mut ed,
+            SelectorPurpose::EffectTrigger { index: 0 },
+            vec!["entrar_sala".to_string()],
+        );
+        apply_selector_choices(
+            &mut ed,
+            SelectorPurpose::EffectRoom { index: 0 },
+            vec!["1".to_string()],
+        );
+        assert_eq!(ed.effects[0].room, Some(1));
+
+        toggle_effect_repeat(&mut ed, 0);
+        assert!(ed.effects[0].repeat);
+        toggle_effect_repeat(&mut ed, 0);
+        assert!(!ed.effects[0].repeat);
+
+        assert!(
+            !ed.effects[0]
+                .actions
+                .iter()
+                .any(|action| matches!(action, EffectAction::MarkObjective))
+        );
+        toggle_effect_objective(&mut ed, 0);
+        assert!(
+            ed.effects[0]
+                .actions
+                .iter()
+                .any(|action| matches!(action, EffectAction::MarkObjective))
+        );
+        toggle_effect_objective(&mut ed, 0);
+        assert!(
+            !ed.effects[0]
+                .actions
+                .iter()
+                .any(|action| matches!(action, EffectAction::MarkObjective))
+        );
+    }
+
+    #[test]
+    fn effect_editor_edits_fields_and_adds_or_removes_conditions_and_actions() {
+        let mut ed = floor_editor(8, 8, 1);
+        add_mission_effect(&mut ed);
+
+        apply_effect_edit(
+            &mut ed,
+            &EffectEdit {
+                field: 0,
+                cursor: 0,
+                buffer: "mi_efecto".to_string(),
+                effect_index: 0,
+                target_index: 0,
+            },
+        )
+        .unwrap();
+        assert_eq!(ed.effects[0].id, "mi_efecto");
+        assert!(
+            apply_effect_edit(
+                &mut ed,
+                &EffectEdit {
+                    field: 0,
+                    cursor: 0,
+                    buffer: "   ".to_string(),
+                    effect_index: 0,
+                    target_index: 0,
+                },
+            )
+            .is_err()
+        );
+
+        apply_effect_edit(
+            &mut ed,
+            &EffectEdit {
+                field: 1,
+                cursor: 0,
+                buffer: "Hola, misión.".to_string(),
+                effect_index: 0,
+                target_index: 0,
+            },
+        )
+        .unwrap();
+        assert_eq!(
+            ed.effects[0].actions[0],
+            EffectAction::Message("Hola, misión.".to_string())
+        );
+
+        // Añadir condición con valor tipo bandera, personalizándolo.
+        open_effect_condition_add_selector(&mut ed, 0);
+        let sel = ed.selector.take().expect("selector de condición");
+        assert_eq!(sel.options.len(), 9);
+        apply_selector_choices(&mut ed, sel.purpose, vec!["flag".to_string()]);
+        assert_eq!(
+            ed.effects[0].requires[0],
+            EffectCondition::HasFlag("flag_mision".to_string())
+        );
+        let value_sel = ed.selector.take().expect("selector de valor de bandera");
+        apply_selector_choices(
+            &mut ed,
+            value_sel.purpose,
+            vec![EFFECT_CUSTOM_VALUE.to_string()],
+        );
+        let mut edit = ed
+            .effect_edit
+            .take()
+            .expect("edición de valor de condición");
+        assert_eq!(edit.field, 2);
+        edit.buffer = "flag_especial".to_string();
+        apply_effect_edit(&mut ed, &edit).unwrap();
+        assert_eq!(
+            ed.effects[0].requires[0],
+            EffectCondition::HasFlag("flag_especial".to_string())
+        );
+
+        // Condición sin valor: se añade directamente.
+        open_effect_condition_add_selector(&mut ed, 0);
+        let sel = ed.selector.take().unwrap();
+        apply_selector_choices(&mut ed, sel.purpose, vec!["objetivo".to_string()]);
+        assert_eq!(
+            ed.effects[0].requires.last(),
+            Some(&EffectCondition::ObjectiveMet)
+        );
+        assert!(ed.selector.is_none());
+
+        // Condición numérica: se edita con texto.
+        open_effect_condition_add_selector(&mut ed, 0);
+        let sel = ed.selector.take().unwrap();
+        apply_selector_choices(&mut ed, sel.purpose, vec!["oro".to_string()]);
+        let mut edit = ed.effect_edit.take().expect("edición de oro");
+        assert_eq!(edit.field, 2);
+        edit.buffer = "75".to_string();
+        apply_effect_edit(&mut ed, &edit).unwrap();
+        assert_eq!(
+            ed.effects[0].requires.last(),
+            Some(&EffectCondition::Gold(75))
+        );
+        assert!(
+            apply_effect_edit(
+                &mut ed,
+                &EffectEdit {
+                    field: 2,
+                    cursor: 0,
+                    buffer: "no_es_numero".to_string(),
+                    effect_index: 0,
+                    target_index: 2,
+                },
+            )
+            .is_err()
+        );
+
+        let req_len = ed.effects[0].requires.len();
+        remove_effect_condition(&mut ed, 0, 1);
+        assert_eq!(ed.effects[0].requires.len(), req_len - 1);
+        assert!(
+            !ed.effects[0]
+                .requires
+                .iter()
+                .any(|condition| matches!(condition, EffectCondition::ObjectiveMet))
+        );
+
+        // Añadir acción con valor tipo bandera.
+        open_effect_action_add_selector(&mut ed, 0);
+        let sel = ed.selector.take().expect("selector de acción");
+        assert_eq!(sel.options.len(), 16);
+        apply_selector_choices(&mut ed, sel.purpose, vec!["flag".to_string()]);
+        let value_sel = ed.selector.take().expect("selector de valor de acción");
+        apply_selector_choices(
+            &mut ed,
+            value_sel.purpose,
+            vec![EFFECT_CUSTOM_VALUE.to_string()],
+        );
+        let mut edit = ed.effect_edit.take().expect("edición de valor de acción");
+        assert_eq!(edit.field, 3);
+        edit.buffer = "accion_flag".to_string();
+        apply_effect_edit(&mut ed, &edit).unwrap();
+        assert_eq!(
+            ed.effects[0].actions.last(),
+            Some(&EffectAction::SetFlag("accion_flag".to_string()))
+        );
+
+        // Acción sin valor: se añade directamente.
+        open_effect_action_add_selector(&mut ed, 0);
+        let sel = ed.selector.take().unwrap();
+        apply_selector_choices(&mut ed, sel.purpose, vec!["objetivo".to_string()]);
+        assert_eq!(
+            ed.effects[0].actions.last(),
+            Some(&EffectAction::MarkObjective)
+        );
+        assert!(ed.selector.is_none());
+
+        // Acción numérica y edición de mensaje existente.
+        open_effect_action_add_selector(&mut ed, 0);
+        let sel = ed.selector.take().unwrap();
+        apply_selector_choices(&mut ed, sel.purpose, vec!["oro".to_string()]);
+        let mut edit = ed.effect_edit.take().expect("edición de oro de acción");
+        edit.buffer = "125".to_string();
+        apply_effect_edit(&mut ed, &edit).unwrap();
+        assert_eq!(
+            ed.effects[0].actions.last(),
+            Some(&EffectAction::GiveGold(125))
+        );
+
+        apply_effect_edit(
+            &mut ed,
+            &EffectEdit {
+                field: 3,
+                cursor: 0,
+                buffer: "Mensaje editado".to_string(),
+                effect_index: 0,
+                target_index: 0,
+            },
+        )
+        .unwrap();
+        assert_eq!(
+            ed.effects[0].actions[0],
+            EffectAction::Message("Mensaje editado".to_string())
+        );
+
+        let act_len = ed.effects[0].actions.len();
+        remove_effect_action(&mut ed, 0, 1);
+        assert_eq!(ed.effects[0].actions.len(), act_len - 1);
+        assert!(
+            !ed.effects[0]
+                .actions
+                .iter()
+                .any(|action| matches!(action, EffectAction::SetFlag(_)))
+        );
+    }
+
+    #[test]
+    fn effect_edit_cursor_inserts_moves_and_deletes_with_unicode() {
+        let mut edit = EffectEdit {
+            field: 3,
+            buffer: "Hóla".to_string(),
+            cursor: 2,
+            effect_index: 0,
+            target_index: 0,
+        };
+        effect_edit_insert_char(&mut edit, '!', 200);
+        assert_eq!(edit.buffer, "Hó!la");
+        assert_eq!(edit.cursor, 3);
+        effect_edit_backspace(&mut edit);
+        assert_eq!(edit.buffer, "Hóla");
+        assert_eq!(edit.cursor, 2);
+        effect_edit_delete_forward(&mut edit);
+        assert_eq!(edit.buffer, "Hóa");
+        assert_eq!(edit.cursor, 2);
+        edit.cursor = 0;
+        effect_edit_backspace(&mut edit);
+        assert_eq!(edit.buffer, "Hóa", "Retroceso al inicio no borra nada");
+        assert_eq!(effect_edit_display_with_cursor(&edit.buffer, 1), "H_óa");
+        // Límite de caracteres respetado al insertar.
+        edit.cursor = edit.buffer.chars().count();
+        let limit = edit.buffer.chars().count();
+        effect_edit_insert_char(&mut edit, 'x', limit);
+        assert_eq!(edit.buffer, "Hóa");
+    }
+
+    #[test]
+    fn effect_editor_visible_text_edit_saves_or_deletes_action() {
+        let mut ed = floor_editor(8, 8, 1);
+        add_mission_effect(&mut ed);
+        ed.effects[0]
+            .actions
+            .push(EffectAction::Message("Viejo texto".to_string()));
+        open_effect_action_value_editor(&mut ed, 0, 1);
+        let mut edit = ed.effect_edit.take().expect("edición del mensaje");
+        assert_eq!(edit.field, 3);
+        assert_eq!(edit.buffer, "Viejo texto");
+        edit.buffer = "Texto nuevo mostrado como modal".to_string();
+        commit_effect_edit(&mut ed, edit);
+        assert!(ed.effect_edit.is_none());
+        assert_eq!(
+            ed.effects[0].actions[1],
+            EffectAction::Message("Texto nuevo mostrado como modal".to_string())
+        );
+
+        // Desde la edición también se puede eliminar la acción directamente.
+        open_effect_action_value_editor(&mut ed, 0, 1);
+        assert!(ed.effect_edit.is_some());
+        let before = ed.effects[0].actions.len();
+        remove_effect_action(&mut ed, 0, 1);
+        ed.effect_edit = None;
+        assert_eq!(ed.effects[0].actions.len(), before - 1);
+        assert!(
+            !ed.effects[0].actions.iter().any(
+                |action| matches!(action, EffectAction::Message(text) if text.contains("modal"))
+            )
+        );
+    }
+
+    #[test]
+    fn effect_editor_spawn_places_monsters_one_by_one_on_map() {
+        let mut ed = floor_editor(8, 8, 1);
+        add_mission_effect(&mut ed);
+        open_effect_action_add_selector(&mut ed, 0);
+        let sel = ed.selector.take().expect("selector de acciones");
+        apply_selector_choices(&mut ed, sel.purpose, vec!["spawn".to_string()]);
+        assert!(
+            ed.spawn_edit.is_some(),
+            "debe abrir el editor de invocación"
+        );
+        assert_eq!(
+            ed.effects[0].actions.len(),
+            1,
+            "la acción aún no se añade hasta confirmar"
+        );
+
+        open_spawn_count_selector(&mut ed);
+        let sel = ed.selector.take().expect("selector de cantidad");
+        assert_eq!(sel.options.len(), SPAWN_EDIT_MAX as usize);
+        apply_selector_choices(&mut ed, sel.purpose, vec!["3".to_string()]);
+        assert_eq!(ed.spawn_edit.as_ref().unwrap().count, 3);
+
+        open_spawn_race_selector(&mut ed);
+        let sel = ed.selector.take().expect("selector de monstruo");
+        apply_selector_choices(&mut ed, sel.purpose, vec!["Orc".to_string()]);
+        assert_eq!(ed.spawn_edit.as_ref().unwrap().race, "Orc");
+
+        place_spawn_at(&mut ed, 2, 2);
+        assert_eq!(ed.spawn_edit.as_ref().unwrap().placements.len(), 1);
+
+        // Un muro no se puede usar como casilla de invocación.
+        let wall_idx = ed.idx(3, 2).unwrap();
+        ed.tiles[wall_idx] = Tile::Wall;
+        place_spawn_at(&mut ed, 3, 2);
+        assert_eq!(ed.spawn_edit.as_ref().unwrap().placements.len(), 1);
+        ed.tiles[wall_idx] = Tile::Floor;
+
+        place_spawn_at(&mut ed, 3, 2);
+        // Se puede cambiar de monstruo entre una colocación y otra.
+        open_spawn_race_selector(&mut ed);
+        let sel = ed.selector.take().unwrap();
+        apply_selector_choices(&mut ed, sel.purpose, vec!["Goblin".to_string()]);
+        place_spawn_at(&mut ed, 4, 2);
+        assert_eq!(ed.spawn_edit.as_ref().unwrap().placements.len(), 3);
+
+        // Al completar la cantidad, otro clic no añade más.
+        place_spawn_at(&mut ed, 5, 2);
+        assert_eq!(ed.spawn_edit.as_ref().unwrap().placements.len(), 3);
+
+        assert!(commit_spawn_edit(&mut ed));
+        assert!(ed.spawn_edit.is_none());
+        assert_eq!(ed.effects[0].actions.len(), 4);
+        assert_eq!(
+            &ed.effects[0].actions[1..],
+            &[
+                EffectAction::Spawn {
+                    race: "Orc".to_string(),
+                    x: 2,
+                    y: 2,
+                    room: 1,
+                },
+                EffectAction::Spawn {
+                    race: "Orc".to_string(),
+                    x: 3,
+                    y: 2,
+                    room: 1,
+                },
+                EffectAction::Spawn {
+                    race: "Goblin".to_string(),
+                    x: 4,
+                    y: 2,
+                    room: 1,
+                },
+            ]
+        );
+
+        let text = ed.render_map().expect("render con invocaciones");
+        assert!(text.contains("accion = spawn:Orc,2,2,1"), "{text}");
+        assert!(text.contains("accion = spawn:Orc,3,2,1"), "{text}");
+        assert!(text.contains("accion = spawn:Goblin,4,2,1"), "{text}");
+        let map = crate::map::Map::parse(&text).expect("parse de invocaciones");
+        assert_eq!(
+            map.effects[0]
+                .actions
+                .iter()
+                .filter(|action| matches!(action, EffectAction::Spawn { .. }))
+                .count(),
+            3
+        );
+
+        // Editar una acción existente la reemplaza por las colocaciones nuevas.
+        open_effect_action_value_editor(&mut ed, 0, 1);
+        assert_eq!(ed.spawn_edit.as_ref().unwrap().placements.len(), 1);
+        adjust_spawn_count(&mut ed, 1);
+        open_spawn_race_selector(&mut ed);
+        let sel = ed.selector.take().unwrap();
+        apply_selector_choices(&mut ed, sel.purpose, vec!["Goblin".to_string()]);
+        place_spawn_at(&mut ed, 5, 2);
+        assert!(commit_spawn_edit(&mut ed));
+        let spawns: Vec<_> = ed.effects[0]
+            .actions
+            .iter()
+            .filter_map(|action| match action {
+                EffectAction::Spawn { race, x, y, .. } => Some((race.as_str(), *x, *y)),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            spawns,
+            vec![
+                ("Orc", 2, 2),
+                ("Goblin", 5, 2),
+                ("Orc", 3, 2),
+                ("Goblin", 4, 2)
+            ]
+        );
+
+        // Cancelar deja las acciones como estaban.
+        let before = ed.effects[0].actions.clone();
+        open_effect_action_value_editor(&mut ed, 0, 1);
+        adjust_spawn_count(&mut ed, 1);
+        place_spawn_at(&mut ed, 6, 2);
+        cancel_spawn_edit(&mut ed);
+        assert_eq!(ed.effects[0].actions, before);
+    }
+
+    #[test]
+    fn effect_editor_roundtrips_all_conditions_and_actions() {
+        use crate::map::DoorKind;
+        use crate::map::map::DoorEdge;
+        let mut ed = floor_editor(10, 10, 1);
+        ed.doors.push(DoorEdge {
+            x: 2,
+            y: 2,
+            dir: 0,
+            open: false,
+            secret: false,
+            was_secret: false,
+            double: false,
+            kind: DoorKind::Normal,
+        });
+        let requires = vec![
+            EffectCondition::HasKey("Objeto raro de la misión".to_string()),
+            EffectCondition::HasFlag("flag_rara".to_string()),
+            EffectCondition::NotFlag("flag_rara".to_string()),
+            EffectCondition::Gold(50),
+            EffectCondition::NoEnemies,
+            EffectCondition::NoEnemy("Momia Arcana".to_string()),
+            EffectCondition::ObjectiveMet,
+            EffectCondition::EnemyName("Momia Arcana".to_string()),
+            EffectCondition::HasReputation(2),
+        ];
+        let actions = vec![
+            EffectAction::Message("Hola, mundo".to_string()),
+            EffectAction::SetFlag("flag_rara".to_string()),
+            EffectAction::ClearFlag("flag_rara".to_string()),
+            EffectAction::GiveKey("Objeto raro de la misión".to_string()),
+            EffectAction::GiveGold(25),
+            EffectAction::OpenDoor { x: 2, y: 2, dir: 0 },
+            EffectAction::Spawn {
+                race: "Goblin".to_string(),
+                x: 1,
+                y: 1,
+                room: 1,
+            },
+            EffectAction::Heal(2),
+            EffectAction::MarkObjective,
+            EffectAction::Teleport { x: 1, y: 1 },
+            EffectAction::RevealRoom(1),
+            EffectAction::WakeEnemy("Goblin".to_string()),
+            EffectAction::GiveArtifact("retorno".to_string()),
+            EffectAction::GiveReputation(3),
+            EffectAction::SpendReputation(1),
+            EffectAction::SpendGold(10),
+        ];
+        ed.effects.push(MissionEffect {
+            id: "todos".to_string(),
+            trigger: EffectTrigger::EnterRoom,
+            room: Some(1),
+            requires: requires.clone(),
+            actions: actions.clone(),
+            repeat: true,
+        });
+        ed.effects.push(MissionEffect {
+            id: "inicio".to_string(),
+            trigger: EffectTrigger::Start,
+            room: None,
+            requires: Vec::new(),
+            actions: vec![EffectAction::Message("Comienza.".to_string())],
+            repeat: false,
+        });
+        let text = ed.render_map().expect("render efectos");
+        assert!(text.contains("\n[EFFECT]\n"), "{text}");
+        assert!(text.contains("id = todos"), "{text}");
+        assert!(text.contains("requiere = no_flag:flag_rara"), "{text}");
+        assert!(text.contains("accion = abrir:2,2,E"), "{text}");
+        assert!(text.contains("repetir = si"), "{text}");
+
+        let map = crate::map::Map::parse(&text).expect("parse efectos completos");
+        assert_eq!(map.effects.len(), 2);
+        let parsed = &map.effects[0];
+        assert_eq!(parsed.id, "todos");
+        assert_eq!(parsed.trigger, EffectTrigger::EnterRoom);
+        assert_eq!(parsed.room, Some(1));
+        assert_eq!(parsed.repeat, true);
+        assert_eq!(parsed.requires, requires);
+        assert_eq!(parsed.actions, actions);
+        let start = &map.effects[1];
+        assert_eq!(start.id, "inicio");
+        assert_eq!(start.trigger, EffectTrigger::Start);
+        assert_eq!(start.room, None);
+        assert_eq!(start.repeat, false);
+
+        // Los valores personalizados que no están en catálogo se ofrecen como
+        // opción actual en el selector y no se pierden al editar otro valor.
+        open_effect_condition_value_editor(&mut ed, 0, 0);
+        let sel = ed.selector.take().expect("selector de llave actual");
+        assert!(
+            sel.options
+                .iter()
+                .any(|option| option.value == "Objeto raro de la misión"),
+            "{:?}",
+            sel.options
+        );
+    }
+
+    #[test]
+    fn secret_door_brush_uses_palette_icon_file() {
+        assert_eq!(Brush::SecretDoor.icon(), "images/Doors/SecretDoor.png");
+        assert!(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join(Brush::SecretDoor.icon())
+                .is_file(),
+            "falta {}",
+            Brush::SecretDoor.icon()
+        );
     }
 }

@@ -939,6 +939,15 @@ impl App {
     }
 
     fn handle_normal(&mut self, key: KeyEvent) {
+        if self.game.board.has_pending_effect() {
+            if matches!(key.code, KeyCode::Enter | KeyCode::Char(' ')) {
+                self.dispatch(Action::ResolveEffectMessage);
+            } else {
+                self.status =
+                    "Pulsa Enter para confirmar el mensaje del efecto y continuar.".into();
+            }
+            return;
+        }
         if self.game.pending_card_info().is_some() {
             if matches!(key.code, KeyCode::Enter | KeyCode::Char(' ')) {
                 self.dispatch(Action::ResolveCard);

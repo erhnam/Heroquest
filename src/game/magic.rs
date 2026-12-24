@@ -290,6 +290,7 @@ impl Board {
                     }
                     let killed = self.entity(target_id).is_some_and(|e| !e.is_alive());
                     events.push(Event::SpellRoll {
+                        caster: Some(caster),
                         caster_name: caster_name.clone(),
                         spell: spell.name.clone(),
                         faces: vec![roll],
@@ -300,6 +301,10 @@ impl Board {
                         } else {
                             "1 de daño".into()
                         },
+                        target: Some(target_id),
+                        target_name: Some(target_name.clone()),
+                        damage: if save { 0 } else { 1 },
+                        killed,
                     });
                     text = if save {
                         "el monstruo resiste las llamas".into()
@@ -326,6 +331,7 @@ impl Board {
                     }
                     let killed = self.entity(target_id).is_some_and(|e| !e.is_alive());
                     events.push(Event::SpellRoll {
+                        caster: Some(caster),
                         caster_name: caster_name.clone(),
                         spell: spell.name.clone(),
                         faces,
@@ -333,6 +339,10 @@ impl Board {
                             "{reductions} reducción(es): {damage} de daño{}",
                             if killed { " ¡Eliminado!" } else { "" }
                         ),
+                        target: Some(target_id),
+                        target_name: Some(target_name.clone()),
+                        damage,
+                        killed,
                     });
                     text = if killed {
                         format!("{damage} de daño. ¡Eliminado!")
@@ -592,6 +602,7 @@ impl Board {
                     for i in revealed_doors {
                         if let Some(door) = self.map.doors.get_mut(i) {
                             door.secret = false;
+                            door.was_secret = true;
                             found += 1;
                         }
                     }
@@ -1772,7 +1783,9 @@ impl Board {
                         damage = damage.saturating_sub(1);
                     }
                 }
-                if self.consume_fire_ring(target_id) {
+                let absorbed = self.consume_fire_ring(target_id);
+                let damage = if absorbed { 0 } else { damage };
+                if absorbed {
                     text = "el Anillo de Fuego absorbe las llamas".into();
                 } else {
                     if let Some(entity) = self.entity_mut(target_id) {
@@ -1780,11 +1793,17 @@ impl Board {
                     }
                     text = format!("{damage} de daño");
                 }
+                let killed = self.entity(target_id).is_some_and(|e| !e.is_alive());
                 events.push(Event::SpellRoll {
+                    caster: Some(caster),
                     caster_name: caster_name.clone(),
                     spell: spell.name.clone(),
                     faces,
                     result: format!("{damage} de daño a {target_name}"),
+                    target: Some(target_id),
+                    target_name: Some(target_name.clone()),
+                    damage,
+                    killed,
                 });
             }
             crate::game::TerrorEffect::Oxidize => {
@@ -1910,10 +1929,15 @@ impl Board {
                     }
                 }
                 events.push(Event::SpellRoll {
+                    caster: Some(caster),
                     caster_name: caster_name.clone(),
                     spell: spell.name.clone(),
                     faces: all_faces,
                     result: format!("{total} de daño en la habitación"),
+                    target: None,
+                    target_name: None,
+                    damage: total,
+                    killed: false,
                 });
                 text = format!("{total} de daño en la habitación");
             }
@@ -1972,7 +1996,9 @@ impl Board {
                         format!("{damage} de daño")
                     }
                 );
+                let killed = self.entity(target_id).is_some_and(|e| !e.is_alive());
                 events.push(Event::SpellRoll {
+                    caster: Some(caster),
                     caster_name: caster_name.clone(),
                     spell: spell.name.clone(),
                     faces: vec![roll],
@@ -1981,6 +2007,10 @@ impl Board {
                     } else {
                         format!("{total} ({damage} PC)")
                     },
+                    target: Some(target_id),
+                    target_name: Some(target_name.clone()),
+                    damage,
+                    killed,
                 });
             }
             crate::game::TerrorEffect::MindBurst => {
@@ -2289,10 +2319,15 @@ impl Board {
                     String::new()
                 };
                 events.push(Event::SpellRoll {
+                    caster: Some(caster),
                     caster_name: caster_name.clone(),
                     spell: spell.name.clone(),
                     faces: vec![roll],
                     result,
+                    target: Some(target_id),
+                    target_name: Some(target_name.clone()),
+                    damage: 0,
+                    killed: false,
                 });
             }
             crate::game::TerrorEffect::Reanimate => {
@@ -2356,10 +2391,15 @@ impl Board {
                     String::new()
                 };
                 events.push(Event::SpellRoll {
+                    caster: Some(caster),
                     caster_name: caster_name.clone(),
                     spell: spell.name.clone(),
                     faces: vec![roll],
                     result,
+                    target: Some(target_id),
+                    target_name: Some(target_name.clone()),
+                    damage: 0,
+                    killed: false,
                 });
             }
             crate::game::TerrorEffect::AcidBreath => {
@@ -2398,10 +2438,15 @@ impl Board {
                         }
                     }
                     events.push(Event::SpellRoll {
+                        caster: Some(caster),
                         caster_name: caster_name.clone(),
                         spell: spell.name.clone(),
                         faces: all_faces,
                         result: format!("{total} de daño en la habitación"),
+                        target: None,
+                        target_name: None,
+                        damage: total,
+                        killed: false,
                     });
                     text = format!("Aliento Ácido: {total} de daño en la habitación");
                 }
@@ -2425,10 +2470,15 @@ impl Board {
                     String::new()
                 };
                 events.push(Event::SpellRoll {
+                    caster: Some(caster),
                     caster_name: caster_name.clone(),
                     spell: spell.name.clone(),
                     faces: vec![raw_roll],
                     result,
+                    target: Some(target_id),
+                    target_name: Some(target_name.clone()),
+                    damage: 0,
+                    killed: false,
                 });
             }
             crate::game::TerrorEffect::ConsumeMagic => {

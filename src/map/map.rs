@@ -469,6 +469,9 @@ pub struct Map {
     /// Túneles de hielo: enlaces instantáneos sin daño (sección [TUNNEL]).
     #[serde(default)]
     pub tunnels: Vec<TunnelLink>,
+    /// Portales A → B de un solo sentido (sección [PORTAL]).
+    #[serde(default)]
+    pub portals: Vec<PortalLink>,
     /// Tiles de habitación de expansiones (sección [ROOM_TILES]).
     #[serde(default)]
     pub room_tiles: Vec<RoomTile>,
@@ -631,12 +634,84 @@ pub struct TunnelLink {
     pub by: i32,
 }
 
+/// Portal de teletransporte A → B (un solo sentido): al entrar en A se sale
+/// por B; B no devuelve a A salvo que se declare otro enlace con B como A.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PortalLink {
+    pub ax: i32,
+    pub ay: i32,
+    pub bx: i32,
+    pub by: i32,
+}
+
+/// Lado visible de un portal en una casilla.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PortalSide {
+    A,
+    B,
+}
+
 /// Letra de plano (A, B, C…) dibujada sobre una casilla.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct MapLabel {
     pub x: i32,
     pub y: i32,
     pub text: String,
+}
+
+/// Estilo visual de una puerta de borde.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum DoorKind {
+    #[default]
+    Normal,
+    /// Puerta de entrada (artes `Door_in.png`).
+    Entrance,
+    /// Puerta de salida (artes `Door_out.png`).
+    Exit,
+    /// Puerta de piedra de La Horda del Ogro (`Door_Stone.png`).
+    Stone,
+    /// Puerta grande (`Door_large.png`).
+    Large,
+    /// Puerta enrejada (`Grilled_door.png`).
+    Grilled,
+}
+
+impl DoorKind {
+    pub fn label(self) -> &'static str {
+        match self {
+            DoorKind::Normal => "Puerta",
+            DoorKind::Entrance => "Puerta de entrada",
+            DoorKind::Exit => "Puerta de salida",
+            DoorKind::Stone => "Puerta de piedra",
+            DoorKind::Large => "Puerta grande",
+            DoorKind::Grilled => "Puerta enrejada",
+        }
+    }
+
+    pub fn token(self) -> Option<&'static str> {
+        match self {
+            DoorKind::Normal => None,
+            DoorKind::Entrance => Some("entrada"),
+            DoorKind::Exit => Some("salida"),
+            DoorKind::Stone => Some("piedra"),
+            DoorKind::Large => Some("grande"),
+            DoorKind::Grilled => Some("enrejada"),
+        }
+    }
+
+    pub fn parse(token: &str) -> Option<Self> {
+        match token.trim().to_ascii_lowercase().as_str() {
+            "normal" | "puerta" => Some(DoorKind::Normal),
+            "entrada" | "in" | "entrance" => Some(DoorKind::Entrance),
+            "salida" | "out" | "exit" => Some(DoorKind::Exit),
+            "piedra" | "stone" | "stone_door" | "stone_doors" | "stone_doors.png" => {
+                Some(DoorKind::Stone)
+            }
+            "grande" | "large" => Some(DoorKind::Large),
+            "enrejada" | "grilled" | "grilled_door" | "reja" | "verja" => Some(DoorKind::Grilled),
+            _ => None,
+        }
+    }
 }
 
 /// Puerta en el borde de una casilla: `dir` 0 = borde Este, 1 = borde Sur.
@@ -647,9 +722,16 @@ pub struct DoorEdge {
     pub dir: u8,
     pub open: bool,
     pub secret: bool,
+    /// Era una puerta secreta y ya fue revelada (para conservar su ficha
+    /// visual de casilla completa aunque `secret` pase a false).
+    #[serde(default)]
+    pub was_secret: bool,
     /// Puerta doble (puerta ancha de expansión).
     #[serde(default)]
     pub double: bool,
+    /// Estilo de la puerta (normal, entrada, salida, piedra, grande, enrejada).
+    #[serde(default)]
+    pub kind: DoorKind,
 }
 
 impl Map {
@@ -834,6 +916,7 @@ impl Map {
         let mut mine_gold_lines: Vec<String> = Vec::new();
         let mut trapdoor_lines: Vec<String> = Vec::new();
         let mut tunnel_lines: Vec<String> = Vec::new();
+        let mut portal_lines: Vec<String> = Vec::new();
         let mut exit_line: Option<String> = None;
         let mut room_note_lines: Vec<String> = Vec::new();
         let mut label_lines: Vec<String> = Vec::new();
@@ -926,6 +1009,10 @@ impl Map {
             }
             if line.eq_ignore_ascii_case("[TUNNEL]") || line.eq_ignore_ascii_case("[TUNEL]") {
                 section = "TUNNEL".into();
+                continue;
+            }
+            if line.eq_ignore_ascii_case("[PORTAL]") || line.eq_ignore_ascii_case("[PORTALES]") {
+                section = "PORTAL".into();
                 continue;
             }
             if line.eq_ignore_ascii_case("[EXIT]") || line.eq_ignore_ascii_case("[SALIDA]") {
@@ -1088,6 +1175,11 @@ impl Map {
                 "TUNNEL" => {
                     if !line.starts_with('#') {
                         tunnel_lines.push(line.to_string());
+                    }
+                }
+                "PORTAL" => {
+                    if !line.starts_with('#') {
+                        portal_lines.push(line.to_string());
                     }
                 }
                 "EXIT" => {
@@ -2122,14 +2214,20 @@ impl Map {
             let mut secret = false;
             let mut open = false;
             let mut double = false;
+            let mut kind = DoorKind::Normal;
             for flag in parts.iter().skip(3) {
-                match flag.trim().to_ascii_lowercase().as_str() {
+                let token = flag.trim();
+                if let Some(parsed) = DoorKind::parse(token) {
+                    kind = parsed;
+                    continue;
+                }
+                match token.to_ascii_lowercase().as_str() {
                     "secreta" | "secret" => secret = true,
                     "abierta" | "abierto" | "open" => open = true,
                     "doble" | "double" => double = true,
                     other => {
                         return Err(format!(
-                            "Atributo de puerta desconocido '{other}' en '{line}' (secreta|abierta|doble)"
+                            "Atributo de puerta desconocido '{other}' en '{line}' (secreta|abierta|doble|entrada|salida|piedra|grande|enrejada)"
                         ));
                     }
                 }
@@ -2143,7 +2241,9 @@ impl Map {
                 dir,
                 open,
                 secret,
+                was_secret: secret,
                 double,
+                kind,
             });
         }
 
@@ -2227,6 +2327,41 @@ impl Map {
                     .parse()
                     .map_err(|_| format!("Túnel y2 inválido: '{line}'"))?,
             });
+        }
+
+        let mut portals = Vec::new();
+        for line in &portal_lines {
+            let parts: Vec<&str> = line.split(',').map(str::trim).collect();
+            if parts.len() < 4 {
+                return Err(format!("Portal inválido: '{line}' (ax, ay, bx, by; A → B)"));
+            }
+            let ax: i32 = parts[0]
+                .parse()
+                .map_err(|_| format!("Portal xA inválido: '{line}'"))?;
+            let ay: i32 = parts[1]
+                .parse()
+                .map_err(|_| format!("Portal yA inválido: '{line}'"))?;
+            let bx: i32 = parts[2]
+                .parse()
+                .map_err(|_| format!("Portal xB inválido: '{line}'"))?;
+            let by: i32 = parts[3]
+                .parse()
+                .map_err(|_| format!("Portal yB inválido: '{line}'"))?;
+            if ax < 0
+                || ay < 0
+                || bx < 0
+                || by < 0
+                || ax as usize >= width
+                || ay as usize >= height
+                || bx as usize >= width
+                || by as usize >= height
+            {
+                return Err(format!("Portal fuera del mapa en '{line}'"));
+            }
+            if (ax, ay) == (bx, by) {
+                return Err(format!("Portal con A y B en la misma casilla: '{line}'"));
+            }
+            portals.push(PortalLink { ax, ay, bx, by });
         }
 
         let mut labels = Vec::new();
@@ -2805,6 +2940,7 @@ impl Map {
             mine_gold,
             trapdoors,
             tunnels,
+            portals,
             room_tiles,
             exit,
             exit_requires,
@@ -3078,6 +3214,30 @@ impl Map {
     /// ¿El mapa usa las puertas mágicas de teletransporte?
     pub fn has_teleport(&self) -> bool {
         !self.teleport_cells.is_empty()
+    }
+
+    /// Destino B de un portal A → B, si esta casilla es un origen A.
+    pub fn portal_destination(&self, x: i32, y: i32) -> Option<(i32, i32)> {
+        self.portals
+            .iter()
+            .find(|p| p.ax == x && p.ay == y)
+            .map(|p| (p.bx, p.by))
+    }
+
+    /// Lado A o B que dibuja un portal en la casilla indicada.
+    pub fn portal_side_at(&self, x: i32, y: i32) -> Option<PortalSide> {
+        if self.portals.iter().any(|p| p.ax == x && p.ay == y) {
+            Some(PortalSide::A)
+        } else if self.portals.iter().any(|p| p.bx == x && p.by == y) {
+            Some(PortalSide::B)
+        } else {
+            None
+        }
+    }
+
+    /// ¿El mapa tiene portales A/B?
+    pub fn has_portals(&self) -> bool {
+        !self.portals.is_empty()
     }
 
     pub fn reveal_room(&mut self, room_id: u32) {

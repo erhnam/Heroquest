@@ -100,7 +100,7 @@ Treasure, 7, Cofre de pociones (primera), 0, Poción curativa
 Treasure, 7, Cofre de pociones (segunda), 0, Poción curativa
 Treasure, 12, Cámara del Mapa, 0
 Scroll, 12, Pergamino de Hechizo (al azar), Bola de Fuego
-Weapon, 12, Daga Mágica Arrojadiza, Daga
+Weapon, 12, Daga Mágica Arrojadiza, Daga Mágica Arrojadiza
 Weapon, 11, Tumba del gran Héroe, Ballesta
 Wandering, Abominación
 

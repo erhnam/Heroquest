@@ -2,7 +2,7 @@ use crate::game::{CastKind, GameState, Phase};
 use macroquad::prelude::*;
 
 use super::assets::Assets;
-use super::state::{DiceFaceView, InputMode, Modal, UiState};
+use super::state::{DiceFaceView, DuelInfo, DuelSide, InputMode, Modal, UiState};
 
 /// Confirma la tirada de movimiento: adopta las caras y, si el camino se
 /// arrastró antes de tirar, el héroe lo anda justo después.
@@ -234,7 +234,14 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
             let per_row = 4usize;
             let rows = n.div_ceil(per_row).max(1);
             let w = 560.0_f32.min(screen_width() - 40.0);
-            let h = (24.0 + rows as f32 * (die + 10.0) + 96.0).clamp(180.0, screen_height() - 70.0);
+            const TOP_PAD: f32 = 16.0;
+            const DICE_GAP: f32 = 14.0;
+            const OK_H: f32 = 42.0;
+            const OK_GAP: f32 = 10.0;
+            const HINT_H: f32 = 18.0;
+            let body_h =
+                TOP_PAD + (rows as f32 * (die + 10.0) - 10.0) + DICE_GAP + OK_H + OK_GAP + HINT_H;
+            let h = (body_h + 66.0).clamp(180.0, screen_height() - 60.0);
             let area = super::menu::modal_frame(&title, w, h);
             let mouse = mouse_position();
             let mp = vec2(mouse.0, mouse.1);
@@ -243,7 +250,7 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
 
             let row_w = n as f32 * (die + 10.0) - 10.0;
             let sx = area.x + (area.w - row_w) / 2.0;
-            let mut y = area.y + 24.0;
+            let mut y = area.y + TOP_PAD;
             for (i, value) in faces.iter().enumerate() {
                 let shown: u8 = if rolling && !landed {
                     macroquad::rand::gen_range(1, 7)
@@ -268,25 +275,22 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
                     );
                 }
             }
-            y += rows as f32 * (die + 10.0);
+            y += rows as f32 * (die + 10.0) - 10.0 + DICE_GAP;
 
-            if landed {
-                let r = Rect::new(area.x + area.w / 2.0 - 120.0, y + 16.0, 240.0, 42.0);
-                let hover = mp.x >= r.x && mp.x <= r.x + r.w && mp.y >= r.y && mp.y <= r.y + r.h;
-                super::menu::panel_public(r, hover, true);
-                super::menu::text_centered(
-                    "Vale (Enter)",
-                    r.x + r.w / 2.0,
-                    r.y + 27.0,
-                    20.0,
-                    super::menu::GOLD,
-                );
-                if hover && clicked {
-                    commit = true;
-                }
-                if is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::Space) {
-                    commit = true;
-                }
+            let ok = Rect::new(area.x + area.w / 2.0 - 110.0, y, 220.0, OK_H);
+            if tray_button(ok, "OK (Enter)", landed, mp, clicked) && landed {
+                commit = true;
+            }
+            y += OK_H + OK_GAP;
+            super::menu::text_centered(
+                "Enter: tirar / continuar",
+                area.x + area.w / 2.0,
+                y + 13.0,
+                13.0,
+                super::menu::MUTED,
+            );
+            if landed && (is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::Space)) {
+                commit = true;
             }
             if is_key_pressed(KeyCode::Escape) {
                 ui.status = "Hay que aceptar la tirada (Enter).".to_string();
@@ -339,6 +343,8 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
                 "V: poción · B: agua bendita · P: grupo · D/J/O/X + flecha".to_string(),
                 "F: Abrojos · N: bomba de humo · L: alquimia · E: personaje · P: grupo · F3: opciones · F4: diario · F7: dados · F6: misiones · F10: menú"
                     .to_string(),
+                "Rueda del ratón: zoom del mapa · botón central: desplazar · 0: restablecer vista"
+                    .to_string(),
                 "El turno empieza sin tirar movimiento: anda el mínimo gratis o pulsa M."
                     .to_string(),
             ];
@@ -353,10 +359,20 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
                 .cloned()
                 .unwrap_or_else(|| "...".to_string());
             let lines: Vec<String> = text.lines().map(|l| l.to_string()).collect();
-            if super::menu::message_modal("Aviso", &lines, "Vale (Enter)") {
-                ui.notices.pop_front();
+            let guarded = get_time() < ui.modal_guard_until;
+            if super::menu::message_modal_guarded("Aviso", &lines, "OK (Enter)", !guarded) {
+                let closed = ui.notices.pop_front();
+                let was_effect = closed
+                    .as_deref()
+                    .is_some_and(|t| ui.effect_notice_text.as_deref() == Some(t));
+                if was_effect {
+                    ui.effect_notice_text = None;
+                    ui.pending.push_back(crate::Action::ResolveEffectMessage);
+                }
                 if ui.notices.is_empty() {
                     ui.close_modal();
+                } else {
+                    ui.modal_guard_until = get_time() + 0.16;
                 }
             }
         }
@@ -394,7 +410,7 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
                 && mp.y <= vale.y + vale.h;
             super::menu::panel_public(vale, hover, true);
             super::menu::text_centered(
-                "Vale (Enter)",
+                "OK (Enter)",
                 vale.x + vale.w / 2.0,
                 vale.y + vale.h / 2.0 + 8.0,
                 21.0,
@@ -691,6 +707,266 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
     }
 }
 
+const DUEL_HEADER_H: f32 = 106.0;
+
+/// Botón de las bandejas de dados: siempre dibujado (deshabilitado si aún no
+/// se puede confirmar) y colocado dentro del marco principal.
+fn tray_button(rect: Rect, label: &str, enabled: bool, mp: Vec2, clicked: bool) -> bool {
+    let hover = enabled
+        && mp.x >= rect.x
+        && mp.x <= rect.x + rect.w
+        && mp.y >= rect.y
+        && mp.y <= rect.y + rect.h;
+    super::menu::panel_public(rect, hover, enabled);
+    let color = if enabled {
+        super::menu::GOLD
+    } else {
+        super::menu::MUTED
+    };
+    super::menu::text_centered(
+        label,
+        rect.x + rect.w / 2.0,
+        rect.y + rect.h / 2.0 + 8.0,
+        21.0,
+        color,
+    );
+    hover && clicked
+}
+
+fn outlined_text_centered(label: &str, cx: f32, y: f32, size: f32, color: Color) {
+    let w = measure_text(label, None, size as u16, 1.0).width;
+    for (dx, dy) in [(-1.5, 0.0), (1.5, 0.0), (0.0, -1.5), (0.0, 1.5), (1.5, 1.5)] {
+        draw_text(
+            label,
+            cx - w / 2.0 + dx,
+            y + dy,
+            size,
+            Color::new(0.0, 0.0, 0.0, 0.85),
+        );
+    }
+    draw_text(label, cx - w / 2.0, y, size, color);
+}
+
+#[allow(clippy::too_many_arguments)]
+fn draw_duel_side(
+    assets: &Assets,
+    side: &DuelSide,
+    icon_rect: Rect,
+    text_x: f32,
+    text_w: f32,
+    role: &str,
+    landed: bool,
+    damage: u8,
+    killed: bool,
+) {
+    draw_rectangle(
+        icon_rect.x,
+        icon_rect.y,
+        icon_rect.w,
+        icon_rect.h,
+        Color::new(0.055, 0.047, 0.078, 0.96),
+    );
+    draw_rectangle_lines(
+        icon_rect.x,
+        icon_rect.y,
+        icon_rect.w,
+        icon_rect.h,
+        1.5,
+        Color::new(0.56, 0.45, 0.29, 1.0),
+    );
+    let drawn = side.icon.is_some_and(|path| {
+        crate::gfx::assets::draw_fit(
+            assets,
+            path,
+            icon_rect.x + 4.0,
+            icon_rect.y + 4.0,
+            icon_rect.w - 8.0,
+            icon_rect.h - 8.0,
+        )
+    });
+    if !drawn {
+        let initial = side
+            .name
+            .chars()
+            .next()
+            .unwrap_or('?')
+            .to_uppercase()
+            .to_string();
+        super::menu::text_centered(
+            &initial,
+            icon_rect.x + icon_rect.w / 2.0,
+            icon_rect.y + icon_rect.h * 0.68,
+            30.0,
+            super::menu::MUTED,
+        );
+    }
+    let has_damage = landed && damage > 0;
+    if landed && killed {
+        crate::gfx::assets::draw_fit(
+            assets,
+            "images/Combat/marca_x.png",
+            icon_rect.x - 2.0,
+            icon_rect.y - 2.0,
+            icon_rect.w + 4.0,
+            icon_rect.h + 4.0,
+        );
+    }
+    if has_damage {
+        let splat = 38.0;
+        let sx = icon_rect.x + icon_rect.w - splat + 2.0;
+        let sy = icon_rect.y + icon_rect.h - splat + 2.0;
+        crate::gfx::assets::draw_fit(
+            assets,
+            "images/Combat/mancha_sangre.png",
+            sx,
+            sy,
+            splat,
+            splat,
+        );
+        outlined_text_centered(
+            &damage.to_string(),
+            sx + splat / 2.0,
+            sy + splat * 0.66,
+            17.0,
+            Color::new(1.0, 0.97, 0.90, 1.0),
+        );
+    }
+
+    let name = super::menu::ellipsis(&side.name, text_w, 17);
+    super::menu::text(&name, text_x, icon_rect.y + 18.0, 17.0, super::menu::GOLD);
+    let dice_label = if side.dice > 0 {
+        super::menu::ellipsis(
+            &format!(
+                "{role} · {} {}",
+                side.dice,
+                if side.dice == 1 { "dado" } else { "dados" }
+            ),
+            text_w,
+            11,
+        )
+    } else {
+        super::menu::ellipsis(role, text_w, 11)
+    };
+    super::menu::text(
+        &dice_label,
+        text_x,
+        icon_rect.y + 36.0,
+        11.5,
+        super::menu::MUTED,
+    );
+
+    let shown_body = if landed {
+        if killed {
+            0
+        } else {
+            side.body.saturating_sub(damage)
+        }
+    } else {
+        side.body
+    };
+    let ratio = if side.max_body > 0 {
+        shown_body as f32 / side.max_body as f32
+    } else {
+        0.0
+    };
+    let bar = Rect::new(text_x, icon_rect.y + 47.0, text_w, 12.0);
+    draw_rectangle(
+        bar.x - 1.0,
+        bar.y - 1.0,
+        bar.w + 2.0,
+        bar.h + 2.0,
+        Color::new(0.03, 0.025, 0.045, 0.95),
+    );
+    draw_rectangle(
+        bar.x,
+        bar.y,
+        bar.w,
+        bar.h,
+        Color::new(0.18, 0.16, 0.22, 1.0),
+    );
+    let fill_color = if side.is_hero {
+        Color::new(0.45, 0.82, 0.36, 1.0)
+    } else {
+        Color::new(0.86, 0.35, 0.24, 1.0)
+    };
+    let fill_w = bar.w * ratio.clamp(0.0, 1.0);
+    if fill_w > 0.0 {
+        draw_rectangle(bar.x, bar.y, fill_w, bar.h, fill_color);
+        draw_rectangle(
+            bar.x,
+            bar.y,
+            fill_w,
+            (bar.h / 3.0).max(1.0),
+            Color::new(1.0, 1.0, 1.0, 0.16),
+        );
+    }
+    draw_rectangle_lines(
+        bar.x,
+        bar.y,
+        bar.w,
+        bar.h,
+        1.0,
+        Color::new(0.55, 0.49, 0.42, 0.9),
+    );
+    let hp_label = format!("Vida {shown_body}/{}", side.max_body);
+    super::menu::text(
+        &hp_label,
+        text_x,
+        icon_rect.y + 75.0,
+        11.0,
+        super::menu::MUTED,
+    );
+}
+
+fn draw_duel_header(assets: &Assets, x: f32, y: f32, w: f32, duel: &DuelInfo, landed: bool) {
+    draw_rectangle(x, y, w, DUEL_HEADER_H, Color::new(0.07, 0.061, 0.098, 0.96));
+    draw_rectangle_lines(x, y, w, DUEL_HEADER_H, 1.0, super::menu::EDGE);
+    let cx = x + w / 2.0;
+    let icon_size = 72.0;
+    let icon_y = y + (DUEL_HEADER_H - icon_size) / 2.0;
+    let left_icon = Rect::new(x + 12.0, icon_y, icon_size, icon_size);
+    let right_icon = Rect::new(x + w - 12.0 - icon_size, icon_y, icon_size, icon_size);
+    let text_w = ((cx - 48.0) - (x + 96.0)).max(80.0);
+    let left_text_x = x + 96.0;
+    let right_text_x = cx + 48.0;
+
+    draw_duel_side(
+        assets,
+        &duel.attacker,
+        left_icon,
+        left_text_x,
+        text_w,
+        duel.attacker_role,
+        landed,
+        0,
+        false,
+    );
+    draw_duel_side(
+        assets,
+        &duel.defender,
+        right_icon,
+        right_text_x,
+        text_w,
+        duel.defender_role,
+        landed,
+        duel.damage,
+        duel.killed,
+    );
+
+    let cy = y + DUEL_HEADER_H / 2.0;
+    draw_circle(cx, cy, 35.0, Color::new(0.10, 0.085, 0.14, 1.0));
+    draw_circle_lines(cx, cy, 35.0, 1.5, Color::new(0.56, 0.44, 0.25, 0.9));
+    let sword_size = 68.0;
+    crate::gfx::assets::draw_fit(
+        assets,
+        "images/Combat/espadas_cruzadas.png",
+        cx - sword_size / 2.0,
+        cy - sword_size / 2.0,
+        sword_size,
+        sword_size,
+    );
+}
+
 /// Bandeja de dados: el jugador pulsa ¡TIRAR!, los dados ruedan y caen en
 /// las caras reales de la tirada. Ataque arriba y defensa debajo, cada fila
 /// con su veredicto y el resultado al final.
@@ -699,9 +975,17 @@ fn draw_dice_tray(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
         ui.close_modal();
         return;
     };
+    let now = get_time();
+    let roll_duration = if ui.reduce_motion { 0.0 } else { 0.9 };
+    let rolling = ui.dice_rolling;
+
     let defense_slots = roll.faces2.len().max(roll.faces2_slots);
     let has_defense_row = defense_slots > 0 || !roll.faces2.is_empty();
-    let rows_data: Vec<(&[DiceFaceView], usize)> = if has_defense_row {
+    let n: usize = roll.faces.len() + if has_defense_row { defense_slots } else { 0 };
+    let needs_roll = n > 0;
+    let rows_data: Vec<(&[DiceFaceView], usize)> = if n == 0 {
+        Vec::new()
+    } else if has_defense_row {
         vec![
             (roll.faces.as_slice(), roll.faces.len()),
             (roll.faces2.as_slice(), defense_slots),
@@ -709,64 +993,78 @@ fn draw_dice_tray(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
     } else {
         vec![(roll.faces.as_slice(), roll.faces.len())]
     };
-    let n: usize = rows_data.iter().map(|(_, len)| *len).sum();
     let die = if n > 6 { 48.0 } else { 62.0 };
     let per_row = 4usize;
-    // Alto real: botón de tirar (si toca), etiquetas, dados, resultado y
-    // botón Vale debajo del texto.
-    let mut content = 18.0;
-    if !ui.dice_rolling {
-        content += 62.0;
-    }
-    for (_, len) in &rows_data {
-        if rows_data.len() > 1 {
-            content += 24.0;
-        }
-        content += len.div_ceil(per_row).max(1) as f32 * (die + 10.0) + 10.0;
-    }
-    let w = 620.0_f32.min(screen_width() - 40.0);
-    let h = (content + 112.0).clamp(240.0, screen_height() - 70.0);
-    let area = super::menu::modal_frame(&roll.title, w, h);
+    let landed = if needs_roll {
+        rolling && now >= ui.dice_land_at
+    } else {
+        true
+    };
 
-    let now = get_time();
-    let roll_duration = if ui.reduce_motion { 0.0 } else { 0.9 };
-    let rolling = ui.dice_rolling;
-    let landed = rolling && now >= ui.dice_land_at;
+    // El alto se calcula con el flujo real de elementos para que el botón OK
+    // y la ayuda inferior queden siempre dentro del marco principal.
+    const TOP_PAD: f32 = 12.0;
+    const DUEL_GAP: f32 = 10.0;
+    const ROLL_H: f32 = 48.0;
+    const SECTION_GAP: f32 = 12.0;
+    const ROW_LABEL_H: f32 = 24.0;
+    const RESULT_H: f32 = 22.0;
+    const RESULT_GAP: f32 = 6.0;
+    const OK_H: f32 = 42.0;
+    const OK_GAP: f32 = 10.0;
+    const HINT_H: f32 = 18.0;
+    let row_heights: Vec<f32> = rows_data
+        .iter()
+        .map(|(_, len)| {
+            let label = if rows_data.len() > 1 {
+                ROW_LABEL_H
+            } else {
+                0.0
+            };
+            let row_lines = (*len).div_ceil(per_row).max(1) as f32;
+            label + row_lines * (die + 10.0) - 10.0
+        })
+        .collect();
+    let mut body_h = TOP_PAD;
+    if roll.duel.is_some() {
+        body_h += DUEL_HEADER_H + DUEL_GAP;
+    }
+    if needs_roll && !rolling {
+        body_h += ROLL_H + SECTION_GAP;
+    }
+    for h in &row_heights {
+        body_h += h + SECTION_GAP;
+    }
+    if roll.duel.is_none() || !needs_roll {
+        body_h += RESULT_H + RESULT_GAP;
+    }
+    body_h += OK_H + OK_GAP + HINT_H;
+
+    let w = 620.0_f32.min(screen_width() - 40.0);
+    let h = (body_h + 66.0).clamp(240.0, screen_height() - 60.0);
+    let title = match &roll.duel {
+        Some(_) if roll.title.starts_with("Enfrentamiento:") => "Enfrentamiento",
+        _ => roll.title.as_str(),
+    };
+    let area = super::menu::modal_frame(title, w, h);
+
     let mouse = mouse_position();
     let mp = vec2(mouse.0, mouse.1);
     let clicked = is_mouse_button_pressed(MouseButton::Left);
     let mut do_roll = false;
     let mut do_next = false;
 
-    fn button(rect: Rect, label: &str, enabled: bool, mp: Vec2, clicked: bool) -> bool {
-        let hover = enabled
-            && mp.x >= rect.x
-            && mp.x <= rect.x + rect.w
-            && mp.y >= rect.y
-            && mp.y <= rect.y + rect.h;
-        super::menu::panel_public(rect, hover, enabled);
-        let color = if enabled {
-            super::menu::GOLD
-        } else {
-            super::menu::MUTED
-        };
-        super::menu::text_centered(
-            label,
-            rect.x + rect.w / 2.0,
-            rect.y + rect.h / 2.0 + 8.0,
-            22.0,
-            color,
-        );
-        hover && clicked
+    let mut y = area.y + TOP_PAD;
+    if let Some(duel) = &roll.duel {
+        draw_duel_header(assets, area.x, y, area.w, duel, landed);
+        y += DUEL_HEADER_H + DUEL_GAP;
     }
-
-    let mut y = area.y + 18.0;
-    if !rolling {
-        let r = Rect::new(area.x + area.w / 2.0 - 130.0, y, 260.0, 48.0);
-        if button(r, "¡TIRAR!", true, mp, clicked) {
+    if needs_roll && !rolling {
+        let r = Rect::new(area.x + area.w / 2.0 - 130.0, y, 260.0, ROLL_H);
+        if tray_button(r, "¡TIRAR!", true, mp, clicked) {
             do_roll = true;
         }
-        y += 62.0;
+        y += ROLL_H + SECTION_GAP;
     }
 
     for (ri, (faces, len)) in rows_data.iter().enumerate() {
@@ -780,7 +1078,7 @@ fn draw_dice_tray(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
                 15.0,
                 super::menu::GOLD,
             );
-            y += 24.0;
+            y += ROW_LABEL_H;
         }
         let per = len.min(per_row).max(1);
         let row_w = per as f32 * (die + 10.0) - 10.0;
@@ -831,22 +1129,28 @@ fn draw_dice_tray(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
                 );
             }
         }
-        y += rows_here as f32 * (die + 10.0) + 10.0;
+        y += rows_here as f32 * (die + 10.0) - 10.0 + SECTION_GAP;
     }
 
-    if landed {
-        super::menu::text_centered(&roll.result, area.x + area.w / 2.0, y + 16.0, 20.0, WHITE);
+    if roll.duel.is_none() || !needs_roll {
+        if landed {
+            let result = super::menu::ellipsis(&roll.result, area.w - 8.0, 20);
+            super::menu::text_centered(&result, area.x + area.w / 2.0, y + 16.0, 20.0, WHITE);
+        }
+        y += RESULT_H + RESULT_GAP;
     }
 
-    // Debajo del texto del resultado, nunca encima.
-    let vale = Rect::new(area.x + area.w / 2.0 - 110.0, y + 48.0, 220.0, 42.0);
-    if landed && button(vale, "Vale", true, mp, clicked) {
+    // OK siempre visible dentro del marco; solo se activa tras caer los dados
+    // (o directamente en hechizos sin tirada).
+    let ok_rect = Rect::new(area.x + area.w / 2.0 - 100.0, y, 200.0, OK_H);
+    if tray_button(ok_rect, "OK", landed, mp, clicked) && landed {
         do_next = true;
     }
+    y += OK_H + OK_GAP;
     super::menu::text_centered(
         "Enter: tirar / continuar",
         area.x + area.w / 2.0,
-        area.y + area.h - 10.0,
+        y + 13.0,
         13.0,
         super::menu::MUTED,
     );
@@ -856,7 +1160,9 @@ fn draw_dice_tray(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
         ui.dice_land_at = now + roll_duration;
     }
     if is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::Space) {
-        if !ui.dice_rolling {
+        if !needs_roll {
+            do_next = true;
+        } else if !ui.dice_rolling {
             ui.dice_rolling = true;
             ui.dice_land_at = now + roll_duration;
         } else if now >= ui.dice_land_at {

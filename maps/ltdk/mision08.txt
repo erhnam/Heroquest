@@ -80,8 +80,8 @@ Treasure, 11, Cofre de gas C, 200
 # Nota B: la Armería secreta entrega dos Dagas Mágicas Arrojadizas; el formato
 # las reclama en dos búsquedas consecutivas de la sala 6 (no reparte ambas en
 # la primera búsqueda).
-Weapon, 23, Armería secreta, Daga
-Weapon, 23, Armería secreta, Daga
+Weapon, 23, Armería secreta, Daga Mágica Arrojadiza
+Weapon, 23, Armería secreta, Daga Mágica Arrojadiza
 Wandering, Abominación
 
 [DOORS]

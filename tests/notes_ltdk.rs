@@ -111,7 +111,7 @@ fn m02_notas() {
     let daggers = map
         .special_treasures
         .iter()
-        .filter(|t| t.room == 17 && t.weapon.as_deref() == Some("Daga"))
+        .filter(|t| t.room == 17 && t.weapon.as_deref() == Some("Daga Mágica Arrojadiza"))
         .count();
     assert_eq!(daggers, 2, "nota B: dos Dagas Mágicas Arrojadizas");
     assert!(
@@ -244,7 +244,7 @@ fn m06_notas() {
         treasure(&map, 12, "Daga Mágica Arrojadiza")
             .weapon
             .as_deref(),
-        Some("Daga")
+        Some("Daga Mágica Arrojadiza")
     );
 
     assert_eq!(

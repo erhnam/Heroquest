@@ -1,5 +1,5 @@
 //! Hechizos de Héroe y de Terror: la carta se muestra antes de aplicar el
-//! efecto o tirar dados; se resuelve al pulsar Vale (`ResolveCard`).
+//! efecto o tirar dados; se resuelve al pulsar OK (`ResolveCard`).
 
 use rolegame::dice::{DiceFace, ScriptedDice};
 use rolegame::entity::shared::spell;

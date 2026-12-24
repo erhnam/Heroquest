@@ -537,9 +537,9 @@ impl Board {
                     .entity(attacker)
                     .and_then(|e| e.weapon.as_ref())
                     .is_some_and(|w| w.name == "Filo del Espíritu")
-                    && self.entity(target).is_some_and(|t| {
-                        matches!(t.identity.race.as_str(), "Skeleton" | "Zombie" | "Mummy")
-                    })
+                    && self
+                        .entity(target)
+                        .is_some_and(|t| crate::entity::enemy::is_undead_race(&t.identity.race))
                 {
                     dice_count = dice_count.saturating_add(1);
                 }
@@ -1015,7 +1015,14 @@ impl Board {
                 entity.offhand_used = true;
             }
             let attack_faces = crate::dice::roll_attack_faces(dice, 1);
-            let offhand_ethereal_hits = attacker_is_hero && defender_ethereal && !from_spell;
+            let offhand_artifact = attacker_is_hero
+                && self.entity(attacker).is_some_and(|e| {
+                    e.weapon
+                        .as_ref()
+                        .is_some_and(|w| crate::entity::shared::weapon::is_artifact_weapon(&w.name))
+                });
+            let offhand_ethereal_hits =
+                attacker_is_hero && defender_ethereal && !from_spell && !offhand_artifact;
             let attack_hits = attack_faces
                 .iter()
                 .filter(|f| {

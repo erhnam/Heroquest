@@ -1,0 +1,67 @@
+# Misión - mision customzrrzzrzzzzz
+
+[TILES]
+############4444444
+############4444444
+############4444444
+############4444444
+2222222222224444444
+2222222222224444444
+2222222222224444444
+2222222222224444444
+2222222222224444444
+2222222222224444444
+2222222222224444444
+2222222222224444444
+2222222222224444444
+2222222222224444444
+2222222222221111111
+2222222222221111111
+2222222222221111111
+222222222222X555###
+222222222222X555###
+222222222222X######
+222222222222X######
+
+[ENTITIES]
+Hero, 6, 20, 2, Human, Barbarian, -
+Enemy, 15, 2, 4, ChaosSorcerer, Minion, -
+Enemy, 14, 5, 4, Specter, Minion, -
+Enemy, 17, 6, 4, Specter, Minion, -
+Wandering, Goblin
+Weapon, 5, B, Filo del Espíritu
+Scroll, 5, A, Bola de Fuego
+
+[OBJECTS]
+Furniture, 11, 13, 2, Estatua, 1, 1, giro=90, tamano=1x1, trampa=Aguja envenenada:1
+Furniture, 2, 12, 2, Pino nórdico grande, 2, 2
+Furniture, 8, 9, 2, Pino nórdico grande, 2, 2
+Furniture, 11, 14, 2, Pino nórdico, 1, 1
+Furniture, 11, 17, 2, Pino nórdico, 1, 1
+Furniture, 17, 15, 1, Pino grande, 2, 2
+Furniture, 5, 5, 2, Pino grande, 2, 2
+Furniture, 8, 19, 2, Pino grande, 2, 2
+Furniture, 4, 19, 2, Pino nórdico, 1, 1
+Furniture, 14, 18, 5, Cofre, 1, 1, giro=180
+
+[ROOM_TILES]
+1, Dun_CHURCH, x=12, y=0, w=7, h=17
+2, Dun_GRAVEYARD2, x=0, y=4, w=12, h=17
+5, Module_HQ_Cartoon_19, x=13, y=17, w=3, h=2, giro=270
+
+[EFFECT]
+id = efecto_1
+trigger = fin_turno
+accion = mensaje:Entre la espesa niebla unos sonidos empiezan a escucharse, algunas tumbas se abren, el suelo se agrieta  y de ahi aparecen tres esqueletos que van a por ti...
+accion = spawn:Skeleton,7,9,2
+accion = spawn:Skeleton,3,7,2
+accion = spawn:Skeleton,4,12,2
+
+[DOORS]
+15, 13, S
+11, 15, E, doble
+11, 16, E, doble
+14, 16, S, secreta
+
+[TRAPDOOR]
+12, 7, 8, 8

@@ -68,8 +68,8 @@ Enemy, 4, 10, 0, Skeleton, Warrior, -
 Furniture, 7, 11, 14, Armeria, A, 1, 3, giro=0
 
 # Tesoros de los tres cofres con gas (nota A)
-Weapon, 17, Daga mágica A, Daga
-Weapon, 17, Daga mágica B, Daga
+Weapon, 17, Daga mágica A, Daga Mágica Arrojadiza
+Weapon, 17, Daga mágica B, Daga Mágica Arrojadiza
 
 Wandering, Abominación
 

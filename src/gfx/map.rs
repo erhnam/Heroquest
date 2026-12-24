@@ -4,8 +4,8 @@ use crate::map::{Tile, TrapType};
 use macroquad::prelude::*;
 
 use super::assets::{
-    TileIcon, draw_door, draw_fit, draw_furniture_oriented, draw_icon, furniture_icon, hero_icon,
-    monster_icon, tile_icon, token_icon,
+    TileIcon, door_kind_icon, draw_door, draw_edge_door, draw_fit, draw_furniture_oriented,
+    draw_icon, furniture_icon, hero_icon, monster_icon, tile_icon, token_icon,
 };
 use super::state::UiState;
 
@@ -18,16 +18,74 @@ pub struct BoardLayout {
 }
 
 pub fn layout_for(board_w: usize, board_h: usize, side_panel_w: f32) -> BoardLayout {
+    layout_for_view(board_w, board_h, side_panel_w, 1.0, (0.0, 0.0))
+}
+
+/// Geometría del tablero aplicando zoom y paneo (mismo esquema que el editor).
+pub fn layout_for_view(
+    board_w: usize,
+    board_h: usize,
+    side_panel_w: f32,
+    zoom: f32,
+    pan: (f32, f32),
+) -> BoardLayout {
     let top = super::toolbar::TOP_H;
     let avail_w = (screen_width() - side_panel_w - 20.0).max(200.0);
     let avail_h = (screen_height() - top - 34.0).max(200.0);
-    let tile = (avail_w / board_w as f32)
+    let base = (avail_w / board_w as f32)
         .min(avail_h / board_h as f32)
         .clamp(8.0, 64.0);
+    let tile = (base * zoom).clamp(4.0, 192.0);
     BoardLayout {
-        ox: (screen_width() - side_panel_w - tile * board_w as f32) / 2.0,
-        oy: top + (avail_h - tile * board_h as f32) / 2.0,
+        ox: (screen_width() - side_panel_w - tile * board_w as f32) / 2.0 + pan.0,
+        oy: top + (avail_h - tile * board_h as f32) / 2.0 + pan.1,
         tile,
+    }
+}
+
+/// Zoom con rueda alrededor del cursor y paneo arrastrando con el botón
+/// central, igual que en el editor de misiones. `0` restablece la vista.
+pub fn update_camera(ui: &mut UiState, game: &GameState) {
+    let side_panel = if ui.debug_revealed { 340.0 } else { 10.0 };
+    let (mx, my) = mouse_position();
+    let in_canvas = mx >= 8.0
+        && mx <= screen_width() - side_panel - 8.0
+        && my >= super::toolbar::TOP_H
+        && my <= screen_height() - 30.0;
+    if ui.modal != super::state::Modal::None {
+        ui.map_pan_drag_last = None;
+        return;
+    }
+    if is_mouse_button_pressed(MouseButton::Middle) {
+        ui.map_pan_drag_last = Some((mx, my));
+    }
+    if is_mouse_button_down(MouseButton::Middle) {
+        if let Some((lx, ly)) = ui.map_pan_drag_last {
+            ui.map_pan.0 += mx - lx;
+            ui.map_pan.1 += my - ly;
+        }
+        ui.map_pan_drag_last = Some((mx, my));
+    } else {
+        ui.map_pan_drag_last = None;
+    }
+    // Rueda: zoom alrededor del cursor, sin mover el punto bajo el ratón.
+    let wheel = mouse_wheel().1;
+    if in_canvas && wheel.abs() > 0.01 {
+        let (w, h) = (game.board.map.width, game.board.map.height);
+        let before = layout_for_view(w, h, side_panel, ui.map_zoom, ui.map_pan);
+        let fx = (mx - before.ox) / before.tile;
+        let fy = (my - before.oy) / before.tile;
+        let factor = if wheel > 0.0 { 1.12 } else { 1.0 / 1.12 };
+        ui.map_zoom = (ui.map_zoom * factor).clamp(0.4, 4.0);
+        let after = layout_for_view(w, h, side_panel, ui.map_zoom, ui.map_pan);
+        ui.map_pan.0 += mx - (after.ox + fx * after.tile);
+        ui.map_pan.1 += my - (after.oy + fy * after.tile);
+    }
+    if is_key_pressed(KeyCode::Key0) {
+        ui.map_zoom = 1.0;
+        ui.map_pan = (0.0, 0.0);
+        ui.map_pan_drag_last = None;
+        ui.status = "Vista del mapa restablecida (zoom 100%).".to_string();
     }
 }
 
@@ -217,13 +275,8 @@ fn glyph_for_tile(map: &crate::map::Map, x: i32, y: i32) -> Option<(&'static str
 fn icon_for_tile(map: &crate::map::Map, x: i32, y: i32) -> Option<&'static str> {
     match map.tile_at(x, y) {
         Some(Tile::SecretDoor {
-            discovered: true,
-            open,
-        }) => Some(tile_icon(if *open {
-            TileIcon::SecretOpen
-        } else {
-            TileIcon::SecretClosed
-        })),
+            discovered: true, ..
+        }) => Some(tile_icon(TileIcon::SecretClosed)),
         Some(Tile::Trap {
             kind,
             discovered: true,
@@ -270,11 +323,13 @@ fn door_should_rotate(map: &crate::map::Map, x: i32, y: i32) -> bool {
     (wall(x, y - 1) || wall(x, y + 1)) && !(wall(x - 1, y) || wall(x + 1, y))
 }
 
-/// Bloques de escalera conectados (para dibujar un solo PNG por bloque).
-pub(crate) fn stairs_blocks_for_tiles(
+/// Bloques rectangulares completos de casillas que cumplen `matches`.
+/// Las casillas que no forman un rectángulo completo (p. ej. una L) se omiten.
+fn connected_rect_blocks(
     tiles: &[Tile],
     width: usize,
     height: usize,
+    matches: impl Fn(Tile) -> bool,
 ) -> Vec<(i32, i32, u32, u32)> {
     let tile_at = |x: i32, y: i32| -> Option<Tile> {
         if x < 0 || y < 0 || x >= width as i32 || y >= height as i32 {
@@ -286,7 +341,7 @@ pub(crate) fn stairs_blocks_for_tiles(
     let mut out = Vec::new();
     for y in 0..height as i32 {
         for x in 0..width as i32 {
-            if !matches!(tile_at(x, y), Some(Tile::Stairs)) || !seen.insert((x, y)) {
+            if !tile_at(x, y).is_some_and(&matches) || !seen.insert((x, y)) {
                 continue;
             }
             let mut stack = vec![(x, y)];
@@ -299,7 +354,7 @@ pub(crate) fn stairs_blocks_for_tiles(
                 x1 = x1.max(cx);
                 y1 = y1.max(cy);
                 for (nx, ny) in [(cx + 1, cy), (cx - 1, cy), (cx, cy + 1), (cx, cy - 1)] {
-                    if matches!(tile_at(nx, ny), Some(Tile::Stairs)) && seen.insert((nx, ny)) {
+                    if tile_at(nx, ny).is_some_and(&matches) && seen.insert((nx, ny)) {
                         stack.push((nx, ny));
                     }
                 }
@@ -311,6 +366,54 @@ pub(crate) fn stairs_blocks_for_tiles(
         }
     }
     out
+}
+
+/// Bloques de escalera conectados (para dibujar un solo PNG por bloque).
+pub(crate) fn stairs_blocks_for_tiles(
+    tiles: &[Tile],
+    width: usize,
+    height: usize,
+) -> Vec<(i32, i32, u32, u32)> {
+    connected_rect_blocks(tiles, width, height, |t| matches!(t, Tile::Stairs))
+}
+
+/// Bloques de foso de 2x1, 1x2 o 2x2 (para usar el icono combinado).
+pub(crate) fn pit_blocks_for_tiles(
+    tiles: &[Tile],
+    width: usize,
+    height: usize,
+) -> Vec<(i32, i32, u32, u32)> {
+    connected_rect_blocks(tiles, width, height, |t| matches!(t, Tile::Pit { .. }))
+        .into_iter()
+        .filter(|&(_, _, w, h)| matches!((w, h), (2, 1) | (1, 2) | (2, 2)))
+        .collect()
+}
+
+/// Bloques de bloqueo doble de 2x1 o 1x2.
+pub(crate) fn blocked_blocks_for_tiles(
+    tiles: &[Tile],
+    width: usize,
+    height: usize,
+) -> Vec<(i32, i32, u32, u32)> {
+    connected_rect_blocks(tiles, width, height, |t| matches!(t, Tile::Blocked))
+        .into_iter()
+        .filter(|&(_, _, w, h)| matches!((w, h), (2, 1) | (1, 2)))
+        .collect()
+}
+
+/// Cuartos de vuelta efectivos para un arte de 2x1 colocado en un bloque
+/// horizontal o vertical (aunque el mapa no traiga `[TILE_ROT]`).
+pub(crate) fn block_art_quarter_turns(w: u32, h: u32, rotation: u16) -> u8 {
+    let q = ((rotation / 90) % 4) as u8;
+    if w == h {
+        return q;
+    }
+    let vertical = h > w;
+    if vertical != q.is_multiple_of(2) {
+        q
+    } else {
+        (q + 1) % 4
+    }
 }
 
 fn stairs_blocks(map: &crate::map::Map) -> Vec<(i32, i32, u32, u32)> {
@@ -332,24 +435,18 @@ pub(crate) fn stairs_art(w: u32, h: u32) -> Option<TileIcon> {
 pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super::assets::Assets) {
     let map = ui.pending_map.as_ref().unwrap_or(&game.board.map);
     let tile = layout.tile;
-    // Escaleras: un solo PNG por bloque rectangular visible (2x2, 5x1...).
+    // Escaleras, fosos y bloqueos multipieza: un solo PNG por bloque
+    // rectangular visible (2x2, 5x1, foso 2x1/2x2, bloqueo doble...).
     let blocks = stairs_blocks(map);
     let mut covered: std::collections::HashSet<(i32, i32)> = std::collections::HashSet::new();
     let mut spanning: Vec<(i32, i32, u32, u32, TileIcon)> = Vec::new();
-    for (bx, by, w, h) in blocks {
-        let Some(art) = stairs_art(w, h) else {
-            continue;
-        };
-        let mut all_visible = true;
+    let mut push_spanning = |bx: i32, by: i32, w: u32, h: u32, art: TileIcon| {
         for y in by..by + h as i32 {
             for x in bx..bx + w as i32 {
                 if !map.is_visible(x, y) {
-                    all_visible = false;
+                    return;
                 }
             }
-        }
-        if !all_visible {
-            continue;
         }
         for y in by..by + h as i32 {
             for x in bx..bx + w as i32 {
@@ -357,6 +454,40 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
             }
         }
         spanning.push((bx, by, w, h, art));
+    };
+    for (bx, by, w, h) in blocks {
+        if let Some(art) = stairs_art(w, h) {
+            push_spanning(bx, by, w, h, art);
+        }
+    }
+    for (bx, by, w, h) in pit_blocks_for_tiles(&map.tiles, map.width, map.height) {
+        let all_identified = (by..by + h as i32).all(|y| {
+            (bx..bx + w as i32).all(|x| {
+                matches!(
+                    map.tile_at(x, y),
+                    Some(Tile::Pit {
+                        discovered: true,
+                        active: true,
+                        identified: true,
+                    })
+                )
+            })
+        });
+        if all_identified {
+            let art = if w == 2 && h == 2 {
+                TileIcon::PitSquare
+            } else {
+                TileIcon::PitDouble
+            };
+            push_spanning(bx, by, w, h, art);
+        }
+    }
+    for (bx, by, w, h) in blocked_blocks_for_tiles(&map.tiles, map.width, map.height) {
+        let all_blocked = (by..by + h as i32)
+            .all(|y| (bx..bx + w as i32).all(|x| matches!(map.tile_at(x, y), Some(Tile::Blocked))));
+        if all_blocked {
+            push_spanning(bx, by, w, h, TileIcon::BlockedDouble);
+        }
     }
     for y in 0..map.height as i32 {
         for x in 0..map.width as i32 {
@@ -404,6 +535,13 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
                 }
                 if !icon_done && map.trapdoor_at(x, y).is_some() {
                     icon_done = draw_icon(assets, tile_icon(TileIcon::Trapdoor), px, py, tile);
+                }
+                if !icon_done && let Some(side) = map.portal_side_at(x, y) {
+                    let art = match side {
+                        crate::map::PortalSide::A => TileIcon::TeleportA,
+                        crate::map::PortalSide::B => TileIcon::TeleportB,
+                    };
+                    icon_done = draw_icon(assets, tile_icon(art), px, py, tile);
                 }
                 if !icon_done && let Some(path) = icon_for_tile(map, x, y) {
                     let rot = map.tile_rotation_at(x, y);
@@ -527,7 +665,51 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
                         }
                         continue;
                     }
-                    let (dx, dy, dw, dh) = if dir == 0 {
+                    // Puerta secreta revelada (o abierta): se dibuja igual que
+                    // en el editor, con su ficha de casilla completa.
+                    if d.secret || d.was_secret {
+                        // La puerta secreta conserva siempre su ficha original,
+                        // también al abrirse (no cambia a la variante verde).
+                        if draw_icon(
+                            assets,
+                            tile_icon(TileIcon::SecretClosed),
+                            px + 1.0,
+                            py + 1.0,
+                            tile - 2.0,
+                        ) {
+                            continue;
+                        }
+                    }
+                    // Las puertas dobles ocupan dos bordes contiguos: se
+                    // dibujan una sola vez desde la casilla ancla (menor x/y).
+                    if d.double {
+                        let prev = if d.dir == 0 {
+                            (d.x, d.y - 1)
+                        } else {
+                            (d.x - 1, d.y)
+                        };
+                        if map
+                            .doors
+                            .iter()
+                            .any(|o| o.double && o.dir == d.dir && o.x == prev.0 && o.y == prev.1)
+                        {
+                            continue;
+                        }
+                    }
+                    let path = if d.double {
+                        "images/Doors/Door_Double.png"
+                    } else {
+                        door_kind_icon(d.kind, d.open)
+                    };
+                    let tint = if d.open {
+                        Color::new(1.0, 1.0, 1.0, 0.72)
+                    } else {
+                        WHITE
+                    };
+                    if draw_edge_door(assets, path, px, py, tile, dir, d.double, tint) {
+                        continue;
+                    }
+                    let (dx, dy, bw, bh) = if dir == 0 {
                         (px + tile - wall_w, py + 2.0, wall_w * 2.0, tile - 4.0)
                     } else {
                         (px + 2.0, py + tile - wall_w, tile - 4.0, wall_w * 2.0)
@@ -537,9 +719,9 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
                     } else {
                         Color::new(0.72, 0.55, 0.25, 1.0)
                     };
-                    draw_rectangle(dx, dy, dw, dh, color);
+                    draw_rectangle(dx, dy, bw, bh, color);
                     if !d.open {
-                        draw_rectangle_lines(dx, dy, dw, dh, 1.0, Color::new(0.2, 0.12, 0.1, 1.0));
+                        draw_rectangle_lines(dx, dy, bw, bh, 1.0, Color::new(0.2, 0.12, 0.1, 1.0));
                     }
                     continue;
                 }
@@ -590,7 +772,7 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
             py,
             *w as f32 * tile,
             *h as f32 * tile,
-            (rot / 90) as u8,
+            block_art_quarter_turns(*w, *h, rot),
             WHITE,
         );
     }
@@ -599,6 +781,11 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
     // deben ser tapados por el fondo de las celdas vecinas). Los de sala
     // solo se dibujan si la sala está activa (colocada al abrir su puerta).
     for furniture in &map.furniture {
+        // Los Abrojos de mapa se dibujan desde `board.abrojos` (y desaparecen
+        // al retirarse la ficha); no se duplican aquí.
+        if furniture.name.to_ascii_lowercase().contains("abrojo") {
+            continue;
+        }
         // Un mueble de varias casillas puede cruzar sala y pasillo: se dibuja
         // si se ve cualquiera de sus casillas, no solo el ancla.
         let mut visible = false;
@@ -820,9 +1007,10 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
             continue;
         }
         draw_entity(entity, layout, game, ui, assets);
+        let cx = layout.ox + (entity.position.x as f32 + 0.5) * tile;
+        let cy = layout.oy + (entity.position.y as f32 + 0.5) * tile;
+        draw_spell_aura(entity, cx, cy, tile);
         if entity.smoked && entity.is_alive() {
-            let cx = layout.ox + (entity.position.x as f32 + 0.5) * tile;
-            let cy = layout.oy + (entity.position.y as f32 + 0.5) * tile;
             draw_circle(cx, cy, tile * 0.48, Color::new(0.72, 0.72, 0.78, 0.45));
         }
     }
@@ -856,6 +1044,9 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
             Color::new(0.95, 0.80, 0.35, 1.0),
         );
     }
+
+    // Indicador de zoom/desplazamiento del mapa.
+    draw_map_view_pill(ui);
 
     // Ficha de combate al pasar el ratón por un monstruo.
     draw_combat_tooltip(game, ui, layout);
@@ -990,18 +1181,89 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
     }
 }
 
-/// Estados visibles de una entidad para la ficha flotante.
-fn entity_status_text(entity: &Entity) -> String {
+/// Efectos de hechizo/estado mental activos sobre una entidad.
+fn spell_status_labels(entity: &Entity) -> Vec<&'static str> {
     let mut parts = Vec::new();
+    if entity.feared {
+        parts.push("Miedo");
+    }
+    if entity.cowering {
+        parts.push("Acobardado");
+    }
     if entity.sleeping {
-        parts.push("Dormido");
+        parts.push(if entity.deep_sleep {
+            "Sueño profundo"
+        } else {
+            "Dormido"
+        });
     }
     if entity.hypnotized {
         parts.push("Hipnotizado");
     }
+    if entity.dominated {
+        parts.push("Dominado");
+    }
+    if entity.tangled {
+        parts.push("Enredado");
+    }
+    if entity.poisoned {
+        parts.push("Envenenado");
+    }
+    if entity.dread_lights {
+        parts.push("Luces del Terror");
+    }
+    if entity.mind_locked_by.is_some() {
+        parts.push("Parálisis Mental");
+    }
     if entity.stunned_turns > 0 {
         parts.push("Aturdido");
     }
+    if entity.werewolf {
+        parts.push("Hombre Lobo");
+    }
+    parts
+}
+
+/// ¿El estado activo obliga a tirar para romperse al empezar el turno?
+fn spell_status_rolls_at_start(entity: &Entity) -> bool {
+    entity.feared || entity.sleeping || entity.dominated || entity.mind_locked_by.is_some()
+}
+
+/// Aura morada sobre la ficha mientras dure un hechizo/estado activo.
+fn draw_spell_aura(entity: &Entity, cx: f32, cy: f32, tile: f32) {
+    if spell_status_labels(entity).is_empty() {
+        return;
+    }
+    let now = get_time() as f32;
+    let pulse = 0.5 + 0.5 * (now * 3.2).sin();
+    let purple = Color::new(0.72, 0.36, 1.0, 0.55 + 0.35 * pulse);
+    let glow = Color::new(0.54, 0.22, 0.86, 0.16 + 0.12 * pulse);
+    draw_circle(cx, cy, tile * 0.49, glow);
+    draw_circle_lines(cx, cy, tile * 0.46, 2.5, purple);
+    draw_circle_lines(
+        cx,
+        cy,
+        tile * (0.52 + 0.025 * pulse),
+        1.5,
+        Color::new(0.82, 0.55, 1.0, 0.38 + 0.22 * pulse),
+    );
+    if spell_status_rolls_at_start(entity) {
+        // Insignia de dado: el hechizo pide tirada al comenzar el turno.
+        let bx = cx + tile * 0.30;
+        let by = cy - tile * 0.30;
+        let r = (tile * 0.13).max(4.0);
+        draw_circle(bx, by, r, Color::new(0.28, 0.12, 0.42, 0.96));
+        draw_circle_lines(bx, by, r, 1.5, Color::new(0.95, 0.82, 1.0, 1.0));
+        let size = (r * 1.35).max(8.0);
+        let label = "?";
+        let w = measure_text(label, None, size as u16, 1.0).width;
+        draw_text(label, bx - w / 2.0, by + size * 0.35, size, WHITE);
+    }
+}
+
+/// Estados visibles de una entidad para la ficha flotante.
+fn entity_status_text(entity: &Entity) -> String {
+    let mut parts = spell_status_labels(entity);
     if entity.in_pit {
         parts.push("En el foso");
     }
@@ -1010,6 +1272,31 @@ fn entity_status_text(entity: &Entity) -> String {
 
 /// Pequeña ficha flotante con vida, ataque, defensa y alcance.
 /// Si hay una ficha fijada con clic, se mantiene aunque el ratón se aparte.
+fn draw_map_view_pill(ui: &UiState) {
+    let side_panel = if ui.debug_revealed { 340.0 } else { 10.0 };
+    let w = 248.0;
+    let x = screen_width() - side_panel - w - 8.0;
+    let y = super::toolbar::TOP_H + 4.0;
+    if x < 120.0 {
+        return;
+    }
+    let label = if (ui.map_zoom - 1.0).abs() < 0.005 && ui.map_pan == (0.0, 0.0) {
+        "Zoom 100% · rueda/central · 0 reset".to_string()
+    } else {
+        format!("Zoom {:.0}% · 0 restablece", ui.map_zoom * 100.0)
+    };
+    draw_rectangle(x, y, w, 24.0, Color::new(0.08, 0.07, 0.11, 0.84));
+    draw_rectangle_lines(x, y, w, 24.0, 1.0, Color::new(0.42, 0.38, 0.46, 0.9));
+    let dims = measure_text(&label, None, 11, 1.0);
+    draw_text(
+        &label,
+        x + (w - dims.width) / 2.0,
+        y + 16.0,
+        11.0,
+        Color::new(0.92, 0.86, 0.68, 1.0),
+    );
+}
+
 fn draw_combat_tooltip(game: &GameState, ui: &UiState, layout: &BoardLayout) {
     let eligible = |entity: &Entity, x: i32, y: i32| {
         let is_enemy = entity.is_enemy() && entity.active;
@@ -1430,4 +1717,35 @@ fn enemy_letter(enemy: &Entity) -> String {
         _ => '?',
     };
     ch.to_string()
+}
+
+#[cfg(test)]
+mod spell_aura_tests {
+    use super::*;
+
+    fn hero() -> Entity {
+        crate::entity::hero::new_hero(
+            "Human",
+            "Barbarian",
+            None,
+            crate::entity::Position::new(1, 1),
+            1,
+        )
+    }
+
+    #[test]
+    fn spell_status_lists_active_effects_and_start_rolls() {
+        let mut h = hero();
+        assert!(spell_status_labels(&h).is_empty());
+        assert!(!spell_status_rolls_at_start(&h));
+        h.feared = true;
+        assert!(spell_status_labels(&h).contains(&"Miedo"));
+        assert!(spell_status_rolls_at_start(&h));
+        h.dominated = true;
+        h.tangled = true;
+        let labels = spell_status_labels(&h);
+        assert!(labels.contains(&"Miedo"));
+        assert!(labels.contains(&"Dominado"));
+        assert!(labels.contains(&"Enredado"));
+    }
 }

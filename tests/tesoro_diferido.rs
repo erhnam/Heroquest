@@ -1,5 +1,5 @@
 //! La carta de tesoro se muestra antes de aplicar su efecto; la UI confirma
-//! con `ResolveCard` (Vale).
+//! con `ResolveCard` (OK).
 
 use rolegame::dice::{DiceFace, ScriptedDice};
 use rolegame::entity::{EntityId, EntityType};
@@ -68,7 +68,7 @@ fn oro_se_suma_solo_al_confirmar_la_carta() {
 
     // Otra acción queda bloqueada mientras la carta espera confirmación.
     let blocked = state.apply(Action::EndTurn);
-    assert!(blocked.iter().any(|e| e.text().contains("Pulsa Vale")));
+    assert!(blocked.iter().any(|e| e.text().contains("Pulsa OK")));
     assert!(state.pending_treasure.is_some());
 
     let events = state.apply(Action::ResolveCard);

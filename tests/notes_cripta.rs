@@ -105,7 +105,7 @@ fn m01_notas() {
     );
     assert_eq!(
         treasure(&map, 17, "Herrería en ruinas").weapon.as_deref(),
-        Some("Daga"),
+        Some("Daga Mágica Arrojadiza"),
         "nota C: daga mágica arrojadiza"
     );
     let trap = furniture(&map, "Cofre", 24)

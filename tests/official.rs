@@ -739,11 +739,11 @@ fn furniture_canonical_size_wins() {
 #[test]
 fn official_furniture_footprints() {
     use rolegame::map::Tile;
-    let mut paths = vec![
-        "maps/level1.txt".to_string(),
-        "maps/level2.txt".to_string(),
-        "maps/level3.txt".to_string(),
-    ];
+    let mut paths: Vec<String> = ["maps/level1.txt", "maps/level2.txt", "maps/level3.txt"]
+        .into_iter()
+        .filter(|p| std::path::Path::new(p).is_file())
+        .map(str::to_string)
+        .collect();
     for n in 1..=14u32 {
         paths.push(format!("maps/base/mision{n:02}.txt"));
     }

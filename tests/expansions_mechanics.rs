@@ -311,6 +311,9 @@ fn delthrak_plaque_lever_and_fortified_door_maps() {
             ..Default::default()
         },
     );
+    assert!(board.has_pending_effect());
+    assert!(board.entity(gargola).unwrap().dormant);
+    board.resume_pending_effect();
     assert!(!board.entity(gargola).unwrap().dormant);
 
     // Con la placa buscada, el efecto de fin de turno no despierta otra gárgola.
@@ -323,6 +326,9 @@ fn delthrak_plaque_lever_and_fortified_door_maps() {
             ..Default::default()
         },
     );
+    assert!(board.has_pending_effect());
+    assert!(!board.has_effect_flag("placa_buscada"));
+    board.resume_pending_effect();
     assert!(board.has_effect_flag("placa_buscada"));
     board.fire_effects(
         EffectTrigger::EndTurn,
@@ -351,6 +357,8 @@ fn delthrak_plaque_lever_and_fortified_door_maps() {
             ..Default::default()
         },
     );
+    assert!(board.has_pending_effect());
+    board.resume_pending_effect();
     assert!(!board.rotating_blades_at(16, 6));
 
     // M4: la puerta secreta fortificada del área B exige tirada.
@@ -621,6 +629,8 @@ fn dormant_enemies_do_not_count_as_visible_or_activate_with_room() {
             ..Default::default()
         },
     );
+    assert!(board.has_pending_effect());
+    board.resume_pending_effect();
     assert!(!board.entity(gargola).unwrap().dormant);
     assert!(board.entity(gargola).unwrap().active);
     assert!(board.has_visible_enemies());

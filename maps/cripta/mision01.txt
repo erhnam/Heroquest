@@ -65,7 +65,7 @@ Treasure, 24, Cofre D, 0, Poción de velocidad
 Treasure, 24, Cofre D, 0, Poción de velocidad
 Treasure, 7, Tabernero asustado, 0
 Artifact, 7, Anillo del Retorno, retorno
-Weapon, 17, Herrería en ruinas, Daga
+Weapon, 17, Herrería en ruinas, Daga Mágica Arrojadiza
 Wandering, Orco
 
 [STAIRS]

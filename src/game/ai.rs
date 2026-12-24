@@ -651,6 +651,9 @@ impl Board {
                     let steps = self.ethereal_path_prefix(enemy_id, &path, remaining_movement);
                     let mut current = enemy_pos;
                     for next in path.into_iter().skip(1).take(steps) {
+                        // Puede atravesar figuras, pero solo puede detenerse a
+                        // atacar si esta casilla de destino está libre.
+                        let can_end = self.ethereal_can_end_at(enemy_id, next);
                         if let Some(e) = self.entity_mut(enemy_id) {
                             e.position = next;
                             e.in_pit = false;
@@ -667,7 +670,7 @@ impl Board {
                             to: next,
                         });
                         current = next;
-                        if self.can_attack(enemy_id, target) {
+                        if can_end && self.can_attack(enemy_id, target) {
                             events.extend(self.enemy_attack_action(enemy_id, target, dice));
                             attacked = true;
                             attacked_melee = true;

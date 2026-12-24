@@ -48,13 +48,13 @@ pub fn ellipsis(s: &str, max_w: f32, size: u16) -> String {
     }
     let mut out = String::new();
     for ch in s.chars() {
-        let next = format!("{out}{ch}…");
+        let next = format!("{out}{ch}...");
         if measure_text(&next, None, size, 1.0).width > max_w {
             break;
         }
         out.push(ch);
     }
-    out.push('…');
+    out.push_str("...");
     out
 }
 
@@ -347,7 +347,7 @@ pub fn draw_profiles(p: &mut ProfilePicker, assets: &Assets) -> Option<ProfileCh
         let hover = point_in(r, mp);
         panel(r, hover, i == p.index);
         text(
-            &prof.name,
+            &ellipsis(&prof.name, area_w - 150.0, 26),
             r.x + 20.0,
             r.y + 30.0,
             26.0,
@@ -355,11 +355,15 @@ pub fn draw_profiles(p: &mut ProfilePicker, assets: &Assets) -> Option<ProfileCh
         );
         let campaign = crate::game::profile::campaign_label(&prof.campaign);
         text(
-            &format!(
-                "{} · misión {}/{}",
-                campaign,
-                prof.mission_index + 1,
-                prof.mission_total.max(1)
+            &ellipsis(
+                &format!(
+                    "{} · misión {}/{}",
+                    campaign,
+                    prof.mission_index + 1,
+                    prof.mission_total.max(1)
+                ),
+                area_w - 150.0,
+                16,
             ),
             r.x + 20.0,
             r.y + 54.0,
@@ -571,6 +575,7 @@ pub fn campaign_missions(key: &str) -> Vec<String> {
     if key == "short" {
         return crate::game::CAMPAIGN
             .iter()
+            .filter(|path| std::path::Path::new(path).is_file())
             .map(|s| s.to_string())
             .collect();
     }
@@ -716,8 +721,21 @@ pub fn draw_campaigns(p: &mut CampaignPicker, _assets: &Assets) -> Option<Campai
             28.0,
             if hovered { GOLD } else { MUTED },
         );
-        text(&campaign.title, r.x + 52.0, r.y + 26.0, 24.0, WHITE);
-        text(&campaign.hint, r.x + 52.0, r.y + 47.0, 14.0, MUTED);
+        let text_w = (r.w - 52.0 - 14.0).max(40.0);
+        text(
+            &ellipsis(&campaign.title, text_w, 24),
+            r.x + 52.0,
+            r.y + 26.0,
+            24.0,
+            WHITE,
+        );
+        text(
+            &ellipsis(&campaign.hint, text_w, 14),
+            r.x + 52.0,
+            r.y + 47.0,
+            14.0,
+            MUTED,
+        );
         if hovered && clicked {
             chosen = Some(CampaignChoice::Pick(campaign.key.clone()));
         }
@@ -840,8 +858,21 @@ pub fn draw_start(menu: &mut StartMenu, assets: &Assets) -> Option<StartChoice> 
             30.0,
             if hovered { GOLD } else { MUTED },
         );
-        text(opt.label, r.x + 52.0, r.y + 28.0, 26.0, WHITE);
-        text(opt.hint, r.x + 52.0, r.y + 50.0, 15.0, MUTED);
+        let text_w = (r.w - 52.0 - 14.0).max(40.0);
+        text(
+            &ellipsis(opt.label, text_w, 26),
+            r.x + 52.0,
+            r.y + 28.0,
+            26.0,
+            WHITE,
+        );
+        text(
+            &ellipsis(opt.hint, text_w, 15),
+            r.x + 52.0,
+            r.y + 50.0,
+            15.0,
+            MUTED,
+        );
         if hovered && clicked {
             chosen = Some(opt.choice);
         }
@@ -866,8 +897,23 @@ pub fn draw_start(menu: &mut StartMenu, assets: &Assets) -> Option<StartChoice> 
     );
     draw_rectangle_lines(info.x, info.y, info.w, info.h, 1.0, EDGE);
     let sel = &opts[menu.index];
-    text(sel.label, info.x + 24.0, info.y + 40.0, 28.0, GOLD);
-    text(sel.hint, info.x + 24.0, info.y + 68.0, 17.0, WHITE);
+    text(
+        &ellipsis(sel.label, info.w - 48.0, 28),
+        info.x + 24.0,
+        info.y + 40.0,
+        28.0,
+        GOLD,
+    );
+    let hint_lines = wrap_all(sel.hint, info.w - 48.0, 17);
+    for (i, line) in hint_lines.iter().take(2).enumerate() {
+        text(
+            line,
+            info.x + 24.0,
+            info.y + 68.0 + i as f32 * 20.0,
+            17.0,
+            WHITE,
+        );
+    }
     text("Campaña base:", info.x + 24.0, info.y + 112.0, 16.0, MUTED);
     let mut line = String::new();
     for (i, name) in [
@@ -1251,7 +1297,13 @@ pub fn draw_missions(b: &mut MissionBrowser, assets: &Assets) -> Option<MissionC
             WHITE,
         );
         let name = entry.path.rsplit('/').next().unwrap_or_default();
-        text(name, r.x + list_w - 120.0, r.y + 26.0, 13.0, MUTED);
+        text(
+            &ellipsis(name, 112.0, 13),
+            r.x + list_w - 120.0,
+            r.y + 26.0,
+            13.0,
+            MUTED,
+        );
         if hovered && clicked {
             chosen = Some(MissionChoice::Pick(entry.path.clone()));
         }
@@ -1785,11 +1837,15 @@ pub fn draw_card_pool(p: &mut CardPoolPicker, _assets: &Assets) -> Option<CardPo
             GOLD,
         );
         text(
-            &format!(
-                "{} · {}{}",
-                card.expansion,
-                card.tipo,
-                if locked { " · siempre incluida" } else { "" }
+            &ellipsis(
+                &format!(
+                    "{} · {}{}",
+                    card.expansion,
+                    card.tipo,
+                    if locked { " · siempre incluida" } else { "" }
+                ),
+                detail.w - 24.0,
+                13,
             ),
             detail.x + 12.0,
             detail.y + 50.0,
@@ -2111,6 +2167,17 @@ pub fn list_modal(ui: &mut super::state::UiState, title: &str, names: &[String])
 
 /// Modal de texto (avisos, equipo, ayuda). Devuelve true si se cierra.
 pub fn message_modal(title: &str, lines: &[String], close_hint: &str) -> bool {
+    message_modal_guarded(title, lines, close_hint, true)
+}
+
+/// Como `message_modal`, pero `accept_input = false` solo lo dibuja (evita
+/// cerrar en el mismo frame en que se abrió por la tecla/clic que lo disparó).
+pub fn message_modal_guarded(
+    title: &str,
+    lines: &[String],
+    close_hint: &str,
+    accept_input: bool,
+) -> bool {
     let width = (screen_width() - 40.0).min(720.0);
     let wrap_w = width - 60.0;
     let wrapped: Vec<String> = lines.iter().flat_map(|l| wrap_all(l, wrap_w, 18)).collect();
@@ -2143,8 +2210,9 @@ pub fn message_modal(title: &str, lines: &[String], close_hint: &str) -> bool {
     );
     draw_rectangle_lines(btn.x, btn.y, btn.w, btn.h, 2.0, GOLD);
     text_centered(close_hint, btn.x + btn.w / 2.0, btn.y + 27.0, 19.0, GOLD);
-    (hover && clicked)
-        || is_key_pressed(KeyCode::Enter)
-        || is_key_pressed(KeyCode::Space)
-        || is_key_pressed(KeyCode::Escape)
+    accept_input
+        && ((hover && clicked)
+            || is_key_pressed(KeyCode::Enter)
+            || is_key_pressed(KeyCode::Space)
+            || is_key_pressed(KeyCode::Escape))
 }

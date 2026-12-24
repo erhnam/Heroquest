@@ -741,6 +741,9 @@ fn tharn_rescue_and_necroplis_book_end_mission() {
             .iter()
             .any(|e| matches!(e, Event::Info(t) if t.contains("Tharn")))
     );
+    assert!(board.has_pending_effect());
+    assert!(!board.objective_met);
+    board.resume_pending_effect();
     assert!(board.objective_met);
     assert!(matches!(board.check_objective(), Some(Event::Victory)));
 
@@ -764,8 +767,11 @@ fn tharn_rescue_and_necroplis_book_end_mission() {
     assert!(
         events
             .iter()
-            .any(|e| matches!(e, Event::Info(t) if t.contains("libro")))
+            .any(|e| matches!(e, Event::EffectMessage(t) if t.contains("libro")))
     );
+    assert!(board.has_pending_effect());
+    // El libro y la bandera se aplican al confirmar el mensaje.
+    board.resume_pending_effect();
     assert!(
         board
             .entity(hero)
@@ -797,6 +803,9 @@ fn tharn_rescue_and_necroplis_book_end_mission() {
     }
     let mut dice = ScriptedDice::new(vec![]);
     board.remove_dead(&mut dice);
+    if board.has_pending_effect() {
+        board.resume_pending_effect();
+    }
     assert!(board.objective_met);
     assert!(matches!(board.check_objective(), Some(Event::Victory)));
 
@@ -828,8 +837,14 @@ fn tharn_rescue_and_necroplis_book_end_mission() {
     assert!(
         events
             .iter()
-            .any(|e| matches!(e, Event::Info(t) if t.contains("libro")))
+            .any(|e| matches!(e, Event::EffectMessage(t) if t.contains("libro")))
     );
+    assert!(board.has_pending_effect());
+    board.resume_pending_effect();
+    // Tras el libro, el efecto de objetivo muestra su propio mensaje.
+    assert!(board.has_pending_effect());
+    assert!(!board.objective_met);
+    board.resume_pending_effect();
     assert!(board.objective_met);
     assert!(matches!(board.check_objective(), Some(Event::Victory)));
 }
@@ -1028,8 +1043,11 @@ fn m07_raptor_rescue_and_artifact_reward() {
             ..Default::default()
         },
     );
+    assert!(events.iter().any(|e| matches!(e, Event::EffectMessage(_))));
+    assert!(board.has_pending_effect());
+    let resumed = board.resume_pending_effect();
     assert!(
-        events
+        resumed
             .iter()
             .any(|e| matches!(e, Event::ArtifactFound { .. }))
     );

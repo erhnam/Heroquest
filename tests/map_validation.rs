@@ -136,7 +136,9 @@ fn editor_exports_doors_and_new_tiles_without_corrupting_rooms() {
         dir: 1,
         open: false,
         secret: false,
+        was_secret: false,
         double: false,
+        kind: Default::default(),
     });
     let text = ed.render_map().expect("render");
     let map = Map::parse(&text).expect("parse");

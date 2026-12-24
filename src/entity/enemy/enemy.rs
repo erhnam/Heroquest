@@ -449,14 +449,6 @@ pub fn stats_for(race: &str) -> MonsterStats {
             body: 1,
             mind: 2,
         },
-        "ghoulnew" => MonsterStats {
-            name: "Ghoul Carroñero",
-            movement: 7,
-            attack: 3,
-            defense: 3,
-            body: 2,
-            mind: 2,
-        },
         "giantspider" => MonsterStats {
             name: "Araña Gigante",
             movement: 7,
@@ -714,6 +706,26 @@ pub fn is_known_race(race: &str) -> bool {
     stats_for(race).name != "Monstruo"
 }
 
+/// ¿Es un Muerto Viviente a los efectos del Filo del Espíritu y demás armas
+/// que añaden dados contra no muertos? Incluye esqueletos (también arqueros y
+/// guerreros), zombis, momias (incluida la Momia Arcana), espectros, espectros
+/// funestos, apariciones del Terror y calaveras de la Maldición.
+pub fn is_undead_race(race: &str) -> bool {
+    matches!(
+        normalize_race(race).as_str(),
+        "skeleton"
+            | "skeletonarcher"
+            | "skeletonwarrior"
+            | "zombie"
+            | "mummy"
+            | "arcanemummy"
+            | "specter"
+            | "wraith"
+            | "terrorapparition"
+            | "skullblight"
+    )
+}
+
 pub fn normalize_race(race: &str) -> String {
     match race
         .trim()
@@ -791,7 +803,6 @@ pub fn normalize_race(race: &str) -> String {
         "dreadcultist" | "cultist" | "cultistadelterror" => "dreadcultist".into(),
         "frozenhorror" | "horrorcongelado" => "frozenhorror".into(),
         "ghoul" | "gul" => "ghoul".into(),
-        "ghoulnew" | "ghoulcarronero" | "ghoulcarroñero" => "ghoulnew".into(),
         "giantspider" | "aranagigante" | "arañagigante" => "giantspider".into(),
         "spider" | "arana" | "araña" => "spider".into(),
         "golem" | "gólem" | "golemdepiedra" | "gólemdepiedra" => "golem".into(),

@@ -183,6 +183,34 @@ fn abrojos_detienen_tambien_a_un_monstruo() {
 }
 
 #[test]
+fn abrojos_colocados_en_el_mapa_son_trampas_activas() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         [OBJECTS]\n\
+         Overlay, 3, 1, 1, Abrojos, 1, 1",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    assert!(board.abrojos_at(Position::new(3, 1)));
+    let hero = hero_id(&board);
+    let mut dice = ScriptedDice::new(vec![DiceFace::BlackShield]);
+    let mut turn = turn_with(4);
+    board.move_step(hero, Direction::East, &mut turn, &mut dice);
+    let events = board.move_step(hero, Direction::East, &mut turn, &mut dice);
+    assert!(
+        events.iter().any(|e| e.text().contains("Abrojos")),
+        "{events:?}"
+    );
+    assert_eq!(board.position_of(hero), Some(Position::new(3, 1)));
+    assert_eq!(turn.movement_remaining, 0);
+}
+
+#[test]
 fn bomba_de_humo_en_tienda_y_compra() {
     let pool = CardPool::for_campaign("luna");
     let catalog = shop::catalog_for_pool(false, &pool);

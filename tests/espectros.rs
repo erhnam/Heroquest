@@ -377,6 +377,86 @@ fn ataque_con_artefacto_acierta_espectro_con_calaveras() {
 }
 
 #[test]
+fn filo_del_espiritu_acierta_espectro_con_calaveras() {
+    let mut board = combat_board();
+    let hero = hero_id(&board);
+    let enemy = enemy_id(&board);
+    board.entity_mut(hero).unwrap().weapon = Some(weapon::filo_del_espiritu());
+    let mut turn = turn_with(4);
+    let mut dice = ScriptedDice::new(vec![
+        DiceFace::Skull,
+        DiceFace::Skull,
+        DiceFace::WhiteShield,
+        DiceFace::WhiteShield,
+        DiceFace::WhiteShield,
+        DiceFace::WhiteShield,
+        DiceFace::WhiteShield,
+        DiceFace::WhiteShield,
+    ]);
+    let events = board.attack_action(hero, enemy, Some(&mut turn), &mut dice);
+    let (hits, blocks, damage, killed) = attack_resolved(&events);
+    assert_eq!((hits, blocks, damage, killed), (2, 0, 2, true));
+}
+
+#[test]
+fn daga_magica_arrojadiza_acierta_espectro() {
+    let mut board = combat_board();
+    let hero = hero_id(&board);
+    let enemy = enemy_id(&board);
+    board.entity_mut(hero).unwrap().weapon = Some(weapon::magic_throwing_dagger());
+    let mut turn = turn_with(4);
+    let mut dice = ScriptedDice::new(vec![DiceFace::WhiteShield; 4]);
+    let events = board.attack_action(hero, enemy, Some(&mut turn), &mut dice);
+    let (hits, blocks, damage, killed) = attack_resolved(&events);
+    assert_eq!((hits, blocks, damage, killed), (1, 0, 1, true));
+}
+
+#[test]
+fn espectro_no_se_queda_encima_de_otro_al_atacar() {
+    // Dos espectros en fila; el segundo debe atravesar al primero, pero al
+    // quedar adyacente al héroe no puede detenerse encima del otro espectro.
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Enemy, 2, 1, 1, Specter, Warrior, -\n\
+         Enemy, 3, 1, 1, Specter, Warrior, -\n",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    board.debug_reveal_all();
+    let specters: Vec<EntityId> = board
+        .entities
+        .iter()
+        .filter(|e| e.is_enemy() && e.identity.race == "Specter")
+        .map(|e| e.id)
+        .collect();
+    let mover = specters[1];
+    let blocker = specters[0];
+    let mut dice = ScriptedDice::new(vec![]).with_fallback_face(DiceFace::WhiteShield);
+    let _ = board.act_enemy(mover, &mut dice);
+    let mover_pos = board.position_of(mover).unwrap();
+    let blocker_pos = board.position_of(blocker).unwrap();
+    assert_ne!(
+        mover_pos, blocker_pos,
+        "un espectro no puede terminar en la casilla de otro"
+    );
+    assert_eq!(
+        board
+            .entities
+            .iter()
+            .filter(|e| e.is_alive() && e.position == mover_pos)
+            .count(),
+        1,
+        "no debe haber dos criaturas en la misma casilla"
+    );
+}
+
+#[test]
 fn hechizo_que_ataca_acierta_espectro_con_calaveras() {
     let map = Map::parse(
         "[TILES]\n\

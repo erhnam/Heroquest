@@ -75,7 +75,7 @@ pub enum Modal {
     },
     Help,
     Notice,
-    /// Carta mostrada (tesoro, hechizo o pergamino); se aplica al pulsar Vale.
+    /// Carta mostrada (tesoro, hechizo o pergamino); se aplica al pulsar OK.
     Card,
     /// Carta de evento de mazmorra que pide una decisión.
     EventChoice,
@@ -224,6 +224,36 @@ pub enum InputMode {
     SmokeBomb,
 }
 
+/// Un combatiente mostrado en la cabecera de la bandeja de dados.
+#[derive(Debug, Clone)]
+pub struct DuelSide {
+    pub name: String,
+    /// Icono PNG del héroe o monstruo (si existe).
+    pub icon: Option<&'static str>,
+    /// Vida actual y máxima para la barra de vida.
+    pub body: u8,
+    pub max_body: u8,
+    /// Dados de ataque (atacante) o defensa (defensor) de esta tirada.
+    pub dice: u8,
+    pub is_hero: bool,
+    /// Posición en el tablero (para emparejar hechizos sin dados con su objetivo).
+    pub pos: (i32, i32),
+}
+
+/// Datos de un enfrentamiento ataque/defensa para dibujar la cabecera
+/// con iconos, barras de vida, sangre por daño y X roja si cae.
+#[derive(Debug, Clone)]
+pub struct DuelInfo {
+    pub attacker: DuelSide,
+    pub defender: DuelSide,
+    pub damage: u8,
+    pub killed: bool,
+    /// Etiquetas de la fila de dados de cada lado («Ataque»/«Defensa»,
+    /// «Lanzador»/«Resistencia»...).
+    pub attacker_role: &'static str,
+    pub defender_role: &'static str,
+}
+
 /// Un lanzamiento pendiente de ver en la bandeja de dados.
 #[derive(Debug, Clone)]
 pub struct DiceRoll {
@@ -238,6 +268,8 @@ pub struct DiceRoll {
     /// para no delatar el resultado antes de pulsar ¡TIRAR!).
     pub faces2_slots: usize,
     pub result: String,
+    /// Si es un ataque, datos para la cabecera visual de enfrentamiento.
+    pub duel: Option<DuelInfo>,
 }
 
 /// Cara visible en la bandeja: dado de combate o dado rojo de movimiento.
@@ -325,7 +357,7 @@ pub struct UiState {
     /// la del héroe). Al soltar se convierten en pasos.
     pub drag_path: Vec<(i32, i32)>,
     /// Pasos arrastrados pendientes de la tirada: al soltar el camino con
-    /// la tirada sin hacer, primero sale la bandeja y al darle a Vale el
+    /// la tirada sin hacer, primero sale la bandeja y al darle a OK el
     /// héroe anda el camino.
     pub pending_drag: Vec<Action>,
     /// Movimientos enemigos por animar (uno por vez, con deslizamiento).
@@ -338,6 +370,13 @@ pub struct UiState {
     pub hero_anim: Option<EnemyAnim>,
     /// Avisos importantes pendientes de aceptar con OK.
     pub notices: VecDeque<String>,
+    /// Texto del aviso que corresponde a un mensaje de efecto pausado: al
+    /// cerrarlo con OK/Enter se reanuda el efecto.
+    pub effect_notice_text: Option<String>,
+    /// Zoom y desplazamiento del mapa durante la partida (como en el editor).
+    pub map_zoom: f32,
+    pub map_pan: (f32, f32),
+    pub map_pan_drag_last: Option<(f32, f32)>,
     /// Enemigos derrotados que siguen dibujados hasta ver la tirada:
     /// (id, x, y, raza, clase).
     pub dead_ghosts: Vec<(crate::entity::EntityId, i32, i32, String, String)>,
@@ -420,6 +459,10 @@ impl Default for UiState {
             status: "C: hechizos | H: habilidades | F1: ayuda.".to_string(),
             log_view: vec!["La aventura comienza...".to_string()],
             notices: VecDeque::new(),
+            effect_notice_text: None,
+            map_zoom: 1.0,
+            map_pan: (0.0, 0.0),
+            map_pan_drag_last: None,
             dead_ghosts: Vec::new(),
             want_menu: false,
             want_missions: false,
@@ -656,6 +699,7 @@ mod tests {
             faces2: Vec::new(),
             faces2_slots: 0,
             result: "¡Salta la trampa!".to_string(),
+            duel: None,
         });
         ui.tick_hero(10.0);
         assert!(ui.hero_anim.is_none());

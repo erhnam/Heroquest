@@ -80,13 +80,20 @@ impl GameScreen {
                     .to_string(),
             );
             ui.modal = Modal::Notice;
+            ui.modal_guard_until = get_time() + 0.20;
             settings.tutorial_seen = true;
             settings::save(&settings);
         }
         if let Some(intro) = game.board.map.intro.clone() {
             ui.notices.push_back(intro);
             ui.modal = Modal::Notice;
+            ui.modal_guard_until = get_time() + 0.20;
         }
+        // Efectos de `[EFFECT]` disparados al iniciar la misión (mensajes
+        // configurables incluidos): se muestran como avisos modales tras la
+        // introducción.
+        let start_events = game.events.clone();
+        panels::push_notices(&mut ui, &game, &start_events);
         ui.last_mission = Some(game.mission_index);
         ui.status = format!(
             "Turno de {}. Clic en enemigo: ver ficha. A y clic: atacar. Arrastra al héroe para mover.",
@@ -498,12 +505,68 @@ fn heroes_frame(
     }
 }
 
+/// Foto mínima de una entidad para la cabecera visual de enfrentamiento.
+fn duel_side_for(entity: &crate::entity::Entity) -> state::DuelSide {
+    let icon = if entity.is_hero() {
+        assets::hero_icon(&entity.identity.class)
+    } else {
+        assets::monster_icon(&crate::entity::enemy::normalize_race(&entity.identity.race))
+    };
+    state::DuelSide {
+        name: entity.name().to_string(),
+        icon,
+        body: entity.vitality.body,
+        max_body: entity.vitality.max_body,
+        dice: 0,
+        is_hero: entity.is_hero(),
+        pos: (entity.position.x, entity.position.y),
+    }
+}
+
+/// Completa un lado del enfrentamiento con los datos capturados antes de
+/// resolver la acción; si faltan (tests/eventos antiguos), usa el nombre.
+fn duel_side_lookup(
+    sides: Option<&std::collections::HashMap<crate::entity::EntityId, state::DuelSide>>,
+    id: crate::entity::EntityId,
+    fallback_name: &str,
+    dice: u8,
+) -> state::DuelSide {
+    let mut side = sides
+        .and_then(|m| m.get(&id))
+        .cloned()
+        .unwrap_or(state::DuelSide {
+            name: fallback_name.to_string(),
+            icon: None,
+            body: 0,
+            max_body: 0,
+            dice,
+            is_hero: false,
+            pos: (-1, -1),
+        });
+    if side.name.is_empty() {
+        side.name = fallback_name.to_string();
+    }
+    side.dice = dice;
+    side
+}
+
 /// Convierte los eventos con tirada en lanzamientos para la bandeja: el
 /// jugador pulsa ¡TIRAR! y ve caer las caras reales antes del registro.
-fn dice_rolls_for(events: &[Event]) -> VecDeque<state::DiceRoll> {
+fn dice_rolls_for(
+    events: &[Event],
+    sides: Option<&std::collections::HashMap<crate::entity::EntityId, state::DuelSide>>,
+    sides_after: Option<&std::collections::HashMap<crate::entity::EntityId, state::DuelSide>>,
+) -> VecDeque<state::DiceRoll> {
     use state::{DiceFaceView, DiceRoll};
     let mut rolls = VecDeque::new();
     let mut moves = 0usize;
+    let rolled_spells: std::collections::HashSet<&str> = events
+        .iter()
+        .filter_map(|e| match e {
+            Event::SpellRoll { spell, .. } => Some(spell.as_str()),
+            _ => None,
+        })
+        .collect();
     for event in events {
         if matches!(event, Event::MonsterMoved { .. }) {
             moves += 1;
@@ -525,11 +588,14 @@ fn dice_rolls_for(events: &[Event]) -> VecDeque<state::DiceRoll> {
                         faces2: Vec::new(),
                         faces2_slots: 0,
                         result: format!("Mueves {movement}."),
+                        duel: None,
                     });
                 }
             }
             Event::AttackResolved {
+                attacker,
                 attacker_name,
+                defender,
                 defender_name,
                 attack_dice,
                 attack_hits,
@@ -553,7 +619,7 @@ fn dice_rolls_for(events: &[Event]) -> VecDeque<state::DiceRoll> {
                     .map(|f| DiceFaceView::Combat(*f))
                     .collect();
                 rolls.push_back(DiceRoll {
-                        after_steps: moves,
+                    after_steps: moves,
                     title: format!(
                         "Enfrentamiento: {attacker_name} ({attack_dice}) vs {defender_name} ({defense_dice})"
                     ),
@@ -573,6 +639,14 @@ fn dice_rolls_for(events: &[Event]) -> VecDeque<state::DiceRoll> {
                         }
                         text
                     },
+                    duel: Some(state::DuelInfo {
+                        attacker: duel_side_lookup(sides, *attacker, attacker_name, *attack_dice),
+                        defender: duel_side_lookup(sides, *defender, defender_name, *defense_dice),
+                        damage: *damage,
+                        killed: *killed,
+                        attacker_role: "Ataque",
+                        defender_role: "Defensa",
+                    }),
                 });
             }
             Event::TrapTriggered {
@@ -600,6 +674,7 @@ fn dice_rolls_for(events: &[Event]) -> VecDeque<state::DiceRoll> {
                         } else {
                             format!("{damage} de daño.")
                         },
+                        duel: None,
                     });
                 }
             }
@@ -611,6 +686,7 @@ fn dice_rolls_for(events: &[Event]) -> VecDeque<state::DiceRoll> {
                     faces2: Vec::new(),
                     faces2_slots: 0,
                     result: "¡Desactivada!".into(),
+                    duel: None,
                 });
             }
             Event::TrapDisarmFailed {
@@ -623,6 +699,7 @@ fn dice_rolls_for(events: &[Event]) -> VecDeque<state::DiceRoll> {
                     faces2: Vec::new(),
                     faces2_slots: 0,
                     result: format!("La trampa se dispara: {damage} de daño."),
+                    duel: None,
                 });
             }
             Event::DungeonEventCheck {
@@ -642,6 +719,7 @@ fn dice_rolls_for(events: &[Event]) -> VecDeque<state::DiceRoll> {
                     } else {
                         format!("{roll} (umbral {threshold}): no ocurre nada.")
                     },
+                    duel: None,
                 });
             }
             Event::DungeonRedRoll {
@@ -658,6 +736,7 @@ fn dice_rolls_for(events: &[Event]) -> VecDeque<state::DiceRoll> {
                     faces2: Vec::new(),
                     faces2_slots: 0,
                     result: result.clone(),
+                    duel: None,
                 });
             }
             Event::JumpRoll {
@@ -679,16 +758,92 @@ fn dice_rolls_for(events: &[Event]) -> VecDeque<state::DiceRoll> {
                     } else {
                         "Falla el salto: cae en la trampa.".into()
                     },
+                    duel: None,
                 });
+            }
+            Event::SpellCast {
+                caster,
+                caster_name,
+                spell,
+                target_name,
+                target_pos,
+                text,
+            } => {
+                // Los hechizos con tirada ya tienen su propia bandeja; el
+                // resto de hechizos/pergaminos dirigidos se muestran también
+                // como enfrentamiento con su objetivo.
+                if !rolled_spells.contains(spell.as_str()) {
+                    if let (Some(tname), Some(tpos)) = (target_name.as_deref(), target_pos) {
+                        let target = sides.and_then(|m| {
+                            m.iter()
+                                .find(|(_, s)| s.pos == (tpos.x, tpos.y) && s.name == tname)
+                                .map(|(id, s)| (*id, s.clone()))
+                        });
+                        if let Some((target_id, mut defender)) = target {
+                            if target_id != *caster {
+                                defender.dice = 0;
+                                let attacker = duel_side_lookup(sides, *caster, caster_name, 0);
+                                let (damage, killed) = match sides_after {
+                                    Some(after) => match after.get(&target_id) {
+                                        Some(post) => (
+                                            defender.body.saturating_sub(post.body),
+                                            post.body == 0,
+                                        ),
+                                        None => (defender.body.max(1), true),
+                                    },
+                                    None => (0, false),
+                                };
+                                rolls.push_back(DiceRoll {
+                                    after_steps: moves,
+                                    title: format!("{spell} ({caster_name})"),
+                                    faces: Vec::new(),
+                                    faces2: Vec::new(),
+                                    faces2_slots: 0,
+                                    result: text.clone(),
+                                    duel: Some(state::DuelInfo {
+                                        attacker,
+                                        defender,
+                                        damage,
+                                        killed,
+                                        attacker_role: "Lanzador",
+                                        defender_role: "Objetivo",
+                                    }),
+                                });
+                            }
+                        }
+                    }
+                }
             }
             Event::SpellRoll {
                 caster_name,
                 spell,
                 faces,
                 result,
+                caster,
+                target,
+                target_name,
+                damage,
+                killed,
             } => {
+                let dice_count = faces.len() as u8;
                 let faces: Vec<DiceFaceView> =
                     faces.iter().map(|d| DiceFaceView::Red(*d)).collect();
+                let duel = match (caster, target) {
+                    (Some(caster_id), Some(target_id)) => Some(state::DuelInfo {
+                        attacker: duel_side_lookup(sides, *caster_id, caster_name, 0),
+                        defender: duel_side_lookup(
+                            sides,
+                            *target_id,
+                            target_name.as_deref().unwrap_or("Objetivo"),
+                            dice_count,
+                        ),
+                        damage: *damage,
+                        killed: *killed,
+                        attacker_role: "Lanzador",
+                        defender_role: "Resistencia",
+                    }),
+                    _ => None,
+                };
                 rolls.push_back(DiceRoll {
                     after_steps: moves,
                     title: format!("{spell} ({caster_name})"),
@@ -696,6 +851,7 @@ fn dice_rolls_for(events: &[Event]) -> VecDeque<state::DiceRoll> {
                     faces2: Vec::new(),
                     faces2_slots: 0,
                     result: result.clone(),
+                    duel,
                 });
             }
             Event::DungeonDiceRoll {
@@ -712,6 +868,7 @@ fn dice_rolls_for(events: &[Event]) -> VecDeque<state::DiceRoll> {
                     faces2: Vec::new(),
                     faces2_slots: 0,
                     result: result.clone(),
+                    duel: None,
                 });
             }
             Event::ExitRoll {
@@ -732,6 +889,7 @@ fn dice_rolls_for(events: &[Event]) -> VecDeque<state::DiceRoll> {
                     } else {
                         format!("{total}: hace falta 2 o 12.")
                     },
+                    duel: None,
                 });
             }
             Event::TeleportRoll {
@@ -755,6 +913,7 @@ fn dice_rolls_for(events: &[Event]) -> VecDeque<state::DiceRoll> {
                     faces2: Vec::new(),
                     faces2_slots: 0,
                     result,
+                    duel: None,
                 });
             }
             _ => {}
@@ -793,6 +952,7 @@ pub(super) fn open_ready_modal(game: &GameState, ui: &mut UiState) {
         ui.modal_guard_until = macroquad::time::get_time() + 0.20;
     } else if !ui.notices.is_empty() {
         ui.modal = Modal::Notice;
+        ui.modal_guard_until = macroquad::time::get_time() + 0.20;
     } else if matches!(game.phase, Phase::EventChoice) {
         ui.modal = Modal::EventChoice;
         ui.modal_index = 0;
@@ -822,6 +982,14 @@ fn resolve_batch(game: &mut GameState, ui: &mut UiState, action: Option<crate::A
                 e.name().to_string(),
             )
         })
+        .collect();
+    // Retratos y vida antes de resolver: si el defensor muere en el ataque
+    // queremos seguir mostrando su icono con su barra y la X roja.
+    let duel_sides: std::collections::HashMap<crate::entity::EntityId, state::DuelSide> = game
+        .board
+        .entities
+        .iter()
+        .map(|e| (e.id, duel_side_for(e)))
         .collect();
     // Las búsquedas siempre deben responder con un modal, también cuando
     // se bloquean (monstruos en la habitación, acción ya usada, etc.).
@@ -885,7 +1053,13 @@ fn resolve_batch(game: &mut GameState, ui: &mut UiState, action: Option<crate::A
             });
         }
     }
-    let mut rolls = dice_rolls_for(&events);
+    let duel_sides_after: std::collections::HashMap<crate::entity::EntityId, state::DuelSide> =
+        game.board
+            .entities
+            .iter()
+            .map(|e| (e.id, duel_side_for(e)))
+            .collect();
+    let mut rolls = dice_rolls_for(&events, Some(&duel_sides), Some(&duel_sides_after));
     // Un enemigo muerto por un hechizo también debe seguir dibujado mientras
     // el haz llega, aunque la tirada no se muestre.
     let spell_targets: Vec<&str> = events
@@ -971,6 +1145,7 @@ fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen
             screen.ui.pending.clear();
             screen.ui.move_tray = None;
             screen.ui.notices.clear();
+            screen.ui.effect_notice_text = None;
             screen.game.board.debug_reveal_all();
             screen.game.board.update_visibility();
             screen.ui.debug_revealed = true;
@@ -1032,14 +1207,28 @@ fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen
         ui.journal_notes.clear();
         ui.hints_revealed = 0;
         ui.journal_tab = 0;
+        ui.map_zoom = 1.0;
+        ui.map_pan = (0.0, 0.0);
+        ui.map_pan_drag_last = None;
         if let Some(intro) = game.board.map.intro.clone() {
             ui.notices.push_back(intro);
             ui.modal = Modal::Notice;
+            ui.modal_guard_until = get_time() + 0.20;
             ui.status = "Lee la introducción de la misión.".to_string();
         }
+        // Mensajes de efectos `inicio` de la misión recién cargada.
+        let start_events = game.events.clone();
+        panels::push_notices(ui, game, &start_events);
     }
+    map::update_camera(ui, game);
     let side_panel = if ui.debug_revealed { 340.0 } else { 10.0 };
-    let layout = map::layout_for(game.board.map.width, game.board.map.height, side_panel);
+    let layout = map::layout_for_view(
+        game.board.map.width,
+        game.board.map.height,
+        side_panel,
+        ui.map_zoom,
+        ui.map_pan,
+    );
 
     if matches!(game.phase, Phase::Victory | Phase::Defeat) {
         if game.phase == Phase::Victory && game.pending_reward_potion_hero().is_some() {
@@ -1084,6 +1273,10 @@ fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen
                 screen.ui.journal_notes.clear();
                 screen.ui.hints_revealed = 0;
                 screen.ui.journal_tab = 0;
+                screen.ui.effect_notice_text = None;
+                screen.ui.map_zoom = 1.0;
+                screen.ui.map_pan = (0.0, 0.0);
+                screen.ui.map_pan_drag_last = None;
                 screen.ui.status = "Partida cargada.".to_string();
             }
             Err(err) => screen.ui.status = format!("No se pudo cargar: {err}"),
@@ -1133,10 +1326,14 @@ fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen
                     ui.pending.clear();
                     ui.move_tray = None;
                     ui.notices.clear();
+                    ui.effect_notice_text = None;
                     ui.spell_fx.clear();
                     ui.pending_drag.clear();
                     ui.drag_path.clear();
                     ui.inspect = None;
+                    ui.map_zoom = 1.0;
+                    ui.map_pan = (0.0, 0.0);
+                    ui.map_pan_drag_last = None;
                     game.board.intangible_furniture = ui.intangible_furniture;
                     ui.last_mission = Some(game.mission_index);
                     ui.status = "Acción deshecha.".to_string();
@@ -1342,7 +1539,7 @@ mod tests {
             ],
             Vec::new(),
         );
-        let rolls = dice_rolls_for(&[event]);
+        let rolls = dice_rolls_for(&[event], None, None);
         let roll = &rolls[0];
         assert_eq!(roll.faces.len(), 3);
         assert!(
@@ -1366,11 +1563,191 @@ mod tests {
             ],
             vec![DiceFace::BlackShield],
         );
-        let rolls = dice_rolls_for(&[event]);
+        let rolls = dice_rolls_for(&[event], None, None);
         let roll = &rolls[0];
         assert_eq!(roll.faces.len(), 3);
         assert_eq!(roll.faces2.len(), 1);
         assert_eq!(roll.faces2_slots, 1);
+    }
+
+    #[test]
+    fn attack_roll_builds_visual_duel_with_icons_health_and_damage() {
+        let event = Event::AttackResolved {
+            attacker: EntityId(1),
+            attacker_name: "Bárbaro".to_string(),
+            defender: EntityId(2),
+            defender_name: "Esqueleto".to_string(),
+            attack_dice: 3,
+            attack_hits: 2,
+            attack_faces: vec![DiceFace::Skull, DiceFace::Skull, DiceFace::WhiteShield],
+            defense_dice: 1,
+            defense_blocks: 0,
+            defense_faces: vec![DiceFace::BlackShield],
+            defender_is_hero: false,
+            damage: 2,
+            killed: true,
+            blunt: false,
+            stunned: false,
+        };
+        let mut sides = std::collections::HashMap::new();
+        sides.insert(
+            EntityId(1),
+            state::DuelSide {
+                name: "Bárbaro".into(),
+                icon: assets::hero_icon("Barbarian"),
+                body: 5,
+                max_body: 5,
+                dice: 0,
+                is_hero: true,
+                pos: (1, 1),
+            },
+        );
+        sides.insert(
+            EntityId(2),
+            state::DuelSide {
+                name: "Esqueleto".into(),
+                icon: assets::monster_icon("skeleton"),
+                body: 1,
+                max_body: 1,
+                dice: 0,
+                is_hero: false,
+                pos: (2, 1),
+            },
+        );
+        let rolls = dice_rolls_for(&[event], Some(&sides), Some(&sides));
+        let duel = rolls[0].duel.as_ref().expect("cabecera de enfrentamiento");
+        assert_eq!(duel.attacker.name, "Bárbaro");
+        assert_eq!(duel.attacker.dice, 3);
+        assert_eq!(duel.attacker.icon, Some("images/Heroes/Barbarian.png"));
+        assert_eq!((duel.attacker.body, duel.attacker.max_body), (5, 5));
+        assert_eq!(duel.defender.name, "Esqueleto");
+        assert_eq!(duel.defender.dice, 1);
+        assert_eq!(duel.defender.icon, Some("images/Monsters/Skeleton.png"));
+        assert_eq!((duel.defender.body, duel.defender.max_body), (1, 1));
+        assert_eq!(duel.damage, 2);
+        assert!(duel.killed);
+    }
+
+    #[test]
+    fn spell_roll_builds_visual_duel_for_caster_and_target() {
+        let event = Event::SpellRoll {
+            caster_name: "Hechicero del Caos".to_string(),
+            spell: "Bola en Llamas".to_string(),
+            faces: vec![4, 6],
+            result: "1 reducción(es): 1 de daño".to_string(),
+            caster: Some(EntityId(1)),
+            target: Some(EntityId(2)),
+            target_name: Some("Bárbaro".to_string()),
+            damage: 1,
+            killed: true,
+        };
+        let mut sides = std::collections::HashMap::new();
+        sides.insert(
+            EntityId(1),
+            state::DuelSide {
+                name: "Hechicero del Caos".into(),
+                icon: assets::monster_icon("chaossorcerer"),
+                body: 4,
+                max_body: 4,
+                dice: 0,
+                is_hero: false,
+                pos: (1, 1),
+            },
+        );
+        sides.insert(
+            EntityId(2),
+            state::DuelSide {
+                name: "Bárbaro".into(),
+                icon: assets::hero_icon("Barbarian"),
+                body: 3,
+                max_body: 5,
+                dice: 0,
+                is_hero: true,
+                pos: (2, 1),
+            },
+        );
+        let rolls = dice_rolls_for(&[event], Some(&sides), Some(&sides));
+        let roll = &rolls[0];
+        assert_eq!(roll.title, "Bola en Llamas (Hechicero del Caos)");
+        assert_eq!(roll.faces.len(), 2);
+        let duel = roll.duel.as_ref().expect("hechizo como enfrentamiento");
+        assert_eq!(duel.attacker.name, "Hechicero del Caos");
+        assert_eq!(duel.attacker.icon, assets::monster_icon("chaossorcerer"));
+        assert_eq!(duel.attacker_role, "Lanzador");
+        assert_eq!(duel.defender.name, "Bárbaro");
+        assert_eq!(duel.defender.icon, assets::hero_icon("Barbarian"));
+        assert_eq!(duel.defender_role, "Resistencia");
+        assert_eq!(duel.defender.dice, 2);
+        assert_eq!((duel.defender.body, duel.defender.max_body), (3, 5));
+        assert_eq!(duel.damage, 1);
+        assert!(duel.killed);
+    }
+
+    #[test]
+    fn spell_cast_without_roll_shows_confrontation_with_effect_text() {
+        let event = Event::SpellCast {
+            caster: EntityId(1),
+            caster_name: "Maga".to_string(),
+            spell: "Dormir".to_string(),
+            target_name: Some("Goblin".to_string()),
+            target_pos: Some(crate::entity::Position::new(2, 1)),
+            text: "duerme profundamente".to_string(),
+        };
+        let mut sides = std::collections::HashMap::new();
+        sides.insert(
+            EntityId(1),
+            state::DuelSide {
+                name: "Maga".into(),
+                icon: assets::hero_icon("Mage"),
+                body: 4,
+                max_body: 4,
+                dice: 0,
+                is_hero: true,
+                pos: (1, 1),
+            },
+        );
+        sides.insert(
+            EntityId(2),
+            state::DuelSide {
+                name: "Goblin".into(),
+                icon: assets::monster_icon("goblin"),
+                body: 1,
+                max_body: 1,
+                dice: 0,
+                is_hero: false,
+                pos: (2, 1),
+            },
+        );
+        let rolls = dice_rolls_for(&[event], Some(&sides), Some(&sides));
+        let roll = &rolls[0];
+        assert!(roll.faces.is_empty(), "el hechizo no tiene tirada");
+        assert_eq!(roll.result, "duerme profundamente");
+        let duel = roll.duel.as_ref().expect("enfrentamiento del hechizo");
+        assert_eq!(duel.attacker.name, "Maga");
+        assert_eq!(duel.attacker_role, "Lanzador");
+        assert_eq!(duel.defender.name, "Goblin");
+        assert_eq!(duel.defender_role, "Objetivo");
+        assert_eq!(duel.damage, 0);
+        assert!(!duel.killed);
+
+        // Un objetivo que pierde toda su vida aparece como eliminado.
+        let mut after = sides.clone();
+        after.get_mut(&EntityId(2)).unwrap().body = 0;
+        let rolls = dice_rolls_for(
+            &[Event::SpellCast {
+                caster: EntityId(1),
+                caster_name: "Maga".to_string(),
+                spell: "Rayo Mortífero".to_string(),
+                target_name: Some("Goblin".to_string()),
+                target_pos: Some(crate::entity::Position::new(2, 1)),
+                text: "1 de daño".to_string(),
+            }],
+            Some(&sides),
+            Some(&after),
+        );
+        let duel = rolls[0].duel.as_ref().unwrap();
+        assert_eq!(duel.damage, 1);
+        assert!(duel.killed);
     }
 
     #[test]
@@ -1437,5 +1814,41 @@ mod tests {
         );
         ui.close_modal();
         assert!(ui.pending_map.is_none());
+    }
+
+    #[test]
+    fn effect_message_becomes_modal_notice_when_trigger_fires() {
+        let map = Map::parse(
+            "[TILES]\n\
+             #######\n\
+             #11111#\n\
+             #######\n\
+             [ENTITIES]\n\
+             Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+             [EFFECT]\n\
+             id = aviso\n\
+             trigger = inicio\n\
+             accion = mensaje:¡Cuidado con la trampa del pasillo!",
+        )
+        .unwrap();
+        let game = GameState::with_dice(map, Box::new(ScriptedDice::new(Vec::new())));
+        assert!(game.events.iter().any(|event| matches!(
+            event,
+            Event::EffectMessage(text) if text == "¡Cuidado con la trampa del pasillo!"
+        )));
+        let mut ui = UiState::default();
+        let events = game.events.clone();
+        panels::push_notices(&mut ui, &game, &events);
+        assert_eq!(
+            ui.notices.front().map(String::as_str),
+            Some("¡Cuidado con la trampa del pasillo!"),
+            "el mensaje del efecto debe quedar encolado como aviso modal"
+        );
+        assert_eq!(
+            ui.effect_notice_text.as_deref(),
+            Some("¡Cuidado con la trampa del pasillo!"),
+            "la UI recuerda qué aviso reanuda el efecto al pulsar OK"
+        );
+        assert!(game.board.has_pending_effect());
     }
 }

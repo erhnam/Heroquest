@@ -169,7 +169,7 @@ fn m03_notas_b_c_d() {
     assert_eq!(trap.damage, 1, "M3-B: el dardo causa 1 PC");
     let b_weapons = treasures(&map, 12)
         .iter()
-        .filter(|t| t.weapon.as_deref() == Some("Daga"))
+        .filter(|t| t.weapon.as_deref() == Some("Daga Mágica Arrojadiza"))
         .count();
     assert_eq!(b_weapons, 2, "M3-B: faltan las dos Dagas del cofre");
 
@@ -395,7 +395,7 @@ fn m09_notas_a_b_c() {
     // B: dos Dagas (mágicas arrojadizas en el libro) en el Estante de Armas.
     let daggers = treasures(&map, 16)
         .iter()
-        .filter(|t| t.weapon.as_deref() == Some("Daga"))
+        .filter(|t| t.weapon.as_deref() == Some("Daga Mágica Arrojadiza"))
         .count();
     assert_eq!(daggers, 2, "M9-B: faltan las dos Dagas del Estante");
 

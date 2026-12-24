@@ -66,23 +66,28 @@ fn buttons(game: &GameState, ui: &UiState) -> Vec<Btn> {
     let hero_turn =
         game.phase == Phase::HeroTurn && ui.modal == Modal::None && ui.dice_queue.is_empty();
     let pending = game.turn.pending_move;
-    let move_label = match pending {
-        Some(2) if !game.board.has_visible_enemies() => "Mover: 8".into(),
-        Some(_) if game.turn.movement_remaining == 0 => "Tirar (M)".into(),
-        Some(_) => format!(
-            "Mover {}/{} · M tirar",
-            game.turn.movement_remaining, game.turn.movement_total
-        ),
-        None => format!(
-            "Mover {}/{}",
-            game.turn.movement_remaining, game.turn.movement_total
-        ),
+    let in_trapdoor = game.current_hero().is_some_and(|h| h.in_trapdoor);
+    let move_label = if in_trapdoor {
+        "Trepar: flechas".into()
+    } else {
+        match pending {
+            Some(2) if !game.board.has_visible_enemies() => "Mover: 8".into(),
+            Some(_) if game.turn.movement_remaining == 0 => "Tirar (M)".into(),
+            Some(_) => format!(
+                "Mover {}/{} · M tirar",
+                game.turn.movement_remaining, game.turn.movement_total
+            ),
+            None => format!(
+                "Mover {}/{}",
+                game.turn.movement_remaining, game.turn.movement_total
+            ),
+        }
     };
     vec![
         Btn {
             id: "mover",
             label: move_label,
-            enabled: hero_turn && pending.is_some(),
+            enabled: hero_turn && (pending.is_some() || in_trapdoor),
         },
         Btn {
             id: "dec",
@@ -200,9 +205,14 @@ pub fn poll(game: &GameState, ui: &mut UiState) -> Option<Action> {
     let (id, _) = hit?;
     match *id {
         "mover" => {
-            // Sin enemigos mostrados y tirada estándar: Mover son los 8
-            // directos; si hay que tirar, sale la bandeja.
-            if matches!(game.turn.pending_move, Some(2)) && !game.board.has_visible_enemies() {
+            if game.current_hero().is_some_and(|h| h.in_trapdoor) {
+                ui.status =
+                    "Estás en una trampilla: usa una dirección (flechas o clic adyacente) para intentar trepar (1 Dado de Combate; Escudo Negro)."
+                        .to_string();
+            } else if matches!(game.turn.pending_move, Some(2)) && !game.board.has_visible_enemies()
+            {
+                // Sin enemigos mostrados y tirada estándar: Mover son los 8
+                // directos; si hay que tirar, sale la bandeja.
                 ui.push(Action::TakeEight);
             } else {
                 request_move_roll(game, ui);

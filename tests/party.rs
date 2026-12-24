@@ -376,6 +376,10 @@ fn secret_edge_door_is_discovered_when_searching_the_room() {
         .find(|d| d.x == 9 && d.y == 13 && d.dir == 1)
         .expect("puerta secreta sur de la misión 2");
     assert!(!door.secret, "la puerta deja de ser secreta al descubrirla");
+    assert!(
+        door.was_secret,
+        "la puerta descubierta conserva la ficha de puerta secreta"
+    );
     // Y ya se puede abrir como una puerta normal.
     let events = board.open_door(hero, rolegame::game::Direction::South);
     assert!(events.iter().any(|e| matches!(e, Event::DoorOpened { .. })));
@@ -804,6 +808,167 @@ fn linked_trapdoors_fall_dodge_and_climb() {
     board.move_step(hero, rolegame::game::Direction::East, &mut turn, &mut dice);
     assert_eq!(board.entity(hero).unwrap().position, Position::new(5, 1));
     assert!(!board.entity(hero).unwrap().in_trapdoor);
+}
+
+#[test]
+fn game_state_linked_trapdoor_climb_after_revealing_foes() {
+    use rolegame::dice::DiceFace;
+    use rolegame::game::Direction;
+    // Trampilla A (2,1) -> B (3,1), junto a la puerta de la sala 2 con un
+    // monstruo. Al caer, el siguiente turno empieza sin enemigos a la vista
+    // (movimiento pendiente sin tirar); al abrir la puerta aparece el monstruo.
+    let map = || {
+        Map::parse(
+            "[TILES]\n\
+             ########\n\
+             #111+22#\n\
+             #111+22#\n\
+             ########\n\
+             [ENTITIES]\n\
+             Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+             Enemy, 5, 1, 2, Goblin, Minion, -\n\
+             [TRAPDOOR]\n\
+             2, 1, 3, 1\n\
+             [EXIT]\n\
+             6, 2",
+        )
+        .unwrap()
+    };
+    let dice = ScriptedDice::new(vec![DiceFace::Skull, DiceFace::Skull])
+        .with_fallback_face(DiceFace::BlackShield)
+        .with_fallback_d6(1);
+    let mut game = GameState::with_dice(map(), Box::new(dice));
+    let hero = game.board.living_heroes()[0];
+    let max_body = game.board.entity(hero).unwrap().vitality.max_body;
+    assert!(!game.board.has_visible_enemies());
+
+    // Cae por la trampilla A al otro extremo B.
+    game.apply(Action::Step(Direction::East));
+    let entity = game.board.entity(hero).unwrap();
+    assert_eq!(entity.position, Position::new(3, 1));
+    assert_eq!(entity.vitality.body, max_body - 1);
+    assert!(entity.in_trapdoor);
+    assert_eq!(game.active_hero, Some(hero));
+    assert_eq!(game.turn.pending_move, Some(2));
+    assert_eq!(game.turn.movement_remaining, 0);
+
+    // Abre la puerta: aparece el monstruo, pero aún no se ha tirado el
+    // movimiento (pending_move = Some(2), 0 casillas gastadas).
+    let opened = game.apply(Action::OpenDoor(Direction::East));
+    assert!(opened.iter().any(|e| matches!(e, Event::DoorOpened { .. })));
+    assert!(game.board.has_visible_enemies());
+    assert_eq!(game.turn.pending_move, Some(2));
+    // El mínimo gratis (1 casilla por dado) queda disponible aunque la
+    // visibilidad haya cambiado a mitad de turno.
+    assert_eq!(game.turn.movement_remaining, 2);
+
+    // Primer intento de trepar: dado no negro -> permanece y termina turno.
+    let failed = game.apply(Action::Step(Direction::South));
+    assert!(
+        failed
+            .iter()
+            .any(|e| matches!(e, Event::Info(t) if t.contains("no logra trepar")))
+    );
+    assert_eq!(
+        game.board.entity(hero).unwrap().position,
+        Position::new(3, 1)
+    );
+    assert!(game.board.entity(hero).unwrap().in_trapdoor);
+
+    // Turno siguiente: de nuevo en la trampilla, con el monstruo a la vista;
+    // ahora saca Escudo Negro, sale y puede seguir moviéndose.
+    assert_eq!(game.active_hero, Some(hero));
+    assert!(game.board.entity(hero).unwrap().in_trapdoor);
+    let climbed = game.apply(Action::Step(Direction::South));
+    assert!(
+        climbed
+            .iter()
+            .any(|e| matches!(e, Event::Info(t) if t.contains("trepa y sale de la trampilla")))
+    );
+    let entity = game.board.entity(hero).unwrap();
+    assert_eq!(entity.position, Position::new(3, 2));
+    assert!(!entity.in_trapdoor);
+    assert_eq!(entity.vitality.body, max_body - 1);
+    assert!(!game.turn.turn_over);
+    assert!(game.turn.movement_remaining > 0);
+}
+
+#[test]
+fn trapdoor_climb_allowed_with_pending_move_and_visible_foes() {
+    use rolegame::dice::DiceFace;
+    use rolegame::game::Direction;
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #1....#\n\
+         #.....#\n\
+         #.....#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Enemy, 1, 3, 0, Goblin, Minion, -\n\
+         [TRAPDOOR]\n\
+         2, 1, 4, 1\n\
+         [EXIT]\n\
+         5, 3",
+    )
+    .unwrap();
+    let dice = ScriptedDice::new(vec![DiceFace::BlackShield])
+        .with_fallback_face(DiceFace::BlackShield)
+        .with_fallback_d6(1);
+    let mut game = GameState::with_dice(map, Box::new(dice));
+    let hero = game.board.living_heroes()[0];
+    if let Some(entity) = game.board.entity_mut(hero) {
+        entity.position = Position::new(4, 1);
+        entity.in_trapdoor = true;
+    }
+    game.board.update_visibility();
+    assert!(game.board.has_visible_enemies());
+    // Movimiento pendiente de tirar (sin casillas inicializadas): no debe
+    // impedir el intento de trepar.
+    game.turn = HeroTurnState::awaiting_choice(2);
+    let events = game.apply(Action::Step(Direction::South));
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::Info(t) if t.contains("trepa y sale")))
+    );
+    let entity = game.board.entity(hero).unwrap();
+    assert_eq!(entity.position, Position::new(4, 2));
+    assert!(!entity.in_trapdoor);
+}
+
+#[test]
+fn trapdoor_failed_climb_cannot_retry_same_turn() {
+    use rolegame::dice::DiceFace;
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #1....#\n\
+         #.....#\n\
+         #.....#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         [TRAPDOOR]\n\
+         2, 1, 4, 1",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let hero = board.entities.iter().find(|e| e.is_hero()).unwrap().id;
+    if let Some(entity) = board.entity_mut(hero) {
+        entity.position = Position::new(4, 1);
+        entity.in_trapdoor = true;
+    }
+    let mut turn = fresh_turn();
+    let mut dice = ScriptedDice::new(vec![DiceFace::Skull, DiceFace::BlackShield]);
+    board.move_step(hero, rolegame::game::Direction::East, &mut turn, &mut dice);
+    assert!(turn.turn_over);
+    assert!(board.entity(hero).unwrap().in_trapdoor);
+    // Segundo intento en el mismo turno: no se tira ni se sale de la trampilla.
+    board.move_step(hero, rolegame::game::Direction::East, &mut turn, &mut dice);
+    assert_eq!(board.entity(hero).unwrap().position, Position::new(4, 1));
+    assert!(board.entity(hero).unwrap().in_trapdoor);
 }
 
 #[test]

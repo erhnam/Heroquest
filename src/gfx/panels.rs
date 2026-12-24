@@ -151,6 +151,7 @@ pub fn push_notices(ui: &mut UiState, game: &GameState, events: &[Event]) {
                 )
             }
             Event::SearchResult(text) => clean(text),
+            Event::EffectMessage(text) => clean(text),
             Event::Teleported { name, to, .. } => format!(
                 "{name} se teletransporta a ({},{}).",
                 to.x, to.y
@@ -219,7 +220,10 @@ pub fn push_notices(ui: &mut UiState, game: &GameState, events: &[Event]) {
         ) {
             ui.add_journal_note(line.clone());
         }
-        if !ui.notices.contains(&line) {
+        if matches!(event, Event::EffectMessage(_)) {
+            ui.notices.push_back(line.clone());
+            ui.effect_notice_text = Some(line);
+        } else if !ui.notices.contains(&line) {
             ui.notices.push_back(line);
         }
     }
@@ -292,7 +296,9 @@ fn short_line(event: &Event) -> Option<String> {
         }
         Event::HeroDied { name, .. } => Some(format!("¡{name} HA MUERTO!")),
         Event::EnemyDied { name, .. } => Some(format!("{name} derrotado.")),
-        Event::SearchResult(text) | Event::Info(text) => Some(text.clone()),
+        Event::SearchResult(text) | Event::Info(text) | Event::EffectMessage(text) => {
+            Some(text.clone())
+        }
         Event::DungeonEventCheck {
             roll, threshold, ..
         } => {

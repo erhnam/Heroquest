@@ -61,21 +61,35 @@ pub fn poll(state: &mut UiState, game: &GameState, layout: &BoardLayout) -> Opti
         }
         // Aviso con OK: Enter/Espacio/click lo acepta (Esc también lo quita).
         if state.modal == Modal::Notice {
+            if get_time() < state.modal_guard_until {
+                return None;
+            }
             if is_key_pressed(KeyCode::Enter)
                 || is_key_pressed(KeyCode::Space)
                 || is_key_pressed(KeyCode::Escape)
                 || clicked
             {
-                state.notices.pop_front();
+                let closed = state.notices.pop_front();
+                let was_effect = closed
+                    .as_deref()
+                    .is_some_and(|t| state.effect_notice_text.as_deref() == Some(t));
+                if was_effect {
+                    state.effect_notice_text = None;
+                }
                 if state.notices.is_empty() {
                     state.close_modal();
+                } else {
+                    state.modal_guard_until = get_time() + 0.16;
+                }
+                if was_effect {
+                    return Some(Action::ResolveEffectMessage);
                 }
             }
             return None;
         }
         if is_key_pressed(KeyCode::Escape) {
             if state.modal == Modal::Card {
-                state.status = "Pulsa Vale para aplicar la carta.".to_string();
+                state.status = "Pulsa OK para aplicar la carta.".to_string();
             } else {
                 state.close_modal();
             }
@@ -295,7 +309,11 @@ pub fn poll(state: &mut UiState, game: &GameState, layout: &BoardLayout) -> Opti
     }
     // Mover: tira los dados directamente (ventana con la tirada).
     if is_key_pressed(KeyCode::M) {
-        super::toolbar::request_move_roll(game, state);
+        if hero_in_trapdoor(game) {
+            state.status = "Estás en una trampilla: usa una dirección (flechas o clic adyacente) para intentar trepar (1 Dado de Combate; Escudo Negro).".to_string();
+        } else {
+            super::toolbar::request_move_roll(game, state);
+        }
         return None;
     }
     if is_key_pressed(KeyCode::V) {
@@ -483,7 +501,7 @@ fn drag_poll(state: &mut UiState, game: &GameState, clicked: bool) {
         return;
     }
     // Soltado: si hay que tirar primero, el camino espera a la bandeja
-    // (al darle a Vale el héroe lo anda); si son los 8, anda directo.
+    // (al darle a OK el héroe lo anda); si son los 8, anda directo.
     let path = std::mem::take(&mut state.drag_path);
     if path.len() > 1 {
         let mut steps = Vec::new();
@@ -507,7 +525,7 @@ fn drag_poll(state: &mut UiState, game: &GameState, clicked: bool) {
             && !auto_eight
             && available > 0
             && steps.len() >= available;
-        if !game.turn.must_leave && (needs_roll(game) || needs_more) {
+        if !game.turn.must_leave && !hero_in_trapdoor(game) && (needs_roll(game) || needs_more) {
             state.pending_drag = steps;
             super::toolbar::request_move_roll(game, state);
         } else {
@@ -516,6 +534,11 @@ fn drag_poll(state: &mut UiState, game: &GameState, clicked: bool) {
             }
         }
     }
+}
+
+/// ¿El héroe activo está sobre una trampilla y debe intentar trepar?
+fn hero_in_trapdoor(game: &GameState) -> bool {
+    game.current_hero().is_some_and(|h| h.in_trapdoor)
 }
 
 /// Hay que tirar para seguir: ya se gastó el mínimo gratis y aún queda
@@ -531,7 +554,7 @@ fn needs_roll(game: &GameState) -> bool {
 /// Paso con flechas: anda el mínimo gratis; al agotarlo, abre la bandeja
 /// para tirar y seguir moviendo.
 fn step_or_roll(state: &mut UiState, game: &GameState, dir: Direction) -> Option<Action> {
-    if !game.turn.must_leave && needs_roll(game) {
+    if !game.turn.must_leave && !hero_in_trapdoor(game) && needs_roll(game) {
         if let Some(hero) = game.current_hero() {
             state.cursor = (
                 hero.position.x + dir.delta().0,
@@ -732,7 +755,7 @@ fn click_action(state: &mut UiState, game: &GameState) -> Option<Action> {
             // Click en adyacente = paso; en otra parte = mover cursor.
             if let Some(dir) = dir {
                 state.cursor = (cx, cy);
-                if !game.turn.must_leave && needs_roll(game) {
+                if !game.turn.must_leave && !hero_in_trapdoor(game) && needs_roll(game) {
                     super::toolbar::request_move_roll(game, state);
                     return None;
                 }

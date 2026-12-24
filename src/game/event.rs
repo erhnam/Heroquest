@@ -152,6 +152,8 @@ pub enum Action {
     SearchTreasure,
     /// Confirmar la carta de tesoro mostrada y aplicar su efecto.
     ResolveCard,
+    /// Confirmar el mensaje modal de un efecto y continuar sus acciones.
+    ResolveEffectMessage,
     SearchSecretDoors,
     SearchTraps,
     /// Tirar los dados de movimiento. `faces` vacías = los tira el motor
@@ -357,7 +359,7 @@ pub enum Event {
         name: String,
     },
     SearchResult(String),
-    /// Carta de tesoro mostrada al jugador, pendiente de pulsar Vale para
+    /// Carta de tesoro mostrada al jugador, pendiente de pulsar OK para
     /// resolver su efecto (el motor la aplica en `ResolveCard`).
     TreasureCardShown {
         hero: crate::entity::EntityId,
@@ -502,6 +504,17 @@ pub enum Event {
         spell: String,
         faces: Vec<u8>,
         result: String,
+        /// Lanzador y objetivo únicos (para la cabecera de enfrentamiento).
+        #[serde(default)]
+        caster: Option<crate::entity::EntityId>,
+        #[serde(default)]
+        target: Option<crate::entity::EntityId>,
+        #[serde(default)]
+        target_name: Option<String>,
+        #[serde(default)]
+        damage: u8,
+        #[serde(default)]
+        killed: bool,
     },
     /// Tirada para saltar una trampa (1 dado de combate).
     JumpRoll {
@@ -546,6 +559,9 @@ pub enum Event {
     Victory,
     Defeat,
     Info(String),
+    /// Mensaje configurable de una acción `mensaje:Texto` de `[EFFECT]`.
+    /// La interfaz lo muestra como aviso modal cuando se activa el efecto.
+    EffectMessage(String),
 }
 
 impl Event {
@@ -955,6 +971,7 @@ impl Event {
                 spell,
                 faces,
                 result,
+                ..
             } => format!(
                 "{caster_name} lanza {spell}: [{}] {result}",
                 faces
@@ -1025,7 +1042,7 @@ impl Event {
             Event::ObjectiveMet => "Objetivo cumplido. ¡Volved a la Escalera!".into(),
             Event::Victory => "¡Misión completada!".into(),
             Event::Defeat => "Todos los héroes han caído. Misión fallida.".into(),
-            Event::Info(text) => text.clone(),
+            Event::Info(text) | Event::EffectMessage(text) => text.clone(),
         }
     }
 }

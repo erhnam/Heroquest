@@ -30,8 +30,7 @@ Estos pasadizos han permanecido en silencio durante más de mil años. Las últi
 # Alineación: se conservan sobre el tablero común los overrides de entrada, pasillo y nicho documentados en el resumen.
 # Notas del libro: A) Niebla Mortal móvil (6 casillas, solo Tempestad/Filo;
 #   no modelada). B) cofre con trampa de dardo de pared (1 PC) y dos Dagas
-#   Mágicas Arrojadizas; el motor solo tiene la Daga normal, que se usa como
-#   aproximación. C) cofre con 100 oro y Poción Curativa (restaura 4).
+#   Mágicas Arrojadizas. C) cofre con 100 oro y Poción Curativa (restaura 4).
 #   D) Tumba con el Filo del Espíritu recuperable (se coloca en la sala 2).
 # Héroes en la entrada oeste (flecha del plano)
 Hero, 1, 10, 0, Human, Barbarian, broad_sword
@@ -71,8 +70,8 @@ Furniture, 15, 10, 12, Cofre, B, 1, 1, false, Dardo de pared:1, giro=0
 Furniture, 21, 2, 7, Tumba real, T, 1, 3, giro=0
 # Tesoros
 Treasure, 12, Cofre C, 100, Poción de curación mayor
-Weapon, 12, Cofre B, Daga
-Weapon, 12, Cofre B, Daga
+Weapon, 12, Cofre B, Daga Mágica Arrojadiza
+Weapon, 12, Cofre B, Daga Mágica Arrojadiza
 Weapon, 7, Tumba (Filo del Espíritu recuperable), Filo del Espíritu
 Wandering, Skeleton
 

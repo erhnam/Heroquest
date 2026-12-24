@@ -175,6 +175,56 @@ pub struct PendingEnemySpell {
     pub target: Option<EntityId>,
 }
 
+/// Contexto de efecto guardado sin préstamos para poder pausar entre acciones.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PendingEffectContext {
+    pub hero: Option<EntityId>,
+    pub room: Option<u32>,
+    pub dead_enemy_name: Option<String>,
+    pub dead_enemy_race: Option<String>,
+}
+
+impl PendingEffectContext {
+    fn from_context(context: &EffectContext<'_>) -> Self {
+        Self {
+            hero: context.hero,
+            room: context.room,
+            dead_enemy_name: context.dead_enemy_name.map(str::to_string),
+            dead_enemy_race: context.dead_enemy_race.map(str::to_string),
+        }
+    }
+
+    fn as_context(&self) -> EffectContext<'_> {
+        EffectContext {
+            hero: self.hero,
+            room: self.room,
+            dead_enemy_name: self.dead_enemy_name.as_deref(),
+            dead_enemy_race: self.dead_enemy_race.as_deref(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PendingEffectBatch {
+    pub effects: Vec<MissionEffect>,
+    pub context: PendingEffectContext,
+}
+
+/// Efecto pausado esperando a que el jugador cierre el mensaje modal. Las
+/// acciones restantes (spawns, llaves, banderas...) no se aplican hasta OK.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PendingEffect {
+    pub message: String,
+    /// Acciones restantes del efecto en curso (después del mensaje mostrado).
+    pub actions: Vec<EffectAction>,
+    /// Efectos candidatos posteriores del mismo lote.
+    pub remaining_effects: Vec<MissionEffect>,
+    /// Lotes adicionales encolados mientras estaba pausado.
+    #[serde(default)]
+    pub more_batches: Vec<PendingEffectBatch>,
+    pub context: PendingEffectContext,
+}
+
 #[derive(Clone, Serialize, Deserialize)]
 pub struct Board {
     pub map: Map,
@@ -200,6 +250,9 @@ pub struct Board {
     /// Hechizo de Terror de un monstruo esperando que el jugador valide su carta.
     #[serde(default)]
     pub pending_enemy_spell: Option<PendingEnemySpell>,
+    /// Efecto pausado esperando confirmar su mensaje modal.
+    #[serde(default)]
+    pub pending_effect: Option<PendingEffect>,
     /// Cola interna del turno de Zargon cuando se pausa por una carta.
     #[serde(default)]
     pub(crate) enemy_turn_queue: Vec<EntityId>,
@@ -287,6 +340,7 @@ impl Board {
             abrojos: Vec::new(),
             ice_cells: Vec::new(),
             pending_enemy_spell: None,
+            pending_effect: None,
             enemy_turn_queue: Vec::new(),
             enemy_turn_active: false,
             defer_enemy_cards: false,
@@ -308,6 +362,22 @@ impl Board {
             searched_secret_doors: HashSet::new(),
             last_killer: None,
         };
+        // Los Abrojos colocados en el mapa como Overlay son trampas activas.
+        let mut map_abrojos = Vec::new();
+        for furniture in &board.map.furniture {
+            if !furniture.name.to_ascii_lowercase().contains("abrojo") {
+                continue;
+            }
+            for dy in 0..furniture.height as i32 {
+                for dx in 0..furniture.width as i32 {
+                    let pos = Position::new(furniture.x + dx, furniture.y + dy);
+                    if !map_abrojos.contains(&pos) {
+                        map_abrojos.push(pos);
+                    }
+                }
+            }
+        }
+        board.abrojos = map_abrojos;
         let placements = std::mem::take(&mut board.map.entity_placements);
         for placement in placements {
             let mut entity = placement.entity;
@@ -1983,18 +2053,131 @@ impl Board {
             .filter(|effect| effect.repeat || !self.fired_effects.contains(&effect.id))
             .cloned()
             .collect();
-        for effect in candidates {
-            if !self.effect_conditions_met(&effect, &context) {
-                continue;
-            }
-            if !effect.repeat && !self.fired_effects.insert(effect.id.clone()) {
-                continue;
-            }
-            for action in &effect.actions {
-                self.apply_effect_action(action, &context, &mut events);
-            }
+        if candidates.is_empty() {
+            return events;
         }
+        let owned = PendingEffectContext::from_context(&context);
+        if let Some(pending) = self.pending_effect.as_mut() {
+            // Ya hay un mensaje esperando confirmación: los efectos nuevos se
+            // encolan y se resolverán en orden después de pulsar OK.
+            pending.more_batches.push(PendingEffectBatch {
+                effects: candidates,
+                context: owned,
+            });
+            return events;
+        }
+        self.continue_effect_sequence(Vec::new(), owned, candidates, Vec::new(), &mut events);
         events
+    }
+
+    /// ¿Hay un efecto esperando confirmar su mensaje modal?
+    pub fn has_pending_effect(&self) -> bool {
+        self.pending_effect.is_some()
+    }
+
+    /// Texto del mensaje de efecto pendiente de confirmar.
+    pub fn pending_effect_message(&self) -> Option<&str> {
+        self.pending_effect
+            .as_ref()
+            .map(|pending| pending.message.as_str())
+    }
+
+    /// Continúa un efecto pausado tras pulsar OK en su mensaje modal.
+    pub fn resume_pending_effect(&mut self) -> Vec<Event> {
+        let mut events = Vec::new();
+        let Some(pending) = self.pending_effect.take() else {
+            return events;
+        };
+        self.continue_effect_sequence(
+            pending.actions,
+            pending.context,
+            pending.remaining_effects,
+            pending.more_batches,
+            &mut events,
+        );
+        events
+    }
+
+    fn continue_effect_sequence(
+        &mut self,
+        mut actions: Vec<EffectAction>,
+        mut context: PendingEffectContext,
+        mut remaining_effects: Vec<MissionEffect>,
+        mut more_batches: Vec<PendingEffectBatch>,
+        events: &mut Vec<Event>,
+    ) {
+        loop {
+            // 1. Acciones restantes del efecto en curso.
+            let mut idx = 0;
+            while idx < actions.len() {
+                if let EffectAction::Message(text) = &actions[idx] {
+                    let rest = actions[(idx + 1)..].to_vec();
+                    let message = text.clone();
+                    self.pending_effect = Some(PendingEffect {
+                        message: message.clone(),
+                        actions: rest,
+                        remaining_effects,
+                        more_batches,
+                        context,
+                    });
+                    events.push(Event::EffectMessage(message));
+                    return;
+                }
+                let action = actions[idx].clone();
+                let ctx = context.as_context();
+                self.apply_effect_action(&action, &ctx, events);
+                idx += 1;
+            }
+
+            // 2. Siguientes efectos del lote (condiciones evaluadas al llegar).
+            let mut effect_idx = 0;
+            while effect_idx < remaining_effects.len() {
+                let effect = remaining_effects[effect_idx].clone();
+                let ctx = context.as_context();
+                if !self.effect_conditions_met(&effect, &ctx) {
+                    effect_idx += 1;
+                    continue;
+                }
+                if !effect.repeat && !self.fired_effects.insert(effect.id.clone()) {
+                    effect_idx += 1;
+                    continue;
+                }
+                if let Some(pos) = effect
+                    .actions
+                    .iter()
+                    .position(|action| matches!(action, EffectAction::Message(_)))
+                    && let EffectAction::Message(text) = &effect.actions[pos]
+                {
+                    let message = text.clone();
+                    let mut rest_actions = effect.actions[..pos].to_vec();
+                    rest_actions.extend(effect.actions[(pos + 1)..].iter().cloned());
+                    let later = remaining_effects[(effect_idx + 1)..].to_vec();
+                    self.pending_effect = Some(PendingEffect {
+                        message: message.clone(),
+                        actions: rest_actions,
+                        remaining_effects: later,
+                        more_batches,
+                        context,
+                    });
+                    events.push(Event::EffectMessage(message));
+                    return;
+                }
+                for action in &effect.actions {
+                    let ctx = context.as_context();
+                    self.apply_effect_action(action, &ctx, events);
+                }
+                effect_idx += 1;
+            }
+
+            // 3. Lotes encolados mientras había un mensaje pendiente.
+            if more_batches.is_empty() {
+                return;
+            }
+            let batch = more_batches.remove(0);
+            context = batch.context;
+            remaining_effects = batch.effects;
+            actions = Vec::new();
+        }
     }
 
     fn apply_effect_action(
@@ -2004,7 +2187,7 @@ impl Board {
         events: &mut Vec<Event>,
     ) {
         match action {
-            EffectAction::Message(text) => events.push(Event::Info(text.clone())),
+            EffectAction::Message(text) => events.push(Event::EffectMessage(text.clone())),
             EffectAction::SetFlag(flag) => {
                 self.effect_flags.insert(flag.clone());
             }
@@ -2048,6 +2231,9 @@ impl Board {
                     && !self.map.doors[index].open
                 {
                     // Si un efecto abre una secreta, también la revela.
+                    if self.map.doors[index].secret {
+                        self.map.doors[index].was_secret = true;
+                    }
                     self.map.doors[index].secret = false;
                     self.map.doors[index].open = true;
                     events.push(Event::Info(format!(
@@ -3202,6 +3388,9 @@ impl Board {
             }
         }
         for door in self.map.doors.iter_mut() {
+            if door.secret {
+                door.was_secret = true;
+            }
             door.secret = false;
         }
         for tile in self.map.tiles.iter_mut() {
@@ -3590,23 +3779,6 @@ impl Board {
             });
             return events;
         }
-        // Recuperación: si el héroe comparte ilegalmente su casilla (p. ej.
-        // terminó de pasar sobre otro héroe), puede apartarse a una casilla
-        // libre adyacente aunque no le quede movimiento.
-        let stacked = self.sharing_violation(hero);
-        if !turn.can_move() && !turn.must_leave && !stacked {
-            events.push(Event::Blocked {
-                hero,
-                name: actor.name().to_string(),
-                reason: if turn.pending_move.is_some() {
-                    "Elige movimiento primero (botón Mover o tecla M)."
-                } else {
-                    "No te queda movimiento este turno."
-                }
-                .into(),
-            });
-            return events;
-        }
         let name = actor.name().to_string();
         let can_pass_through = actor.abilities.can_pass_through_monsters
             || actor.abilities.dragon_flight
@@ -3625,20 +3797,44 @@ impl Board {
         let agile_terrain =
             actor.abilities.agile || actor.spider_steps || actor.ignores_wild_terrain();
         let from = actor.position;
-        if in_trapdoor {
+        if in_trapdoor && !turn.turn_over {
+            // Trepar desde la trampilla: no depende del movimiento pendiente
+            // ni del movimiento restante. Se intenta una vez por turno; con
+            // Escudo Negro sale y puede seguir moviendo, y con cualquier otro
+            // resultado permanece y su movimiento termina.
             let face = dice.face();
             if face.is_black() {
                 if let Some(entity) = self.entity_mut(hero) {
                     entity.in_trapdoor = false;
                 }
-                events.push(Event::Info(format!("{name} trepa y sale de la trampilla.")));
+                events.push(Event::Info(format!(
+                    "{name} trepa y sale de la trampilla (escudo negro)."
+                )));
             } else {
                 events.push(Event::Info(format!(
-                    "{name} no logra trepar y sigue en la trampilla."
+                    "{name} no logra trepar y sigue en la trampilla ({}). Su movimiento termina.",
+                    face.glyph()
                 )));
                 turn.end_turn();
                 return events;
             }
+        }
+        // Recuperación: si el héroe comparte ilegalmente su casilla (p. ej.
+        // terminó de pasar sobre otro héroe), puede apartarse a una casilla
+        // libre adyacente aunque no le quede movimiento.
+        let stacked = self.sharing_violation(hero);
+        if !turn.can_move() && !turn.must_leave && !stacked {
+            events.push(Event::Blocked {
+                hero,
+                name,
+                reason: if turn.pending_move.is_some() {
+                    "Elige movimiento primero (botón Mover o tecla M)."
+                } else {
+                    "No te queda movimiento este turno."
+                }
+                .into(),
+            });
+            return events;
         }
         let (dx, dy) = dir.delta();
         let mut to = from.offset(dx, dy);
@@ -4285,7 +4481,7 @@ impl Board {
                         }
                         turn.end_turn();
                         events.push(Event::Info(format!(
-                            "{name} cae por la trampilla: 1 PC y movimiento terminado. Debe trepar para salir."
+                            "{name} cae por la trampilla: 1 PC y movimiento terminado. En su próximo movimiento podrá intentar trepar con 1 Dado de Combate (Escudo Negro)."
                         )));
                         let room = self.map.room_id_at(dest.x, dest.y);
                         if room > 0 && self.activate_room_at(room, dest) {
@@ -4336,6 +4532,72 @@ impl Board {
                             .map(|room| Event::RoomRevealed { room }),
                     );
                     return events;
+                }
+                // Portal A → B: un solo sentido; al pisar A se sale por B.
+                if let Some((tx, ty)) = self.map.portal_destination(to.x, to.y) {
+                    let dest = crate::entity::Position::new(tx, ty);
+                    let dest_blocked = !self.map.is_walkable(tx, ty)
+                        || self.blocking_furniture_at(tx, ty).is_some();
+                    if !dest_blocked {
+                        let mut occupant_can_move = true;
+                        if let Some(occ_id) = self.entity_at(tx, ty).map(|e| e.id) {
+                            let mut free = None;
+                            for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                                let (nx, ny) = (tx + dx, ty + dy);
+                                if self.entity_at(nx, ny).is_none()
+                                    && self.map.is_walkable(nx, ny)
+                                    && self.blocking_furniture_at(nx, ny).is_none()
+                                {
+                                    free = Some(crate::entity::Position::new(nx, ny));
+                                    break;
+                                }
+                            }
+                            if let Some(pos) = free {
+                                if let Some(entity) = self.entity_mut(occ_id) {
+                                    entity.position = pos;
+                                }
+                            } else {
+                                occupant_can_move = false;
+                            }
+                        }
+                        if occupant_can_move {
+                            let in_pit = matches!(
+                                self.map.tile_at(tx, ty),
+                                Some(Tile::Pit { active: true, .. })
+                            );
+                            if let Some(entity) = self.entity_mut(hero) {
+                                entity.position = dest;
+                                entity.in_pit = in_pit;
+                                if !entity.passed_squares.contains(&dest) {
+                                    entity.passed_squares.push(dest);
+                                }
+                            }
+                            events.push(Event::Teleported {
+                                hero,
+                                name: name.clone(),
+                                from: to,
+                                to: dest,
+                            });
+                            events.push(Event::Info(format!(
+                                "{name} entra en el portal A ({},{}) y aparece en B ({},{})",
+                                to.x, to.y, tx, ty
+                            )));
+                            let room = self.map.room_id_at(tx, ty);
+                            if room > 0 && self.activate_room_at(room, dest) {
+                                events.push(Event::RoomRevealed { room });
+                            }
+                            events.extend(
+                                self.update_visibility()
+                                    .into_iter()
+                                    .map(|room| Event::RoomRevealed { room }),
+                            );
+                            return events;
+                        }
+                    }
+                    events.push(Event::Info(format!(
+                        "El portal A ({},{}) no puede llevar a B ({},{}): la salida está bloqueada.",
+                        to.x, to.y, tx, ty
+                    )));
                 }
                 let room = self.map.room_id_at(to.x, to.y);
                 if room > 0 && self.activate_room_at(room, to) {
@@ -6624,8 +6886,8 @@ impl Board {
                 });
             }
         }
-        // Puertas secretas de borde: al descubrirlas dejan de ser secretas
-        // y pasan a dibujarse y abrirse como una puerta normal cerrada.
+        // Puertas secretas de borde: al descubrirlas dejan de ser secretas,
+        // conservan su ficha de puerta secreta y se abren como una normal.
         let mut edged = Vec::new();
         for (i, door) in self.map.doors.iter().enumerate() {
             if !door.secret {
@@ -6639,6 +6901,7 @@ impl Board {
         for i in edged {
             if let Some(door) = self.map.doors.get_mut(i) {
                 door.secret = false;
+                door.was_secret = true;
                 found += 1;
                 events.push(Event::SecretDoorDiscovered {
                     pos: Position::new(door.x, door.y),
@@ -8054,7 +8317,7 @@ impl Board {
     }
 
     /// Buscar tesoro dejando la carta robada pendiente de mostrar y resolver
-    /// cuando el jugador pulse Vale (flujo de la interfaz).
+    /// cuando el jugador pulse OK (flujo de la interfaz).
     pub fn search_treasure_deferred(
         &mut self,
         hero: EntityId,
@@ -10566,6 +10829,7 @@ impl Board {
         for i in edged {
             if let Some(door) = self.map.doors.get_mut(i) {
                 door.secret = false;
+                door.was_secret = true;
                 events.push(Event::SecretDoorDiscovered {
                     pos: Position::new(door.x, door.y),
                 });

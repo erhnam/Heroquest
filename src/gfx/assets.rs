@@ -50,7 +50,6 @@ pub fn monster_icon(normalized_race: &str) -> Option<&'static str> {
         "cultist" | "dreadcultist" => "images/Monsters/Dread_Cultist.png",
         "lich" | "liche" => "images/Monsters/Liche.png",
         "ghoul" => "images/Monsters/Ghoul.png",
-        "ghoulnew" => "images/Monsters/Ghoul_new.png",
         "cyclops" => "images/Monsters/Cyclops.png",
         "medusa" => "images/Monsters/Medusa.png",
         "dragon" => "images/Monsters/Dragon.png",
@@ -109,6 +108,25 @@ pub fn monster_icon(normalized_race: &str) -> Option<&'static str> {
 }
 
 /// PNG para cada puerta/escalera/botín/bloqueo.
+/// PNG de una puerta de borde según su estilo y estado.
+pub fn door_kind_icon(kind: crate::map::DoorKind, open: bool) -> &'static str {
+    use crate::map::DoorKind;
+    match kind {
+        DoorKind::Normal => {
+            if open {
+                "images/Doors/Door_out.png"
+            } else {
+                "images/Doors/Door.png"
+            }
+        }
+        DoorKind::Entrance => "images/Doors/Door_in.png",
+        DoorKind::Exit => "images/Doors/Door_out.png",
+        DoorKind::Stone => "images/Doors/Door_Stone.png",
+        DoorKind::Large => "images/Doors/Door_large.png",
+        DoorKind::Grilled => "images/Doors/Grilled_door.png",
+    }
+}
+
 pub fn tile_icon(kind: TileIcon) -> &'static str {
     match kind {
         TileIcon::DoorClosed => "images/Doors/Door.png",
@@ -122,6 +140,7 @@ pub fn tile_icon(kind: TileIcon) -> &'static str {
         TileIcon::CliffEdge => "images/Items/cliff_edge.png",
         TileIcon::Loot => "images/Items/Treasure.png",
         TileIcon::Blocked => "images/Items/SingleBlockedSquare.png",
+        TileIcon::BlockedDouble => "images/Items/DoubleBlockedSquare.png",
         TileIcon::Trapdoor => "images/Doors/trapdoor.png",
         TileIcon::IceTunnel => "images/Doors/Ice_tunnel_1.png",
         TileIcon::Trap(kind) => match kind {
@@ -139,7 +158,11 @@ pub fn tile_icon(kind: TileIcon) -> &'static str {
             crate::map::TrapType::Slide => "images/Traps/PitTrap.png",
         },
         TileIcon::Pit => "images/Traps/PitTrap.png",
+        TileIcon::PitDouble => "images/Traps/PitTrapDouble.png",
+        TileIcon::PitSquare => "images/Traps/PitTrapSquare.png",
         TileIcon::Undiscovered => "images/Traps/undiscovered.png",
+        TileIcon::TeleportA => "images/Traps/Teletransporte_A.png",
+        TileIcon::TeleportB => "images/Traps/Teletransporte_B.png",
     }
 }
 
@@ -159,12 +182,20 @@ pub enum TileIcon {
     CliffEdge,
     Loot,
     Blocked,
+    /// Bloqueo doble (2x1).
+    BlockedDouble,
     Trapdoor,
     IceTunnel,
     Trap(crate::map::TrapType),
     Pit,
+    /// Foso de 2x1 y foso de 2x2.
+    PitDouble,
+    PitSquare,
     /// Trampa marcada al buscar, aún sin identificar (no se sabe cuál es).
     Undiscovered,
+    /// Portal de teletransporte: cara A (origen) y cara B (destino).
+    TeleportA,
+    TeleportB,
 }
 
 /// Cara de dado de combate → PNG de `images/dice/`.
@@ -472,7 +503,6 @@ impl Assets {
             "dreadcultist",
             "liche",
             "ghoul",
-            "ghoulnew",
             "cyclops",
             "medusa",
             "dragon",
@@ -570,10 +600,15 @@ impl Assets {
             TileIcon::CliffEdge,
             TileIcon::Loot,
             TileIcon::Blocked,
+            TileIcon::BlockedDouble,
             TileIcon::Trapdoor,
             TileIcon::IceTunnel,
             TileIcon::Pit,
+            TileIcon::PitDouble,
+            TileIcon::PitSquare,
             TileIcon::Undiscovered,
+            TileIcon::TeleportA,
+            TileIcon::TeleportB,
         ] {
             let p = tile_icon(kind);
             if !paths.contains(&p) {
@@ -632,6 +667,7 @@ impl Assets {
         for path in [
             crate::gfx::assets::blank_die(),
             "images/Traps/Teletransporte_A.png",
+            "images/Traps/Teletransporte_B.png",
             "images/dice/red_1.png",
             "images/dice/red_2.png",
             "images/dice/red_3.png",
@@ -933,20 +969,38 @@ pub fn draw_icon_sized(assets: &Assets, path: &str, px: f32, py: f32, w: f32, h:
 /// Puerta: el arte ya es una barra horizontal a casilla completa.
 /// Si el muro es vertical (`rotate`) se gira 90° para cubrir el hueco.
 pub fn draw_door(assets: &Assets, path: &str, px: f32, py: f32, tile: f32, rotate: bool) -> bool {
+    draw_door_sized(assets, path, px, py, tile, tile, rotate, WHITE)
+}
+
+/// Puerta de borde con tamaño libre (1x1 o 2x1 para puertas dobles) y tinte.
+/// El PNG se estira a la huella, igual que `draw_door` en una casilla.
+pub fn draw_door_sized(
+    assets: &Assets,
+    path: &str,
+    px: f32,
+    py: f32,
+    w: f32,
+    h: f32,
+    rotate: bool,
+    color: Color,
+) -> bool {
     if let Some(tex) = assets.get(path) {
+        let (pre_w, pre_h) = if rotate { (h, w) } else { (w, h) };
+        let cx = px + w / 2.0;
+        let cy = py + h / 2.0;
         draw_texture_ex(
             &tex,
-            px,
-            py,
-            WHITE,
+            cx - pre_w / 2.0,
+            cy - pre_h / 2.0,
+            color,
             DrawTextureParams {
-                dest_size: Some(vec2(tile, tile)),
+                dest_size: Some(vec2(pre_w, pre_h)),
                 rotation: if rotate {
                     std::f32::consts::FRAC_PI_2
                 } else {
                     0.0
                 },
-                pivot: Some(vec2(px + tile / 2.0, py + tile / 2.0)),
+                pivot: Some(vec2(cx, cy)),
                 ..Default::default()
             },
         );
@@ -954,6 +1008,33 @@ pub fn draw_door(assets: &Assets, path: &str, px: f32, py: f32, tile: f32, rotat
     } else {
         false
     }
+}
+
+/// Puerta de borde: centra el arte en la unión entre dos casillas (nunca en
+/// medio de una casilla). `edge_x/edge_y` es la esquina superior izquierda de
+/// la casilla ancla; `dir` 0 = borde Este (vertical), 1 = borde Sur (horizontal).
+pub fn draw_edge_door(
+    assets: &Assets,
+    path: &str,
+    edge_x: f32,
+    edge_y: f32,
+    tile: f32,
+    dir: u8,
+    double: bool,
+    color: Color,
+) -> bool {
+    let (x, y, w, h) = if double {
+        if dir == 0 {
+            (edge_x + tile / 2.0, edge_y, tile, tile * 2.0)
+        } else {
+            (edge_x, edge_y + tile / 2.0, tile * 2.0, tile)
+        }
+    } else if dir == 0 {
+        (edge_x + tile / 2.0, edge_y, tile, tile)
+    } else {
+        (edge_x, edge_y + tile / 2.0, tile, tile)
+    };
+    draw_door_sized(assets, path, x, y, w, h, dir == 0, color)
 }
 
 /// Mueble: encaja el PNG en su huella (ancho×alto en píxeles). Si la

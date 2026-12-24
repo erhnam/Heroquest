@@ -39,7 +39,10 @@ Notas de la misión (se muestran en Diario → Notas).
 ...efectos declarativos de misión...
 
 [TELEPORT]
-...casillas de teletransporte (solo misiones con puertas mágicas)...
+...casillas numeradas de puertas mágicas (Misión 10)...
+
+[PORTAL]
+...portales A → B de un solo sentido...
 
 [MINE_GOLD]
 ...oro maldito de la mina...
@@ -74,8 +77,12 @@ Notas de la misión (se muestran en Diario → Notas).
   abre un navegador de carpetas dentro de `maps/` (primero las carpetas y
   luego las misiones sueltas de la raíz). `Enter`/clic abre una carpeta o
   carga una misión; `←`/`Esc`/`Retroceso` o la fila `..` suben de carpeta.
-  Dentro de cada carpeta mantener pulsado ↑/↓ desplaza rápido. `F9` (o `L`
-  fuera del campo de nombre) reabre el submenú. `C`
+  Dentro de cada carpeta mantener pulsado ↑/↓ desplaza rápido. `Supr` sobre una
+  misión seleccionada pide confirmación: un segundo `Supr` borra ese archivo y
+  `Esc` cancela. Las carpetas no se borran completas: hay que entrar en ellas
+  y borrar sus misiones una a una. `F9` (o `L` fuera del campo de nombre)
+  reabre el submenú. `Esc` desde el submenú o `F10` en cualquier pantalla del
+  editor vuelven al menú principal del juego. `C`
   carga el tablero común y `F` la plantilla de First Light; `O` coloca
   superposiciones (lava, agua, niebla...) que no bloquean el paso; `E` marca
   una casilla de entrada exterior y `B` alterna guardar con `[BASE]` + máscara
@@ -464,7 +471,9 @@ Overlay, 14, 7, 0, Niebla, 4, 3, bloquea=no, vision=si
 ```
 
 - `nombre`: nombre visible y clave para el tamaño/arte (`Mesa`, `Cofre`,
-  `Forja`, `Roca`, `Escalera corta`…).
+  `Forja`, `Roca`, `Escalera corta`…). En la paleta del editor, **Abrojos** y
+  **Cuchillas giratorias** aparecen dentro de **Trampas** aunque se sigan
+  guardando como `Overlay` para conservar su mecánica de terreno.
 - `símbolo`: una letra/carácter identificativo; no se dibuja en el tablero.
   En `[OBJECTS]` se deriva del nombre y no hace falta escribirlo.
 - `bloquea_vision`: `true`/`false` (opcional). Si se omite y el siguiente campo
@@ -617,7 +626,7 @@ se escriben.
 ## 5. `[DOORS]`: puertas de borde
 
 ```text
-x, y, E|S[, secreta]
+x, y, E|S[, secreta][, abierta][, doble][, entrada|salida|piedra|grande|enrejada]
 ```
 
 - El modelo moderno pone las puertas en el **borde** entre dos casillas, no en
@@ -625,6 +634,14 @@ x, y, E|S[, secreta]
 - `E`: borde Este de `(x,y)`, entre `(x,y)` y `(x+1,y)`.
 - `S`: borde Sur de `(x,y)`, entre `(x,y)` y `(x,y+1)`.
 - `secreta` (opcional): puerta secreta; hay que buscarla para descubrirla.
+- `abierta` (opcional): empieza abierta (atraviesa y deja ver).
+- `doble` (opcional): puerta ancha de expansión; ocupa dos bordes contiguos
+  en la misma pared (`x,y` y `x,y+1` si es `E`; `x,y` y `x+1,y` si es `S`).
+  Se escriben las dos líneas, cada una con `doble` (el editor las genera así).
+- Estilo visual opcional: `entrada` (`Door_in.png`), `salida`
+  (`Door_out.png`), `piedra` (puertas de piedra de *La Horda del Ogro*,
+  `Door_Stone.png`), `grande` (`Door_large.png`) o `enrejada`
+  (`Grilled_door.png`). Sin token se usa la puerta normal (`Door.png`).
 - Si el mapa tiene sección `[DOORS]`, los bordes entre salas distintas son
   muros automáticamente; las puertas son los únicos pasos.
 - Una puerta cerrada bloquea visión y paso. Al andar hacia ella se abre.
@@ -636,12 +653,18 @@ Ejemplos:
 10, 10, E
 10, 10, S
 12, 7, S, secreta
+14, 8, E, piedra
+20, 5, S, doble, grande
+21, 5, S, doble, grande
 ```
 
 - Puerta entre `(10,10)` y `(11,10)`: `10, 10, E`.
 - Puerta entre `(10,10)` y `(10,11)`: `10, 10, S`.
 - Puerta entre `(11,10)` y `(10,10)` también se puede escribir como
   `10, 10, E` (la puerta pertenece al borde).
+- Puerta de piedra entre `(14,8)` y `(15,8)`: `14, 8, E, piedra`.
+- Puerta doble grande en la pared sur de `(20,5)` y `(21,5)`: las dos líneas
+  `20, 5, S, doble, grande` y `21, 5, S, doble, grande`.
 
 ### `[LOCK]`: puertas con llave
 
@@ -723,7 +746,7 @@ accion = abrir:14,7,E
 
 | Valor | Efecto |
 |---|---|
-| `mensaje:Texto` | Añade el texto al registro y a los avisos. |
+| `mensaje:Texto` | Añade el texto al registro y lo muestra como **modal** cuando se activa el efecto. |
 | `flag:Nombre` | Activa una bandera de misión. |
 | `quitar_flag:Nombre` | Desactiva una bandera. |
 | `llave:Nombre` / `objeto:Nombre` | Entrega una llave u objeto de misión al héroe que dispara. |
@@ -772,7 +795,7 @@ número, x, y
 - Para misiones con puertas mágicas (Misión 10 del juego base).
 - `número` es 2–12; `2/12` comparte casilla.
 - Al cruzar una puerta, el héroe se detiene y tira 2 dados rojos; aparece en la
-  casilla con ese número.
+  casilla con ese número. Son casillas de destino, no portales A/B.
 
 ```text
 [TELEPORT]
@@ -780,6 +803,27 @@ número, x, y
 3, 10, 3
 7, 16, 10
 10, 24, 12
+```
+
+### `[PORTAL]`
+
+```text
+ax, ay, bx, by
+```
+
+- Enlace de **teletransporte A → B de un solo sentido**: al pisar la casilla A
+  `(ax,ay)` el ser aparece inmediatamente en la casilla B `(bx,by)`.
+- Pisar B no devuelve a A. Para un portal de ida y vuelta declara dos líneas,
+  una con cada extremo como A.
+- En el editor se coloca con **Teletransporte A** y después **Teletransporte B**
+  (se guarda en `[PORTAL]`). Ambos extremos se dibujan con
+  `Teletransporte_A.png` y `Teletransporte_B.png`.
+- B debe ser una casilla transitable y libre; si está ocupada se intenta liberar
+  una casilla adyacente y, si no se puede, el portal avisa y no traslada.
+
+```text
+[PORTAL]
+3, 1, 16, 9
 ```
 
 ### `[MINE_GOLD]`
@@ -951,40 +995,67 @@ Derrota al Señor de los Brujos con el Filo del Espíritu.
 
 - En el editor, `N` activa/desactiva `[NO_SHOP]`. Al entrar se muestra el
   submenú **Crear campaña / Crear misión / Editar misión**; `F9`/`L` lo
-  reabre y desde la lista de edición `Esc` vuelve al submenú. Al guardar una
+  reabre, `Esc` desde el submenú o `F10` desde cualquier pantalla del editor
+  vuelven al menú principal del juego y, desde la lista de edición, `Esc`
+  vuelve al submenú (o a la carpeta superior si estás dentro de una). En la
+  lista de edición, `Supr` sobre una misión seleccionada pide confirmación:
+  un segundo `Supr` borra ese archivo de misión y `Esc` cancela; las carpetas
+  no se borran completas. Al guardar una
   misión cargada se **sobrescribe exactamente su archivo original** (sin crear
   copia ni cambiar de carpeta, aunque se haya lanzado el juego desde otro
   directorio).
 - En **Pintar**, la categoría **Salas** permite elegir un número de sala
   exacto (o **Pasillo (0)**) y pintar Suelo con ese ID sin depender de [BASE].
+  Cada sala muestra un color distinto en la paleta y en el tablero.
   El Suelo normal (tecla 2) sigue creando/heredando salas automáticamente.
   Dos casillas contiguas con distinto número de sala se separan solas con la
   línea negra de muro de borde (el editor emite siempre `[DOORS]`).
 - Todas las piezas de la paleta muestran una **vista previa translúcida** bajo
   el ratón antes de colocarlas (suelo, muros, puertas, trampas, escaleras,
-  fichas de habitación, héroes, monstruos, muebles y capas). En la categoría
-  **Salas**, `D` activa **Dividir ficha**: arrastra un rectángulo dentro de
-  una ficha grande para pasarlo a otra sala (ID) sin cambiar la imagen. `R` gira la
+  losetas de habitación, héroes, monstruos, muebles y capas). En la categoría
+  **Salas**, `D` activa **Dividir loseta**: arrastra un rectángulo dentro de
+  una loseta grande para pasarlo a otra sala (ID) sin cambiar la imagen. `R` gira la
   vista previa; en escaleras, trampas, fosos, bloqueos y puertas de casilla el
   giro se guarda en `[TILE_ROT]` (las escaleras 2x2 en sus cuatro casillas).
-  La categoría **Fichas** (paso Pintar) muestra primero las carpetas como
-  iconos con su nombre: **Base** (las 58 fichas originales), `Descent_2_Tiles`,
+  También hay brochas multipieza para **Bloqueo doble** (2x1), **Foso 2x1**
+  (R lo gira a vertical) y **Foso 2x2**.
+  La categoría **Losetas** (paso Pintar) muestra primero las carpetas como
+  iconos con su nombre: **Base** (las 58 losetas originales), `Descent_2_Tiles`,
   `Dun`, `Loke_Maps` y `Module_Tiles`. Haz clic en una carpeta para ver sus
-  fichas correspondientes (con la tarjeta **Volver a carpetas** para cambiar);
-  la rueda o la barra de desplazamiento recorren las fichas de la carpeta.
-- Al colocar una **ficha de habitación** sobre casillas sin suelo (muros o
+  losetas correspondientes (con la tarjeta **Volver a carpetas** para cambiar);
+  la rueda o la barra de desplazamiento recorren las losetas de la carpeta.
+- Al colocar una **loseta de habitación** sobre casillas sin suelo (muros o
   bloqueos), el editor las convierte automáticamente en `Suelo` y crea una
-  sala nueva con ese id para la huella de la ficha (también con la tecla `G`
+  sala nueva con ese id para la huella de la loseta (también con la tecla `G`
   tras elegirla). Si la huella ya tiene suelo, se **respeta el id de sala
   existente** de cada casilla; las casillas de muro que falten se rellenan con
-  el id de la sala existente más cercana de la ficha.
-- Las **fichas de habitación** y los **elementos del terreno** (escaleras,
+  el id de la sala existente más cercana de la loseta.
+- Las **losetas de habitación** y los **elementos del terreno** (escaleras,
   trampas, fosos, rocas, puertas de casilla) también se pueden **mover**: clic
   derecho para seleccionarlos y arrastrar con el botón izquierdo. Al mover una
-  ficha que ocupa exactamente su sala, la sala y el suelo generado se trasladan
+  loseta que ocupa exactamente su sala, la sala y el suelo generado se trasladan
   con ella (el hueco antiguo vuelve a ser muro y el nuevo se rellena de suelo,
   respetando los ids de las casillas que ya tenían suelo). Las escaleras 2×2 se
   mueven completas conservando su giro.
+- **4 Efectos**: la acción `mensaje` se edita haciendo clic en su fila (o
+  añadiéndola con `+ Añadir acción`): se abre un editor de texto con el
+  contenido completo ajustado en varias líneas, contador de caracteres y
+  botones **Guardar (Enter)**, **Cancelar (Esc)** y **Eliminar acción**. Las
+  flechas izquierda/derecha, Inicio/Fin (y arriba/abajo como inicio/fin) mueven
+  el cursor; `Retroceso` y `Supr` borran, y mantener pulsados estos controles
+  repite la acción de forma continua. Al activarse el efecto según su
+  disparador, **primero se muestra el mensaje como modal** y las demás acciones
+  del efecto (spawns, llaves, banderas, oro...) esperan a que el jugador pulse
+  **OK/Enter**; después se aplican en orden (si hay más mensajes en el efecto o
+  en efectos encadenados, se muestran uno a uno). El texto queda también en el
+  registro.
+  Al añadir o editar una acción `spawn` se abre un modo de colocación
+  interactiva: elige el **monstruo** (`M` o clic) y la **cantidad** (1-20,
+  botones `−`/`+` o selector), y haz clic en el mapa para colocar cada
+  monstruo uno a uno (la sala se toma de la casilla; no se admiten muros ni
+  bloqueos). Puedes cambiar de monstruo entre colocaciones, quitar el último
+  con clic derecho/`Retroceso`, confirmar con `Enter` (genera una acción
+  `accion = spawn:Raza,x,y,sala` por monstruo) o cancelar con `Esc`.
 - **5 Tesoros**: añade (`A`) y edita tesoros especiales (`Treasure`, `Scroll`,
   `Weapon`, `Armor`, `Artifact`, `Equipment`, `Reagent`) con `1` sala,
   `2` etiqueta, `3` tipo, `4` valor y `5` opción extra; `Supr`/`X` borra.
@@ -1016,9 +1087,11 @@ Derrota al Señor de los Brujos con el Filo del Espíritu.
     `matar` que suelta la llave; `E` crea un efecto `buscar_tesoro` en la sala
     seleccionada que la entrega. La selección de mueble/enemigo/puerta se
     conserva al pasar de Pintar/Entidades a Lógica.
-- **Vista del tablero**: la rueda hace zoom (centrado en el cursor), el clic
-  central mantiene pulsado para desplazar (`pan`) y `F2` restablece zoom/pan
-  y cierra el inspector. Arriba a la izquierda hay chips para activar/ocultar
+- **Vista del tablero** (editor): la rueda hace zoom (centrado en el cursor),
+  el botón central mantiene pulsado para desplazar (`pan`) y `F2` restablece
+  zoom/pan y cierra el inspector. En **partida** se usa el mismo gesto: rueda
+  para zoom alrededor del cursor, botón central para desplazar el mapa y `0`
+  para restablecer la vista (se muestra un indicador de zoom en pantalla). Arriba a la izquierda hay chips para activar/ocultar
   capas: Terreno, Muebles, Capas, Héroes, Monstruos, Trampas, Salas, Notas,
   Efectos, Diagnóstico y Huella. Debajo aparece un **minimapa** con el
   rectángulo visible. El **Diagnóstico** dibuja en el tablero casillas
@@ -1053,11 +1126,16 @@ Derrota al Señor de los Brujos con el Filo del Espíritu.
   escalera se elimina la ficha completa (las 4 casillas si es 2x2) y queda
   suelo de la misma sala. El clic derecho en Entidades sigue borrando todo lo
   que haya en la casilla.
-- Las puertas de borde tienen una sola brocha `Puerta` (tecla `3`) y una sola
-  `P. secreta` (tecla `4`); `R` gira 90º el borde de colocación (E → S → O → N).
+- Las puertas de borde se colocan desde la categoría **Puertas**: `Puerta`
+  (tecla `3`), `P. secreta` (tecla `4`), `Puerta doble`, `Puerta de entrada`,
+  `Puerta de salida`, `Puerta de piedra` (la de *La Horda del Ogro*),
+  `Puerta grande` y `Puerta enrejada`, además de `Túnel de hielo` y
+  `Trampilla`. `R` gira 90º el borde de colocación (E → S → O → N).
 - `E` marca la entrada exterior (`[ENTRY]`), `S` marca la salida / fin de
   misión (`[EXIT]`) y `-` pinta escaleras. En el lienzo se ven como `IN`,
-  `FIN` y el icono de escalera.
+  `FIN` y el icono de escalera. En **Items** están `Teletransp. A` y
+  `Teletransp. B` (portal A → B de un solo sentido, `[PORTAL]`) y `Destino
+  mágico` (casilla numerada 2–12 de `[TELEPORT]`).
 - En el paso Tamaño, `T` o los botones superiores eligen entre **Misión
   suelta** (`maps/<nombre>.txt`) y **Campaña / expansión**
   (`maps/<nombre>/misionNN.txt`). En Guardar, las flechas ← → cambian el
@@ -1072,6 +1150,11 @@ Derrota al Señor de los Brujos con el Filo del Espíritu.
 - `F6` prueba el borrador actual sin guardarlo como misión final (guarda una
   copia temporal); durante la prueba `F10` o `Q` al terminar vuelven al
   editor conservando el estado. `F5`/Enter guardan y lanzan la misión.
+- `F10` sale del editor y vuelve al menú principal del juego desde cualquier
+  pestaña, diálogo o submenú (incluidos el submenú inicial y la lista de
+  edición). `Esc` en el submenú inicial hace lo mismo; en la lista de edición
+  `Esc` sube de carpeta o vuelve al submenú y, si hay un borrado pendiente de
+  confirmar, lo cancela.
 - La pestaña **Guardar** incluye un informe de **Revisión y diseño**: errores
   estructurales (`validate_map`), avisos de accesibilidad (`validate_reachability`),
   **validación de progresión** (`validate_progression`: cerraduras `[LOCK]` sin
@@ -1242,11 +1325,11 @@ quieres conectar dos sub-salas, pon una puerta de borde en la línea divisoria
 3, 2, S
 ```
 
-En el editor visual abre la categoría **Salas** y elige **Dividir ficha**
+En el editor visual abre la categoría **Salas** y elige **Dividir loseta**
 (tecla `D`), o arrastra directamente: con la herramienta activa dibuja un
-rectángulo dentro de la ficha y esas casillas pasan a un ID de sala nuevo
+rectángulo dentro de la loseta y esas casillas pasan a un ID de sala nuevo
 conservando la imagen; el resto mantiene su ID. También puedes arrastrar una
-**línea completa de borde a borde** (una fila o columna de la ficha) para
+**línea completa de borde a borde** (una fila o columna de la loseta) para
 cortarla en dos mitades: la más pequeña recibe el ID nuevo. El `[ROOM_TILES]`
 guarda la sala principal y su rectángulo explícito.
 
@@ -1444,7 +1527,7 @@ lo que el editor admite mapas de hasta 64×64.
 
 La interfaz gráfica carga los PNG/JPG de `images/Tiles/` **bajo demanda** y
 recorta la porción correspondiente a cada casilla visible (con niebla de
-guerra). El editor permite colocarlas desde la categoría **Fichas** de la
+guerra). El editor permite colocarlas desde la categoría **Losetas** de la
 paleta (con vista previa translúcida, rotación con `R` y guardado en
 `[ROOM_TILES]`).
 
@@ -1508,6 +1591,7 @@ ancho y el tablero se numera desde `(0,0)` arriba-izquierda.
 | `[STAIRS]` | `x, y, sala` | Casillas de escalera para inicio/salida. |
 | `[TILE_ROT]` | `x, y, grados` | Giro visual opcional de escaleras/trampas/casillas. |
 | `[TELEPORT]` / `[TELETRANSPORTE]` | `número, x, y` | Puertas mágicas numeradas (2–12; `2/12` compartida). |
+| `[PORTAL]` / `[PORTALES]` | `ax, ay, bx, by` | Portal A → B de un solo sentido. |
 | `[MINE_GOLD]` / `[ORO_MINA]` | `sala, cantidad` | Oro maldito de la mina. |
 | `[TRAPDOOR]` / `[TRAMPILLA]` | `x1, y1, x2, y2` | Dos trampillas enlazadas. |
 | `[TUNNEL]` / `[TUNEL]` | `x1, y1, x2, y2` | Túnel de hielo: enlace instantáneo. |

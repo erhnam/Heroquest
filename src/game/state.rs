@@ -192,7 +192,7 @@ pub enum Phase {
     Defeat,
 }
 
-/// Carta de tesoro robada y mostrada, pendiente de que el jugador pulse Vale.
+/// Carta de tesoro robada y mostrada, pendiente de que el jugador pulse OK.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PendingTreasure {
     pub hero: EntityId,
@@ -222,6 +222,16 @@ pub struct MissionOption {
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct MissionChoice {
     pub options: Vec<MissionOption>,
+}
+
+/// Continuación del fin de turno de un Héroe cuando un efecto `fin_turno`
+/// queda pausado por su mensaje modal. `tail_done` indica que ya se
+/// ejecutaron los pasos posteriores al efecto y solo falta avanzar turno.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+pub struct PendingTurnEnd {
+    pub hero: Option<EntityId>,
+    #[serde(default)]
+    pub tail_done: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -342,7 +352,7 @@ pub struct GameState {
     pub dungeon: DungeonDeck,
     /// Cartas de evento pendientes de resolver.
     pub pending_event: Option<PendingEvent>,
-    /// Carta de tesoro mostrada y pendiente de resolver al pulsar Vale.
+    /// Carta de tesoro mostrada y pendiente de resolver al pulsar OK.
     pub pending_treasure: Option<PendingTreasure>,
     /// Hechizo/pergamino del Héroe mostrado y pendiente de validar.
     pub pending_cast: Option<PendingCast>,
@@ -365,6 +375,8 @@ pub struct GameState {
     pub lost_heroes: Vec<String>,
     /// Héroes que aún deben elegir su poción de la Conclusión C.
     pub pending_reward_potions: Vec<EntityId>,
+    /// Fin de turno pausado esperando confirmar el mensaje de un efecto.
+    pub pending_turn_end: Option<PendingTurnEnd>,
 }
 
 /// Partida guardada en disco (JSON). Los dados no se serializan: al cargar
@@ -417,6 +429,9 @@ pub struct SaveData {
     /// Héroes pendientes de elegir su poción de la Conclusión C.
     #[serde(default)]
     pub pending_reward_potions: Vec<EntityId>,
+    /// Fin de turno pausado esperando confirmar un mensaje de efecto.
+    #[serde(default)]
+    pub pending_turn_end: Option<PendingTurnEnd>,
 }
 
 pub const SAVE_VERSION: u32 = 5;
@@ -667,7 +682,15 @@ impl GameState {
     }
 
     pub fn new() -> Result<Self, String> {
-        let missions: Vec<String> = CAMPAIGN.iter().map(|s| s.to_string()).collect();
+        let source: &[&str] = if CAMPAIGN
+            .iter()
+            .all(|path| std::path::Path::new(path).is_file())
+        {
+            CAMPAIGN
+        } else {
+            BASE_CAMPAIGN
+        };
+        let missions: Vec<String> = source.iter().map(|s| s.to_string()).collect();
         let map = Map::load(&missions[0])?;
         let card_pool = CardPool::base_only();
         let mut deck = TreasureDeck::from_pool(&card_pool);
@@ -902,6 +925,7 @@ impl GameState {
             mission_choice: None,
             lost_heroes: Vec::new(),
             pending_reward_potions: Vec::new(),
+            pending_turn_end: None,
         };
         let start_hero = state.board.living_heroes().first().copied();
         let mut events = state.board.fire_effects(
@@ -1030,8 +1054,31 @@ impl GameState {
 
     pub fn apply(&mut self, action: crate::game::Action) -> Vec<Event> {
         let mut events = Vec::new();
+        // Mensaje de efecto modal: el efecto queda pausado hasta OK/Enter.
+        if self.board.pending_effect.is_some() {
+            match action {
+                crate::game::Action::ResolveEffectMessage => {
+                    events.extend(self.board.resume_pending_effect());
+                    if !self.board.has_pending_effect() {
+                        if let Some(pending) = self.pending_turn_end.take() {
+                            self.resume_pending_turn_end(pending, &mut events);
+                        } else {
+                            self.process_room_effects_since(&mut events, 0);
+                            if !self.board.has_pending_effect() {
+                                self.check_end(&mut events);
+                            }
+                        }
+                    }
+                }
+                _ => events.push(Event::Info(
+                    "Pulsa OK en el mensaje del efecto para continuar.".into(),
+                )),
+            }
+            self.commit(events);
+            return self.events.clone();
+        }
         // Carta de hechizo de un monstruo pendiente durante el turno de Zargon:
-        // solo se puede validar con Vale antes de continuar su turno.
+        // solo se puede validar con OK antes de continuar su turno.
         if self.board.pending_enemy_spell.is_some() {
             match action {
                 crate::game::Action::ResolveCard => {
@@ -1050,12 +1097,12 @@ impl GameState {
             self.commit(events);
             return self.events.clone();
         }
-        // Mientras se ve una carta, solo se puede confirmar con Vale.
+        // Mientras se ve una carta, solo se puede confirmar con OK.
         if (self.pending_treasure.is_some() || self.pending_cast.is_some())
             && !matches!(action, crate::game::Action::ResolveCard)
         {
             events.push(Event::Info(
-                "Pulsa Vale en la carta para aplicar su efecto.".into(),
+                "Pulsa OK en la carta para aplicar su efecto.".into(),
             ));
             self.commit(events);
             return self.events.clone();
@@ -1294,6 +1341,11 @@ impl GameState {
             crate::game::Action::ResolveMissionChoice { .. } => {
                 events.push(Event::Info(
                     "No hay ninguna elección de camino pendiente.".into(),
+                ));
+            }
+            crate::game::Action::ResolveEffectMessage => {
+                events.push(Event::Info(
+                    "No hay ningún mensaje de efecto pendiente.".into(),
                 ));
             }
             crate::game::Action::EndTurn => {
@@ -1735,6 +1787,22 @@ impl GameState {
             }
         }
 
+        // Si el héroe está en una trampilla y una acción ha revelado
+        // monstruos, su mínimo gratis de movimiento debe quedar disponible
+        // (igual que al inicio de turno con enemigos a la vista) para poder
+        // intentar trepar sin pasar antes por la tirada de movimiento.
+        if let Some(hero_id) = self.active_hero
+            && self.phase == Phase::HeroTurn
+            && !self.turn.turn_over
+            && self.board.entity(hero_id).is_some_and(|e| e.in_trapdoor)
+            && self.turn.pending_move.is_some()
+            && self.turn.movement_remaining == 0
+            && !self.turn.moved
+            && self.board.has_visible_enemies()
+        {
+            self.take_pending_move(hero_id, &mut events);
+        }
+
         if let Some(hero_id) = self.active_hero {
             self.board.check_npc_rescues(hero_id, &mut events);
         }
@@ -1825,6 +1893,14 @@ impl GameState {
                     move_faces: Vec::new(),
                 });
             }
+        } else if self.turn.movement_remaining == 0 && !self.turn.moved {
+            // Aún no se ha gastado movimiento: garantiza el mínimo gratis (1
+            // casilla por dado) aunque haya cambiado la visibilidad de
+            // monstruos desde el inicio del turno (p. ej. al abrir una puerta
+            // o revelar una sala). Sin esto el héroe no podía ni empezar a
+            // moverse ni intentar trepar de una trampilla.
+            self.turn.movement_total = n;
+            self.turn.movement_remaining = n;
         }
     }
 
@@ -2023,22 +2099,74 @@ impl GameState {
                     ..Default::default()
                 },
             ));
-            events.extend(self.board.spawn_engendros());
-            // Delthrak: el aliado animal (Raptor) actúa tras su Héroe.
-            if let Some(hero_id) = turn_hero {
-                events.extend(self.board.ally_followers_turn(hero_id, &mut *self.dice));
+            if self.board.has_pending_effect() {
+                // El efecto tiene mensaje modal: no se avanza el turno ni se
+                // permite actuar a los monstruos hasta que el jugador pulse OK.
+                self.active_hero = turn_hero;
+                self.pending_turn_end = Some(PendingTurnEnd {
+                    hero: turn_hero,
+                    tail_done: false,
+                });
+                return;
             }
-            // Los efectos de fin de turno pueden revelar salas o marcar el
-            // objetivo: se resuelven antes de avanzar al siguiente Héroe.
-            self.active_hero = turn_hero;
-            events.extend(self.board.remove_dead(&mut *self.dice));
-            self.process_room_effects_since(events, end_turn_event_start);
+            self.finish_hero_turn_tail(turn_hero, events, end_turn_event_start);
+            return;
+        }
+        self.advance_after_hero_turn(events);
+    }
+
+    /// Pasos posteriores a los efectos de `fin_turno` (engendros, aliados,
+    /// muertes, salas reveladas) y avance al siguiente Héroe/Zargon.
+    fn finish_hero_turn_tail(
+        &mut self,
+        turn_hero: Option<EntityId>,
+        events: &mut Vec<Event>,
+        room_effects_from: usize,
+    ) {
+        events.extend(self.board.spawn_engendros());
+        // Delthrak: el aliado animal (Raptor) actúa tras su Héroe.
+        if let Some(hero_id) = turn_hero {
+            events.extend(self.board.ally_followers_turn(hero_id, &mut *self.dice));
+        }
+        // Los efectos de fin de turno pueden revelar salas o marcar el
+        // objetivo: se resuelven antes de avanzar al siguiente Héroe.
+        self.active_hero = turn_hero;
+        events.extend(self.board.remove_dead(&mut *self.dice));
+        self.process_room_effects_since(events, room_effects_from);
+        if self.board.has_pending_effect() {
+            self.pending_turn_end = Some(PendingTurnEnd {
+                hero: turn_hero,
+                tail_done: true,
+            });
+            return;
+        }
+        let mission_before = self.mission_index;
+        self.check_end(events);
+        if self.is_finished() || self.mission_index != mission_before {
+            return;
+        }
+        self.advance_after_hero_turn(events);
+    }
+
+    fn resume_pending_turn_end(&mut self, pending: PendingTurnEnd, events: &mut Vec<Event>) {
+        if pending.tail_done {
+            self.process_room_effects_since(events, 0);
+            if self.board.has_pending_effect() {
+                self.pending_turn_end = Some(pending);
+                return;
+            }
             let mission_before = self.mission_index;
             self.check_end(events);
             if self.is_finished() || self.mission_index != mission_before {
                 return;
             }
+            self.advance_after_hero_turn(events);
+        } else {
+            self.finish_hero_turn_tail(pending.hero, events, 0);
         }
+    }
+
+    fn advance_after_hero_turn(&mut self, events: &mut Vec<Event>) {
         self.active_hero = None;
         self.hero_cursor += 1;
         if !self.is_finished() && self.phase == Phase::HeroTurn {
@@ -2211,6 +2339,7 @@ impl GameState {
         entity.air_walk = false;
         let name = entity.name().to_string();
         let poisoned = entity.poisoned;
+        let in_trapdoor = entity.in_trapdoor;
         // Movimiento: Coraza = 1 dado; Botas Élficas = +1 dado rojo para
         // una elfa; Velocidad/Ráfaga = doble.
         let mut dice_count: u8 = if entity.unconscious() || entity.has_plate() {
@@ -2272,7 +2401,11 @@ impl GameState {
             events.push(label);
             return;
         }
-        if dice_count == 2 && no_foes {
+        if in_trapdoor {
+            events.push(Event::Info(format!(
+                "{name} está sobre una trampilla: muévete en una dirección para intentar trepar (1 Dado de Combate; con Escudo Negro sales y puedes seguir moviendo, si no tu movimiento termina)."
+            )));
+        } else if dice_count == 2 && no_foes {
             events.push(Event::Info(format!(
                 "{name}: sin enemigos descubiertos. Muévete y serán 8, o pulsa M (ver barra superior) para tirar los dados."
             )));
@@ -3198,6 +3331,7 @@ impl GameState {
         self.board.pending_enemy_spell = None;
         self.mission_choice = None;
         self.shop_hero = None;
+        self.pending_turn_end = None;
         let mut events = Vec::new();
         events.push(Event::Info(if restore {
             format!(
@@ -3304,6 +3438,7 @@ impl GameState {
             mission_choice: self.mission_choice.clone(),
             lost_heroes: self.lost_heroes.clone(),
             pending_reward_potions: self.pending_reward_potions.clone(),
+            pending_turn_end: self.pending_turn_end,
         })
     }
 
@@ -3369,6 +3504,7 @@ impl GameState {
             mission_choice: data.mission_choice.clone(),
             lost_heroes: data.lost_heroes,
             pending_reward_potions: data.pending_reward_potions,
+            pending_turn_end: data.pending_turn_end,
         };
         // Guardados antiguos de Delthrak: el flag del mapa podía faltar o
         // venir a false; se deriva de la ruta de la campaña/misiones.
@@ -3756,7 +3892,12 @@ impl GameState {
                     hints.push(extra.to_string());
                 }
             }
-            if self.turn.pending_move.is_some() && self.turn.movement_remaining == 0 {
+            if hero.in_trapdoor {
+                hints.push(
+                    "Estás en una trampilla: muévete en una dirección para intentar trepar (1 Dado de Combate; con Escudo Negro sales). Solo una vez por turno."
+                        .to_string(),
+                );
+            } else if self.turn.pending_move.is_some() && self.turn.movement_remaining == 0 {
                 hints.push(
                     "Puedes tirar los dados de movimiento con M para seguir avanzando este turno."
                         .to_string(),
