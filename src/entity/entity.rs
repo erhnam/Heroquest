@@ -945,6 +945,17 @@ impl Entity {
         index: usize,
         dice: &mut dyn crate::dice::Dice,
     ) -> Option<(String, String)> {
+        self.drink_potion_with_roll(index, dice)
+            .map(|(name, text, _)| (name, text))
+    }
+
+    /// Igual que `drink_potion`, devolviendo además el Dado Rojo si la poción
+    /// exigía una tirada (p. ej. Poción Curativa).
+    pub(crate) fn drink_potion_with_roll(
+        &mut self,
+        index: usize,
+        dice: &mut dyn crate::dice::Dice,
+    ) -> Option<(String, String, Option<u8>)> {
         if index >= self.potions.len() {
             return None;
         }
@@ -963,8 +974,30 @@ impl Entity {
             return None;
         }
         let potion = self.potions.remove(index);
-        let text = self.apply_potion_effect(&potion.effect, dice);
-        Some((potion.name, text))
+        let (text, roll) = self.apply_potion_effect_with_roll(&potion.effect, dice);
+        Some((potion.name, text, roll))
+    }
+
+    /// Aplica el efecto devolviendo también la tirada de Dado Rojo cuando la
+    /// carta la exige, para que la bandeja de dados pueda mostrarla.
+    pub(crate) fn apply_potion_effect_with_roll(
+        &mut self,
+        effect: &crate::entity::shared::PotionEffect,
+        dice: &mut dyn crate::dice::Dice,
+    ) -> (String, Option<u8>) {
+        if matches!(effect, crate::entity::shared::PotionEffect::RestoreRedDie) {
+            let roll = dice.d6();
+            let before = self.vitality.body;
+            self.heal(roll);
+            return (
+                format!(
+                    "restaura {} Puntos Corporales (dado rojo: {roll})",
+                    self.vitality.body - before
+                ),
+                Some(roll),
+            );
+        }
+        (self.apply_potion_effect(effect, dice), None)
     }
 
     pub(crate) fn apply_potion_effect(

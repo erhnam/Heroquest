@@ -138,8 +138,13 @@ pub fn push_notices(ui: &mut UiState, game: &GameState, events: &[Event]) {
                 ..
             } => {
                 let titulo = crate::game::cartas::titulo_o(potion, potion);
-                let texto = crate::game::cartas::texto_o(potion, text);
-                format!("{name} bebe {titulo}.\n\n{texto}")
+                let cuerpo = clean(text.trim());
+                let cuerpo = if cuerpo.ends_with('.') {
+                    cuerpo
+                } else {
+                    format!("{cuerpo}.")
+                };
+                format!("{name} bebe {titulo}.\n\n{cuerpo}")
             }
             Event::TrapDiscovered { .. } => {
                 "¡Trampa descubierta!\n\nEn tu próximo turno, colócate junto a ella y haz clic sobre la trampa para elegir entre desactivarla (si tienes un Conjunto de Herramientas o eres el Enano), saltarla o activarla. También puedes usar Desactivar/J + dirección.".to_string()
@@ -369,9 +374,15 @@ fn short_line(event: &Event) -> Option<String> {
         Event::HazardDrawn { hazard, damage, .. } => Some(format!("¡{hazard}! (-{damage})")),
         Event::WanderingMonster { name, .. } => Some(format!("¡Monstruo errante: {name}!")),
         Event::MonstersSummoned { name, count, .. } => Some(format!("¡{name} invoca {count}!")),
-        Event::PotionDrunk { name, potion, .. } => {
+        Event::PotionDrunk {
+            name, potion, roll, ..
+        } => {
             let titulo = crate::game::cartas::titulo_o(potion, potion);
-            Some(format!("{name} bebe {titulo}."))
+            if let Some(roll) = roll {
+                Some(format!("{name} bebe {titulo} (dado rojo {roll})."))
+            } else {
+                Some(format!("{name} bebe {titulo}."))
+            }
         }
         Event::LootTaken {
             name,

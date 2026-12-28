@@ -458,6 +458,10 @@ pub enum Event {
         name: String,
         potion: String,
         text: String,
+        /// Resultado de la tirada de Dado Rojo si la poción lo exige
+        /// (p. ej. Poción Curativa: restaura 1d6 PC).
+        #[serde(default)]
+        roll: Option<u8>,
     },
     LootTaken {
         hero: crate::entity::EntityId,
@@ -903,7 +907,7 @@ impl Event {
                 name, potion, text, ..
             } => {
                 let titulo = crate::game::cartas::titulo_o(potion, potion);
-                let cuerpo = crate::game::cartas::texto_o(potion, text);
+                let cuerpo = text.trim().trim_end_matches('.');
                 format!("{name} bebe {titulo}: {cuerpo}.")
             }
             Event::LootTaken {

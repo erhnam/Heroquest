@@ -9440,9 +9440,9 @@ impl Board {
                     .map(|(i, _)| i)
             });
             if let Some(index) = best
-                && let Some((potion, text)) = self
+                && let Some((potion, text, roll)) = self
                     .entity_mut(id)
-                    .and_then(|e| e.drink_potion(index, dice))
+                    .and_then(|e| e.drink_potion_with_roll(index, dice))
                 && self.entity(id).map(|e| e.is_alive()).unwrap_or(false)
                 && let Some(entity) = self.entity(id)
             {
@@ -9451,6 +9451,7 @@ impl Board {
                     name: entity.name().to_string(),
                     potion: potion.clone(),
                     text: text.clone(),
+                    roll,
                 });
                 events.push(Event::Info(format!(
                     "¡{} se salva de la muerte con {}!",
@@ -10887,10 +10888,10 @@ impl Board {
                     skipped.push(drawn.name);
                     continue;
                 }
-                let text = self
+                let (text, roll) = self
                     .entity_mut(hero)
-                    .map(|entity| entity.apply_potion_effect(&drawn.effect, dice))
-                    .unwrap_or_default();
+                    .map(|entity| entity.apply_potion_effect_with_roll(&drawn.effect, dice))
+                    .unwrap_or_else(|| (String::new(), None));
                 let prefix = if skipped.is_empty() {
                     String::new()
                 } else {
@@ -10901,6 +10902,7 @@ impl Board {
                     name,
                     potion: format!("{hand_potion} → {}", drawn.name),
                     text: format!("{prefix}saca «{}» del mazo de Alquimia: {text}", drawn.name),
+                    roll,
                 });
                 self.after_potion_effect(hero, &drawn.effect, turn, &mut events);
                 return events;
@@ -10910,6 +10912,7 @@ impl Board {
                 name,
                 potion: hand_potion,
                 text: "El mazo de Alquimia está vacío o no tiene una carta aplicable.".into(),
+                roll: None,
             });
             return events;
         }
@@ -10917,14 +10920,15 @@ impl Board {
         let celerity = matches!(effect, Some(crate::entity::shared::PotionEffect::Celerity));
         match self
             .entity_mut(hero)
-            .and_then(|e| e.drink_potion(index, dice))
+            .and_then(|e| e.drink_potion_with_roll(index, dice))
         {
-            Some((potion, text)) => {
+            Some((potion, text, roll)) => {
                 events.push(Event::PotionDrunk {
                     hero,
                     name,
                     potion,
                     text,
+                    roll,
                 });
                 if vision {
                     events.extend(self.reveal_visible_secrets(hero));

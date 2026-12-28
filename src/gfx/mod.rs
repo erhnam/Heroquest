@@ -602,6 +602,24 @@ fn dice_rolls_for(
                     });
                 }
             }
+            Event::PotionDrunk {
+                name,
+                potion,
+                text,
+                roll: Some(roll),
+                ..
+            } => {
+                let titulo = crate::game::cartas::titulo_o(potion, potion);
+                rolls.push_back(DiceRoll {
+                    after_steps: moves,
+                    title: format!("{name} bebe {titulo}"),
+                    faces: vec![DiceFaceView::Red(*roll)],
+                    faces2: Vec::new(),
+                    faces2_slots: 0,
+                    result: text.clone(),
+                    duel: None,
+                });
+            }
             Event::AttackResolved {
                 attacker,
                 attacker_name,
@@ -1584,6 +1602,23 @@ mod tests {
         assert_eq!(roll.faces.len(), 3);
         assert_eq!(roll.faces2.len(), 1);
         assert_eq!(roll.faces2_slots, 1);
+    }
+
+    #[test]
+    fn potion_red_die_roll_builds_visual_tray() {
+        let event = Event::PotionDrunk {
+            hero: EntityId(1),
+            name: "Sacerdote Guerrero".to_string(),
+            potion: "Poción de curación".to_string(),
+            text: "restaura 4 Puntos Corporales (dado rojo: 4)".to_string(),
+            roll: Some(4),
+        };
+        let rolls = dice_rolls_for(&[event], None, None);
+        assert_eq!(rolls.len(), 1);
+        assert!(rolls[0].title.contains("Sacerdote Guerrero"));
+        assert_eq!(rolls[0].faces.len(), 1);
+        assert!(matches!(rolls[0].faces[0], state::DiceFaceView::Red(4)));
+        assert!(rolls[0].result.contains("dado rojo: 4"));
     }
 
     #[test]

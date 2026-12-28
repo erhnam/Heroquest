@@ -185,10 +185,26 @@ fn pocion_tras_mover_y_atacar_y_cierra_el_turno() {
     );
 
     let events = state.apply(Action::DrinkPotion { potion: 0 });
+    let drunk = events
+        .iter()
+        .find_map(|e| match e {
+            Event::PotionDrunk {
+                name,
+                potion,
+                text,
+                roll,
+                ..
+            } => Some((name, potion, text, roll)),
+            _ => None,
+        })
+        .expect("debe registrarse la poción bebida");
+    assert_eq!(*drunk.3, Some(4), "la Poción Curativa tira 1 Dado Rojo");
+    assert!(drunk.2.contains("dado rojo: 4"), "{}", drunk.2);
     assert!(
-        events
-            .iter()
-            .any(|e| matches!(e, Event::PotionDrunk { .. }))
+        drunk.0.contains("Poción curativa") || drunk.1.contains("Poción curativa"),
+        "nombre de poción: {} / {}",
+        drunk.0,
+        drunk.1
     );
     assert_eq!(state.board.entity(hero).unwrap().vitality.body, 8);
     assert!(
