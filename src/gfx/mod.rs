@@ -1132,6 +1132,87 @@ fn resolve_batch(game: &mut GameState, ui: &mut UiState, action: Option<crate::A
     }
 }
 
+/// Placa superior del objetivo, sin solaparse con el indicador de zoom.
+fn draw_objective_plate(game: &GameState, ui_state: &UiState) {
+    let pal = theme::palette(ui_state.high_contrast, ui_state.colorblind);
+    let side_panel = if ui_state.debug_revealed { 340.0 } else { 10.0 };
+    // Mismo ancho que `map::draw_map_view_pill`; si no cabe, ocupa todo el ancho útil.
+    let zoom_x = screen_width() - side_panel - 248.0 - 8.0;
+    let right = if zoom_x >= 120.0 {
+        zoom_x - 8.0
+    } else {
+        screen_width() - side_panel - 8.0
+    };
+    let max_w = (right - 10.0).max(120.0);
+    let base = 14u16;
+    let px = menu::scaled(base as f32);
+    let text = format!("Objetivo: {}", game.objective_text());
+    let fitted = menu::ellipsis(&text, (max_w - 24.0).max(40.0), base);
+    let tw = measure_text(&fitted, None, px.round() as u16, 1.0).width;
+    let w = (tw + 24.0).min(max_w);
+    let h = (px + 12.0).max(26.0);
+    let rect = Rect::new(10.0, toolbar::TOP_H + 4.0, w, h);
+    ui::beveled_panel(rect, pal.panel, pal.bronze, false);
+    draw_rectangle(rect.x + 1.0, rect.y + 1.0, 3.0, rect.h - 2.0, pal.gold);
+    let d = measure_text(&fitted, None, px.round() as u16, 1.0);
+    draw_text(
+        &fitted,
+        rect.x + 13.0,
+        rect.y + rect.h * 0.5 + d.height * 0.5 - px * 0.16,
+        px,
+        pal.gold_hi,
+    );
+}
+
+/// Banda inferior con el mensaje de estado, con hasta dos líneas y elipsis.
+fn draw_status_plate(ui_state: &UiState) {
+    if ui_state.status.trim().is_empty() {
+        return;
+    }
+    let pal = theme::palette(ui_state.high_contrast, ui_state.colorblind);
+    let side_panel = if ui_state.debug_revealed { 340.0 } else { 10.0 };
+    let max_w = (screen_width() - side_panel - 20.0).max(140.0);
+    let base = 14u16;
+    let px = menu::scaled(base as f32);
+    let line_h = px + 5.0;
+    let inner_max = (max_w - 28.0).max(40.0);
+    let lines = menu::wrap_all(&ui_state.status, inner_max, base);
+    let mut shown: Vec<String> = lines.iter().take(2).cloned().collect();
+    if lines.len() > 2
+        && let Some(last) = shown.last_mut()
+    {
+        let rest = lines[2..].join(" ");
+        *last = menu::ellipsis(&format!("{last} {rest}"), inner_max, base);
+    }
+    for line in &mut shown {
+        *line = menu::ellipsis(line, inner_max, base);
+    }
+    if shown.is_empty() {
+        return;
+    }
+    let max_line_w = shown
+        .iter()
+        .map(|l| measure_text(l, None, px.round() as u16, 1.0).width)
+        .fold(0.0, f32::max);
+    let w = (max_line_w.min(inner_max) + 28.0).min(max_w);
+    let h = shown.len() as f32 * line_h + 12.0;
+    let y = (screen_height() - h - 8.0).max(toolbar::TOP_H + 8.0);
+    let rect = Rect::new(10.0, y, w, h);
+    ui::beveled_panel(rect, pal.panel, pal.bronze, false);
+    draw_rectangle(rect.x + 1.0, rect.y + 1.0, 3.0, rect.h - 2.0, pal.gold);
+    for (i, line) in shown.iter().enumerate() {
+        let d = measure_text(line, None, px.round() as u16, 1.0);
+        let cy = rect.y + 6.0 + line_h * (i as f32 + 0.5);
+        draw_text(
+            line,
+            rect.x + 14.0,
+            cy + d.height * 0.5 - px * 0.16,
+            px,
+            pal.text,
+        );
+    }
+}
+
 /// Un frame de partida. Devuelve la pantalla siguiente si hay transición.
 fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen> {
     // F2: interruptor de depuración. Al revelar recarga la misión del disco
@@ -1452,34 +1533,12 @@ fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen
     ui.snap_to_hero(game);
     map::draw(game, ui, &layout, assets);
     toolbar::draw(game, ui, assets);
-    toolbar::draw_hero_bar(game, ui);
+    toolbar::draw_hero_bar(game, ui, assets);
     // Objetivo siempre visible, sin abrir el panel de depuración.
-    let objective = format!("Objetivo: {}", game.objective_text());
-    let ow = measure_text(&objective, None, 16, 1.0).width;
-    draw_rectangle(
-        10.0,
-        toolbar::TOP_H + 4.0,
-        ow + 18.0,
-        24.0,
-        Color::new(0.08, 0.07, 0.11, 0.82),
-    );
-    draw_text(
-        &objective,
-        19.0,
-        toolbar::TOP_H + 21.0,
-        16.0,
-        Color::new(0.95, 0.80, 0.35, 1.0),
-    );
+    draw_objective_plate(game, ui);
     panels::draw(game, ui);
     modals::draw(game, ui, assets);
-
-    draw_text(
-        &ui.status,
-        10.0,
-        screen_height() - 12.0,
-        18.0,
-        Color::new(1.0, 0.95, 0.70, 1.0),
-    );
+    draw_status_plate(ui);
     let attack_pointer = ui.mode == state::InputMode::Attack
         && game.phase == Phase::HeroTurn
         && ui.modal == Modal::None;
