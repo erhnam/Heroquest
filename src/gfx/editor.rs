@@ -4590,6 +4590,7 @@ impl EditorState {
         let Some(sel) = self.selected() else {
             return false;
         };
+        self.drag = None;
         match sel.kind {
             SelectionKind::Hero | SelectionKind::Monster => {
                 self.status = "Héroes y monstruos no tienen orientación que girar.".into();
@@ -9725,7 +9726,9 @@ fn selection_hits_at(
     my: f32,
 ) -> Vec<EditorSelection> {
     let mut hits = Vec::new();
-    if let Some(i) = door_hit_at_pixel(ed, mx, my) {
+    if !ed.doors.is_empty()
+        && let Some(i) = door_hit_at_pixel(ed, mx, my)
+    {
         hits.push(EditorSelection {
             kind: SelectionKind::Door,
             index: i,
@@ -18241,17 +18244,12 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                     handle_door_lock_key(ed);
                 }
                 if is_mouse_button_pressed(MouseButton::Left) && !over_panel {
-                    let mut hit_selected = false;
-                    if let Some(sel) = ed.selected()
-                        && selection_hit_at(ed, sel, cell, mx, my)
-                        && let Some((cx, cy)) = cell
-                    {
-                        ed.select_placed(sel.kind, sel.index, cx, cy);
-                        hit_selected = true;
-                    }
-                    if !hit_selected {
-                        select_object_at_cursor(ed, cell, mx, my);
-                    }
+                    // Resuelve siempre el objeto superior bajo el cursor: si
+                    // hay otra pieza encima de la seleccionada (o dentro de
+                    // una loseta seleccionada) debe poder elegirse; si se
+                    // pulsa la misma pieza seleccionada, select_placed
+                    // conserva el arrastre.
+                    select_object_at_cursor(ed, cell, mx, my);
                 }
                 if is_key_pressed(KeyCode::Enter) {
                     set_editor_step(ed, EditorStep::Effects);
@@ -21676,6 +21674,85 @@ mod tests {
         assert!(ed.delete_selected());
         assert!(ed.monsters.is_empty());
         assert_eq!(ed.heroes.len(), 1, "borrar el monstruo no toca al héroe");
+    }
+
+    #[test]
+    fn editor_can_select_another_object_after_rotating_or_deleting() {
+        let mut ed = floor_editor(12, 10, 1);
+        ed.room_tiles.push(crate::map::RoomTile {
+            room: 1,
+            image: "Throne_room".to_string(),
+            kind: crate::map::RoomTileKind::Normal,
+            x: 0,
+            y: 0,
+            w: 6,
+            h: 4,
+            rotation: 0,
+            doors: Vec::new(),
+        });
+        for (x, y, name) in [(2, 2, "Mesa"), (5, 5, "Cofre"), (7, 3, "Mesa")] {
+            ed.furniture.push(EditorFurniture {
+                x,
+                y,
+                name: name.to_string(),
+                symbol: name.chars().next().unwrap_or('?'),
+                blocks_movement: true,
+                blocks_vision: matches!(name, "Mesa"),
+            });
+        }
+        // Elegir A, girar: luego se puede elegir B.
+        assert!(select_object_at_cursor(&mut ed, Some((2, 2)), 0.0, 0.0));
+        let a_furniture = matches!(
+            ed.selected(),
+            Some(EditorSelection {
+                kind: SelectionKind::Furniture,
+                ..
+            })
+        );
+        assert!(a_furniture);
+        let selected_a = ed.selected().unwrap();
+        assert!(ed.rotate_selected());
+        assert!(select_object_at_cursor(&mut ed, Some((5, 5)), 0.0, 0.0));
+        assert!(matches!(
+            ed.selected(),
+            Some(EditorSelection {
+                kind: SelectionKind::Furniture,
+                index: 1
+            })
+        ));
+        assert_ne!(ed.selected(), Some(selected_a));
+
+        // Si se seleccionó una loseta y se giró, pulsar un objeto dentro de
+        // ella elige el objeto (no vuelve a quedar atrapada la loseta).
+        assert!(select_object_at_cursor(&mut ed, Some((1, 3)), 0.0, 0.0));
+        assert!(matches!(
+            ed.selected(),
+            Some(EditorSelection {
+                kind: SelectionKind::RoomTile,
+                ..
+            })
+        ));
+        assert!(ed.rotate_selected());
+        assert!(select_object_at_cursor(&mut ed, Some((5, 5)), 0.0, 0.0));
+        assert!(matches!(
+            ed.selected(),
+            Some(EditorSelection {
+                kind: SelectionKind::Furniture,
+                index: 1
+            })
+        ));
+
+        // Borrar el objeto seleccionado deja elegir inmediatamente otro.
+        assert!(ed.delete_selected());
+        assert!(ed.selected().is_none());
+        assert!(select_object_at_cursor(&mut ed, Some((7, 3)), 0.0, 0.0));
+        assert!(matches!(
+            ed.selected(),
+            Some(EditorSelection {
+                kind: SelectionKind::Furniture,
+                index: 1
+            })
+        ));
     }
 
     #[test]
