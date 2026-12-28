@@ -200,11 +200,15 @@ fn backdrop(assets: &Assets, w: f32, h: f32) {
     }
 }
 
-/// Imagen de portada oficial (`images/portada.jpg`) como fondo del menú
-/// principal: cubre la pantalla, alineada arriba para no recortar el logo,
-/// con un scrim y viñeta suaves para que los paneles sigan siendo legibles.
+/// Imagen de portada oficial como fondo del menú principal: cubre la
+/// pantalla, alineada arriba para no recortar el logo, con un scrim y viñeta
+/// suaves para que los paneles sigan siendo legibles. Se usa la copia PNG de
+/// `images/portada.jpg` porque Macroquad solo decodifica PNG/TGA.
 fn cover_backdrop(assets: &Assets, w: f32, h: f32) -> bool {
-    let Some(tex) = assets.get("images/portada.jpg") else {
+    let Some(tex) = assets
+        .get("images/portada.png")
+        .or_else(|| assets.get("images/portada.jpg"))
+    else {
         backdrop(assets, w, h);
         return false;
     };
