@@ -257,6 +257,14 @@ pub async fn run() {
                 m.fullscreen = !full;
             }
         }
+        let custom_cursor = matches!(
+            &screen,
+            Screen::Game(game)
+                if game.ui.mode == state::InputMode::Attack
+                    && game.game.phase == Phase::HeroTurn
+                    && game.ui.modal == Modal::None
+        );
+        macroquad::input::show_mouse(!custom_cursor);
         clear_background(Color::new(0.10, 0.10, 0.14, 1.0));
         let transition: Option<Screen> = match &mut screen {
             Screen::Menu(m) => start_frame(m, &assets),
@@ -772,45 +780,44 @@ fn dice_rolls_for(
                 // Los hechizos con tirada ya tienen su propia bandeja; el
                 // resto de hechizos/pergaminos dirigidos se muestran también
                 // como enfrentamiento con su objetivo.
-                if !rolled_spells.contains(spell.as_str()) {
-                    if let (Some(tname), Some(tpos)) = (target_name.as_deref(), target_pos) {
-                        let target = sides.and_then(|m| {
-                            m.iter()
-                                .find(|(_, s)| s.pos == (tpos.x, tpos.y) && s.name == tname)
-                                .map(|(id, s)| (*id, s.clone()))
+                if !rolled_spells.contains(spell.as_str())
+                    && let (Some(tname), Some(tpos)) = (target_name.as_deref(), target_pos)
+                {
+                    let target = sides.and_then(|m| {
+                        m.iter()
+                            .find(|(_, s)| s.pos == (tpos.x, tpos.y) && s.name == tname)
+                            .map(|(id, s)| (*id, s.clone()))
+                    });
+                    if let Some((target_id, mut defender)) = target
+                        && target_id != *caster
+                    {
+                        defender.dice = 0;
+                        let attacker = duel_side_lookup(sides, *caster, caster_name, 0);
+                        let (damage, killed) = match sides_after {
+                            Some(after) => match after.get(&target_id) {
+                                Some(post) => {
+                                    (defender.body.saturating_sub(post.body), post.body == 0)
+                                }
+                                None => (defender.body.max(1), true),
+                            },
+                            None => (0, false),
+                        };
+                        rolls.push_back(DiceRoll {
+                            after_steps: moves,
+                            title: format!("{spell} ({caster_name})"),
+                            faces: Vec::new(),
+                            faces2: Vec::new(),
+                            faces2_slots: 0,
+                            result: text.clone(),
+                            duel: Some(state::DuelInfo {
+                                attacker,
+                                defender,
+                                damage,
+                                killed,
+                                attacker_role: "Lanzador",
+                                defender_role: "Objetivo",
+                            }),
                         });
-                        if let Some((target_id, mut defender)) = target {
-                            if target_id != *caster {
-                                defender.dice = 0;
-                                let attacker = duel_side_lookup(sides, *caster, caster_name, 0);
-                                let (damage, killed) = match sides_after {
-                                    Some(after) => match after.get(&target_id) {
-                                        Some(post) => (
-                                            defender.body.saturating_sub(post.body),
-                                            post.body == 0,
-                                        ),
-                                        None => (defender.body.max(1), true),
-                                    },
-                                    None => (0, false),
-                                };
-                                rolls.push_back(DiceRoll {
-                                    after_steps: moves,
-                                    title: format!("{spell} ({caster_name})"),
-                                    faces: Vec::new(),
-                                    faces2: Vec::new(),
-                                    faces2_slots: 0,
-                                    result: text.clone(),
-                                    duel: Some(state::DuelInfo {
-                                        attacker,
-                                        defender,
-                                        damage,
-                                        killed,
-                                        attacker_role: "Lanzador",
-                                        defender_role: "Objetivo",
-                                    }),
-                                });
-                            }
-                        }
                     }
                 }
             }
@@ -1424,7 +1431,7 @@ fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen
     }
     ui.snap_to_hero(game);
     map::draw(game, ui, &layout, assets);
-    toolbar::draw(game, ui);
+    toolbar::draw(game, ui, assets);
     toolbar::draw_hero_bar(game, ui);
     // Objetivo siempre visible, sin abrir el panel de depuración.
     let objective = format!("Objetivo: {}", game.objective_text());
@@ -1453,6 +1460,13 @@ fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen
         18.0,
         Color::new(1.0, 0.95, 0.70, 1.0),
     );
+    let attack_pointer = ui.mode == state::InputMode::Attack
+        && game.phase == Phase::HeroTurn
+        && ui.modal == Modal::None;
+    macroquad::input::show_mouse(!attack_pointer);
+    if attack_pointer {
+        map::draw_attack_pointer(ui, assets);
+    }
     if dirty {
         screen.autosave();
     }

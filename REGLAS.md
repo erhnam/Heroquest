@@ -383,7 +383,26 @@ Horde (cuchilla). Se ajustarán con los textos oficiales en `docs/fuentes/`.
   rinde y entrega la Ballesta.
 - **Aliados animales**: se reclutan gratis antes de la misión (solo o con
   menos de 4 Héroes), máximo uno por Héroe; no usan equipo ni reciben tesoros,
-  actúan justo después de su Héroe y se reasignan si el dueño cae.
+  actúan justo después de su Héroe y se reasignan si el dueño cae. Como acción,
+  un Héroe adyacente puede administrarles una poción si ni él ni el aliado
+  están adyacentes a un Monstruo (`Action::AdministerPotion`).
+- **Mercenarios (`Mercenary`)**: se contratan en la tienda entre misiones y
+  solo si su carta está en el `CardPool`. El Horror Congelado y La Luna del
+  Terror aportan 8 cartas: El Ballestero, La Alabardera, El Espadachín, La
+  Exploradora, Taladora, Guja, Exploradora y Ballestera. Aparecen junto a su
+  Héroe al iniciar la misión, actúan después del turno de su dueño (movimiento
+  automático y ataque), pueden abrir puertas, los Monstruos sí pueden
+  atacarlos (los aliados animales siguen sin ser objetivo) y si sobreviven a
+  la misión quedan registrados como supervivientes. El Ballestero/Ballestera
+  usan Ballesta (sin disparo adyacente salvo la Ballestera, que usa Espada
+  Ancha); Alabardera/Guja atacan en diagonal; Exploradora/Exploradora tienen
+  la habilidad de desactivar trampas del Enano.
+- **Cuerno de Guerra de Mando (`cuerno_guerra`)**: una vez por misión, como
+  acción, el Héroe puede hacerlo sonar si hay mercenarios en su misma
+  habitación: esos mercenarios actúan inmediatamente después de su turno con
+  +2 Dados Rojos de movimiento. Además, si un mercenario controlado por un
+  Héroe con el Cuerno sobrevive a una misión, puede renovarse con ese Héroe
+  por la mitad de su tarifa (redondeada hacia abajo).
 - **Mercado Negro (`[BLACK_MARKET]`)**: entre misiones vende equipo especial y
   permite vender objetos a mitad de precio.
 - **Disfraces y reputación (`[DISGUISE]`, `[REPUTATION]`)**: el grupo puede
@@ -405,8 +424,9 @@ Horde (cuchilla). Se ajustarán con los textos oficiales en `docs/fuentes/`.
 - Teclado: `A C S T U R G V B` acciones, `D/J/O` + flecha, `1-9` elige en listas,
   Espacio/Enter = terminar, `N` en tienda, `F5`/`F9` guardar/cargar.
 - **Bandeja de dados**: el jugador tira todas las tiradas (movimiento, ataque,
-  defensa, trampas, desactivar) pulsando ¡TIRAR!; los dados ruedan y caen en
-  las caras reales, con el resultado debajo. Nada se registra hasta verlos.
+  defensa, trampas, desactivar) pulsando el botón inferior ¡TIRAR!, que cambia
+  a OK cuando los dados han caído en las caras reales, con el resultado debajo.
+  Nada se registra hasta verlos.
 - Menú inicial: Campaña (3 misiones) / Campaña base (14 misiones oficiales en
   `maps/base/mision01-14.txt`) / Misión (`maps/*.txt` y `maps/base/*.txt`) /
   Cargar / Editor de Misiones / Salir. La Misión 1 es La Prueba
@@ -415,7 +435,10 @@ Horde (cuchilla). Se ajustarán con los textos oficiales en `docs/fuentes/`.
   con menos de 4 la misión es más difícil, como en el reglamento).
 - Editor de misiones (gfx): tamaño → pintar (teclas 1-0, `-`) → entidades
   (`H` héroe, `M` monstruo, `F` mueble, `Tab` cambia clase, `X`/click-dcho borra)
-  → guardar con nombre y jugar. Las salas se calculan por inundación.
+  → guardar (Ctrl+S o botón Guardar sin salir; Enter/F5 guardar y jugar; F6
+  probar borrador). Las salas se calculan por inundación. El clic derecho en
+  el modo selección deselecciona y la previsualización de puertas usa la misma
+  orientación/anclaje que la señal amarilla.
   En TUI: Editor de Misiones genera plantilla editable con `$EDITOR`.
 - Diseño y verificación en `docs/fuentes/macroquad.md`. El motor no se toca
   (`src/gfx/*` solo lee estado y emite `Action`).

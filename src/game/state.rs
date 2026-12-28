@@ -8,6 +8,7 @@ use crate::game::board::{Board, EffectContext};
 use crate::game::card_pool::CardPool;
 use crate::game::dungeon::{DungeonDeck, PendingEvent};
 use crate::game::event::{Event, EventTone};
+use crate::game::mercenary::{self, MercenaryContract, MercenaryOffer};
 use crate::game::treasure::TreasureDeck;
 use crate::map::{EffectTrigger, Map};
 use crate::turn::HeroTurnState;
@@ -377,6 +378,10 @@ pub struct GameState {
     pub pending_reward_potions: Vec<EntityId>,
     /// Fin de turno pausado esperando confirmar el mensaje de un efecto.
     pub pending_turn_end: Option<PendingTurnEnd>,
+    /// Mercenarios contratados en la tienda para la próxima misión.
+    pub hired_mercenaries: Vec<MercenaryContract>,
+    /// Mercenarios que sobrevivieron a la última misión (renovación con Cuerno).
+    pub mercenary_survivors: Vec<MercenaryContract>,
 }
 
 /// Partida guardada en disco (JSON). Los dados no se serializan: al cargar
@@ -432,6 +437,10 @@ pub struct SaveData {
     /// Fin de turno pausado esperando confirmar un mensaje de efecto.
     #[serde(default)]
     pub pending_turn_end: Option<PendingTurnEnd>,
+    #[serde(default)]
+    pub hired_mercenaries: Vec<MercenaryContract>,
+    #[serde(default)]
+    pub mercenary_survivors: Vec<MercenaryContract>,
 }
 
 pub const SAVE_VERSION: u32 = 5;
@@ -926,6 +935,8 @@ impl GameState {
             lost_heroes: Vec::new(),
             pending_reward_potions: Vec::new(),
             pending_turn_end: None,
+            hired_mercenaries: Vec::new(),
+            mercenary_survivors: Vec::new(),
         };
         let start_hero = state.board.living_heroes().first().copied();
         let mut events = state.board.fire_effects(
@@ -1523,6 +1534,15 @@ impl GameState {
                     &mut *self.dice,
                 ));
             }
+            crate::game::Action::AdministerPotion { ally, potion } => {
+                events.extend(self.board.administer_potion_to_ally(
+                    hero_id,
+                    ally,
+                    potion,
+                    &mut self.turn,
+                    &mut *self.dice,
+                ));
+            }
             crate::game::Action::UseRingOfReturn => {
                 events.extend(self.board.use_ring_of_return(hero_id, &mut self.turn));
             }
@@ -1540,6 +1560,9 @@ impl GameState {
             }
             crate::game::Action::UseShadowCloak => {
                 events.extend(self.board.use_shadow_cloak(hero_id, &mut self.turn));
+            }
+            crate::game::Action::UseWarHorn => {
+                events.extend(self.board.use_war_horn(hero_id, &mut self.turn));
             }
             crate::game::Action::UseHealingBracelet => {
                 events.extend(self.board.use_healing_bracelet(hero_id));
@@ -2124,9 +2147,12 @@ impl GameState {
         room_effects_from: usize,
     ) {
         events.extend(self.board.spawn_engendros());
-        // Delthrak: el aliado animal (Raptor) actúa tras su Héroe.
+        // Delthrak: el aliado animal (Raptor) actúa tras su Héroe. Los
+        // mercenarios contratados también, y los que recibieron la orden del
+        // Cuerno de Guerra actúan justo después con movimiento extra.
         if let Some(hero_id) = turn_hero {
             events.extend(self.board.ally_followers_turn(hero_id, &mut *self.dice));
+            events.extend(self.board.horn_mercenaries_turn(hero_id, &mut *self.dice));
         }
         // Los efectos de fin de turno pueden revelar salas o marcar el
         // objetivo: se resuelven antes de avanzar al siguiente Héroe.
@@ -2582,6 +2608,7 @@ impl GameState {
         if !self.completed_missions.contains(&current) {
             self.completed_missions.push(current.clone());
         }
+        self.record_mercenary_survivors();
         let options = self.next_mission_options();
         if options.is_empty() {
             // Última misión del camino: campaña ganada.
@@ -2700,6 +2727,255 @@ impl GameState {
         if let Some(event) = self.board.confiscate_mine_gold() {
             events.push(event);
         }
+    }
+
+    fn record_mercenary_survivors(&mut self) {
+        self.mercenary_survivors.clear();
+        let mut survivors = Vec::new();
+        for entity in self
+            .board
+            .entities
+            .iter()
+            .filter(|e| e.is_mercenary() && e.is_alive())
+        {
+            let Some(card_id) = entity.merc_card_id.clone() else {
+                continue;
+            };
+            let Some(owner_class) = entity
+                .owned_by
+                .and_then(|owner| self.board.entity(owner))
+                .filter(|owner| owner.is_hero())
+                .map(|owner| owner.identity.class.clone())
+            else {
+                continue;
+            };
+            survivors.push(MercenaryContract {
+                card_id,
+                owner_class,
+            });
+        }
+        self.mercenary_survivors = survivors;
+    }
+
+    /// Ofertas de mercenarios disponibles en la tienda para un Héroe según
+    /// el pool de cartas de la campaña. El Cuerno de Guerra de Mando permite
+    /// renovar al mismo mercenario superviviente y Héroe por la mitad.
+    pub fn mercenary_offers_for(&self, hero: EntityId) -> Vec<MercenaryOffer> {
+        let Some(hero_entity) = self.board.entity(hero) else {
+            return Vec::new();
+        };
+        if !hero_entity.is_hero() || !hero_entity.is_alive() {
+            return Vec::new();
+        }
+        let hero_class = hero_entity.identity.class.clone();
+        let has_horn = hero_entity
+            .artifacts
+            .iter()
+            .any(|a| a.eq_ignore_ascii_case("cuerno_guerra"));
+        let mut offers = Vec::new();
+        for spec in mercenary::MERCENARIES {
+            if !self.card_pool.contains_id(spec.card_id) {
+                continue;
+            }
+            let survivor = self.mercenary_survivors.iter().any(|contract| {
+                contract.card_id.eq_ignore_ascii_case(spec.card_id)
+                    && contract.owner_class.eq_ignore_ascii_case(&hero_class)
+            });
+            let discount = survivor && has_horn;
+            let price = if discount { spec.price / 2 } else { spec.price };
+            let hired = self
+                .hired_mercenaries
+                .iter()
+                .any(|contract| contract.card_id.eq_ignore_ascii_case(spec.card_id));
+            offers.push(MercenaryOffer {
+                card_id: spec.card_id.to_string(),
+                name: spec.name.to_string(),
+                description: spec.description.to_string(),
+                base_price: spec.price,
+                price,
+                hired,
+                discount,
+                survivor,
+            });
+        }
+        offers
+    }
+
+    /// Contrata un mercenario para el Héroe indicado en la tienda entre
+    /// misiones. Cobra del oro común del grupo.
+    pub fn hire_mercenary(&mut self, hero: EntityId, card_id: &str) -> Vec<Event> {
+        let mut events = Vec::new();
+        if self.phase != Phase::Shop {
+            events.push(Event::Info(
+                "Los mercenarios solo se contratan entre misiones.".into(),
+            ));
+            return events;
+        }
+        let Some(offer) = self
+            .mercenary_offers_for(hero)
+            .into_iter()
+            .find(|offer| offer.card_id.eq_ignore_ascii_case(card_id))
+        else {
+            events.push(Event::Info(
+                "Ese mercenario no está disponible en esta campaña.".into(),
+            ));
+            return events;
+        };
+        if offer.hired {
+            events.push(Event::Info(format!(
+                "{} ya está contratado para la próxima misión.",
+                offer.name
+            )));
+            return events;
+        }
+        if self.group_gold() < offer.price {
+            events.push(Event::Info(format!(
+                "El grupo solo tiene {} de oro; {} cuesta {}.",
+                self.group_gold(),
+                offer.name,
+                offer.price
+            )));
+            return events;
+        }
+        let hero_name = self
+            .board
+            .entity(hero)
+            .map(|entity| entity.name().to_string())
+            .unwrap_or_else(|| "El Héroe".into());
+        // Reúne el oro igual que en las compras de tienda.
+        let mut missing = offer
+            .price
+            .saturating_sub(self.board.entity(hero).map(|e| e.gold).unwrap_or(0));
+        if missing > 0 {
+            let others: Vec<EntityId> = self
+                .board
+                .living_heroes()
+                .into_iter()
+                .filter(|id| *id != hero)
+                .collect();
+            for id in others {
+                if missing == 0 {
+                    break;
+                }
+                let taken = self
+                    .board
+                    .entity(id)
+                    .map(|e| e.gold.min(missing))
+                    .unwrap_or(0);
+                if taken > 0 {
+                    if let Some(entity) = self.board.entity_mut(id) {
+                        entity.gold -= taken;
+                    }
+                    if let Some(entity) = self.board.entity_mut(hero) {
+                        entity.gold += taken;
+                    }
+                    missing -= taken;
+                }
+            }
+        }
+        if let Some(entity) = self.board.entity_mut(hero) {
+            entity.gold = entity.gold.saturating_sub(offer.price);
+        }
+        let owner_class = self
+            .board
+            .entity(hero)
+            .map(|e| e.identity.class.clone())
+            .unwrap_or_else(|| "Hero".into());
+        self.hired_mercenaries.push(MercenaryContract {
+            card_id: offer.card_id.clone(),
+            owner_class,
+        });
+        events.push(Event::ShopBought {
+            hero,
+            name: hero_name,
+            item: format!("Mercenario: {}", offer.name),
+            price: offer.price,
+        });
+        events
+    }
+
+    fn mercenary_spawn_spot(&self, owner: EntityId) -> Option<crate::entity::Position> {
+        if let Some(pos) = self.board.free_adjacent_to(owner) {
+            return Some(pos);
+        }
+        let origin = self.board.position_of(owner)?;
+        let room = self.board.map.room_id_at(origin.x, origin.y);
+        for radius in 1i32..=6 {
+            for dy in -radius..=radius {
+                for dx in -radius..=radius {
+                    if dx.abs().max(dy.abs()) != radius {
+                        continue;
+                    }
+                    let pos = origin.offset(dx, dy);
+                    if self.board.map.in_bounds(pos.x, pos.y)
+                        && self.board.map.room_id_at(pos.x, pos.y) == room
+                        && self.board.map.is_walkable(pos.x, pos.y)
+                        && self.board.blocking_furniture_at(pos.x, pos.y).is_none()
+                        && self.board.entity_at(pos.x, pos.y).is_none()
+                    {
+                        return Some(pos);
+                    }
+                }
+            }
+        }
+        None
+    }
+
+    fn deploy_hired_mercenaries(&mut self) -> Vec<Event> {
+        let hires = std::mem::take(&mut self.hired_mercenaries);
+        self.mercenary_survivors.clear();
+        let mut events = Vec::new();
+        for contract in hires {
+            let Some(spec) = mercenary::spec_by_card_id(&contract.card_id) else {
+                continue;
+            };
+            if self
+                .board
+                .entities
+                .iter()
+                .any(|e| e.is_mercenary() && e.merc_card_id.as_deref() == Some(spec.card_id))
+            {
+                continue;
+            }
+            let Some(owner) = self
+                .board
+                .entities
+                .iter()
+                .find(|e| {
+                    e.is_hero()
+                        && e.is_alive()
+                        && e.identity.class.eq_ignore_ascii_case(&contract.owner_class)
+                })
+                .map(|e| e.id)
+            else {
+                events.push(Event::Info(format!(
+                    "{} no puede unirse: su Héroe no está disponible.",
+                    spec.name
+                )));
+                continue;
+            };
+            let Some(pos) = self.mercenary_spawn_spot(owner) else {
+                events.push(Event::Info(format!(
+                    "No hay casilla libre junto a su Héroe para {}.",
+                    spec.name
+                )));
+                continue;
+            };
+            let owner_name = self
+                .board
+                .entity(owner)
+                .map(|e| e.name().to_string())
+                .unwrap_or_default();
+            let room = self.board.map.room_id_at(pos.x, pos.y);
+            if let Some(merc) = mercenary::new_mercenary(&contract.card_id, owner, pos, room) {
+                self.board.add_entity(merc);
+                events.push(Event::Info(format!(
+                    "{} se une al grupo de {} en ({},{}).",
+                    spec.name, owner_name, pos.x, pos.y
+                )));
+            }
+        }
+        events
     }
 
     /// Entrega la poción elegida al siguiente Héroe pendiente de la
@@ -3346,6 +3622,7 @@ impl GameState {
                 self.missions.len()
             )
         }));
+        events.extend(self.deploy_hired_mercenaries());
         let start_hero = self.board.living_heroes().first().copied();
         events.extend(self.board.fire_effects(
             EffectTrigger::Start,
@@ -3439,6 +3716,8 @@ impl GameState {
             lost_heroes: self.lost_heroes.clone(),
             pending_reward_potions: self.pending_reward_potions.clone(),
             pending_turn_end: self.pending_turn_end,
+            hired_mercenaries: self.hired_mercenaries.clone(),
+            mercenary_survivors: self.mercenary_survivors.clone(),
         })
     }
 
@@ -3505,6 +3784,8 @@ impl GameState {
             lost_heroes: data.lost_heroes,
             pending_reward_potions: data.pending_reward_potions,
             pending_turn_end: data.pending_turn_end,
+            hired_mercenaries: data.hired_mercenaries,
+            mercenary_survivors: data.mercenary_survivors,
         };
         // Guardados antiguos de Delthrak: el flag del mapa podía faltar o
         // venir a false; se deriva de la ruta de la campaña/misiones.

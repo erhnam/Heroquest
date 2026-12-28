@@ -383,9 +383,20 @@ pub struct Entity {
     /// Delthrak: bendición activa del estanque (+1 Cuerpo máximo).
     #[serde(default)]
     pub pool_bonus_body: bool,
-    /// Delthrak: dueño de un aliado animal (Raptor del Brazalete).
+    /// Delthrak: dueño de un aliado animal (Raptor del Brazalete) o Héroe
+    /// que controla a un mercenario contratado.
     #[serde(default)]
     pub owned_by: Option<EntityId>,
+    /// Carta de mercenario que representa esta ficha (None para otros aliados).
+    #[serde(default)]
+    pub merc_card_id: Option<String>,
+    /// El Héroe ya hizo sonar el Cuerno de Guerra de Mando esta misión.
+    #[serde(default)]
+    pub war_horn_used: bool,
+    /// Mercenario que recibió la orden del Cuerno y debe actuar tras el turno
+    /// del Héroe que lo hizo sonar.
+    #[serde(default)]
+    pub horn_ordered: bool,
     /// PNJ rescatable: al acercarse un Héroe se libera y activa esta bandera.
     #[serde(default)]
     pub rescue_flag: Option<String>,
@@ -443,11 +454,16 @@ impl Entity {
         self.entity_type == EntityType::Npc
     }
 
+    /// ¿Es un mercenario contratado (El Horror Congelado / La Luna del Terror)?
+    pub fn is_mercenary(&self) -> bool {
+        self.is_ally() && self.merc_card_id.is_some()
+    }
+
     /// ¿Es un aliado animal (Lobo, Alegraíz, Raptor…)? Se controla tras el
     /// turno de su Héroe, no usa equipo ni recibe tesoros y solo puede haber
     /// uno por Héroe.
     pub fn is_animal_ally(&self) -> bool {
-        if !self.is_ally() {
+        if !self.is_ally() || self.is_mercenary() {
             return false;
         }
         let race = crate::entity::enemy::normalize_race(&self.identity.race);

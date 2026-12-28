@@ -92,6 +92,12 @@ pub enum Action {
     DrinkPotion {
         potion: usize,
     },
+    /// Administrar una poción a un aliado animal adyacente (acción; ni el
+    /// Héroe ni el aliado pueden estar adyacentes a un Monstruo).
+    AdministerPotion {
+        ally: crate::entity::EntityId,
+        potion: usize,
+    },
     /// Usar el Anillo del Retorno (devuelve a los héroes visibles al inicio).
     UseRingOfReturn,
     /// Delthrak: usar el Brazalete Raptoguardián para invocar al aliado Raptor.
@@ -116,6 +122,8 @@ pub enum Action {
     },
     /// Activar el Manto de las Sombras (acción, 1/misión).
     UseShadowCloak,
+    /// Hacer sonar el Cuerno de Guerra de Mando (acción, 1/misión).
+    UseWarHorn,
     /// Usar el Brazalete de Curación (1/misión; gratis).
     UseHealingBracelet,
     /// Leer el Tomo de Hechicero (1/misión; gratis).

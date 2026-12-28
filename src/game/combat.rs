@@ -21,9 +21,13 @@ impl Board {
         if a.is_npc() || t.is_npc() {
             return false;
         }
-        // Los aliados animales pueden atacar monstruos, pero no son objetivo
-        // de héroes ni de monstruos por ahora.
-        if (a.is_ally() && !t.is_enemy()) || t.is_ally() {
+        // Los aliados (animales y mercenarios) atacan monstruos. Los héroes
+        // no atacan a sus aliados; los monstruos solo pueden atacar a los
+        // mercenarios (los animales siguen siendo no objetivo).
+        if a.is_ally() && !t.is_enemy() {
+            return false;
+        }
+        if t.is_ally() && (!a.is_enemy() || !t.is_mercenary()) {
             return false;
         }
         // Un héroe dominado ataca a otros héroes como un monstruo.
@@ -33,10 +37,14 @@ impl Board {
         if a.has_ranged_attack() {
             let distance = a.position.manhattan(&t.position) as u32;
             let min_range = a.weapon.as_ref().map(|w| w.min_range).unwrap_or(1);
-            // La Ballesta no puede disparar a un Monstruo adyacente.
-            return distance >= min_range
-                && distance <= a.attack_range()
-                && self.line_of_sight(a.position, t.position);
+            // La Ballesta no puede disparar a un Monstruo adyacente; la
+            // Ballestera sí puede atacar en adyacente con su Espada Ancha.
+            if distance >= min_range {
+                return distance <= a.attack_range() && self.line_of_sight(a.position, t.position);
+            }
+            if !crate::game::mercenary::has_melee_fallback(a.merc_card_id.as_deref()) {
+                return false;
+            }
         }
         if !a.can_attack_melee(t) {
             return false;

@@ -8,6 +8,7 @@ pub mod difficulty;
 pub mod dungeon;
 pub mod event;
 pub mod magic;
+pub mod mercenary;
 pub mod profile;
 pub mod shop;
 pub mod state;
@@ -20,6 +21,7 @@ pub use card_pool::{CardCategory, CardPool};
 pub use difficulty::Difficulty;
 pub use dungeon::{DungeonCard, DungeonDeck, PendingEvent};
 pub use event::{Action, Direction, Event, EventTone};
+pub use mercenary::{MercenaryContract, MercenaryOffer, MercenarySpec};
 pub use profile::{ProfileData, ProfileSummary, list_profiles, load_profile, save_profile};
 pub use shop::{ShopEffect, ShopItem};
 pub use state::{

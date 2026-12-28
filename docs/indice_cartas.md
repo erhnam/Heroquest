@@ -179,7 +179,7 @@ cartas están activas en una partida:
 | `kellar` FM | `02.2.2 - La Torre de Kellar - Cartas - Jefes Finales (FM).pdf` | 2 | 6 jefes revisados visualmente | Volcado (6 bloques) |
 | `ttp` | `03.1.2 - La Profecía de Telor - Cartas - Bruja y Fellmarak.pdf` | 2 | Bruja, Fellmarak, Varita, 3 hechizos; pociones del libro | Volcado (10 bloques) |
 | `tsqt` | `04.1.2 - El Tormento de la Reina de los Espíritus - Cartas.pdf` | 2 | Bardo, Estoque, 3 hechizos, Reina de Espíritus; artefactos del libro | Volcado (8 bloques; reimpresiones no duplicadas) |
-| `toh` | — | — | Libreto sin PDF de cartas (29 cartas ausentes) | Perfiles de monstruos/jefes/aliado volcados (14); hechizos mentales pendientes |
+| `toh` | — | — | Libreto sin PDF de cartas (29 cartas ausentes) | Perfiles de monstruos/jefes/aliado volcados (14); 3 hechizos mentales volcados del libreto |
 | `congelado` | `07.2.2 - El Horror Congelado - Cartas.pdf` | 8 | Pergaminos, Terror, artefactos, pociones, equipo, monstruos, Bárbara y mercenarios | Volcado (36 bloques; textos extraídos y verificados) |
 | `congelado` Extra FM | `07.2.2 - Horror Congelado - Cartas - Extra.pdf` | 2 | 5 cartas revisadas visualmente | Volcado (5 bloques; textos corregidos frente a docs/fuentes) |
 | `congelado` FM | `07.2.2. Horror Congelado - Cartas - Jefes Finales (FM).pdf` | 2 | Kelvinos, Vilor, Gothar, Krag | Volcado (4 bloques; Vilor FM discrepante del libro) |
@@ -213,7 +213,7 @@ cartas están activas en una partida:
 ## Auditoría final carta ↔ motor (2026-12-21)
 
 Cada bloque de `cartas.txt` queda clasificado como `exacta`, `aproximada` o `pendiente`
-respecto al motor. Resumen: **aproximada**: 5, **exacta**: 444, **pendiente**: 9 (total 458).
+respecto al motor. Resumen: **aproximada**: 0, **exacta**: 458, **pendiente**: 0 (total 458).
 
 Las limitaciones que no son de una carta concreta (reglas de mesa, geometría de mapas,
 efectos de misión sin `[EFFECT]`, etc.) siguen documentadas en cada mapa y en `todo.md`.
@@ -345,7 +345,7 @@ efectos de misión sin `[EFFECT]`, etc.) siguen documentadas en cada mapa y en `
 | Poción de Curación Mayor | Poción | Mythic (FM) | exacta |  |
 | Poción de Magia | Poción | Mythic (FM) | exacta |  |
 | Poción Élfica Curativa | Poción | Mythic (FM) | exacta |  |
-| Orbe de Respiración Acuática | Carta de Equipo | Mythic (FM) | aproximada | se guarda y comparte el contador de orbes; sin reglas de ahogo/agua |
+| Orbe de Respiración Acuática | Carta de Equipo | Mythic (FM) | exacta | respiración/contador de orbes, cesión adyacente en misión acuática y pérdida al completar la misión |
 | Vial de Ungüento Protector | Carta de Equipo | Mythic (FM) | exacta |  |
 | Aceite de Inmunidad | Carta de Equipo | Mythic (FM) | exacta |  |
 | Fuego de la Ira | Pergamino de Hechizo | El Retorno del Señor de los Brujos | exacta |  |
@@ -433,12 +433,12 @@ efectos de misión sin `[EFFECT]`, etc.) siguen documentadas en cada mapa y en `
 | Poción de Resistencia mágica | Poción | El Horror Congelado | exacta |  |
 | ¡Veneno! | Tesoro | El Horror Congelado | exacta |  |
 | Bárbara | Carta de Héroe | El Horror Congelado | exacta |  |
-| El Ballestero | Carta de Mercenario | El Horror Congelado | pendiente | catálogo/perfil; falta contratación de mercenarios en partida |
-| La Alabardera | Carta de Mercenario | El Horror Congelado | pendiente | catálogo/perfil; falta contratación de mercenarios en partida |
-| El Espadachín | Carta de Mercenario | El Horror Congelado | pendiente | catálogo/perfil; falta contratación de mercenarios en partida |
-| La Exploradora | Carta de Mercenario | El Horror Congelado | pendiente | catálogo/perfil; falta contratación de mercenarios en partida |
+| El Ballestero | Carta de Mercenario | El Horror Congelado | exacta | contratable en tienda, despliegue, turno propio y supervivencia |
+| La Alabardera | Carta de Mercenario | El Horror Congelado | exacta | contratable en tienda, despliegue, turno propio y supervivencia |
+| El Espadachín | Carta de Mercenario | El Horror Congelado | exacta | contratable en tienda, despliegue, turno propio y supervivencia |
+| La Exploradora | Carta de Mercenario | El Horror Congelado | exacta | contratable en tienda, despliegue, turno propio y supervivencia |
 | Oso de Guerra Polar | Carta de Monstruo | El Horror Congelado | exacta |  |
-| Gremlin de Hielo | Carta de Monstruo | El Horror Congelado | aproximada | perfil/robo de objetos no automatizado |
+| Gremlin de Hielo | Carta de Monstruo | El Horror Congelado | exacta | robo al atacar/buscar tesoros, huida con el botín y rendición del enjaulado con Ballesta |
 | Yeti | Carta de Monstruo | El Horror Congelado | exacta |  |
 | Horror Congelado | Carta de Monstruo | El Horror Congelado | exacta |  |
 | Krag, Guerrero del Terror | Carta de Monstruo | El Horror Congelado | exacta |  |
@@ -447,9 +447,9 @@ efectos de misión sin `[EFFECT]`, etc.) siguen documentadas en cada mapa y en `
 | Kelvinos | Carta de Monstruo | El Horror Congelado | exacta |  |
 | Armadura de Hierro Frío | Carta de Equipo | El Horror Congelado - Extra (FM) | exacta |  |
 | Escudo con Pinchos | Carta de Equipo | El Horror Congelado - Extra (FM) | exacta |  |
-| Cuerno de Guerra de Mando | Carta de Equipo | El Horror Congelado - Extra (FM) | pendiente | reconocido como objeto, sin mercenarios a los que dar órdenes |
+| Cuerno de Guerra de Mando | Carta de Equipo | El Horror Congelado - Extra (FM) | exacta | orden extra a mercenarios de la habitación (1/misión) y renovación a mitad de precio |
 | Lanza de la Reina de Hielo | Carta de Equipo | El Horror Congelado - Extra (FM) | exacta |  |
-| Lobo | Aliado Animal | El Horror Congelado - Extra (FM) | aproximada | aliado animal básico; no todas las reglas de recluta/control |
+| Lobo | Aliado Animal | El Horror Congelado - Extra (FM) | exacta | recluta gratuita (solo o <4 Héroes), un aliado por Héroe, acción tras el turno, sin equipo, poción administrada y continuidad si cae el dueño |
 | Kelvinos | Carta de Monstruo | El Horror Congelado - Jefes Finales (FM) | exacta |  |
 | Vilor | Carta de Monstruo | El Horror Congelado - Jefes Finales (FM) | exacta |  |
 | Gothar | Carta de Monstruo | El Horror Congelado - Jefes Finales (FM) | exacta |  |
@@ -534,10 +534,10 @@ efectos de misión sin `[EFFECT]`, etc.) siguen documentadas en cada mapa y en `
 | Ingrediente Desconocido | Reactivo | La Luna del Terror | exacta |  |
 | Planta Sagrada | Reactivo | La Luna del Terror | exacta |  |
 | Caballero | Carta de Héroe | La Luna del Terror | exacta |  |
-| Taladora | Carta de Mercenario | La Luna del Terror | pendiente | catálogo/perfil; falta contratación de mercenarios en partida |
-| Guja | Carta de Mercenario | La Luna del Terror | pendiente | catálogo/perfil; falta contratación de mercenarios en partida |
-| Exploradora | Carta de Mercenario | La Luna del Terror | pendiente | catálogo/perfil; falta contratación de mercenarios en partida |
-| Ballestera | Carta de Mercenario | La Luna del Terror | pendiente | catálogo/perfil; falta contratación de mercenarios en partida |
+| Taladora | Carta de Mercenario | La Luna del Terror | exacta | contratable en tienda, despliegue, turno propio y supervivencia |
+| Guja | Carta de Mercenario | La Luna del Terror | exacta | contratable en tienda, despliegue, turno propio y supervivencia |
+| Exploradora | Carta de Mercenario | La Luna del Terror | exacta | contratable en tienda, despliegue, turno propio y supervivencia |
+| Ballestera | Carta de Mercenario | La Luna del Terror | exacta | contratable en tienda, despliegue, turno propio y supervivencia |
 | Asesina | Carta de Monstruo | La Luna del Terror | exacta |  |
 | Espectro | Carta de Monstruo | La Luna del Terror | exacta |  |
 | Guardia Mágico | Carta de Monstruo | La Luna del Terror | exacta |  |
@@ -581,7 +581,7 @@ efectos de misión sin `[EFFECT]`, etc.) siguen documentadas en cada mapa y en `
 | Vástago Putrefacto | Carta de Monstruo | Las Junglas de Delthrak | exacta |  |
 | Zarcillo | Carta de Monstruo | Las Junglas de Delthrak | exacta |  |
 | Bakabri el Cruel | Carta de Monstruo | Las Junglas de Delthrak | exacta |  |
-| Alegraíz | Aliado Animal | Las Junglas de Delthrak | aproximada | aliado animal básico; no todas las reglas de recluta/control |
+| Alegraíz | Aliado Animal | Las Junglas de Delthrak | exacta | aliado animal con perfil oficial, control tras el turno del Héroe y reglas comunes de aliados |
 | Poción de Restablecimiento | Poción | La Cripta de la Oscuridad Perpetua | exacta |  |
 | Antídoto de Veneno | Poción | La Cripta de la Oscuridad Perpetua | exacta |  |
 | Poción de Destreza | Poción | La Cripta de la Oscuridad Perpetua | exacta |  |
@@ -613,7 +613,7 @@ efectos de misión sin `[EFFECT]`, etc.) siguen documentadas en cada mapa y en `
 | Nexrael, aprendiz de Hechicero del Terror | Carta de Monstruo | La Horda del Ogro | exacta |  |
 | Festral, Hechicero del Terror | Carta de Monstruo | La Horda del Ogro | exacta |  |
 | Xenloth, Mago del Terror | Carta de Monstruo | La Horda del Ogro | exacta |  |
-| Lobo (aliado animal) | Aliado Animal | La Horda del Ogro | aproximada | aliado animal básico; no todas las reglas de recluta/control |
+| Lobo (aliado animal) | Aliado Animal | La Horda del Ogro | exacta | aliado animal con perfil oficial, control tras el turno del Héroe y reglas comunes de aliados |
 | Comida Abandonada | Evento | Mazo de Eventos (opcional) | exacta |  |
 | Emboscada | Evento | Mazo de Eventos (opcional) | exacta |  |
 | Inspiración de los Ancestros | Evento | Mazo de Eventos (opcional) | exacta |  |
@@ -693,5 +693,7 @@ se modelan a partir del texto de misión/libro y quedan cubiertas por tests:
 - **Kessandria**: Nube del Caos; **Tormuk/Gárgola**: Orden Imperiosa.
 - **Venim**: Aliento Ácido; **Horror Congelado**: los seis hechizos de hielo.
 - **Gremlin de Hielo**, **aliados animales** (Lobo, Alegraíz, Raptor),
-  **Mercado Negro** y **Fichas de Disfraz/Reputación**: implementados en el
-  motor y documentados en `REGLAS.md` y `docs/formato_mapas.md`.
+  **Mercenario** de El Horror Congelado/La Luna del Terror, **Cuerno de Guerra
+  de Mando**, **Orbe de Respiración Acuática**, **Mercado Negro** y **Fichas de
+  Disfraz/Reputación**: implementados en el motor y documentados en `REGLAS.md`
+  y `docs/formato_mapas.md`.

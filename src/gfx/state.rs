@@ -179,15 +179,17 @@ pub enum ShopFilter {
     Armor,
     Potions,
     Tools,
+    Mercenaries,
 }
 
 impl ShopFilter {
-    pub const ALL: [ShopFilter; 5] = [
+    pub const ALL: [ShopFilter; 6] = [
         ShopFilter::All,
         ShopFilter::Weapons,
         ShopFilter::Armor,
         ShopFilter::Potions,
         ShopFilter::Tools,
+        ShopFilter::Mercenaries,
     ];
 
     pub fn label(self) -> &'static str {
@@ -197,6 +199,7 @@ impl ShopFilter {
             ShopFilter::Armor => "Armaduras",
             ShopFilter::Potions => "Pociones",
             ShopFilter::Tools => "Herramientas",
+            ShopFilter::Mercenaries => "Mercenarios",
         }
     }
 }

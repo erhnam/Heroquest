@@ -105,6 +105,11 @@ fn buttons(game: &GameState, ui: &UiState) -> Vec<Btn> {
             enabled: hero_turn && pending.is_some_and(|n| n < 8),
         },
         Btn {
+            id: "atacar",
+            label: "Atacar".into(),
+            enabled: hero_turn,
+        },
+        Btn {
             id: "magia",
             label: "Magia".into(),
             enabled: hero_turn,
@@ -161,6 +166,7 @@ fn layout(show_panel: bool) -> Vec<(&'static str, Rect)> {
         ("dec", 34.0),
         ("count", 36.0),
         ("inc", 34.0),
+        ("atacar", 92.0),
         ("magia", 92.0),
         ("pergam", 108.0),
         ("potion", 92.0),
@@ -225,6 +231,12 @@ pub fn poll(game: &GameState, ui: &mut UiState) -> Option<Action> {
         }
         "inc" => {
             ui.push(Action::AdjustMove { delta: 1 });
+            None
+        }
+        "atacar" => {
+            ui.mode = super::state::InputMode::Attack;
+            ui.modal = Modal::None;
+            ui.status = "Atacar: haz clic en un enemigo o Hielo Mágico al alcance.".to_string();
             None
         }
         "magia" => {
@@ -573,6 +585,25 @@ fn icon(id: &str, cx: f32, cy: f32, s: f32, color: Color) {
             );
             draw_rectangle(cx - h * 0.5, cy - h * 0.05, s * 0.5, s * 0.6, color);
         }
+        // Espada individual (respaldo vectorial si falta el PNG).
+        "atacar" => {
+            draw_line(
+                cx - h * 0.65,
+                cy - h * 0.65,
+                cx + h * 0.55,
+                cy + h * 0.55,
+                2.4,
+                color,
+            );
+            draw_line(
+                cx + h * 0.15,
+                cy + h * 0.15,
+                cx + h * 0.65,
+                cy - h * 0.15,
+                2.2,
+                color,
+            );
+        }
         "dec" => {
             draw_line(cx - h * 0.5, cy, cx + h * 0.5, cy, 3.0, color);
         }
@@ -584,7 +615,7 @@ fn icon(id: &str, cx: f32, cy: f32, s: f32, color: Color) {
     }
 }
 
-pub fn draw(game: &GameState, ui: &UiState) {
+pub fn draw(game: &GameState, ui: &UiState, assets: &super::assets::Assets) {
     let (x0, x1) = bar_span(ui.debug_revealed);
     draw_rectangle(x0, 4.0, x1 - x0, 50.0, Color::new(0.13, 0.12, 0.17, 1.0));
     draw_rectangle_lines(
@@ -602,9 +633,12 @@ pub fn draw(game: &GameState, ui: &UiState) {
         let Some(btn) = btns.iter().find(|b| b.id == *id) else {
             continue;
         };
+        let active = *id == "atacar" && ui.mode == super::state::InputMode::Attack;
         let hover = rect.contains(vec2(mx, my)) && btn.enabled;
         let bg = if !btn.enabled {
             Color::new(0.18, 0.18, 0.22, 1.0)
+        } else if active {
+            Color::new(0.36, 0.28, 0.16, 1.0)
         } else if hover {
             Color::new(0.32, 0.30, 0.42, 1.0)
         } else {
@@ -616,14 +650,19 @@ pub fn draw(game: &GameState, ui: &UiState) {
             rect.y,
             rect.w,
             rect.h,
-            1.0,
-            Color::new(0.55, 0.52, 0.6, 1.0),
+            if active { 2.0 } else { 1.0 },
+            if active {
+                Color::new(0.95, 0.80, 0.35, 1.0)
+            } else {
+                Color::new(0.55, 0.52, 0.6, 1.0)
+            },
         );
         let fg = if btn.enabled { WHITE } else { GRAY };
         let icon_color = if btn.enabled { ICON } else { ICON_OFF };
         let has_icon = matches!(
             *id,
             "mover"
+                | "atacar"
                 | "magia"
                 | "pergam"
                 | "potion"
@@ -656,7 +695,19 @@ pub fn draw(game: &GameState, ui: &UiState) {
             };
             let start = rect.x + (rect.w - total_w) / 2.0;
             let cy = rect.y + rect.h / 2.0;
-            icon(id, start + icon_s / 2.0, cy, icon_s, icon_color);
+            let drawn_png = *id == "atacar"
+                && btn.enabled
+                && crate::gfx::assets::draw_fit(
+                    assets,
+                    "images/Combat/espada.png",
+                    start,
+                    cy - icon_s / 2.0,
+                    icon_s,
+                    icon_s,
+                );
+            if !drawn_png {
+                icon(id, start + icon_s / 2.0, cy, icon_s, icon_color);
+            }
             if show_label {
                 draw_text(
                     &btn.label,

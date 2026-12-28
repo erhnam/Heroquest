@@ -147,7 +147,8 @@ pub fn furniture_size(name: &str) -> Option<(u32, u32)> {
         "tumba real" | "sarcofago real" | "sarcófago real" => (1, 3),
         "trono" => (1, 1),
         "trono grande" => (2, 1),
-        "chimenea" | "hoguera" | "fogata" => (3, 1),
+        "chimenea" | "fogata" => (3, 1),
+        "hoguera" => (2, 2),
         "armario" | "aparador" => (3, 1),
         "estante" | "estanteria" | "estantería" | "libreria" | "librería" | "biblioteca" => {
             (3, 1)

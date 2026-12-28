@@ -466,6 +466,7 @@ enum Mode {
     Shop {
         item: usize,
         hero_pos: usize,
+        merc_mode: bool,
     },
     Help,
     MissionChoice {
@@ -553,6 +554,7 @@ impl App {
             self.mode = Mode::Shop {
                 item: 0,
                 hero_pos: 0,
+                merc_mode: false,
             };
         } else if self.game.phase == Phase::MissionChoice
             && !matches!(self.mode, Mode::MissionChoice { .. })
@@ -831,9 +833,13 @@ impl App {
                 }
             }
             Mode::Help => self.mode = Mode::Normal,
-            Mode::Shop { item, hero_pos } => {
-                let (item, hero_pos) = (*item, *hero_pos);
-                self.handle_shop(key, item, hero_pos);
+            Mode::Shop {
+                item,
+                hero_pos,
+                merc_mode,
+            } => {
+                let (item, hero_pos, merc_mode) = (*item, *hero_pos, *merc_mode);
+                self.handle_shop(key, item, hero_pos, merc_mode);
             }
             Mode::RewardPotion { index } => {
                 let choices = self.game.reward_potion_choices_for();
@@ -871,12 +877,25 @@ impl App {
         self.game.board.living_heroes()
     }
 
-    fn handle_shop(&mut self, key: KeyEvent, item: usize, hero_pos: usize) {
-        let items = self.game.shop_catalog().len();
+    fn handle_shop(&mut self, key: KeyEvent, item: usize, hero_pos: usize, merc_mode: bool) {
         let heroes = self.shop_heroes().len().max(1);
         let mut item = item;
         let mut hero_pos = hero_pos.min(heroes.saturating_sub(1));
+        let mut merc_mode = merc_mode;
+        let selected_hero = self.shop_heroes().get(hero_pos).copied();
+        let offers = selected_hero
+            .map(|hero| self.game.mercenary_offers_for(hero))
+            .unwrap_or_default();
+        let items = if merc_mode {
+            offers.len()
+        } else {
+            self.game.shop_catalog().len()
+        };
         match key.code {
+            KeyCode::Char('m') | KeyCode::Char('M') => {
+                merc_mode = !merc_mode;
+                item = 0;
+            }
             KeyCode::Up | KeyCode::Char('k') => item = item.saturating_sub(1),
             KeyCode::Down | KeyCode::Char('j') => {
                 if item + 1 < items {
@@ -885,15 +904,23 @@ impl App {
             }
             KeyCode::Left | KeyCode::Char('h') => {
                 hero_pos = hero_pos.saturating_sub(1);
+                item = 0;
             }
             KeyCode::Right | KeyCode::Char('l') => {
                 if hero_pos + 1 < heroes {
                     hero_pos += 1;
+                    item = 0;
                 }
             }
             KeyCode::Enter => {
-                let heroes = self.shop_heroes();
-                if let Some(hero) = heroes.get(hero_pos).copied()
+                if merc_mode {
+                    if let (Some(hero), Some(offer)) = (selected_hero, offers.get(item)) {
+                        let events = self.game.hire_mercenary(hero, &offer.card_id);
+                        if let Some(event) = events.last() {
+                            self.status = event.text();
+                        }
+                    }
+                } else if let Some(hero) = selected_hero
                     && let Some(shop_item) = self.game.shop_catalog().get(item)
                 {
                     let events = self.game.buy_for(hero, &shop_item.id);
@@ -901,7 +928,19 @@ impl App {
                         self.status = event.text();
                     }
                 }
-                self.mode = Mode::Shop { item, hero_pos };
+                let max_items = if merc_mode {
+                    selected_hero
+                        .map(|hero| self.game.mercenary_offers_for(hero).len())
+                        .unwrap_or(0)
+                } else {
+                    self.game.shop_catalog().len()
+                };
+                let item = item.min(max_items.saturating_sub(1));
+                self.mode = Mode::Shop {
+                    item,
+                    hero_pos,
+                    merc_mode,
+                };
                 return;
             }
             KeyCode::Char('n') | KeyCode::Char('N') => {
@@ -924,18 +963,30 @@ impl App {
                     }
                     Ok(false) => {
                         self.status = "No hay más misiones.".into();
-                        self.mode = Mode::Shop { item, hero_pos };
+                        self.mode = Mode::Shop {
+                            item,
+                            hero_pos,
+                            merc_mode,
+                        };
                     }
                     Err(err) => {
                         self.status = format!("No se pudo cargar la misión: {err}");
-                        self.mode = Mode::Shop { item, hero_pos };
+                        self.mode = Mode::Shop {
+                            item,
+                            hero_pos,
+                            merc_mode,
+                        };
                     }
                 }
                 return;
             }
             _ => {}
         }
-        self.mode = Mode::Shop { item, hero_pos };
+        self.mode = Mode::Shop {
+            item,
+            hero_pos,
+            merc_mode,
+        };
     }
 
     fn handle_normal(&mut self, key: KeyEvent) {
@@ -998,6 +1049,10 @@ impl App {
                     self.dispatch(Action::UseRingOfReturn);
                 } else if raptor {
                     self.dispatch(Action::SummonRaptor);
+                } else if self.game.current_hero().is_some_and(|h| {
+                    h.artifacts.iter().any(|a| a == "cuerno_guerra") && !h.war_horn_used
+                }) {
+                    self.dispatch(Action::UseWarHorn);
                 } else {
                     self.status = "No llevas un artefacto activable.".into();
                 }
@@ -1164,6 +1219,7 @@ impl App {
             self.mode = Mode::Shop {
                 item: 0,
                 hero_pos: 0,
+                merc_mode: false,
             };
         } else if self.game.phase == Phase::MissionChoice
             && let Some(choice) = self.game.mission_choice.clone()
@@ -1336,8 +1392,12 @@ impl App {
                     "objetivo",
                 );
             }
-            Mode::Shop { item, hero_pos } => {
-                self.draw_shop(frame, area, *item, *hero_pos);
+            Mode::Shop {
+                item,
+                hero_pos,
+                merc_mode,
+            } => {
+                self.draw_shop(frame, area, *item, *hero_pos, *merc_mode);
             }
             Mode::Jump | Mode::Disarm | Mode::OpenDoor | Mode::CutVines => {
                 let title = match self.mode {
@@ -2069,8 +2129,12 @@ impl App {
             }
             Mode::Potion { .. } => "Arriba/Abajo: elegir | Enter: beber | Esc: cancelar",
             Mode::HolyWater { .. } => "Arriba/Abajo: elegir | Enter: arrojar | Esc: cancelar",
-            Mode::Shop { .. } => {
-                "Arriba/Abajo: artículo | Izq/Der: héroe | Enter: comprar | n: siguiente misión"
+            Mode::Shop { merc_mode, .. } => {
+                if merc_mode {
+                    "Arriba/Abajo: mercenario | Izq/Der: héroe | Enter: contratar | M: tienda | n: siguiente misión"
+                } else {
+                    "Arriba/Abajo: artículo | Izq/Der: héroe | Enter: comprar | M: mercenarios | n: siguiente misión"
+                }
             }
             Mode::Search { .. } => "1/2/3 o Enter: buscar | Esc: cancelar",
             Mode::Jump => "Flechas: saltar en esa dirección | Esc: cancelar",
@@ -2093,7 +2157,14 @@ impl App {
         frame.render_widget(Paragraph::new(lines).wrap(Wrap { trim: true }), area);
     }
 
-    fn draw_shop(&self, frame: &mut Frame, area: Rect, item: usize, hero_pos: usize) {
+    fn draw_shop(
+        &self,
+        frame: &mut Frame,
+        area: Rect,
+        item: usize,
+        hero_pos: usize,
+        merc_mode: bool,
+    ) {
         let heroes = self.game.board.living_heroes();
         let catalog = self.game.shop_catalog();
         let mut lines = vec![
@@ -2129,31 +2200,82 @@ impl App {
             }
         }
         lines.push(Line::from(""));
-        for (i, shop_item) in catalog.iter().enumerate() {
-            let marker = if i == item { "> " } else { "  " };
-            let style = if i == item {
-                Style::default()
-                    .fg(Color::Green)
-                    .add_modifier(Modifier::BOLD)
-            } else {
-                Style::default()
-            };
-            let titulo = crate::game::cartas::titulo_o(&shop_item.name, &shop_item.name);
-            let descripcion = if shop_item.id == "potion_heal" {
-                shop_item.description.to_string()
-            } else {
-                crate::game::cartas::texto_o(&shop_item.name, &shop_item.description).to_string()
-            };
+        if merc_mode {
             lines.push(Line::styled(
-                format!("{marker}{titulo} — {} oro: {descripcion}", shop_item.price),
-                style,
+                "Mercenarios contratables para la próxima misión",
+                Style::default()
+                    .fg(Color::LightCyan)
+                    .add_modifier(Modifier::BOLD),
+            ));
+            let offers = heroes
+                .get(hero_pos)
+                .map(|hero| self.game.mercenary_offers_for(*hero))
+                .unwrap_or_default();
+            if offers.is_empty() {
+                lines.push(Line::styled(
+                    "  (No hay mercenarios disponibles en esta campaña.)",
+                    Style::default().fg(Color::DarkGray),
+                ));
+            }
+            for (i, offer) in offers.iter().enumerate() {
+                let marker = if i == item { "> " } else { "  " };
+                let style = if i == item {
+                    Style::default()
+                        .fg(Color::Green)
+                        .add_modifier(Modifier::BOLD)
+                } else {
+                    Style::default()
+                };
+                let suffix = if offer.hired {
+                    " [CONTRATADO]"
+                } else if offer.discount {
+                    " [mitad por Cuerno]"
+                } else if offer.survivor {
+                    " [superviviente]"
+                } else {
+                    ""
+                };
+                lines.push(Line::styled(
+                    format!(
+                        "{marker}{} — {} oro{suffix}: {}",
+                        offer.name, offer.price, offer.description
+                    ),
+                    style,
+                ));
+            }
+            lines.push(Line::from(""));
+            lines.push(Line::styled(
+                "Arriba/Abajo: mercenario | Izq/Der: héroe | Enter: contratar | M: tienda | n: siguiente misión",
+                Style::default().fg(Color::DarkGray),
+            ));
+        } else {
+            for (i, shop_item) in catalog.iter().enumerate() {
+                let marker = if i == item { "> " } else { "  " };
+                let style = if i == item {
+                    Style::default()
+                        .fg(Color::Green)
+                        .add_modifier(Modifier::BOLD)
+                } else {
+                    Style::default()
+                };
+                let titulo = crate::game::cartas::titulo_o(&shop_item.name, &shop_item.name);
+                let descripcion = if shop_item.id == "potion_heal" {
+                    shop_item.description.to_string()
+                } else {
+                    crate::game::cartas::texto_o(&shop_item.name, &shop_item.description)
+                        .to_string()
+                };
+                lines.push(Line::styled(
+                    format!("{marker}{titulo} — {} oro: {descripcion}", shop_item.price),
+                    style,
+                ));
+            }
+            lines.push(Line::from(""));
+            lines.push(Line::styled(
+                "Arriba/Abajo: artículo | Izq/Der: héroe | Enter: comprar | M: mercenarios | n: siguiente misión",
+                Style::default().fg(Color::DarkGray),
             ));
         }
-        lines.push(Line::from(""));
-        lines.push(Line::styled(
-            "Arriba/Abajo: artículo | Izq/Der: héroe | Enter: comprar | n: siguiente misión",
-            Style::default().fg(Color::DarkGray),
-        ));
         self.draw_modal(frame, area, "Tienda", lines, 80, 85);
     }
 

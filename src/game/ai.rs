@@ -1,7 +1,7 @@
 use crate::dice::Dice;
 use crate::entity::{EntityId, Position};
 use crate::game::board::Board;
-use crate::game::event::Event;
+use crate::game::event::{Direction, Event};
 use crate::map::Tile;
 use std::collections::VecDeque;
 
@@ -172,6 +172,19 @@ impl Board {
         }
         self.cleanup_enemy_turn(enemy_id, &mut events);
         events
+    }
+
+    /// Objetivos hostiles para los monstruos: Héroes vivos y mercenarios
+    /// contratados vivos (los aliados animales siguen sin ser objetivo).
+    fn enemy_combat_targets(&self) -> Vec<EntityId> {
+        let mut out = self.living_heroes();
+        out.extend(
+            self.entities
+                .iter()
+                .filter(|e| e.is_mercenary() && e.is_alive())
+                .map(|e| e.id),
+        );
+        out
     }
 
     fn act_enemy_inner(&mut self, enemy_id: EntityId, dice: &mut dyn Dice) -> Vec<Event> {
@@ -381,9 +394,9 @@ impl Board {
             .map(|e| e.movement_points())
             .unwrap_or(0);
         let mut remaining_movement = movement;
-        // Héroes visibles (LOS).
+        // Héroes y mercenarios visibles (LOS).
         let visible_heroes: Vec<EntityId> = self
-            .living_heroes()
+            .enemy_combat_targets()
             .into_iter()
             .filter(|hero| self.can_see(enemy_id, *hero))
             .collect();
@@ -403,7 +416,7 @@ impl Board {
             }
         };
         let candidates: Vec<EntityId> = if visible_heroes.is_empty() {
-            self.living_heroes()
+            self.enemy_combat_targets()
                 .into_iter()
                 .filter(|hero| {
                     allowed_target(self, *hero)
@@ -865,9 +878,300 @@ impl Board {
         events
     }
 
-    /// Turno automático de un aliado animal: avanza hacia el monstruo más
-    /// cercano y ataca si puede.
+    /// ¿Puede el mercenario atacar a `target` desde una casilla concreta?
+    fn mercenary_can_attack_from(&self, merc: EntityId, pos: Position, target: EntityId) -> bool {
+        let (Some(a), Some(t)) = (self.entity(merc), self.entity(target)) else {
+            return false;
+        };
+        if !a.is_alive() || !t.is_alive() || t.is_npc() {
+            return false;
+        }
+        if a.has_ranged_attack() {
+            let distance = pos.manhattan(&t.position) as u32;
+            let min_range = a.weapon.as_ref().map(|w| w.min_range).unwrap_or(1);
+            if distance >= min_range {
+                return distance <= a.attack_range() && self.line_of_sight(pos, t.position);
+            }
+            if !crate::game::mercenary::has_melee_fallback(a.merc_card_id.as_deref()) {
+                return false;
+            }
+        }
+        let diagonal_allowed =
+            a.abilities.can_attack_diagonal || a.weapon.as_ref().is_some_and(|w| w.allows_diagonal);
+        if pos.is_diagonal(&t.position) {
+            diagonal_allowed && self.line_of_sight(pos, t.position)
+        } else if pos.is_orthogonal_adjacent(&t.position) {
+            !self
+                .map
+                .edge_blocked(pos.x, pos.y, t.position.x, t.position.y)
+        } else {
+            false
+        }
+    }
+
+    /// Turno automático de un mercenario: busca la casilla alcanzable desde
+    /// la que pueda atacar (cuerpo a cuerpo, diagonal o ballesta), se mueve
+    /// hasta ella y ataca. Si no llega, se acerca al enemigo más cercano.
+    pub fn act_mercenary(&mut self, merc: EntityId, dice: &mut dyn Dice) -> Vec<Event> {
+        self.act_mercenary_with_movement(merc, dice, 0)
+    }
+
+    /// Como `act_mercenary`, con movimiento adicional (p. ej. Cuerno de Guerra
+    /// de Mando: 2 Dados Rojos extra).
+    pub fn act_mercenary_with_movement(
+        &mut self,
+        merc: EntityId,
+        dice: &mut dyn Dice,
+        extra_movement: u32,
+    ) -> Vec<Event> {
+        let mut events = Vec::new();
+        let Some(start) = self.position_of(merc) else {
+            return events;
+        };
+        let Some(movement) = self
+            .entity(merc)
+            .map(|e| e.movement_points().saturating_add(extra_movement))
+        else {
+            return events;
+        };
+        let name = self
+            .entity(merc)
+            .map(|e| e.name().to_string())
+            .unwrap_or_else(|| "Mercenario".into());
+        let targets: Vec<EntityId> = self
+            .living_enemies()
+            .into_iter()
+            .filter(|id| {
+                self.entity(*id)
+                    .is_some_and(|e| e.is_alive() && e.active && !e.dormant)
+            })
+            .collect();
+        if targets.is_empty() {
+            return events;
+        }
+        // Si ya puede atacar desde donde está, ataca al más cercano.
+        let mut attackable_here: Vec<EntityId> = targets
+            .iter()
+            .copied()
+            .filter(|target| self.can_attack(merc, *target))
+            .collect();
+        attackable_here.sort_by_key(|target| {
+            self.position_of(*target)
+                .map(|p| p.manhattan(&start))
+                .unwrap_or(i32::MAX)
+        });
+        if let Some(target) = attackable_here.first().copied() {
+            return self.attack_action(merc, target, None, dice);
+        }
+
+        // BFS de casillas alcanzables en este turno (4 direcciones).
+        let width = self.map.width;
+        let height = self.map.height;
+        let max_steps = movement.min(30);
+        let mut parent: Vec<Vec<Option<Position>>> = vec![vec![None; width]; height];
+        let mut depth: Vec<Vec<u32>> = vec![vec![u32::MAX; width]; height];
+        let mut order: Vec<Position> = Vec::new();
+        use std::collections::VecDeque;
+        let mut queue = VecDeque::new();
+        queue.push_back(start);
+        depth[start.y as usize][start.x as usize] = 0;
+        while let Some(current) = queue.pop_front() {
+            let steps = depth[current.y as usize][current.x as usize];
+            order.push(current);
+            if steps >= max_steps {
+                continue;
+            }
+            for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                let next = current.offset(dx, dy);
+                if !self.map.in_bounds(next.x, next.y) {
+                    continue;
+                }
+                let ux = next.x as usize;
+                let uy = next.y as usize;
+                if depth[uy][ux] != u32::MAX {
+                    continue;
+                }
+                if self.blocking_furniture_at(next.x, next.y).is_some() {
+                    continue;
+                }
+                if self.map.edge_blocked(current.x, current.y, next.x, next.y) {
+                    // El mercenario puede abrir una puerta normal cerrada; las
+                    // secretas sin descubrir siguen siendo muro.
+                    let can_open = self
+                        .map
+                        .door_between(current.x, current.y, next.x, next.y)
+                        .is_some_and(|i| {
+                            let door = &self.map.doors[i];
+                            (!door.secret || door.open)
+                                && self
+                                    .map
+                                    .lock_between(current.x, current.y, next.x, next.y)
+                                    .is_none()
+                        });
+                    if !can_open {
+                        continue;
+                    }
+                }
+                let tile_ok = match self.map.tile_at(next.x, next.y) {
+                    Some(Tile::Floor)
+                    | Some(Tile::Trap { .. })
+                    | Some(Tile::Pit { .. })
+                    | Some(Tile::Stairs) => true,
+                    Some(Tile::Door { open }) => {
+                        *open
+                            || self
+                                .map
+                                .lock_between(current.x, current.y, next.x, next.y)
+                                .is_none()
+                    }
+                    Some(Tile::SecretDoor { discovered, open }) => {
+                        *open
+                            || (*discovered
+                                && self
+                                    .map
+                                    .lock_between(current.x, current.y, next.x, next.y)
+                                    .is_none())
+                    }
+                    _ => false,
+                };
+                if !tile_ok {
+                    continue;
+                }
+                if self.entity_at(next.x, next.y).is_some() {
+                    continue;
+                }
+                depth[uy][ux] = steps + 1;
+                parent[uy][ux] = Some(current);
+                queue.push_back(next);
+            }
+        }
+
+        // Buscar la casilla alcanzable más cercana desde la que atacar.
+        let mut chosen: Option<(Position, EntityId, u32)> = None;
+        for pos in &order {
+            let steps = depth[pos.y as usize][pos.x as usize];
+            let mut candidates = targets.clone();
+            candidates.sort_by_key(|target| {
+                self.position_of(*target)
+                    .map(|p| p.manhattan(pos))
+                    .unwrap_or(i32::MAX)
+            });
+            if let Some(target) = candidates
+                .into_iter()
+                .find(|target| self.mercenary_can_attack_from(merc, *pos, *target))
+            {
+                let better = chosen.is_none_or(|(_, _, best_steps)| steps < best_steps);
+                if better {
+                    chosen = Some((*pos, target, steps));
+                }
+                if steps == 0 {
+                    break;
+                }
+            }
+        }
+
+        let destination = if let Some((pos, _, _)) = chosen {
+            pos
+        } else {
+            // No puede atacar este turno: acercarse al enemigo más cercano.
+            let nearest = targets
+                .iter()
+                .copied()
+                .min_by_key(|target| {
+                    self.position_of(*target)
+                        .map(|p| p.manhattan(&start))
+                        .unwrap_or(i32::MAX)
+                })
+                .unwrap();
+            let goal = self.position_of(nearest).unwrap_or(start);
+            let mut best = start;
+            let mut best_dist = start.manhattan(&goal);
+            for pos in &order {
+                let dist = pos.manhattan(&goal);
+                if dist < best_dist
+                    || (dist == best_dist
+                        && depth[pos.y as usize][pos.x as usize]
+                            < depth[best.y as usize][best.x as usize])
+                {
+                    best = *pos;
+                    best_dist = dist;
+                }
+            }
+            best
+        };
+
+        if destination != start {
+            let mut path = vec![destination];
+            let mut cursor = destination;
+            while cursor != start {
+                let Some(prev) = parent[cursor.y as usize][cursor.x as usize] else {
+                    break;
+                };
+                path.push(prev);
+                cursor = prev;
+            }
+            path.reverse();
+            let mut current = start;
+            for next in path.into_iter().skip(1) {
+                let dir = match (next.x - current.x, next.y - current.y) {
+                    (1, 0) => Direction::East,
+                    (-1, 0) => Direction::West,
+                    (0, 1) => Direction::South,
+                    (0, -1) => Direction::North,
+                    _ => break,
+                };
+                let edge_closed = self
+                    .map
+                    .door_between(current.x, current.y, next.x, next.y)
+                    .is_some_and(|i| !self.map.doors[i].open);
+                let tile_closed = matches!(
+                    self.map.tile_at(next.x, next.y),
+                    Some(Tile::Door { open: false })
+                        | Some(Tile::SecretDoor {
+                            discovered: true,
+                            open: false
+                        })
+                );
+                if edge_closed || tile_closed {
+                    let door_events = self.open_door(merc, dir);
+                    let opened = door_events
+                        .iter()
+                        .any(|e| matches!(e, Event::DoorOpened { .. }));
+                    events.extend(door_events);
+                    if !opened {
+                        break;
+                    }
+                }
+                if let Some(entity) = self.entity_mut(merc) {
+                    entity.position = next;
+                }
+                events.push(Event::Info(format!(
+                    "{name} se mueve a ({},{}).",
+                    next.x, next.y
+                )));
+                current = next;
+            }
+        }
+        if let Some((pos, target, _)) = chosen
+            && self.position_of(merc) == Some(pos)
+            && self.can_attack(merc, target)
+        {
+            events.extend(self.attack_action(merc, target, None, dice));
+        } else if let Some(target) = targets
+            .iter()
+            .copied()
+            .find(|target| self.can_attack(merc, *target))
+        {
+            events.extend(self.attack_action(merc, target, None, dice));
+        }
+        events
+    }
+
+    /// Turno automático de un aliado animal o mercenario.
     pub fn act_ally(&mut self, ally: EntityId, dice: &mut dyn Dice) -> Vec<Event> {
+        if self.entity(ally).is_some_and(|e| e.is_mercenary()) {
+            return self.act_mercenary(ally, dice);
+        }
         let mut events = Vec::new();
         let Some(start) = self.position_of(ally) else {
             return events;

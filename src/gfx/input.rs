@@ -400,6 +400,12 @@ pub fn poll(state: &mut UiState, game: &GameState, layout: &BoardLayout) -> Opti
         if manto {
             return Some(Action::UseShadowCloak);
         }
+        let cuerno = game
+            .current_hero()
+            .is_some_and(|h| h.artifacts.iter().any(|a| a == "cuerno_guerra") && !h.war_horn_used);
+        if cuerno {
+            return Some(Action::UseWarHorn);
+        }
         state.status = "No llevas un artefacto activable (Y).".to_string();
         return None;
     }

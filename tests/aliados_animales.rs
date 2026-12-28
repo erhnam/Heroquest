@@ -185,6 +185,87 @@ fn aliado_no_recibe_equipo_y_continua_si_el_heroe_cae() {
 }
 
 #[test]
+fn heroe_administra_pocion_a_aliado_adyacente_lejos_de_monstruos() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #########\n\
+         #1111111#\n\
+         #########\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Enemy, 7, 1, 1, Orc, Warrior, -\n",
+    )
+    .unwrap();
+    let mut state = GameState::with_dice(map, Box::new(ScriptedDice::new(vec![])));
+    let hero = heroes_of(&state.board)[0];
+    state.recruit_animal_ally(hero, "lobo", None);
+    let wolf = animal_allies(&state.board)[0].id;
+    state
+        .board
+        .entity_mut(hero)
+        .unwrap()
+        .potions
+        .push(potion::healing_potion());
+    state.board.entity_mut(wolf).unwrap().vitality.body = 2;
+    let before = state.board.entity(wolf).unwrap().vitality.body;
+    let mut turn = turn_with();
+    let events = state.board.administer_potion_to_ally(
+        hero,
+        wolf,
+        0,
+        &mut turn,
+        &mut ScriptedDice::new(vec![]),
+    );
+    assert!(
+        events.iter().any(|e| e.text().contains("administra")),
+        "{:?}",
+        events.iter().map(|e| e.text()).collect::<Vec<_>>()
+    );
+    assert!(state.board.entity(hero).unwrap().potions.is_empty());
+    assert!(state.board.entity(wolf).unwrap().vitality.body > before);
+    assert!(turn.primary_taken);
+
+    // No se puede administrar si alguno de los dos está junto a un Monstruo.
+    let map = Map::parse(
+        "[TILES]\n\
+         #########\n\
+         #1111111#\n\
+         #########\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Enemy, 3, 1, 1, Orc, Warrior, -\n",
+    )
+    .unwrap();
+    let mut state = GameState::with_dice(map, Box::new(ScriptedDice::new(vec![])));
+    let hero = heroes_of(&state.board)[0];
+    state.recruit_animal_ally(hero, "lobo", None);
+    let wolf = animal_allies(&state.board)[0].id;
+    state
+        .board
+        .entity_mut(hero)
+        .unwrap()
+        .potions
+        .push(potion::healing_potion());
+    let mut turn = turn_with();
+    let events = state.board.administer_potion_to_ally(
+        hero,
+        wolf,
+        0,
+        &mut turn,
+        &mut ScriptedDice::new(vec![]),
+    );
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, rolegame::game::Event::Blocked { .. })),
+        "{:?}",
+        events.iter().map(|e| e.text()).collect::<Vec<_>>()
+    );
+    assert_eq!(state.board.entity(hero).unwrap().potions.len(), 1);
+    assert!(!turn.primary_taken);
+}
+
+#[test]
 fn raptor_respeta_limite_de_un_aliado_animal_por_heroe() {
     let map = Map::parse(
         "[TILES]\n\

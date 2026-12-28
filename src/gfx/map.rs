@@ -1181,6 +1181,64 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
     }
 }
 
+/// Puntero de espada (modo ataque): sustituye al puntero del sistema y se
+/// dibuja encima de todo, con la punta exactamente sobre el punto del ratón.
+pub fn draw_attack_pointer(ui: &UiState, assets: &super::assets::Assets) {
+    if ui.mode != super::state::InputMode::Attack {
+        return;
+    }
+    let (mx, my) = mouse_position();
+    let size = 52.0;
+    if let Some(tex) = assets.get("images/Combat/espada.png") {
+        let tw = tex.width().max(1.0);
+        let th = tex.height().max(1.0);
+        let scale = (size / tw).min(size / th);
+        let (dw, dh) = (tw * scale, th * scale);
+        // La punta de la espada está en (8,8) dentro del PNG 128x128.
+        let tip_x = 8.0 / 128.0 * dw;
+        let tip_y = 8.0 / 128.0 * dh;
+        draw_texture_ex(
+            &tex,
+            mx - tip_x + 2.0,
+            my - tip_y + 2.0,
+            Color::new(0.0, 0.0, 0.0, 0.45),
+            DrawTextureParams {
+                dest_size: Some(vec2(dw, dh)),
+                ..Default::default()
+            },
+        );
+        draw_texture_ex(
+            &tex,
+            mx - tip_x,
+            my - tip_y,
+            WHITE,
+            DrawTextureParams {
+                dest_size: Some(vec2(dw, dh)),
+                ..Default::default()
+            },
+        );
+    } else {
+        // Respaldo vectorial: espada diagonal con la punta en el ratón.
+        let dir = vec2(
+            std::f32::consts::FRAC_1_SQRT_2,
+            std::f32::consts::FRAC_1_SQRT_2,
+        );
+        let end = vec2(mx, my) + dir * 44.0;
+        draw_line(mx, my, end.x, end.y, 3.0, WHITE);
+        let guard = vec2(mx, my) + dir * 34.0;
+        let normal = vec2(-dir.y, dir.x);
+        draw_line(
+            guard.x - normal.x * 9.0,
+            guard.y - normal.y * 9.0,
+            guard.x + normal.x * 9.0,
+            guard.y + normal.y * 9.0,
+            3.0,
+            GOLD,
+        );
+        draw_circle(end.x, end.y, 3.0, GOLD);
+    }
+}
+
 /// Efectos de hechizo/estado mental activos sobre una entidad.
 fn spell_status_labels(entity: &Entity) -> Vec<&'static str> {
     let mut parts = Vec::new();

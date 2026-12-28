@@ -496,12 +496,12 @@ Tamaños canónicos (`src/map/map.rs`, `furniture_size`):
 | Nombre | Tamaño |
 |---|---|
 | `Mesa` | 3×2 |
-| `Altar` | 2×3 |
 | `Cofre` | 1×1 |
 | `Sarcófago` / `Tumba` / `Ataúd` | 3×2 |
 | `Trono` | 1×1 |
 | `Trono grande` | 2×1 |
-| `Chimenea` / `Hoguera` | 3×1 |
+| `Chimenea` / `Fogata` | 3×1 |
+| `Hoguera` | 2×2 |
 | `Armario` / `Estante` / `Librería` | 3×1 |
 | `Potro` | 3×2 |
 | `Armero` | 3×1 |
@@ -512,7 +512,6 @@ Tamaños canónicos (`src/map/map.rs`, `furniture_size`):
 | `Borde` / `Acantilado` | 8×1 |
 | `Escalera corta` | 3×1 |
 | `Escalera larga` | 5×1 |
-| `Tumba real` | 1×3 |
 
 El parser acepta el tamaño rotado (por ejemplo, una mesa `2×3`) y conserva el
 que hayas escrito. Si el nombre no está en la tabla, se usa el ancho/alto de la
@@ -1091,7 +1090,11 @@ Derrota al Señor de los Brujos con el Filo del Espíritu.
   el botón central mantiene pulsado para desplazar (`pan`) y `F2` restablece
   zoom/pan y cierra el inspector. En **partida** se usa el mismo gesto: rueda
   para zoom alrededor del cursor, botón central para desplazar el mapa y `0`
-  para restablecer la vista (se muestra un indicador de zoom en pantalla). Arriba a la izquierda hay chips para activar/ocultar
+  para restablecer la vista (se muestra un indicador de zoom en pantalla). En
+  la barra superior de partida, el botón **Atacar** equivale a pulsar `A` y,
+  mientras el modo ataque está activo, el puntero del ratón se sustituye por
+  una espada individual (con la punta en el punto de clic) y el puntero del
+  sistema se oculta hasta salir del modo ataque. Arriba a la izquierda hay chips para activar/ocultar
   capas: Terreno, Muebles, Capas, Héroes, Monstruos, Trampas, Salas, Notas,
   Efectos, Diagnóstico y Huella. Debajo aparece un **minimapa** con el
   rectángulo visible. El **Diagnóstico** dibuja en el tablero casillas
@@ -1690,13 +1693,12 @@ Tamaños canónicos:
 | `Mesa` | 3×2 |
 | `Mesa de hechicero` / `Mesa del brujo` | 3×2 |
 | `Mesa arcana` / `Altar arcano` | 3×2 |
-| `Altar` | 2×3 |
 | `Cofre` | 1×1 |
 | `Sarcófago` / `Tumba` / `Ataúd` | 3×2 |
-| `Tumba real` / `Sarcófago real` | 1×3 |
 | `Trono` | 1×1 |
 | `Trono grande` | 2×1 |
-| `Chimenea` / `Hoguera` / `Fogata` | 3×1 |
+| `Chimenea` / `Fogata` | 3×1 |
+| `Hoguera` (antes `Brasero`) | 2×2 |
 | `Armario` / `Aparador` | 3×1 |
 | `Estante` / `Librería` / `Biblioteca` | 3×1 |
 | `Potro` / `Potro de tortura` | 3×2 |
@@ -1711,9 +1713,12 @@ Tamaños canónicos:
 | `Pino` / `Pino nórdico` | 1×1 |
 | `Pino grande` / `Pino nórdico grande` | 2×2 |
 
-Los árboles, las dos estatuas (`Estatua` y `Estatua maldita`) y las columnas
-(`Columna` y `Columna inestable`) se colocan desde la categoría **Muebles** del
-editor y se exportan como `Furniture` sólidos (bloquean paso y visión).
+Los árboles, las estatuas (`Estatua` y `Estatua maldita (peligro)`) y las
+columnas (`Columna`) se colocan desde la categoría **Muebles** del editor y se
+exportan como `Furniture` sólidos (bloquean paso y visión). La paleta ya no
+duplica Altar, Tumba real, Columna inestable, Estatua maldita ni la antigua
+Hoguera: `Altar`, `Tumba real`, `Columna inestable`, `Estatua maldita` y
+`Brasero` se siguen aceptando como alias legados al cargar mapas antiguos.
 
 Otros nombres con arte (Barrica, Estatua, Pozo, Red, Crisálida, Portal,
 Palanca, Yunque, Lava, Estanque, Cuenca, Niebla del caos, Bruma mortal,

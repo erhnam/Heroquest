@@ -1248,6 +1248,86 @@ impl Board {
 
     /// Manto de las Sombras (acción, 1/misión): el héroe se vuelve incorpóreo
     /// para su próximo movimiento (A Través de la Roca + Niebla).
+    /// Cuerno de Guerra de Mando: el Héroe lo hace sonar como acción para
+    /// ordenar a los mercenarios de su misma habitación que actúen tras su
+    /// turno (con +2 Dados Rojos de movimiento). Una vez por misión.
+    pub fn use_war_horn(&mut self, hero: EntityId, turn: &mut HeroTurnState) -> Vec<Event> {
+        let mut events = Vec::new();
+        let Some(actor) = self.entity(hero) else {
+            events.push(Event::Info("Héroe no disponible.".into()));
+            return events;
+        };
+        let name = actor.name().to_string();
+        if !actor.is_hero() || !actor.is_alive() {
+            events.push(Event::Info(
+                "Solo un Héroe vivo puede hacer sonar el Cuerno de Guerra.".into(),
+            ));
+            return events;
+        }
+        if !actor
+            .artifacts
+            .iter()
+            .any(|a| a.eq_ignore_ascii_case("cuerno_guerra"))
+        {
+            events.push(Event::Info(
+                "No llevas el Cuerno de Guerra de Mando.".into(),
+            ));
+            return events;
+        }
+        if actor.war_horn_used {
+            events.push(Event::Info(
+                "El Cuerno de Guerra de Mando solo puede usarse una vez por misión.".into(),
+            ));
+            return events;
+        }
+        if !turn.can_take_action() {
+            events.push(Event::Blocked {
+                hero,
+                name,
+                reason: "Ya has realizado tu acción este turno.".into(),
+            });
+            return events;
+        }
+        let pos = actor.position;
+        let room = self.map.room_id_at(pos.x, pos.y);
+        let mercs: Vec<EntityId> = self
+            .entities
+            .iter()
+            .filter(|e| {
+                e.is_mercenary()
+                    && e.is_alive()
+                    && self.map.room_id_at(e.position.x, e.position.y) == room
+            })
+            .map(|e| e.id)
+            .collect();
+        if mercs.is_empty() {
+            events.push(Event::Info(
+                "No hay ningún mercenario en tu misma habitación al que dar órdenes.".into(),
+            ));
+            return events;
+        }
+        if let Some(entity) = self.entity_mut(hero) {
+            entity.war_horn_used = true;
+        }
+        for id in &mercs {
+            if let Some(entity) = self.entity_mut(*id) {
+                entity.horn_ordered = true;
+            }
+        }
+        turn.take_action();
+        events.push(Event::ArtifactUsed {
+            hero,
+            name: name.clone(),
+            artifact: "Cuerno de Guerra de Mando".to_string(),
+        });
+        events.push(Event::Info(format!(
+            "{} hace sonar el Cuerno de Guerra: {} mercenario(s) de la habitación actuarán tras su turno con 2 Dados Rojos extra de movimiento.",
+            name,
+            mercs.len()
+        )));
+        events
+    }
+
     pub fn use_shadow_cloak(&mut self, hero: EntityId, turn: &mut HeroTurnState) -> Vec<Event> {
         let mut events = Vec::new();
         let Some(actor) = self.entity(hero) else {
@@ -2604,7 +2684,7 @@ impl Board {
     }
 
     pub fn bonfire_at(&self, x: i32, y: i32) -> bool {
-        self.furniture_named_at(x, y, &["fogata", "hoguera", "bonfire"])
+        self.furniture_named_at(x, y, &["fogata", "hoguera", "bonfire", "brasero"])
     }
 
     pub fn rope_bridge_at(&self, x: i32, y: i32) -> bool {
@@ -9881,8 +9961,10 @@ impl Board {
                     }
                 }
             } else if is_ally {
+                let is_animal = self.entity(id).is_some_and(|e| e.is_animal_ally());
                 let owner = self.entity(id).and_then(|e| e.owned_by);
-                if let Some(owner_id) = owner
+                if is_animal
+                    && let Some(owner_id) = owner
                     && let Some(owner_entity) = self.entity_mut(owner_id)
                 {
                     owner_entity.raptor_called = false;
@@ -10456,6 +10538,39 @@ impl Board {
         events
     }
 
+    /// Mercenarios que recibieron la orden del Cuerno de Guerra de Mando:
+    /// actúan inmediatamente después del turno del Héroe que lo hizo sonar,
+    /// sumando dos Dados Rojos a su movimiento normal.
+    pub fn horn_mercenaries_turn(&mut self, _caller: EntityId, dice: &mut dyn Dice) -> Vec<Event> {
+        let ordered: Vec<EntityId> = self
+            .entities
+            .iter()
+            .filter(|e| e.is_mercenary() && e.is_alive() && e.horn_ordered)
+            .map(|e| e.id)
+            .collect();
+        if ordered.is_empty() {
+            return Vec::new();
+        }
+        let mut events = Vec::new();
+        for merc in ordered {
+            if let Some(entity) = self.entity_mut(merc) {
+                entity.horn_ordered = false;
+            }
+            let name = self
+                .entity(merc)
+                .map(|e| e.name().to_string())
+                .unwrap_or_else(|| "Mercenario".into());
+            let d1 = dice.d6();
+            let d2 = dice.d6();
+            let bonus = d1.saturating_add(d2) as u32;
+            events.push(Event::Info(format!(
+                "¡Orden del Cuerno! {name} suma +{bonus} de movimiento (dados rojos {d1} y {d2})."
+            )));
+            events.extend(self.act_mercenary_with_movement(merc, dice, bonus));
+        }
+        events
+    }
+
     /// Anillo del Retorno: devuelve a todos los héroes visibles al inicio.
     pub fn use_ring_of_return(&mut self, hero: EntityId, turn: &mut HeroTurnState) -> Vec<Event> {
         let mut events = Vec::new();
@@ -10620,6 +10735,101 @@ impl Board {
 
     /// Beber una poción (gratis, no consume acción; puede hacerse en
     /// cualquier momento del turno, incluso después de gastar las acciones).
+    /// ¿Puede este Héroe administrar una poción a este aliado animal? Motivo
+    /// de bloqueo si no (para la UI y las acciones).
+    pub fn administration_block_reason(&self, hero: EntityId, ally: EntityId) -> Option<String> {
+        let Some(hero_entity) = self.entity(hero) else {
+            return Some("Héroe no disponible.".into());
+        };
+        let Some(ally_entity) = self.entity(ally) else {
+            return Some("Aliado no disponible.".into());
+        };
+        if !hero_entity.is_hero() || !hero_entity.is_alive() {
+            return Some("Solo un Héroe vivo puede administrar pociones.".into());
+        }
+        if !ally_entity.is_animal_ally() || !ally_entity.is_alive() {
+            return Some("Solo se puede administrar una poción a un aliado animal vivo.".into());
+        }
+        if !hero_entity
+            .position
+            .is_orthogonal_adjacent(&ally_entity.position)
+        {
+            return Some("El aliado animal debe estar en una casilla adyacente.".into());
+        }
+        let near_monster = |pos: Position| {
+            self.living_enemies()
+                .into_iter()
+                .filter_map(|id| self.position_of(id))
+                .any(|mp| mp.is_orthogonal_adjacent(&pos))
+        };
+        if near_monster(hero_entity.position) || near_monster(ally_entity.position) {
+            return Some(
+                "No se puede administrar una poción si el Héroe o el aliado están adyacentes a un Monstruo."
+                    .into(),
+            );
+        }
+        None
+    }
+
+    /// Administra una poción del Héroe a un aliado animal adyacente (acción).
+    pub fn administer_potion_to_ally(
+        &mut self,
+        hero: EntityId,
+        ally: EntityId,
+        potion_index: usize,
+        turn: &mut HeroTurnState,
+        dice: &mut dyn Dice,
+    ) -> Vec<Event> {
+        let mut events = Vec::new();
+        let name = self
+            .entity(hero)
+            .map(|e| e.name().to_string())
+            .unwrap_or_else(|| "Héroe".into());
+        if let Some(reason) = self.administration_block_reason(hero, ally) {
+            events.push(Event::Blocked { hero, name, reason });
+            return events;
+        }
+        if !turn.can_take_action() {
+            events.push(Event::Blocked {
+                hero,
+                name,
+                reason: "Ya has realizado tu acción este turno.".into(),
+            });
+            return events;
+        }
+        let Some(potion) = self
+            .entity(hero)
+            .and_then(|e| e.potions.get(potion_index))
+            .cloned()
+        else {
+            events.push(Event::Blocked {
+                hero,
+                name,
+                reason: "No tienes esa poción.".into(),
+            });
+            return events;
+        };
+        if let Some(entity) = self.entity_mut(hero)
+            && potion_index < entity.potions.len()
+        {
+            entity.potions.remove(potion_index);
+        }
+        let ally_name = self
+            .entity(ally)
+            .map(|e| e.name().to_string())
+            .unwrap_or_else(|| "Aliado".into());
+        let text = self
+            .entity_mut(ally)
+            .map(|e| e.apply_potion_effect(&potion.effect, dice))
+            .unwrap_or_default();
+        turn.take_action();
+        events.push(Event::Info(format!(
+            "{name} administra {} a {ally_name}: {text}.",
+            potion.name
+        )));
+        events
+    }
+
     pub fn drink_potion(
         &mut self,
         hero: EntityId,

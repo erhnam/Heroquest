@@ -222,14 +222,13 @@ pub fn reachable_from_start(map: &Map) -> HashSet<(i32, i32)> {
                 }
             }
         }
-        if let Some(dest) = map.portal_destination(x, y) {
-            if !visited.contains(&dest)
-                && !furniture.contains(&dest)
-                && passable_tile(map.tile_at(dest.0, dest.1))
-            {
-                visited.insert(dest);
-                queue.push_back(dest);
-            }
+        if let Some(dest) = map.portal_destination(x, y)
+            && !visited.contains(&dest)
+            && !furniture.contains(&dest)
+            && passable_tile(map.tile_at(dest.0, dest.1))
+        {
+            visited.insert(dest);
+            queue.push_back(dest);
         }
         for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
             let (nx, ny) = (x + dx, y + dy);

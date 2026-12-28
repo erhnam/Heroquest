@@ -8,10 +8,11 @@ verde.
 ## 1. Cartas, artefactos y objetos especiales
 
 - [x] Auditoría final carta↔motor: las 458 cartas de `cartas.txt` marcadas en
-      `docs/indice_cartas.md` (444 exactas, 5 aproximadas y 9 pendientes:
-      8 cartas de mercenario sin contratación, Cuerno de Guerra de Mando;
-      aproximadas: 3 aliados animales, Orbe de Respiración Acuática y
-      Gremlin de Hielo).
+      `docs/indice_cartas.md` (458 exactas, 0 aproximadas y 0 pendientes):
+      mercenarios de El Horror Congelado y La Luna del Terror contratables en
+      tienda, Cuerno de Guerra de Mando (orden extra y renovación a mitad de
+      precio), aliados animales con administración de pociones, Orbe de
+      Respiración Acuática y Gremlin de Hielo cubiertos con tests.
 - [ ] Equipo especial:
   - [x] `Abrojos`.
   - [x] `Bomba de Humo`.

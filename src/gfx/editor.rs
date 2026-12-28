@@ -636,16 +636,14 @@ pub const MONSTER_RACES: &[(&str, &str)] = &[
 
 pub const FURNITURE_KINDS: &[(&str, char)] = &[
     ("Mesa", 'T'),
-    ("Altar", 'A'),
     ("Mesa de hechicero", 'H'),
     ("Mesa arcana", 'K'),
     ("Cofre", 'C'),
     ("Tumba", 'U'),
-    ("Tumba real", 'u'),
     ("Trono", 'R'),
     ("Trono grande", 'r'),
     ("Chimenea", 'F'),
-    ("Hoguera", 'O'),
+    ("Hoguera", 'p'),
     ("Armario", 'B'),
     ("Librería", 'L'),
     ("Potro", 'P'),
@@ -660,16 +658,13 @@ pub const FURNITURE_KINDS: &[(&str, char)] = &[
     ("Escalera corta", 's'),
     ("Escalera larga", 'S'),
     ("Columna", 'N'),
-    ("Columna inestable", 'n'),
     ("Estatua", 'E'),
-    ("Estatua maldita", 'e'),
     ("Estatua maldita (peligro)", 'e'),
     ("Pino", 'P'),
     ("Pino grande", 'p'),
     ("Pino nórdico", 'N'),
     ("Pino nórdico grande", 'n'),
     ("Cama", 'c'),
-    ("Brasero", 'p'),
     ("Rastrillo", 'G'),
     ("Crisálida", 'X'),
     ("Portal", 'O'),
@@ -709,16 +704,18 @@ pub fn canonical_furniture_name(name: &str) -> Option<&'static str> {
     use crate::gfx::assets::normalize_piece_name;
     Some(match normalize_piece_name(name).as_str() {
         "mesa" => "Mesa",
-        "altar" => "Altar",
-        "mesa de hechicero" | "mesa del hechicero" | "mesa del brujo" => "Mesa de hechicero",
+        // Alias heredados de versiones anteriores de la paleta: los mapas
+        // antiguos siguen cargando, pero la paleta ya no muestra duplicados.
+        "altar" | "mesa de hechicero" | "mesa del hechicero" | "mesa del brujo" => {
+            "Mesa de hechicero"
+        }
         "mesa arcana" | "altar arcano" => "Mesa arcana",
         "cofre" => "Cofre",
-        "tumba" | "sarcofago" | "ataud" => "Tumba",
-        "tumba real" | "sarcofago real" => "Tumba real",
+        "tumba" | "sarcofago" | "ataud" | "tumba real" | "sarcofago real" => "Tumba",
         "trono" => "Trono",
         "trono grande" => "Trono grande",
         "chimenea" => "Chimenea",
-        "hoguera" | "fogata" | "bonfire" => "Hoguera",
+        "hoguera" | "fogata" | "bonfire" | "brasero" => "Hoguera",
         "armario" | "aparador" | "alacena" => "Armario",
         "libreria" | "estante" | "estanteria" | "biblioteca" => "Librería",
         "potro" | "potro de tortura" => "Potro",
@@ -733,13 +730,14 @@ pub fn canonical_furniture_name(name: &str) -> Option<&'static str> {
         "borde" | "borde de acantilado" | "acantilado" => "Borde",
         "escalera corta" => "Escalera corta",
         "escalera larga" => "Escalera larga",
-        "columna" | "pilar" => "Columna",
-        "columna inestable" => "Columna inestable",
+        "columna" | "pilar" | "columna inestable" => "Columna",
         "estatua" => "Estatua",
-        "estatua maldita" | "estatua del anciano" | "estatua anciano" => "Estatua maldita",
-        "estatua maldita (peligro)" | "estatua maldita peligro" | "estatua maldita activa" => {
-            "Estatua maldita (peligro)"
-        }
+        "estatua maldita"
+        | "estatua del anciano"
+        | "estatua anciano"
+        | "estatua maldita (peligro)"
+        | "estatua maldita peligro"
+        | "estatua maldita activa" => "Estatua maldita (peligro)",
         "pino" | "pino 1x1" | "pino 70x70" | "pino_70x70" | "pino_1x1" | "arbol" | "arbol 1x1" => {
             "Pino"
         }
@@ -754,7 +752,6 @@ pub fn canonical_furniture_name(name: &str) -> Option<&'static str> {
         | "pino_nordico_2x2"
         | "abeto nordico grande" => "Pino nórdico grande",
         "cama" => "Cama",
-        "brasero" => "Brasero",
         "rastrillo" => "Rastrillo",
         "puerta" => "Puerta",
         "crisalida" | "capullo" => "Crisálida",
@@ -7754,7 +7751,7 @@ fn footer_help(step: EditorStep, entity_tool_active: bool, selection_mode: bool)
             "1-5 objetivo · T texto · I objeto · K llave · M mueble · N enemigo · E efecto · L puerta · F10 menú"
         }
         EditorStep::Save => {
-            "Enter/F5 guardar y jugar · F6 probar · F9 submenú · ←→ nº misión · Esc/F10 menú principal"
+            "Ctrl+S guardar sin salir · Enter/F5 guardar y jugar · F6 probar · F9 submenú · ←→ nº misión · Esc/F10 menú principal"
         }
     }
 }
@@ -10662,7 +10659,29 @@ fn draw_grid(ed: &EditorState, assets: &Assets) {
                     3 => draw_rectangle(px, py - thick / 2.0, tile, thick, color),
                     _ => {}
                 }
-                if ed.brush != Brush::DoubleDoor {
+                if ed.brush == Brush::DoubleDoor {
+                    // La puerta doble se previsualiza como una sola pieza
+                    // anclada al borde canónico (igual que al dibujarla).
+                    let mut edges: Vec<(i32, i32, u8)> = cells
+                        .iter()
+                        .filter_map(|&(cx, cy)| ed.edge_for_cell_side(cx, cy, side))
+                        .collect();
+                    edges.sort_by_key(|&(ex, ey, dir)| if dir == 0 { (ey, ex) } else { (ex, ey) });
+                    if let Some(&(ex, ey, dir)) = edges.first() {
+                        let ax = ox + ex as f32 * tile;
+                        let ay = oy + ey as f32 * tile;
+                        let _ = crate::gfx::assets::draw_edge_door(
+                            assets,
+                            "images/Doors/Door_Double.png",
+                            ax,
+                            ay,
+                            tile,
+                            dir,
+                            true,
+                            Color::new(1.0, 1.0, 1.0, 0.50),
+                        );
+                    }
+                } else if ed.brush.edge_secret() {
                     let _ = draw_furniture_oriented(
                         assets,
                         ed.brush.icon(),
@@ -10670,7 +10689,23 @@ fn draw_grid(ed: &EditorState, assets: &Assets) {
                         py,
                         tile,
                         tile,
-                        (ed.rotation / 90) as u8,
+                        0,
+                        Color::new(1.0, 1.0, 1.0, 0.50),
+                    );
+                } else if let Some((ex, ey, dir)) = ed.edge_for_cell_side(cx, cy, side) {
+                    // La puerta normal/estilizada usa la misma orientación y
+                    // anclaje de borde que el mapa: vertical en E/O y
+                    // horizontal en S/N, igual que la señal amarilla.
+                    let ax = ox + ex as f32 * tile;
+                    let ay = oy + ey as f32 * tile;
+                    let _ = crate::gfx::assets::draw_edge_door(
+                        assets,
+                        ed.brush.icon(),
+                        ax,
+                        ay,
+                        tile,
+                        dir,
+                        false,
                         Color::new(1.0, 1.0, 1.0, 0.50),
                     );
                 }
@@ -13794,6 +13829,7 @@ fn effect_section_start(scroll: usize, total: usize, visible: usize) -> usize {
     scroll.min(total.saturating_sub(visible))
 }
 
+#[allow(clippy::too_many_arguments)]
 fn draw_effect_field_box(
     rect: Rect,
     label: &str,
@@ -17095,59 +17131,80 @@ fn draw_review_lines(
     max_lines: usize,
     links: &mut Vec<(macroquad::prelude::Rect, i32, i32)>,
 ) {
+    let line_h = (crate::gfx::menu::scaled(12.0) * 1.38).max(15.0);
+    let text_base = crate::gfx::menu::scaled(12.0);
     let bottom = body.y + body.h - 2.0;
-    let mut shown = 0usize;
     for (idx, line) in lines.iter().enumerate() {
-        if shown >= max_lines || *y + 14.0 > bottom {
+        if idx >= max_lines || *y + line_h > bottom {
             let remaining = lines.len().saturating_sub(idx);
-            if remaining > 0 && *y + 12.0 <= bottom {
+            if remaining > 0 && *y + line_h <= bottom {
                 crate::gfx::menu::text(
-                    &format!("  … y {remaining} más"),
+                    &format!("  ... y {remaining} más"),
                     body.x,
-                    *y + 10.0,
+                    *y + text_base,
                     12.0,
                     color,
                 );
-                *y += 14.0;
+                *y += line_h;
             }
             return;
         }
         let coord = first_coordinate(line);
-        for wrapped in crate::gfx::menu::wrap_all(&format!("{marker} {line}"), body.w, 12) {
-            if *y + 12.0 > bottom {
+        let wrapped = crate::gfx::menu::wrap_all(&format!("{marker} {line}"), body.w, 12);
+        for (wi, text_line) in wrapped.iter().enumerate() {
+            if *y + text_base > bottom {
                 return;
             }
-            if let Some((cx, cy)) = coord {
+            if wi == 0
+                && let Some((cx, cy)) = coord
+            {
                 links.push((
-                    macroquad::prelude::Rect::new(body.x, *y, body.w, 14.0),
+                    macroquad::prelude::Rect::new(body.x, *y, body.w, line_h),
                     cx,
                     cy,
                 ));
             }
-            crate::gfx::menu::text(&wrapped, body.x, *y + 10.0, 12.0, color);
-            *y += 14.0;
-            shown += 1;
+            crate::gfx::menu::text(text_line, body.x, *y + text_base, 12.0, color);
+            *y += line_h;
         }
     }
 }
 
+/// Botones de la pantalla de guardado: guardar sin salir y guardar y jugar.
+fn save_button_rects(body: Rect) -> [Rect; 2] {
+    let gap = 8.0;
+    let w = ((body.w - gap) / 2.0).max(40.0);
+    let y = body.y + 98.0;
+    [
+        Rect::new(body.x, y, w, 34.0),
+        Rect::new(body.x + w + gap, y, w, 34.0),
+    ]
+}
+
 fn draw_save_body(ed: &mut EditorState, body: Rect) {
     use macroquad::prelude::*;
+    let scaled = crate::gfx::menu::scaled;
+    let line_h = |size: f32| (scaled(size) * 1.36).max(size + 2.0);
     crate::gfx::menu::text(
         "GUARDAR MISIÓN",
         body.x,
-        body.y + 18.0,
+        body.y + scaled(16.0),
         16.0,
         crate::gfx::menu::GOLD,
     );
     crate::gfx::menu::text(
         "Nombre del archivo:",
         body.x,
-        body.y + 46.0,
+        body.y + scaled(16.0) + line_h(12.0) + 4.0,
         12.0,
         crate::gfx::menu::MUTED,
     );
-    let field = Rect::new(body.x, body.y + 54.0, body.w, 38.0);
+    let field = Rect::new(
+        body.x,
+        body.y + scaled(16.0) + line_h(12.0) + 10.0,
+        body.w,
+        38.0,
+    );
     draw_rectangle(
         field.x,
         field.y,
@@ -17164,56 +17221,118 @@ fn draw_save_body(ed: &mut EditorState, body: Rect) {
         crate::gfx::menu::GOLD,
     );
     let target = ed.target_path().unwrap_or_else(|e| format!("({e})"));
-    crate::gfx::menu::text(&target, field.x + 10.0, field.y + 26.0, 16.0, WHITE);
-    let mut y = body.y + 100.0;
+    let target = crate::gfx::menu::ellipsis(&target, field.w - 20.0, 15);
+    crate::gfx::menu::text(
+        &target,
+        field.x + 10.0,
+        field.y + field.h * 0.5 + scaled(5.0),
+        15.0,
+        WHITE,
+    );
+    let rects = save_button_rects(body);
+    let mp = vec2(mouse_position().0, mouse_position().1);
+    for (rect, label, primary) in [
+        (rects[0], "Guardar (Ctrl+S)", true),
+        (rects[1], "Guardar y jugar", false),
+    ] {
+        let hover = point_in_rect(rect, mp);
+        draw_rectangle(
+            rect.x,
+            rect.y,
+            rect.w,
+            rect.h,
+            if hover || primary {
+                crate::gfx::menu::PANEL_HOVER
+            } else {
+                crate::gfx::menu::PANEL
+            },
+        );
+        draw_rectangle_lines(
+            rect.x,
+            rect.y,
+            rect.w,
+            rect.h,
+            1.0,
+            if primary {
+                crate::gfx::menu::GOLD
+            } else {
+                crate::gfx::menu::EDGE
+            },
+        );
+        let label = crate::gfx::menu::ellipsis(label, rect.w - 8.0, 12);
+        crate::gfx::menu::text_centered(
+            &label,
+            rect.x + rect.w / 2.0,
+            rect.y + rect.h * 0.5 + scaled(4.0),
+            12.0,
+            if primary {
+                WHITE
+            } else {
+                crate::gfx::menu::MUTED
+            },
+        );
+    }
+    let mut y = body.y + 142.0;
     let save_help = if ed.loaded_path.is_some() {
-        "Misión existente: Enter/F5 sobrescribe este mismo archivo. No se crea una copia ni se cambia de carpeta. F6 prueba el borrador sin guardar. Esc vuelve al menú.".to_string()
+        "Ctrl+S guarda este archivo sin salir. Enter/F5 guarda y juega; F6 prueba sin guardar. Esc vuelve al menú.".to_string()
     } else {
         format!(
-            "Tipo: {}. Escribe el nombre (letras, números, _ o -). Enter/F5 guarda y juega; F6 prueba el borrador sin guardar. Esc vuelve al menú.",
+            "Tipo: {}. Nombre: letras, números, _ o -. Ctrl+S guarda sin salir; Enter/F5 guarda y juega; F6 prueba sin guardar.",
             ed.kind.label()
         )
     };
-    for line in crate::gfx::menu::wrap_all(&save_help, body.w, 13) {
-        crate::gfx::menu::text(&line, body.x, y, 13.0, crate::gfx::menu::MUTED);
-        y += 18.0;
+    for line in crate::gfx::menu::wrap_all(&save_help, body.w, 12) {
+        crate::gfx::menu::text(
+            &line,
+            body.x,
+            y + scaled(12.0),
+            12.0,
+            crate::gfx::menu::MUTED,
+        );
+        y += line_h(12.0);
     }
     if ed.kind == EditorKind::Campaign && ed.loaded_path.is_none() {
         let slug = ed.slug().unwrap_or_else(|_| "nombre".to_string());
         for line in crate::gfx::menu::wrap_all(
             &format!(
-                "Campaña: la misión se guarda en maps/{slug}/mision{:02}.txt y los datos en maps/{slug}/campana.txt. Flechas ← → cambian el número de misión (1-99).",
+                "Campaña: maps/{slug}/mision{:02}.txt + campana.txt. Izq./Der. cambian el nº de misión (1-99).",
                 ed.mission_slot.clamp(1, 99)
             ),
             body.w,
-            13,
+            12,
         ) {
-            crate::gfx::menu::text(&line, body.x, y, 13.0, crate::gfx::menu::MUTED);
-            y += 18.0;
+            crate::gfx::menu::text(
+                &line,
+                body.x,
+                y + scaled(12.0),
+                12.0,
+                crate::gfx::menu::MUTED,
+            );
+            y += line_h(12.0);
         }
     }
     let report = editor_review(ed);
     ed.review_links.clear();
-    y += 10.0;
-    if y + 22.0 > body.y + body.h {
+    y += 8.0;
+    if y + line_h(15.0) > body.y + body.h {
         return;
     }
     crate::gfx::menu::text(
         "REVISIÓN Y DISEÑO DE LA MISIÓN",
         body.x,
-        y,
+        y + scaled(15.0),
         15.0,
         crate::gfx::menu::GOLD,
     );
-    y += 20.0;
+    y += line_h(15.0);
     let summary = match (report.errors.is_empty(), report.warnings.is_empty()) {
-        (true, true) => "✓ Sin errores ni avisos estructurales.".to_string(),
+        (true, true) => "Sin errores ni avisos estructurales.".to_string(),
         (true, false) => format!(
-            "✓ Sin errores · {} aviso(s) de diseño.",
+            "Sin errores · {} aviso(s) de diseño.",
             report.warnings.len()
         ),
         (false, _) => format!(
-            "✗ {} error(es) · {} aviso(s). Corrígelos antes de jugar.",
+            "{} error(es) · {} aviso(s). Corrígelos antes de jugar.",
             report.errors.len(),
             report.warnings.len()
         ),
@@ -17228,55 +17347,62 @@ fn draw_save_body(ed: &mut EditorState, body: Rect) {
         Color::new(1.0, 0.50, 0.42, 1.0)
     };
     for line in crate::gfx::menu::wrap_all(&summary, body.w, 13) {
-        if y + 15.0 > body.y + body.h {
+        if y + scaled(13.0) > body.y + body.h {
             return;
         }
-        crate::gfx::menu::text(&line, body.x, y, 13.0, summary_color);
-        y += 16.0;
+        crate::gfx::menu::text(&line, body.x, y + scaled(13.0), 13.0, summary_color);
+        y += line_h(13.0);
     }
     draw_review_lines(
         body,
         &mut y,
         &report.errors,
-        "✗",
+        "X",
         Color::new(1.0, 0.50, 0.42, 1.0),
-        4,
+        3,
         &mut ed.review_links,
     );
     draw_review_lines(
         body,
         &mut y,
         &report.warnings,
-        "⚠",
+        "!",
         Color::new(1.0, 0.82, 0.40, 1.0),
-        4,
+        3,
         &mut ed.review_links,
     );
     draw_review_lines(
         body,
         &mut y,
         &report.suggestions,
-        "→",
+        ">",
         Color::new(0.70, 0.82, 1.0, 1.0),
-        4,
+        3,
         &mut ed.review_links,
     );
     y += 4.0;
-    if y + 16.0 <= body.y + body.h {
-        crate::gfx::menu::text("MÉTRICAS", body.x, y, 12.0, crate::gfx::menu::GOLD);
-        y += 15.0;
+    if y + line_h(12.0) <= body.y + body.h {
+        crate::gfx::menu::text(
+            "MÉTRICAS",
+            body.x,
+            y + scaled(12.0),
+            12.0,
+            crate::gfx::menu::GOLD,
+        );
+        y += line_h(12.0);
     }
     draw_review_lines(
         body,
         &mut y,
         &report.metrics,
-        "·",
+        "-",
         crate::gfx::menu::MUTED,
-        8,
+        6,
         &mut ed.review_links,
     );
 }
 
+/// Resultado del editor tras procesar input.
 /// Resultado del editor tras procesar input.
 pub enum EditorOutcome {
     /// Seguir editando.
@@ -17744,10 +17870,22 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
         ed.redo();
         return EditorOutcome::Continue;
     }
-    if (is_key_pressed(KeyCode::F5) || is_key_pressed(KeyCode::F6)) && ed.spawn_edit.is_some() {
-        if !commit_spawn_edit(ed) {
-            return EditorOutcome::Continue;
+    if (is_key_pressed(KeyCode::F5)
+        || is_key_pressed(KeyCode::F6)
+        || (ctrl && is_key_pressed(KeyCode::S)))
+        && ed.spawn_edit.is_some()
+        && !commit_spawn_edit(ed)
+    {
+        return EditorOutcome::Continue;
+    }
+    if ctrl && is_key_pressed(KeyCode::S) {
+        match ed.save() {
+            Ok(path) => {
+                ed.status = format!("Misión guardada en {path}. Puedes seguir editando.");
+            }
+            Err(err) => ed.status = err,
         }
+        return EditorOutcome::Continue;
     }
     if is_key_pressed(KeyCode::F5) {
         match ed.save() {
@@ -18106,11 +18244,10 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                     let mut hit_selected = false;
                     if let Some(sel) = ed.selected()
                         && selection_hit_at(ed, sel, cell, mx, my)
+                        && let Some((cx, cy)) = cell
                     {
-                        if let Some((cx, cy)) = cell {
-                            ed.select_placed(sel.kind, sel.index, cx, cy);
-                            hit_selected = true;
-                        }
+                        ed.select_placed(sel.kind, sel.index, cx, cy);
+                        hit_selected = true;
                     }
                     if !hit_selected {
                         select_object_at_cursor(ed, cell, mx, my);
@@ -19146,6 +19283,24 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
         EditorStep::Save => {
             if is_mouse_button_pressed(MouseButton::Left) {
                 let mp = vec2(mouse_position().0, mouse_position().1);
+                let rects = save_button_rects(panel_layout(ed, EditorStep::Save).body);
+                if point_in_rect(rects[0], mp) {
+                    match ed.save() {
+                        Ok(path) => {
+                            ed.status =
+                                format!("Misión guardada en {path}. Puedes seguir editando.");
+                        }
+                        Err(err) => ed.status = err,
+                    }
+                    return EditorOutcome::Continue;
+                }
+                if point_in_rect(rects[1], mp) {
+                    match ed.save() {
+                        Ok(path) => return EditorOutcome::Play(path),
+                        Err(err) => ed.status = err,
+                    }
+                    return EditorOutcome::Continue;
+                }
                 let hit = ed
                     .review_links
                     .iter()
@@ -20705,14 +20860,14 @@ mod tests {
         use crate::gfx::assets::{furniture_icon, furniture_png_footprint};
         // Ejemplo pedido: Anvil 142x70 → 142/70=2.02 → 2, 70/70=1.
         assert_eq!(editor_furniture_base_size("Yunque"), (2, 1));
-        assert_eq!(editor_furniture_base_size("Brasero"), (2, 2));
+        assert_eq!(editor_furniture_base_size("Hoguera"), (2, 2));
         assert_eq!(editor_furniture_base_size("Pico"), (2, 1));
         assert_eq!(editor_furniture_base_size("Portal"), (1, 1));
         assert_eq!(editor_furniture_base_size("Espejo arquera"), (1, 1));
         assert_eq!(editor_furniture_base_size("Cama"), (1, 2));
         assert_eq!(editor_furniture_base_size("Estanque sagrado"), (2, 2));
         assert_eq!(editor_furniture_base_size("Puente de cuerda"), (4, 1));
-        assert_eq!(editor_furniture_base_size("Tumba real"), (3, 2));
+        assert_eq!(editor_furniture_base_size("Tumba"), (3, 2));
         assert_eq!(editor_furniture_base_size("Pino"), (1, 1));
         assert_eq!(editor_furniture_base_size("Pino grande"), (2, 2));
         assert_eq!(editor_furniture_base_size("Pino nórdico"), (1, 1));
@@ -20760,25 +20915,20 @@ mod tests {
             (1, 2, Some(1))
         );
 
-        // Tamaño PNG distinto del canónico: el editor añade `tamano=` para
-        // conservar la huella al parsear (Tomb.png es 3x2, no 1x3).
+        // La hoguera (antiguo Brasero) ocupa 2x2 según Bonfire.png y
+        // sobrevive al roundtrip del mapa.
         let mut tr = floor_editor(10, 10, 1);
-        let tumba = FURNITURE_KINDS
+        let hoguera = FURNITURE_KINDS
             .iter()
-            .position(|(n, _)| *n == "Tumba real")
-            .expect("Tumba real");
-        tr.tool = EntTool::Furniture(tumba);
+            .position(|(n, _)| *n == "Hoguera")
+            .expect("Hoguera");
+        tr.tool = EntTool::Furniture(hoguera);
         place_at(&mut tr, 2, 2);
         assert_eq!(tr.furniture.len(), 1);
-        let text = tr.render_map().expect("render tumba real");
-        assert!(text.contains("tamano=3x2"), "{text}");
-        let map = crate::map::Map::parse(&text).expect("parse tumba real");
-        let placed = map
-            .furniture
-            .iter()
-            .find(|f| f.name == "Tumba real")
-            .unwrap();
-        assert_eq!((placed.width, placed.height), (3, 2));
+        let text = tr.render_map().expect("render hoguera");
+        let map = crate::map::Map::parse(&text).expect("parse hoguera");
+        let placed = map.furniture.iter().find(|f| f.name == "Hoguera").unwrap();
+        assert_eq!((placed.width, placed.height), (2, 2));
     }
 
     #[test]
@@ -20789,9 +20939,8 @@ mod tests {
             ("Pino nórdico", (1, 1)),
             ("Pino nórdico grande", (2, 2)),
             ("Estatua", (1, 1)),
-            ("Estatua maldita", (1, 1)),
+            ("Estatua maldita (peligro)", (1, 1)),
             ("Columna", (1, 1)),
-            ("Columna inestable", (1, 1)),
         ];
         for (name, expected_size) in cases {
             let idx = FURNITURE_KINDS
@@ -23604,14 +23753,14 @@ ataque = 2,1\n";
         assert_eq!(parsed.id, "todos");
         assert_eq!(parsed.trigger, EffectTrigger::EnterRoom);
         assert_eq!(parsed.room, Some(1));
-        assert_eq!(parsed.repeat, true);
+        assert!(parsed.repeat);
         assert_eq!(parsed.requires, requires);
         assert_eq!(parsed.actions, actions);
         let start = &map.effects[1];
         assert_eq!(start.id, "inicio");
         assert_eq!(start.trigger, EffectTrigger::Start);
         assert_eq!(start.room, None);
-        assert_eq!(start.repeat, false);
+        assert!(!start.repeat);
 
         // Los valores personalizados que no están en catálogo se ofrecen como
         // opción actual en el selector y no se pierden al editar otro valor.

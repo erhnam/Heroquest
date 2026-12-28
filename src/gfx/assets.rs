@@ -334,8 +334,10 @@ pub fn furniture_icon(name: &str) -> Option<&'static str> {
         }
         "trono" => "images/Furniture/Throne.png",
         "trono grande" => "images/Furniture/Throne_Large.png",
-        "chimenea" | "hoguera" => "images/Furniture/Fireplace.png",
-        "fogata" | "bonfire" | "brasero" => "images/Items/Bonfire.png",
+        "chimenea" => "images/Furniture/Fireplace.png",
+        // La Hoguera de la paleta usa el arte de hoguera (antes Brasero);
+        // los alias de mapas antiguos siguen apuntando al mismo PNG.
+        "hoguera" | "fogata" | "bonfire" | "brasero" => "images/Items/Bonfire.png",
         // Cama de campaña: sin arte propio; se aproxima con el ataúd de madera.
         "cama" => "images/Items/coffin-fixed.png",
         "arena" => "images/Items/jungle_bones.png",
@@ -974,6 +976,7 @@ pub fn draw_door(assets: &Assets, path: &str, px: f32, py: f32, tile: f32, rotat
 
 /// Puerta de borde con tamaño libre (1x1 o 2x1 para puertas dobles) y tinte.
 /// El PNG se estira a la huella, igual que `draw_door` en una casilla.
+#[allow(clippy::too_many_arguments)]
 pub fn draw_door_sized(
     assets: &Assets,
     path: &str,
@@ -1013,6 +1016,7 @@ pub fn draw_door_sized(
 /// Puerta de borde: centra el arte en la unión entre dos casillas (nunca en
 /// medio de una casilla). `edge_x/edge_y` es la esquina superior izquierda de
 /// la casilla ancla; `dir` 0 = borde Este (vertical), 1 = borde Sur (horizontal).
+#[allow(clippy::too_many_arguments)]
 pub fn draw_edge_door(
     assets: &Assets,
     path: &str,

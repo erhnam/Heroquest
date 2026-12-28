@@ -967,8 +967,8 @@ fn draw_duel_header(assets: &Assets, x: f32, y: f32, w: f32, duel: &DuelInfo, la
     );
 }
 
-/// Bandeja de dados: el jugador pulsa ¡TIRAR!, los dados ruedan y caen en
-/// las caras reales de la tirada. Ataque arriba y defensa debajo, cada fila
+/// Bandeja de dados: un único botón inferior empieza como «¡TIRAR!» y, tras
+/// caer los dados, pasa a «OK». Ataque arriba y defensa debajo, cada fila
 /// con su veredicto y el resultado al final.
 fn draw_dice_tray(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
     let Some(roll) = ui.dice_queue.front().cloned() else {
@@ -1005,12 +1005,11 @@ fn draw_dice_tray(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
     // y la ayuda inferior queden siempre dentro del marco principal.
     const TOP_PAD: f32 = 12.0;
     const DUEL_GAP: f32 = 10.0;
-    const ROLL_H: f32 = 48.0;
     const SECTION_GAP: f32 = 12.0;
     const ROW_LABEL_H: f32 = 24.0;
     const RESULT_H: f32 = 22.0;
     const RESULT_GAP: f32 = 6.0;
-    const OK_H: f32 = 42.0;
+    const OK_H: f32 = 46.0;
     const OK_GAP: f32 = 10.0;
     const HINT_H: f32 = 18.0;
     let row_heights: Vec<f32> = rows_data
@@ -1028,9 +1027,6 @@ fn draw_dice_tray(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
     let mut body_h = TOP_PAD;
     if roll.duel.is_some() {
         body_h += DUEL_HEADER_H + DUEL_GAP;
-    }
-    if needs_roll && !rolling {
-        body_h += ROLL_H + SECTION_GAP;
     }
     for h in &row_heights {
         body_h += h + SECTION_GAP;
@@ -1059,14 +1055,6 @@ fn draw_dice_tray(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
         draw_duel_header(assets, area.x, y, area.w, duel, landed);
         y += DUEL_HEADER_H + DUEL_GAP;
     }
-    if needs_roll && !rolling {
-        let r = Rect::new(area.x + area.w / 2.0 - 130.0, y, 260.0, ROLL_H);
-        if tray_button(r, "¡TIRAR!", true, mp, clicked) {
-            do_roll = true;
-        }
-        y += ROLL_H + SECTION_GAP;
-    }
-
     for (ri, (faces, len)) in rows_data.iter().enumerate() {
         let len = *len;
         if rows_data.len() > 1 {
@@ -1140,11 +1128,25 @@ fn draw_dice_tray(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
         y += RESULT_H + RESULT_GAP;
     }
 
-    // OK siempre visible dentro del marco; solo se activa tras caer los dados
-    // (o directamente en hechizos sin tirada).
-    let ok_rect = Rect::new(area.x + area.w / 2.0 - 100.0, y, 200.0, OK_H);
-    if tray_button(ok_rect, "OK", landed, mp, clicked) && landed {
-        do_next = true;
+    // Un solo botón en la parte inferior: primero es «¡TIRAR!» (habilitado)
+    // y, mientras ruedan los dados, queda deshabilitado; al caer cambia a
+    // «OK» para confirmar. En tiradas sin dados (p. ej. hechizo sin tirada)
+    // ya aparece directamente como «OK».
+    let before_roll = needs_roll && !ui.dice_rolling;
+    let can_confirm = !needs_roll || landed;
+    let button_label = if needs_roll && !landed {
+        "¡TIRAR!"
+    } else {
+        "OK"
+    };
+    let button_enabled = before_roll || can_confirm;
+    let ok_rect = Rect::new(area.x + area.w / 2.0 - 120.0, y, 240.0, OK_H);
+    if tray_button(ok_rect, button_label, button_enabled, mp, clicked) {
+        if before_roll {
+            do_roll = true;
+        } else if can_confirm {
+            do_next = true;
+        }
     }
     y += OK_H + OK_GAP;
     super::menu::text_centered(
@@ -1390,7 +1392,21 @@ fn draw_potions(game: &mut GameState, ui: &mut UiState) {
         ui.close_modal();
         return;
     };
+    let hero_id = hero.id;
     let hero_name = hero.name().to_string();
+    let admin_ally: Option<(crate::entity::EntityId, String)> = game
+        .board
+        .entities
+        .iter()
+        .find(|e| {
+            e.is_animal_ally()
+                && e.is_alive()
+                && game
+                    .board
+                    .administration_block_reason(hero_id, e.id)
+                    .is_none()
+        })
+        .map(|e| (e.id, e.name().to_string()));
     let mut rows: Vec<(String, String, usize, usize, Color)> = Vec::new();
     for (idx, potion) in hero.potions.iter().enumerate() {
         if let Some(row) = rows.iter_mut().find(|r| r.0 == potion.name) {
@@ -1490,8 +1506,13 @@ fn draw_potions(game: &mut GameState, ui: &mut UiState) {
         }
         y += row_h;
     }
+    let footer = if let Some((_, ally_name)) = &admin_ally {
+        format!("↑ ↓ elegir · Enter beber · A administrar a {ally_name} · Esc cerrar")
+    } else {
+        "↑ ↓ elegir · 1-9 beber · Enter beber · Esc cerrar".to_string()
+    };
     super::menu::text_centered(
-        "↑ ↓ elegir · 1-9 beber · Enter beber · Esc cerrar",
+        &footer,
         area.x + area.w / 2.0,
         area.y + area.h - 12.0,
         14.0,
@@ -1530,6 +1551,14 @@ fn draw_potions(game: &mut GameState, ui: &mut UiState) {
             ui.push(crate::Action::DrinkPotion { potion: *idx });
             ui.close_modal();
         }
+        return;
+    }
+    if is_key_pressed(KeyCode::A)
+        && let Some((ally, _)) = admin_ally
+        && let Some((_, _, idx, _, _)) = rows.get(ui.modal_index)
+    {
+        ui.push(crate::Action::AdministerPotion { ally, potion: *idx });
+        ui.close_modal();
         return;
     }
     if is_key_pressed(KeyCode::Escape) {
@@ -3358,10 +3387,11 @@ fn draw_shop(game: &mut GameState, ui: &mut UiState) {
             .position(|candidate| *candidate == filter)
             .unwrap_or(0);
         filter = super::state::ShopFilter::ALL[(pos + 1) % super::state::ShopFilter::ALL.len()];
+        item = 0;
     }
-    let mut visible = shop_visible_indices(filter, &catalog);
-    if !selling && !visible.contains(&item) {
-        item = visible.first().copied().unwrap_or(0);
+    if is_key_pressed(KeyCode::M) && !selling {
+        filter = super::state::ShopFilter::Mercenaries;
+        item = 0;
     }
     if is_key_pressed(KeyCode::Left) {
         hero_pos = hero_pos.saturating_sub(1);
@@ -3388,6 +3418,22 @@ fn draw_shop(game: &mut GameState, ui: &mut UiState) {
         item = 0;
     }
     let selected_hero = heroes.get(hero_pos).copied();
+    let merc_mode = !selling && filter == super::state::ShopFilter::Mercenaries;
+    let merc_offers = if merc_mode {
+        selected_hero
+            .map(|hero| game.mercenary_offers_for(hero))
+            .unwrap_or_default()
+    } else {
+        Vec::new()
+    };
+    let mut visible = if merc_mode {
+        (0..merc_offers.len()).collect::<Vec<_>>()
+    } else {
+        shop_visible_indices(filter, &catalog)
+    };
+    if !selling && !visible.contains(&item) {
+        item = visible.first().copied().unwrap_or(0);
+    }
     let offers = if selling && black_market {
         selected_hero
             .map(|hero| game.sell_offers(hero))
@@ -3416,13 +3462,20 @@ fn draw_shop(game: &mut GameState, ui: &mut UiState) {
         }
     }
     let mut buy = false;
+    let mut hire: Option<String> = None;
     let mut sell: Option<crate::game::event::InventorySlot> = None;
     let mut next = is_key_pressed(KeyCode::N);
+    let rows_count = if selling {
+        offers.len()
+    } else if merc_mode {
+        merc_offers.len()
+    } else {
+        catalog.len()
+    };
     let area = super::menu::modal_frame(
         &format!("Tienda — {}", game.mission_name()),
         700.0,
-        ((if selling { offers.len() } else { catalog.len() }) as f32 * 34.0 + 300.0)
-            .clamp(340.0, screen_height() - 70.0),
+        (rows_count as f32 * 34.0 + 300.0).clamp(340.0, screen_height() - 70.0),
     );
     let mouse = mouse_position();
     let mp = vec2(mouse.0, mouse.1);
@@ -3589,7 +3642,14 @@ fn draw_shop(game: &mut GameState, ui: &mut UiState) {
             );
             if hover && clicked && !selected {
                 filter = candidate;
-                visible = shop_visible_indices(filter, &catalog);
+                visible = if candidate == super::state::ShopFilter::Mercenaries {
+                    let count = selected_hero
+                        .map(|hero| game.mercenary_offers_for(hero).len())
+                        .unwrap_or(0);
+                    (0..count).collect()
+                } else {
+                    shop_visible_indices(filter, &catalog)
+                };
                 item = visible.first().copied().unwrap_or(0);
             }
             fx += bw + 6.0;
@@ -3606,110 +3666,203 @@ fn draw_shop(game: &mut GameState, ui: &mut UiState) {
             );
         }
 
-        // Artículos.
+        // Artículos / Mercenarios.
         if visible.is_empty() {
             super::menu::text(
-                "  (No hay artículos en este filtro.)",
+                if merc_mode {
+                    "  (No hay mercenarios disponibles en esta campaña.)"
+                } else {
+                    "  (No hay artículos en este filtro.)"
+                },
                 area.x + 12.0,
                 y + 22.0,
                 15.0,
                 super::menu::MUTED,
             );
         }
-        for (pos, &i) in visible.iter().enumerate() {
-            let shop_item = &catalog[i];
-            let r = macroquad::math::Rect::new(area.x, y, area.w, 32.0);
-            let hover = mp.x >= r.x && mp.x <= r.x + r.w && mp.y >= r.y && mp.y <= r.y + r.h;
-            draw_rectangle(
-                r.x,
-                r.y,
-                r.w,
-                r.h,
-                if i == item || hover {
-                    super::menu::PANEL_HOVER
+        if merc_mode {
+            for (pos, offer) in merc_offers.iter().enumerate() {
+                let r = macroquad::math::Rect::new(area.x, y, area.w, 32.0);
+                let hover = mp.x >= r.x && mp.x <= r.x + r.w && mp.y >= r.y && mp.y <= r.y + r.h;
+                draw_rectangle(
+                    r.x,
+                    r.y,
+                    r.w,
+                    r.h,
+                    if pos == item || hover {
+                        super::menu::PANEL_HOVER
+                    } else {
+                        super::menu::PANEL
+                    },
+                );
+                draw_rectangle_lines(
+                    r.x,
+                    r.y,
+                    r.w,
+                    r.h,
+                    1.0,
+                    if pos == item {
+                        super::menu::GOLD
+                    } else {
+                        super::menu::EDGE
+                    },
+                );
+                let weapon = if offer.card_id.contains("ballester") {
+                    "Ballesta"
                 } else {
-                    super::menu::PANEL
-                },
-            );
-            draw_rectangle_lines(
-                r.x,
-                r.y,
-                r.w,
-                r.h,
-                1.0,
-                if i == item {
-                    super::menu::GOLD
+                    "Espada Ancha"
+                };
+                let icon = super::item_icons::weapon_icon(weapon);
+                super::item_icons::draw_item_icon(
+                    icon,
+                    Rect::new(r.x + 28.0, r.y + 3.0, 26.0, 26.0),
+                );
+                super::menu::text(
+                    &format!("{}", pos + 1),
+                    r.x + 8.0,
+                    r.y + 22.0,
+                    16.0,
+                    super::menu::MUTED,
+                );
+                let suffix = if offer.hired {
+                    " · CONTRATADO".to_string()
+                } else if offer.discount {
+                    format!(" · renovación {} oro (Cuerno)", offer.price)
+                } else if offer.survivor {
+                    format!(" · superviviente ({} con Cuerno)", offer.base_price / 2)
                 } else {
-                    super::menu::EDGE
-                },
-            );
-            let icon = match &shop_item.effect {
-                crate::game::shop::ShopEffect::Weapon(w) => super::item_icons::weapon_icon(&w.name),
-                crate::game::shop::ShopEffect::Armor("helmet") => {
-                    super::item_icons::ItemIcon::Helmet
+                    String::new()
+                };
+                super::menu::text(
+                    &format!("{} — {} oro{suffix}", offer.name, offer.price),
+                    r.x + 60.0,
+                    r.y + 22.0,
+                    17.0,
+                    if offer.hired {
+                        Color::new(0.60, 0.90, 0.65, 1.0)
+                    } else {
+                        WHITE
+                    },
+                );
+                super::menu::text(
+                    &super::menu::ellipsis(&offer.description, r.w - 330.0, 14),
+                    r.x + 330.0,
+                    r.y + 21.0,
+                    14.0,
+                    super::menu::MUTED,
+                );
+                if hover && clicked {
+                    item = pos;
+                    hire = Some(offer.card_id.clone());
                 }
-                crate::game::shop::ShopEffect::Armor("shield") => {
-                    super::item_icons::ItemIcon::Shield
-                }
-                crate::game::shop::ShopEffect::Armor(_) => super::item_icons::ItemIcon::Armor,
-                crate::game::shop::ShopEffect::Tools
-                | crate::game::shop::ShopEffect::Bandolier
-                | crate::game::shop::ShopEffect::Abrojos
-                | crate::game::shop::ShopEffect::SmokeBomb
-                | crate::game::shop::ShopEffect::ReagentCase => super::item_icons::ItemIcon::Tools,
-                crate::game::shop::ShopEffect::HolyWater => super::item_icons::ItemIcon::HolyWater,
-                crate::game::shop::ShopEffect::Potion(_) => super::item_icons::ItemIcon::Potion,
-            };
-            super::item_icons::draw_item_icon(icon, Rect::new(r.x + 28.0, r.y + 3.0, 26.0, 26.0));
-            super::menu::text(
-                &format!("{}", pos + 1),
-                r.x + 8.0,
-                r.y + 22.0,
-                16.0,
-                super::menu::MUTED,
-            );
-            let delta = if let crate::game::shop::ShopEffect::Weapon(w) = &shop_item.effect {
-                heroes
-                    .get(hero_pos)
-                    .and_then(|id| game.board.entity(*id))
-                    .and_then(|h| h.weapon.as_ref())
-                    .map(|cur| w.attack_dice as i32 - cur.attack_dice as i32)
-                    .unwrap_or(0)
-            } else {
-                0
-            };
-            let delta_text = if delta > 0 {
-                format!("  (+{delta})")
-            } else if delta < 0 {
-                format!("  ({delta})")
-            } else {
-                String::new()
-            };
-            let shop_title = crate::game::cartas::titulo_o(&shop_item.name, &shop_item.name);
-            let shop_desc = if shop_item.id == "potion_heal" {
-                shop_item.description.to_string()
-            } else {
-                crate::game::cartas::texto_o(&shop_item.name, &shop_item.description).to_string()
-            };
-            super::menu::text(
-                &format!("{shop_title} — {} oro{}", shop_item.price, delta_text),
-                r.x + 60.0,
-                r.y + 22.0,
-                17.0,
-                WHITE,
-            );
-            super::menu::text(
-                &super::menu::ellipsis(&shop_desc, r.w - 330.0, 14),
-                r.x + 330.0,
-                r.y + 21.0,
-                14.0,
-                super::menu::MUTED,
-            );
-            if hover && clicked {
-                item = i;
-                buy = true;
+                y += 34.0;
             }
-            y += 34.0;
+        } else {
+            for (pos, &i) in visible.iter().enumerate() {
+                let shop_item = &catalog[i];
+                let r = macroquad::math::Rect::new(area.x, y, area.w, 32.0);
+                let hover = mp.x >= r.x && mp.x <= r.x + r.w && mp.y >= r.y && mp.y <= r.y + r.h;
+                draw_rectangle(
+                    r.x,
+                    r.y,
+                    r.w,
+                    r.h,
+                    if i == item || hover {
+                        super::menu::PANEL_HOVER
+                    } else {
+                        super::menu::PANEL
+                    },
+                );
+                draw_rectangle_lines(
+                    r.x,
+                    r.y,
+                    r.w,
+                    r.h,
+                    1.0,
+                    if i == item {
+                        super::menu::GOLD
+                    } else {
+                        super::menu::EDGE
+                    },
+                );
+                let icon = match &shop_item.effect {
+                    crate::game::shop::ShopEffect::Weapon(w) => {
+                        super::item_icons::weapon_icon(&w.name)
+                    }
+                    crate::game::shop::ShopEffect::Armor("helmet") => {
+                        super::item_icons::ItemIcon::Helmet
+                    }
+                    crate::game::shop::ShopEffect::Armor("shield") => {
+                        super::item_icons::ItemIcon::Shield
+                    }
+                    crate::game::shop::ShopEffect::Armor(_) => super::item_icons::ItemIcon::Armor,
+                    crate::game::shop::ShopEffect::Tools
+                    | crate::game::shop::ShopEffect::Bandolier
+                    | crate::game::shop::ShopEffect::Abrojos
+                    | crate::game::shop::ShopEffect::SmokeBomb
+                    | crate::game::shop::ShopEffect::ReagentCase => {
+                        super::item_icons::ItemIcon::Tools
+                    }
+                    crate::game::shop::ShopEffect::HolyWater => {
+                        super::item_icons::ItemIcon::HolyWater
+                    }
+                    crate::game::shop::ShopEffect::Potion(_) => super::item_icons::ItemIcon::Potion,
+                };
+                super::item_icons::draw_item_icon(
+                    icon,
+                    Rect::new(r.x + 28.0, r.y + 3.0, 26.0, 26.0),
+                );
+                super::menu::text(
+                    &format!("{}", pos + 1),
+                    r.x + 8.0,
+                    r.y + 22.0,
+                    16.0,
+                    super::menu::MUTED,
+                );
+                let delta = if let crate::game::shop::ShopEffect::Weapon(w) = &shop_item.effect {
+                    heroes
+                        .get(hero_pos)
+                        .and_then(|id| game.board.entity(*id))
+                        .and_then(|h| h.weapon.as_ref())
+                        .map(|cur| w.attack_dice as i32 - cur.attack_dice as i32)
+                        .unwrap_or(0)
+                } else {
+                    0
+                };
+                let delta_text = if delta > 0 {
+                    format!("  (+{delta})")
+                } else if delta < 0 {
+                    format!("  ({delta})")
+                } else {
+                    String::new()
+                };
+                let shop_title = crate::game::cartas::titulo_o(&shop_item.name, &shop_item.name);
+                let shop_desc = if shop_item.id == "potion_heal" {
+                    shop_item.description.to_string()
+                } else {
+                    crate::game::cartas::texto_o(&shop_item.name, &shop_item.description)
+                        .to_string()
+                };
+                super::menu::text(
+                    &format!("{shop_title} — {} oro{}", shop_item.price, delta_text),
+                    r.x + 60.0,
+                    r.y + 22.0,
+                    17.0,
+                    WHITE,
+                );
+                super::menu::text(
+                    &super::menu::ellipsis(&shop_desc, r.w - 330.0, 14),
+                    r.x + 330.0,
+                    r.y + 21.0,
+                    14.0,
+                    super::menu::MUTED,
+                );
+                if hover && clicked {
+                    item = i;
+                    buy = true;
+                }
+                y += 34.0;
+            }
         }
     }
 
@@ -3739,7 +3892,7 @@ fn draw_shop(game: &mut GameState, ui: &mut UiState) {
         next = true;
     }
     let footer = format!(
-        "↑ ↓ artículo · {} · 1-4 héroe · Enter {} · P grupo · N siguiente · Esc cerrar",
+        "↑ ↓ artículo · {} · 1-4 héroe · Enter {} · M mercenarios · P grupo · N siguiente · Esc cerrar",
         if selling {
             "V comprar"
         } else if black_market {
@@ -3747,7 +3900,13 @@ fn draw_shop(game: &mut GameState, ui: &mut UiState) {
         } else {
             "F filtro"
         },
-        if selling { "vender" } else { "comprar" }
+        if selling {
+            "vender"
+        } else if merc_mode {
+            "contratar"
+        } else {
+            "comprar"
+        }
     );
     super::menu::text_centered(
         &footer,
@@ -3767,6 +3926,13 @@ fn draw_shop(game: &mut GameState, ui: &mut UiState) {
                 ui.status = super::panels::clean(&event.text());
             }
             item = item.min(offers.len().saturating_sub(1));
+        }
+    } else if let Some(card_id) = hire {
+        if let Some(hero) = selected_hero {
+            let events = game.hire_mercenary(hero, &card_id);
+            if let Some(event) = events.last() {
+                ui.status = super::panels::clean(&event.text());
+            }
         }
     } else if buy && !no_shop && !selling {
         if let (Some(hero), Some(shop_item)) = (heroes.get(hero_pos).copied(), catalog.get(item)) {
@@ -3796,6 +3962,13 @@ fn draw_shop(game: &mut GameState, ui: &mut UiState) {
                     ui.status = super::panels::clean(&event.text());
                 }
             }
+        } else if merc_mode {
+            if let (Some(hero), Some(offer)) = (selected_hero, merc_offers.get(item)) {
+                let events = game.hire_mercenary(hero, &offer.card_id);
+                if let Some(event) = events.last() {
+                    ui.status = super::panels::clean(&event.text());
+                }
+            }
         } else if !no_shop
             && let (Some(hero), Some(shop_item)) =
                 (heroes.get(hero_pos).copied(), catalog.get(item))
@@ -3806,7 +3979,9 @@ fn draw_shop(game: &mut GameState, ui: &mut UiState) {
             }
         }
     }
-    if !selling
+    if merc_mode {
+        item = item.min(merc_offers.len().saturating_sub(1));
+    } else if !selling
         && !catalog
             .get(item)
             .is_some_and(|shop_item| shop_matches(filter, shop_item))
@@ -3841,6 +4016,7 @@ fn shop_matches(filter: super::state::ShopFilter, item: &crate::game::shop::Shop
                 | ShopEffect::SmokeBomb
                 | ShopEffect::ReagentCase
         ),
+        ShopFilter::Mercenaries => false,
     }
 }
 
