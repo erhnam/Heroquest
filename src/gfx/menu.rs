@@ -200,6 +200,67 @@ fn backdrop(assets: &Assets, w: f32, h: f32) {
     }
 }
 
+/// Imagen de portada oficial (`images/portada.jpg`) como fondo del menú
+/// principal: cubre la pantalla, alineada arriba para no recortar el logo,
+/// con un scrim y viñeta suaves para que los paneles sigan siendo legibles.
+fn cover_backdrop(assets: &Assets, w: f32, h: f32) -> bool {
+    let Some(tex) = assets.get("images/portada.jpg") else {
+        backdrop(assets, w, h);
+        return false;
+    };
+    let (tw, th) = (tex.width(), tex.height());
+    if tw <= 0.0 || th <= 0.0 {
+        backdrop(assets, w, h);
+        return false;
+    }
+    draw_rectangle(0.0, 0.0, w, h, super::theme::VOID);
+    let scale = (w / tw).max(h / th);
+    let (dw, dh) = (tw * scale, th * scale);
+    draw_texture_ex(
+        &tex,
+        (w - dw) / 2.0,
+        0.0,
+        Color::new(0.96, 0.92, 0.88, 1.0),
+        DrawTextureParams {
+            dest_size: Some(vec2(dw, dh)),
+            ..Default::default()
+        },
+    );
+    // Scrim suave: deja ver la ilustración, pero da contraste a la UI.
+    draw_rectangle(0.0, 0.0, w, h, Color::new(0.025, 0.018, 0.035, 0.34));
+    draw_rectangle(
+        0.0,
+        h * 0.56,
+        w,
+        h * 0.44,
+        Color::new(0.02, 0.015, 0.028, 0.36),
+    );
+    // Viñeta en los bordes.
+    let ring = 16.0;
+    for i in 0..10 {
+        let k = i as f32;
+        let alpha = 0.045 * (1.0 - k / 10.0);
+        let shade = Color::new(0.0, 0.0, 0.0, alpha);
+        draw_rectangle(k * ring, k * ring, w - 2.0 * k * ring, ring, shade);
+        draw_rectangle(
+            k * ring,
+            h - (k + 1.0) * ring,
+            w - 2.0 * k * ring,
+            ring,
+            shade,
+        );
+        draw_rectangle(k * ring, k * ring, ring, h - 2.0 * k * ring, shade);
+        draw_rectangle(
+            w - (k + 1.0) * ring,
+            k * ring,
+            ring,
+            h - 2.0 * k * ring,
+            shade,
+        );
+    }
+    true
+}
+
 /// Banda inferior con la ayuda de teclado.
 fn footer_bar(s: &str, w: f32, h: f32, size: f32) {
     let band = 38.0;
@@ -936,15 +997,16 @@ pub fn draw_campaigns(p: &mut CampaignPicker, assets: &Assets) -> Option<Campaig
 
 pub fn draw_start(menu: &mut StartMenu, assets: &Assets) -> Option<StartChoice> {
     let (w, h) = (screen_width(), screen_height());
-    backdrop(assets, w, h);
-    title("HEROQUEST", w / 2.0, h * 0.16, 64.0);
-    text_centered(
-        "La aventura te espera, héroe",
-        w / 2.0,
-        h * 0.16 + 34.0,
-        20.0,
-        super::theme::PARCHMENT_SHADE,
-    );
+    if !cover_backdrop(assets, w, h) {
+        title("HEROQUEST", w / 2.0, h * 0.16, 64.0);
+        text_centered(
+            "La aventura te espera, héroe",
+            w / 2.0,
+            h * 0.16 + 34.0,
+            20.0,
+            super::theme::PARCHMENT_SHADE,
+        );
+    }
 
     let opts = options(menu.has_save, menu.has_profiles);
     if menu.index >= opts.len() {
