@@ -206,6 +206,10 @@ fn compact_icon_size(scale: f32) -> f32 {
     (19.0 * scale).clamp(15.0, 23.0).round()
 }
 
+fn full_pad(scale: f32) -> f32 {
+    (6.0 * scale).clamp(5.0, 10.0)
+}
+
 fn bar_gaps(mode: BarMode, scale: f32) -> (f32, f32, f32) {
     // (hueco dentro del bloque, hueco entre bloques, margen exterior)
     match mode {
@@ -257,11 +261,13 @@ fn button_width(
         return (34.0 * scale).clamp(30.0, 44.0).round();
     }
     let label = btn.map(|b| b.label.as_str()).unwrap_or(id);
-    let pad = (8.0 * scale).clamp(6.0, 12.0);
+    let pad = full_pad(scale);
     let icon = full_icon_size(scale);
     let gap = (5.0 * scale).clamp(4.0, 8.0);
     let px = scaled_px(13.0, scale);
-    let text_w = measure(label, px).min(190.0 * scale);
+    // Margen extra para que `fit_text` no recorte la etiqueta por redondeos
+    // de subpíxel entre medida y dibujo.
+    let text_w = measure(label, px).min(190.0 * scale) + 4.0;
     (pad * 2.0 + icon + gap + text_w)
         .max((42.0 * scale).clamp(36.0, 56.0))
         .round()
@@ -478,7 +484,7 @@ fn darken(c: Color, f: f32) -> Color {
 
 fn fit_text(s: &str, max_w: f32, px: f32) -> String {
     let size = px.round().max(1.0) as u16;
-    if measure_text(s, None, size, 1.0).width <= max_w {
+    if measure_text(s, None, size, 1.0).width <= max_w + 0.75 {
         return s.to_string();
     }
     let mut out = String::new();
@@ -549,7 +555,7 @@ fn draw_button_content(
         || mode == BarMode::Compact && id == FIN_ID;
     if mode == BarMode::Full {
         let icon_s = full_icon_size(scale);
-        let pad = (8.0 * scale).clamp(6.0, 12.0);
+        let pad = full_pad(scale);
         let gap = (5.0 * scale).clamp(4.0, 8.0);
         let px = scaled_px(13.0, scale);
         if show_label {
@@ -1549,6 +1555,30 @@ mod tests {
                     assert_eq!(a, b, "los hitboxes deben coincidir entre draw y poll");
                 }
             }
+        }
+    }
+
+    #[test]
+    fn full_toolbar_labels_fit_without_ellipsis() {
+        let btns = test_btns();
+        let measure = |s: &str, px: f32| s.chars().count() as f32 * px * 0.55;
+        let layout = compute_layout_with(10.0, 1250.0, 1.0, &btns, &measure);
+        assert_eq!(layout.mode, BarMode::Full);
+        for (id, rect) in &layout.rects {
+            if matches!(*id, "dec" | "inc" | "count") {
+                continue;
+            }
+            let btn = btns.iter().find(|b| b.id == *id).unwrap();
+            let pad = full_pad(layout.scale);
+            let icon = full_icon_size(layout.scale);
+            let gap = (5.0 * layout.scale).clamp(4.0, 8.0);
+            let px = scaled_px(13.0, layout.scale);
+            let max_label = (rect.w - pad * 2.0 - icon - gap).max(0.0);
+            assert!(
+                measure(&btn.label, px) <= max_label + 0.75,
+                "{id}: '{}' no cabe sin recortar",
+                btn.label
+            );
         }
     }
 

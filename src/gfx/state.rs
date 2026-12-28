@@ -616,6 +616,16 @@ impl UiState {
             });
             self.enemy_anim = None;
             self.enemy_steps_done += 1;
+            // Si ya se han dado los pasos previos de la tirada pendiente, no
+            // arrancar movimientos posteriores (p. ej. la retirada tras atacar)
+            // hasta que el jugador vea y confirme los dados.
+            if self
+                .dice_queue
+                .front()
+                .is_some_and(|roll| roll.after_steps <= self.enemy_steps_done)
+            {
+                return;
+            }
         }
         if self.enemy_anim.is_none() {
             while let Some(step) = self.enemy_queue.pop_front() {
@@ -676,6 +686,42 @@ impl UiState {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn enemy_post_attack_move_waits_for_dice_after_pre_move() {
+        let mut ui = UiState::default();
+        ui.enemy_queue.push_back(EnemyStep {
+            id: crate::entity::EntityId(1),
+            from: (2, 2),
+            to: (3, 2),
+        });
+        ui.enemy_queue.push_back(EnemyStep {
+            id: crate::entity::EntityId(1),
+            from: (3, 2),
+            to: (4, 3),
+        });
+        ui.dice_queue.push_back(DiceRoll {
+            after_steps: 1,
+            title: "Ataque".into(),
+            faces: Vec::new(),
+            faces2: Vec::new(),
+            faces2_slots: 0,
+            result: String::new(),
+            duel: None,
+        });
+        ui.tick_enemy(0.0);
+        assert!(
+            ui.enemy_anim.is_some(),
+            "debe animar el paso previo al ataque"
+        );
+        ui.tick_enemy(1.0);
+        assert_eq!(ui.enemy_steps_done, 1);
+        assert!(
+            ui.enemy_anim.is_none(),
+            "el paso posterior al ataque no debe empezar antes de los dados"
+        );
+        assert_eq!(ui.enemy_queue.len(), 1, "la retirada sigue esperando");
+    }
 
     #[test]
     fn hero_movement_waits_until_dice_are_seen() {
