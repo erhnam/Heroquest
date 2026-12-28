@@ -1,98 +1,94 @@
-# Misión 1 - La Prueba (del Libro de Misiones oficial)
+# Misión - La Prueba (del Libro de Misiones oficial)
+
 [MISSION]
 Habéis aprendido bien, amigos míos. Ahora ha llegado el momento de vuestra primera prueba. Primero debéis entrar en las catacumbas que contienen la tumba de Fellmarg. Debéis buscar y destruir a Verag, una asquerosa Gárgola que se esconde en las catacumbas. Esta Misión no es fácil, y debéis trabajar juntos para sobrevivir. Este es vuestro primer paso en el camino para convertiros en verdaderos Héroes. Tened cuidado, amigos Zargon, puedes decirles a todos que no hay Trampas ni Puertas Secretas en esta primera Misión. Sin embargo, también debes advertirles que se trata de una aventura difícil. Sugiéreles que sus posibilidades de supervivencia dependen de lo bien que trabajen en equipo.
 
-[BASE] ../templates/board.txt
+[OBJECTIVE]
+Destruye a Verag, la gárgola, y vuelve a la escalera.
+
+[BASE]
+maps/templates/board.txt
+
 [TILES]
-############################
-############################
-#X:::::::::::###############
-#::::::9:::::###############
-#::::::::::::###############
-#::::::::::::###############
-#::::::::::::XX#############
-#:::::::::::::::::##########
-#:::::::::::::::::##########
-#:::::::::::::::::##########
-#:::::::::::::::::X#########
-#:::::####::::::::##########
-#:::::####::::::::##########
-#:::::####::::::::##########
-#::::::::::::::::::#########
-#:::::::D::::::::::#########
-#::::::::::::::::::#########
-#::::::::::::::::::#########
-#::::::::::::::::::#########
-#::::::::::::::X############
-############################
+::::::::::::::::::::::::::::
+:##########################:
+:X:::::::::::##############:
+:::::::::::::##############:
+:::::::::::::##############:
+:::::::::::::##############:
+:::::::::::::XX############:
+::::::::::::::::::#########:
+::::::::::::::::::#########:
+::::::::::::::::::#########:
+::::::::::::::::::X########:
+::::::####::::::::#########:
+::::::####::::::::#########:
+::::::####::::::::#########:
+:::::::::::::::::::########:
+::LL:::::::::::::::########:
+::LL:::::::::::::::########:
+:::::::::::::::::::########:
+:::::::::::::::::::########:
+:::::::::::::::X###########:
+::::::::::::::::::::::::::::
+
+[STAIRS]
+2, 15, 21
+3, 15, 21
+2, 16, 21
+3, 16, 21
+
 [ENTITIES]
-# Héroes en la Escalera (sala 8)
 Hero, 2, 15, 21, Human, Barbarian, broad_sword
 Hero, 2, 16, 21, Dwarf, Dwarf, short_sword
 Hero, 3, 15, 21, Elf, Elf, short_sword
 Hero, 3, 16, 21, Human, Mage, dagger
-# Sala 1
 Enemy, 3, 3, 1, Skeleton, Warrior, -
 Enemy, 4, 3, 1, Skeleton, Warrior, -
-# Sala 2 (Momia guardiana: 4 dados de ataque)
 Enemy, 7, 3, 9, Mummy, Warrior, -, -, 4
 Enemy, 7, 2, 9, Zombie, Warrior, -
 Enemy, 7, 4, 9, Zombie, Warrior, -
-# Sala 3 (tumba de Fellmarg)
 Enemy, 10, 2, 3, Skeleton, Warrior, -
 Enemy, 10, 4, 3, Skeleton, Warrior, -
 Enemy, 10, 5, 3, Mummy, Warrior, -
-# Sala 4 (trono)
 Enemy, 5, 6, 4, Orc, Warrior, -
 Enemy, 4, 7, 4, Goblin, Minion, -
-# Sala 5 (mesa)
 Enemy, 7, 8, 5, Goblin, Minion, -
 Enemy, 8, 8, 5, Goblin, Minion, -
-# Sala 6 (Verag)
 Enemy, 13, 9, 12, Gargoyle, Minion, -, -, nombre=Verag
 Enemy, 15, 9, 12, Orc, Warrior, -
 Enemy, 12, 12, 12, Orc, Warrior, -
 Enemy, 15, 12, 12, TerrorWarrior, Minion, -
-# Sala 7 (potro)
 Enemy, 3, 12, 26, Goblin, Minion, -
 Enemy, 3, 13, 26, Orc, Warrior, -
-# Sala 9 (alquimista)
 Enemy, 8, 15, 13, Orc, Warrior, -
 Enemy, 9, 16, 13, Orc, Warrior, -
-# Sala A (estante)
 Enemy, 11, 15, 19, Goblin, Minion, -
 Enemy, 11, 17, 19, Abomination, Warrior, -
-# Sala B (tesoro)
 Enemy, 17, 16, 20, TerrorWarrior, Minion, -
 Enemy, 16, 17, 20, TerrorWarrior, Minion, -
-# Muebles
-Furniture, 11, 2, 3, Sarcofago, C, 2, 3, giro=180
-Furniture, 11, 6, 3, Cofre, C, 1, 1, giro=180
-Furniture, 2, 6, 4, Altar, A, 2, 3, giro=0
-Furniture, 7, 6, 5, Mesa, T, 3, 2, giro=0
-Furniture, 12, 8, 12, Cofre, C, 1, 1, giro=0
-Furniture, 13, 8, 12, Chimenea, H, 3, 1, giro=0
-Furniture, 11, 9, 12, Trono, T, 1, 1, giro=270
-Furniture, 12, 10, 12, Mesa, T, 3, 2, giro=0
-Furniture, 4, 11, 26, Potro, P, 2, 3, giro=180
-Furniture, 6, 16, 13, Banco del alquimista, L, 2, 3, giro=0
-Furniture, 6, 14, 13, Aparador, A, 3, 1, giro=0
-Furniture, 12, 16, 19, Estante de armas, E, 1, 3, giro=180
-Furniture, 16, 14, 20, Armario, A, 3, 1, giro=0
-Furniture, 16, 18, 20, Estantería, E, 3, 1, giro=0
-Furniture, 18, 17, 20, Cofre, C, 1, 1, giro=90
-# Tesoros especiales (primer registro de la sala)
+Wandering, Orco
 Treasure, 3, Cofre D, 84
 Treasure, 12, Cofre E, 120
 Treasure, 20, Cofre B, 0
 Treasure, 19, Estante A, 0
-Wandering, Orco
 
-[STAIRS]
-2, 15, 21
-2, 16, 21
-3, 15, 21
-3, 16, 21
+[OBJECTS]
+Furniture, 11, 6, 3, Cofre, 1, 1, giro=180
+Furniture, 7, 6, 5, Mesa, 3, 2, giro=0
+Furniture, 12, 8, 12, Cofre, 1, 1, giro=0
+Furniture, 13, 8, 12, Chimenea, 3, 1, vision=no, giro=0
+Furniture, 11, 9, 12, Trono, 1, 1, giro=270
+Furniture, 12, 10, 12, Mesa, 3, 2, giro=0
+Furniture, 6, 14, 13, Aparador, 3, 1, vision=no, giro=0
+Furniture, 16, 14, 20, Armario, 3, 1, vision=no, giro=0
+Furniture, 16, 18, 20, Estantería, 3, 1, vision=no, giro=0
+Furniture, 18, 17, 20, Cofre, 1, 1, giro=90
+Furniture, 12, 16, 19, Armero, 1, 3, giro=90
+Furniture, 11, 2, 3, Tumba, 2, 3, giro=90
+Furniture, 6, 16, 13, Banco del alquimista, 2, 3, giro=270
+Furniture, 4, 11, 26, Potro, 2, 3, giro=90
+Furniture, 2, 6, 4, Mesa de hechicero, 2, 3, giro=270
 
 [DOORS]
 5, 3, E
@@ -108,6 +104,3 @@ Wandering, Orco
 4, 18, S
 8, 18, S
 10, 8, E
-
-[OBJECTIVE]
-Destruye a Verag, la gárgola, y vuelve a la escalera.
