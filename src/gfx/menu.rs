@@ -217,51 +217,25 @@ fn cover_backdrop(assets: &Assets, w: f32, h: f32) -> bool {
         backdrop(assets, w, h);
         return false;
     }
-    draw_rectangle(0.0, 0.0, w, h, super::theme::VOID);
-    let scale = (w / tw).max(h / th);
+    // La portada completa cabe entera en la ventana (sin recortes ni
+    // deformación); los márgenes laterales se funden con la mesa oscura.
+    draw_rectangle(0.0, 0.0, w, h, Color::new(0.045, 0.028, 0.020, 1.0));
+    let scale = (w / tw).min(h / th);
     let (dw, dh) = (tw * scale, th * scale);
+    let (dx, dy) = ((w - dw) / 2.0, (h - dh) / 2.0);
     draw_texture_ex(
         &tex,
-        (w - dw) / 2.0,
-        0.0,
-        Color::new(0.96, 0.92, 0.88, 1.0),
+        dx,
+        dy,
+        Color::new(0.98, 0.95, 0.92, 1.0),
         DrawTextureParams {
             dest_size: Some(vec2(dw, dh)),
             ..Default::default()
         },
     );
-    // Scrim suave: deja ver la ilustración, pero da contraste a la UI.
-    draw_rectangle(0.0, 0.0, w, h, Color::new(0.025, 0.018, 0.035, 0.34));
-    draw_rectangle(
-        0.0,
-        h * 0.56,
-        w,
-        h * 0.44,
-        Color::new(0.02, 0.015, 0.028, 0.36),
-    );
-    // Viñeta en los bordes.
-    let ring = 16.0;
-    for i in 0..10 {
-        let k = i as f32;
-        let alpha = 0.045 * (1.0 - k / 10.0);
-        let shade = Color::new(0.0, 0.0, 0.0, alpha);
-        draw_rectangle(k * ring, k * ring, w - 2.0 * k * ring, ring, shade);
-        draw_rectangle(
-            k * ring,
-            h - (k + 1.0) * ring,
-            w - 2.0 * k * ring,
-            ring,
-            shade,
-        );
-        draw_rectangle(k * ring, k * ring, ring, h - 2.0 * k * ring, shade);
-        draw_rectangle(
-            w - (k + 1.0) * ring,
-            k * ring,
-            ring,
-            h - 2.0 * k * ring,
-            shade,
-        );
-    }
+    // Scrim uniforme muy suave y marco fino, sin bandas ni capas opacas.
+    draw_rectangle(dx, dy, dw, dh, Color::new(0.02, 0.015, 0.028, 0.18));
+    draw_rectangle_lines(dx, dy, dw, dh, 1.5, super::theme::BRONZE);
     true
 }
 
