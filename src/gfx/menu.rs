@@ -6,6 +6,7 @@ use macroquad::prelude::*;
 use std::sync::atomic::{AtomicU32, Ordering};
 
 use super::assets::{Assets, draw_fit, hero_icon};
+use super::ui::{self, ButtonKind};
 
 pub const BG: Color = super::theme::BG;
 pub const PANEL: Color = super::theme::PANEL;
@@ -151,10 +152,155 @@ fn panel(r: Rect, hovered: bool, selected: bool) {
     super::ui::panel_public(r, hovered, selected);
 }
 
-/// Título grande con sombra.
+/// Fondo común de las pantallas de inicio: mesa oscura (si hay tablero
+/// cargado), scrim y viñeta suave. Si falta la textura queda la mesa lisa.
+fn backdrop(assets: &Assets, w: f32, h: f32) {
+    draw_rectangle(0.0, 0.0, w, h, super::theme::VOID);
+    if let Some(tex) = assets.get("images/Tiles/Tablero.png") {
+        let (tw, th) = (tex.width(), tex.height());
+        if tw > 0.0 && th > 0.0 {
+            let scale = (w / tw).max(h / th);
+            let (dw, dh) = (tw * scale, th * scale);
+            draw_texture_ex(
+                &tex,
+                (w - dw) / 2.0,
+                (h - dh) / 2.0,
+                Color::new(0.36, 0.33, 0.40, 1.0),
+                DrawTextureParams {
+                    dest_size: Some(vec2(dw, dh)),
+                    ..Default::default()
+                },
+            );
+        }
+    }
+    // Scrim cálido para que el texto y los paneles siempre destaquen.
+    draw_rectangle(0.0, 0.0, w, h, Color::new(0.028, 0.023, 0.042, 0.66));
+    // Viñeta: anillos concéntricos oscuros hacia los bordes.
+    let ring = 14.0;
+    for i in 0..8 {
+        let k = i as f32;
+        let alpha = 0.055 * (1.0 - k / 8.0);
+        let shade = Color::new(0.0, 0.0, 0.0, alpha);
+        draw_rectangle(k * ring, k * ring, w - 2.0 * k * ring, ring, shade);
+        draw_rectangle(
+            k * ring,
+            h - (k + 1.0) * ring,
+            w - 2.0 * k * ring,
+            ring,
+            shade,
+        );
+        draw_rectangle(k * ring, k * ring, ring, h - 2.0 * k * ring, shade);
+        draw_rectangle(
+            w - (k + 1.0) * ring,
+            k * ring,
+            ring,
+            h - 2.0 * k * ring,
+            shade,
+        );
+    }
+}
+
+/// Banda inferior con la ayuda de teclado.
+fn footer_bar(s: &str, w: f32, h: f32, size: f32) {
+    let band = 38.0;
+    draw_rectangle(0.0, h - band, w, band, Color::new(0.025, 0.02, 0.035, 0.82));
+    draw_rectangle(
+        0.0,
+        h - band,
+        w,
+        1.5,
+        Color::new(
+            super::theme::BRONZE.r,
+            super::theme::BRONZE.g,
+            super::theme::BRONZE.b,
+            0.85,
+        ),
+    );
+    text_centered(s, w / 2.0, h - 12.0, size, super::theme::PARCHMENT_SHADE);
+}
+
+/// Placa numerada pequeña para las listas.
+fn number_badge(r: Rect, n: usize, active: bool) {
+    let fill = if active {
+        Color::new(0.30, 0.22, 0.13, 1.0)
+    } else {
+        Color::new(0.095, 0.078, 0.125, 1.0)
+    };
+    ui::beveled_panel(
+        r,
+        fill,
+        if active { GOLD } else { super::theme::BRONZE },
+        false,
+    );
+    text_centered(
+        &format!("{n}"),
+        r.x + r.w / 2.0,
+        r.y + r.h * 0.5 + scaled(8.0),
+        22.0,
+        if active { super::theme::GOLD_HI } else { MUTED },
+    );
+}
+
+/// Título grande con sombra y adornos laterales de bronce.
 fn title(s: &str, cx: f32, y: f32, size: f32) {
-    text_centered(s, cx + 3.0, y + 3.0, size, Color::new(0.0, 0.0, 0.0, 0.65));
-    text_centered(s, cx, y, size, GOLD);
+    let px = scaled(size);
+    let d = measure_text(s, None, px.round() as u16, 1.0);
+    let half = d.width / 2.0;
+    let ornament = 72.0;
+    if cx - half - ornament - 26.0 > 10.0 {
+        let ly = y - px * 0.32;
+        let left_end = cx - half - 18.0;
+        let right_start = cx + half + 18.0;
+        draw_line(
+            left_end,
+            ly,
+            left_end - ornament,
+            ly,
+            2.0,
+            super::theme::BRONZE,
+        );
+        draw_line(
+            right_start,
+            ly,
+            right_start + ornament,
+            ly,
+            2.0,
+            super::theme::BRONZE,
+        );
+        draw_line(
+            left_end,
+            ly + 3.0,
+            left_end - ornament * 0.6,
+            ly + 3.0,
+            1.0,
+            Color::new(GOLD.r, GOLD.g, GOLD.b, 0.55),
+        );
+        draw_line(
+            right_start,
+            ly + 3.0,
+            right_start + ornament * 0.6,
+            ly + 3.0,
+            1.0,
+            Color::new(GOLD.r, GOLD.g, GOLD.b, 0.55),
+        );
+        let dot = 5.0;
+        draw_rectangle(
+            left_end - ornament - dot / 2.0,
+            ly - dot / 2.0,
+            dot,
+            dot,
+            GOLD,
+        );
+        draw_rectangle(
+            right_start + ornament - dot / 2.0,
+            ly - dot / 2.0,
+            dot,
+            dot,
+            GOLD,
+        );
+    }
+    text_centered(s, cx + 3.0, y + 3.0, size, Color::new(0.0, 0.0, 0.0, 0.7));
+    text_centered(s, cx, y, size, super::theme::GOLD_HI);
 }
 
 // ---------------------------------------------------------------------------
@@ -247,14 +393,14 @@ pub enum ProfileChoice {
 
 pub fn draw_profiles(p: &mut ProfilePicker, assets: &Assets) -> Option<ProfileChoice> {
     let (w, h) = (screen_width(), screen_height());
-    draw_rectangle(0.0, 0.0, w, h, BG);
+    backdrop(assets, w, h);
     title("GRUPOS", w / 2.0, h * 0.10, 48.0);
     text_centered(
         "Continúa por donde ibas o crea un grupo nuevo",
         w / 2.0,
-        h * 0.10 + 26.0,
+        h * 0.10 + 28.0,
         18.0,
-        MUTED,
+        super::theme::PARCHMENT_SHADE,
     );
     // Renombrado: campo de texto modal.
     if let Some((path, mut name)) = p.rename.clone() {
@@ -267,14 +413,13 @@ pub fn draw_profiles(p: &mut ProfilePicker, assets: &Assets) -> Option<ProfileCh
             MUTED,
         );
         let field = Rect::new(area.x, area.y + 34.0, area.w, 42.0);
-        draw_rectangle(field.x, field.y, field.w, field.h, PANEL);
-        draw_rectangle_lines(field.x, field.y, field.w, field.h, 2.0, GOLD);
+        ui::beveled_panel(field, Color::new(0.075, 0.062, 0.10, 1.0), GOLD, true);
         text(
             &format!("{name}_"),
             field.x + 12.0,
             field.y + 28.0,
             24.0,
-            WHITE,
+            super::theme::TEXT,
         );
         if let Some(ch) = get_char_pressed()
             && !ch.is_control()
@@ -374,27 +519,22 @@ pub fn draw_profiles(p: &mut ProfilePicker, assets: &Assets) -> Option<ProfileCh
         }
         let del = Rect::new(r.x + area_w - 110.0, r.y + 18.0, 92.0, 38.0);
         let del_hover = point_in(del, mp);
-        draw_rectangle(
-            del.x,
-            del.y,
-            del.w,
-            del.h,
-            if del_hover { PANEL_HOVER } else { PANEL },
-        );
-        draw_rectangle_lines(del.x, del.y, del.w, del.h, 1.0, EDGE);
-        text_centered(
-            if p.confirm.as_deref() == Some(prof.path.as_str()) {
-                "¿Seguro?"
-            } else {
-                "Borrar (D)"
-            },
-            del.x + del.w / 2.0,
-            del.y + 25.0,
-            14.0,
-            if del_hover { GOLD } else { MUTED },
-        );
-        if del_hover && clicked {
-            if p.confirm.as_deref() == Some(prof.path.as_str()) {
+        let confirming = p.confirm.as_deref() == Some(prof.path.as_str());
+        let del_label = if confirming {
+            "¿Seguro?"
+        } else {
+            "Borrar (D)"
+        };
+        if ui::button(
+            del,
+            del_label,
+            ButtonKind::Danger,
+            del_hover,
+            confirming,
+            true,
+            clicked,
+        ) {
+            if confirming {
                 chosen = Some(ProfileChoice::Delete(prof.path.clone()));
             } else {
                 p.confirm = Some(prof.path.clone());
@@ -431,14 +571,20 @@ pub fn draw_profiles(p: &mut ProfilePicker, assets: &Assets) -> Option<ProfileCh
         chosen = Some(ProfileChoice::Back);
     }
     if let Some(icon) = hero_icon("Barbarian") {
+        let frame = Rect::new(w - 204.0, h - 204.0, 178.0, 178.0);
+        ui::beveled_panel(
+            frame,
+            Color::new(0.085, 0.07, 0.11, 0.9),
+            super::theme::BRONZE,
+            false,
+        );
         draw_fit(assets, icon, w - 190.0, h - 190.0, 150.0, 150.0);
     }
-    text_centered(
+    footer_bar(
         "↑ ↓ elegir · Enter continuar · R renombrar · D borrar · N grupo nuevo · Esc volver",
-        w / 2.0,
-        h - 28.0,
+        w,
+        h,
         15.0,
-        MUTED,
     );
     chosen
 }
@@ -635,26 +781,26 @@ pub fn campaign_missions(key: &str) -> Vec<String> {
     Vec::new()
 }
 
-pub fn draw_campaigns(p: &mut CampaignPicker, _assets: &Assets) -> Option<CampaignChoice> {
+pub fn draw_campaigns(p: &mut CampaignPicker, assets: &Assets) -> Option<CampaignChoice> {
     let (w, h) = (screen_width(), screen_height());
-    draw_rectangle(0.0, 0.0, w, h, BG);
+    backdrop(assets, w, h);
     if p.for_missions {
         title("CAMPAÑAS Y EXPANSIONES", w / 2.0, 70.0, 44.0);
         text_centered(
             "Elige una expansión y después la misión que quieres jugar",
             w / 2.0,
-            100.0,
+            102.0,
             17.0,
-            MUTED,
+            super::theme::PARCHMENT_SHADE,
         );
     } else {
         title("CAMPAÑAS", w / 2.0, 70.0, 44.0);
         text_centered(
             "Elige una campaña y después la misión por la que empezar",
             w / 2.0,
-            100.0,
+            102.0,
             17.0,
-            MUTED,
+            super::theme::PARCHMENT_SHADE,
         );
     }
     let campaigns = discover_campaigns(p.for_missions);
@@ -698,25 +844,29 @@ pub fn draw_campaigns(p: &mut CampaignPicker, _assets: &Assets) -> Option<Campai
         };
         let r = Rect::new(list_x, y0 + slot as f32 * (card_h + gap), card_w, card_h);
         let hovered = point_in(r, mp) && !over_scroll && !p.dragging_scroll;
-        panel(r, hovered, i == p.index);
-        text(
-            &format!("{}", i + 1),
-            r.x + 16.0,
-            r.y + r.h * 0.5 + 10.0,
-            28.0,
-            if hovered { GOLD } else { MUTED },
-        );
-        let text_w = (r.w - 52.0 - 14.0).max(40.0);
+        let selected = i == p.index;
+        panel(r, hovered, selected);
+        if selected {
+            draw_rectangle(r.x, r.y + 6.0, 4.0, r.h - 12.0, GOLD);
+        }
+        let badge = Rect::new(r.x + 12.0, r.y + (r.h - 34.0) / 2.0, 34.0, 34.0);
+        number_badge(badge, i + 1, hovered || selected);
+        let text_x = r.x + 58.0;
+        let text_w = (r.w - 58.0 - 14.0).max(40.0);
         text(
             &ellipsis(&campaign.title, text_w, 24),
-            r.x + 52.0,
+            text_x,
             r.y + 26.0,
             24.0,
-            WHITE,
+            if selected || hovered {
+                super::theme::GOLD_HI
+            } else {
+                super::theme::TEXT
+            },
         );
         text(
             &ellipsis(&campaign.hint, text_w, 14),
-            r.x + 52.0,
+            text_x,
             r.y + 47.0,
             14.0,
             MUTED,
@@ -726,12 +876,11 @@ pub fn draw_campaigns(p: &mut CampaignPicker, _assets: &Assets) -> Option<Campai
         }
     }
     draw_scrollbar(p.scroll, campaigns.len(), visible, track);
-    text_centered(
+    footer_bar(
         "↑ ↓ elegir   ·   rueda/barra para desplazar   ·   1-6 directo   ·   Enter aceptar   ·   Esc volver",
-        w / 2.0,
-        h - 18.0,
+        w,
+        h,
         15.0,
-        MUTED,
     );
     let mut moved_index = false;
     if is_key_pressed(KeyCode::Up) && p.index > 0 {
@@ -787,26 +936,14 @@ pub fn draw_campaigns(p: &mut CampaignPicker, _assets: &Assets) -> Option<Campai
 
 pub fn draw_start(menu: &mut StartMenu, assets: &Assets) -> Option<StartChoice> {
     let (w, h) = (screen_width(), screen_height());
-    draw_rectangle(0.0, 0.0, w, h, BG);
-    // Vineta suave.
-    for i in 0..12 {
-        let k = i as f32 / 12.0;
-        draw_rectangle_lines(
-            k * w * 0.5,
-            k * h * 0.5,
-            w * (1.0 - k),
-            h * (1.0 - k),
-            1.0,
-            Color::new(0.0, 0.0, 0.0, 0.04),
-        );
-    }
+    backdrop(assets, w, h);
     title("HEROQUEST", w / 2.0, h * 0.16, 64.0);
     text_centered(
         "La aventura te espera, héroe",
         w / 2.0,
-        h * 0.16 + 28.0,
+        h * 0.16 + 34.0,
         20.0,
-        MUTED,
+        super::theme::PARCHMENT_SHADE,
     );
 
     let opts = options(menu.has_save, menu.has_profiles);
@@ -831,29 +968,42 @@ pub fn draw_start(menu: &mut StartMenu, assets: &Assets) -> Option<StartChoice> 
     let mp = vec2(mouse.0, mouse.1);
     let clicked = is_mouse_button_pressed(MouseButton::Left);
 
+    // Sombra/placa bajo la columna de opciones para separarla de la mesa.
+    let list_plate = Rect::new(x - 12.0, y0 - 12.0, card_w + 24.0, total + 24.0);
+    ui::beveled_panel(
+        list_plate,
+        Color::new(0.075, 0.06, 0.105, 0.72),
+        Color::new(0.29, 0.22, 0.15, 0.85),
+        false,
+    );
+
     let mut chosen = None;
     for (i, opt) in opts.iter().enumerate() {
         let r = Rect::new(x, y0 + i as f32 * (card_h + gap), card_w, card_h);
         let hovered = point_in(r, mp);
-        panel(r, hovered, i == menu.index);
-        text(
-            &format!("{}", i + 1),
-            r.x + 16.0,
-            r.y + r.h * 0.5 + 10.0,
-            30.0,
-            if hovered { GOLD } else { MUTED },
-        );
-        let text_w = (r.w - 52.0 - 14.0).max(40.0);
+        let selected = i == menu.index;
+        panel(r, hovered, selected);
+        if selected {
+            draw_rectangle(r.x, r.y + 6.0, 4.0, r.h - 12.0, GOLD);
+        }
+        let badge = Rect::new(r.x + 12.0, r.y + (r.h - 38.0) / 2.0, 38.0, 38.0);
+        number_badge(badge, i + 1, hovered || selected);
+        let text_x = r.x + 64.0;
+        let text_w = (r.w - 64.0 - 14.0).max(40.0);
         text(
             &ellipsis(opt.label, text_w, 26),
-            r.x + 52.0,
+            text_x,
             r.y + 28.0,
             26.0,
-            WHITE,
+            if selected || hovered {
+                super::theme::GOLD_HI
+            } else {
+                super::theme::TEXT
+            },
         );
         text(
             &ellipsis(opt.hint, text_w, 15),
-            r.x + 52.0,
+            text_x,
             r.y + 50.0,
             15.0,
             MUTED,
@@ -873,33 +1023,43 @@ pub fn draw_start(menu: &mut StartMenu, assets: &Assets) -> Option<StartChoice> 
         info_w,
         (card_h + gap) * opts.len() as f32,
     );
+    ui::beveled_panel(info, Color::new(0.10, 0.084, 0.135, 0.94), EDGE, false);
+    // Cabecera del panel con banda cálida y regla dorada.
+    let head_h = 46.0;
     draw_rectangle(
-        info.x,
-        info.y,
-        info.w,
-        info.h,
-        Color::new(0.10, 0.09, 0.14, 0.9),
+        info.x + 2.0,
+        info.y + 2.0,
+        info.w - 4.0,
+        head_h - 2.0,
+        Color::new(0.18, 0.135, 0.185, 1.0),
     );
-    draw_rectangle_lines(info.x, info.y, info.w, info.h, 1.0, EDGE);
+    draw_rectangle(info.x + 2.0, info.y + head_h, info.w - 4.0, 2.0, GOLD);
+    draw_rectangle(
+        info.x + 2.0,
+        info.y + head_h - 1.0,
+        info.w - 4.0,
+        1.0,
+        super::theme::BRONZE,
+    );
     let sel = &opts[menu.index];
     text(
         &ellipsis(sel.label, info.w - 48.0, 28),
         info.x + 24.0,
-        info.y + 40.0,
+        info.y + 31.0,
         28.0,
-        GOLD,
+        super::theme::GOLD_HI,
     );
     let hint_lines = wrap_all(sel.hint, info.w - 48.0, 17);
     for (i, line) in hint_lines.iter().take(2).enumerate() {
         text(
             line,
             info.x + 24.0,
-            info.y + 68.0 + i as f32 * 20.0,
+            info.y + 70.0 + i as f32 * 20.0,
             17.0,
-            WHITE,
+            super::theme::TEXT,
         );
     }
-    text("Campaña base:", info.x + 24.0, info.y + 112.0, 16.0, MUTED);
+    text("Campaña base:", info.x + 24.0, info.y + 118.0, 16.0, GOLD);
     let mut line = String::new();
     for (i, name) in [
         "La Prueba",
@@ -922,12 +1082,40 @@ pub fn draw_start(menu: &mut StartMenu, assets: &Assets) -> Option<StartChoice> 
     {
         line.push_str(&format!("{:02} {}\n", i + 1, name));
     }
-    let mut y = info.y + 134.0;
+    let list_top = info.y + 134.0;
+    draw_rectangle(
+        info.x + 24.0,
+        list_top - 18.0,
+        info.w - 48.0,
+        1.0,
+        Color::new(
+            super::theme::BRONZE.r,
+            super::theme::BRONZE.g,
+            super::theme::BRONZE.b,
+            0.7,
+        ),
+    );
+    let mut y = list_top;
     for l in line.lines() {
-        text(l, info.x + 28.0, y, 13.0, MUTED);
+        if y > info.y + info.h - 14.0 {
+            break;
+        }
+        text(l, info.x + 28.0, y, 13.0, super::theme::PARCHMENT_SHADE);
         y += 16.0;
     }
     if let Some(p) = hero_icon("Barbarian") {
+        let frame = Rect::new(
+            info.x + info.w - 138.0,
+            info.y + info.h - 156.0,
+            124.0,
+            124.0,
+        );
+        ui::beveled_panel(
+            frame,
+            Color::new(0.075, 0.062, 0.10, 0.9),
+            super::theme::BRONZE,
+            false,
+        );
         draw_fit(
             assets,
             p,
@@ -948,12 +1136,11 @@ fn finish_start(
     w: f32,
     h: f32,
 ) -> Option<StartChoice> {
-    text_centered(
+    footer_bar(
         "↑ ↓ elegir · Enter empezar · F11 pantalla completa · Esc salir · se guarda con F5",
-        w / 2.0,
-        h - 28.0,
+        w,
+        h,
         16.0,
-        MUTED,
     );
 
     if is_key_pressed(KeyCode::Up) && menu.index > 0 {
@@ -1193,7 +1380,7 @@ pub enum MissionChoice {
 
 pub fn draw_missions(b: &mut MissionBrowser, assets: &Assets) -> Option<MissionChoice> {
     let (w, h) = (screen_width(), screen_height());
-    draw_rectangle(0.0, 0.0, w, h, BG);
+    backdrop(assets, w, h);
     let (head, sub, group) = match &b.campaign {
         Some(key) => (
             crate::game::profile::campaign_label(key).to_uppercase(),
@@ -1212,7 +1399,7 @@ pub fn draw_missions(b: &mut MissionBrowser, assets: &Assets) -> Option<MissionC
         ),
     };
     title(&head, w / 2.0, 70.0, 44.0);
-    text_centered(&sub, w / 2.0, 100.0, 17.0, MUTED);
+    text_centered(&sub, w / 2.0, 102.0, 17.0, super::theme::PARCHMENT_SHADE);
     if b.entries.is_empty() {
         b.entries = collect_entries();
         if let Some(key) = &b.campaign {
@@ -1264,11 +1451,22 @@ pub fn draw_missions(b: &mut MissionBrowser, assets: &Assets) -> Option<MissionC
         };
         let r = Rect::new(list_x, top + slot as f32 * row_h, list_w, row_h - 6.0);
         if entry.group != last_group {
-            text(&entry.group, r.x, r.y - 6.0, 14.0, GOLD);
+            draw_rectangle(r.x, r.y - 4.0, 3.0, 12.0, GOLD);
+            text(
+                &entry.group,
+                r.x + 10.0,
+                r.y - 6.0,
+                14.0,
+                super::theme::GOLD_HI,
+            );
             last_group = entry.group.clone();
         }
         let hovered = point_in(r, mp) && !over_scroll && !b.dragging_scroll;
-        panel(r, hovered, i == b.index);
+        let selected = i == b.index;
+        panel(r, hovered, selected);
+        if selected {
+            draw_rectangle(r.x, r.y + 5.0, 4.0, r.h - 10.0, GOLD);
+        }
         let label = if entry.num > 0 {
             format!("{:02} - {}", entry.num, entry.title)
         } else {
@@ -1279,7 +1477,11 @@ pub fn draw_missions(b: &mut MissionBrowser, assets: &Assets) -> Option<MissionC
             r.x + 16.0,
             r.y + 26.0,
             20.0,
-            WHITE,
+            if selected || hovered {
+                super::theme::GOLD_HI
+            } else {
+                super::theme::TEXT
+            },
         );
         let name = entry.path.rsplit('/').next().unwrap_or_default();
         text(
@@ -1303,8 +1505,15 @@ pub fn draw_missions(b: &mut MissionBrowser, assets: &Assets) -> Option<MissionC
             (w - 40.0 - list_w - 20.0).max(240.0),
             (h - top - 110.0).max(220.0),
         );
-        draw_rectangle(info.x, info.y, info.w, info.h, PANEL);
-        draw_rectangle_lines(info.x, info.y, info.w, info.h, 1.0, EDGE);
+        ui::beveled_panel(info, Color::new(0.10, 0.084, 0.135, 0.94), EDGE, false);
+        // Cabecera con banda cálida y regla dorada.
+        draw_rectangle(
+            info.x + 2.0,
+            info.y + 2.0,
+            info.w - 4.0,
+            4.0,
+            Color::new(GOLD.r, GOLD.g, GOLD.b, 0.8),
+        );
         let title = if entry.num > 0 {
             format!("{:02} - {}", entry.num, entry.title)
         } else {
@@ -1312,31 +1521,42 @@ pub fn draw_missions(b: &mut MissionBrowser, assets: &Assets) -> Option<MissionC
         };
         let mut y = info.y + 34.0;
         for line in wrap_all(&title, info.w - 32.0, 22).into_iter().take(2) {
-            text(&line, info.x + 16.0, y, 22.0, GOLD);
+            text(&line, info.x + 16.0, y, 22.0, super::theme::GOLD_HI);
             y += 26.0;
         }
         text(&entry.group, info.x + 16.0, y, 14.0, MUTED);
-        y += 24.0;
+        y += 10.0;
+        draw_rectangle(
+            info.x + 16.0,
+            y,
+            info.w - 32.0,
+            1.5,
+            Color::new(
+                super::theme::BRONZE.r,
+                super::theme::BRONZE.g,
+                super::theme::BRONZE.b,
+                0.85,
+            ),
+        );
+        y += 22.0;
         if let Some(intro) = map_intro(&entry.path) {
             for line in wrap_all(&intro, info.w - 32.0, 15) {
                 if y > info.y + info.h - 16.0 {
                     break;
                 }
-                text(&line, info.x + 16.0, y, 15.0, WHITE);
+                text(&line, info.x + 16.0, y, 15.0, super::theme::TEXT);
                 y += 19.0;
             }
         } else {
             text("(sin introducción)", info.x + 16.0, y, 14.0, MUTED);
         }
-        let _ = assets;
     }
 
-    text_centered(
+    footer_bar(
         "↑ ↓ elegir   ·   rueda/barra para desplazar   ·   Enter jugar   ·   Esc volver",
-        w / 2.0,
-        h - 28.0,
-        18.0,
-        MUTED,
+        w,
+        h,
+        17.0,
     );
     let mut moved_index = false;
     if is_key_pressed(KeyCode::Up) && b.index > 0 {
@@ -1397,9 +1617,9 @@ pub enum HeroChoice {
 
 pub fn draw_heroes(p: &mut HeroPicker, campaign: &str, assets: &Assets) -> Option<HeroChoice> {
     let (w, h) = (screen_width(), screen_height());
-    draw_rectangle(0.0, 0.0, w, h, BG);
+    backdrop(assets, w, h);
     title("ELIGE TUS HEROES", w / 2.0, 64.0, 40.0);
-    text_centered(campaign, w / 2.0, 92.0, 17.0, MUTED);
+    text_centered(campaign, w / 2.0, 94.0, 17.0, super::theme::PARCHMENT_SHADE);
     let n = HERO_ARCHETYPES.len();
     // Columnas según el ancho disponible: tarjetas amplias para que el texto
     // no se salga.
@@ -1434,15 +1654,37 @@ pub fn draw_heroes(p: &mut HeroPicker, campaign: &str, assets: &Assets) -> Optio
         let hovered = point_in(r, mp);
         let on = p.selected.contains(&i);
         panel(r, hovered, on);
+        if i == p.cursor {
+            draw_rectangle_lines(
+                r.x - 3.0,
+                r.y - 3.0,
+                r.w + 6.0,
+                r.h + 6.0,
+                1.5,
+                Color::new(
+                    super::theme::GOLD_HI.r,
+                    super::theme::GOLD_HI.g,
+                    super::theme::GOLD_HI.b,
+                    0.55,
+                ),
+            );
+        }
         let portrait = (ch - 20.0).clamp(52.0, 96.0);
+        let pframe = Rect::new(r.x + 8.0, r.y + (ch - portrait) / 2.0, portrait, portrait);
+        ui::beveled_panel(
+            pframe,
+            Color::new(0.085, 0.07, 0.11, 0.9),
+            if on { GOLD } else { super::theme::BRONZE },
+            false,
+        );
         if let Some(path) = hero_icon(a.class) {
             draw_fit(
                 assets,
                 path,
-                r.x + 8.0,
-                r.y + (ch - portrait) / 2.0,
-                portrait,
-                portrait,
+                pframe.x + 4.0,
+                pframe.y + 4.0,
+                portrait - 8.0,
+                portrait - 8.0,
             );
         }
         let tx = r.x + portrait + 18.0;
@@ -1453,7 +1695,11 @@ pub fn draw_heroes(p: &mut HeroPicker, campaign: &str, assets: &Assets) -> Optio
             tx,
             r.y + name_size + 10.0,
             name_size,
-            WHITE,
+            if on {
+                super::theme::GOLD_HI
+            } else {
+                super::theme::TEXT
+            },
         );
         let stats_y = r.y + name_size + 26.0;
         text(
@@ -1468,7 +1714,7 @@ pub fn draw_heroes(p: &mut HeroPicker, campaign: &str, assets: &Assets) -> Optio
             tx,
             stats_y + 16.0,
             13.0,
-            MUTED,
+            if on { super::theme::PARCHMENT } else { MUTED },
         );
         let mut sy = stats_y + 34.0;
         let lines = wrap(a.special, tw, 13);
@@ -1509,33 +1755,21 @@ pub fn draw_heroes(p: &mut HeroPicker, campaign: &str, assets: &Assets) -> Optio
     // Interruptor del mazo de eventos opcional.
     let etgl = Rect::new(w / 2.0 - 190.0, h - 132.0, 380.0, 32.0);
     let ehover = point_in(etgl, mp);
-    draw_rectangle(
-        etgl.x,
-        etgl.y,
-        etgl.w,
-        etgl.h,
-        if ehover { PANEL_HOVER } else { PANEL },
+    let etlabel = if p.events_enabled {
+        "MAZO DE EVENTOS: ACTIVADO"
+    } else {
+        "MAZO DE EVENTOS: DESACTIVADO"
+    };
+    let etoggled = ui::button(
+        etgl,
+        etlabel,
+        ButtonKind::Secondary,
+        ehover,
+        p.events_enabled,
+        true,
+        clicked,
     );
-    draw_rectangle_lines(
-        etgl.x,
-        etgl.y,
-        etgl.w,
-        etgl.h,
-        1.5,
-        if p.events_enabled { GOLD } else { EDGE },
-    );
-    text_centered(
-        if p.events_enabled {
-            "MAZO DE EVENTOS: ACTIVADO"
-        } else {
-            "MAZO DE EVENTOS: DESACTIVADO"
-        },
-        w / 2.0,
-        etgl.y + 22.0,
-        16.0,
-        if p.events_enabled { GOLD } else { MUTED },
-    );
-    if (ehover && clicked) || is_key_pressed(KeyCode::E) {
+    if etoggled || is_key_pressed(KeyCode::E) {
         p.events_enabled = !p.events_enabled;
     }
     text_centered(
@@ -1543,31 +1777,29 @@ pub fn draw_heroes(p: &mut HeroPicker, campaign: &str, assets: &Assets) -> Optio
         w / 2.0,
         h - 84.0,
         20.0,
-        if ok { WHITE } else { MUTED },
+        if ok { super::theme::PARCHMENT } else { MUTED },
     );
     let btn = Rect::new(w / 2.0 - 180.0, h - 70.0, 360.0, 42.0);
     let hover = point_in(btn, mp) && ok;
-    draw_rectangle(
-        btn.x,
-        btn.y,
-        btn.w,
-        btn.h,
-        if hover { PANEL_HOVER } else { PANEL },
-    );
-    draw_rectangle_lines(
-        btn.x,
-        btn.y,
-        btn.w,
-        btn.h,
-        2.0,
-        if ok { GOLD } else { EDGE },
+    let fill = if !ok {
+        PANEL
+    } else if hover {
+        super::theme::GOLD_HI
+    } else {
+        GOLD
+    };
+    ui::beveled_panel(
+        btn,
+        fill,
+        if ok { super::theme::BRONZE } else { EDGE },
+        false,
     );
     text_centered(
         "¡EMPEZAR!",
         w / 2.0,
         btn.y + 29.0,
         26.0,
-        if ok { GOLD } else { MUTED },
+        if ok { super::theme::INK } else { MUTED },
     );
     text_centered(
         "Clic o Espacio: elegir/quitar   ·   Enter: empezar   ·   E: eventos   ·   Esc: volver",
@@ -1653,11 +1885,11 @@ fn category_cards(
         .collect()
 }
 
-pub fn draw_card_pool(p: &mut CardPoolPicker, _assets: &Assets) -> Option<CardPoolChoice> {
+pub fn draw_card_pool(p: &mut CardPoolPicker, assets: &Assets) -> Option<CardPoolChoice> {
     use crate::game::{CardCategory, cartas};
 
     let (w, h) = (screen_width(), screen_height());
-    draw_rectangle(0.0, 0.0, w, h, BG);
+    backdrop(assets, w, h);
     title("CARTAS DE LA MISIÓN", w / 2.0, 56.0, 40.0);
     text_centered(
         &format!(
@@ -1665,9 +1897,9 @@ pub fn draw_card_pool(p: &mut CardPoolPicker, _assets: &Assets) -> Option<CardPo
             p.mission_title
         ),
         w / 2.0,
-        82.0,
+        84.0,
         16.0,
-        MUTED,
+        super::theme::PARCHMENT_SHADE,
     );
 
     let cats = CardCategory::ALL;
@@ -1702,14 +1934,18 @@ pub fn draw_card_pool(p: &mut CardPoolPicker, _assets: &Assets) -> Option<CardPo
             r.x + 10.0,
             r.y + cat_h * 0.68,
             14.0,
-            if selected { GOLD } else { WHITE },
+            if selected {
+                super::theme::GOLD_HI
+            } else {
+                super::theme::TEXT
+            },
         );
         text(
             &format!("{count}/{total}"),
             r.x + left_w - 58.0,
             r.y + cat_h * 0.68,
             13.0,
-            MUTED,
+            if selected { GOLD } else { MUTED },
         );
         if hover && clicked {
             p.category = i;
@@ -1779,7 +2015,15 @@ pub fn draw_card_pool(p: &mut CardPoolPicker, _assets: &Assets) -> Option<CardPo
             r.x + 42.0,
             r.y + 19.0,
             14.0,
-            if included { WHITE } else { MUTED },
+            if included {
+                if selected_row || hover {
+                    super::theme::GOLD_HI
+                } else {
+                    super::theme::TEXT
+                }
+            } else {
+                MUTED
+            },
         );
         let exp_x = r.x + 42.0 + name_w;
         text(
@@ -1800,26 +2044,25 @@ pub fn draw_card_pool(p: &mut CardPoolPicker, _assets: &Assets) -> Option<CardPo
     }
     draw_scrollbar(p.scroll, total, visible, track);
 
-    // --- Detalle de la carta seleccionada (derecha) ---
+    // --- Detalle de la carta seleccionada (derecha), en marco de carta ---
     let detail = Rect::new(right_x, top - 24.0, w - right_x - 32.0, bottom - top + 24.0);
-    draw_rectangle(detail.x, detail.y, detail.w, detail.h, PANEL);
-    draw_rectangle_lines(detail.x, detail.y, detail.w, detail.h, 1.0, EDGE);
     if let Some(card) = all
         .get(p.index.min(total.saturating_sub(1)))
         .or_else(|| all.first())
     {
         let locked = crate::game::CardPool::is_locked(&card.id);
         let included = locked || p.pool.contains_id(&card.id);
+        let inner = ui::card_frame(detail, included, false);
         text(
             &ellipsis(
                 &format!("{} {}", if included { "[X]" } else { "[ ]" }, card.nombre),
                 detail.w - 24.0,
-                18,
+                16,
             ),
             detail.x + 12.0,
-            detail.y + 28.0,
-            18.0,
-            GOLD,
+            detail.y + 23.0,
+            16.0,
+            super::theme::PARCHMENT,
         );
         text(
             &ellipsis(
@@ -1829,24 +2072,25 @@ pub fn draw_card_pool(p: &mut CardPoolPicker, _assets: &Assets) -> Option<CardPo
                     card.tipo,
                     if locked { " · siempre incluida" } else { "" }
                 ),
-                detail.w - 24.0,
+                inner.w,
                 13,
             ),
-            detail.x + 12.0,
-            detail.y + 50.0,
+            inner.x,
+            inner.y + 4.0,
             13.0,
-            MUTED,
+            super::theme::INK,
         );
-        let lines = wrap_all(&card.texto, detail.w - 24.0, 14);
-        let mut y = detail.y + 78.0;
+        let lines = wrap_all(&card.texto, inner.w, 14);
+        let mut y = inner.y + 30.0;
         for line in lines {
-            if y > detail.y + detail.h - 12.0 {
+            if y > inner.y + inner.h {
                 break;
             }
-            text(&line, detail.x + 12.0, y, 14.0, WHITE);
+            text(&line, inner.x, y, 14.0, super::theme::INK);
             y += 19.0;
         }
     } else {
+        ui::beveled_panel(detail, Color::new(0.10, 0.084, 0.135, 0.94), EDGE, false);
         text(
             "Sin cartas en esta categoría.",
             detail.x + 12.0,
@@ -1859,15 +2103,15 @@ pub fn draw_card_pool(p: &mut CardPoolPicker, _assets: &Assets) -> Option<CardPo
     // --- Botones / teclado ---
     let start_btn = Rect::new(w - 250.0, h - 62.0, 210.0, 40.0);
     let hover_start = point_in(start_btn, mp);
-    panel(start_btn, hover_start, true);
-    text_centered(
+    if ui::button(
+        start_btn,
         "Comenzar (Enter)",
-        start_btn.x + start_btn.w / 2.0,
-        start_btn.y + 26.0,
-        16.0,
-        if hover_start { GOLD } else { WHITE },
-    );
-    if hover_start && clicked {
+        ButtonKind::Primary,
+        hover_start,
+        false,
+        true,
+        clicked,
+    ) {
         result = Some(CardPoolChoice::Start(p.pool.clone()));
     }
     if let Some(card) = all.get(p.index.min(total.saturating_sub(1)))
@@ -2018,23 +2262,13 @@ pub fn list_modal(ui: &mut super::state::UiState, title: &str, names: &[String])
             ui.modal_index = i;
         }
         let sel = i == ui.modal_index;
-        draw_rectangle(
-            r.x,
-            r.y,
-            r.w,
-            r.h,
-            if hover {
-                PANEL_HOVER
-            } else if sel {
-                Color::new(0.17, 0.15, 0.22, 1.0)
-            } else {
-                PANEL
-            },
-        );
-        draw_rectangle_lines(r.x, r.y, r.w, r.h, 1.0, if sel { GOLD } else { EDGE });
+        panel(r, hover, sel);
+        if sel {
+            draw_rectangle(r.x, r.y + 4.0, 3.0, r.h - 8.0, GOLD);
+        }
         text(
             &format!("{}", i + 1),
-            r.x + 14.0,
+            r.x + 16.0,
             r.y + 26.0,
             18.0,
             if sel { GOLD } else { MUTED },
@@ -2044,7 +2278,11 @@ pub fn list_modal(ui: &mut super::state::UiState, title: &str, names: &[String])
             r.x + 44.0,
             r.y + 27.0,
             19.0,
-            WHITE,
+            if sel || hover {
+                super::theme::GOLD_HI
+            } else {
+                super::theme::TEXT
+            },
         );
         if hover && clicked {
             result = ListResult::Pick(i);
@@ -2067,22 +2305,15 @@ pub fn list_modal(ui: &mut super::state::UiState, title: &str, names: &[String])
 
     let btn = Rect::new(area.x, area.y + area.h - 66.0, 170.0, 38.0);
     let hover = point_in(btn, mp);
-    draw_rectangle(
-        btn.x,
-        btn.y,
-        btn.w,
-        btn.h,
-        if hover { PANEL_HOVER } else { PANEL },
-    );
-    draw_rectangle_lines(btn.x, btn.y, btn.w, btn.h, 1.0, EDGE);
-    text_centered(
+    if ui::button(
+        btn,
         "Cancelar (Esc)",
-        btn.x + btn.w / 2.0,
-        btn.y + 25.0,
-        17.0,
-        MUTED,
-    );
-    if hover && clicked {
+        ButtonKind::Secondary,
+        hover,
+        false,
+        true,
+        clicked,
+    ) {
         result = ListResult::Cancel;
     }
     text_centered(
@@ -2163,15 +2394,15 @@ pub fn message_modal_guarded(
         40.0,
     );
     let hover = point_in(btn, mp);
-    draw_rectangle(
-        btn.x,
-        btn.y,
-        btn.w,
-        btn.h,
-        if hover { PANEL_HOVER } else { PANEL },
+    let fill = if hover { super::theme::GOLD_HI } else { GOLD };
+    ui::beveled_panel(btn, fill, super::theme::BRONZE, false);
+    text_centered(
+        close_hint,
+        btn.x + btn.w / 2.0,
+        btn.y + 27.0,
+        18.0,
+        super::theme::INK,
     );
-    draw_rectangle_lines(btn.x, btn.y, btn.w, btn.h, 2.0, GOLD);
-    text_centered(close_hint, btn.x + btn.w / 2.0, btn.y + 27.0, 19.0, GOLD);
     accept_input
         && ((hover && clicked)
             || is_key_pressed(KeyCode::Enter)
