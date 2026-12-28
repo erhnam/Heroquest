@@ -9,7 +9,9 @@ pub mod modals;
 pub mod panels;
 pub mod settings;
 pub mod state;
+pub mod theme;
 pub mod toolbar;
+pub mod ui;
 
 use std::collections::VecDeque;
 

@@ -7,12 +7,12 @@ use std::sync::atomic::{AtomicU32, Ordering};
 
 use super::assets::{Assets, draw_fit, hero_icon};
 
-pub const BG: Color = Color::new(0.08, 0.07, 0.11, 1.0);
-pub const PANEL: Color = Color::new(0.13, 0.12, 0.17, 1.0);
-pub const PANEL_HOVER: Color = Color::new(0.20, 0.18, 0.26, 1.0);
-pub const GOLD: Color = Color::new(0.95, 0.80, 0.35, 1.0);
-pub const MUTED: Color = Color::new(0.62, 0.60, 0.66, 1.0);
-pub const EDGE: Color = Color::new(0.36, 0.33, 0.42, 1.0);
+pub const BG: Color = super::theme::BG;
+pub const PANEL: Color = super::theme::PANEL;
+pub const PANEL_HOVER: Color = super::theme::PANEL_HOVER;
+pub const GOLD: Color = super::theme::GOLD;
+pub const MUTED: Color = super::theme::MUTED;
+pub const EDGE: Color = super::theme::EDGE;
 
 /// Escala global del texto de interfaz (1.0 = normal). Se guarda en las
 /// opciones de accesibilidad y se aplica a los helpers de texto.
@@ -148,22 +148,7 @@ pub fn panel_public(r: Rect, hovered: bool, selected: bool) {
 }
 
 fn panel(r: Rect, hovered: bool, selected: bool) {
-    let fill = if hovered {
-        PANEL_HOVER
-    } else if selected {
-        Color::new(0.17, 0.15, 0.22, 1.0)
-    } else {
-        PANEL
-    };
-    draw_rectangle(r.x, r.y, r.w, r.h, fill);
-    draw_rectangle_lines(
-        r.x,
-        r.y,
-        r.w,
-        r.h,
-        if selected { 2.0 } else { 1.0 },
-        if selected { GOLD } else { EDGE },
-    );
+    super::ui::panel_public(r, hovered, selected);
 }
 
 /// Título grande con sombra.
@@ -1993,30 +1978,7 @@ fn wrap(s: &str, max_w: f32, size: u16) -> Vec<String> {
 
 /// Dibuja el marco de un modal centrado y devuelve el área de contenido.
 pub fn modal_frame(title: &str, w: f32, h: f32) -> Rect {
-    let (sw, sh) = (screen_width(), screen_height());
-    let w = w.min(sw - 40.0);
-    let h = h.min(sh - 60.0);
-    draw_rectangle(0.0, 0.0, sw, sh, Color::new(0.0, 0.0, 0.0, 0.55));
-    let r = Rect::new((sw - w) / 2.0, (sh - h) / 2.0, w, h);
-    draw_rectangle(
-        r.x + 4.0,
-        r.y + 6.0,
-        r.w,
-        r.h,
-        Color::new(0.0, 0.0, 0.0, 0.5),
-    );
-    draw_rectangle(r.x, r.y, r.w, r.h, Color::new(0.11, 0.10, 0.15, 1.0));
-    draw_rectangle_lines(r.x, r.y, r.w, r.h, 2.0, EDGE);
-    draw_rectangle(r.x, r.y, r.w, 44.0, Color::new(0.17, 0.14, 0.20, 1.0));
-    draw_line(r.x, r.y + 44.0, r.x + r.w, r.y + 44.0, 2.0, GOLD);
-    text(
-        &ellipsis(title, r.w - 32.0, 22),
-        r.x + 16.0,
-        r.y + 30.0,
-        22.0,
-        GOLD,
-    );
-    Rect::new(r.x + 16.0, r.y + 54.0, r.w - 32.0, r.h - 66.0)
+    super::ui::modal_frame(title, w, h)
 }
 
 pub enum ListResult {
