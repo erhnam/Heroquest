@@ -224,6 +224,7 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
                 .move_tray
                 .as_ref()
                 .is_some_and(|t| t.rolling && now >= t.land_at);
+            let land_at = ui.move_tray.as_ref().map(|t| t.land_at).unwrap_or(now);
             let faces = ui
                 .move_tray
                 .as_ref()
@@ -235,12 +236,14 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
             let rows = n.div_ceil(per_row).max(1);
             let w = 560.0_f32.min(screen_width() - 40.0);
             const TOP_PAD: f32 = 16.0;
+            const TRAY_PAD: f32 = 12.0;
             const DICE_GAP: f32 = 14.0;
-            const OK_H: f32 = 42.0;
+            const OK_H: f32 = 46.0;
             const OK_GAP: f32 = 10.0;
             const HINT_H: f32 = 18.0;
-            let body_h =
-                TOP_PAD + (rows as f32 * (die + 10.0) - 10.0) + DICE_GAP + OK_H + OK_GAP + HINT_H;
+            let grid_h = rows as f32 * (die + 10.0) - 10.0;
+            let tray_h = TRAY_PAD * 2.0 + grid_h;
+            let body_h = TOP_PAD + tray_h + DICE_GAP + OK_H + OK_GAP + HINT_H;
             let h = (body_h + 66.0).clamp(180.0, screen_height() - 60.0);
             let area = super::menu::modal_frame(&title, w, h);
             let mouse = mouse_position();
@@ -248,9 +251,12 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
             let clicked = is_mouse_button_pressed(MouseButton::Left);
             let mut commit = false;
 
-            let row_w = n as f32 * (die + 10.0) - 10.0;
+            let tray_rect = Rect::new(area.x + 8.0, area.y + TOP_PAD, area.w - 16.0, tray_h);
+            draw_felt_tray(tray_rect);
+            let per = n.min(per_row);
+            let row_w = per as f32 * (die + 10.0) - 10.0;
             let sx = area.x + (area.w - row_w) / 2.0;
-            let mut y = area.y + TOP_PAD;
+            let grid_y = tray_rect.y + TRAY_PAD;
             for (i, value) in faces.iter().enumerate() {
                 let shown: u8 = if rolling && !landed {
                     macroquad::rand::gen_range(1, 7)
@@ -261,23 +267,15 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
                 let col = i % per_row;
                 let row = i / per_row;
                 let dx = sx + col as f32 * (die + 10.0);
-                let dy = y + row as f32 * (die + 10.0);
-                if let Some(tex) = assets.get(path.as_str()) {
-                    draw_texture_ex(
-                        &tex,
-                        dx,
-                        dy,
-                        WHITE,
-                        DrawTextureParams {
-                            dest_size: Some(vec2(die, die)),
-                            ..Default::default()
-                        },
-                    );
-                }
-            }
-            y += rows as f32 * (die + 10.0) - 10.0 + DICE_GAP;
+                let dy = grid_y + row as f32 * (die + 10.0);
+                let (scale, bounce) =
+                    tray_die_motion(ui.reduce_motion, rolling, landed, now, land_at, 0.9, i);
 
-            let ok = Rect::new(area.x + area.w / 2.0 - 110.0, y, 220.0, OK_H);
+                draw_tray_die(assets, path.as_str(), dx, dy, die, scale, bounce);
+            }
+            let mut y = tray_rect.y + tray_h + DICE_GAP;
+
+            let ok = Rect::new(area.x + area.w / 2.0 - 115.0, y, 230.0, OK_H);
             if tray_button(ok, "OK (Enter)", landed, mp, clicked) && landed {
                 commit = true;
             }
@@ -388,38 +386,91 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
             } else {
                 format!("{caster}: {card_title}")
             };
-            let width = (screen_width() - 40.0).min(760.0);
-            let wrap_w = width - 60.0;
-            let lines = super::menu::wrap_all(&card_text, wrap_w, 19);
-            let h = (lines.len() as f32 * 25.0 + 190.0).clamp(220.0, screen_height() - 70.0);
-            let area = super::menu::modal_frame(&header, width, h);
             let guarded = get_time() < ui.modal_guard_until;
+            let card_w = (screen_width() - 40.0).min(620.0);
+            let wrap_w = (card_w - 44.0).max(120.0);
+            let lines = super::menu::wrap_all(&card_text, wrap_w, 18);
+            let line_h = 26.0;
+            let button_h = 44.0;
+            let hint_h = 18.0;
+            // La carta es un marco de pergamino con banda de título (34 px) y
+            // 22 px de márgenes verticales interiores de `ui::card_frame`.
+            let needed = 56.0 + 20.0 + lines.len() as f32 * line_h + 16.0 + button_h + 6.0 + hint_h;
+            let card_h = needed.clamp(238.0, (screen_height() - 40.0).max(220.0));
+            let (sw, sh) = (screen_width(), screen_height());
+            let card_rect = Rect::new((sw - card_w) / 2.0, (sh - card_h) / 2.0, card_w, card_h);
+            let icon = if game.pending_treasure.is_some() {
+                Some("images/Items/Treasure.png")
+            } else if game.board.pending_enemy_spell.is_some() {
+                Some("images/Combat/espadas_cruzadas.png")
+            } else {
+                None
+            };
+            draw_rectangle(0.0, 0.0, sw, sh, Color::new(0.02, 0.015, 0.03, 0.66));
+            let content = draw_card_shell(card_rect, &header, assets, icon);
+            draw_card_corners(content);
+
             let mouse = mouse_position();
             let mp = vec2(mouse.0, mouse.1);
             let clicked = is_mouse_button_pressed(MouseButton::Left);
-            let mut y = area.y + 18.0;
-            for line in &lines {
-                super::menu::text(line, area.x + 4.0, y, 19.0, WHITE);
-                y += 25.0;
+
+            let button_y = content.y + content.h - 4.0 - hint_h - 4.0 - button_h;
+            let divider_y = button_y - 12.0;
+            let body_top = content.y + 16.0;
+            let max_lines =
+                (((divider_y - 10.0 - body_top).max(0.0) / line_h).floor() as usize + 1).max(1);
+            let shown = lines.len().min(max_lines);
+            for (i, line) in lines.iter().take(shown).enumerate() {
+                let text = if i + 1 == shown && shown < lines.len() {
+                    super::menu::ellipsis(&format!("{line}…"), wrap_w, 18)
+                } else {
+                    line.clone()
+                };
+                super::menu::text(
+                    &text,
+                    content.x + 10.0,
+                    body_top + i as f32 * line_h,
+                    18.0,
+                    super::theme::INK,
+                );
             }
-            y += 12.0;
-            let vale = Rect::new(area.x + area.w / 2.0 - 110.0, y, 220.0, 42.0);
-            let hover = mp.x >= vale.x
-                && mp.x <= vale.x + vale.w
-                && mp.y >= vale.y
-                && mp.y <= vale.y + vale.h;
-            super::menu::panel_public(vale, hover, true);
-            super::menu::text_centered(
-                "OK (Enter)",
-                vale.x + vale.w / 2.0,
-                vale.y + vale.h / 2.0 + 8.0,
-                21.0,
-                super::menu::GOLD,
+            let dcx = content.x + content.w / 2.0;
+            draw_line(
+                content.x + 14.0,
+                divider_y,
+                dcx - 10.0,
+                divider_y,
+                1.0,
+                super::theme::BRONZE,
             );
+            draw_line(
+                dcx + 10.0,
+                divider_y,
+                content.x + content.w - 14.0,
+                divider_y,
+                1.0,
+                super::theme::BRONZE,
+            );
+            draw_diamond(dcx, divider_y, 4.0, super::theme::GOLD);
+
+            let button = Rect::new(dcx - 115.0, button_y, 230.0, button_h);
+            let ok_clicked = tray_button(button, "OK (Enter)", !guarded, mp, clicked);
+            super::menu::text_centered(
+                "Enter · Espacio · clic",
+                dcx,
+                content.y + content.h - 3.0,
+                12.0,
+                Color::new(0.30, 0.21, 0.14, 0.9),
+            );
+            if card_w >= 480.0 {
+                draw_card_seal(
+                    dcx + content.w / 2.0 - 26.0,
+                    button_y + button_h / 2.0,
+                    16.0,
+                );
+            }
             if !guarded
-                && ((hover && clicked)
-                    || is_key_pressed(KeyCode::Enter)
-                    || is_key_pressed(KeyCode::Space))
+                && (ok_clicked || is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::Space))
             {
                 ui.close_modal();
                 ui.push(crate::Action::ResolveCard);
@@ -432,100 +483,85 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
             };
             let options = game.event_card_options(card).unwrap_or_default();
             let needs_roll = card.needs_roll();
-            let width = (screen_width() - 40.0).min(760.0);
-            let wrap_w = width - 60.0;
+            let card_w = (screen_width() - 40.0).min(720.0);
+            let wrap_w = (card_w - 44.0).max(120.0);
             let card_title = crate::game::cartas::titulo_o(card.name(), card.name());
             let card_text = crate::game::cartas::texto_o(card.name(), card.text());
             let lines = super::menu::wrap_all(card_text, wrap_w, 18);
-            let rows = options.len().max(1);
-            let h = (lines.len() as f32 * 24.0 + rows as f32 * 44.0 + 190.0)
-                .clamp(230.0, screen_height() - 70.0);
-            let area =
-                super::menu::modal_frame(&format!("Evento de mazmorra: {card_title}"), width, h);
+            let rows = options.len();
+            let options_h = if rows == 0 {
+                46.0
+            } else {
+                rows as f32 * 44.0 - 6.0
+            };
+            let needed = 56.0 + 12.0 + lines.len() as f32 * 24.0 + 12.0 + options_h + 10.0;
+            let card_h = needed.clamp(220.0, (screen_height() - 40.0).max(220.0));
+            let (sw, sh) = (screen_width(), screen_height());
+            let card_rect = Rect::new((sw - card_w) / 2.0, (sh - card_h) / 2.0, card_w, card_h);
+            draw_rectangle(0.0, 0.0, sw, sh, Color::new(0.02, 0.015, 0.03, 0.66));
+            let title = format!("Evento de mazmorra: {card_title}");
+            let icon = needs_roll.then_some("images/Combat/espadas_cruzadas.png");
+            let content = draw_card_shell(card_rect, &title, assets, icon);
+            draw_card_corners(content);
             let mouse = mouse_position();
             let mp = vec2(mouse.0, mouse.1);
             let clicked = is_mouse_button_pressed(MouseButton::Left);
-            let inside =
-                |r: Rect| mp.x >= r.x && mp.x <= r.x + r.w && mp.y >= r.y && mp.y <= r.y + r.h;
-            let mut y = area.y + 18.0;
-            for line in &lines {
-                super::menu::text(line, area.x + 4.0, y, 18.0, WHITE);
-                y += 24.0;
+            let inside = |r: Rect| point_in(r, mp);
+
+            let content_bottom = content.y + content.h - 8.0;
+            let options_top = content_bottom - options_h;
+            let body_top = content.y + 12.0;
+            let max_lines = (((options_top - 12.0 - body_top) / 24.0).floor() as usize).max(1);
+            let shown = lines.len().min(max_lines);
+            for (i, line) in lines.iter().take(shown).enumerate() {
+                let text = if i + 1 == shown && shown < lines.len() {
+                    super::menu::ellipsis(&format!("{line}…"), wrap_w, 18)
+                } else {
+                    line.clone()
+                };
+                super::menu::text(
+                    &text,
+                    content.x + 10.0,
+                    body_top + 16.0 + i as f32 * 24.0,
+                    18.0,
+                    super::theme::INK,
+                );
             }
-            y += 8.0;
+            let mut y = options_top;
             let mut picked: Option<usize> = None;
             for (i, option) in options.iter().enumerate() {
-                let r = Rect::new(area.x, y, area.w, 38.0);
+                let r = Rect::new(content.x + 6.0, y, content.w - 12.0, 38.0);
                 let hover = inside(r);
                 let selected = i == ui.modal_index;
-                draw_rectangle(
-                    r.x,
-                    r.y,
-                    r.w,
-                    r.h,
-                    if hover {
-                        super::menu::PANEL_HOVER
-                    } else if selected {
-                        Color::new(0.18, 0.16, 0.24, 1.0)
-                    } else {
-                        super::menu::PANEL
-                    },
-                );
-                draw_rectangle_lines(
-                    r.x,
-                    r.y,
-                    r.w,
-                    r.h,
-                    1.0,
-                    if selected || hover {
-                        super::menu::GOLD
-                    } else {
-                        super::menu::EDGE
-                    },
-                );
-                super::menu::text(
-                    &format!("{}. {option}", i + 1),
-                    r.x + 14.0,
-                    r.y + 25.0,
-                    18.0,
-                    WHITE,
-                );
+                let fill = if hover {
+                    super::theme::GOLD_HI
+                } else if selected {
+                    Color::new(0.86, 0.78, 0.59, 1.0)
+                } else {
+                    Color::new(0.82, 0.74, 0.56, 1.0)
+                };
+                let border = if selected || hover {
+                    super::theme::GOLD
+                } else {
+                    super::theme::BRONZE
+                };
+                super::ui::beveled_panel(r, fill, border, selected);
+                let label = super::menu::ellipsis(&format!("{}. {option}", i + 1), r.w - 24.0, 17);
+                super::menu::text(&label, r.x + 14.0, r.y + 25.0, 17.0, super::theme::INK);
                 if hover && clicked {
                     picked = Some(i);
                 }
                 y += 44.0;
             }
             if options.is_empty() {
-                let r = Rect::new(area.x, y, area.w, 42.0);
-                let hover = inside(r);
-                draw_rectangle(
-                    r.x,
-                    r.y,
-                    r.w,
-                    r.h,
-                    if hover {
-                        super::menu::PANEL_HOVER
-                    } else {
-                        super::menu::PANEL
-                    },
-                );
-                draw_rectangle_lines(r.x, r.y, r.w, r.h, 1.5, super::menu::GOLD);
+                let r = Rect::new(content.x + content.w / 2.0 - 130.0, y + 2.0, 260.0, 44.0);
                 let label = if needs_roll {
                     "Tirar dados y resolver"
                 } else {
                     "Continuar"
                 };
-                super::menu::text_centered(
-                    label,
-                    r.x + r.w / 2.0,
-                    r.y + 27.0,
-                    19.0,
-                    super::menu::GOLD,
-                );
-                if (hover && clicked)
-                    || is_key_pressed(KeyCode::Enter)
-                    || is_key_pressed(KeyCode::Space)
-                {
+                let btn_clicked = tray_button(r, label, true, mp, clicked);
+                if btn_clicked || is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::Space) {
                     picked = Some(0);
                 }
             } else {
@@ -709,27 +745,314 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
 
 const DUEL_HEADER_H: f32 = 106.0;
 
-/// Botón de las bandejas de dados: siempre dibujado (deshabilitado si aún no
-/// se puede confirmar) y colocado dentro del marco principal.
+fn draw_diamond(cx: f32, cy: f32, r: f32, color: Color) {
+    draw_triangle(vec2(cx, cy - r), vec2(cx + r, cy), vec2(cx, cy + r), color);
+    draw_triangle(vec2(cx, cy - r), vec2(cx - r, cy), vec2(cx, cy + r), color);
+}
+
+fn draw_card_medallion(center: Vec2, radius: f32, assets: &Assets, icon: Option<&str>) {
+    draw_circle(
+        center.x + 1.0,
+        center.y + 1.5,
+        radius + 1.0,
+        Color::new(0.0, 0.0, 0.0, 0.38),
+    );
+    draw_circle(
+        center.x,
+        center.y,
+        radius,
+        Color::new(0.80, 0.64, 0.30, 1.0),
+    );
+    draw_circle(
+        center.x,
+        center.y,
+        radius - 2.0,
+        Color::new(0.22, 0.15, 0.10, 1.0),
+    );
+    draw_circle_lines(center.x, center.y, radius, 1.5, super::theme::GOLD_HI);
+    draw_circle_lines(
+        center.x,
+        center.y,
+        radius - 2.8,
+        0.8,
+        Color::new(0.62, 0.48, 0.28, 0.8),
+    );
+    let inner = radius - 4.5;
+    let drawn = icon.is_some_and(|path| {
+        crate::gfx::assets::draw_fit(
+            assets,
+            path,
+            center.x - inner,
+            center.y - inner,
+            inner * 2.0,
+            inner * 2.0,
+        )
+    });
+    if !drawn {
+        draw_diamond(center.x, center.y, radius * 0.42, super::theme::GOLD_HI);
+    }
+}
+
+/// Marco de carta HeroQuest: pergamino con relieve, banda de título con
+/// medallón y devuelve el área interior para el cuerpo y los botones.
+fn draw_card_shell(rect: Rect, title: &str, assets: &Assets, icon: Option<&str>) -> Rect {
+    let content = super::ui::card_frame(rect, false, false);
+    let title_h = 34.0_f32.min(rect.h * 0.28);
+    let band = Rect::new(rect.x + 3.0, rect.y + 3.0, rect.w - 6.0, title_h);
+    draw_rectangle(
+        band.x + 2.0,
+        band.y + 2.0,
+        band.w - 4.0,
+        1.5,
+        Color::new(0.89, 0.78, 0.58, 0.28),
+    );
+    draw_rectangle(
+        band.x + 2.0,
+        band.y + band.h - 3.0,
+        band.w - 4.0,
+        1.5,
+        Color::new(0.0, 0.0, 0.0, 0.25),
+    );
+    let med = vec2(band.x + 23.0, band.y + band.h / 2.0);
+    draw_card_medallion(med, 13.0, assets, icon);
+    let title_x = band.x + 44.0;
+    let title_w = (band.w - 56.0).max(40.0);
+    let title = super::menu::ellipsis(title, title_w, 17);
+    super::menu::text(
+        &title,
+        title_x,
+        band.y + band.h / 2.0 + 6.0,
+        17.0,
+        super::theme::GOLD_HI,
+    );
+    content
+}
+
+fn draw_card_corners(body: Rect) {
+    let inset = 3.0;
+    let len = 11.0;
+    let col = Color::new(0.35, 0.25, 0.16, 0.55);
+    let x0 = body.x + inset;
+    let y0 = body.y + inset;
+    let x1 = body.x + body.w - inset;
+    let y1 = body.y + body.h - inset;
+    draw_line(x0, y0, x0 + len, y0, 1.0, col);
+    draw_line(x0, y0, x0, y0 + len, 1.0, col);
+    draw_line(x1, y0, x1 - len, y0, 1.0, col);
+    draw_line(x1, y0, x1, y0 + len, 1.0, col);
+    draw_line(x0, y1, x0 + len, y1, 1.0, col);
+    draw_line(x0, y1, x0, y1 - len, 1.0, col);
+    draw_line(x1, y1, x1 - len, y1, 1.0, col);
+    draw_line(x1, y1, x1, y1 - len, 1.0, col);
+}
+
+fn draw_card_seal(cx: f32, cy: f32, r: f32) {
+    draw_circle(cx + 1.5, cy + 2.0, r + 1.0, Color::new(0.0, 0.0, 0.0, 0.30));
+    draw_circle(cx, cy, r, Color::new(0.58, 0.16, 0.13, 1.0));
+    draw_circle_lines(cx, cy, r - 1.2, 1.4, Color::new(0.88, 0.38, 0.28, 0.9));
+    draw_circle(cx, cy, r - 5.0, Color::new(0.47, 0.11, 0.09, 1.0));
+    draw_diamond(cx, cy, r * 0.42, Color::new(0.96, 0.83, 0.52, 0.95));
+}
+
+/// Bandeja de fieltro con marco de madera/bronce y sombra interior.
+fn draw_felt_tray(rect: Rect) {
+    super::ui::beveled_panel(
+        rect,
+        Color::new(0.24, 0.16, 0.11, 1.0),
+        super::theme::BRONZE,
+        false,
+    );
+    let inner = Rect::new(rect.x + 6.0, rect.y + 6.0, rect.w - 12.0, rect.h - 12.0);
+    let felt_dark = Color::new(0.065, 0.135, 0.098, 1.0);
+    draw_rectangle(inner.x, inner.y, inner.w, inner.h, felt_dark);
+    draw_rectangle(
+        inner.x,
+        inner.y,
+        inner.w,
+        inner.h * 0.45,
+        Color::new(0.10, 0.20, 0.145, 0.42),
+    );
+    let mut d = -inner.h;
+    while d < inner.w {
+        let x0 = inner.x + d.max(0.0);
+        let y0 = inner.y + (-d).max(0.0);
+        let len = (inner.x + inner.w - x0).min(inner.y + inner.h - y0);
+        if len > 0.0 {
+            draw_line(
+                x0,
+                y0,
+                x0 + len,
+                y0 + len,
+                1.0,
+                Color::new(0.0, 0.0, 0.0, 0.06),
+            );
+        }
+        d += 18.0;
+    }
+    draw_rectangle(
+        inner.x,
+        inner.y,
+        inner.w,
+        2.0,
+        Color::new(0.0, 0.0, 0.0, 0.35),
+    );
+    draw_rectangle(
+        inner.x,
+        inner.y,
+        2.0,
+        inner.h,
+        Color::new(0.0, 0.0, 0.0, 0.22),
+    );
+    draw_rectangle(
+        inner.x,
+        inner.y + inner.h - 1.5,
+        inner.w,
+        1.5,
+        Color::new(0.42, 0.62, 0.40, 0.22),
+    );
+    draw_rectangle_lines(
+        inner.x + 4.0,
+        inner.y + 4.0,
+        inner.w - 8.0,
+        inner.h - 8.0,
+        1.0,
+        Color::new(0.85, 0.71, 0.35, 0.22),
+    );
+    draw_rectangle_lines(
+        rect.x + 2.0,
+        rect.y + 2.0,
+        rect.w - 4.0,
+        rect.h - 4.0,
+        1.0,
+        Color::new(0.85, 0.71, 0.35, 0.35),
+    );
+}
+
+fn draw_tray_die(
+    assets: &Assets,
+    path: &str,
+    x: f32,
+    y: f32,
+    size: f32,
+    scale: f32,
+    bounce_y: f32,
+) {
+    let s = size * scale;
+    let px = x + (size - s) / 2.0;
+    let py = y + (size - s) / 2.0 + bounce_y;
+    draw_rectangle(
+        px + 4.0,
+        py + 6.0,
+        s - 2.0,
+        s - 2.0,
+        Color::new(0.0, 0.0, 0.0, 0.34),
+    );
+    draw_rectangle(
+        px - 2.0,
+        py - 2.0,
+        s + 4.0,
+        s + 4.0,
+        Color::new(0.80, 0.66, 0.34, 0.72),
+    );
+    draw_rectangle(
+        px - 1.0,
+        py - 1.0,
+        s + 2.0,
+        s + 2.0,
+        Color::new(0.17, 0.12, 0.08, 0.90),
+    );
+    if let Some(tex) = assets.get(path) {
+        draw_texture_ex(
+            &tex,
+            px,
+            py,
+            WHITE,
+            DrawTextureParams {
+                dest_size: Some(vec2(s, s)),
+                ..Default::default()
+            },
+        );
+    } else {
+        draw_rectangle(px, py, s, s, super::theme::PARCHMENT);
+        draw_rectangle_lines(px, py, s, s, 1.5, super::theme::BRONZE);
+    }
+    draw_rectangle(
+        px + 2.0,
+        py + 2.0,
+        s - 4.0,
+        1.2,
+        Color::new(1.0, 1.0, 1.0, 0.16),
+    );
+}
+
+/// Rebote breve de los dados al rodar y asentamiento al caer. Con
+/// `reduce_motion` los dados quedan quietos.
+#[allow(clippy::too_many_arguments)]
+fn tray_die_motion(
+    reduce_motion: bool,
+    rolling: bool,
+    landed: bool,
+    now: f64,
+    land_at: f64,
+    duration: f64,
+    index: usize,
+) -> (f32, f32) {
+    if reduce_motion || !rolling {
+        return (1.0, 0.0);
+    }
+    if !landed {
+        let start = land_at - duration.max(0.0);
+        let t = (now - start).max(0.0) as f32 + index as f32 * 0.045;
+        let bounce = -((t * 13.0).sin().abs()) * 3.2;
+        (1.0, bounce)
+    } else if now < land_at + 0.18 {
+        let k = (((now - land_at) / 0.18) as f32).clamp(0.0, 1.0);
+        (1.0 + 0.10 * (1.0 - k), 0.0)
+    } else {
+        (1.0, 0.0)
+    }
+}
+
+/// Botón principal de las bandejas y cartas: dorado cuando está habilitado,
+/// apagado cuando espera, y siempre dibujado en el mismo rectángulo que su
+/// zona de clic.
 fn tray_button(rect: Rect, label: &str, enabled: bool, mp: Vec2, clicked: bool) -> bool {
     let hover = enabled
         && mp.x >= rect.x
         && mp.x <= rect.x + rect.w
         && mp.y >= rect.y
         && mp.y <= rect.y + rect.h;
-    super::menu::panel_public(rect, hover, enabled);
-    let color = if enabled {
-        super::menu::GOLD
+    if enabled {
+        let fill = if hover {
+            super::theme::GOLD_HI
+        } else {
+            super::theme::GOLD
+        };
+        super::ui::beveled_panel(rect, fill, super::theme::BRONZE, hover);
+        let label = super::menu::ellipsis(label, rect.w - 16.0, 20);
+        super::menu::text_centered(
+            &label,
+            rect.x + rect.w / 2.0,
+            rect.y + rect.h / 2.0 + 7.5,
+            20.0,
+            super::theme::INK,
+        );
     } else {
-        super::menu::MUTED
-    };
-    super::menu::text_centered(
-        label,
-        rect.x + rect.w / 2.0,
-        rect.y + rect.h / 2.0 + 8.0,
-        21.0,
-        color,
-    );
+        super::ui::beveled_panel(
+            rect,
+            Color::new(0.14, 0.115, 0.17, 1.0),
+            Color::new(0.32, 0.25, 0.18, 0.9),
+            false,
+        );
+        let label = super::menu::ellipsis(label, rect.w - 16.0, 20);
+        super::menu::text_centered(
+            &label,
+            rect.x + rect.w / 2.0,
+            rect.y + rect.h / 2.0 + 7.5,
+            20.0,
+            super::menu::MUTED,
+        );
+    }
     hover && clicked
 }
 
@@ -759,29 +1082,75 @@ fn draw_duel_side(
     damage: u8,
     killed: bool,
 ) {
+    let frame_fill = if side.is_hero {
+        Color::new(0.085, 0.12, 0.10, 1.0)
+    } else {
+        Color::new(0.13, 0.08, 0.09, 1.0)
+    };
+    let frame_edge = if side.is_hero {
+        Color::new(0.62, 0.55, 0.34, 1.0)
+    } else {
+        Color::new(0.58, 0.38, 0.28, 1.0)
+    };
+    draw_rectangle(
+        icon_rect.x + 3.0,
+        icon_rect.y + 4.0,
+        icon_rect.w,
+        icon_rect.h,
+        Color::new(0.0, 0.0, 0.0, 0.38),
+    );
     draw_rectangle(
         icon_rect.x,
         icon_rect.y,
         icon_rect.w,
         icon_rect.h,
-        Color::new(0.055, 0.047, 0.078, 0.96),
+        frame_fill,
+    );
+    draw_rectangle(
+        icon_rect.x + 2.0,
+        icon_rect.y + 2.0,
+        icon_rect.w - 4.0,
+        1.5,
+        Color::new(1.0, 1.0, 1.0, 0.15),
+    );
+    draw_rectangle(
+        icon_rect.x + 2.0,
+        icon_rect.y + 2.0,
+        1.5,
+        icon_rect.h - 4.0,
+        Color::new(1.0, 1.0, 1.0, 0.11),
+    );
+    draw_rectangle(
+        icon_rect.x + 2.0,
+        icon_rect.y + icon_rect.h - 3.5,
+        icon_rect.w - 4.0,
+        1.5,
+        Color::new(0.0, 0.0, 0.0, 0.30),
     );
     draw_rectangle_lines(
         icon_rect.x,
         icon_rect.y,
         icon_rect.w,
         icon_rect.h,
-        1.5,
-        Color::new(0.56, 0.45, 0.29, 1.0),
+        2.0,
+        frame_edge,
+    );
+    draw_rectangle_lines(
+        icon_rect.x + 3.0,
+        icon_rect.y + 3.0,
+        icon_rect.w - 6.0,
+        icon_rect.h - 6.0,
+        1.0,
+        Color::new(0.50, 0.40, 0.26, 0.55),
     );
     let drawn = side.icon.is_some_and(|path| {
         crate::gfx::assets::draw_fit(
             assets,
             path,
-            icon_rect.x + 4.0,
-            icon_rect.y + 4.0,
-            icon_rect.w - 8.0,
-            icon_rect.h - 8.0,
+            icon_rect.x + 5.0,
+            icon_rect.y + 5.0,
+            icon_rect.w - 10.0,
+            icon_rect.h - 10.0,
         )
     });
     if !drawn {
@@ -797,7 +1166,7 @@ fn draw_duel_side(
             icon_rect.x + icon_rect.w / 2.0,
             icon_rect.y + icon_rect.h * 0.68,
             30.0,
-            super::menu::MUTED,
+            super::theme::GOLD_HI,
         );
     }
     let has_damage = landed && damage > 0;
@@ -833,7 +1202,13 @@ fn draw_duel_side(
     }
 
     let name = super::menu::ellipsis(&side.name, text_w, 17);
-    super::menu::text(&name, text_x, icon_rect.y + 18.0, 17.0, super::menu::GOLD);
+    super::menu::text(
+        &name,
+        text_x,
+        icon_rect.y + 19.0,
+        17.0,
+        super::theme::GOLD_HI,
+    );
     let dice_label = if side.dice > 0 {
         super::menu::ellipsis(
             &format!(
@@ -850,7 +1225,7 @@ fn draw_duel_side(
     super::menu::text(
         &dice_label,
         text_x,
-        icon_rect.y + 36.0,
+        icon_rect.y + 37.0,
         11.5,
         super::menu::MUTED,
     );
@@ -869,12 +1244,12 @@ fn draw_duel_side(
     } else {
         0.0
     };
-    let bar = Rect::new(text_x, icon_rect.y + 47.0, text_w, 12.0);
+    let bar = Rect::new(text_x, icon_rect.y + 48.0, text_w, 12.0);
     draw_rectangle(
-        bar.x - 1.0,
-        bar.y - 1.0,
-        bar.w + 2.0,
-        bar.h + 2.0,
+        bar.x - 1.5,
+        bar.y - 1.5,
+        bar.w + 3.0,
+        bar.h + 3.0,
         Color::new(0.03, 0.025, 0.045, 0.95),
     );
     draw_rectangle(
@@ -900,28 +1275,87 @@ fn draw_duel_side(
             Color::new(1.0, 1.0, 1.0, 0.16),
         );
     }
+    for tick in 1..4 {
+        let tx = bar.x + bar.w * tick as f32 / 4.0;
+        draw_line(
+            tx,
+            bar.y,
+            tx,
+            bar.y + bar.h,
+            1.0,
+            Color::new(0.0, 0.0, 0.0, 0.22),
+        );
+    }
     draw_rectangle_lines(
         bar.x,
         bar.y,
         bar.w,
         bar.h,
         1.0,
-        Color::new(0.55, 0.49, 0.42, 0.9),
+        Color::new(0.62, 0.53, 0.42, 0.95),
     );
     let hp_label = format!("Vida {shown_body}/{}", side.max_body);
     super::menu::text(
         &hp_label,
         text_x,
-        icon_rect.y + 75.0,
+        icon_rect.y + 76.0,
         11.0,
         super::menu::MUTED,
     );
 }
 
+fn draw_duel_plate(r: Rect, hero: bool) {
+    let fill = if hero {
+        Color::new(0.095, 0.125, 0.11, 1.0)
+    } else {
+        Color::new(0.135, 0.095, 0.10, 1.0)
+    };
+    let edge = if hero {
+        Color::new(0.38, 0.50, 0.33, 0.85)
+    } else {
+        Color::new(0.55, 0.32, 0.27, 0.85)
+    };
+    draw_rectangle(r.x, r.y, r.w, r.h, fill);
+    draw_rectangle(
+        r.x + 1.5,
+        r.y + 1.5,
+        r.w - 3.0,
+        1.0,
+        Color::new(1.0, 1.0, 1.0, 0.07),
+    );
+    draw_rectangle(
+        r.x + 1.5,
+        r.y + r.h - 2.5,
+        r.w - 3.0,
+        1.0,
+        Color::new(0.0, 0.0, 0.0, 0.28),
+    );
+    draw_rectangle_lines(r.x, r.y, r.w, r.h, 1.0, edge);
+    for (px, py) in [
+        (r.x + 4.0, r.y + 4.0),
+        (r.x + r.w - 4.0, r.y + 4.0),
+        (r.x + 4.0, r.y + r.h - 4.0),
+        (r.x + r.w - 4.0, r.y + r.h - 4.0),
+    ] {
+        draw_circle(px, py, 1.4, Color::new(0.78, 0.64, 0.38, 0.65));
+    }
+}
+
 fn draw_duel_header(assets: &Assets, x: f32, y: f32, w: f32, duel: &DuelInfo, landed: bool) {
-    draw_rectangle(x, y, w, DUEL_HEADER_H, Color::new(0.07, 0.061, 0.098, 0.96));
-    draw_rectangle_lines(x, y, w, DUEL_HEADER_H, 1.0, super::menu::EDGE);
+    let header = Rect::new(x, y, w, DUEL_HEADER_H);
+    super::ui::beveled_panel(
+        header,
+        Color::new(0.085, 0.068, 0.105, 1.0),
+        super::theme::BRONZE,
+        false,
+    );
     let cx = x + w / 2.0;
+    let plate_w = (w / 2.0 - 44.0).max(20.0);
+    let left_plate = Rect::new(x + 6.0, y + 6.0, plate_w, DUEL_HEADER_H - 12.0);
+    let right_plate = Rect::new(cx + 38.0, y + 6.0, plate_w, DUEL_HEADER_H - 12.0);
+    draw_duel_plate(left_plate, duel.attacker.is_hero);
+    draw_duel_plate(right_plate, duel.defender.is_hero);
+
     let icon_size = 72.0;
     let icon_y = y + (DUEL_HEADER_H - icon_size) / 2.0;
     let left_icon = Rect::new(x + 12.0, icon_y, icon_size, icon_size);
@@ -954,9 +1388,12 @@ fn draw_duel_header(assets: &Assets, x: f32, y: f32, w: f32, duel: &DuelInfo, la
     );
 
     let cy = y + DUEL_HEADER_H / 2.0;
-    draw_circle(cx, cy, 35.0, Color::new(0.10, 0.085, 0.14, 1.0));
-    draw_circle_lines(cx, cy, 35.0, 1.5, Color::new(0.56, 0.44, 0.25, 0.9));
-    let sword_size = 68.0;
+    draw_circle(cx + 1.5, cy + 2.0, 35.0, Color::new(0.0, 0.0, 0.0, 0.45));
+    draw_circle(cx, cy, 34.0, Color::new(0.19, 0.13, 0.09, 1.0));
+    draw_circle(cx, cy, 30.5, Color::new(0.11, 0.085, 0.065, 1.0));
+    draw_circle_lines(cx, cy, 34.0, 2.0, super::theme::GOLD);
+    draw_circle_lines(cx, cy, 29.5, 1.0, Color::new(0.62, 0.48, 0.28, 0.9));
+    let sword_size = 58.0;
     crate::gfx::assets::draw_fit(
         assets,
         "images/Combat/espadas_cruzadas.png",
@@ -965,6 +1402,8 @@ fn draw_duel_header(assets: &Assets, x: f32, y: f32, w: f32, duel: &DuelInfo, la
         sword_size,
         sword_size,
     );
+    draw_diamond(cx, y + 8.0, 3.0, super::theme::GOLD);
+    draw_diamond(cx, y + DUEL_HEADER_H - 8.0, 3.0, super::theme::GOLD);
 }
 
 /// Bandeja de dados: un único botón inferior empieza como «¡TIRAR!» y, tras
@@ -976,7 +1415,7 @@ fn draw_dice_tray(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
         return;
     };
     let now = get_time();
-    let roll_duration = if ui.reduce_motion { 0.0 } else { 0.9 };
+    let roll_duration: f64 = if ui.reduce_motion { 0.0 } else { 0.9 };
     let rolling = ui.dice_rolling;
 
     let defense_slots = roll.faces2.len().max(roll.faces2_slots);
@@ -1007,8 +1446,10 @@ fn draw_dice_tray(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
     const DUEL_GAP: f32 = 10.0;
     const SECTION_GAP: f32 = 12.0;
     const ROW_LABEL_H: f32 = 24.0;
-    const RESULT_H: f32 = 22.0;
-    const RESULT_GAP: f32 = 6.0;
+    const ROW_GAP: f32 = 10.0;
+    const TRAY_PAD: f32 = 12.0;
+    const RESULT_H: f32 = 30.0;
+    const RESULT_GAP: f32 = 8.0;
     const OK_H: f32 = 46.0;
     const OK_GAP: f32 = 10.0;
     const HINT_H: f32 = 18.0;
@@ -1024,16 +1465,21 @@ fn draw_dice_tray(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
             label + row_lines * (die + 10.0) - 10.0
         })
         .collect();
+    let rows_total =
+        row_heights.iter().sum::<f32>() + row_heights.len().saturating_sub(1) as f32 * ROW_GAP;
+    let tray_h = if rows_data.is_empty() {
+        0.0
+    } else {
+        TRAY_PAD * 2.0 + rows_total
+    };
     let mut body_h = TOP_PAD;
     if roll.duel.is_some() {
         body_h += DUEL_HEADER_H + DUEL_GAP;
     }
-    for h in &row_heights {
-        body_h += h + SECTION_GAP;
+    if tray_h > 0.0 {
+        body_h += tray_h + SECTION_GAP;
     }
-    if roll.duel.is_none() || !needs_roll {
-        body_h += RESULT_H + RESULT_GAP;
-    }
+    body_h += RESULT_H + RESULT_GAP;
     body_h += OK_H + OK_GAP + HINT_H;
 
     let w = 620.0_f32.min(screen_width() - 40.0);
@@ -1055,78 +1501,130 @@ fn draw_dice_tray(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
         draw_duel_header(assets, area.x, y, area.w, duel, landed);
         y += DUEL_HEADER_H + DUEL_GAP;
     }
-    for (ri, (faces, len)) in rows_data.iter().enumerate() {
-        let len = *len;
-        if rows_data.len() > 1 {
-            let label = if ri == 0 { "ATAQUE" } else { "DEFENSA" };
-            super::menu::text(
-                label,
-                area.x + area.w / 2.0 - measure_text(label, None, 15, 1.0).width / 2.0,
-                y + 2.0,
-                15.0,
-                super::menu::GOLD,
-            );
-            y += ROW_LABEL_H;
-        }
-        let per = len.min(per_row).max(1);
-        let row_w = per as f32 * (die + 10.0) - 10.0;
-        let sx = area.x + (area.w - row_w) / 2.0;
-        let rows_here = len.div_ceil(per_row).max(1);
-        for i in 0..len {
-            let shown: Option<&str> = if !rolling {
-                Some(crate::gfx::assets::blank_die())
-            } else if !landed {
-                match faces.get(i) {
-                    Some(DiceFaceView::Combat(_)) | None => Some(
-                        [
-                            "images/dice/skull.png",
-                            "images/dice/white_shield.png",
-                            "images/dice/black_shield.png",
-                        ][macroquad::rand::gen_range(0, 3)],
-                    ),
-                    Some(DiceFaceView::Red(_)) => Some(match macroquad::rand::gen_range(1, 7) {
-                        1 => "images/dice/red_1.png",
-                        2 => "images/dice/red_2.png",
-                        3 => "images/dice/red_3.png",
-                        4 => "images/dice/red_4.png",
-                        5 => "images/dice/red_5.png",
-                        _ => "images/dice/red_6.png",
-                    }),
-                }
-            } else if let Some(face) = faces.get(i) {
-                face.png()
-            } else {
-                Some(crate::gfx::assets::blank_die())
-            };
-            let col = i % per_row;
-            let row = i / per_row;
-            let dx = sx + col as f32 * (die + 10.0);
-            let dy = y + row as f32 * (die + 10.0);
-            if let Some(path) = shown
-                && let Some(tex) = assets.get(path)
-            {
-                draw_texture_ex(
-                    &tex,
-                    dx,
-                    dy,
-                    WHITE,
-                    DrawTextureParams {
-                        dest_size: Some(vec2(die, die)),
-                        ..Default::default()
-                    },
+    if tray_h > 0.0 {
+        let tray_rect = Rect::new(area.x + 8.0, y, area.w - 16.0, tray_h);
+        draw_felt_tray(tray_rect);
+        let mut ry = tray_rect.y + TRAY_PAD;
+        for (ri, (faces, len)) in rows_data.iter().enumerate() {
+            let len = *len;
+            if rows_data.len() > 1 {
+                let label = if ri == 0 { "ATAQUE" } else { "DEFENSA" };
+                let cx = area.x + area.w / 2.0;
+                super::menu::text_centered(label, cx, ry + 16.0, 15.0, super::theme::GOLD_HI);
+                let tw =
+                    measure_text(label, None, super::menu::scaled(15.0).round() as u16, 1.0).width;
+                let line_col = Color::new(0.85, 0.71, 0.35, 0.45);
+                let ly = ry + 11.0;
+                draw_line(
+                    cx - tw / 2.0 - 10.0,
+                    ly,
+                    (cx - tw / 2.0 - 10.0 - 70.0).max(tray_rect.x + 14.0),
+                    ly,
+                    1.0,
+                    line_col,
                 );
+                draw_line(
+                    cx + tw / 2.0 + 10.0,
+                    ly,
+                    (cx + tw / 2.0 + 10.0 + 70.0).min(tray_rect.x + tray_rect.w - 14.0),
+                    ly,
+                    1.0,
+                    line_col,
+                );
+                ry += ROW_LABEL_H;
+            }
+            let per = len.min(per_row).max(1);
+            let row_w = per as f32 * (die + 10.0) - 10.0;
+            let sx = area.x + (area.w - row_w) / 2.0;
+            let rows_here = len.div_ceil(per_row).max(1);
+            for i in 0..len {
+                let shown: Option<&str> = if !rolling {
+                    Some(crate::gfx::assets::blank_die())
+                } else if !landed {
+                    match faces.get(i) {
+                        Some(DiceFaceView::Combat(_)) | None => Some(
+                            [
+                                "images/dice/skull.png",
+                                "images/dice/white_shield.png",
+                                "images/dice/black_shield.png",
+                            ][macroquad::rand::gen_range(0, 3)],
+                        ),
+                        Some(DiceFaceView::Red(_)) => {
+                            Some(match macroquad::rand::gen_range(1, 7) {
+                                1 => "images/dice/red_1.png",
+                                2 => "images/dice/red_2.png",
+                                3 => "images/dice/red_3.png",
+                                4 => "images/dice/red_4.png",
+                                5 => "images/dice/red_5.png",
+                                _ => "images/dice/red_6.png",
+                            })
+                        }
+                    }
+                } else if let Some(face) = faces.get(i) {
+                    face.png()
+                } else {
+                    Some(crate::gfx::assets::blank_die())
+                };
+                let col = i % per_row;
+                let row = i / per_row;
+                let dx = sx + col as f32 * (die + 10.0);
+                let dy = ry + row as f32 * (die + 10.0);
+                if let Some(path) = shown {
+                    let (scale, bounce) = tray_die_motion(
+                        ui.reduce_motion,
+                        rolling,
+                        landed,
+                        now,
+                        ui.dice_land_at,
+                        roll_duration,
+                        i,
+                    );
+                    draw_tray_die(assets, path, dx, dy, die, scale, bounce);
+                }
+            }
+            ry += rows_here as f32 * (die + 10.0) - 10.0;
+            if ri + 1 < rows_data.len() {
+                ry += ROW_GAP;
             }
         }
-        y += rows_here as f32 * (die + 10.0) - 10.0 + SECTION_GAP;
+        y += tray_h + SECTION_GAP;
     }
 
-    if roll.duel.is_none() || !needs_roll {
-        if landed {
-            let result = super::menu::ellipsis(&roll.result, area.w - 8.0, 20);
-            super::menu::text_centered(&result, area.x + area.w / 2.0, y + 16.0, 20.0, WHITE);
-        }
-        y += RESULT_H + RESULT_GAP;
+    if landed {
+        let result = super::menu::ellipsis(&roll.result, area.w - 52.0, 19);
+        let rr = Rect::new(area.x + 8.0, y, area.w - 16.0, RESULT_H);
+        draw_rectangle(
+            rr.x + 1.5,
+            rr.y + 2.0,
+            rr.w,
+            rr.h,
+            Color::new(0.0, 0.0, 0.0, 0.35),
+        );
+        draw_rectangle(rr.x, rr.y, rr.w, rr.h, Color::new(0.085, 0.07, 0.105, 0.94));
+        draw_rectangle(
+            rr.x + 1.5,
+            rr.y + 1.5,
+            rr.w - 3.0,
+            1.0,
+            Color::new(1.0, 0.92, 0.70, 0.12),
+        );
+        draw_rectangle_lines(
+            rr.x,
+            rr.y,
+            rr.w,
+            rr.h,
+            1.0,
+            Color::new(0.56, 0.45, 0.29, 0.9),
+        );
+        super::menu::text_centered(
+            &result,
+            rr.x + rr.w / 2.0,
+            rr.y + rr.h / 2.0 + 6.5,
+            19.0,
+            super::theme::GOLD_HI,
+        );
     }
+    y += RESULT_H + RESULT_GAP;
 
     // Un solo botón en la parte inferior: primero es «¡TIRAR!» (habilitado)
     // y, mientras ruedan los dados, queda deshabilitado; al caer cambia a
