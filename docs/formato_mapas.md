@@ -192,7 +192,8 @@ Las trampas de casilla también se pueden declarar en la sección `[TRAPS]`
 ```
 
 Tipos: `foso`/`pit`, `lanza`/`spear`, `bloque`/`bloque_movil`/`escombros`,
-`hacha`/`swinging_axe`, `cuchilla`/`swinging_blade`, `acido`/`acid`,
+`hacha`/`swinging_axe`, `pendulo`/`pendulum`/`cuchilla` (activador dorado del
+Péndulo Cortante), `pendulo_zona`/`pendulum_area` (zona plateada), `acido`/`acid`,
 `enredadera`/`vine`, `estalactita`/`stalactite`,
 `arenas`/`arena_movediza`/`quicksand`, `desliz`/`deslizamiento`/`resbalon`
 y `errante`/`wandering`/`wandering_monster`. La trampa de Monstruo Errante es
@@ -222,8 +223,9 @@ automática de sala de `^`/`P` no puede deducirla. Si la casilla es de pasillo
 |---|---|---|
 | `^` | Trampa de lanza oculta | 1 dado de combate al entrar; si sale calavera, 1 PC y fin del turno; la trampa desaparece |
 | `@` | Bloque movedizo oculto | 3 dados de combate; 1 PC por calavera; la casilla queda bloqueada para siempre; el héroe debe salir |
-| `!` | Hacha oscilante | 2 dados; 1 PC por calavera; desaparece siempre |
-| `=` | Cuchilla oscilante | Como el hacha y además alcanza a los héroes ortogonalmente adyacentes |
+| `!` | Hacha oscilante (El Horror Congelado) | 2 dados; 1 PC por calavera; desaparece siempre |
+| `=` | Péndulo cortante: activador dorado | Al entrar un Héroe, Zargon tira 2 dados de Ataque; los Héroes en `=` y en las casillas `&` conectadas tiran Defensa como de costumbre. Se descubre buscando Trampas en la zona del activador |
+| `&` | Péndulo cortante: zona plateada | No activa la trampa por sí sola; recibe las hojas cuando se activa el `=` conectado |
 | `~` | Pozo de ácido | 2 PC y fin del turno; permanece como un foso; se puede saltar |
 | `%` | **Bloque movedizo especial** (misión 13) | Tira 1 dado rojo; 4-6 = 1 PC (con Yelmo solo 6); no bloquea el paso |
 | `P` | **Foso oculto** | Al entrar, el héroe cae: 1 PC y fin del turno; el foso permanece para siempre. Se puede saltar si se ha descubierto |
@@ -232,7 +234,7 @@ automática de sala de `^`/`P` no puede deducirla. Si la casilla es de pasillo
 | `q` | **Arenas movedizas** | Trampa de arenas movedizas (ver `[TRAPS]`) |
 | `l` | **Deslizamiento** | Trampa de deslizamiento sin destino (ver `[TRAPS]`) |
 
-- Las trampas y fosos empiezan **ocultos** (`^`, `@`, `!`, `=`, `~`, `P`).
+- Las trampas y fosos empiezan **ocultos** (`^`, `@`, `!`, `=`, `&`, `~`, `P`).
   Buscar Trampas los marca como sospechosos; al activarse se identifican.
 - `P` es la forma normal de poner una **trampa de foso** en el mapa.
   Ejemplo de pasillo con un foso oculto:
@@ -1557,8 +1559,9 @@ ancho y el tablero se numera desde `(0,0)` arriba-izquierda.
 | `<` | `Stairs` | Escalera pisable. Un bloque 2×2, 5×1 o 3×1 cambia de arte automáticamente. |
 | `^` | `Trap(Spear)` | Trampa de lanza. |
 | `@` | `Trap(FallingBlock)` | Bloque que cae. |
-| `!` | `Trap(SwingingAxe)` | Hacha oscilante. |
-| `=` | `Trap(SwingingBlade)` | Cuchilla oscilante. |
+| `!` | `Trap(SwingingAxe)` | Hacha oscilante (El Horror Congelado). |
+| `=` | `Trap(PendulumTrigger)` | Péndulo cortante: activador dorado. |
+| `&` | `Trap(PendulumArea)` | Péndulo cortante: zona plateada de efecto. |
 | `~` | `Trap(Acid)` | Pozo de ácido. |
 | `%` | `Trap(MovingBlock)` | Bloque movedizo especial (misión 13): no bloquea. |
 | `P` | `Pit` oculto | Foso oculto; se descubre al buscar trampas. |

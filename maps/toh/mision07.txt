@@ -1,6 +1,6 @@
 # Misión 7 - Pasillos Tumultuosos (La Horda del Ogro)
 # NOTAS: A = si se abre la puerta derecha se activa un Péndulo Cortante que no
-# se puede desactivar; se modela como trampa '!' y tres fosos abiertos. B = 200
+# se puede desactivar; se modela como trampa '=' (Péndulo Cortante) y tres fosos abiertos. B = 200
 # oro. C = cota de malla roja sangre (id mail) + 2 Pociones Curativas. D = cinco
 # diamantes de 100 (500 oro) escondidos en la chimenea.
 [MISSION]
@@ -16,7 +16,7 @@
 ############################
 ############################
 ##############ooo:8#########
-##############::!:8#########
+##############::=:8#########
 ##############::::8#########
 ##::::::::5###::::8#########
 ##::::::::5###:::::#########
@@ -25,7 +25,7 @@
 ##:::::::::###:::::#########
 ##:::::::::::::::::#########
 ##::::DDDD########::::::::##
-##::!:DDDD########::::::::##
+##::=:DDDD########::::::::##
 ##::::DDDD########::::::::##
 ##::::::::::::::##::::::::##
 ##::::::D:::::::##::::::::##

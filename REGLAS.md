@@ -224,15 +224,17 @@ documento discrepan, manda este documento (y el PDF original).
   **adyacente vacía** (avanzar o retroceder) y **termina el turno**.
   `[D]` El motor lo impone: solo puede moverse, y al salir el turno termina.
 
-### 5.4 Trampas nuevas de expansiones (provisionales)
+### 5.4 Trampas nuevas de expansiones
 
-`[D]` Mecánicas reconstruidas de The Frozen Horror (hacha) y Against the Ogre
-Horde (cuchilla). Se ajustarán con los textos oficiales en `docs/fuentes/`.
+`[D]` Mecánicas de The Frozen Horror (hacha oscilante) y Against the Ogre Horde
+(Péndulo Cortante), según `docs/fuentes/expansiones-07-11.md` y
+`docs/fuentes/expansiones-02-06.md`.
 
 | Trampa | Mapa | Al entrar | Después |
 |---|---|---|---|
 | Hacha oscilante | `!` | Tira 2 dados; 1 daño por calavera | Si no hay daño, sigues moviéndote; desaparece siempre |
-| Cuchilla oscilante | `=` | Como el hacha + 1 dado a cada héroe adyacente | Desaparece siempre |
+| Péndulo cortante (activador dorado) | `=` | Zargon tira 2 dados de Ataque; todos los Héroes en la zona (incluido el activador) tiran Defensa como de costumbre | Persiste hasta ser desarmado; se descubre al buscar Trampas en la zona del activador |
+| Péndulo cortante (zona plateada) | `&` | No activa la trampa por sí sola | Recibe el ataque cuando se pisa una casilla dorada `=` conectada |
 | Pozo de ácido | `~` | 2 de daño, fin de turno | Permanece (como un foso); se puede saltar |
 
 ### 5.5 Arenas movedizas, deslizamiento y trampas indetectables
@@ -481,7 +483,8 @@ Wandering
   mov=10, nombre=Ulag`.
 - `[D]` Símbolos de trampas en `[TILES]`: `^` lanza, `@` bloque movedizo,
   `%` bloque movedizo especial de la misión 13 (tirada roja, no bloquea),
-  `!` hacha oscilante, `=` cuchilla oscilante, `~` pozo de ácido, `P` foso
+  `!` hacha oscilante, `=` péndulo cortante (activador dorado), `&` zona del
+  péndulo (plateada), `~` pozo de ácido, `P` foso
   oculto, `0` foso ya descubierto (aún sin identificar) y `o` foso abierto
   visible (identificado). El foso es un tile que permanece en el tablero, no
   una trampa de un solo uso.

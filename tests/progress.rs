@@ -109,53 +109,153 @@ fn acid_deals_two_and_persists() {
     ));
 }
 
-// §5 (expansiones): la cuchilla alcanza a héroes adyacentes.
+// §5 (La Horda del Ogro): el Péndulo Cortante se activa en la casilla dorada
+// (`=`) y ataca con 2 dados a todos los Héroes de la zona plateada (`&`)
+// conectada; cada afectado tira Defensa como de costumbre.
 #[test]
-fn swinging_blade_hits_adjacent_heroes() {
+fn pendulum_attacks_all_heroes_in_its_plate_area() {
     let map = Map::parse(
         "[TILES]\n\
-         #######\n\
-         #11=..#\n\
-         #1.####\n\
-         #######\n\
+         #########\n\
+         #11=&&11#\n\
+         #########\n\
          [ENTITIES]\n\
-         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
-         Hero, 2, 1, 1, Dwarf, Dwarf, short_sword\n\
-         Hero, 1, 2, 1, Elf, Elf, short_sword\n\
-         Hero, 4, 1, 0, Human, Mage, dagger",
+         Hero, 2, 1, 1, Human, Barbarian, broad_sword\n\
+         Hero, 4, 1, 0, Dwarf, Dwarf, short_sword\n\
+         Hero, 5, 1, 0, Elf, Elf, short_sword\n\
+         Hero, 7, 1, 1, Human, Mage, dagger",
     )
     .unwrap();
     let mut board = Board::new(map);
-    let hero = board
+    let barbarian = board
         .entities
         .iter()
         .find(|e| e.identity.class == "Barbarian")
         .unwrap()
         .id;
-    // El bárbaro entra en la cuchilla (2 blancos: esquiva).
-    // El vecino del este (mago) sufre el corte; el del oeste esquiva.
+    let body = |board: &Board, class: &str| {
+        board
+            .entities
+            .iter()
+            .find(|e| e.identity.class == class)
+            .unwrap()
+            .vitality
+            .body
+    };
+    let (b0, d0, e0, m0) = (
+        body(&board, "Barbarian"),
+        body(&board, "Dwarf"),
+        body(&board, "Elfo"),
+        body(&board, "Mage"),
+    );
+    // Zargon: 2 calaveras (2 impactos). Defensas: Bárbaro 2 escudos,
+    // Enano 1 escudo, Elfo 0 escudos; el Mago está fuera de la zona.
     let mut dice = ScriptedDice::new(vec![
+        DiceFace::Skull,
+        DiceFace::Skull,
+        DiceFace::WhiteShield,
         DiceFace::WhiteShield,
         DiceFace::WhiteShield,
         DiceFace::Skull,
-        DiceFace::WhiteShield,
-    ])
-    .with_fallback_dice();
+        DiceFace::Skull,
+        DiceFace::Skull,
+    ]);
     let mut turn = turn_with(6);
-    board.move_step(hero, Direction::East, &mut turn, &mut dice);
-    board.move_step(hero, Direction::East, &mut turn, &mut dice);
-    let mage = board
-        .entities
-        .iter()
-        .find(|e| e.identity.class == "Mage")
-        .unwrap();
-    assert_eq!(mage.vitality.body, mage.vitality.max_body - 1);
-    let dwarf = board
-        .entities
-        .iter()
-        .find(|e| e.identity.class == "Dwarf")
-        .unwrap();
-    assert_eq!(dwarf.vitality.body, dwarf.vitality.max_body);
+    let events = board.move_step(barbarian, Direction::East, &mut turn, &mut dice);
+    assert!(
+        events
+            .iter()
+            .filter(|e| matches!(e, Event::TrapTriggered { .. }))
+            .count()
+            == 3,
+        "deben resolverse ataques para los 3 héroes de la zona: {events:?}"
+    );
+    assert_eq!(
+        body(&board, "Barbarian"),
+        b0,
+        "2 escudos bloquean 2 impactos"
+    );
+    assert_eq!(body(&board, "Dwarf"), d0 - 1, "1 escudo bloquea 1 impacto");
+    assert_eq!(body(&board, "Elfo"), e0 - 2, "sin escudos recibe 2 de daño");
+    assert_eq!(body(&board, "Mage"), m0, "fuera de la zona no recibe daño");
+    // La trampa persiste y revela su zona.
+    assert!(matches!(
+        board.map.tile_at(3, 1),
+        Some(rolegame::map::Tile::Trap {
+            kind: rolegame::map::TrapType::PendulumTrigger,
+            discovered: true,
+            active: true,
+            ..
+        })
+    ));
+    assert!(matches!(
+        board.map.tile_at(4, 1),
+        Some(rolegame::map::Tile::Trap {
+            kind: rolegame::map::TrapType::PendulumArea,
+            discovered: true,
+            ..
+        })
+    ));
+}
+
+// §5: pisar una casilla plateada por sí sola no activa el péndulo.
+#[test]
+fn pendulum_area_does_not_trigger_without_gold_cell() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #1=&&1#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 3, 1, 0, Human, Barbarian, broad_sword",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    let before = board.entity(hero).unwrap().vitality.body;
+    let mut dice = ScriptedDice::new(vec![]).with_fallback_face(DiceFace::Skull);
+    let mut turn = turn_with(6);
+    let events = board.move_step(hero, Direction::East, &mut turn, &mut dice);
+    assert!(
+        !events
+            .iter()
+            .any(|e| matches!(e, Event::TrapTriggered { .. })),
+        "la casilla plateada no debe activar el péndulo"
+    );
+    assert_eq!(board.entity(hero).unwrap().vitality.body, before);
+    assert_eq!(board.entity(hero).unwrap().position, Position::new(4, 1));
+}
+
+// §5: Buscar Trampas descubre la casilla dorada y su zona plateada conexa.
+#[test]
+fn searching_traps_reveals_whole_pendulum_component() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #1=&&1#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 5, 1, 1, Human, Barbarian, broad_sword",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    board.update_visibility();
+    let hero = hero_id(&board);
+    let mut turn = turn_with(6);
+    let _ = board.search_traps(hero, &mut turn);
+    for x in [2, 3, 4] {
+        assert!(
+            matches!(
+                board.map.tile_at(x, 1),
+                Some(rolegame::map::Tile::Trap {
+                    discovered: true,
+                    identified: true,
+                    ..
+                })
+            ),
+            "casilla ({x},1) debe quedar descubierta e identificada"
+        );
+    }
 }
 
 // §5.4: buscar tesoro con trampa de cofre activa la dispara.

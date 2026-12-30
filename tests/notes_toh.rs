@@ -347,7 +347,7 @@ fn m06_notas() {
 fn m07_notas() {
     let map = load(7);
     assert!(
-        count_traps(&map, TrapType::SwingingAxe) >= 1,
+        count_traps(&map, TrapType::PendulumTrigger) >= 1,
         "nota A: péndulo cortante"
     );
     assert_eq!(treasure(&map, 17, "Cofre B").gold, 200);

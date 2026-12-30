@@ -4274,7 +4274,7 @@ impl Board {
         match tile {
             Tile::Trap {
                 kind, active: true, ..
-            } if !flies && !air_walk => {
+            } if !flies && !air_walk && !matches!(kind, TrapType::PendulumArea) => {
                 // Al pisarla se identifica: ahora sí se sabe de cuál se trata.
                 if let Some(Tile::Trap {
                     discovered,
@@ -4781,6 +4781,115 @@ impl Board {
         events
     }
 
+    /// Casillas afectadas por el Péndulo Cortante: el activador dorado y las
+    /// casillas plateadas conectadas a él (incluye diagonales).
+    pub(crate) fn pendulum_area_cells(&self, trigger: Position) -> Vec<Position> {
+        let mut cells = vec![trigger];
+        let mut seen = std::collections::HashSet::new();
+        seen.insert((trigger.x, trigger.y));
+        let mut stack = vec![trigger];
+        while let Some(pos) = stack.pop() {
+            for (dx, dy) in [
+                (1, 0),
+                (-1, 0),
+                (0, 1),
+                (0, -1),
+                (1, 1),
+                (1, -1),
+                (-1, 1),
+                (-1, -1),
+            ] {
+                let next = pos.offset(dx, dy);
+                if !seen.insert((next.x, next.y)) {
+                    continue;
+                }
+                if matches!(
+                    self.map.tile_at(next.x, next.y),
+                    Some(Tile::Trap {
+                        kind: TrapType::PendulumArea,
+                        ..
+                    })
+                ) {
+                    cells.push(next);
+                    stack.push(next);
+                }
+            }
+        }
+        cells
+    }
+
+    /// Marca como descubiertas e identificadas todas las casillas del péndulo.
+    fn mark_pendulum_revealed(&mut self, trigger: Position) -> Vec<Position> {
+        let cells = self.pendulum_area_cells(trigger);
+        for cell in &cells {
+            if let Some(Tile::Trap {
+                kind,
+                discovered,
+                identified,
+                ..
+            }) = self.map.tile_at_mut(cell.x, cell.y)
+                && matches!(kind, TrapType::PendulumTrigger | TrapType::PendulumArea)
+            {
+                *discovered = true;
+                *identified = true;
+            }
+        }
+        cells
+    }
+
+    /// Activa el Péndulo Cortante: Zargon tira 2 dados de Ataque una vez y
+    /// cada Héroe en la zona (activador + casillas plateadas conectadas) tira
+    /// sus dados de Defensa como de costumbre. Devuelve el daño del Héroe que
+    /// pisó el activador y los eventos de todos los afectados.
+    fn activate_pendulum(&mut self, trigger: Position, dice: &mut dyn Dice) -> (u8, Vec<Event>) {
+        let cells = self.mark_pendulum_revealed(trigger);
+        let area: std::collections::HashSet<(i32, i32)> =
+            cells.iter().map(|p| (p.x, p.y)).collect();
+        let attack_faces: Vec<crate::dice::DiceFace> = (0..2).map(|_| dice.face()).collect();
+        let hits = attack_faces.iter().filter(|f| f.is_skull()).count() as u8;
+        let victims: Vec<(EntityId, Position, String, u8)> = self
+            .living_heroes()
+            .into_iter()
+            .filter_map(|id| {
+                let entity = self.entity(id)?;
+                if !entity.is_alive() || !area.contains(&(entity.position.x, entity.position.y)) {
+                    return None;
+                }
+                Some((
+                    id,
+                    entity.position,
+                    entity.name().to_string(),
+                    entity.defense_dice(),
+                ))
+            })
+            .collect();
+        let mut events = Vec::new();
+        let mut trigger_damage = 0;
+        for (victim, pos, victim_name, defense_dice) in victims {
+            let defense_faces = crate::dice::roll_defense_faces(dice, defense_dice, true);
+            let blocks = defense_faces.iter().filter(|face| face.is_white()).count() as u8;
+            let damage = hits.saturating_sub(blocks);
+            if damage > 0
+                && let Some(entity) = self.entity_mut(victim)
+            {
+                entity.take_damage(damage);
+            }
+            if pos == trigger {
+                trigger_damage = damage;
+            }
+            events.push(Event::TrapTriggered {
+                hero: victim,
+                name: victim_name,
+                pos,
+                kind: TrapType::PendulumTrigger,
+                damage,
+                dodged: damage == 0,
+                faces: attack_faces.clone(),
+            });
+        }
+        (trigger_damage, events)
+    }
+
     fn trigger_trap_on_enter(
         &mut self,
         hero: EntityId,
@@ -4853,7 +4962,7 @@ impl Board {
                 });
                 self.finish_must_leave_step(hero, turn, &mut events);
             }
-            TrapType::SwingingAxe | TrapType::SwingingBlade => {
+            TrapType::SwingingAxe => {
                 let axe_faces: Vec<crate::dice::DiceFace> = (0..2).map(|_| dice.face()).collect();
                 let hits = axe_faces.iter().filter(|f| f.is_skull()).count() as u8;
                 if let Some(entity) = self.entity_mut(hero) {
@@ -4877,40 +4986,23 @@ impl Board {
                 if hits > 0 {
                     turn.end_turn();
                 }
-                // La cuchilla oscilante alcanza las casillas vecinas.
-                if kind == TrapType::SwingingBlade {
-                    for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
-                        let target = pos.offset(dx, dy);
-                        let Some(victim) = self.entity_at(target.x, target.y).map(|e| e.id) else {
-                            continue;
-                        };
-                        let victim_is_hero = self
-                            .entity(victim)
-                            .is_some_and(|e| e.is_hero() && e.is_alive());
-                        if !victim_is_hero || victim == hero {
-                            continue;
-                        }
-                        let cut_face = dice.face();
-                        let cut = u8::from(cut_face.is_skull());
-                        if cut > 0
-                            && let Some(entity) = self.entity_mut(victim)
-                        {
-                            entity.take_damage(cut);
-                        }
-                        if let Some(entity) = self.entity(victim) {
-                            events.push(Event::TrapTriggered {
-                                hero: victim,
-                                name: entity.name().to_string(),
-                                pos: target,
-                                kind,
-                                damage: cut,
-                                dodged: cut == 0,
-                                faces: vec![cut_face],
-                            });
-                        }
-                    }
+                self.finish_must_leave_step(hero, turn, &mut events);
+            }
+            TrapType::PendulumTrigger => {
+                if let Some(entity) = self.entity_mut(hero) {
+                    entity.position = pos;
+                    entity.in_pit = false;
+                }
+                turn.consume_step();
+                let (trigger_damage, mut pendulum_events) = self.activate_pendulum(pos, dice);
+                events.append(&mut pendulum_events);
+                if trigger_damage > 0 {
+                    turn.end_turn();
                 }
                 self.finish_must_leave_step(hero, turn, &mut events);
+            }
+            TrapType::PendulumArea => {
+                // Las casillas plateadas no activan la trampa por sí solas.
             }
             TrapType::Acid => {
                 if self.entity(hero).is_some_and(|e| e.immune_to_acid()) {
@@ -5816,7 +5908,7 @@ impl Board {
                     turn.must_leave = true;
                     hits
                 }
-                TrapType::SwingingAxe | TrapType::SwingingBlade => {
+                TrapType::SwingingAxe => {
                     let axe_faces: Vec<crate::dice::DiceFace> =
                         (0..2).map(|_| dice.face()).collect();
                     let hits = axe_faces.iter().filter(|f| f.is_skull()).count() as u8;
@@ -5830,6 +5922,12 @@ impl Board {
                     }
                     hits
                 }
+                TrapType::PendulumTrigger => {
+                    let (damage, mut pendulum_events) = self.activate_pendulum(trap_pos, dice);
+                    events.append(&mut pendulum_events);
+                    damage
+                }
+                TrapType::PendulumArea => 0,
                 TrapType::Acid => {
                     if let Some(entity) = self.entity_mut(hero) {
                         entity.in_pit = true;
@@ -6639,6 +6737,15 @@ impl Board {
             });
             return events;
         }
+        if matches!(kind, TrapType::PendulumArea) {
+            events.push(Event::Blocked {
+                hero,
+                name,
+                reason: "La casilla plateada es zona de efecto: desactiva el péndulo desde la casilla dorada."
+                    .into(),
+            });
+            return events;
+        }
         if !can_always && !has_tools {
             events.push(Event::Blocked {
                 hero,
@@ -6664,7 +6771,10 @@ impl Board {
         turn.consume_step();
 
         let face = dice.face();
-        let success = if can_always {
+        let success = if kind == TrapType::PendulumTrigger && can_always {
+            // El Enano desactiva automáticamente el Péndulo Cortante.
+            true
+        } else if can_always {
             // Enano: solo falla con escudo negro.
             !face.is_black()
         } else {
@@ -6673,7 +6783,22 @@ impl Board {
         };
 
         if success {
-            if let Some(tile) = self.map.tile_at_mut(pos.x, pos.y) {
+            if kind == TrapType::PendulumTrigger {
+                let cells = self.pendulum_area_cells(pos);
+                for cell in cells {
+                    if let Some(tile) = self.map.tile_at_mut(cell.x, cell.y)
+                        && matches!(
+                            tile,
+                            Tile::Trap {
+                                kind: TrapType::PendulumTrigger | TrapType::PendulumArea,
+                                ..
+                            }
+                        )
+                    {
+                        *tile = Tile::Floor;
+                    }
+                }
+            } else if let Some(tile) = self.map.tile_at_mut(pos.x, pos.y) {
                 *tile = Tile::Floor;
             }
             turn.take_action();
@@ -6710,7 +6835,7 @@ impl Board {
                     }
                     1
                 }
-                TrapType::SwingingAxe | TrapType::SwingingBlade => {
+                TrapType::SwingingAxe => {
                     let hits = (0..2).filter(|_| dice.face().is_skull()).count() as u8;
                     if let Some(tile) = self.map.tile_at_mut(pos.x, pos.y) {
                         *tile = Tile::Floor;
@@ -6720,6 +6845,12 @@ impl Board {
                     }
                     hits
                 }
+                TrapType::PendulumTrigger => {
+                    let (damage, mut pendulum_events) = self.activate_pendulum(pos, dice);
+                    events.append(&mut pendulum_events);
+                    damage
+                }
+                TrapType::PendulumArea => 0,
                 TrapType::Acid => {
                     if let Some(entity) = self.entity_mut(hero) {
                         entity.in_pit = true;
@@ -6840,7 +6971,7 @@ impl Board {
         }
         let mut found = 0;
         let area = self.search_area(origin, room);
-        for (x, y) in area {
+        for &(x, y) in &area {
             if self.map.undetectable_traps.contains(&(x, y)) {
                 continue;
             }
@@ -6850,7 +6981,14 @@ impl Board {
                     discovered,
                     active: true,
                     ..
-                }) if !*discovered && *kind != TrapType::WanderingMonster => {
+                }) if !*discovered
+                    && !matches!(
+                        kind,
+                        TrapType::WanderingMonster
+                            | TrapType::PendulumTrigger
+                            | TrapType::PendulumArea
+                    ) =>
+                {
                     *discovered = true;
                     let kind = *kind;
                     found += 1;
@@ -6873,6 +7011,33 @@ impl Board {
                 }
                 _ => {}
             }
+        }
+        // Péndulo cortante: la trampa se descubre solo al buscar en la zona
+        // que contiene la casilla dorada (activador); revela a la vez sus
+        // casillas plateadas conectadas (zona de efecto).
+        let triggers: Vec<Position> = area
+            .iter()
+            .copied()
+            .filter(|&(x, y)| {
+                matches!(
+                    self.map.tile_at(x, y),
+                    Some(Tile::Trap {
+                        kind: TrapType::PendulumTrigger,
+                        discovered: false,
+                        active: true,
+                        ..
+                    })
+                )
+            })
+            .map(|(x, y)| Position::new(x, y))
+            .collect();
+        for trigger in triggers {
+            self.mark_pendulum_revealed(trigger);
+            found += 1;
+            events.push(Event::TrapDiscovered {
+                pos: trigger,
+                kind: TrapType::PendulumTrigger,
+            });
         }
         // Trampas de cofres y muebles: Zargon dice qué mueble parece peligroso.
         let mut furniture_indices = Vec::new();

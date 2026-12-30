@@ -10,9 +10,12 @@ pub enum TrapType {
     FallingBlock,
     /// Hacha oscilante (The Frozen Horror): 2 dados, 1 daño por calavera.
     SwingingAxe,
-    /// Cuchilla oscilante (Against the Ogre Horde): como el hacha pero
-    /// alcanza también a los héroes de las casillas ortogonales vecinas.
-    SwingingBlade,
+    /// Trampa de Péndulo Cortante (Against the Ogre Horde): casilla dorada
+    /// que activa el péndulo cuando un Héroe entra en ella.
+    PendulumTrigger,
+    /// Zona de efecto del Péndulo Cortante: casillas plateadas alcanzadas
+    /// por las hojas; no activan la trampa por sí solas.
+    PendulumArea,
     /// Pozo de ácido (expansiones): como un foso pero con 2 de daño.
     Acid,
     /// Solo para etiquetar eventos de foso (el foso es su propio tile).
@@ -1364,8 +1367,16 @@ impl Map {
                     active,
                     identified,
                 },
-                "cuchilla" | "blade" | "swinging_blade" => Tile::Trap {
-                    kind: TrapType::SwingingBlade,
+                "cuchilla" | "blade" | "swinging_blade" | "pendulo" | "péndulo" | "pendulum"
+                | "pendulum_trigger" => Tile::Trap {
+                    kind: TrapType::PendulumTrigger,
+                    discovered,
+                    active,
+                    identified,
+                },
+                "pendulo_zona" | "péndulo_zona" | "pendulum_area" | "pendulum_blade" | "hoja"
+                | "zona_pendulo" => Tile::Trap {
+                    kind: TrapType::PendulumArea,
                     discovered,
                     active,
                     identified,
@@ -3424,7 +3435,16 @@ fn parse_tiles(lines: &[String]) -> Result<ParsedTiles, String> {
                 ),
                 '=' => (
                     Tile::Trap {
-                        kind: TrapType::SwingingBlade,
+                        kind: TrapType::PendulumTrigger,
+                        discovered: false,
+                        active: true,
+                        identified: false,
+                    },
+                    0,
+                ),
+                '&' => (
+                    Tile::Trap {
+                        kind: TrapType::PendulumArea,
                         discovered: false,
                         active: true,
                         identified: false,

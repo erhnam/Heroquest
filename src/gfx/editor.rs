@@ -29,7 +29,8 @@ pub enum Brush {
     Pit2x2,
     FallingBlock,
     Axe,
-    Blade,
+    PendulumTrigger,
+    PendulumArea,
     Acid,
     Vine,
     Stalactite,
@@ -54,8 +55,8 @@ impl Brush {
         (Brush::Spear, "5 Lanza", KeyCode::Key5),
         (Brush::Pit, "6 Foso", KeyCode::Key6),
         (Brush::FallingBlock, "7 Roca", KeyCode::Key7),
-        (Brush::Axe, "8 Hacha", KeyCode::Key8),
-        (Brush::Blade, "9 Cuchilla", KeyCode::Key9),
+        (Brush::PendulumTrigger, "8 Péndulo oro", KeyCode::Key8),
+        (Brush::PendulumArea, "9 Péndulo plata", KeyCode::Key9),
         (Brush::Acid, "0 Ácido", KeyCode::Key0),
         (Brush::Vine, "V Enredadera", KeyCode::V),
         (Brush::Stalactite, "T Estalactita", KeyCode::T),
@@ -108,8 +109,14 @@ impl Brush {
                 active: true,
                 identified: false,
             },
-            Brush::Blade => Tile::Trap {
-                kind: TrapType::SwingingBlade,
+            Brush::PendulumTrigger => Tile::Trap {
+                kind: TrapType::PendulumTrigger,
+                discovered: false,
+                active: true,
+                identified: false,
+            },
+            Brush::PendulumArea => Tile::Trap {
+                kind: TrapType::PendulumArea,
                 discovered: false,
                 active: true,
                 identified: false,
@@ -226,8 +233,9 @@ impl Brush {
             Brush::Pit2x1 => "Foso 2x1",
             Brush::Pit2x2 => "Foso 2x2",
             Brush::FallingBlock => "Roca",
-            Brush::Axe => "Hacha",
-            Brush::Blade => "Cuchilla",
+            Brush::Axe => "Hacha oscilante",
+            Brush::PendulumTrigger => "Péndulo dorado",
+            Brush::PendulumArea => "Péndulo plateado",
             Brush::Acid => "Ácido",
             Brush::Vine => "Enredadera",
             Brush::Stalactite => "Estalactita",
@@ -264,8 +272,9 @@ impl Brush {
             Brush::Pit => "6",
             Brush::Pit2x1 | Brush::Pit2x2 => "",
             Brush::FallingBlock => "7",
-            Brush::Axe => "8",
-            Brush::Blade => "9",
+            Brush::Axe => "",
+            Brush::PendulumTrigger => "8",
+            Brush::PendulumArea => "9",
             Brush::Acid => "0",
             Brush::Vine => "V",
             Brush::Stalactite => "T",
@@ -325,8 +334,15 @@ impl Brush {
             }
             Brush::Pit2x2 => "Foso 2x2: trampa de foso que ocupa cuatro casillas.",
             Brush::FallingBlock => "Roca que cae del techo al pisar la casilla (trampa).",
-            Brush::Axe => "Trampa de hacha oscilante.",
-            Brush::Blade => "Trampa de cuchilla oscilante.",
+            Brush::Axe => {
+                "Hacha oscilante (El Horror Congelado): tira 2 dados de combate al pisarla; 1 PC por calavera."
+            }
+            Brush::PendulumTrigger => {
+                "Péndulo cortante (La Horda del Ogro): casilla DORADA que activa el péndulo al entrar un Héroe. La zona de efecto son las casillas plateadas conectadas."
+            }
+            Brush::PendulumArea => {
+                "Zona del péndulo cortante: casilla PLATEADA alcanzada por las hojas cuando se activa la casilla dorada. Por sí sola no hace nada."
+            }
             Brush::Acid => "Charco de ácido: daña al cruzarlo.",
             Brush::Vine => "Trampa de enredadera (Delthrak): puede atrapar al héroe.",
             Brush::Stalactite => "Trampa de estalactita (El Horror Congelado).",
@@ -372,7 +388,8 @@ impl Brush {
             Brush::Pit2x2 => tile_icon(TileIcon::PitSquare),
             Brush::FallingBlock => tile_icon(TileIcon::Trap(TrapType::FallingBlock)),
             Brush::Axe => tile_icon(TileIcon::Trap(TrapType::SwingingAxe)),
-            Brush::Blade => tile_icon(TileIcon::Trap(TrapType::SwingingBlade)),
+            Brush::PendulumTrigger => tile_icon(TileIcon::Trap(TrapType::PendulumTrigger)),
+            Brush::PendulumArea => tile_icon(TileIcon::Trap(TrapType::PendulumArea)),
             Brush::Acid => tile_icon(TileIcon::Trap(TrapType::Acid)),
             Brush::Vine => tile_icon(TileIcon::Trap(TrapType::Vine)),
             Brush::Stalactite => tile_icon(TileIcon::Trap(TrapType::Stalactite)),
@@ -897,7 +914,8 @@ impl PaletteCategory {
             | Brush::Pit2x2
             | Brush::FallingBlock
             | Brush::Axe
-            | Brush::Blade
+            | Brush::PendulumTrigger
+            | Brush::PendulumArea
             | Brush::Acid
             | Brush::Vine
             | Brush::Stalactite
@@ -1053,6 +1071,15 @@ pub fn palette_entries(category: PaletteCategory) -> Vec<PaletteEntry> {
                         },
                     );
                 }
+                // El hacha del Horror Congelado se mantiene accesible en la
+                // paleta aunque no tenga tecla directa (8/9 son el péndulo).
+                entries.push(PaletteEntry {
+                    action: PaletteAction::Brush(Brush::Axe),
+                    label: Brush::Axe.label(),
+                    image: Some(Brush::Axe.icon()),
+                    description: Brush::Axe.description(),
+                    shortcut: None,
+                });
                 // Abrojos y Cuchillas giratorias son trampas de terreno,
                 // aunque se guarden como Overlay para conservar su mecánica.
                 entries.extend(
@@ -3433,7 +3460,8 @@ impl EditorState {
             | Brush::Pit2x2
             | Brush::FallingBlock
             | Brush::Axe
-            | Brush::Blade
+            | Brush::PendulumTrigger
+            | Brush::PendulumArea
             | Brush::Acid
             | Brush::Vine
             | Brush::Stalactite
@@ -3482,7 +3510,8 @@ impl EditorState {
                 TrapType::Spear => '^',
                 TrapType::FallingBlock => '@',
                 TrapType::SwingingAxe => '!',
-                TrapType::SwingingBlade => '=',
+                TrapType::PendulumTrigger => '=',
+                TrapType::PendulumArea => '&',
                 TrapType::Acid => '~',
                 TrapType::Pit => 'P',
                 TrapType::MovingBlock => '%',
@@ -7300,7 +7329,8 @@ fn trap_line_for_with(
                 TrapType::Spear => "lanza",
                 TrapType::FallingBlock => "bloque",
                 TrapType::SwingingAxe => "hacha",
-                TrapType::SwingingBlade => "cuchilla",
+                TrapType::PendulumTrigger => "pendulo",
+                TrapType::PendulumArea => "pendulo_zona",
                 TrapType::Acid => "acido",
                 TrapType::Vine => "enredadera",
                 TrapType::Stalactite => "estalactita",
