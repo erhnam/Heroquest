@@ -2000,6 +2000,8 @@ pub struct EditorState {
     treasure_edit: Option<TreasureEdit>,
     pub effect_index: usize,
     effect_edit: Option<EffectEdit>,
+    /// Efecto cuyo `trigger_cell` se está eligiendo con un clic en el mapa.
+    effect_cell_pick: Option<usize>,
     effect_edit_hold: Option<EffectEditHold>,
     effect_edit_hold_since: f64,
     effect_edit_repeat_at: f64,
@@ -2154,6 +2156,7 @@ impl EditorState {
             treasure_edit: None,
             effect_index: 0,
             effect_edit: None,
+            effect_cell_pick: None,
             effect_edit_hold: None,
             effect_edit_hold_since: 0.0,
             effect_edit_repeat_at: 0.0,
@@ -2445,6 +2448,7 @@ impl EditorState {
         self.size_edit = None;
         self.effect_index = 0;
         self.effect_edit = None;
+        self.effect_cell_pick = None;
         self.effect_edit_hold = None;
         self.effect_req_scroll = 0;
         self.effect_act_scroll = 0;
@@ -2907,6 +2911,7 @@ impl EditorState {
         self.size_edit = None;
         self.effect_index = 0;
         self.effect_edit = None;
+        self.effect_cell_pick = None;
         self.effect_edit_hold = None;
         self.effect_req_scroll = 0;
         self.effect_act_scroll = 0;
@@ -3063,6 +3068,7 @@ impl EditorState {
             self.effect_index = self.effects.len().saturating_sub(1);
         }
         self.effect_edit = None;
+        self.effect_cell_pick = None;
         self.effect_edit_hold = None;
         self.effect_req_scroll = 0;
         self.effect_act_scroll = 0;
@@ -7965,7 +7971,7 @@ fn footer_help(step: EditorStep, entity_tool_active: bool, selection_mode: bool)
             }
         }
         EditorStep::Effects => {
-            "A añadir · M varios · Supr/X borrar · ↑↓ · 1 trigger · 2 sala · 3 id · 4 mensaje · 5 objetivo · 6 repetir · F9 submenú · Enter tesoros · Esc atrás · F10 menú"
+            "A añadir · M varios · Supr/X borrar · ↑↓ · 1 trigger · 2 sala · 3 id · 4 mensaje · 5 objetivo · 6 repetir · 7 casilla (clic en mapa) · 8 radio · F9 submenú · Enter tesoros · Esc atrás · F10 menú"
         }
         EditorStep::Treasures => {
             "A añadir · M varios · Supr/X borrar · ↑↓ · 1-5 editar · Enter misión · Esc atrás · F10 menú"
@@ -10706,6 +10712,50 @@ fn draw_grid(ed: &EditorState, assets: &Assets) {
         }
     }
     draw_selection_highlight(ed, ox, oy, tile);
+    if let Some(effect_index) = ed.effect_cell_pick
+        && let Some(effect) = ed.effects.get(effect_index)
+    {
+        if let Some((cx, cy)) = effect.trigger_cell
+            && cx >= 0
+            && cy >= 0
+            && (cx as usize) < ed.width
+            && (cy as usize) < ed.height
+        {
+            let px = ox + cx as f32 * tile;
+            let py = oy + cy as f32 * tile;
+            draw_rectangle(
+                px + 2.0,
+                py + 2.0,
+                (tile - 4.0).max(2.0),
+                (tile - 4.0).max(2.0),
+                Color::new(0.98, 0.78, 0.22, 0.16),
+            );
+            draw_rectangle_lines(
+                px + 2.0,
+                py + 2.0,
+                (tile - 4.0).max(2.0),
+                (tile - 4.0).max(2.0),
+                2.0,
+                crate::gfx::theme::active().gold,
+            );
+        }
+        let (mx, my) = mouse_position();
+        let mp = vec2(mx, my);
+        if !point_in_rect(panel_rect(ed), mp)
+            && let Some((hx, hy)) = pixel_to_cell_editor(ed, mx, my, panel_width(ed))
+        {
+            let px = ox + hx as f32 * tile;
+            let py = oy + hy as f32 * tile;
+            draw_rectangle(
+                px + 1.0,
+                py + 1.0,
+                (tile - 2.0).max(2.0),
+                (tile - 2.0).max(2.0),
+                Color::new(0.98, 0.78, 0.22, 0.28),
+            );
+            draw_rectangle_lines(px, py, tile, tile, 2.5, YELLOW);
+        }
+    }
     if ed.room_split_tool
         && let Some((start, mut end)) = ed.room_split_drag
     {
@@ -13981,6 +14031,7 @@ fn add_mission_effect(ed: &mut EditorState) {
     });
     ed.effect_index = ed.effects.len() - 1;
     ed.effect_edit = None;
+    ed.effect_cell_pick = None;
     ed.effect_edit_hold = None;
     ed.effect_req_scroll = 0;
     ed.effect_act_scroll = 0;
@@ -13997,6 +14048,7 @@ fn delete_selected_effect(ed: &mut EditorState) {
     ed.effects.remove(idx);
     ed.effect_index = idx.min(ed.effects.len().saturating_sub(1));
     ed.effect_edit = None;
+    ed.effect_cell_pick = None;
     ed.effect_edit_hold = None;
     ed.effect_req_scroll = 0;
     ed.effect_act_scroll = 0;
@@ -14189,6 +14241,7 @@ fn add_effects_from_templates(ed: &mut EditorState, codes: &[String]) {
     ed.effects.extend(created);
     ed.effect_index = first_index;
     ed.effect_edit = None;
+    ed.effect_cell_pick = None;
     ed.effect_edit_hold = None;
     ed.effect_req_scroll = 0;
     ed.effect_act_scroll = 0;
@@ -14273,28 +14326,7 @@ fn apply_effect_edit(ed: &mut EditorState, edit: &EffectEdit) -> Result<(), Stri
                 .trim()
                 .parse()
                 .map_err(|_| "Coordenada y inválida.".to_string())?;
-            if x < 0 || y < 0 || x >= ed.width as i32 || y >= ed.height as i32 {
-                return Err(format!("La casilla ({x},{y}) está fuera del mapa."));
-            }
-            let cell_idx = y as usize * ed.width + x as usize;
-            if ed.effects[idx].trigger != EffectTrigger::UseCell
-                && matches!(ed.tiles.get(cell_idx), Some(Tile::Wall | Tile::Blocked))
-            {
-                return Err(format!("La casilla ({x},{y}) es un muro o roca."));
-            }
-            if let Some(room) = ed.effects[idx].room {
-                let actual = ed.room_id_at(x, y);
-                if room > 0 && actual != room {
-                    return Err(format!(
-                        "La casilla ({x},{y}) pertenece a la sala {actual}, no a la sala {room}."
-                    ));
-                }
-            }
-            if ed.effects[idx].trigger_cell == Some((x, y)) {
-                return Ok(());
-            }
-            ed.push_history();
-            ed.effects[idx].trigger_cell = Some((x, y));
+            set_effect_cell(ed, idx, x, y)?;
         }
         5 => {
             let radius: u32 =
@@ -15039,24 +15071,59 @@ fn effect_edit_char_limit(field: u8) -> usize {
     }
 }
 
-fn start_effect_cell_edit(ed: &mut EditorState, effect_index: usize) {
+fn start_effect_cell_pick(ed: &mut EditorState, effect_index: usize) {
     let Some(effect) = ed.effects.get(effect_index) else {
         return;
     };
-    let buffer = effect
-        .trigger_cell
-        .map(|(x, y)| format!("{x},{y}"))
-        .unwrap_or_default();
-    let cursor = buffer.chars().count();
-    ed.effect_edit = Some(EffectEdit {
-        field: 4,
-        buffer,
-        cursor,
-        effect_index,
-        target_index: 0,
-    });
+    if !effect_trigger_uses_cell(effect.trigger) {
+        return;
+    }
+    let id = effect.id.clone();
+    ed.effect_edit = None;
     ed.effect_edit_hold = None;
-    ed.status = "Casilla del efecto: escribe x,y (por ejemplo 12,7) y pulsa Enter.".to_string();
+    ed.effect_cell_pick = Some(effect_index);
+    ed.effect_index = effect_index;
+    ed.status = format!(
+        "Casilla del efecto '{id}': haz clic izquierdo en una casilla del mapa · Esc o clic derecho cancela"
+    );
+}
+
+/// Asigna la casilla objetivo de un efecto (usado por el selector del mapa y
+/// por la edición de texto).
+fn set_effect_cell(
+    ed: &mut EditorState,
+    effect_index: usize,
+    x: i32,
+    y: i32,
+) -> Result<(), String> {
+    let Some(effect) = ed.effects.get(effect_index) else {
+        return Err("Efecto no encontrado.".to_string());
+    };
+    if x < 0 || y < 0 || x >= ed.width as i32 || y >= ed.height as i32 {
+        return Err(format!("La casilla ({x},{y}) está fuera del mapa."));
+    }
+    let cell_idx = y as usize * ed.width + x as usize;
+    if effect.trigger != EffectTrigger::UseCell
+        && matches!(ed.tiles.get(cell_idx), Some(Tile::Wall | Tile::Blocked))
+    {
+        return Err(format!("La casilla ({x},{y}) es un muro o roca."));
+    }
+    if effect.trigger != EffectTrigger::UseCell
+        && let Some(room) = effect.room
+    {
+        let actual = ed.room_id_at(x, y);
+        if room > 0 && actual != room {
+            return Err(format!(
+                "La casilla ({x},{y}) pertenece a la sala {actual}, no a la sala {room}."
+            ));
+        }
+    }
+    if ed.effects[effect_index].trigger_cell == Some((x, y)) {
+        return Ok(());
+    }
+    ed.push_history();
+    ed.effects[effect_index].trigger_cell = Some((x, y));
+    Ok(())
 }
 
 fn start_effect_radius_edit(ed: &mut EditorState, effect_index: usize) {
@@ -15684,10 +15751,12 @@ fn draw_effects_body(ed: &EditorState, assets: &Assets, body: Rect) {
     );
     let (cell_rect, radius_rect) = effect_cell_rects(detail);
     let cell_trigger = effect_trigger_uses_cell(effect.trigger);
-    let editing_cell = ed
-        .effect_edit
-        .as_ref()
-        .is_some_and(|edit| edit.field == 4 && edit.effect_index == idx);
+    let picking_cell = ed.effect_cell_pick == Some(idx);
+    let editing_cell = picking_cell
+        || ed
+            .effect_edit
+            .as_ref()
+            .is_some_and(|edit| edit.field == 4 && edit.effect_index == idx);
     let cell_value = if let Some(edit) = ed
         .effect_edit
         .as_ref()
@@ -16034,7 +16103,14 @@ fn draw_effects_body(ed: &EditorState, assets: &Assets, body: Rect) {
         );
     }
 
-    let footer = if let Some(edit) = &ed.effect_edit {
+    let footer = if ed.effect_cell_pick == Some(idx) {
+        let current = effect
+            .trigger_cell
+            .map(|(x, y)| format!("({x},{y})"))
+            .unwrap_or_else(|| "sin casilla".to_string());
+        "Elige la casilla en el mapa: clic izquierdo elige · Esc / clic derecho cancela".to_string()
+            + &format!(" · actual {current}")
+    } else if let Some(edit) = &ed.effect_edit {
         let label = effect_edit_label(effect, edit);
         crate::gfx::menu::ellipsis(
             &format!("Editando: {label} · Enter confirmar · Esc cancelar"),
@@ -16050,7 +16126,7 @@ fn draw_effects_body(ed: &EditorState, assets: &Assets, body: Rect) {
         detail.x + 12.0,
         detail.y + detail.h - 8.0,
         10.0,
-        if ed.effect_edit.is_some() {
+        if ed.effect_edit.is_some() || ed.effect_cell_pick == Some(idx) {
             crate::gfx::theme::active().gold
         } else {
             crate::gfx::theme::active().text_muted
@@ -18482,6 +18558,7 @@ fn set_editor_step(ed: &mut EditorState, step: EditorStep) {
     }
     ed.step = step;
     ed.effect_edit = None;
+    ed.effect_cell_pick = None;
     ed.effect_edit_hold = None;
     ed.effect_req_scroll = 0;
     ed.effect_act_scroll = 0;
@@ -18715,7 +18792,7 @@ fn handle_effects_mouse(ed: &mut EditorState, mp: Vec2, left_click: bool, wheel:
         }
         let (cell_rect, radius_rect) = effect_cell_rects(detail);
         if point_in_rect(cell_rect, mp) && effect_trigger_uses_cell(ed.effects[idx].trigger) {
-            start_effect_cell_edit(ed, idx);
+            start_effect_cell_pick(ed, idx);
             return;
         }
         if point_in_rect(radius_rect, mp) && ed.effects[idx].trigger == EffectTrigger::NearCell {
@@ -19763,6 +19840,41 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                 );
                 return EditorOutcome::Continue;
             }
+            if let Some(effect_index) = ed.effect_cell_pick {
+                if is_mouse_button_pressed(MouseButton::Left)
+                    && !over_panel
+                    && let Some((x, y)) = cell
+                {
+                    match set_effect_cell(ed, effect_index, x, y) {
+                        Ok(()) => {
+                            let id = ed
+                                .effects
+                                .get(effect_index)
+                                .map(|effect| effect.id.clone())
+                                .unwrap_or_default();
+                            ed.effect_cell_pick = None;
+                            ed.status = format!("Casilla del efecto '{id}': ({x}, {y}).");
+                        }
+                        Err(err) => ed.status = err,
+                    }
+                    return EditorOutcome::Continue;
+                }
+                if is_key_pressed(KeyCode::Escape)
+                    || (is_mouse_button_pressed(MouseButton::Right) && !over_panel)
+                {
+                    ed.effect_cell_pick = None;
+                    ed.status = "Elección de casilla cancelada.".to_string();
+                    return EditorOutcome::Continue;
+                }
+                let mp = vec2(mouse_position().0, mouse_position().1);
+                if is_mouse_button_pressed(MouseButton::Left) {
+                    ed.effect_cell_pick = None;
+                    handle_effects_mouse(ed, mp, true, mouse_wheel().1);
+                    return EditorOutcome::Continue;
+                }
+                handle_effects_mouse(ed, mp, false, mouse_wheel().1);
+                return EditorOutcome::Continue;
+            }
             if let Some(mut edit) = ed.effect_edit.clone() {
                 // Botones del editor de texto (Guardar / Cancelar / Eliminar acción).
                 if matches!(edit.field, 1 | 3) && is_mouse_button_pressed(MouseButton::Left) {
@@ -19951,7 +20063,7 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                         .get(idx)
                         .is_some_and(|effect| effect_trigger_uses_cell(effect.trigger))
                 {
-                    start_effect_cell_edit(ed, idx);
+                    start_effect_cell_pick(ed, idx);
                 }
                 if is_key_pressed(KeyCode::Key8)
                     && ed
@@ -24711,6 +24823,39 @@ ataque = 2,1\n";
         );
         assert_eq!(ed.effects[0].trigger_cell, None);
         assert_eq!(ed.effects[0].trigger_radius, 0);
+    }
+
+    #[test]
+    fn effect_cell_picker_assigns_from_map_and_validates() {
+        let mut ed = floor_editor(8, 8, 1);
+        add_mission_effect(&mut ed);
+        apply_selector_choices(
+            &mut ed,
+            SelectorPurpose::EffectTrigger { index: 0 },
+            vec!["pisar_casilla".to_string()],
+        );
+        assert_eq!(ed.effects[0].trigger_cell, Some((0, 0)));
+
+        start_effect_cell_pick(&mut ed, 0);
+        assert_eq!(ed.effect_cell_pick, Some(0));
+        assert!(ed.effect_edit.is_none());
+        assert!(ed.status.contains("clic"));
+        set_effect_cell(&mut ed, 0, 5, 4).unwrap();
+        assert_eq!(ed.effects[0].trigger_cell, Some((5, 4)));
+        ed.effect_cell_pick = None;
+        ed.undo();
+        assert_eq!(ed.effects[0].trigger_cell, Some((0, 0)));
+        assert!(set_effect_cell(&mut ed, 0, 99, 99).is_err());
+
+        // En usar_casilla se puede señalar una casilla bloqueada o muro.
+        apply_selector_choices(
+            &mut ed,
+            SelectorPurpose::EffectTrigger { index: 0 },
+            vec!["usar_casilla".to_string()],
+        );
+        ed.tiles[0] = Tile::Wall;
+        set_effect_cell(&mut ed, 0, 0, 0).unwrap();
+        assert_eq!(ed.effects[0].trigger_cell, Some((0, 0)));
     }
 
     #[test]

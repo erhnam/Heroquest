@@ -835,7 +835,8 @@ Notas de comportamiento:
 - El editor gráfico incluye un paso **Efectos** para añadir, borrar y editar
   efectos (id, disparador, sala, casilla/radio, mensaje, objetivo y repetir) y
   `F5` guarda y prueba la misión directamente. En los disparadores de casilla
-  se editan `Casilla` (tecla `7`, formato `x,y`) y `Radio` (tecla `8`). Al cargar cualquier misión guardada desde
+  se editan `Casilla` (tecla `7` o clic en el campo: luego se elige con un
+  clic en el mapa, Esc/clic derecho cancela) y `Radio` (tecla `8`). Al cargar cualquier misión guardada desde
   la lista de entrada (o con `F9`) se conservan también las secciones y
   opciones que el editor no
   edita (misión, objetivo, notas, etiquetas, cerraduras, refuerzos, túneles,
