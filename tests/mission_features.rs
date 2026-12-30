@@ -43,6 +43,40 @@ fn darkness_radius_can_be_scoped_to_rooms() {
         board.line_of_sight_sight(Position::new(6, 1), Position::new(1, 1)),
         "desde la sala 2 (fuera de la niebla) no hay recorte de visión"
     );
+
+    // Ámbito general: solo salas o solo pasillos.
+    let rooms_map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #1...2#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         [DARKNESS]\n\
+         radio = 4\n\
+         ambito = salas\n",
+    )
+    .unwrap();
+    let dark = rooms_map.darkness.as_ref().unwrap();
+    assert!(dark.applies_at(1));
+    assert!(dark.applies_at(2));
+    assert!(!dark.applies_at(0));
+
+    let corridors_map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #1...2#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         [DARKNESS]\n\
+         radio = 4\n\
+         ambito = pasillos\n",
+    )
+    .unwrap();
+    let dark = corridors_map.darkness.as_ref().unwrap();
+    assert!(dark.applies_at(0));
+    assert!(!dark.applies_at(1));
 }
 
 #[test]

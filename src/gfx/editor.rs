@@ -502,6 +502,8 @@ enum SelectorPurpose {
     /// Selector de la cantidad total de monstruos a invocar.
     SpawnCount,
     EffectMultiAdd,
+    EffectDarknessRadius,
+    EffectDarknessScope,
 }
 
 #[derive(Debug, Clone)]
@@ -1746,6 +1748,7 @@ struct EditorHistory {
     mission_notes: String,
     darkness_radius: Option<u32>,
     darkness_rooms: Vec<u32>,
+    darkness_scope: crate::map::DarknessScope,
     darkness_attack_penalty: Vec<u8>,
     no_shop: bool,
     wandering: Vec<String>,
@@ -1984,8 +1987,10 @@ pub struct EditorState {
     pub mission_notes: String,
     /// Niebla/oscuridad: radio de visión (None = sin límite).
     pub darkness_radius: Option<u32>,
-    /// Salas donde aplica la niebla (vacío = todo el mapa; 0 = pasillos).
+    /// Salas concretas donde aplica la niebla (si está vacío manda `scope`).
     pub darkness_rooms: Vec<u32>,
+    /// Ámbito de la niebla: salas, pasillos o ambos.
+    pub darkness_scope: crate::map::DarknessScope,
     /// Penalización de ataque a ciegas (se conserva de mapas existentes).
     pub darkness_attack_penalty: Vec<u8>,
     pub mission_field: usize,
@@ -2150,6 +2155,7 @@ impl EditorState {
             mission_notes: String::new(),
             darkness_radius: None,
             darkness_rooms: Vec::new(),
+            darkness_scope: crate::map::DarknessScope::All,
             darkness_attack_penalty: Vec::new(),
             mission_field: 0,
             mission_edit: None,
@@ -2454,6 +2460,7 @@ impl EditorState {
         self.mission_notes.clear();
         self.darkness_radius = None;
         self.darkness_rooms.clear();
+        self.darkness_scope = crate::map::DarknessScope::All;
         self.darkness_attack_penalty.clear();
         self.mission_field = 0;
         self.mission_edit = None;
@@ -2668,6 +2675,7 @@ impl EditorState {
             .as_ref()
             .map(|d| d.rooms.clone())
             .unwrap_or_default();
+        self.darkness_scope = map.darkness.as_ref().map(|d| d.scope).unwrap_or_default();
         self.darkness_attack_penalty = map
             .darkness
             .as_ref()
@@ -3023,6 +3031,7 @@ impl EditorState {
             mission_notes: self.mission_notes.clone(),
             darkness_radius: self.darkness_radius,
             darkness_rooms: self.darkness_rooms.clone(),
+            darkness_scope: self.darkness_scope,
             darkness_attack_penalty: self.darkness_attack_penalty.clone(),
             no_shop: self.no_shop,
             wandering: self.wandering.clone(),
@@ -3074,6 +3083,7 @@ impl EditorState {
         self.logic_edit = None;
         self.darkness_radius = h.darkness_radius;
         self.darkness_rooms = h.darkness_rooms;
+        self.darkness_scope = h.darkness_scope;
         self.darkness_attack_penalty = h.darkness_attack_penalty;
         self.no_shop = h.no_shop;
         self.wandering = h.wandering;
@@ -4123,6 +4133,20 @@ impl EditorState {
                     .collect::<Vec<_>>()
                     .join(", ");
                 out.push_str(&format!("salas = {list}\n"));
+            }
+            let scope = match self.darkness_scope {
+                crate::map::DarknessScope::All => "ambos",
+                crate::map::DarknessScope::Rooms => "salas",
+                crate::map::DarknessScope::Corridors => "pasillos",
+            };
+            if self.darkness_scope != crate::map::DarknessScope::All
+                || self.darkness_rooms.is_empty()
+            {
+                // Se escribe siempre que haya niebla para que el ámbito quede
+                // explícito en el mapa guardado.
+                if self.darkness_radius.is_some() {
+                    out.push_str(&format!("ambito = {scope}\n"));
+                }
             }
             if !self.darkness_attack_penalty.is_empty() {
                 let list = self
@@ -7490,6 +7514,42 @@ fn apply_selector_choices(ed: &mut EditorState, purpose: SelectorPurpose, values
                 spawn.count
             );
         }
+        SelectorPurpose::EffectDarknessRadius => {
+            let radius: u32 = first.trim().parse().unwrap_or(0);
+            if radius == 0 {
+                if ed.darkness_radius.is_some() {
+                    ed.push_history();
+                    ed.darkness_radius = None;
+                }
+                ed.status = "Niebla desactivada.".to_string();
+            } else {
+                if ed.darkness_radius != Some(radius) {
+                    ed.push_history();
+                    ed.darkness_radius = Some(radius);
+                }
+                ed.status = format!("Niebla: {radius} casilla(s) desde el héroe.");
+            }
+        }
+        SelectorPurpose::EffectDarknessScope => {
+            let scope = match first.trim() {
+                "salas" => crate::map::DarknessScope::Rooms,
+                "pasillos" => crate::map::DarknessScope::Corridors,
+                _ => crate::map::DarknessScope::All,
+            };
+            if ed.darkness_scope != scope || !ed.darkness_rooms.is_empty() {
+                ed.push_history();
+                ed.darkness_scope = scope;
+                ed.darkness_rooms.clear();
+            }
+            ed.status = format!(
+                "La niebla se aplica en {}.",
+                match scope {
+                    crate::map::DarknessScope::All => "salas y pasillos",
+                    crate::map::DarknessScope::Rooms => "solo salas",
+                    crate::map::DarknessScope::Corridors => "solo pasillos",
+                }
+            );
+        }
         SelectorPurpose::EffectMultiAdd => {
             add_effects_from_templates(ed, &values);
         }
@@ -7997,7 +8057,7 @@ fn footer_help(step: EditorStep, entity_tool_active: bool, selection_mode: bool)
             "A añadir · M varios · Supr/X borrar · ↑↓ · 1-5 editar · Enter misión · Esc atrás · F10 menú"
         }
         EditorStep::Mission => {
-            "↑↓ campo · 1 Título · 2 Descripción · 3 Objetivo · 4 Notas · 5 Niebla · 6 Salas de niebla · Enter lógica · Esc atrás · F10 menú"
+            "↑↓ campo · 1 Título · 2 Descripción · 3 Objetivo · 4 Notas · Enter lógica · Esc atrás · F10 menú"
         }
         EditorStep::Logic => {
             "1-5 objetivo · T texto · I objeto · K llave · M mueble · N enemigo · E efecto · L puerta · F10 menú"
@@ -13533,6 +13593,62 @@ fn open_effect_room_selector(ed: &mut EditorState, index: usize) {
     );
 }
 
+fn open_effect_darkness_radius_selector(ed: &mut EditorState) {
+    let current = ed.darkness_radius.unwrap_or(0).to_string();
+    let mut options = vec![SelectorOption {
+        value: "0".to_string(),
+        label: "Sin niebla (0)".to_string(),
+    }];
+    for radius in 1..=20u32 {
+        options.push(SelectorOption {
+            value: radius.to_string(),
+            label: if radius == 1 {
+                "1 casilla desde el héroe".to_string()
+            } else {
+                format!("{radius} casillas desde el héroe")
+            },
+        });
+    }
+    open_selector(
+        ed,
+        "Niebla / oscuridad: radio desde el héroe",
+        options,
+        Some(&current),
+        false,
+        SelectorPurpose::EffectDarknessRadius,
+    );
+}
+
+fn open_effect_darkness_scope_selector(ed: &mut EditorState) {
+    let current = match ed.darkness_scope {
+        crate::map::DarknessScope::All => "ambos",
+        crate::map::DarknessScope::Rooms => "salas",
+        crate::map::DarknessScope::Corridors => "pasillos",
+    };
+    let options = vec![
+        SelectorOption {
+            value: "ambos".to_string(),
+            label: "Salas y pasillos (todo el mapa)".to_string(),
+        },
+        SelectorOption {
+            value: "salas".to_string(),
+            label: "Solo salas / habitaciones".to_string(),
+        },
+        SelectorOption {
+            value: "pasillos".to_string(),
+            label: "Solo pasillos".to_string(),
+        },
+    ];
+    open_selector(
+        ed,
+        "Niebla / oscuridad: dónde se aplica",
+        options,
+        Some(current),
+        false,
+        SelectorPurpose::EffectDarknessScope,
+    );
+}
+
 fn open_effect_condition_add_selector(ed: &mut EditorState, index: usize) {
     let Some(effect) = ed.effects.get(index) else {
         return;
@@ -14449,6 +14565,25 @@ fn effect_toolbar_rects(body: Rect) -> [Rect; 3] {
     std::array::from_fn(|i| Rect::new(body.x + i as f32 * (w + gap), y, w, 32.0))
 }
 
+fn effect_fog_rect(body: Rect) -> Rect {
+    use macroquad::prelude::*;
+    Rect::new(body.x, body.y + 88.0, body.w, 70.0)
+}
+
+fn effect_fog_field_rects(body: Rect) -> (Rect, Rect) {
+    use macroquad::prelude::*;
+    let rect = effect_fog_rect(body);
+    let x = rect.x + 8.0;
+    let w = rect.w - 16.0;
+    let gap = 8.0;
+    let half = ((w - gap) / 2.0).max(60.0);
+    let y = rect.y + 26.0;
+    (
+        Rect::new(x, y, half, 34.0),
+        Rect::new(x + half + gap, y, w - half - gap, 34.0),
+    )
+}
+
 fn effect_detail_height(body: Rect) -> f32 {
     let max = (body.h - 146.0).max(250.0);
     (body.h * 0.60).clamp(250.0, 350.0).min(max)
@@ -14456,7 +14591,7 @@ fn effect_detail_height(body: Rect) -> f32 {
 
 fn effect_list_rect(body: Rect, has_selected: bool) -> Rect {
     use macroquad::prelude::*;
-    let top = body.y + 90.0;
+    let top = body.y + 166.0;
     let bottom = if has_selected {
         body.y + body.h - effect_detail_height(body) - 8.0
     } else {
@@ -14632,7 +14767,12 @@ fn draw_effect_field_box(
             crate::gfx::theme::active().text_muted
         },
     );
-    let value = crate::gfx::menu::ellipsis(value, (rect.w - 38.0).max(20.0), 11);
+    let value_width = if badge.is_empty() {
+        rect.w - 16.0
+    } else {
+        rect.w - 38.0
+    };
+    let value = crate::gfx::menu::ellipsis(value, value_width.max(20.0), 11);
     crate::gfx::menu::text(
         &value,
         rect.x + 8.0,
@@ -14646,29 +14786,31 @@ fn draw_effect_field_box(
             WHITE
         },
     );
-    let badge_rect = Rect::new(rect.x + rect.w - 25.0, rect.y + 6.0, 19.0, 18.0);
-    draw_rectangle(
-        badge_rect.x,
-        badge_rect.y,
-        badge_rect.w,
-        badge_rect.h,
-        Color::new(0.06, 0.05, 0.09, 0.95),
-    );
-    draw_rectangle_lines(
-        badge_rect.x,
-        badge_rect.y,
-        badge_rect.w,
-        badge_rect.h,
-        1.0,
-        crate::gfx::theme::active().bronze,
-    );
-    crate::gfx::menu::text_centered(
-        badge,
-        badge_rect.x + badge_rect.w / 2.0,
-        badge_rect.y + 13.0,
-        9.0,
-        crate::gfx::theme::active().text_muted,
-    );
+    if !badge.is_empty() {
+        let badge_rect = Rect::new(rect.x + rect.w - 25.0, rect.y + 6.0, 19.0, 18.0);
+        draw_rectangle(
+            badge_rect.x,
+            badge_rect.y,
+            badge_rect.w,
+            badge_rect.h,
+            Color::new(0.06, 0.05, 0.09, 0.95),
+        );
+        draw_rectangle_lines(
+            badge_rect.x,
+            badge_rect.y,
+            badge_rect.w,
+            badge_rect.h,
+            1.0,
+            crate::gfx::theme::active().bronze,
+        );
+        crate::gfx::menu::text_centered(
+            badge,
+            badge_rect.x + badge_rect.w / 2.0,
+            badge_rect.y + 13.0,
+            9.0,
+            crate::gfx::theme::active().text_muted,
+        );
+    }
 }
 
 struct SpawnEditorRects {
@@ -15556,6 +15698,68 @@ fn commit_effect_edit(ed: &mut EditorState, edit: EffectEdit) {
     }
 }
 
+fn draw_effect_fog_panel(ed: &EditorState, body: Rect, mp: Vec2) {
+    use macroquad::prelude::*;
+    let rect = effect_fog_rect(body);
+    draw_rectangle(
+        rect.x,
+        rect.y,
+        rect.w,
+        rect.h,
+        Color::new(0.065, 0.058, 0.10, 0.95),
+    );
+    draw_rectangle_lines(
+        rect.x,
+        rect.y,
+        rect.w,
+        rect.h,
+        1.0,
+        crate::gfx::theme::active().bronze,
+    );
+    crate::gfx::menu::text(
+        "NIEBLA / OSCURIDAD (DARKNESS)",
+        rect.x + 8.0,
+        rect.y + 14.0,
+        10.5,
+        crate::gfx::theme::active().gold,
+    );
+    let (radius_rect, scope_rect) = effect_fog_field_rects(body);
+    let radius_value = ed
+        .darkness_radius
+        .map(|r| format!("{r} casilla(s) desde el héroe"))
+        .unwrap_or_else(|| "Sin niebla".to_string());
+    let scope_value = if !ed.darkness_rooms.is_empty() {
+        "Salas/pasillos concretos".to_string()
+    } else {
+        match ed.darkness_scope {
+            crate::map::DarknessScope::All => "Salas y pasillos",
+            crate::map::DarknessScope::Rooms => "Solo salas",
+            crate::map::DarknessScope::Corridors => "Solo pasillos",
+        }
+        .to_string()
+    };
+    draw_effect_field_box(
+        radius_rect,
+        "Casillas desde el héroe",
+        &radius_value,
+        "",
+        false,
+        false,
+        true,
+        mp,
+    );
+    draw_effect_field_box(
+        scope_rect,
+        "Se aplica en",
+        &scope_value,
+        "",
+        false,
+        false,
+        true,
+        mp,
+    );
+}
+
 fn draw_effects_body(ed: &EditorState, assets: &Assets, body: Rect) {
     if ed.spawn_edit.is_some() {
         draw_spawn_editor_body(ed, assets, body);
@@ -15663,8 +15867,10 @@ fn draw_effects_body(ed: &EditorState, assets: &Assets, body: Rect) {
         );
     }
 
+    draw_effect_fog_panel(ed, body, mp);
+
     if ed.effects.is_empty() {
-        let empty = Rect::new(body.x + 10.0, body.y + 120.0, body.w - 20.0, 140.0);
+        let empty = Rect::new(body.x + 10.0, body.y + 190.0, body.w - 20.0, 140.0);
         draw_rectangle(
             empty.x,
             empty.y,
@@ -17258,7 +17464,7 @@ fn start_campaign_mission_with_slot(ed: &mut EditorState, slug: &str, slot: u32)
 fn draw_mission_body(ed: &EditorState, body: Rect) {
     use macroquad::prelude::*;
     crate::gfx::menu::text(
-        "MISIÓN: TÍTULO, DESCRIPCIÓN, NOTAS Y NIEBLA",
+        "MISIÓN: TÍTULO, DESCRIPCIÓN Y NOTAS",
         body.x,
         body.y + 18.0,
         16.0,
@@ -17270,9 +17476,7 @@ fn draw_mission_body(ed: &EditorState, body: Rect) {
             0 => "Título",
             1 => "Descripción",
             2 => "Objetivo",
-            3 => "Notas",
-            4 => "Niebla: radio de visión (0 = sin niebla)",
-            _ => "Salas con niebla (vacío = todas; 0 = pasillos; separadas por comas)",
+            _ => "Notas",
         };
         format!(
             "Editando {name} · Enter confirmar{} · Esc cancelar",
@@ -17283,7 +17487,7 @@ fn draw_mission_body(ed: &EditorState, body: Rect) {
             }
         )
     } else {
-        "↑↓ campo · 1 Título · 2 Descripción · 3 Objetivo · 4 Notas · 5 Niebla (radio) · 6 Salas con niebla · Enter guardar"
+        "↑↓ elegir campo · 1 Título · 2 Descripción · 3 Objetivo · 4 Notas · Enter guardar"
             .to_string()
     };
     for line in crate::gfx::menu::wrap_all(&help, body.w, 12) {
@@ -17297,37 +17501,15 @@ fn draw_mission_body(ed: &EditorState, body: Rect) {
         y += 15.0;
     }
     y += 6.0;
-    let labels = [
-        "1. Título",
-        "2. Descripción",
-        "3. Objetivo",
-        "4. Notas",
-        "5. Niebla: radio de visión",
-        "6. Salas con niebla",
-    ];
-    let fog_radius = ed
-        .darkness_radius
-        .map(|r| r.to_string())
-        .unwrap_or_else(|| "0 (sin niebla)".to_string());
-    let fog_rooms = if ed.darkness_rooms.is_empty() {
-        "todas".to_string()
-    } else {
-        ed.darkness_rooms
-            .iter()
-            .map(u32::to_string)
-            .collect::<Vec<_>>()
-            .join(", ")
-    };
+    let labels = ["1. Título", "2. Descripción", "3. Objetivo", "4. Notas"];
     let values = [
-        ed.mission_title.clone(),
-        ed.mission_description.clone(),
-        ed.mission_objective.clone(),
-        ed.mission_notes.clone(),
-        fog_radius,
-        fog_rooms,
+        ed.mission_title.as_str(),
+        ed.mission_description.as_str(),
+        ed.mission_objective.as_str(),
+        ed.mission_notes.as_str(),
     ];
     let bottom = body.y + body.h - 4.0;
-    for (i, (label, value)) in labels.iter().zip(values.iter()).enumerate() {
+    for (i, (label, value)) in labels.iter().zip(values).enumerate() {
         if y + 24.0 > bottom {
             break;
         }
@@ -17342,7 +17524,7 @@ fn draw_mission_body(ed: &EditorState, body: Rect) {
         };
         let all_lines = crate::gfx::menu::wrap_all(&shown, body.w - 14.0, 13);
         let available_lines = (((bottom - y - 26.0) / 16.0).floor() as usize).max(1);
-        let max_lines = if i == 0 || i >= 4 { 2 } else { 5 }.min(available_lines);
+        let max_lines = if i == 0 { 2 } else { 5 }.min(available_lines);
         let lines: Vec<String> = if all_lines.len() > max_lines {
             if editing.is_some() {
                 all_lines
@@ -18960,6 +19142,15 @@ fn handle_effects_mouse(ed: &mut EditorState, mp: Vec2, left_click: bool, wheel:
                 return;
             }
         }
+        let (fog_radius, fog_scope) = effect_fog_field_rects(body);
+        if point_in_rect(fog_radius, mp) {
+            open_effect_darkness_radius_selector(ed);
+            return;
+        }
+        if point_in_rect(fog_scope, mp) {
+            open_effect_darkness_scope_selector(ed);
+            return;
+        }
         if ed.effects.is_empty() {
             return;
         }
@@ -20474,8 +20665,7 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
             }
             if is_key_pressed(KeyCode::Enter) {
                 set_editor_step(ed, EditorStep::Mission);
-                ed.status =
-                    "Misión: 1 Título · 2 Descripción · 3 Objetivo · 4 Notas · 5 Niebla · 6 Salas de niebla".to_string();
+                ed.status = "Misión: 1 Título · 2 Descripción · 3 Objetivo · 4 Notas".to_string();
             }
             if is_key_pressed(KeyCode::Escape) {
                 set_editor_step(ed, EditorStep::Effects);
@@ -20490,7 +20680,6 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                         ed.mission_edit = Some(edit);
                     } else {
                         let text = edit.buffer.trim_end().to_string();
-                        let mut keep_editing = false;
                         match edit.field {
                             0 => {
                                 ed.mission_title =
@@ -20501,59 +20690,10 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                                 ed.mission_objective =
                                     text.lines().next().unwrap_or("").trim().to_string();
                             }
-                            3 => ed.mission_notes = text,
-                            4 => {
-                                let trimmed = text.trim();
-                                if trimmed.is_empty()
-                                    || matches!(
-                                        trimmed.to_ascii_lowercase().as_str(),
-                                        "0" | "no" | "ninguna" | "ninguno" | "sin"
-                                    )
-                                {
-                                    ed.darkness_radius = None;
-                                } else {
-                                    match trimmed.parse::<u32>() {
-                                        Ok(radius) if radius > 0 => {
-                                            ed.darkness_radius = Some(radius)
-                                        }
-                                        _ => {
-                                            ed.status = "Radio de niebla inválido: escribe un número entero mayor que 0 (o 0 para quitar la niebla).".to_string();
-                                            keep_editing = true;
-                                        }
-                                    }
-                                }
-                            }
-                            _ => {
-                                let mut rooms = Vec::new();
-                                let mut bad = false;
-                                for raw in text.split([',', ';', ' ']).map(str::trim) {
-                                    if raw.is_empty() {
-                                        continue;
-                                    }
-                                    match raw.parse::<u32>() {
-                                        Ok(room) => rooms.push(room),
-                                        Err(_) => {
-                                            bad = true;
-                                            break;
-                                        }
-                                    }
-                                }
-                                if bad {
-                                    ed.status = "Salas de niebla inválidas: escribe números separados por comas (0 = pasillos).".to_string();
-                                    keep_editing = true;
-                                } else {
-                                    rooms.sort_unstable();
-                                    rooms.dedup();
-                                    ed.darkness_rooms = rooms;
-                                }
-                            }
-                        }
-                        if keep_editing {
-                            ed.mission_edit = Some(edit);
-                            return EditorOutcome::Continue;
+                            _ => ed.mission_notes = text,
                         }
                         ed.mission_edit = None;
-                        ed.status = "Datos de misión actualizados.".to_string();
+                        ed.status = "Texto de misión actualizado.".to_string();
                     }
                 } else if is_key_pressed(KeyCode::Escape) {
                     ed.mission_edit = None;
@@ -20565,8 +20705,6 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                         let limit = match edit.field {
                             0 => 80,
                             2 => 160,
-                            4 => 6,
-                            5 => 80,
                             _ => 800,
                         };
                         if edit.buffer.chars().count() < limit {
@@ -20583,7 +20721,7 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
             if is_key_pressed(KeyCode::Up) {
                 ed.mission_field = ed.mission_field.saturating_sub(1);
             }
-            if is_key_pressed(KeyCode::Down) && ed.mission_field < 5 {
+            if is_key_pressed(KeyCode::Down) && ed.mission_field < 3 {
                 ed.mission_field += 1;
             }
             let start_field = if is_key_pressed(KeyCode::Key1) {
@@ -20594,10 +20732,6 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                 Some(2)
             } else if is_key_pressed(KeyCode::Key4) {
                 Some(3)
-            } else if is_key_pressed(KeyCode::Key5) {
-                Some(4)
-            } else if is_key_pressed(KeyCode::Key6) {
-                Some(5)
             } else {
                 None
             };
@@ -20606,17 +20740,7 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                     0 => ed.mission_title.clone(),
                     1 => ed.mission_description.clone(),
                     2 => ed.mission_objective.clone(),
-                    3 => ed.mission_notes.clone(),
-                    4 => ed
-                        .darkness_radius
-                        .map(|r| r.to_string())
-                        .unwrap_or_default(),
-                    _ => ed
-                        .darkness_rooms
-                        .iter()
-                        .map(u32::to_string)
-                        .collect::<Vec<_>>()
-                        .join(", "),
+                    _ => ed.mission_notes.clone(),
                 };
                 ed.mission_field = field as usize;
                 ed.mission_edit = Some(MissionEdit { field, buffer });
@@ -24487,21 +24611,50 @@ mod tests {
     }
 
     #[test]
-    fn editor_mission_fog_fields_roundtrip() {
+    fn editor_effects_fog_panel_roundtrips() {
         let mut ed = floor_editor(8, 8, 1);
-        ed.darkness_radius = Some(4);
-        ed.darkness_rooms = vec![0, 1];
+        open_effect_darkness_radius_selector(&mut ed);
+        let sel = ed.selector.take().expect("selector radio niebla");
+        assert_eq!(sel.options[0].value, "0");
+        apply_selector_choices(&mut ed, sel.purpose, vec!["4".to_string()]);
+        assert_eq!(ed.darkness_radius, Some(4));
+        open_effect_darkness_scope_selector(&mut ed);
+        let sel = ed.selector.take().expect("selector ámbito niebla");
+        apply_selector_choices(&mut ed, sel.purpose, vec!["salas".to_string()]);
+        assert_eq!(ed.darkness_scope, crate::map::DarknessScope::Rooms);
+
         let text = ed.render_map().expect("render niebla");
         assert!(text.contains("[DARKNESS]"), "{text}");
         assert!(text.contains("radio = 4"), "{text}");
-        assert!(text.contains("salas = 0, 1"), "{text}");
+        assert!(text.contains("ambito = salas"), "{text}");
         let map = crate::map::Map::parse(&text).expect("parse niebla");
         let dark = map.darkness.expect("reglas de niebla");
         assert_eq!(dark.vision_radius, Some(4));
-        assert_eq!(dark.rooms, vec![0, 1]);
-        assert!(dark.applies_at(0));
+        assert_eq!(dark.scope, crate::map::DarknessScope::Rooms);
+        assert!(!dark.applies_at(0));
         assert!(dark.applies_at(1));
-        assert!(!dark.applies_at(2));
+        assert!(dark.applies_at(2));
+
+        open_effect_darkness_scope_selector(&mut ed);
+        let sel = ed.selector.take().unwrap();
+        apply_selector_choices(&mut ed, sel.purpose, vec!["pasillos".to_string()]);
+        assert_eq!(ed.darkness_scope, crate::map::DarknessScope::Corridors);
+        assert!(ed.darkness_scope != crate::map::DarknessScope::Rooms);
+        let text = ed.render_map().expect("render niebla pasillos");
+        assert!(text.contains("ambito = pasillos"), "{text}");
+        let dark = crate::map::Map::parse(&text)
+            .expect("parse niebla pasillos")
+            .darkness
+            .expect("reglas");
+        assert!(dark.applies_at(0));
+        assert!(!dark.applies_at(1));
+
+        // Quitar la niebla con radio 0.
+        open_effect_darkness_radius_selector(&mut ed);
+        let sel = ed.selector.take().unwrap();
+        apply_selector_choices(&mut ed, sel.purpose, vec!["0".to_string()]);
+        assert_eq!(ed.darkness_radius, None);
+        assert!(!ed.render_map().unwrap().contains("[DARKNESS]"));
     }
 
     #[test]

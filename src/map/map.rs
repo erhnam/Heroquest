@@ -570,6 +570,18 @@ pub struct Map {
     pub undetectable_traps: Vec<(i32, i32)>,
 }
 
+/// Ámbito donde se aplica la niebla/oscuridad.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum DarknessScope {
+    /// Salas y pasillos (todo el mapa).
+    #[default]
+    All,
+    /// Solo casillas de habitación (sala > 0).
+    Rooms,
+    /// Solo pasillos (sala 0).
+    Corridors,
+}
+
 /// Reglas de oscuridad/visión limitada (sección `[DARKNESS]`/`[OSCURIDAD]`).
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct DarknessRules {
@@ -580,16 +592,26 @@ pub struct DarknessRules {
     /// en orden: p. ej. `[2, 1]` = primer ataque -2 dados, segundo -1.
     #[serde(default)]
     pub attack_penalty: Vec<u8>,
-    /// Salas donde aplica la oscuridad/niebla (vacío = todo el mapa). El valor
-    /// 0 representa pasillos.
+    /// Salas concretas donde aplica la oscuridad/niebla (vacío = según
+    /// `scope`). El valor 0 representa pasillos.
     #[serde(default)]
     pub rooms: Vec<u32>,
+    /// Ámbito general cuando no hay salas concretas.
+    #[serde(default)]
+    pub scope: DarknessScope,
 }
 
 impl DarknessRules {
     /// ¿Aplica la limitación en la sala indicada (0 = pasillo)?
     pub fn applies_at(&self, room: u32) -> bool {
-        self.rooms.is_empty() || self.rooms.contains(&room)
+        if !self.rooms.is_empty() {
+            return self.rooms.contains(&room);
+        }
+        match self.scope {
+            DarknessScope::All => true,
+            DarknessScope::Rooms => room > 0,
+            DarknessScope::Corridors => room == 0,
+        }
     }
 }
 
@@ -2994,6 +3016,22 @@ impl Map {
                                 format!("Sala inválida en oscuridad/niebla: '{raw}'")
                             })?);
                         }
+                    }
+                    "ambito" | "ámbito" | "scope" | "aplica" => {
+                        rules.scope = match value.trim() {
+                            "salas" | "sala" | "habitaciones" | "rooms" => DarknessScope::Rooms,
+                            "pasillos" | "pasillo" | "corredores" | "corridors" => {
+                                DarknessScope::Corridors
+                            }
+                            "ambos" | "todo" | "todos" | "all" | "salas_y_pasillos" => {
+                                DarknessScope::All
+                            }
+                            other => {
+                                return Err(format!(
+                                    "Ámbito de oscuridad/niebla inválido: '{other}' (salas|pasillos|ambos)"
+                                ));
+                            }
+                        };
                     }
                     other => return Err(format!("Clave de oscuridad desconocida: '{other}'")),
                 }

@@ -138,7 +138,7 @@ chimenea = 12
 
 [DARKNESS]
 radio = 3
-salas = 1;2
+ambito = salas
 ataque = 2,1
 magica = si
 
@@ -155,9 +155,11 @@ magica = si
   (distancia Chebyshev); también corta ataques a distancia, hechizos y líneas
   de visión que superen ese radio. Con `ataque = 2,1` (o `magica = si`) el
   primer ataque de cada Héroe sufre -2 dados, el segundo -1 y después ataca
-  normal. `salas = 1;2` limita la niebla/oscuridad a esas salas (0 = pasillos);
-  sin `salas` se aplica a todo el mapa. El editor la edita en **Misión**:
-  campo 5 = radio de niebla, campo 6 = salas (vacío = todas).
+  normal. `ambito = salas|pasillos|ambos` indica dónde se aplica (por defecto
+  `ambos`); también se admite `salas = 1;2` para limitarlo a salas concretas
+  (0 = pasillos). En el editor está en la pestaña **Efectos**, panel
+  **NIEBLA / OSCURIDAD (DARKNESS)**: clic en el radio (casillas desde el héroe)
+  y en el ámbito (salas y pasillos / solo salas / solo pasillos).
 - `[BLACK_MARKET]` y `[DISGUISE]` son banderas sin líneas. En mapas con
   `[DISGUISE]`, `WanderingSinDisfraz, Raza` define el errante que aparece
   cuando el grupo no lleva disfraz.
@@ -1679,7 +1681,7 @@ ancho y el tablero se numera desde `(0,0)` arriba-izquierda.
 | `[BLACK_MARKET]` / `[MERCADO_NEGRO]` | sin líneas | Habilita el Mercado Negro entre misiones (equipo especial y venta a mitad de precio). |
 | `[DISGUISE]` / `[DISFRAZ]` | sin líneas | Permite usar Fichas de Disfraz; `WanderingSinDisfraz, Raza` cambia el errante sin disfraz. |
 | `[REPUTATION]` | número (o `inicial = N`) | Fichas de Reputación iniciales del grupo. |
-| `[DARKNESS]` / `[OSCURIDAD]` | `radio = N`, `salas = 1;2`, `ataque = 2,1` o `magica = true` | Visión limitada en casillas (global o por salas; 0 = pasillos) y penalización decreciente de dados al atacar a ciegas. |
+| `[DARKNESS]` / `[OSCURIDAD]` | `radio = N`, `ambito = salas\|pasillos\|ambos`, `salas = 1;2`, `ataque = 2,1` o `magica = true` | Visión limitada a N casillas desde el héroe (en salas, pasillos o ambos) y penalización decreciente de dados al atacar a ciegas. |
 | `[TRAPS]` | `x, y, tipo[, flags]` | Trampas con sala explícita; `indetectable` y destino de `desliz`. |
 
 ---
