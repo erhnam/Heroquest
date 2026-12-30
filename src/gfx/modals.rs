@@ -94,7 +94,7 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
                             .map(|h| h.name().to_string())
                             .unwrap_or_default()
                     );
-                    if super::menu::message_modal(&title, &lines, "Cerrar (Esc)") {
+                    if super::menu::message_modal(ui, &title, &lines, "Cerrar (Esc)") {
                         ui.close_modal();
                     }
                 }
@@ -211,7 +211,7 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
                 Modal::Familiar => "Familiar de Mago: elige puerta cerrada (flechas)",
                 _ => "Abrir puerta: elige dirección (flechas)",
             };
-            super::menu::message_modal("Dirección", &[title.to_string()], "Cancelar (Esc)");
+            super::menu::message_modal(ui, "Dirección", &[title.to_string()], "Cancelar (Esc)");
         }
         Modal::MoveChoice => {
             let title = game
@@ -241,9 +241,11 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
             const OK_H: f32 = 46.0;
             const OK_GAP: f32 = 10.0;
             const HINT_H: f32 = 18.0;
+            const STEP_H: f32 = 34.0;
+            const STEP_GAP: f32 = 8.0;
             let grid_h = rows as f32 * (die + 10.0) - 10.0;
             let tray_h = TRAY_PAD * 2.0 + grid_h;
-            let body_h = TOP_PAD + tray_h + DICE_GAP + OK_H + OK_GAP + HINT_H;
+            let body_h = TOP_PAD + tray_h + DICE_GAP + STEP_H + STEP_GAP + OK_H + OK_GAP + HINT_H;
             let h = (body_h + 66.0).clamp(180.0, screen_height() - 60.0);
             let area = super::menu::modal_frame(&title, w, h);
             let mouse = mouse_position();
@@ -274,20 +276,81 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
                 draw_tray_die(assets, path.as_str(), dx, dy, die, scale, bounce);
             }
             let mut y = tray_rect.y + tray_h + DICE_GAP;
+            let current = game
+                .turn
+                .pending_move
+                .unwrap_or(faces.len() as u8)
+                .clamp(1, 8);
+            let dec = Rect::new(area.x + area.w / 2.0 - 150.0, y, 44.0, STEP_H);
+            let inc = Rect::new(area.x + area.w / 2.0 + 106.0, y, 44.0, STEP_H);
+            let dec_hover = super::ui::point_in(dec, mp);
+            let inc_hover = super::ui::point_in(inc, mp);
+            let mut adjusted = false;
+            if super::ui::button(
+                dec,
+                "-",
+                super::ui::ButtonKind::Secondary,
+                dec_hover,
+                false,
+                current > 1,
+                clicked,
+            ) {
+                ui.push(crate::Action::AdjustMove { delta: -1 });
+                let new_faces: Vec<u8> = (0..current - 1)
+                    .map(|_| macroquad::rand::gen_range(1, 7) as u8)
+                    .collect();
+                ui.move_tray = Some(super::state::MoveTray {
+                    faces: new_faces,
+                    rolling: true,
+                    land_at: now + 0.5,
+                });
+                adjusted = true;
+            }
+            if super::ui::button(
+                inc,
+                "+",
+                super::ui::ButtonKind::Secondary,
+                inc_hover,
+                false,
+                current < 8,
+                clicked,
+            ) {
+                ui.push(crate::Action::AdjustMove { delta: 1 });
+                let new_faces: Vec<u8> = (0..current + 1)
+                    .map(|_| macroquad::rand::gen_range(1, 7) as u8)
+                    .collect();
+                ui.move_tray = Some(super::state::MoveTray {
+                    faces: new_faces,
+                    rolling: true,
+                    land_at: now + 0.5,
+                });
+                adjusted = true;
+            }
+            super::menu::text_centered(
+                &format!("Dados de movimiento: {current}"),
+                area.x + area.w / 2.0,
+                y + 22.0,
+                15.0,
+                super::theme::active().gold_hi,
+            );
+            y += STEP_H + STEP_GAP;
 
             let ok = Rect::new(area.x + area.w / 2.0 - 115.0, y, 230.0, OK_H);
-            if tray_button(ok, "OK (Enter)", landed, mp, clicked) && landed {
+            if !adjusted && tray_button(ok, "OK (Enter)", landed, mp, clicked) && landed {
                 commit = true;
             }
             y += OK_H + OK_GAP;
             super::menu::text_centered(
-                "Enter: tirar / continuar",
+                "Ajusta los dados con − / + · Enter: tirar / continuar",
                 area.x + area.w / 2.0,
                 y + 13.0,
                 13.0,
                 super::menu::MUTED,
             );
-            if landed && (is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::Space)) {
+            if !adjusted
+                && landed
+                && (is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::Space))
+            {
                 commit = true;
             }
             if is_key_pressed(KeyCode::Escape) {
@@ -343,10 +406,11 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
                     .to_string(),
                 "Rueda del ratón: zoom del mapa · botón central: desplazar · 0: restablecer vista"
                     .to_string(),
-                "El turno empieza sin tirar movimiento: anda el mínimo gratis o pulsa M."
+                "El turno empieza sin tirar movimiento: anda el mínimo gratis o pulsa M.".to_string(),
+                "Menú/Misiones y Salir piden confirmación para no abandonar por error."
                     .to_string(),
             ];
-            if super::menu::message_modal("Ayuda", &lines, "Cerrar (Esc)") {
+            if super::menu::message_modal(ui, "Ayuda", &lines, "Cerrar (Esc)") {
                 ui.close_modal();
             }
         }
@@ -358,7 +422,7 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
                 .unwrap_or_else(|| "...".to_string());
             let lines: Vec<String> = text.lines().map(|l| l.to_string()).collect();
             let guarded = get_time() < ui.modal_guard_until;
-            if super::menu::message_modal_guarded("Aviso", &lines, "OK (Enter)", !guarded) {
+            if super::menu::message_modal_guarded(ui, "Aviso", &lines, "OK (Enter)", !guarded) {
                 let closed = ui.notices.pop_front();
                 let was_effect = closed
                     .as_deref()
@@ -371,6 +435,7 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
                     ui.close_modal();
                 } else {
                     ui.modal_guard_until = get_time() + 0.16;
+                    ui.modal_scroll = 0;
                 }
             }
         }
@@ -728,17 +793,245 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
             }
         }
         Modal::GameOver => {
-            let (title, body) = match game.phase {
-                Phase::Victory => ("Victoria", "¡Campaña completada!"),
-                Phase::Defeat => ("Derrota", "Todos los héroes han caído."),
-                _ => ("Fin", "Partida terminada."),
-            };
-            let mut lines = vec![body.to_string(), String::new()];
-            lines.extend(summary_lines(game));
-            lines.push(String::new());
-            lines.push("Pulsa R para empezar de nuevo.".to_string());
-            lines.push("Pulsa Q para volver al menú.".to_string());
-            let _ = super::menu::message_modal(title, &lines, "Nueva partida (R)");
+            draw_game_over(game, ui);
+        }
+        Modal::ConfirmExit { action } => {
+            draw_confirm_exit(ui, action);
+        }
+        Modal::Tutorial { step } => {
+            draw_tutorial(ui, step);
+        }
+    }
+}
+
+/// Pantalla de fin de partida con jerarquía clara y botones explícitos.
+fn draw_game_over(game: &GameState, ui: &mut UiState) {
+    let pal = super::theme::active();
+    let (title, body, accent) = match game.phase {
+        Phase::Victory => ("VICTORIA", "¡Misión completada, héroes!", pal.gold_hi),
+        Phase::Defeat => ("DERROTA", "Todos los héroes han caído.", pal.danger),
+        _ => ("FIN DE PARTIDA", "La aventura termina aquí.", pal.gold),
+    };
+    let width = (screen_width() - 48.0).min(680.0);
+    let body_lines = summary_lines(game);
+    let mut wrapped: Vec<String> = Vec::new();
+    for line in &body_lines {
+        wrapped.extend(super::menu::wrap_all(line, width - 76.0, 17));
+    }
+    let content_h = wrapped.len() as f32 * 24.0 + 150.0;
+    let height = (content_h + 220.0).clamp(360.0, screen_height() - 50.0);
+    let area = super::menu::modal_frame(title, width, height);
+    let mouse = mouse_position();
+    let mp = vec2(mouse.0, mouse.1);
+    let clicked = is_mouse_button_pressed(MouseButton::Left);
+    let guarded = get_time() < ui.modal_guard_until;
+    super::menu::text_centered(body, area.x + area.w / 2.0, area.y + 4.0, 22.0, accent);
+    let mut y = area.y + 34.0;
+    for line in &wrapped {
+        if y > area.y + area.h - 146.0 {
+            break;
+        }
+        super::menu::text(line, area.x + 14.0, y, 17.0, pal.text);
+        y += 24.0;
+    }
+    let btn_y = area.y + area.h - 108.0;
+    let retry = Rect::new(area.x + 20.0, btn_y, (area.w - 56.0) / 2.0, 44.0);
+    let menu_btn = Rect::new(retry.x + retry.w + 16.0, btn_y, retry.w, 44.0);
+    let hover_retry = super::ui::point_in(retry, mp);
+    let hover_menu = super::ui::point_in(menu_btn, mp);
+    if super::ui::button(
+        retry,
+        "Reintentar (R)",
+        super::ui::ButtonKind::Primary,
+        hover_retry,
+        false,
+        !guarded,
+        clicked,
+    ) || (!guarded && is_key_pressed(KeyCode::R))
+    {
+        ui.pending_restart = true;
+    }
+    if super::ui::button(
+        menu_btn,
+        "Volver al menú (Q)",
+        super::ui::ButtonKind::Secondary,
+        hover_menu,
+        false,
+        !guarded,
+        clicked,
+    ) || (!guarded && is_key_pressed(KeyCode::Q))
+    {
+        ui.pending_exit = Some(super::state::PendingExit::Menu);
+    }
+    super::menu::text_centered(
+        "R: reintentar · Q: menú principal",
+        area.x + area.w / 2.0,
+        area.y + area.h - 36.0,
+        14.0,
+        pal.text_muted,
+    );
+}
+
+/// Confirmación para abandonar la partida o cerrar el juego.
+fn draw_confirm_exit(ui: &mut UiState, action: super::state::PendingExit) {
+    let pal = super::theme::active();
+    let (title, question, confirm_label) = match action {
+        super::state::PendingExit::Menu => (
+            "Volver al menú",
+            "¿Seguro que quieres dejar la partida y volver al menú principal?",
+            "Sí, volver al menú (Enter)",
+        ),
+        super::state::PendingExit::Missions => (
+            "Ir a misiones",
+            "¿Seguro que quieres abandonar esta misión e ir al listado de misiones?",
+            "Sí, ir a misiones (Enter)",
+        ),
+        super::state::PendingExit::Quit => (
+            "Salir del juego",
+            "¿Seguro que quieres cerrar HeroQuest? Se guardará el progreso actual.",
+            "Sí, salir (Enter)",
+        ),
+    };
+    let width = (screen_width() - 48.0).min(560.0);
+    let height = 280.0_f32.min(screen_height() - 60.0);
+    let area = super::menu::modal_frame(title, width, height);
+    let mouse = mouse_position();
+    let mp = vec2(mouse.0, mouse.1);
+    let clicked = is_mouse_button_pressed(MouseButton::Left);
+    let guarded = get_time() < ui.modal_guard_until;
+    let lines = super::menu::wrap_all(question, area.w - 48.0, 18);
+    let mut y = area.y + 30.0;
+    for line in lines.iter().take(4) {
+        super::menu::text(line, area.x + 14.0, y, 18.0, pal.text);
+        y += 25.0;
+    }
+    let yes = Rect::new(area.x + 12.0, area.y + area.h - 104.0, area.w - 24.0, 44.0);
+    let no = Rect::new(area.x + 12.0, area.y + area.h - 52.0, area.w - 24.0, 40.0);
+    let yes_hover = super::ui::point_in(yes, mp);
+    let no_hover = super::ui::point_in(no, mp);
+    if super::ui::button(
+        yes,
+        confirm_label,
+        super::ui::ButtonKind::Danger,
+        yes_hover,
+        false,
+        !guarded,
+        clicked,
+    ) || (!guarded && (is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::Space)))
+    {
+        ui.pending_exit = Some(action);
+        ui.close_modal();
+    } else if super::ui::button(
+        no,
+        "Cancelar (Esc)",
+        super::ui::ButtonKind::Secondary,
+        no_hover,
+        false,
+        true,
+        clicked,
+    ) || (!guarded && is_key_pressed(KeyCode::Escape))
+    {
+        ui.close_modal();
+    }
+}
+
+/// Tutorial breve e interactivo: cinco pasos claros en vez de un muro de teclas.
+fn draw_tutorial(ui: &mut UiState, step: usize) {
+    let pal = super::theme::active();
+    const STEPS: [(&str, &str); 5] = [
+        (
+            "1 · Mover al héroe",
+            "Haz clic en una casilla adyacente o usa las flechas. También puedes arrastrar desde el héroe para trazar un camino.\n\nCon enemigos a la vista pulsa M para tirar los dados de movimiento; sin enemigos puedes avanzar 8 casillas.",
+        ),
+        (
+            "2 · Atacar",
+            "Pulsa A (o el botón Atacar) y haz clic en un enemigo visible al alcance.\n\nPasa el ratón sobre un enemigo para ver su Cuerpo, Ataque y Defensa; haz clic en él para consultar su ficha sin gastar la acción.",
+        ),
+        (
+            "3 · Hechizos y habilidades",
+            "Pulsa C para lanzar hechizos o pergaminos y H para habilidades de tu héroe.\n\nSi el lanzamiento necesita objetivo, elige primero la opción y después la casilla o criatura.",
+        ),
+        (
+            "4 · Buscar y objetos",
+            "Pulsa S para buscar (tesoro, puertas secretas o trampas), G para recoger, V para pociones y E para abrir tu personaje y equipo.\n\nRecuerda: cada turno suele tener una acción principal además de moverte.",
+        ),
+        (
+            "5 · Terminar el turno",
+            "Cuando hayas actuado, pulsa Fin de turno o Espacio. Después Zargon moverá y atacará con los monstruos.\n\nF1 abre la ayuda completa; F3 opciones; F4 diario. ¡Buena suerte, héroe!",
+        ),
+    ];
+    let width = (screen_width() - 48.0).min(600.0);
+    let height = 340.0_f32.min(screen_height() - 60.0);
+    let area = super::menu::modal_frame("Cómo jugar", width, height);
+    let mouse = mouse_position();
+    let mp = vec2(mouse.0, mouse.1);
+    let clicked = is_mouse_button_pressed(MouseButton::Left);
+    let guarded = get_time() < ui.modal_guard_until;
+    let idx = step.min(STEPS.len() - 1);
+    let (title, body) = STEPS[idx];
+    super::menu::text(title, area.x + 10.0, area.y + 24.0, 22.0, pal.gold_hi);
+    let lines = super::menu::wrap_all(body, area.w - 28.0, 17);
+    let mut y = area.y + 58.0;
+    for line in lines {
+        if y > area.y + area.h - 94.0 {
+            break;
+        }
+        super::menu::text(&line, area.x + 10.0, y, 17.0, pal.text);
+        y += 25.0;
+    }
+    // Indicador de pasos.
+    for i in 0..STEPS.len() {
+        let dot = Rect::new(
+            area.x + 12.0 + i as f32 * 18.0,
+            area.y + area.h - 82.0,
+            10.0,
+            10.0,
+        );
+        draw_circle(
+            dot.x + 5.0,
+            dot.y + 5.0,
+            4.0,
+            if i == idx { pal.gold } else { pal.bronze },
+        );
+    }
+    let row_y = area.y + area.h - 56.0;
+    let skip = Rect::new(area.x + 10.0, row_y, 130.0, 40.0);
+    let next = Rect::new(area.x + area.w - 220.0, row_y, 210.0, 40.0);
+    let skip_hover = super::ui::point_in(skip, mp);
+    let next_hover = super::ui::point_in(next, mp);
+    if super::ui::button(
+        skip,
+        "Saltar (Esc)",
+        super::ui::ButtonKind::Ghost,
+        skip_hover,
+        false,
+        true,
+        clicked,
+    ) || (!guarded && is_key_pressed(KeyCode::Escape))
+    {
+        ui.close_modal();
+        return;
+    }
+    let label = if idx + 1 >= STEPS.len() {
+        "¡A jugar! (Enter)"
+    } else {
+        "Siguiente (Enter)"
+    };
+    if super::ui::button(
+        next,
+        label,
+        super::ui::ButtonKind::Primary,
+        next_hover,
+        false,
+        !guarded,
+        clicked,
+    ) || (!guarded && (is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::Space)))
+    {
+        if idx + 1 >= STEPS.len() {
+            ui.close_modal();
+        } else {
+            ui.modal = Modal::Tutorial { step: idx + 1 };
+            ui.modal_guard_until = get_time() + 0.12;
         }
     }
 }
@@ -2065,7 +2358,30 @@ fn draw_potions(game: &mut GameState, ui: &mut UiState) {
 }
 
 /// Ficha completa del héroe: retrato, estadísticas, equipo, mochila y artefactos.
+enum SheetRow {
+    Header(&'static str),
+    Weapon {
+        idx: usize,
+        name: String,
+        details: String,
+        equipped: bool,
+    },
+    Armor {
+        idx: usize,
+        name: String,
+        worn: bool,
+        icon: super::item_icons::ItemIcon,
+    },
+    Plain {
+        icon: Option<super::item_icons::ItemIcon>,
+        potion: Option<String>,
+        text: String,
+        color: Color,
+    },
+}
+
 fn draw_character_sheet(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
+    let pal = super::theme::active();
     let Some(hero) = game.current_hero() else {
         ui.close_modal();
         return;
@@ -2078,21 +2394,21 @@ fn draw_character_sheet(game: &mut GameState, ui: &mut UiState, assets: &Assets)
     let class = crate::entity::hero::display_name(&hero.identity.race, &hero.identity.class);
     let area = super::menu::modal_frame(
         &format!("Personaje — {hero_name}"),
-        (screen_width() - 50.0).min(900.0),
-        (screen_height() - 70.0).clamp(500.0, 700.0),
+        (screen_width() - 40.0).min(940.0),
+        (screen_height() - 60.0).clamp(420.0, 720.0),
     );
     let mouse = mouse_position();
     let mp = vec2(mouse.0, mouse.1);
     let clicked = is_mouse_button_pressed(MouseButton::Left);
 
     // --- Columna izquierda: retrato y estadísticas ---
-    let left_w = 268.0_f32.min(area.w * 0.34);
-    let left = Rect::new(area.x + 8.0, area.y + 8.0, left_w, area.h - 64.0);
-    draw_rectangle(left.x, left.y, left.w, left.h, super::menu::PANEL);
-    draw_rectangle_lines(left.x, left.y, left.w, left.h, 1.0, super::menu::EDGE);
-    let portrait = (left.w - 32.0).min(216.0);
+    let left_w = 258.0_f32.min(area.w * 0.32);
+    let left = Rect::new(area.x + 8.0, area.y + 6.0, left_w, area.h - 62.0);
+    draw_rectangle(left.x, left.y, left.w, left.h, pal.panel);
+    draw_rectangle_lines(left.x, left.y, left.w, left.h, 1.0, pal.bronze);
+    let portrait = (left.w - 32.0).min(190.0);
     let portrait_x = left.x + (left.w - portrait) / 2.0;
-    let portrait_y = left.y + 12.0;
+    let portrait_y = left.y + 10.0;
     if let Some(path) = super::assets::hero_icon(&hero.identity.class) {
         super::assets::draw_fit(assets, path, portrait_x, portrait_y, portrait, portrait);
     } else {
@@ -2108,15 +2424,14 @@ fn draw_character_sheet(game: &mut GameState, ui: &mut UiState, assets: &Assets)
             portrait_x + portrait / 2.0,
             portrait_y + portrait / 2.0,
             24.0,
-            super::menu::GOLD,
+            pal.gold,
         );
     }
-    let mut y = portrait_y + portrait + 20.0;
-    super::menu::text_centered(&class, left.x + left.w / 2.0, y, 20.0, super::menu::GOLD);
-    y += 24.0;
-    // Barras de Cuerpo y Mente.
-    let bar_w = left.w - 40.0;
-    let bar_x = left.x + 20.0;
+    let mut y = portrait_y + portrait + 18.0;
+    super::menu::text_centered(&class, left.x + left.w / 2.0, y, 20.0, pal.gold);
+    y += 22.0;
+    let bar_w = left.w - 36.0;
+    let bar_x = left.x + 18.0;
     for (label, value, max, color) in [
         (
             "Cuerpo",
@@ -2125,23 +2440,17 @@ fn draw_character_sheet(game: &mut GameState, ui: &mut UiState, assets: &Assets)
             if ui.colorblind {
                 Color::new(0.95, 0.55, 0.10, 1.0)
             } else {
-                Color::new(0.85, 0.25, 0.25, 1.0)
+                pal.danger
             },
         ),
         (
             "Mente",
             hero.vitality.mind,
             hero.vitality.max_mind,
-            Color::new(0.35, 0.55, 0.95, 1.0),
+            pal.arcane,
         ),
     ] {
-        super::menu::text(
-            &format!("{label} {value}/{max}"),
-            bar_x,
-            y,
-            14.0,
-            macroquad::prelude::WHITE,
-        );
+        super::menu::text(&format!("{label} {value}/{max}"), bar_x, y, 14.0, pal.text);
         y += 8.0;
         draw_rectangle(bar_x, y, bar_w, 9.0, Color::new(0.08, 0.07, 0.10, 1.0));
         let ratio = if max > 0 {
@@ -2154,17 +2463,18 @@ fn draw_character_sheet(game: &mut GameState, ui: &mut UiState, assets: &Assets)
     }
     super::menu::text(
         &format!(
-            "Ataque {}D · Defensa {}D · Oro {}",
+            "Ataque {}D · Defensa {}D",
             hero.attack_dice(),
-            hero.defense_dice(),
-            hero.gold
+            hero.defense_dice()
         ),
         bar_x,
         y,
         14.0,
-        macroquad::prelude::WHITE,
+        pal.text,
     );
-    y += 20.0;
+    y += 19.0;
+    super::menu::text(&format!("Oro: {}", hero.gold), bar_x, y, 14.0, pal.gold_hi);
+    y += 19.0;
     let weapon_line = hero
         .weapon
         .as_ref()
@@ -2177,39 +2487,46 @@ fn draw_character_sheet(game: &mut GameState, ui: &mut UiState, assets: &Assets)
             )
         })
         .unwrap_or_else(|| "Sin arma".to_string());
-    super::menu::text(
-        &super::menu::ellipsis(&format!("Arma: {weapon_line}"), bar_w, 13),
-        bar_x,
-        y,
-        13.0,
-        super::menu::MUTED,
-    );
+    for line in super::menu::wrap_all(&format!("Arma: {weapon_line}"), bar_w, 13) {
+        if y > left.y + left.h - 10.0 {
+            break;
+        }
+        super::menu::text(&line, bar_x, y, 13.0, pal.text_muted);
+        y += 18.0;
+    }
 
-    // --- Columna derecha: equipo y mochila ---
+    // --- Columna derecha: filtro fijo + lista con scroll ---
     let right = Rect::new(
-        area.x + left_w + 18.0,
-        area.y + 8.0,
-        area.w - left_w - 26.0,
-        area.h - 64.0,
+        area.x + left_w + 16.0,
+        area.y + 6.0,
+        area.w - left_w - 24.0,
+        area.h - 62.0,
     );
-    draw_rectangle(right.x, right.y, right.w, right.h, super::menu::PANEL);
-    draw_rectangle_lines(right.x, right.y, right.w, right.h, 1.0, super::menu::EDGE);
-    let mut y = right.y + 12.0;
-    let bottom = right.y + right.h - 12.0;
+    draw_rectangle(right.x, right.y, right.w, right.h, pal.panel);
+    draw_rectangle_lines(right.x, right.y, right.w, right.h, 1.0, pal.bronze);
     let text_x = right.x + 12.0;
     let text_w = right.w - 24.0;
-
-    // Filtro de equipo/mochila (F o clic en las pestañas).
     if is_key_pressed(KeyCode::F) {
         let pos = super::state::ItemFilter::ALL
             .iter()
             .position(|candidate| *candidate == filter)
             .unwrap_or(0);
         filter = super::state::ItemFilter::ALL[(pos + 1) % super::state::ItemFilter::ALL.len()];
+        ui.sheet_scroll = 0;
     }
-    super::menu::text("Filtro (F):", text_x, y + 14.0, 13.0, super::menu::GOLD);
-    let mut fx = text_x + 84.0;
-    let mut fy = y;
+    // Calcula posiciones de las pestañas de filtro (pueden ocupar varias filas).
+    let filter_label = "Filtro (F):";
+    let filter_label_w = measure_text(
+        filter_label,
+        None,
+        super::menu::scaled(13.0).round() as u16,
+        1.0,
+    )
+    .width
+        + 8.0;
+    let mut filter_rects: Vec<Rect> = Vec::new();
+    let mut fx = text_x + filter_label_w;
+    let mut fy = right.y + 10.0;
     for candidate in super::state::ItemFilter::ALL {
         let label = candidate.label();
         let bw = measure_text(label, None, 12, 1.0).width + 14.0;
@@ -2217,86 +2534,59 @@ fn draw_character_sheet(game: &mut GameState, ui: &mut UiState, assets: &Assets)
             fx = text_x;
             fy += 22.0;
         }
-        let r = Rect::new(fx, fy, bw, 20.0);
-        let hover = mp.x >= r.x && mp.x <= r.x + r.w && mp.y >= r.y && mp.y <= r.y + r.h;
-        let selected = candidate == filter;
-        draw_rectangle(
-            r.x,
-            r.y,
-            r.w,
-            r.h,
+        filter_rects.push(Rect::new(fx, fy, bw, 20.0));
+        fx += bw + 5.0;
+    }
+    let filter_label_y = filter_rects.first().map(|r| r.y).unwrap_or(right.y + 10.0) + 14.0;
+    super::menu::text(filter_label, text_x, filter_label_y, 13.0, pal.gold);
+    for (i, candidate) in super::state::ItemFilter::ALL.iter().enumerate() {
+        let r = filter_rects[i];
+        let hover = super::ui::point_in(r, mp);
+        let selected = *candidate == filter;
+        super::ui::beveled_panel(
+            r,
             if selected || hover {
-                super::menu::PANEL_HOVER
+                pal.panel_hi
             } else {
-                super::menu::PANEL
+                pal.panel
             },
-        );
-        draw_rectangle_lines(
-            r.x,
-            r.y,
-            r.w,
-            r.h,
-            1.0,
-            if selected {
-                super::menu::GOLD
-            } else {
-                super::menu::EDGE
-            },
+            if selected { pal.gold } else { pal.bronze },
+            selected,
         );
         super::menu::text_centered(
-            label,
+            candidate.label(),
             r.x + r.w / 2.0,
             r.y + 14.0,
             12.0,
-            if selected { super::menu::GOLD } else { WHITE },
+            if selected { pal.gold_hi } else { pal.text },
         );
         if hover && clicked && !selected {
-            filter = candidate;
+            filter = *candidate;
+            ui.sheet_scroll = 0;
         }
-        fx += bw + 5.0;
     }
-    y = fy + 28.0;
+    let filter_bottom = fy + 26.0;
+    let list_top = filter_bottom + 4.0;
+    let list_bottom = right.y + right.h - 8.0;
+    let list_h = (list_bottom - list_top).max(40.0);
+
     let show_all = filter == super::state::ItemFilter::All;
     let show = |category: super::state::ItemFilter| show_all || filter == category;
-
+    let mut rows: Vec<SheetRow> = Vec::new();
     // Equipo / armas.
     if show(super::state::ItemFilter::Weapons) {
-        super::menu::text(
-            "EQUIPO (1-9 para empuñar)",
-            text_x,
-            y,
-            14.0,
-            super::menu::GOLD,
-        );
-        y += 20.0;
+        rows.push(SheetRow::Header("EQUIPO (clic o 1-9 para empuñar)"));
         let equipped = hero.weapon.as_ref().map(|w| w.name.clone());
         if hero.weapons.is_empty() {
-            super::menu::text(
-                "  (sin armas en la mochila)",
-                text_x,
-                y,
-                14.0,
-                super::menu::MUTED,
-            );
-            y += 20.0;
+            rows.push(SheetRow::Plain {
+                icon: None,
+                potion: None,
+                text: "  (sin armas en la mochila)".to_string(),
+                color: pal.text_muted,
+            });
         } else {
-            for (i, weapon) in hero.weapons.iter().enumerate().take(9) {
-                if y > bottom - 20.0 {
-                    break;
-                }
+            for (i, weapon) in hero.weapons.iter().enumerate() {
                 let is_equipped = Some(&weapon.name) == equipped.as_ref();
-                let row = Rect::new(text_x - 6.0, y - 15.0, text_w + 12.0, 20.0);
-                if is_equipped {
-                    draw_rectangle(
-                        row.x,
-                        row.y,
-                        row.w,
-                        row.h,
-                        Color::new(0.20, 0.18, 0.26, 1.0),
-                    );
-                }
-                let icon = super::item_icons::weapon_icon(&weapon.name);
-                super::item_icons::draw_item_icon(icon, Rect::new(text_x, y - 15.0, 18.0, 18.0));
                 let equipped_dice = hero
                     .weapon
                     .as_ref()
@@ -2324,59 +2614,27 @@ fn draw_character_sheet(game: &mut GameState, ui: &mut UiState, assets: &Assets)
                     },
                     delta_text
                 );
-                super::menu::text(
-                    &format!(
-                        "{} {}. {}",
-                        if is_equipped { "✔" } else { " " },
-                        i + 1,
-                        weapon_title
-                    ),
-                    text_x + 24.0,
-                    y,
-                    15.0,
-                    if is_equipped {
-                        super::menu::GOLD
-                    } else {
-                        macroquad::prelude::WHITE
-                    },
-                );
-                super::menu::text(
-                    &super::menu::ellipsis(&details, text_w - 210.0, 12),
-                    text_x + 210.0,
-                    y,
-                    12.0,
-                    if delta < 0 {
-                        Color::new(0.90, 0.45, 0.35, 1.0)
-                    } else {
-                        super::menu::MUTED
-                    },
-                );
-                y += 21.0;
+                rows.push(SheetRow::Weapon {
+                    idx: i,
+                    name: weapon_title.to_string(),
+                    details,
+                    equipped: is_equipped,
+                });
             }
         }
-        y += 6.0;
     }
-
-    // Armadura: se puede poner o guardar (las guardadas no dan bonus).
     if show(super::state::ItemFilter::Armor) {
-        super::menu::text(
-            "ARMADURA (1-9 o clic para poner/guardar)",
-            text_x,
-            y,
-            14.0,
-            super::menu::GOLD,
-        );
-        y += 20.0;
+        rows.push(SheetRow::Header("ARMADURA (clic o 1-9 para poner/guardar)"));
         let armor_total = hero.armor_item_count();
         if armor_total == 0 {
-            super::menu::text("  (sin armadura)", text_x, y, 14.0, super::menu::MUTED);
-            y += 20.0;
+            rows.push(SheetRow::Plain {
+                icon: None,
+                potion: None,
+                text: "  (sin armadura)".to_string(),
+                color: pal.text_muted,
+            });
         } else {
-            let mut clicked_armor = None;
             for idx in 0..armor_total {
-                if y > bottom - 20.0 {
-                    break;
-                }
                 let Some((piece, worn)) = hero.armor_item_at(idx) else {
                     break;
                 };
@@ -2388,237 +2646,307 @@ fn draw_character_sheet(game: &mut GameState, ui: &mut UiState, assets: &Assets)
                     "shield" => super::item_icons::ItemIcon::Shield,
                     _ => super::item_icons::ItemIcon::Armor,
                 };
-                let row = Rect::new(text_x - 6.0, y - 15.0, text_w + 12.0, 20.0);
-                let hover = mp.x >= row.x
-                    && mp.x <= row.x + row.w
-                    && mp.y >= row.y
-                    && mp.y <= row.y + row.h;
-                if worn || hover {
-                    draw_rectangle(
-                        row.x,
-                        row.y,
-                        row.w,
-                        row.h,
-                        if hover {
-                            super::menu::PANEL_HOVER
-                        } else {
-                            Color::new(0.20, 0.18, 0.26, 1.0)
-                        },
-                    );
-                }
-                super::item_icons::draw_item_icon(icon, Rect::new(text_x, y - 15.0, 18.0, 18.0));
-                let armor_title = crate::game::cartas::titulo_o(&name, &name);
-                let suffix = if worn { "" } else { " (guardada)" };
-                super::menu::text(
-                    &format!(
-                        "{} {}. {}{}",
-                        if worn { "✔" } else { " " },
-                        idx + 1,
-                        armor_title,
-                        suffix
-                    ),
-                    text_x + 24.0,
-                    y,
-                    15.0,
-                    if worn {
-                        super::menu::GOLD
-                    } else {
-                        macroquad::prelude::WHITE
-                    },
-                );
-                if hover && clicked {
-                    clicked_armor = Some(idx);
-                }
-                y += 20.0;
-            }
-            if let Some(idx) = clicked_armor {
-                ui.push(crate::Action::ToggleArmor { armor: idx });
-                return;
+                rows.push(SheetRow::Armor {
+                    idx,
+                    name,
+                    worn,
+                    icon,
+                });
             }
         }
-        y += 6.0;
     }
-
     let show_backpack = !matches!(
         filter,
         super::state::ItemFilter::Weapons | super::state::ItemFilter::Armor
     );
     if show_backpack {
-        // Mochila.
-        super::menu::text("MOCHILA", text_x, y, 14.0, super::menu::GOLD);
-        y += 20.0;
-        let mut backpack_rows = 0;
+        rows.push(SheetRow::Header("MOCHILA"));
+        let start_len = rows.len();
         if show(super::state::ItemFilter::Potions) {
             for potion in &hero.potions {
-                if y > bottom - 18.0 {
-                    break;
-                }
-                super::item_icons::draw_potion_bottle(
-                    Rect::new(text_x, y - 15.0, 18.0, 18.0),
-                    super::item_icons::potion_color(&potion.name),
-                );
                 let potion_title = crate::game::cartas::titulo_o(&potion.name, &potion.name);
-                super::menu::text(
-                    &format!("Poción: {potion_title}"),
-                    text_x + 24.0,
-                    y,
-                    14.0,
-                    macroquad::prelude::WHITE,
-                );
-                y += 18.0;
-                backpack_rows += 1;
+                rows.push(SheetRow::Plain {
+                    icon: Some(super::item_icons::ItemIcon::Potion),
+                    potion: Some(potion.name.clone()),
+                    text: format!("Poción: {potion_title}"),
+                    color: pal.text,
+                });
             }
         }
         if show(super::state::ItemFilter::Scrolls) {
             for scroll in &hero.scrolls {
-                if y > bottom - 18.0 {
-                    break;
-                }
-                super::item_icons::draw_item_icon(
-                    super::item_icons::ItemIcon::Scroll,
-                    Rect::new(text_x, y - 15.0, 18.0, 18.0),
-                );
                 let scroll_title = crate::game::cartas::titulo_o(scroll, scroll);
-                super::menu::text(
-                    &format!("Pergamino: {scroll_title}"),
-                    text_x + 24.0,
-                    y,
-                    14.0,
-                    macroquad::prelude::WHITE,
-                );
-                y += 18.0;
-                backpack_rows += 1;
+                rows.push(SheetRow::Plain {
+                    icon: Some(super::item_icons::ItemIcon::Scroll),
+                    potion: None,
+                    text: format!("Pergamino: {scroll_title}"),
+                    color: pal.text,
+                });
             }
         }
         if show(super::state::ItemFilter::Artifacts) {
             for artifact in &hero.artifacts {
-                if y > bottom - 18.0 {
-                    break;
-                }
-                super::item_icons::draw_item_icon(
-                    super::item_icons::ItemIcon::Artifact,
-                    Rect::new(text_x, y - 15.0, 18.0, 18.0),
-                );
                 let artifact_title = crate::game::cartas::titulo_o(artifact, artifact);
-                super::menu::text(
-                    &format!("Artefacto: {artifact_title}"),
-                    text_x + 24.0,
-                    y,
-                    14.0,
-                    macroquad::prelude::WHITE,
-                );
-                y += 18.0;
-                backpack_rows += 1;
+                rows.push(SheetRow::Plain {
+                    icon: Some(super::item_icons::ItemIcon::Artifact),
+                    potion: None,
+                    text: format!("Artefacto: {artifact_title}"),
+                    color: pal.text,
+                });
             }
         }
         if show(super::state::ItemFilter::Tools) {
             if hero.has_tools {
-                super::menu::text(
-                    "  Herramientas de trampas",
-                    text_x,
-                    y,
-                    14.0,
-                    macroquad::prelude::WHITE,
-                );
-                y += 18.0;
-                backpack_rows += 1;
+                rows.push(SheetRow::Plain {
+                    icon: Some(super::item_icons::ItemIcon::Tools),
+                    potion: None,
+                    text: "Herramientas de trampas".to_string(),
+                    color: pal.text,
+                });
             }
             if hero.holy_water > 0 {
-                super::menu::text(
-                    &format!("  Agua Bendita: {}", hero.holy_water),
-                    text_x,
-                    y,
-                    14.0,
-                    macroquad::prelude::WHITE,
-                );
-                y += 18.0;
-                backpack_rows += 1;
+                rows.push(SheetRow::Plain {
+                    icon: Some(super::item_icons::ItemIcon::HolyWater),
+                    potion: None,
+                    text: format!("Agua Bendita: {}", hero.holy_water),
+                    color: pal.text,
+                });
             }
             if hero.water_orbs > 0 {
-                super::menu::text(
-                    &format!("  Orbes de Respiración Acuática: {}", hero.water_orbs),
-                    text_x,
-                    y,
-                    14.0,
-                    macroquad::prelude::WHITE,
-                );
-                y += 18.0;
-                backpack_rows += 1;
+                rows.push(SheetRow::Plain {
+                    icon: Some(super::item_icons::ItemIcon::Tools),
+                    potion: None,
+                    text: format!("Orbes de Respiración Acuática: {}", hero.water_orbs),
+                    color: pal.text,
+                });
             }
             if hero.abrojos > 0 {
-                super::menu::text(
-                    &format!("  Abrojos: {} (F para colocar)", hero.abrojos),
-                    text_x,
-                    y,
-                    14.0,
-                    macroquad::prelude::WHITE,
-                );
-                y += 18.0;
-                backpack_rows += 1;
+                rows.push(SheetRow::Plain {
+                    icon: Some(super::item_icons::ItemIcon::Tools),
+                    potion: None,
+                    text: format!("Abrojos: {} (F para colocar)", hero.abrojos),
+                    color: pal.text,
+                });
             }
             if hero.smoke_bombs > 0 {
-                super::menu::text(
-                    &format!("  Bombas de Humo: {} (N para lanzar)", hero.smoke_bombs),
-                    text_x,
-                    y,
-                    14.0,
-                    macroquad::prelude::WHITE,
-                );
-                y += 18.0;
-                backpack_rows += 1;
+                rows.push(SheetRow::Plain {
+                    icon: Some(super::item_icons::ItemIcon::Tools),
+                    potion: None,
+                    text: format!("Bombas de Humo: {} (N para lanzar)", hero.smoke_bombs),
+                    color: pal.text,
+                });
             }
             if hero.reagent_case_uses > 0 {
-                super::menu::text(
-                    &format!(
-                        "  Estuche de Reactivos: {} usos (L alquimia)",
+                rows.push(SheetRow::Plain {
+                    icon: Some(super::item_icons::ItemIcon::Tools),
+                    potion: None,
+                    text: format!(
+                        "Estuche de Reactivos: {} usos (L alquimia)",
                         hero.reagent_case_uses
                     ),
-                    text_x,
-                    y,
-                    14.0,
-                    macroquad::prelude::WHITE,
-                );
-                y += 18.0;
-                backpack_rows += 1;
+                    color: pal.text,
+                });
             }
             for reagent in &hero.reagents {
                 let label = crate::game::alchemy::ReagentKind::from_id(reagent)
                     .map(|r| r.name().to_string())
                     .unwrap_or_else(|| reagent.clone());
-                super::menu::text(
-                    &format!("  Reactivo: {label} (L alquimia)"),
-                    text_x,
-                    y,
-                    14.0,
-                    macroquad::prelude::WHITE,
-                );
-                y += 18.0;
-                backpack_rows += 1;
+                rows.push(SheetRow::Plain {
+                    icon: Some(super::item_icons::ItemIcon::Tools),
+                    potion: None,
+                    text: format!("Reactivo: {label} (L alquimia)"),
+                    color: pal.text,
+                });
             }
         }
         if show(super::state::ItemFilter::Mission) && !hero.keys.is_empty() {
-            super::menu::text(
-                &format!("Llaves: {}", hero.keys.join(", ")),
-                text_x,
-                y,
-                14.0,
-                macroquad::prelude::GOLD,
-            );
-            backpack_rows += 1;
+            rows.push(SheetRow::Plain {
+                icon: Some(super::item_icons::ItemIcon::Artifact),
+                potion: None,
+                text: format!("Llaves: {}", hero.keys.join(", ")),
+                color: pal.gold,
+            });
         }
-        if backpack_rows == 0 {
-            super::menu::text("  (vacía)", text_x, y, 14.0, super::menu::MUTED);
+        if rows.len() == start_len {
+            rows.push(SheetRow::Plain {
+                icon: None,
+                potion: None,
+                text: "  (vacía)".to_string(),
+                color: pal.text_muted,
+            });
         }
+    }
+
+    let row_h = (super::menu::scaled(15.0) + 8.0).max(24.0);
+    let total_h = rows.len() as f32 * row_h;
+    let max_scroll = (total_h - list_h).max(0.0);
+    let over_list =
+        mp.x >= right.x && mp.x <= right.x + right.w && mp.y >= list_top && mp.y <= list_bottom;
+    let wheel = mouse_wheel().1;
+    if over_list && wheel.abs() > 0.01 {
+        let delta = if wheel > 0.0 {
+            -row_h * 2.0
+        } else {
+            row_h * 2.0
+        };
+        ui.sheet_scroll = ((ui.sheet_scroll as f32 + delta).clamp(0.0, max_scroll)) as usize;
+    }
+    ui.sheet_scroll = ui.sheet_scroll.min(max_scroll as usize);
+    let mut click_action: Option<crate::Action> = None;
+    let mut row_y = list_top - ui.sheet_scroll as f32;
+    for row in &rows {
+        let visible = row_y + row_h > list_top && row_y < list_bottom;
+        if visible {
+            match row {
+                SheetRow::Header(title) => {
+                    super::menu::text(title, text_x, row_y + row_h * 0.72, 14.0, pal.gold);
+                    draw_rectangle(
+                        text_x,
+                        row_y + row_h - 3.0,
+                        text_w - 12.0,
+                        1.0,
+                        Color::new(pal.bronze.r, pal.bronze.g, pal.bronze.b, 0.55),
+                    );
+                }
+                SheetRow::Weapon {
+                    idx,
+                    name,
+                    details,
+                    equipped,
+                } => {
+                    let r = Rect::new(text_x - 4.0, row_y, text_w - 8.0, row_h - 2.0);
+                    let hover = super::ui::point_in(r, mp);
+                    if *equipped || hover {
+                        draw_rectangle(r.x, r.y, r.w, r.h, pal.panel_hi);
+                    }
+                    super::item_icons::draw_item_icon(
+                        super::item_icons::weapon_icon(name),
+                        Rect::new(text_x, row_y + (row_h - 18.0) * 0.5, 18.0, 18.0),
+                    );
+                    super::menu::text(
+                        &format!(
+                            "{} {}. {}",
+                            if *equipped { "●" } else { "○" },
+                            idx + 1,
+                            name
+                        ),
+                        text_x + 24.0,
+                        row_y + row_h * 0.72,
+                        15.0,
+                        if *equipped { pal.gold_hi } else { pal.text },
+                    );
+                    super::menu::text(
+                        &super::menu::ellipsis(details, (text_w - 250.0).max(40.0), 12),
+                        text_x + (text_w - 130.0).max(120.0),
+                        row_y + row_h * 0.72,
+                        12.0,
+                        pal.text_muted,
+                    );
+                    if hover && clicked {
+                        click_action = Some(crate::Action::EquipWeapon { weapon: *idx });
+                    }
+                }
+                SheetRow::Armor {
+                    idx,
+                    name,
+                    worn,
+                    icon,
+                } => {
+                    let r = Rect::new(text_x - 4.0, row_y, text_w - 8.0, row_h - 2.0);
+                    let hover = super::ui::point_in(r, mp);
+                    if *worn || hover {
+                        draw_rectangle(r.x, r.y, r.w, r.h, pal.panel_hi);
+                    }
+                    super::item_icons::draw_item_icon(
+                        *icon,
+                        Rect::new(text_x, row_y + (row_h - 18.0) * 0.5, 18.0, 18.0),
+                    );
+                    let armor_title = crate::game::cartas::titulo_o(name, name);
+                    let suffix = if *worn { "" } else { " (guardada)" };
+                    super::menu::text(
+                        &format!(
+                            "{} {}. {}{}",
+                            if *worn { "●" } else { "○" },
+                            idx + 1,
+                            armor_title,
+                            suffix
+                        ),
+                        text_x + 24.0,
+                        row_y + row_h * 0.72,
+                        15.0,
+                        if *worn { pal.gold_hi } else { pal.text },
+                    );
+                    if hover && clicked {
+                        click_action = Some(crate::Action::ToggleArmor { armor: *idx });
+                    }
+                }
+                SheetRow::Plain {
+                    icon,
+                    potion,
+                    text,
+                    color,
+                } => {
+                    if let Some(potion_name) = potion {
+                        super::item_icons::draw_potion_bottle(
+                            Rect::new(text_x, row_y + (row_h - 18.0) * 0.5, 18.0, 18.0),
+                            super::item_icons::potion_color(potion_name),
+                        );
+                    } else if let Some(icon) = icon {
+                        super::item_icons::draw_item_icon(
+                            *icon,
+                            Rect::new(text_x, row_y + (row_h - 18.0) * 0.5, 18.0, 18.0),
+                        );
+                    }
+                    super::menu::text(
+                        &super::menu::ellipsis(text, text_w - 30.0, 14),
+                        if icon.is_some() || potion.is_some() {
+                            text_x + 24.0
+                        } else {
+                            text_x
+                        },
+                        row_y + row_h * 0.72,
+                        14.0,
+                        *color,
+                    );
+                }
+            }
+        }
+        row_y += row_h;
+    }
+    let track = Rect::new(right.x + right.w - 12.0, list_top, 8.0, list_h);
+    if max_scroll > 0.0 {
+        draw_rectangle(
+            track.x,
+            track.y,
+            track.w,
+            track.h,
+            Color::new(0.04, 0.03, 0.06, 0.9),
+        );
+        draw_rectangle_lines(track.x, track.y, track.w, track.h, 1.0, pal.bronze);
+        let thumb_h = (track.h * (list_h / total_h).min(1.0)).max(26.0);
+        let t = (ui.sheet_scroll as f32 / max_scroll).clamp(0.0, 1.0);
+        draw_rectangle(
+            track.x + 1.0,
+            track.y + t * (track.h - thumb_h),
+            track.w - 2.0,
+            thumb_h,
+            pal.gold,
+        );
+    }
+    if let Some(action) = click_action {
+        ui.modal = Modal::Equipment { filter };
+        ui.push(action);
+        return;
     }
 
     // --- Botones inferiores ---
     let footer_y = area.y + area.h - 48.0;
     super::menu::text(
-        "1-9 arma/armadura · F filtro · X tirar · V poción · C magia · Y anillo · Esc cerrar",
+        "Clic o 1-9 equipar · F filtro · X tirar · V poción · C magia · Esc cerrar",
         area.x + 10.0,
         footer_y + 20.0,
         13.0,
-        super::menu::MUTED,
+        pal.text_muted,
     );
     let mut buttons = vec![
         ("Tirar (X)", "drop"),
@@ -2632,23 +2960,18 @@ fn draw_character_sheet(game: &mut GameState, ui: &mut UiState, assets: &Assets)
     for (label, action) in buttons.iter().rev() {
         let bw = measure_text(label, None, 13, 1.0).width + 18.0;
         let r = Rect::new(bx - bw, footer_y, bw, 30.0);
-        let hover = mp.x >= r.x && mp.x <= r.x + r.w && mp.y >= r.y && mp.y <= r.y + r.h;
-        draw_rectangle(
-            r.x,
-            r.y,
-            r.w,
-            r.h,
-            if hover {
-                super::menu::PANEL_HOVER
-            } else {
-                super::menu::PANEL
-            },
+        let hover = super::ui::point_in(r, mp);
+        super::ui::beveled_panel(
+            r,
+            if hover { pal.panel_hi } else { pal.panel },
+            pal.bronze,
+            false,
         );
-        draw_rectangle_lines(r.x, r.y, r.w, r.h, 1.0, super::menu::EDGE);
-        super::menu::text_centered(label, r.x + r.w / 2.0, r.y + 20.0, 13.0, super::menu::GOLD);
+        super::menu::text_centered(label, r.x + r.w / 2.0, r.y + 20.0, 13.0, pal.gold);
         if hover && clicked {
             match *action {
                 "drop" => {
+                    ui.modal = Modal::Equipment { filter };
                     ui.modal = Modal::DropItem;
                     return;
                 }
@@ -2667,6 +2990,7 @@ fn draw_character_sheet(game: &mut GameState, ui: &mut UiState, assets: &Assets)
                     return;
                 }
                 "ring" => {
+                    ui.modal = Modal::Equipment { filter };
                     ui.push(crate::Action::UseRingOfReturn);
                     return;
                 }
@@ -2694,15 +3018,18 @@ fn draw_character_sheet(game: &mut GameState, ui: &mut UiState, assets: &Assets)
         }
         if filter == super::state::ItemFilter::Armor {
             if i < hero.armor_item_count() {
+                ui.modal = Modal::Equipment { filter };
                 ui.push(crate::Action::ToggleArmor { armor: i });
                 return;
             }
         } else if i < hero.weapons.len() {
+            ui.modal = Modal::Equipment { filter };
             ui.push(crate::Action::EquipWeapon { weapon: i });
             return;
         }
     }
     if is_key_pressed(KeyCode::X) {
+        ui.modal = Modal::Equipment { filter };
         ui.modal = Modal::DropItem;
         return;
     }
@@ -2723,6 +3050,7 @@ fn draw_character_sheet(game: &mut GameState, ui: &mut UiState, assets: &Assets)
         }
     }
     if is_key_pressed(KeyCode::Y) && hero.artifacts.iter().any(|a| a == "retorno") {
+        ui.modal = Modal::Equipment { filter };
         ui.push(crate::Action::UseRingOfReturn);
         return;
     }
@@ -3554,6 +3882,10 @@ fn draw_group(game: &mut GameState, ui: &mut UiState) {
             }),
         }
     }
+    if is_key_pressed(KeyCode::Escape) {
+        ui.close_modal();
+        return;
+    }
     if return_shop && is_key_pressed(KeyCode::T) {
         ui.modal = Modal::Shop {
             item: 0,
@@ -3561,6 +3893,7 @@ fn draw_group(game: &mut GameState, ui: &mut UiState) {
             filter: super::state::ShopFilter::All,
             selling: false,
         };
+        ui.shop_scroll = 0;
         return;
     }
     ui.modal = Modal::Group {
@@ -3686,13 +4019,18 @@ fn draw_dice_history(ui: &mut UiState) {
             .map(|r| format!("{} — {}", r.title, r.result))
             .collect()
     };
-    if super::menu::message_modal("Historial de dados (F7)", &lines, "Cerrar (Esc)") {
+    if super::menu::message_modal(ui, "Historial de dados (F7)", &lines, "Cerrar (Esc)") {
         ui.close_modal();
     }
 }
 
 fn draw_options(game: &mut GameState, ui: &mut UiState) {
-    let area = super::menu::modal_frame("Opciones", 620.0, 580.0);
+    let pal = super::theme::active();
+    let area = super::menu::modal_frame(
+        "Opciones",
+        680.0,
+        (screen_height() - 80.0).clamp(360.0, 620.0),
+    );
     if ui.options_index > 11 {
         ui.options_index = 11;
     }
@@ -3743,45 +4081,165 @@ fn draw_options(game: &mut GameState, ui: &mut UiState) {
             if ui.intangible_furniture { "Sí" } else { "No" }
         ),
     ];
+    let descs = [
+        "Activa o desactiva las cartas de evento de mazmorra en las misiones.",
+        "Elige si los monstruos se mueven con calma o van directos al grano.",
+        "Ajusta cuántos dados y recursos usan los monstruos de Zargon.",
+        "Escala toda la letra de la interfaz (0.8× a 1.6×).",
+        "Separa rojo/verde y azul/naranja con una paleta segura.",
+        "Acorta o elimina rebotes, pulsos y animaciones de dados.",
+        "Refuerza bordes y textos con la paleta de alto contraste.",
+        "Teclado para mover: flechas, teclado numérico o ambos.",
+        "Volumen general de efectos y música (0–100 %).",
+        "Silencia todo el audio sin cambiar el volumen guardado.",
+        "Activa o desactiva la música de fondo.",
+        "Regla casera: permite caminar a través de muebles.",
+    ];
+    let sections: [(&str, &[usize]); 4] = [
+        ("JUEGO", &[0, 1, 2, 11]),
+        ("TEXTO Y PANTALLA", &[3, 6, 4, 5]),
+        ("AUDIO", &[8, 9, 10]),
+        ("CONTROLES", &[7]),
+    ];
+    let mut rows: Vec<(bool, usize)> = Vec::new();
+    for (_, opts) in sections {
+        rows.push((true, 0));
+        for idx in opts {
+            rows.push((false, *idx));
+        }
+    }
+    let title_px = super::menu::scaled(17.0);
+    let desc_px = super::menu::scaled(13.0);
+    let opt_h = (title_px + desc_px + 20.0).max(50.0);
+    let section_h = (super::menu::scaled(15.0) + 14.0).max(26.0);
+    let mut row_ys: Vec<f32> = Vec::new();
+    let mut y = area.y + 8.0;
+    for (is_section, _) in &rows {
+        row_ys.push(y);
+        y += if *is_section { section_h } else { opt_h };
+    }
+    let total_h = y - (area.y + 8.0);
+    let view_top = area.y + 8.0;
+    let view_bottom = area.y + area.h - 42.0;
+    let view_h = (view_bottom - view_top).max(40.0);
+    let max_scroll = (total_h - view_h).max(0.0) as usize;
+    ui.options_scroll = ui.options_scroll.min(max_scroll);
     let mouse = mouse_position();
     let mp = vec2(mouse.0, mouse.1);
     let clicked = is_mouse_button_pressed(MouseButton::Left);
-    let mut y = area.y + 18.0;
-    for (i, label) in labels.iter().enumerate() {
-        let r = Rect::new(area.x, y, area.w, 38.0);
-        let hover = mp.x >= r.x && mp.x <= r.x + r.w && mp.y >= r.y && mp.y <= r.y + r.h;
-        super::menu::panel_public(r, hover, i == ui.options_index);
-        super::menu::text(
-            label,
-            r.x + 14.0,
-            r.y + 25.0,
-            17.0,
-            if i == ui.options_index {
-                super::menu::GOLD
-            } else {
-                macroquad::prelude::WHITE
-            },
-        );
-        if hover && clicked {
-            ui.options_index = i;
-            toggle_option(game, ui, i);
-        }
-        y += 44.0;
+    let guarded = get_time() < ui.modal_guard_until;
+
+    // Rueda y teclado: seleccionar y mantener visible.
+    let wheel = mouse_wheel().1;
+    if wheel > 0.01 {
+        ui.options_scroll = ui.options_scroll.saturating_sub(34);
+    } else if wheel < -0.01 {
+        ui.options_scroll = (ui.options_scroll + 34).min(max_scroll);
     }
-    super::menu::text_centered(
-        "↑ ↓ elegir · Enter cambiar · F3/Esc cerrar",
-        area.x + area.w / 2.0,
-        area.y + area.h - 12.0,
-        14.0,
-        super::menu::MUTED,
-    );
     if is_key_pressed(KeyCode::Up) && ui.options_index > 0 {
         ui.options_index -= 1;
     }
     if is_key_pressed(KeyCode::Down) && ui.options_index < 11 {
         ui.options_index += 1;
     }
-    if is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::Space) {
+    let sel_row = rows
+        .iter()
+        .position(|(is_section, idx)| !*is_section && *idx == ui.options_index)
+        .unwrap_or(0);
+    if let Some(sel_y) = row_ys.get(sel_row).copied() {
+        let top = area.y + 8.0;
+        let bottom = area.y + area.h - 42.0;
+        if sel_y < top + ui.options_scroll as f32 {
+            ui.options_scroll = (sel_y - top).max(0.0) as usize;
+        } else if sel_y + opt_h > bottom + ui.options_scroll as f32 {
+            ui.options_scroll = (sel_y + opt_h - bottom).max(0.0) as usize;
+        }
+    }
+    ui.options_scroll = ui.options_scroll.min(max_scroll);
+
+    let mut redraw_after = None;
+    for (ri, (is_section, idx)) in rows.iter().enumerate() {
+        let ry = row_ys[ri] - ui.options_scroll as f32;
+        if *is_section {
+            if ry >= view_top && ry + 22.0 <= view_bottom {
+                // La sección que empieza en la siguiente fila de opción.
+                let next_idx = rows.get(ri + 1).map(|(_, n)| *n).unwrap_or(0);
+                let sec_name = sections
+                    .iter()
+                    .find(|(_, opts)| opts.contains(&next_idx))
+                    .map(|(l, _)| *l)
+                    .unwrap_or("");
+                super::ui::section_label(sec_name, area.x + 4.0, ry + 16.0, area.w - 8.0);
+            }
+            continue;
+        }
+        let rh = opt_h;
+        if ry + rh < view_top || ry > view_bottom {
+            continue;
+        }
+        let r = Rect::new(area.x, ry, area.w, rh - 4.0);
+        let hover = super::ui::point_in(r, mp);
+        let selected = *idx == ui.options_index;
+        super::menu::panel_public(r, hover, selected);
+        if selected {
+            draw_rectangle(r.x + 1.0, r.y + 5.0, 3.0, r.h - 10.0, pal.gold);
+        }
+        super::menu::text(
+            &super::menu::ellipsis(&labels[*idx], r.w - 32.0, 17),
+            r.x + 16.0,
+            r.y + title_px + 2.0,
+            17.0,
+            if selected { pal.gold_hi } else { pal.text },
+        );
+        super::menu::text(
+            &super::menu::ellipsis(descs[*idx], r.w - 32.0, 13),
+            r.x + 16.0,
+            r.y + title_px + desc_px + 9.0,
+            13.0,
+            pal.text_muted,
+        );
+        if hover && clicked && !guarded {
+            ui.options_index = *idx;
+            redraw_after = Some(*idx);
+        }
+    }
+    let track = Rect::new(area.x + area.w - 8.0, view_top, 8.0, view_h);
+    if total_h > view_h {
+        let thumb_h = (view_h * view_h / total_h).max(30.0).min(view_h);
+        let t = if max_scroll == 0 {
+            0.0
+        } else {
+            (ui.options_scroll as f32 / max_scroll as f32).clamp(0.0, 1.0)
+        };
+        draw_rectangle(
+            track.x,
+            track.y,
+            track.w,
+            track.h,
+            Color::new(0.04, 0.03, 0.06, 0.9),
+        );
+        draw_rectangle_lines(track.x, track.y, track.w, track.h, 1.0, pal.bronze);
+        draw_rectangle(
+            track.x + 1.0,
+            track.y + t * (view_h - thumb_h),
+            track.w - 2.0,
+            thumb_h,
+            pal.gold,
+        );
+    }
+    super::menu::text_centered(
+        "Rueda / ↑ ↓ mover · Enter o clic cambiar · Esc cerrar",
+        area.x + area.w / 2.0,
+        area.y + area.h - 16.0,
+        14.0,
+        pal.text_muted,
+    );
+    if let Some(idx) = redraw_after {
+        toggle_option(game, ui, idx);
+    } else if !guarded
+        && (is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::Space))
+        && !is_key_pressed(KeyCode::F3)
+    {
         toggle_option(game, ui, ui.options_index);
     }
     if is_key_pressed(KeyCode::Escape) {
@@ -3832,6 +4290,7 @@ fn toggle_option(game: &mut GameState, ui: &mut UiState, index: usize) {
         }
         _ => {}
     }
+    super::theme::set_active(ui.high_contrast, ui.colorblind);
     let previous = super::settings::load();
     super::settings::save(&super::settings::Settings {
         fast_zargon: ui.enemy_anim_dur < 0.2,
@@ -3848,7 +4307,41 @@ fn toggle_option(game: &mut GameState, ui: &mut UiState, index: usize) {
     });
 }
 
+fn shop_item_icon(item: &crate::game::shop::ShopItem) -> super::item_icons::ItemIcon {
+    use crate::game::shop::ShopEffect;
+    match &item.effect {
+        ShopEffect::Weapon(w) => super::item_icons::weapon_icon(&w.name),
+        ShopEffect::Armor("helmet") => super::item_icons::ItemIcon::Helmet,
+        ShopEffect::Armor("shield") => super::item_icons::ItemIcon::Shield,
+        ShopEffect::Armor(_) => super::item_icons::ItemIcon::Armor,
+        ShopEffect::Tools
+        | ShopEffect::Bandolier
+        | ShopEffect::Abrojos
+        | ShopEffect::SmokeBomb
+        | ShopEffect::ReagentCase => super::item_icons::ItemIcon::Tools,
+        ShopEffect::HolyWater => super::item_icons::ItemIcon::HolyWater,
+        ShopEffect::Potion(_) => super::item_icons::ItemIcon::Potion,
+    }
+}
+
+enum ShopEntryAction {
+    Buy(usize),
+    Hire(String),
+    Sell(crate::game::event::InventorySlot),
+}
+
+struct ShopEntry {
+    icon: super::item_icons::ItemIcon,
+    title: String,
+    desc: String,
+    price: u32,
+    extra: String,
+    action: ShopEntryAction,
+    disabled: Option<String>,
+}
+
 fn draw_shop(game: &mut GameState, ui: &mut UiState) {
+    let pal = super::theme::active();
     let (mut item, mut hero_pos, mut filter, mut selling) = match ui.modal {
         Modal::Shop {
             item,
@@ -3864,6 +4357,11 @@ fn draw_shop(game: &mut GameState, ui: &mut UiState) {
     let catalog = game.shop_catalog();
     let no_shop = game.board.map.no_shop;
     let black_market = game.black_market_open();
+    if selling && !black_market {
+        selling = false;
+    }
+    let guarded = get_time() < ui.modal_guard_until;
+
     if is_key_pressed(KeyCode::P) {
         ui.modal = Modal::Group {
             hero: 0,
@@ -3878,6 +4376,7 @@ fn draw_shop(game: &mut GameState, ui: &mut UiState) {
     if is_key_pressed(KeyCode::V) && black_market {
         selling = !selling;
         item = 0;
+        ui.shop_scroll = 0;
     }
     if is_key_pressed(KeyCode::F) && !selling {
         let pos = super::state::ShopFilter::ALL
@@ -3886,34 +4385,32 @@ fn draw_shop(game: &mut GameState, ui: &mut UiState) {
             .unwrap_or(0);
         filter = super::state::ShopFilter::ALL[(pos + 1) % super::state::ShopFilter::ALL.len()];
         item = 0;
+        ui.shop_scroll = 0;
     }
     if is_key_pressed(KeyCode::M) && !selling {
         filter = super::state::ShopFilter::Mercenaries;
         item = 0;
+        ui.shop_scroll = 0;
     }
     if is_key_pressed(KeyCode::Left) {
         hero_pos = hero_pos.saturating_sub(1);
         item = 0;
+        ui.shop_scroll = 0;
     }
     if is_key_pressed(KeyCode::Right) && hero_pos + 1 < heroes_n {
         hero_pos += 1;
         item = 0;
+        ui.shop_scroll = 0;
     }
-    if is_key_pressed(KeyCode::Key1) {
-        hero_pos = 0;
-        item = 0;
-    }
-    if is_key_pressed(KeyCode::Key2) && heroes_n > 1 {
-        hero_pos = 1;
-        item = 0;
-    }
-    if is_key_pressed(KeyCode::Key3) && heroes_n > 2 {
-        hero_pos = 2;
-        item = 0;
-    }
-    if is_key_pressed(KeyCode::Key4) && heroes_n > 3 {
-        hero_pos = 3;
-        item = 0;
+    for (i, code) in [KeyCode::Key1, KeyCode::Key2, KeyCode::Key3, KeyCode::Key4]
+        .into_iter()
+        .enumerate()
+    {
+        if is_key_pressed(code) && i < heroes_n {
+            hero_pos = i;
+            item = 0;
+            ui.shop_scroll = 0;
+        }
     }
     let selected_hero = heroes.get(hero_pos).copied();
     let merc_mode = !selling && filter == super::state::ShopFilter::Mercenaries;
@@ -3924,14 +4421,11 @@ fn draw_shop(game: &mut GameState, ui: &mut UiState) {
     } else {
         Vec::new()
     };
-    let mut visible = if merc_mode {
+    let visible = if merc_mode {
         (0..merc_offers.len()).collect::<Vec<_>>()
     } else {
         shop_visible_indices(filter, &catalog)
     };
-    if !selling && !visible.contains(&item) {
-        item = visible.first().copied().unwrap_or(0);
-    }
     let offers = if selling && black_market {
         selected_hero
             .map(|hero| game.sell_offers(hero))
@@ -3939,507 +4433,538 @@ fn draw_shop(game: &mut GameState, ui: &mut UiState) {
     } else {
         Vec::new()
     };
-    if selling {
-        item = item.min(offers.len().saturating_sub(1));
-        if is_key_pressed(KeyCode::Up) {
-            item = item.saturating_sub(1);
-        }
-        if is_key_pressed(KeyCode::Down) && item + 1 < offers.len() {
-            item += 1;
-        }
-    } else {
-        if is_key_pressed(KeyCode::Up)
-            && let Some(pos) = visible.iter().position(|index| *index == item)
-        {
-            item = visible[pos.saturating_sub(1)];
-        }
-        if is_key_pressed(KeyCode::Down)
-            && let Some(pos) = visible.iter().position(|index| *index == item)
-        {
-            item = visible[(pos + 1).min(visible.len().saturating_sub(1))];
-        }
-    }
-    let mut buy = false;
-    let mut hire: Option<String> = None;
-    let mut sell: Option<crate::game::event::InventorySlot> = None;
-    let mut next = is_key_pressed(KeyCode::N);
-    let rows_count = if selling {
+    let row_count = if selling {
         offers.len()
     } else if merc_mode {
         merc_offers.len()
     } else {
-        catalog.len()
+        visible.len()
     };
+    if selling || merc_mode {
+        item = item.min(row_count.saturating_sub(1));
+    } else if !visible.contains(&item) {
+        item = visible.first().copied().unwrap_or(0);
+    }
+    if is_key_pressed(KeyCode::Up) {
+        item = item.saturating_sub(1);
+    }
+    if is_key_pressed(KeyCode::Down) && item + 1 < row_count {
+        item += 1;
+    }
+
     let area = super::menu::modal_frame(
         &format!("Tienda — {}", game.mission_name()),
-        700.0,
-        (rows_count as f32 * 34.0 + 300.0).clamp(340.0, screen_height() - 70.0),
+        (screen_width() - 40.0).min(1040.0),
+        (screen_height() - 50.0).clamp(420.0, 760.0),
     );
     let mouse = mouse_position();
     let mp = vec2(mouse.0, mouse.1);
     let clicked = is_mouse_button_pressed(MouseButton::Left);
-    let mut y = area.y + 18.0;
 
-    // Héroes (fila de pestañas).
+    // Cabecera: héroe comprador/vendedor y oro del grupo.
+    let mut y = area.y - 4.0;
     super::menu::text(
         &format!(
-            "Héroe {} (1-4) · oro del grupo: {}",
-            if selling { "vendedor" } else { "comprador" },
+            "{} · oro del grupo: {}",
+            if selling {
+                "Mercado Negro"
+            } else {
+                "Armería y Alquimista"
+            },
             game.group_gold()
         ),
         area.x,
-        y,
-        16.0,
-        super::menu::GOLD,
+        y + 16.0,
+        15.0,
+        pal.gold,
     );
-    y += 12.0;
+    y += 22.0;
     let mut hx = area.x;
     for (i, id) in heroes.iter().enumerate() {
         if let Some(hero) = game.board.entity(*id) {
             let label = format!("{} {} · {} oro", i + 1, hero.name(), hero.gold);
-            let bw = measure_text(&label, None, 15, 1.0).width + 26.0;
-            let r = macroquad::math::Rect::new(hx, y, bw, 30.0);
-            let hover = mp.x >= r.x && mp.x <= r.x + r.w && mp.y >= r.y && mp.y <= r.y + r.h;
-            draw_rectangle(
-                r.x,
-                r.y,
-                r.w,
-                r.h,
+            let bw = measure_text(&label, None, 14, 1.0).width + 22.0;
+            let r = Rect::new(hx, y, bw, 28.0);
+            let hover = super::ui::point_in(r, mp);
+            super::ui::beveled_panel(
+                r,
                 if i == hero_pos || hover {
-                    super::menu::PANEL_HOVER
+                    pal.panel_hi
                 } else {
-                    super::menu::PANEL
+                    pal.panel
                 },
+                if i == hero_pos { pal.gold } else { pal.bronze },
+                i == hero_pos,
             );
-            draw_rectangle_lines(
-                r.x,
-                r.y,
-                r.w,
-                r.h,
-                1.0,
-                if i == hero_pos {
-                    super::menu::GOLD
-                } else {
-                    super::menu::EDGE
-                },
+            super::menu::text_centered(
+                &label,
+                r.x + r.w / 2.0,
+                r.y + 19.0,
+                14.0,
+                if i == hero_pos { pal.gold_hi } else { pal.text },
             );
-            super::menu::text(&label, r.x + 12.0, r.y + 21.0, 15.0, WHITE);
-            if hover && clicked {
+            if hover && clicked && i != hero_pos {
                 hero_pos = i;
                 item = 0;
+                ui.shop_scroll = 0;
             }
-            hx += bw + 8.0;
+            hx += bw + 6.0;
         }
     }
-    y += 44.0;
+    y += 34.0;
 
+    // Pestañas de filtro (compra) o aviso de venta.
     if selling {
         super::menu::text(
-            "MERCADO NEGRO · Venta (precio = mitad, redondeado hacia abajo)",
+            "MERCADO NEGRO · selecciona un objeto y pulsa Vender (precio = mitad)",
             area.x,
-            y + 17.0,
-            15.0,
-            super::menu::GOLD,
+            y + 15.0,
+            14.0,
+            pal.gold,
         );
-        y += 34.0;
-        if offers.is_empty() {
-            super::menu::text(
-                "  (No hay objetos vendibles en la mochila de este Héroe.)",
-                area.x + 12.0,
-                y + 22.0,
-                15.0,
-                super::menu::MUTED,
-            );
-        }
-        for (pos, (label, slot, price)) in offers.iter().enumerate() {
-            let r = macroquad::math::Rect::new(area.x, y, area.w, 32.0);
-            let hover = mp.x >= r.x && mp.x <= r.x + r.w && mp.y >= r.y && mp.y <= r.y + r.h;
-            draw_rectangle(
-                r.x,
-                r.y,
-                r.w,
-                r.h,
-                if pos == item || hover {
-                    super::menu::PANEL_HOVER
-                } else {
-                    super::menu::PANEL
-                },
-            );
-            draw_rectangle_lines(
-                r.x,
-                r.y,
-                r.w,
-                r.h,
-                1.0,
-                if pos == item {
-                    super::menu::GOLD
-                } else {
-                    super::menu::EDGE
-                },
-            );
-            super::menu::text(
-                &format!("{}", pos + 1),
-                r.x + 10.0,
-                r.y + 22.0,
-                16.0,
-                super::menu::MUTED,
-            );
-            super::menu::text(label, r.x + 52.0, r.y + 22.0, 16.0, WHITE);
-            super::menu::text(
-                &format!("Vender por {price} oro"),
-                r.x + r.w - 150.0,
-                r.y + 22.0,
-                15.0,
-                super::menu::GOLD,
-            );
-            if hover && clicked {
-                item = pos;
-                sell = Some(*slot);
-            }
-            y += 34.0;
-        }
+        y += 26.0;
     } else {
-        // Filtro de artículos (también se puede pulsar con el ratón).
-        super::menu::text("Filtro (F):", area.x, y + 17.0, 15.0, super::menu::GOLD);
-        let mut fx = area.x + 92.0;
+        let filter_label = "Filtro (F):";
+        let filter_label_px = super::menu::scaled(14.0).round().max(1.0) as u16;
+        super::menu::text(filter_label, area.x, y + 16.0, 14.0, pal.gold);
+        let label_w = measure_text(filter_label, None, filter_label_px, 1.0).width + 8.0;
+        let mut fx = area.x + label_w;
+        let mut row_y = y;
         for candidate in super::state::ShopFilter::ALL {
             let label = candidate.label();
-            let bw = measure_text(label, None, 14, 1.0).width + 20.0;
-            let r = macroquad::math::Rect::new(fx, y, bw, 24.0);
-            let hover = mp.x >= r.x && mp.x <= r.x + r.w && mp.y >= r.y && mp.y <= r.y + r.h;
-            let selected = candidate == filter;
-            draw_rectangle(
-                r.x,
-                r.y,
-                r.w,
-                r.h,
-                if selected || hover {
-                    super::menu::PANEL_HOVER
-                } else {
-                    super::menu::PANEL
-                },
-            );
-            draw_rectangle_lines(
-                r.x,
-                r.y,
-                r.w,
-                r.h,
+            let bw = measure_text(
+                label,
+                None,
+                super::menu::scaled(13.0).round().max(1.0) as u16,
                 1.0,
-                if selected {
-                    super::menu::GOLD
+            )
+            .width
+                + 20.0;
+            if fx + bw > area.x + area.w - 8.0 && fx > area.x + label_w {
+                fx = area.x;
+                row_y += 28.0;
+            }
+            let r = Rect::new(fx, row_y, bw, 24.0);
+            let hover = super::ui::point_in(r, mp);
+            let selected = candidate == filter;
+            super::ui::beveled_panel(
+                r,
+                if selected || hover {
+                    pal.panel_hi
                 } else {
-                    super::menu::EDGE
+                    pal.panel
                 },
+                if selected { pal.gold } else { pal.bronze },
+                selected,
             );
             super::menu::text_centered(
                 label,
                 r.x + r.w / 2.0,
                 r.y + 17.0,
-                14.0,
-                if selected { super::menu::GOLD } else { WHITE },
+                13.0,
+                if selected { pal.gold_hi } else { pal.text },
             );
             if hover && clicked && !selected {
                 filter = candidate;
-                visible = if candidate == super::state::ShopFilter::Mercenaries {
-                    let count = selected_hero
-                        .map(|hero| game.mercenary_offers_for(hero).len())
-                        .unwrap_or(0);
-                    (0..count).collect()
-                } else {
-                    shop_visible_indices(filter, &catalog)
-                };
-                item = visible.first().copied().unwrap_or(0);
+                item = 0;
+                ui.shop_scroll = 0;
             }
-            fx += bw + 6.0;
+            fx += bw + 5.0;
         }
-        y += 34.0;
+        y = row_y + 30.0;
+    }
 
-        if no_shop {
-            super::menu::text_centered(
-                "Esta misión no permite comprar antes de la siguiente.",
-                area.x + area.w / 2.0,
-                y + 24.0,
-                17.0,
-                super::menu::MUTED,
-            );
+    // Construye las filas de la lista según el modo activo.
+    let group_gold = game.group_gold();
+    let selected_hero_entity = selected_hero.and_then(|id| game.board.entity(id));
+    let mut entries: Vec<ShopEntry> = Vec::new();
+    if selling && black_market {
+        for (label, slot, price) in &offers {
+            entries.push(ShopEntry {
+                icon: super::item_icons::ItemIcon::Artifact,
+                title: label.clone(),
+                desc: "Se vende al Mercado Negro".to_string(),
+                price: *price,
+                extra: String::new(),
+                action: ShopEntryAction::Sell(*slot),
+                disabled: None,
+            });
         }
+    } else if merc_mode {
+        for offer in &merc_offers {
+            let weapon = if offer.card_id.contains("ballester") {
+                "Ballesta"
+            } else {
+                "Espada Ancha"
+            };
+            let extra = if offer.hired {
+                " · CONTRATADO".to_string()
+            } else if offer.discount {
+                " · renovación con Cuerno".to_string()
+            } else if offer.survivor {
+                format!(" · superviviente ({} con Cuerno)", offer.base_price / 2)
+            } else {
+                String::new()
+            };
+            let disabled = if offer.hired {
+                Some("Ya está contratado para la próxima misión.".to_string())
+            } else if group_gold < offer.price {
+                Some(format!("Faltan {} de oro.", offer.price - group_gold))
+            } else {
+                None
+            };
+            entries.push(ShopEntry {
+                icon: super::item_icons::weapon_icon(weapon),
+                title: format!("{} — {} oro", offer.name, offer.price),
+                desc: offer.description.clone(),
+                price: offer.price,
+                extra,
+                action: ShopEntryAction::Hire(offer.card_id.clone()),
+                disabled,
+            });
+        }
+    } else {
+        for &i in &visible {
+            let shop_item = &catalog[i];
+            let shop_title = crate::game::cartas::titulo_o(&shop_item.name, &shop_item.name);
+            let shop_desc = if shop_item.id == "potion_heal" {
+                shop_item.description.to_string()
+            } else {
+                crate::game::cartas::texto_o(&shop_item.name, &shop_item.description).to_string()
+            };
+            let delta = if let crate::game::shop::ShopEffect::Weapon(w) = &shop_item.effect {
+                selected_hero_entity
+                    .and_then(|h| h.weapon.as_ref())
+                    .map(|cur| w.attack_dice as i32 - cur.attack_dice as i32)
+                    .unwrap_or(0)
+            } else {
+                0
+            };
+            let extra = if delta > 0 {
+                format!("Ataque +{delta} respecto a tu arma actual")
+            } else if delta < 0 {
+                format!("Ataque {delta} respecto a tu arma actual")
+            } else {
+                String::new()
+            };
+            let mut disabled = None;
+            if no_shop {
+                disabled = Some("Esta misión no permite comprar.".to_string());
+            } else if let Some(hero) = selected_hero_entity
+                && let Some(reason) = crate::game::shop::class_deny_reason(hero, shop_item)
+            {
+                disabled = Some(reason);
+            } else if group_gold < shop_item.price {
+                disabled = Some(format!("Faltan {} de oro.", shop_item.price - group_gold));
+            }
+            let title = if extra.is_empty() {
+                format!("{shop_title} — {} oro", shop_item.price)
+            } else {
+                format!("{shop_title} — {} oro · {extra}", shop_item.price)
+            };
+            entries.push(ShopEntry {
+                icon: shop_item_icon(shop_item),
+                title,
+                desc: shop_desc,
+                price: shop_item.price,
+                extra,
+                action: ShopEntryAction::Buy(i),
+                disabled,
+            });
+        }
+    }
 
-        // Artículos / Mercenarios.
-        if visible.is_empty() {
-            super::menu::text(
-                if merc_mode {
-                    "  (No hay mercenarios disponibles en esta campaña.)"
-                } else {
-                    "  (No hay artículos en este filtro.)"
-                },
-                area.x + 12.0,
-                y + 22.0,
-                15.0,
-                super::menu::MUTED,
-            );
+    // Lista con scroll a la izquierda; detalle y botón de acción a la derecha.
+    let footer_h = 58.0;
+    let detail_w = (area.w * 0.38).clamp(220.0, 370.0);
+    let list_w = (area.w - detail_w - 22.0).max(220.0);
+    let list_rect = Rect::new(
+        area.x,
+        y,
+        list_w,
+        (area.y + area.h - footer_h - y).max(80.0),
+    );
+    let detail = Rect::new(area.x + list_w + 14.0, y, detail_w, list_rect.h);
+    super::ui::beveled_panel(list_rect, pal.panel, pal.bronze, false);
+    super::ui::beveled_panel(detail, pal.panel, pal.bronze, false);
+
+    let row_h = (super::menu::scaled(15.0) + super::menu::scaled(12.0) + 15.0).max(42.0);
+    let visible_rows = (list_rect.h / row_h).floor().max(1.0) as usize;
+    let max_scroll = row_count.saturating_sub(visible_rows);
+    let over_list = super::ui::point_in(list_rect, mp);
+    let wheel = mouse_wheel().1;
+    if over_list && wheel.abs() > 0.01 {
+        if wheel > 0.0 {
+            ui.shop_scroll = ui.shop_scroll.saturating_sub(1);
+        } else {
+            ui.shop_scroll = (ui.shop_scroll + 1).min(max_scroll);
         }
-        if merc_mode {
-            for (pos, offer) in merc_offers.iter().enumerate() {
-                let r = macroquad::math::Rect::new(area.x, y, area.w, 32.0);
-                let hover = mp.x >= r.x && mp.x <= r.x + r.w && mp.y >= r.y && mp.y <= r.y + r.h;
-                draw_rectangle(
-                    r.x,
-                    r.y,
-                    r.w,
-                    r.h,
-                    if pos == item || hover {
-                        super::menu::PANEL_HOVER
-                    } else {
-                        super::menu::PANEL
-                    },
-                );
-                draw_rectangle_lines(
-                    r.x,
-                    r.y,
-                    r.w,
-                    r.h,
+    }
+    if let Some(pos) = if selling || merc_mode {
+        Some(item)
+    } else {
+        visible.iter().position(|idx| *idx == item)
+    } {
+        if pos < ui.shop_scroll {
+            ui.shop_scroll = pos;
+        } else if pos >= ui.shop_scroll + visible_rows {
+            ui.shop_scroll = pos + 1 - visible_rows;
+        }
+    }
+    ui.shop_scroll = ui.shop_scroll.min(max_scroll);
+    if row_count == 0 {
+        super::menu::text(
+            if selling {
+                "  (No hay objetos vendibles en la mochila de este Héroe.)"
+            } else if merc_mode {
+                "  (No hay mercenarios disponibles en esta campaña.)"
+            } else if no_shop {
+                "  (Esta misión no permite comprar antes de la siguiente.)"
+            } else {
+                "  (No hay artículos en este filtro.)"
+            },
+            list_rect.x + 14.0,
+            list_rect.y + 28.0,
+            15.0,
+            pal.text_muted,
+        );
+    }
+    for slot in 0..visible_rows {
+        let pos = ui.shop_scroll + slot;
+        let Some(entry) = entries.get(pos) else {
+            break;
+        };
+        let r = Rect::new(
+            list_rect.x + 4.0,
+            list_rect.y + 4.0 + slot as f32 * row_h,
+            list_w - 20.0,
+            row_h - 4.0,
+        );
+        let hover = super::ui::point_in(r, mp);
+        let selected = if selling || merc_mode {
+            pos == item
+        } else {
+            matches!(entry.action, ShopEntryAction::Buy(idx) if idx == item)
+        };
+        super::ui::beveled_panel(
+            r,
+            if selected {
+                pal.panel_hi
+            } else if hover {
+                Color::new(
+                    (pal.panel.r + 0.03).min(1.0),
+                    (pal.panel.g + 0.025).min(1.0),
+                    (pal.panel.b + 0.04).min(1.0),
                     1.0,
-                    if pos == item {
-                        super::menu::GOLD
-                    } else {
-                        super::menu::EDGE
-                    },
-                );
-                let weapon = if offer.card_id.contains("ballester") {
-                    "Ballesta"
-                } else {
-                    "Espada Ancha"
-                };
-                let icon = super::item_icons::weapon_icon(weapon);
-                super::item_icons::draw_item_icon(
-                    icon,
-                    Rect::new(r.x + 28.0, r.y + 3.0, 26.0, 26.0),
-                );
-                super::menu::text(
-                    &format!("{}", pos + 1),
-                    r.x + 8.0,
-                    r.y + 22.0,
-                    16.0,
-                    super::menu::MUTED,
-                );
-                let suffix = if offer.hired {
-                    " · CONTRATADO".to_string()
-                } else if offer.discount {
-                    format!(" · renovación {} oro (Cuerno)", offer.price)
-                } else if offer.survivor {
-                    format!(" · superviviente ({} con Cuerno)", offer.base_price / 2)
-                } else {
-                    String::new()
-                };
-                super::menu::text(
-                    &format!("{} — {} oro{suffix}", offer.name, offer.price),
-                    r.x + 60.0,
-                    r.y + 22.0,
-                    17.0,
-                    if offer.hired {
-                        Color::new(0.60, 0.90, 0.65, 1.0)
-                    } else {
-                        WHITE
-                    },
-                );
-                super::menu::text(
-                    &super::menu::ellipsis(&offer.description, r.w - 330.0, 14),
-                    r.x + 330.0,
-                    r.y + 21.0,
-                    14.0,
-                    super::menu::MUTED,
-                );
-                if hover && clicked {
-                    item = pos;
-                    hire = Some(offer.card_id.clone());
+                )
+            } else {
+                pal.panel
+            },
+            if selected { pal.gold } else { pal.bronze },
+            selected,
+        );
+        let icon_s = (r.h - 10.0).clamp(22.0, 30.0);
+        super::item_icons::draw_item_icon(
+            entry.icon,
+            Rect::new(r.x + 10.0, r.y + (r.h - icon_s) * 0.5, icon_s, icon_s),
+        );
+        let title_y = r.y + super::menu::scaled(15.0) + 4.0;
+        super::menu::text(
+            &super::menu::ellipsis(&entry.title, r.w - 62.0, 15),
+            r.x + 46.0,
+            title_y,
+            15.0,
+            if entry.disabled.is_some() {
+                pal.text_muted
+            } else if selected {
+                pal.gold_hi
+            } else {
+                pal.text
+            },
+        );
+        super::menu::text(
+            &super::menu::ellipsis(&entry.desc, r.w - 62.0, 12),
+            r.x + 46.0,
+            title_y + super::menu::scaled(12.0) + 2.0,
+            12.0,
+            pal.text_muted,
+        );
+        if hover && clicked && !guarded {
+            match entry.action {
+                ShopEntryAction::Buy(idx) => item = idx,
+                _ => item = pos,
+            }
+        }
+    }
+    let track = Rect::new(
+        list_rect.x + list_rect.w - 11.0,
+        list_rect.y + 4.0,
+        8.0,
+        list_rect.h - 8.0,
+    );
+    if max_scroll > 0 {
+        draw_rectangle(
+            track.x,
+            track.y,
+            track.w,
+            track.h,
+            Color::new(0.04, 0.03, 0.06, 0.9),
+        );
+        draw_rectangle_lines(track.x, track.y, track.w, track.h, 1.0, pal.bronze);
+        let thumb_h = (track.h * visible_rows as f32 / row_count as f32)
+            .max(26.0)
+            .min(track.h);
+        let t = ui.shop_scroll as f32 / max_scroll as f32;
+        draw_rectangle(
+            track.x + 1.0,
+            track.y + t * (track.h - thumb_h),
+            track.w - 2.0,
+            thumb_h,
+            pal.gold,
+        );
+    }
+
+    // Panel de detalle del elemento seleccionado.
+    let selected_entry = if selling || merc_mode {
+        entries.get(item)
+    } else {
+        entries
+            .iter()
+            .find(|e| matches!(e.action, ShopEntryAction::Buy(idx) if idx == item))
+    };
+    let mut do_action = false;
+    let action_label = if selling {
+        "Vender"
+    } else if merc_mode {
+        "Contratar"
+    } else {
+        "Comprar"
+    };
+    {
+        let dx = detail.x + 12.0;
+        let dw = detail.w - 24.0;
+        let mut dy = detail.y + 20.0;
+        if let Some(hero) = selected_hero_entity {
+            super::menu::text(
+                &format!("{} · {} oro", hero.name(), hero.gold),
+                dx,
+                dy,
+                15.0,
+                pal.gold,
+            );
+            dy += 20.0;
+            let weapon = hero
+                .weapon
+                .as_ref()
+                .map(|w| format!("{} ({}D)", w.name, w.attack_dice))
+                .unwrap_or_else(|| "Sin arma".to_string());
+            super::menu::text(
+                &super::menu::ellipsis(&format!("Arma actual: {weapon}"), dw, 13),
+                dx,
+                dy,
+                13.0,
+                pal.text_muted,
+            );
+            dy += 20.0;
+        }
+        super::ui::section_label("Detalle", dx, dy, dw);
+        dy += 22.0;
+        if let Some(entry) = selected_entry {
+            let icon_r = Rect::new(dx, dy, 44.0, 44.0);
+            super::ui::beveled_panel(icon_r, pal.panel_hi, pal.bronze, false);
+            super::item_icons::draw_item_icon(
+                entry.icon,
+                Rect::new(icon_r.x + 8.0, icon_r.y + 8.0, 28.0, 28.0),
+            );
+            let title_lines = super::menu::wrap_all(&entry.title, dw - 58.0, 15);
+            let mut ty = dy + 16.0;
+            for line in title_lines.iter().take(3) {
+                super::menu::text(line, dx + 56.0, ty, 15.0, pal.gold_hi);
+                ty += 19.0;
+            }
+            dy += 52.0;
+            let desc_lines = super::menu::wrap_all(&entry.desc, dw, 14);
+            for line in desc_lines.iter().take(8) {
+                if dy > detail.y + detail.h - 94.0 {
+                    break;
                 }
-                y += 34.0;
+                super::menu::text(line, dx, dy, 14.0, pal.text);
+                dy += 19.0;
+            }
+            if !entry.extra.is_empty() {
+                for line in super::menu::wrap_all(&entry.extra, dw, 13) {
+                    if dy > detail.y + detail.h - 94.0 {
+                        break;
+                    }
+                    super::menu::text(&line, dx, dy, 13.0, pal.gold);
+                    dy += 18.0;
+                }
             }
         } else {
-            for (pos, &i) in visible.iter().enumerate() {
-                let shop_item = &catalog[i];
-                let r = macroquad::math::Rect::new(area.x, y, area.w, 32.0);
-                let hover = mp.x >= r.x && mp.x <= r.x + r.w && mp.y >= r.y && mp.y <= r.y + r.h;
-                draw_rectangle(
-                    r.x,
-                    r.y,
-                    r.w,
-                    r.h,
-                    if i == item || hover {
-                        super::menu::PANEL_HOVER
-                    } else {
-                        super::menu::PANEL
-                    },
+            super::menu::text(
+                "Selecciona un artículo de la lista.",
+                dx,
+                dy,
+                14.0,
+                pal.text_muted,
+            );
+        }
+        if let Some(entry) = selected_entry {
+            let btn_h = 40.0;
+            let btn_y = detail.y + detail.h - btn_h - 12.0;
+            let btn = Rect::new(detail.x + 12.0, btn_y, detail.w - 24.0, btn_h);
+            let hover = super::ui::point_in(btn, mp);
+            let can = entry.disabled.is_none() && !guarded && !(selling && offers.is_empty());
+            let label = if entry.disabled.is_some() {
+                "No disponible".to_string()
+            } else {
+                format!("{action_label} · {} oro (Enter)", entry.price)
+            };
+            if super::ui::button(
+                btn,
+                &label,
+                super::ui::ButtonKind::Primary,
+                hover,
+                false,
+                can,
+                clicked,
+            ) {
+                do_action = true;
+            }
+            if let Some(reason) = &entry.disabled {
+                super::menu::text_centered(
+                    &super::menu::ellipsis(reason, detail.w - 24.0, 12),
+                    detail.x + detail.w / 2.0,
+                    btn_y - 8.0,
+                    12.0,
+                    pal.danger,
                 );
-                draw_rectangle_lines(
-                    r.x,
-                    r.y,
-                    r.w,
-                    r.h,
-                    1.0,
-                    if i == item {
-                        super::menu::GOLD
-                    } else {
-                        super::menu::EDGE
-                    },
+            } else if selling {
+                // Confirmación explícita para que vender no sea un salto de fe.
+                super::menu::text_centered(
+                    "Pulsa Vender (o Enter) para confirmar",
+                    detail.x + detail.w / 2.0,
+                    btn_y - 8.0,
+                    12.0,
+                    pal.text_muted,
                 );
-                let icon = match &shop_item.effect {
-                    crate::game::shop::ShopEffect::Weapon(w) => {
-                        super::item_icons::weapon_icon(&w.name)
-                    }
-                    crate::game::shop::ShopEffect::Armor("helmet") => {
-                        super::item_icons::ItemIcon::Helmet
-                    }
-                    crate::game::shop::ShopEffect::Armor("shield") => {
-                        super::item_icons::ItemIcon::Shield
-                    }
-                    crate::game::shop::ShopEffect::Armor(_) => super::item_icons::ItemIcon::Armor,
-                    crate::game::shop::ShopEffect::Tools
-                    | crate::game::shop::ShopEffect::Bandolier
-                    | crate::game::shop::ShopEffect::Abrojos
-                    | crate::game::shop::ShopEffect::SmokeBomb
-                    | crate::game::shop::ShopEffect::ReagentCase => {
-                        super::item_icons::ItemIcon::Tools
-                    }
-                    crate::game::shop::ShopEffect::HolyWater => {
-                        super::item_icons::ItemIcon::HolyWater
-                    }
-                    crate::game::shop::ShopEffect::Potion(_) => super::item_icons::ItemIcon::Potion,
-                };
-                super::item_icons::draw_item_icon(
-                    icon,
-                    Rect::new(r.x + 28.0, r.y + 3.0, 26.0, 26.0),
-                );
-                super::menu::text(
-                    &format!("{}", pos + 1),
-                    r.x + 8.0,
-                    r.y + 22.0,
-                    16.0,
-                    super::menu::MUTED,
-                );
-                let delta = if let crate::game::shop::ShopEffect::Weapon(w) = &shop_item.effect {
-                    heroes
-                        .get(hero_pos)
-                        .and_then(|id| game.board.entity(*id))
-                        .and_then(|h| h.weapon.as_ref())
-                        .map(|cur| w.attack_dice as i32 - cur.attack_dice as i32)
-                        .unwrap_or(0)
-                } else {
-                    0
-                };
-                let delta_text = if delta > 0 {
-                    format!("  (+{delta})")
-                } else if delta < 0 {
-                    format!("  ({delta})")
-                } else {
-                    String::new()
-                };
-                let shop_title = crate::game::cartas::titulo_o(&shop_item.name, &shop_item.name);
-                let shop_desc = if shop_item.id == "potion_heal" {
-                    shop_item.description.to_string()
-                } else {
-                    crate::game::cartas::texto_o(&shop_item.name, &shop_item.description)
-                        .to_string()
-                };
-                super::menu::text(
-                    &format!("{shop_title} — {} oro{}", shop_item.price, delta_text),
-                    r.x + 60.0,
-                    r.y + 22.0,
-                    17.0,
-                    WHITE,
-                );
-                super::menu::text(
-                    &super::menu::ellipsis(&shop_desc, r.w - 330.0, 14),
-                    r.x + 330.0,
-                    r.y + 21.0,
-                    14.0,
-                    super::menu::MUTED,
-                );
-                if hover && clicked {
-                    item = i;
-                    buy = true;
-                }
-                y += 34.0;
             }
         }
     }
 
     // Pie: siguiente misión y ayuda.
-    let btn = macroquad::math::Rect::new(area.x, area.y + area.h - 46.0, 220.0, 38.0);
-    let hover = mp.x >= btn.x && mp.x <= btn.x + btn.w && mp.y >= btn.y && mp.y <= btn.y + btn.h;
-    draw_rectangle(
-        btn.x,
-        btn.y,
-        btn.w,
-        btn.h,
-        if hover {
-            super::menu::PANEL_HOVER
-        } else {
-            super::menu::PANEL
-        },
-    );
-    draw_rectangle_lines(btn.x, btn.y, btn.w, btn.h, 1.0, super::menu::EDGE);
-    super::menu::text_centered(
+    let btn = Rect::new(area.x, area.y + area.h - 46.0, 220.0, 36.0);
+    let hover = super::ui::point_in(btn, mp);
+    let next_clicked = super::ui::button(
+        btn,
         "Siguiente misión (N)",
-        btn.x + btn.w / 2.0,
-        btn.y + 25.0,
-        17.0,
-        super::menu::MUTED,
+        super::ui::ButtonKind::Secondary,
+        hover,
+        false,
+        true,
+        clicked,
     );
-    if hover && clicked {
-        next = true;
-    }
-    let footer = format!(
-        "↑ ↓ artículo · {} · 1-4 héroe · Enter {} · M mercenarios · P grupo · N siguiente · Esc cerrar",
-        if selling {
-            "V comprar"
-        } else if black_market {
-            "V vender · F filtro"
-        } else {
-            "F filtro"
-        },
-        if selling {
-            "vender"
-        } else if merc_mode {
-            "contratar"
-        } else {
-            "comprar"
-        }
-    );
-    super::menu::text_centered(
-        &footer,
-        area.x + area.w / 2.0,
-        area.y + area.h - 10.0,
-        13.0,
-        super::menu::MUTED,
-    );
-    if is_key_pressed(KeyCode::Escape) {
-        ui.close_modal();
-        return;
-    }
-    if let Some(slot) = sell {
-        if let Some(hero) = selected_hero {
-            let events = game.sell_item(hero, slot);
-            if let Some(event) = events.last() {
-                ui.status = super::panels::clean(&event.text());
-            }
-            item = item.min(offers.len().saturating_sub(1));
-        }
-    } else if let Some(card_id) = hire {
-        if let Some(hero) = selected_hero {
-            let events = game.hire_mercenary(hero, &card_id);
-            if let Some(event) = events.last() {
-                ui.status = super::panels::clean(&event.text());
-            }
-        }
-    } else if buy && !no_shop && !selling {
-        if let (Some(hero), Some(shop_item)) = (heroes.get(hero_pos).copied(), catalog.get(item)) {
-            let events = game.buy_for(hero, &shop_item.id);
-            if let Some(event) = events.last() {
-                ui.status = super::panels::clean(&event.text());
-            }
-        }
-    } else if next {
+    if next_clicked || is_key_pressed(KeyCode::N) {
         match game.next_mission() {
             Ok(true) => {
                 ui.status = "Comienza la siguiente misión.".to_string();
@@ -4450,30 +4975,74 @@ fn draw_shop(game: &mut GameState, ui: &mut UiState) {
                 ui.status = "No hay más misiones.".to_string();
             }
         }
-    } else if is_key_pressed(KeyCode::Enter) {
+    }
+    let footer = format!(
+        "↑ ↓ elegir · rueda lista · 1-4 héroe · Enter {} · {} · P grupo · N siguiente · Esc cerrar",
         if selling {
-            if let (Some(hero), Some(slot)) =
-                (selected_hero, offers.get(item).map(|(_, slot, _)| *slot))
-            {
-                let events = game.sell_item(hero, slot);
-                if let Some(event) = events.last() {
-                    ui.status = super::panels::clean(&event.text());
-                }
-            }
+            "vender"
         } else if merc_mode {
-            if let (Some(hero), Some(offer)) = (selected_hero, merc_offers.get(item)) {
-                let events = game.hire_mercenary(hero, &offer.card_id);
-                if let Some(event) = events.last() {
-                    ui.status = super::panels::clean(&event.text());
-                }
-            }
-        } else if !no_shop
-            && let (Some(hero), Some(shop_item)) =
-                (heroes.get(hero_pos).copied(), catalog.get(item))
+            "contratar"
+        } else {
+            "comprar"
+        },
+        if selling {
+            "V comprar".to_string()
+        } else if black_market {
+            "V vender · F filtro".to_string()
+        } else {
+            "F filtro".to_string()
+        }
+    );
+    super::menu::text_centered(
+        &super::menu::ellipsis(&footer, area.w - 16.0, 13),
+        area.x + area.w / 2.0,
+        area.y + area.h - 9.0,
+        13.0,
+        pal.text_muted,
+    );
+
+    if is_key_pressed(KeyCode::Escape) {
+        ui.close_modal();
+        return;
+    }
+    if !guarded && (is_key_pressed(KeyCode::Enter) || do_action) {
+        // Enter/clic ejecuta la acción del elemento seleccionado si es válida.
+        if let Some(entry) = selected_entry
+            && entry.disabled.is_none()
         {
-            let events = game.buy_for(hero, &shop_item.id);
-            if let Some(event) = events.last() {
-                ui.status = super::panels::clean(&event.text());
+            match &entry.action {
+                ShopEntryAction::Sell(slot) => {
+                    if let Some(hero) = selected_hero {
+                        let events = game.sell_item(hero, *slot);
+                        if let Some(event) = events.last() {
+                            ui.status = super::panels::clean(&event.text());
+                            ui.toast(ui.status.clone(), false);
+                        }
+                        ui.shop_scroll = 0;
+                    }
+                }
+                ShopEntryAction::Hire(card_id) => {
+                    if let Some(hero) = selected_hero {
+                        let card_id = card_id.clone();
+                        let events = game.hire_mercenary(hero, &card_id);
+                        if let Some(event) = events.last() {
+                            ui.status = super::panels::clean(&event.text());
+                            ui.toast(ui.status.clone(), false);
+                        }
+                    }
+                }
+                ShopEntryAction::Buy(idx) => {
+                    if let (Some(hero), Some(shop_item)) =
+                        (heroes.get(hero_pos).copied(), catalog.get(*idx))
+                    {
+                        let events = game.buy_for(hero, &shop_item.id);
+                        if let Some(event) = events.last() {
+                            ui.status = super::panels::clean(&event.text());
+                            let danger = ui.status.to_lowercase().contains("no ");
+                            ui.toast(ui.status.clone(), danger);
+                        }
+                    }
+                }
             }
         }
     }
@@ -4573,7 +5142,7 @@ fn draw_mission_summary_modal(game: &GameState, ui: &mut UiState) {
     lines.extend(summary_lines(game));
     lines.push(String::new());
     lines.push("La Armería y el Alquimista os esperan.".to_string());
-    if super::menu::message_modal("Resumen de misión", &lines, "Ir a la tienda (Enter)") {
+    if super::menu::message_modal(ui, "Resumen de misión", &lines, "Ir a la tienda (Enter)") {
         ui.modal = Modal::Shop {
             item: 0,
             hero_pos: 0,
@@ -4585,6 +5154,7 @@ fn draw_mission_summary_modal(game: &GameState, ui: &mut UiState) {
 
 /// Diario de misión (F4): objetivo, pistas de Mentor, notas y registro.
 fn draw_journal(game: &GameState, ui: &mut UiState) {
+    let pal = super::theme::active();
     let width = (screen_width() - 60.0).min(820.0);
     let height = (screen_height() - 80.0).clamp(340.0, 680.0);
     let area = super::menu::modal_frame("Diario de misión (F4)", width, height);
@@ -4595,64 +5165,60 @@ fn draw_journal(game: &GameState, ui: &mut UiState) {
     let mp = vec2(mouse.0, mouse.1);
     let clicked = is_mouse_button_pressed(MouseButton::Left);
     for (i, label) in tabs.iter().enumerate() {
-        let r = Rect::new(area.x + i as f32 * tab_w, area.y, tab_w - 4.0, 32.0);
-        let hover = mp.x >= r.x && mp.x <= r.x + r.w && mp.y >= r.y && mp.y <= r.y + r.h;
+        let r = Rect::new(area.x + i as f32 * tab_w, area.y - 4.0, tab_w - 4.0, 32.0);
+        let hover = super::ui::point_in(r, mp);
         let selected = i == ui.journal_tab;
-        draw_rectangle(
-            r.x,
-            r.y,
-            r.w,
-            r.h,
-            if selected {
-                Color::new(0.25, 0.21, 0.31, 1.0)
-            } else if hover {
-                super::menu::PANEL_HOVER
-            } else {
-                super::menu::PANEL
-            },
-        );
-        draw_rectangle_lines(
-            r.x,
-            r.y,
-            r.w,
-            r.h,
-            1.0,
-            if selected {
-                super::menu::GOLD
-            } else {
-                super::menu::EDGE
-            },
+        super::ui::beveled_panel(
+            r,
+            if selected { pal.panel_hi } else { pal.panel },
+            if selected { pal.gold } else { pal.bronze },
+            selected,
         );
         super::menu::text_centered(
             label,
             r.x + r.w / 2.0,
             r.y + 22.0,
             16.0,
-            if selected { super::menu::GOLD } else { WHITE },
+            if selected { pal.gold_hi } else { pal.text },
         );
-        if (hover && clicked)
+        if ((hover && clicked)
             || is_key_pressed(match i {
                 0 => KeyCode::Key1,
                 1 => KeyCode::Key2,
                 2 => KeyCode::Key3,
                 _ => KeyCode::Key4,
-            })
+            }))
+            && ui.journal_tab != i
         {
             ui.journal_tab = i;
+            ui.journal_scroll = 0;
         }
     }
-    if is_key_pressed(KeyCode::Left) || is_key_pressed(KeyCode::Q) {
-        ui.journal_tab = ui.journal_tab.saturating_sub(1);
+    if (is_key_pressed(KeyCode::Left) || is_key_pressed(KeyCode::Q)) && ui.journal_tab > 0 {
+        ui.journal_tab -= 1;
+        ui.journal_scroll = 0;
     }
-    if is_key_pressed(KeyCode::Right) || is_key_pressed(KeyCode::E) {
-        ui.journal_tab = (ui.journal_tab + 1).min(tabs.len() - 1);
+    if (is_key_pressed(KeyCode::Right) || is_key_pressed(KeyCode::E))
+        && ui.journal_tab + 1 < tabs.len()
+    {
+        ui.journal_tab += 1;
+        ui.journal_scroll = 0;
     }
     if is_key_pressed(KeyCode::Tab) {
         ui.journal_tab = (ui.journal_tab + 1) % tabs.len();
+        ui.journal_scroll = 0;
     }
-    let content = Rect::new(area.x, area.y + 42.0, area.w, area.h - 86.0);
-    let mut y = content.y + 8.0;
-    let bottom = content.y + content.h;
+
+    let content = Rect::new(area.x, area.y + 38.0, area.w - 4.0, area.h - 84.0);
+    let max_text_w = content.w - 34.0;
+    // Construye las líneas visuales de la pestaña activa.
+    let mut lines: Vec<(String, Color, f32)> = Vec::new();
+    let push_wrapped =
+        |text: &str, color: Color, size: f32, lines: &mut Vec<(String, Color, f32)>| {
+            for line in super::menu::wrap_all(text, max_text_w, size as u16) {
+                lines.push((line, color, size));
+            }
+        };
     match ui.journal_tab {
         0 => {
             let title = game
@@ -4660,112 +5226,36 @@ fn draw_journal(game: &GameState, ui: &mut UiState) {
                 .get(game.mission_index)
                 .map(|path| super::menu::map_title(path))
                 .unwrap_or_else(|| game.mission_name());
-            journal_block(
-                &mut y,
-                bottom,
-                content.x + 4.0,
-                content.w - 8.0,
-                &format!("Misión: {title}"),
-                super::menu::GOLD,
-                20.0,
-            );
-            journal_block(
-                &mut y,
-                bottom,
-                content.x + 4.0,
-                content.w - 8.0,
+            push_wrapped(&format!("Misión: {title}"), pal.gold, 20.0, &mut lines);
+            push_wrapped(
                 &format!("Ronda {} · {}", game.round, game.phase_text()),
-                super::menu::MUTED,
+                pal.text_muted,
                 15.0,
+                &mut lines,
             );
-            y += 6.0;
-            journal_block(
-                &mut y,
-                bottom,
-                content.x + 4.0,
-                content.w - 8.0,
-                "Objetivo",
-                super::menu::GOLD,
-                18.0,
-            );
-            journal_block(
-                &mut y,
-                bottom,
-                content.x + 4.0,
-                content.w - 8.0,
-                game.objective_text(),
-                WHITE,
-                17.0,
-            );
-            y += 10.0;
+            lines.push((String::new(), pal.text, 12.0));
+            push_wrapped("Objetivo", pal.gold, 18.0, &mut lines);
+            push_wrapped(game.objective_text(), pal.text, 17.0, &mut lines);
+            lines.push((String::new(), pal.text, 12.0));
             if let Some(intro) = game.board.map.intro.as_deref() {
-                journal_block(
-                    &mut y,
-                    bottom,
-                    content.x + 4.0,
-                    content.w - 8.0,
-                    "Introducción",
-                    super::menu::GOLD,
-                    18.0,
-                );
-                journal_block(
-                    &mut y,
-                    bottom,
-                    content.x + 4.0,
-                    content.w - 8.0,
-                    intro,
-                    WHITE,
-                    15.0,
-                );
+                push_wrapped("Introducción", pal.gold, 18.0, &mut lines);
+                push_wrapped(intro, pal.text, 15.0, &mut lines);
             }
         }
         1 => {
             let hints = game.mentor_hints();
             if hints.is_empty() {
-                journal_block(
-                    &mut y,
-                    bottom,
-                    content.x + 4.0,
-                    content.w - 8.0,
+                push_wrapped(
                     "No hay pistas disponibles ahora mismo.",
-                    super::menu::MUTED,
+                    pal.text_muted,
                     17.0,
+                    &mut lines,
                 );
             } else {
                 let revealed = ui.hints_revealed.max(1).min(hints.len());
                 for (i, hint) in hints.iter().take(revealed).enumerate() {
-                    journal_block(
-                        &mut y,
-                        bottom,
-                        content.x + 4.0,
-                        content.w - 8.0,
-                        &format!("{}. {hint}", i + 1),
-                        WHITE,
-                        17.0,
-                    );
-                    y += 4.0;
-                }
-                let btn = Rect::new(content.x + content.w - 230.0, bottom - 38.0, 226.0, 34.0);
-                let hover = point_in(btn, mp);
-                super::menu::panel_public(btn, hover, false);
-                let all = revealed >= hints.len();
-                super::menu::text_centered(
-                    if all {
-                        "Todas las pistas reveladas"
-                    } else {
-                        "Pedir pista a Mentor (P)"
-                    },
-                    btn.x + btn.w / 2.0,
-                    btn.y + 23.0,
-                    15.0,
-                    if all {
-                        super::menu::MUTED
-                    } else {
-                        super::menu::GOLD
-                    },
-                );
-                if !all && ((hover && clicked) || is_key_pressed(KeyCode::P)) {
-                    ui.hints_revealed = revealed + 1;
+                    push_wrapped(&format!("{}. {hint}", i + 1), pal.text, 17.0, &mut lines);
+                    lines.push((String::new(), pal.text, 8.0));
                 }
             }
         }
@@ -4791,84 +5281,118 @@ fn draw_journal(game: &GameState, ui: &mut UiState) {
                 }
             }
             if notes.is_empty() {
-                journal_block(
-                    &mut y,
-                    bottom,
-                    content.x + 4.0,
-                    content.w - 8.0,
+                push_wrapped(
                     "Aún no has descubierto notas ni pistas escritas.",
-                    super::menu::MUTED,
+                    pal.text_muted,
                     17.0,
+                    &mut lines,
                 );
             } else {
-                for note in notes.iter().rev().take(8).rev() {
-                    journal_block(
-                        &mut y,
-                        bottom,
-                        content.x + 4.0,
-                        content.w - 8.0,
-                        &format!("• {note}"),
-                        WHITE,
-                        16.0,
-                    );
-                    y += 6.0;
+                for note in &notes {
+                    push_wrapped(&format!("• {note}"), pal.text, 16.0, &mut lines);
+                    lines.push((String::new(), pal.text, 7.0));
                 }
             }
         }
         _ => {
-            let lines: Vec<String> = ui.log_view.iter().rev().take(22).cloned().collect();
-            if lines.is_empty() {
-                journal_block(
-                    &mut y,
-                    bottom,
-                    content.x + 4.0,
-                    content.w - 8.0,
-                    "El registro está vacío.",
-                    super::menu::MUTED,
-                    17.0,
-                );
+            if ui.log_view.is_empty() {
+                push_wrapped("El registro está vacío.", pal.text_muted, 17.0, &mut lines);
             } else {
-                for line in lines.into_iter().rev() {
-                    journal_block(
-                        &mut y,
-                        bottom,
-                        content.x + 4.0,
-                        content.w - 8.0,
-                        &line,
-                        WHITE,
-                        15.0,
-                    );
+                for line in &ui.log_view {
+                    push_wrapped(line, pal.text, 15.0, &mut lines);
+                    lines.push((String::new(), pal.text, 4.0));
                 }
             }
         }
     }
+    // Alturas por línea y scroll en píxeles.
+    let heights: Vec<f32> = lines
+        .iter()
+        .map(|(text, _, size)| {
+            if text.is_empty() {
+                super::menu::scaled(*size)
+            } else {
+                super::menu::scaled(*size) + 6.0
+            }
+        })
+        .collect();
+    let total_h: f32 = heights.iter().sum();
+    let view_h = content.h;
+    let max_scroll = (total_h - view_h).max(0.0);
+    let over = super::ui::point_in(Rect::new(area.x, area.y, area.w, area.h), mp);
+    let wheel = mouse_wheel().1;
+    if over && wheel.abs() > 0.01 {
+        let delta = if wheel > 0.0 { -54.0 } else { 54.0 };
+        ui.journal_scroll = ((ui.journal_scroll as f32 + delta).clamp(0.0, max_scroll)) as usize;
+    }
+    ui.journal_scroll = ui.journal_scroll.min(max_scroll as usize);
+    let mut y = content.y + super::menu::scaled(16.0) - ui.journal_scroll as f32;
+    for (i, (text, color, size)) in lines.iter().enumerate() {
+        let h = heights[i];
+        if !text.is_empty() {
+            let top = y - super::menu::scaled(*size);
+            if top >= content.y - 2.0 && y <= content.y + view_h + 2.0 {
+                super::menu::text(text, content.x + 8.0, y, *size, *color);
+            }
+        }
+        y += h;
+    }
+    let track = Rect::new(content.x + content.w - 12.0, content.y, 10.0, content.h);
+    if max_scroll > 0.0 {
+        draw_rectangle(
+            track.x,
+            track.y,
+            track.w,
+            track.h,
+            Color::new(0.04, 0.03, 0.06, 0.9),
+        );
+        draw_rectangle_lines(track.x, track.y, track.w, track.h, 1.0, pal.bronze);
+        let thumb_h = (track.h * (view_h / total_h).min(1.0)).max(28.0);
+        let t = (ui.journal_scroll as f32 / max_scroll).clamp(0.0, 1.0);
+        draw_rectangle(
+            track.x + 1.0,
+            track.y + t * (track.h - thumb_h),
+            track.w - 2.0,
+            thumb_h,
+            pal.gold,
+        );
+    }
+    // Botón contextual de pistas fijo en el pie.
+    if ui.journal_tab == 1 {
+        let hints = game.mentor_hints();
+        let revealed = ui.hints_revealed.max(1).min(hints.len().max(1));
+        let all = hints.is_empty() || revealed >= hints.len();
+        let btn = Rect::new(area.x + area.w - 238.0, area.y + area.h - 40.0, 230.0, 32.0);
+        let hover = super::ui::point_in(btn, mp);
+        if super::ui::button(
+            btn,
+            if all {
+                "Todas las pistas reveladas"
+            } else {
+                "Pedir pista a Mentor (P)"
+            },
+            super::ui::ButtonKind::Secondary,
+            hover,
+            false,
+            !all,
+            clicked,
+        ) || (!all && is_key_pressed(KeyCode::P))
+        {
+            ui.hints_revealed = revealed + 1;
+        }
+    }
     super::menu::text_centered(
-        "← → / 1-4 pestaña · P pedir pista · Esc cerrar",
+        "← → / 1-4 pestaña · rueda desplazar · Esc cerrar",
         area.x + area.w / 2.0,
-        area.y + area.h - 10.0,
-        14.0,
-        super::menu::MUTED,
+        area.y + area.h - 8.0,
+        13.0,
+        pal.text_muted,
     );
+    if is_key_pressed(KeyCode::Escape) {
+        ui.close_modal();
+    }
 }
 
 fn point_in(r: Rect, p: Vec2) -> bool {
     p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h
-}
-
-fn journal_block(
-    y: &mut f32,
-    bottom: f32,
-    x: f32,
-    max_w: f32,
-    text: &str,
-    color: Color,
-    size: f32,
-) {
-    for line in super::menu::wrap_all(text, max_w, size as u16) {
-        if *y > bottom {
-            break;
-        }
-        super::menu::text(&line, x, *y, size, color);
-        *y += 22.0;
-    }
 }

@@ -36,10 +36,15 @@ pub fn beveled_panel(rect: Rect, fill: Color, border: Color, selected: bool) {
         rect.w,
         rect.h,
         if selected { 2.0 } else { 1.0 },
-        if selected { theme::GOLD } else { border },
+        if selected {
+            theme::active().gold
+        } else {
+            border
+        },
     );
     if selected {
-        let glow = Color::new(theme::GOLD.r, theme::GOLD.g, theme::GOLD.b, 0.30);
+        let gold = theme::active().gold;
+        let glow = Color::new(gold.r, gold.g, gold.b, 0.30);
         draw_rectangle_lines(
             rect.x - 2.0,
             rect.y - 2.0,
@@ -52,40 +57,49 @@ pub fn beveled_panel(rect: Rect, fill: Color, border: Color, selected: bool) {
 }
 
 pub fn panel_public(rect: Rect, hovered: bool, selected: bool) {
+    let pal = theme::active();
     let fill = if hovered {
-        theme::PANEL_HOVER
+        pal.panel_hi
     } else if selected {
-        Color::new(0.18, 0.145, 0.225, 1.0)
+        Color::new(
+            (pal.panel.r + 0.045).min(1.0),
+            (pal.panel.g + 0.04).min(1.0),
+            (pal.panel.b + 0.045).min(1.0),
+            1.0,
+        )
     } else {
-        theme::PANEL
+        pal.panel
     };
-    beveled_panel(rect, fill, theme::EDGE, selected);
+    beveled_panel(rect, fill, pal.bronze, selected);
 }
 
 /// Marco de modal con fondo atenuado, doble borde y cabecera tipo placa.
 pub fn modal_frame(title: &str, w: f32, h: f32) -> Rect {
+    let pal = theme::active();
     let (sw, sh) = (screen_width(), screen_height());
     let w = w.min(sw - 40.0);
     let h = h.min(sh - 60.0);
-    draw_rectangle(0.0, 0.0, sw, sh, Color::new(0.02, 0.015, 0.03, 0.66));
+    draw_rectangle(0.0, 0.0, sw, sh, Color::new(0.02, 0.015, 0.03, 0.72));
     let r = Rect::new((sw - w) / 2.0, (sh - h) / 2.0, w, h);
-    beveled_panel(r, theme::PANEL, theme::EDGE, true);
-    // Cabecera con banda cálida y regla dorada.
+    // Sombra amplia de modal y superficie con elevación.
     draw_rectangle(
-        r.x + 2.0,
-        r.y + 2.0,
-        r.w - 4.0,
-        46.0,
-        Color::new(0.16, 0.12, 0.19, 1.0),
+        r.x + 10.0,
+        r.y + 14.0,
+        r.w,
+        r.h,
+        Color::new(0.0, 0.0, 0.0, 0.45),
     );
-    draw_rectangle(r.x + 2.0, r.y + 47.0, r.w - 4.0, 2.0, theme::GOLD);
-    draw_rectangle(r.x + 2.0, r.y + 46.0, r.w - 4.0, 1.0, theme::BRONZE);
+    beveled_panel(r, pal.panel, pal.bronze, true);
+    // Cabecera con banda cálida y regla dorada.
+    draw_rectangle(r.x + 2.0, r.y + 2.0, r.w - 4.0, 46.0, pal.panel_hi);
+    draw_rectangle(r.x + 2.0, r.y + 47.0, r.w - 4.0, 2.0, pal.gold);
+    draw_rectangle(r.x + 2.0, r.y + 46.0, r.w - 4.0, 1.0, pal.bronze);
     menu::text(
         &menu::ellipsis(title, r.w - 32.0, 22),
         r.x + 16.0,
         r.y + 32.0,
         22.0,
-        theme::GOLD_HI,
+        pal.gold_hi,
     );
     Rect::new(r.x + 16.0, r.y + 58.0, r.w - 32.0, r.h - 72.0)
 }
@@ -110,50 +124,48 @@ pub fn button(
     enabled: bool,
     clicked: bool,
 ) -> bool {
+    let pal = theme::active();
     let (fill, border, text_color) = match kind {
         ButtonKind::Primary => (
-            if hovered { theme::GOLD_HI } else { theme::GOLD },
-            theme::BRONZE,
-            theme::INK,
+            if hovered { pal.gold_hi } else { pal.gold },
+            pal.bronze,
+            pal.ink,
         ),
         ButtonKind::Secondary => (
             if hovered || selected {
-                theme::PANEL_HOVER
+                pal.panel_hi
             } else {
-                theme::PANEL
+                pal.panel
             },
-            if selected { theme::GOLD } else { theme::EDGE },
-            if enabled {
-                theme::TEXT
-            } else {
-                theme::TEXT_MUTED
-            },
+            if selected { pal.gold } else { pal.bronze },
+            if enabled { pal.text } else { pal.text_muted },
         ),
         ButtonKind::Ghost => (
             if hovered {
-                Color::new(0.20, 0.17, 0.26, 0.55)
+                Color::new(pal.panel_hi.r, pal.panel_hi.g, pal.panel_hi.b, 0.55)
             } else {
                 Color::new(0.0, 0.0, 0.0, 0.0)
             },
             if hovered {
-                theme::EDGE
+                pal.bronze
             } else {
                 Color::new(0.0, 0.0, 0.0, 0.0)
             },
-            if enabled {
-                theme::TEXT
-            } else {
-                theme::TEXT_MUTED
-            },
+            if enabled { pal.text } else { pal.text_muted },
         ),
         ButtonKind::Danger => (
             if hovered {
-                Color::new(0.78, 0.28, 0.23, 1.0)
+                Color::new(
+                    (pal.danger.r + 0.10).min(1.0),
+                    (pal.danger.g + 0.06).min(1.0),
+                    (pal.danger.b + 0.05).min(1.0),
+                    1.0,
+                )
             } else {
-                theme::DANGER
+                pal.danger
             },
             Color::new(0.45, 0.14, 0.12, 1.0),
-            theme::TEXT,
+            pal.text,
         ),
     };
     let offset = if hovered && enabled { -1.0 } else { 0.0 };
@@ -163,23 +175,25 @@ pub fn button(
     }
     let label = menu::ellipsis(label, rect.w - 10.0, 14);
     let cy = rect.y + rect.h * 0.5 + menu::scaled(5.0);
-    let color = if enabled {
-        text_color
-    } else {
-        theme::TEXT_MUTED
-    };
+    let color = if enabled { text_color } else { pal.text_muted };
     menu::text_centered(&label, rect.x + rect.w / 2.0, cy, 14.0, color);
     enabled && hovered && clicked
 }
 
 /// Marco de carta: pergamino, doble borde, cabecera y sombra.
 pub fn card_frame(rect: Rect, selected: bool, hovered: bool) -> Rect {
+    let pal = theme::active();
     let fill = if hovered {
-        theme::PARCHMENT
+        pal.parchment
     } else {
-        Color::new(0.89, 0.82, 0.68, 1.0)
+        Color::new(
+            pal.parchment.r * 0.96,
+            pal.parchment.g * 0.96,
+            pal.parchment.b * 0.96,
+            1.0,
+        )
     };
-    let border = if selected { theme::GOLD } else { theme::BRONZE };
+    let border = if selected { pal.gold } else { pal.bronze };
     beveled_panel(rect, fill, border, selected);
     // Banda de título.
     let title_h = 34.0_f32.min(rect.h * 0.28);
@@ -196,7 +210,7 @@ pub fn card_frame(rect: Rect, selected: bool, hovered: bool) -> Rect {
         rect.w - 6.0,
         title_h,
         1.0,
-        theme::PARCHMENT_SHADE,
+        pal.parchment_shade,
     );
     Rect::new(
         rect.x + 12.0,
@@ -204,6 +218,77 @@ pub fn card_frame(rect: Rect, selected: bool, hovered: bool) -> Rect {
         rect.w - 24.0,
         (rect.h - title_h - 22.0).max(8.0),
     )
+}
+
+/// Desplaza una lista con la rueda del ratón. Devuelve true si cambió.
+pub fn wheel_scroll(scroll: &mut usize, total: usize, visible: usize) -> bool {
+    if visible == 0 || total <= visible {
+        *scroll = 0;
+        return false;
+    }
+    let max_scroll = total - visible;
+    let before = *scroll;
+    let wheel = mouse_wheel().1;
+    if wheel > 0.01 {
+        *scroll = scroll.saturating_sub(1);
+    } else if wheel < -0.01 {
+        *scroll = (*scroll + 1).min(max_scroll);
+    }
+    *scroll = (*scroll).min(max_scroll);
+    *scroll != before
+}
+
+/// Barra de desplazamiento vertical de una lista.
+pub fn draw_scrollbar(scroll: usize, total: usize, visible: usize, track: Rect) {
+    if total <= visible || visible == 0 {
+        return;
+    }
+    let pal = theme::active();
+    draw_rectangle(
+        track.x,
+        track.y,
+        track.w,
+        track.h,
+        Color::new(0.04, 0.035, 0.06, 0.9),
+    );
+    draw_rectangle_lines(track.x, track.y, track.w, track.h, 1.0, pal.bronze);
+    let max_scroll = total - visible;
+    let thumb_h = (track.h * visible as f32 / total as f32)
+        .max(26.0)
+        .min(track.h);
+    let thumb_y = if max_scroll == 0 {
+        track.y
+    } else {
+        track.y + (scroll.min(max_scroll) as f32 / max_scroll as f32) * (track.h - thumb_h)
+    };
+    draw_rectangle(track.x + 2.0, thumb_y, track.w - 4.0, thumb_h, pal.gold);
+    draw_rectangle_lines(
+        track.x + 2.0,
+        thumb_y,
+        track.w - 4.0,
+        thumb_h,
+        1.0,
+        pal.gold_hi,
+    );
+}
+
+/// Asegura que una fila seleccionada quede dentro de la ventana visible.
+pub fn ensure_visible(index: usize, scroll: &mut usize, visible: usize) {
+    if visible == 0 {
+        return;
+    }
+    if index < *scroll {
+        *scroll = index;
+    } else if index >= *scroll + visible {
+        *scroll = index + 1 - visible;
+    }
+}
+
+/// Cabecera de sección para modales de gestión.
+pub fn section_label(text: &str, x: f32, y: f32, w: f32) {
+    let pal = theme::active();
+    menu::text(text, x, y, 15.0, pal.gold);
+    draw_rectangle(x, y + 5.0, w, 1.0, pal.bronze);
 }
 
 pub fn point_in(rect: Rect, p: Vec2) -> bool {

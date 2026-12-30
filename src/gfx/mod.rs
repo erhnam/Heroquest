@@ -77,12 +77,7 @@ impl GameScreen {
         apply_settings(&mut ui);
         let mut settings = settings::load();
         if !settings.tutorial_seen {
-            ui.notices.push_back(
-                "BIENVENIDO A HEROQUEST\n\nFlechas: mover. M: tirar movimiento. Clic en enemigo: ver su ficha. A y clic: atacar. C: magia. H: habilidades. S: buscar. G: recoger. E: personaje. P: grupo. F1: ayuda. F2: depuración y registro.\n\nEl turno empieza sin tirar: puedes andar el mínimo gratis o pulsar M para tirar."
-                    .to_string(),
-            );
-            ui.modal = Modal::Notice;
-            ui.modal_guard_until = get_time() + 0.20;
+            ui.tutorial_pending = true;
             settings.tutorial_seen = true;
             settings::save(&settings);
         }
@@ -219,6 +214,7 @@ fn apply_settings(ui: &mut UiState) {
     audio::set_muted(ui.muted);
     audio::set_music_enabled(ui.music);
     menu::set_font_scale(ui.font_scale);
+    theme::set_active(ui.high_contrast, ui.colorblind);
 }
 
 fn fresh_menu() -> menu::StartMenu {
@@ -230,9 +226,62 @@ fn fresh_menu() -> menu::StartMenu {
     }
 }
 
+/// Carga las fuentes del proyecto como fuente por defecto de Macroquad.
+/// DejaVu cubre tildes, eñes, flechas y símbolos de interfaz.
+fn install_fonts() {
+    if let Ok(body) = macroquad::text::load_ttf_font_from_bytes(include_bytes!(
+        "../../assets/fonts/DejaVuSans.ttf"
+    )) {
+        macroquad::text::set_default_font(body);
+    }
+    if let Ok(display) = macroquad::text::load_ttf_font_from_bytes(include_bytes!(
+        "../../assets/fonts/DejaVuSerif-Bold.ttf"
+    )) {
+        menu::set_display_font(display);
+    }
+}
+
 /// Bucle principal con menú, juego y editor. El motor no se toca: solo se
 /// lee el estado y se emiten `Action`s.
 pub async fn run() {
+    install_fonts();
+    // Pantalla de carga breve mientras Macroquad decodifica los PNG.
+    clear_background(Color::new(0.051, 0.043, 0.071, 1.0));
+    let (sw, sh) = (screen_width(), screen_height());
+    draw_rectangle(
+        sw * 0.5 - 190.0,
+        sh * 0.5 - 70.0,
+        380.0,
+        140.0,
+        Color::new(0.133, 0.106, 0.173, 1.0),
+    );
+    draw_rectangle_lines(
+        sw * 0.5 - 190.0,
+        sh * 0.5 - 70.0,
+        380.0,
+        140.0,
+        2.0,
+        Color::new(0.851, 0.706, 0.353, 1.0),
+    );
+    let loading = "HEROQUEST";
+    let lw = measure_text(loading, None, 42, 1.0).width;
+    draw_text(
+        loading,
+        sw * 0.5 - lw / 2.0,
+        sh * 0.5 - 8.0,
+        42.0,
+        Color::new(0.957, 0.871, 0.604, 1.0),
+    );
+    let sub = "Preparando la mazmorra…";
+    let sw2 = measure_text(sub, None, 20, 1.0).width;
+    draw_text(
+        sub,
+        sw * 0.5 - sw2 / 2.0,
+        sh * 0.5 + 32.0,
+        20.0,
+        Color::new(0.914, 0.847, 0.706, 1.0),
+    );
+    next_frame().await;
     let assets = assets::Assets::load().await;
     audio::init().await;
     let initial = settings::load();
@@ -240,6 +289,7 @@ pub async fn run() {
     audio::set_muted(initial.muted);
     audio::set_music_enabled(initial.music);
     menu::set_font_scale(initial.font_scale.clamp(0.8, 1.6));
+    theme::set_active(initial.high_contrast, initial.colorblind);
     let missing = assets.missing();
     if !missing.is_empty() {
         eprintln!("PNG no encontrados (fallback a letras): {missing:?}");
@@ -248,15 +298,13 @@ pub async fn run() {
     let (sw, sh) = macroquad::miniquad::window::screen_size();
     macroquad::window::request_new_screen_size((sw - 40.0).max(800.0), (sh - 90.0).max(600.0));
     let mut screen = Screen::Menu(fresh_menu());
+    let mut fullscreen = false;
     loop {
         if is_key_pressed(KeyCode::F11) {
-            let mut full = false;
-            if let Screen::Menu(m) = &screen {
-                full = m.fullscreen;
-            }
-            set_fullscreen(!full);
+            fullscreen = !fullscreen;
+            set_fullscreen(fullscreen);
             if let Screen::Menu(m) = &mut screen {
-                m.fullscreen = !full;
+                m.fullscreen = fullscreen;
             }
         }
         let custom_cursor = matches!(
@@ -437,14 +485,11 @@ fn missions_frame(b: &mut menu::MissionBrowser, assets: &assets::Assets) -> Opti
     use menu::{MissionChoice, MissionOrigin};
     let origin = b.origin;
     match menu::draw_missions(b, assets)? {
+        MissionChoice::Cards(path) => Some(Screen::CardPool {
+            picker: menu::CardPoolPicker::new(&path),
+            path,
+        }),
         MissionChoice::Pick(path) => {
-            let custom = profile::is_custom_mission_path(&path);
-            if custom {
-                return Some(Screen::CardPool {
-                    picker: menu::CardPoolPicker::new(&path),
-                    path,
-                });
-            }
             let starter = match (origin, &b.campaign) {
                 (MissionOrigin::Standalone, _) | (_, None) => Starter::Mission {
                     card_pool: crate::game::CardPool::for_mission_path(&path),
@@ -1164,6 +1209,49 @@ fn draw_objective_plate(game: &GameState, ui_state: &UiState) {
     );
 }
 
+/// Avisos breves no bloqueantes en la esquina inferior izquierda.
+fn draw_toasts(ui: &UiState) {
+    if ui.toasts.is_empty() || ui.modal != Modal::None {
+        return;
+    }
+    let pal = theme::palette(ui.high_contrast, ui.colorblind);
+    let max_w = (screen_width() * 0.42).clamp(240.0, 520.0);
+    let mut y = screen_height() - 98.0;
+    for toast in ui.toasts.iter().rev() {
+        let lines = menu::wrap_all(&toast.text, max_w - 28.0, 15);
+        let shown: Vec<String> = lines.into_iter().take(3).collect();
+        let h = shown.len() as f32 * 20.0 + 14.0;
+        y -= h;
+        if y < toolbar::TOP_H + 40.0 {
+            break;
+        }
+        let r = Rect::new(10.0, y, max_w, h);
+        ui::beveled_panel(
+            r,
+            pal.panel,
+            if toast.danger { pal.danger } else { pal.bronze },
+            false,
+        );
+        draw_rectangle(
+            r.x + 1.0,
+            r.y + 1.0,
+            3.0,
+            r.h - 2.0,
+            if toast.danger { pal.danger } else { pal.gold },
+        );
+        for (i, line) in shown.iter().enumerate() {
+            menu::text(
+                line,
+                r.x + 14.0,
+                r.y + 20.0 + i as f32 * 20.0,
+                15.0,
+                pal.text,
+            );
+        }
+        y -= 6.0;
+    }
+}
+
 /// Banda inferior con el mensaje de estado, con hasta dos líneas y elipsis.
 fn draw_status_plate(ui_state: &UiState) {
     if ui_state.status.trim().is_empty() {
@@ -1215,6 +1303,35 @@ fn draw_status_plate(ui_state: &UiState) {
 
 /// Un frame de partida. Devuelve la pantalla siguiente si hay transición.
 fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen> {
+    if let Some(exit) = screen.ui.pending_exit.take() {
+        match exit {
+            state::PendingExit::Quit => std::process::exit(0),
+            state::PendingExit::Menu => {
+                return Some(match screen.return_editor.take() {
+                    Some(ed) => Screen::Editor(*ed),
+                    None => Screen::Menu(fresh_menu()),
+                });
+            }
+            state::PendingExit::Missions => {
+                let campaign = match &screen.starter {
+                    Starter::Missions { missions, .. } => Some(profile::campaign_key_from_path(
+                        missions.first().map(String::as_str).unwrap_or(""),
+                    )),
+                    Starter::Mission { .. } => None,
+                };
+                return Some(Screen::Missions(menu::MissionBrowser {
+                    index: 0,
+                    scroll: 0,
+                    dragging_scroll: false,
+                    entries: Vec::new(),
+                    campaign,
+                    origin: menu::MissionOrigin::InGame,
+                }));
+            }
+        }
+    }
+    theme::set_active(screen.ui.high_contrast, screen.ui.colorblind);
+    screen.ui.tick_toasts();
     // F2: interruptor de depuración. Al revelar recarga la misión del disco
     // (para ver cambios del mapa sin salir); al pulsar de nuevo, oculta.
     if is_key_pressed(KeyCode::F2) {
@@ -1305,6 +1422,10 @@ fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen
             ui.prayer_hero = Some(hero);
             ui.prayer_selection.clear();
             ui.modal_index = 0;
+        } else if ui.tutorial_pending && ui.notices.is_empty() && ui.pending.is_empty() {
+            ui.tutorial_pending = false;
+            ui.modal = Modal::Tutorial { step: 0 };
+            ui.modal_guard_until = get_time() + 0.20;
         }
     }
     // Nueva misión (campaña): presenta su introducción antes de jugar.
@@ -1345,14 +1466,17 @@ fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen
                 ui.modal_index = 0;
             }
         } else {
-            ui.modal = Modal::GameOver;
-            if is_key_pressed(KeyCode::R) {
+            if !matches!(ui.modal, Modal::ConfirmExit { .. }) {
+                ui.modal = Modal::GameOver;
+            }
+            if is_key_pressed(KeyCode::R) || ui.pending_restart {
+                ui.pending_restart = false;
                 if let Ok(fresh) = screen.restart() {
                     *screen = fresh;
                 }
                 return None;
             }
-            if is_key_pressed(KeyCode::Q) {
+            if is_key_pressed(KeyCode::Q) && ui.modal == Modal::GameOver {
                 return Some(match screen.return_editor.take() {
                     Some(ed) => Screen::Editor(*ed),
                     None => Screen::Menu(fresh_menu()),
@@ -1394,9 +1518,6 @@ fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen
 
     // 1. Input → como mucho una Action por frame. Mientras hay dados por
     // ver, el input queda bloqueado en la bandeja.
-    if is_key_pressed(KeyCode::Q) {
-        std::process::exit(0);
-    }
     let mut pending = Vec::new();
     if ui.modal != Modal::Dice
         && ui.dice_queue.is_empty()
@@ -1537,8 +1658,9 @@ fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen
     // Objetivo siempre visible, sin abrir el panel de depuración.
     draw_objective_plate(game, ui);
     panels::draw(game, ui);
-    modals::draw(game, ui, assets);
     draw_status_plate(ui);
+    modals::draw(game, ui, assets);
+    draw_toasts(ui);
     let attack_pointer = ui.mode == state::InputMode::Attack
         && game.phase == Phase::HeroTurn
         && ui.modal == Modal::None;
@@ -1555,12 +1677,8 @@ fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen
 /// Un frame del editor de misiones.
 fn editor_frame(ed: &mut editor::EditorState, assets: &assets::Assets) -> Option<Screen> {
     use editor::{EditorOutcome, draw_editor, handle_editor};
-    let previous_scale = menu::font_scale();
-    let boost = (screen_height() / 1080.0).clamp(1.0, 1.25) * 1.22;
-    menu::set_font_scale((previous_scale * boost).min(1.6));
     draw_editor(ed, assets);
     let outcome = handle_editor(ed);
-    menu::set_font_scale(previous_scale);
     match outcome {
         EditorOutcome::Continue => None,
         EditorOutcome::Exit => Some(Screen::Menu(fresh_menu())),

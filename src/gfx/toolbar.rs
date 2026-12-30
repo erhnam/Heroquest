@@ -40,7 +40,7 @@ pub fn request_move_roll(game: &GameState, ui: &mut UiState) {
     }
 }
 
-fn open_spells(game: &GameState, ui: &mut UiState, only_scrolls: bool) {
+fn open_spells(game: &GameState, ui: &mut UiState) {
     if game.phase != Phase::HeroTurn {
         return;
     }
@@ -48,13 +48,7 @@ fn open_spells(game: &GameState, ui: &mut UiState, only_scrolls: bool) {
         ui.status = reason;
         return;
     }
-    if only_scrolls {
-        let has = game.current_hero().is_some_and(|h| !h.scrolls.is_empty());
-        if !has {
-            ui.status = "Sin pergaminos (se lanzan con C).".to_string();
-            return;
-        }
-    } else if game.available_casts().is_empty() {
+    if game.available_casts().is_empty() {
         ui.status =
             "No te quedan hechizos ni pergaminos (C). Las habilidades van con H.".to_string();
         return;
@@ -73,6 +67,14 @@ fn buttons(game: &GameState, ui: &UiState) -> Vec<Btn> {
         game.phase == Phase::HeroTurn && ui.modal == Modal::None && ui.dice_queue.is_empty();
     let pending = game.turn.pending_move;
     let in_trapdoor = game.current_hero().is_some_and(|h| h.in_trapdoor);
+    let can_act = game.turn.can_take_action();
+    let can_search = game.turn.can_take_search_action();
+    let has_targets = !game.valid_attack_targets().is_empty();
+    let has_casts = game.cast_block_reason().is_none() && !game.available_casts().is_empty();
+    let has_potion = game.current_hero().is_some_and(|h| !h.potions.is_empty());
+    let can_disarm = game
+        .current_hero()
+        .is_some_and(|h| h.has_tools || h.identity.can_always_disarm);
     let move_label = if in_trapdoor {
         "Trepar: flechas".into()
     } else {
@@ -113,22 +115,17 @@ fn buttons(game: &GameState, ui: &UiState) -> Vec<Btn> {
         Btn {
             id: "atacar",
             label: "Atacar".into(),
-            enabled: hero_turn,
+            enabled: hero_turn && can_act && has_targets,
         },
         Btn {
             id: "magia",
-            label: "Magia".into(),
-            enabled: hero_turn,
-        },
-        Btn {
-            id: "pergam",
-            label: "Pergamino".into(),
-            enabled: hero_turn,
+            label: "Lanzar".into(),
+            enabled: hero_turn && can_act && has_casts,
         },
         Btn {
             id: "potion",
             label: "Poción".into(),
-            enabled: hero_turn,
+            enabled: hero_turn && has_potion,
         },
         Btn {
             id: "equipo",
@@ -138,16 +135,16 @@ fn buttons(game: &GameState, ui: &UiState) -> Vec<Btn> {
         Btn {
             id: "trampa",
             label: "Desactivar".into(),
-            enabled: hero_turn,
+            enabled: hero_turn && can_act && can_disarm,
         },
         Btn {
             id: "buscar",
             label: "Buscar".into(),
-            enabled: hero_turn,
+            enabled: hero_turn && can_search,
         },
         Btn {
             id: "fin",
-            label: "Fin".into(),
+            label: "Fin de turno".into(),
             enabled: hero_turn,
         },
         Btn {
@@ -163,10 +160,63 @@ fn buttons(game: &GameState, ui: &UiState) -> Vec<Btn> {
     ]
 }
 
+/// Motivo legible para el tooltip de un botón deshabilitado.
+fn disabled_reason(game: &GameState, ui: &UiState, id: &str) -> String {
+    let hero_turn =
+        game.phase == Phase::HeroTurn && ui.modal == Modal::None && ui.dice_queue.is_empty();
+    if !hero_turn
+        && matches!(
+            id,
+            "atacar" | "magia" | "potion" | "equipo" | "trampa" | "buscar" | "fin" | "mover"
+        )
+    {
+        return "Espera a que termine la animación o la tirada actual.".to_string();
+    }
+    match id {
+        "mover" => {
+            if game.current_hero().is_some_and(|h| h.in_trapdoor) {
+                "Estás en una trampilla: usa una dirección para trepar.".to_string()
+            } else {
+                "Ya no te queda movimiento este turno.".to_string()
+            }
+        }
+        "atacar" => {
+            if !game.turn.can_take_action() {
+                "Ya has gastado tu acción principal este turno.".to_string()
+            } else {
+                "No hay enemigos al alcance de este héroe.".to_string()
+            }
+        }
+        "magia" => {
+            if let Some(reason) = game.cast_block_reason() {
+                reason
+            } else if game.turn.actions_used() >= 2 {
+                "Ya has realizado dos acciones este turno.".to_string()
+            } else {
+                "No te quedan hechizos ni pergaminos.".to_string()
+            }
+        }
+        "potion" => "No llevas pociones.".to_string(),
+        "trampa" => {
+            if !game.turn.can_take_action() {
+                "Ya has gastado tu acción principal este turno.".to_string()
+            } else {
+                "Necesitas herramientas de trampas para desactivar.".to_string()
+            }
+        }
+        "buscar" => {
+            if game.turn.search_taken {
+                "Ya has buscado en este turno.".to_string()
+            } else {
+                "No te quedan acciones para buscar.".to_string()
+            }
+        }
+        _ => "No disponible ahora mismo.".to_string(),
+    }
+}
+
 const GROUP_MOVE: &[&str] = &["mover", "dec", "count", "inc"];
-const GROUP_ACTIONS: &[&str] = &[
-    "atacar", "magia", "pergam", "potion", "equipo", "trampa", "buscar",
-];
+const GROUP_ACTIONS: &[&str] = &["atacar", "magia", "potion", "equipo", "trampa", "buscar"];
 const GROUP_SYSTEM: &[&str] = &["menu", "misiones"];
 const GROUPS: [&[&str]; 3] = [GROUP_MOVE, GROUP_ACTIONS, GROUP_SYSTEM];
 const FIN_ID: &str = "fin";
@@ -308,9 +358,9 @@ fn place_layout(
     let (inside, group, edge) = bar_gaps(mode, scale);
     let (tight_normal, tight_fin) = if mode == BarMode::Tight {
         // 13 botones normales + Fin algo más ancho, repartiendo el ancho útil.
-        let total_gaps = 10.0 * inside + 3.0 * group;
-        let usable = (x1 - x0 - 2.0 * edge - total_gaps).max(13.0 * 6.0);
-        let normal = usable / (13.0 + 1.15);
+        let total_gaps = 9.0 * inside + 3.0 * group;
+        let usable = (x1 - x0 - 2.0 * edge - total_gaps).max(12.0 * 6.0);
+        let normal = usable / (12.0 + 1.15);
         (normal, normal * 1.15)
     } else {
         (0.0, 0.0)
@@ -326,7 +376,7 @@ fn place_layout(
             button_width(id, find_btn(btns, id), mode, scale, measure)
         }
     };
-    let mut rects = Vec::with_capacity(14);
+    let mut rects = Vec::with_capacity(13);
     let mut dividers = Vec::with_capacity(3);
     let mut x = x0 + edge;
     for (gi, group_ids) in GROUPS.iter().enumerate() {
@@ -429,11 +479,7 @@ pub fn poll(game: &GameState, ui: &mut UiState) -> Option<Action> {
             None
         }
         "magia" => {
-            open_spells(game, ui, false);
-            None
-        }
-        "pergam" => {
-            open_spells(game, ui, true);
+            open_spells(game, ui);
             None
         }
         "potion" => {
@@ -458,11 +504,17 @@ pub fn poll(game: &GameState, ui: &mut UiState) -> Option<Action> {
         }
         "fin" => Some(Action::EndTurn),
         "menu" => {
-            ui.want_menu = true;
+            ui.modal = Modal::ConfirmExit {
+                action: super::state::PendingExit::Menu,
+            };
+            ui.modal_guard_until = macroquad::time::get_time() + 0.20;
             None
         }
         "misiones" => {
-            ui.want_missions = true;
+            ui.modal = Modal::ConfirmExit {
+                action: super::state::PendingExit::Missions,
+            };
+            ui.modal_guard_until = macroquad::time::get_time() + 0.20;
             None
         }
         _ => None,
@@ -642,7 +694,10 @@ fn tooltip_label(id: &str, label: &str) -> String {
         "dec" => "Menos movimiento".to_string(),
         "inc" => "Más movimiento".to_string(),
         "atacar" => "Atacar (A)".to_string(),
-        "magia" => "Magia (C)".to_string(),
+        "magia" => "Lanzar hechizos o pergaminos (C)".to_string(),
+        "potion" => "Pociones (V)".to_string(),
+        "equipo" => "Personaje y equipo (E)".to_string(),
+        "trampa" => "Desactivar trampa (D)".to_string(),
         "buscar" => "Buscar (S)".to_string(),
         "fin" => "Fin de turno (Espacio/Enter)".to_string(),
         "menu" => "Menú (F10)".to_string(),
@@ -726,6 +781,18 @@ pub fn draw(game: &GameState, ui: &UiState, assets: &super::assets::Assets) {
                 darken(pal.text_muted, 0.78),
                 darken(pal.text_muted, 0.72),
             )
+        } else if matches!(id, "menu" | "misiones") {
+            let (fill, border, text, icon_col) = if hovered {
+                (pal.panel_hi, pal.gold_hi, pal.text, pal.gold_hi)
+            } else {
+                (
+                    mix(pal.void, pal.panel, 0.65),
+                    mix(pal.bronze, pal.void, 0.25),
+                    pal.text_muted,
+                    pal.bronze,
+                )
+            };
+            (fill, border, text, icon_col)
         } else if active {
             (
                 mix(pal.bronze, pal.panel, 0.28),
@@ -769,15 +836,18 @@ pub fn draw(game: &GameState, ui: &UiState, assets: &super::assets::Assets) {
         );
     }
 
-    if layout.mode != BarMode::Full
-        && ui.modal == Modal::None
+    if ui.modal == Modal::None
         && let Some((id, rect)) = layout
             .rects
             .iter()
             .find(|(id, r)| *id != "count" && r.contains(mouse))
         && let Some(btn) = find_btn(&btns, id)
     {
-        draw_tooltip(*rect, &tooltip_label(id, &btn.label), layout.scale, &pal);
+        if !btn.enabled {
+            draw_tooltip(*rect, &disabled_reason(game, ui, id), layout.scale, &pal);
+        } else if layout.mode != BarMode::Full {
+            draw_tooltip(*rect, &tooltip_label(id, &btn.label), layout.scale, &pal);
+        }
     }
 }
 
@@ -1059,6 +1129,8 @@ struct HeroInfo {
     defense: u8,
     blow: u8,
     gold: u32,
+    actions_left: u8,
+    actions_total: u8,
 }
 
 struct HeroStyle {
@@ -1120,10 +1192,10 @@ fn hero_style(mode: HeroMode, scale: f32) -> HeroStyle {
 }
 
 struct HeroLabels {
-    labels: [String; 7],
-    icons: [bool; 7],
-    pips: [usize; 7],
-    filled: [usize; 7],
+    labels: [String; 8],
+    icons: [bool; 8],
+    pips: [usize; 8],
+    filled: [usize; 8],
 }
 
 fn hero_labels(mode: HeroMode, info: &HeroInfo) -> HeroLabels {
@@ -1137,14 +1209,15 @@ fn hero_labels(mode: HeroMode, info: &HeroInfo) -> HeroLabels {
     let move_total = info.move_total.clamp(1, 12) as usize;
     let show_pips = mode != HeroMode::Numeric;
     let pips = if show_pips {
-        [body_total, mind_total, move_total, 0, 0, 0, 0]
+        [body_total, mind_total, move_total, 0, 0, 0, 0, 0]
     } else {
-        [0, 0, 0, 0, 0, 0, 0]
+        [0; 8]
     };
     let filled = [
         info.body.min(info.max_body).min(12) as usize,
         info.mind.min(info.max_mind).min(12) as usize,
         info.move_left.min(12) as usize,
+        0,
         0,
         0,
         0,
@@ -1159,8 +1232,9 @@ fn hero_labels(mode: HeroMode, info: &HeroInfo) -> HeroLabels {
             format!("{def} {}", info.defense),
             format!("{gol} {}", info.blow),
             format!("Oro {}", info.gold),
+            format!("Acciones {}/{}", info.actions_left, info.actions_total),
         ],
-        icons: [false, false, false, true, true, true, true],
+        icons: [false, false, false, true, true, true, true, false],
         pips,
         filled,
     }
@@ -1192,7 +1266,7 @@ fn hero_required_width(
     let portrait = st.portrait;
     let name_w = measure(&info.name, st.name_px).min(st.max_name_w);
     let mut total = portrait + st.item_gap + name_w;
-    for i in 0..7 {
+    for i in 0..8 {
         total += st.item_gap;
         total += hero_plaque_width(
             &content.labels[i],
@@ -1317,6 +1391,8 @@ pub fn draw_hero_bar(game: &GameState, ui: &UiState, assets: &super::assets::Ass
             .map(|w| w.attack_dice)
             .unwrap_or(hero.combat.attack),
         gold: hero.gold,
+        actions_left: 2u8.saturating_sub(game.turn.actions_used()),
+        actions_total: 2,
     };
 
     let base_scale = menu::font_scale().clamp(0.8, 1.6);
@@ -1410,6 +1486,7 @@ pub fn draw_hero_bar(game: &GameState, ui: &UiState, assets: &super::assets::Ass
         pal.arcane,
         pal.amber,
         pal.gold,
+        pal.movement,
     ];
     let icon_ids = [
         None,
@@ -1419,11 +1496,12 @@ pub fn draw_hero_bar(game: &GameState, ui: &UiState, assets: &super::assets::Ass
         Some("defensa"),
         Some("golpe"),
         Some("oro"),
+        None,
     ];
     let plate_h = (st.label_px + st.pad * 2.0)
         .min(h - 4.0)
         .max(st.label_px + 2.0);
-    for i in 0..7 {
+    for i in 0..8 {
         let w = hero_plaque_width(
             &content.labels[i],
             content.icons[i],
@@ -1470,8 +1548,7 @@ mod tests {
             ("count", "4"),
             ("inc", "+"),
             ("atacar", "Atacar"),
-            ("magia", "Magia"),
-            ("pergam", "Pergamino"),
+            ("magia", "Lanzar"),
             ("potion", "Poción"),
             ("equipo", "Equipo"),
             ("trampa", "Desactivar"),
@@ -1490,11 +1567,11 @@ mod tests {
     }
 
     fn assert_layout_ok(layout: &ToolbarLayout, x0: f32, x1: f32, context: &str) {
-        assert_eq!(layout.rects.len(), 14, "{context}: faltan acciones");
+        assert_eq!(layout.rects.len(), 13, "{context}: faltan acciones");
         let mut seen: Vec<&str> = layout.rects.iter().map(|(id, _)| *id).collect();
         seen.sort_unstable();
         seen.dedup();
-        assert_eq!(seen.len(), 14, "{context}: acciones duplicadas");
+        assert_eq!(seen.len(), 13, "{context}: acciones duplicadas");
         for (id, rect) in &layout.rects {
             assert!(
                 rect.x >= x0 - 0.01 && rect.x + rect.w <= x1 + 0.01,

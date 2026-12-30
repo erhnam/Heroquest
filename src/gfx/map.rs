@@ -35,7 +35,7 @@ pub fn layout_for_view(
     let avail_h = (screen_height() - top - 34.0).max(200.0);
     let base = (avail_w / board_w as f32)
         .min(avail_h / board_h as f32)
-        .clamp(8.0, 64.0);
+        .clamp(8.0, 128.0);
     let tile = (base * zoom).clamp(4.0, 192.0);
     BoardLayout {
         ox: (screen_width() - side_panel_w - tile * board_w as f32) / 2.0 + pan.0,
@@ -540,6 +540,16 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
     let palette = theme::palette(ui.high_contrast, ui.colorblind);
     let board_w = map.width as f32 * tile;
     let board_h = map.height as f32 * tile;
+    // Límites visibles para no dibujar celdas fuera de pantalla (culling).
+    let view_top = super::toolbar::TOP_H;
+    let min_cx = ((0.0 - layout.ox) / tile).floor() as i32 - 1;
+    let max_cx = ((screen_width() - layout.ox) / tile).ceil() as i32 + 1;
+    let min_cy = ((view_top - layout.oy) / tile).floor() as i32 - 1;
+    let max_cy = ((screen_height() - layout.oy) / tile).ceil() as i32 + 1;
+    let x_lo = min_cx.max(0);
+    let x_hi = max_cx.min(map.width as i32);
+    let y_lo = min_cy.max(0);
+    let y_hi = max_cy.min(map.height as i32);
     // Mesa oscura alrededor del tablero y marco con sombra proyectada.
     draw_rectangle(0.0, 0.0, screen_width(), screen_height(), palette.void);
     draw_rectangle(
@@ -641,8 +651,8 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
             push_spanning(bx, by, w, h, TileIcon::BlockedDouble);
         }
     }
-    for y in 0..map.height as i32 {
-        for x in 0..map.width as i32 {
+    for y in y_lo..y_hi {
+        for x in x_lo..x_hi {
             let px = layout.ox + x as f32 * tile;
             let py = layout.oy + y as f32 * tile;
             let ux = x as usize;
@@ -781,28 +791,31 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
                     }
                 }
             }
-            // Cuadrícula con bisel: sombra abajo/derecha y luz tenue arriba/izquierda.
-            let grid_dark = Color::new(0.06, 0.045, 0.06, 0.38);
-            let grid_hi = Color::new(1.0, 0.97, 0.88, 0.11);
-            draw_line(
-                px,
-                py + tile - 0.5,
-                px + tile,
-                py + tile - 0.5,
-                1.0,
-                grid_dark,
-            );
-            draw_line(
-                px + tile - 0.5,
-                py,
-                px + tile - 0.5,
-                py + tile,
-                1.0,
-                grid_dark,
-            );
-            if map.is_visible(x, y) && matches!(map.tile_at(x, y), Some(Tile::Floor)) {
-                draw_line(px + 0.5, py + 0.5, px + tile - 0.5, py + 0.5, 1.0, grid_hi);
-                draw_line(px + 0.5, py + 0.5, px + 0.5, py + tile - 0.5, 1.0, grid_hi);
+            // Cuadrícula tenue: solo cuando la casilla es suficientemente
+            // grande; a tamaños pequeños el ruido tapa el dibujo.
+            if tile >= 18.0 {
+                let grid_dark = Color::new(0.06, 0.045, 0.06, 0.30);
+                let grid_hi = Color::new(1.0, 0.97, 0.88, 0.09);
+                draw_line(
+                    px,
+                    py + tile - 0.5,
+                    px + tile,
+                    py + tile - 0.5,
+                    1.0,
+                    grid_dark,
+                );
+                draw_line(
+                    px + tile - 0.5,
+                    py,
+                    px + tile - 0.5,
+                    py + tile,
+                    1.0,
+                    grid_dark,
+                );
+                if map.is_visible(x, y) && matches!(map.tile_at(x, y), Some(Tile::Floor)) {
+                    draw_line(px + 0.5, py + 0.5, px + tile - 0.5, py + 0.5, 1.0, grid_hi);
+                    draw_line(px + 0.5, py + 0.5, px + 0.5, py + tile - 0.5, 1.0, grid_hi);
+                }
             }
         }
     }
@@ -816,8 +829,8 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
         (palette.wall.b + 0.06).min(1.0),
         1.0,
     );
-    for y in 0..map.height as i32 {
-        for x in 0..map.width as i32 {
+    for y in y_lo..y_hi {
+        for x in x_lo..x_hi {
             let here_visible = map.is_visible(x, y);
             let px = layout.ox + x as f32 * tile;
             let py = layout.oy + y as f32 * tile;
@@ -1199,6 +1212,15 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
         }
         let (x, y) = (entity.position.x, entity.position.y);
         if x < 0 || y < 0 || (x as usize) >= map.width || (y as usize) >= map.height {
+            continue;
+        }
+        let e_cx = layout.ox + (x as f32 + 0.5) * tile;
+        let e_cy = layout.oy + (y as f32 + 0.5) * tile;
+        if e_cx < -tile
+            || e_cx > screen_width() + tile
+            || e_cy < view_top - tile
+            || e_cy > screen_height() + tile
+        {
             continue;
         }
         if !map.is_visible(x, y) {

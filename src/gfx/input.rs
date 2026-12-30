@@ -46,53 +46,41 @@ fn pressed_direction(scheme: ControlScheme) -> Option<Direction> {
 /// Traduce el frame actual a como mucho una Action. Los modales bloquean
 /// el tablero; Esc siempre cierra el modal y vuelve a modo Mover.
 pub fn poll(state: &mut UiState, game: &GameState, layout: &BoardLayout) -> Option<Action> {
-    // Hover siempre.
+    // Hover siempre, salvo sobre la franja superior del HUD para que un clic
+    // en placas/botones no se traduzca en una acción sobre el tablero.
     let (mx, my) = mouse_position();
-    state.hover = pixel_to_cell(mx, my, layout, game.board.map.width, game.board.map.height);
+    let in_top_hud = my <= super::toolbar::TOP_H + 34.0;
+    state.hover = if in_top_hud {
+        None
+    } else {
+        pixel_to_cell(mx, my, layout, game.board.map.width, game.board.map.height)
+    };
 
     // Click sobre UI de macroquad: lo consume la ventana.
     let ui_captured = root_ui().is_mouse_captured();
     let clicked = is_mouse_button_pressed(MouseButton::Left) && !ui_captured;
 
     if state.modal != Modal::None {
-        // La bandeja de dados es obligatoria: hay que tirar y ver caer.
-        if state.modal == Modal::Dice {
-            return None;
-        }
-        // Aviso con OK: Enter/Espacio/click lo acepta (Esc también lo quita).
-        if state.modal == Modal::Notice {
-            if get_time() < state.modal_guard_until {
-                return None;
-            }
-            if is_key_pressed(KeyCode::Enter)
-                || is_key_pressed(KeyCode::Space)
-                || is_key_pressed(KeyCode::Escape)
-                || clicked
-            {
-                let closed = state.notices.pop_front();
-                let was_effect = closed
-                    .as_deref()
-                    .is_some_and(|t| state.effect_notice_text.as_deref() == Some(t));
-                if was_effect {
-                    state.effect_notice_text = None;
-                }
-                if state.notices.is_empty() {
-                    state.close_modal();
-                } else {
-                    state.modal_guard_until = get_time() + 0.16;
-                }
-                if was_effect {
-                    return Some(Action::ResolveEffectMessage);
-                }
-            }
+        // Modales que gestionan su propio input (incluido el cierre) en draw.
+        if matches!(
+            state.modal,
+            Modal::Dice
+                | Modal::Notice
+                | Modal::Card
+                | Modal::ConfirmExit { .. }
+                | Modal::Tutorial { .. }
+                | Modal::EventChoice
+                | Modal::Options
+                | Modal::Shop { .. }
+                | Modal::Equipment { .. }
+                | Modal::Journal
+                | Modal::Group { .. }
+                | Modal::GameOver
+        ) {
             return None;
         }
         if is_key_pressed(KeyCode::Escape) {
-            if state.modal == Modal::Card {
-                state.status = "Pulsa OK para aplicar la carta.".to_string();
-            } else {
-                state.close_modal();
-            }
+            state.close_modal();
         }
         // En modales de dirección, las flechas (o el teclado numérico según
         // el esquema) actúan directamente.
@@ -115,9 +103,6 @@ pub fn poll(state: &mut UiState, game: &GameState, layout: &BoardLayout) -> Opti
                     return Some(action);
                 }
             }
-            Modal::Shop { .. } if is_key_pressed(KeyCode::N) => {
-                return None; // lo gestiona draw_shop
-            }
             _ => {}
         }
         return None;
@@ -138,7 +123,11 @@ pub fn poll(state: &mut UiState, game: &GameState, layout: &BoardLayout) -> Opti
         return None;
     }
     if is_key_pressed(KeyCode::Q) {
-        std::process::exit(0);
+        state.modal = Modal::ConfirmExit {
+            action: super::state::PendingExit::Quit,
+        };
+        state.modal_guard_until = get_time() + 0.20;
+        return None;
     }
     if is_key_pressed(KeyCode::Z)
         && matches!(game.phase, Phase::HeroTurn)
@@ -153,29 +142,43 @@ pub fn poll(state: &mut UiState, game: &GameState, layout: &BoardLayout) -> Opti
         return None;
     }
     if is_key_pressed(KeyCode::F10) {
-        state.want_menu = true;
+        state.modal = Modal::ConfirmExit {
+            action: super::state::PendingExit::Menu,
+        };
+        state.modal_guard_until = get_time() + 0.20;
         return None;
     }
     if is_key_pressed(KeyCode::F6) {
-        state.want_missions = true;
+        state.modal = Modal::ConfirmExit {
+            action: super::state::PendingExit::Missions,
+        };
+        state.modal_guard_until = get_time() + 0.20;
         return None;
     }
     if is_key_pressed(KeyCode::F1) {
         state.modal = Modal::Help;
+        state.modal_scroll = 0;
+        state.modal_guard_until = get_time() + 0.18;
         return None;
     }
     if is_key_pressed(KeyCode::F3) {
         state.modal = Modal::Options;
         state.options_index = 0;
+        state.options_scroll = 0;
+        state.modal_guard_until = get_time() + 0.18;
         return None;
     }
     if is_key_pressed(KeyCode::F4) {
         state.modal = Modal::Journal;
         state.journal_tab = 0;
+        state.journal_scroll = 0;
+        state.modal_guard_until = get_time() + 0.18;
         return None;
     }
     if is_key_pressed(KeyCode::F7) {
         state.modal = Modal::DiceHistory;
+        state.modal_scroll = 0;
+        state.modal_guard_until = get_time() + 0.18;
         return None;
     }
     if game.phase == Phase::Shop {
@@ -195,6 +198,8 @@ pub fn poll(state: &mut UiState, game: &GameState, layout: &BoardLayout) -> Opti
                 filter: super::state::ShopFilter::All,
                 selling: false,
             };
+            state.shop_scroll = 0;
+            state.modal_guard_until = get_time() + 0.18;
         }
         return None;
     }
@@ -205,6 +210,8 @@ pub fn poll(state: &mut UiState, game: &GameState, layout: &BoardLayout) -> Opti
         state.modal = Modal::Equipment {
             filter: super::state::ItemFilter::All,
         };
+        state.sheet_scroll = 0;
+        state.modal_guard_until = get_time() + 0.18;
         return None;
     }
     if is_key_pressed(KeyCode::P) {

@@ -3,6 +3,7 @@
 //! frente a `Color::new` sueltos.
 
 use macroquad::prelude::Color;
+use std::sync::atomic::{AtomicU8, Ordering};
 
 #[derive(Clone, Copy, Debug)]
 pub struct Palette {
@@ -97,6 +98,29 @@ pub const COLORBLIND: Palette = Palette {
     floor_a: Color::new(0.86, 0.81, 0.69, 1.0),
     floor_b: Color::new(0.78, 0.72, 0.60, 1.0),
 };
+
+static ACTIVE: AtomicU8 = AtomicU8::new(0);
+
+/// Fija la paleta activa del frame (0 clásica, 1 alto contraste, 2 daltonismo).
+pub fn set_active(high_contrast: bool, colorblind: bool) {
+    let id = if high_contrast {
+        1
+    } else if colorblind {
+        2
+    } else {
+        0
+    };
+    ACTIVE.store(id, Ordering::Relaxed);
+}
+
+/// Paleta activa del frame para widgets y pantallas.
+pub fn active() -> Palette {
+    match ACTIVE.load(Ordering::Relaxed) {
+        1 => HIGH_CONTRAST,
+        2 => COLORBLIND,
+        _ => CLASSIC,
+    }
+}
 
 pub fn palette(high_contrast: bool, colorblind: bool) -> Palette {
     if high_contrast {

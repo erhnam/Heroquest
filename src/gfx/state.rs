@@ -84,6 +84,30 @@ pub enum Modal {
     /// Delthrak (Conclusión C): elegir poción de premio.
     RewardPotion,
     GameOver,
+    /// Confirmación antes de abandonar la partida o salir del juego.
+    ConfirmExit {
+        action: PendingExit,
+    },
+    /// Tutorial breve e interactivo de la primera partida.
+    Tutorial {
+        step: usize,
+    },
+}
+
+/// Salida de partida que debe confirmarse antes de abandonar.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PendingExit {
+    Menu,
+    Missions,
+    Quit,
+}
+
+/// Aviso breve no bloqueante dibujado sobre la partida.
+#[derive(Debug, Clone)]
+pub struct Toast {
+    pub text: String,
+    pub until: f64,
+    pub danger: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -399,6 +423,19 @@ pub struct UiState {
     pub want_undo: bool,
     /// Evita que la misma pulsación que abre un modal lo cierre en el acto.
     pub modal_guard_until: f64,
+    /// Salida pendiente confirmada desde un modal (menú, misiones o salir).
+    pub pending_exit: Option<PendingExit>,
+    /// Tutorial interactivo pendiente de mostrar al empezar la primera partida.
+    pub tutorial_pending: bool,
+    /// El jugador pidió reintentar desde la pantalla de fin de partida.
+    pub pending_restart: bool,
+    /// Desplazamiento propio de los modales de gestión.
+    pub options_scroll: usize,
+    pub shop_scroll: usize,
+    pub sheet_scroll: usize,
+    pub journal_scroll: usize,
+    /// Avisos breves no bloqueantes (esquina inferior), con caducidad.
+    pub toasts: Vec<Toast>,
     /// Fila seleccionada en el modal de lista actual.
     pub modal_index: usize,
     /// Primera fila visible del modal de lista.
@@ -475,6 +512,14 @@ impl Default for UiState {
             debug_revealed: false,
             debug_coords: false,
             modal_guard_until: 0.0,
+            pending_exit: None,
+            tutorial_pending: false,
+            pending_restart: false,
+            options_scroll: 0,
+            shop_scroll: 0,
+            sheet_scroll: 0,
+            journal_scroll: 0,
+            toasts: Vec::new(),
             modal_index: 0,
             modal_scroll: 0,
             prayer_hero: None,
@@ -528,6 +573,10 @@ impl UiState {
         self.pending_drag.clear();
         self.modal_index = 0;
         self.modal_scroll = 0;
+        self.options_scroll = 0;
+        self.shop_scroll = 0;
+        self.sheet_scroll = 0;
+        self.journal_scroll = 0;
     }
 
     /// Añade una nota al diario de misión (sin duplicados).
@@ -643,6 +692,34 @@ impl UiState {
                 break;
             }
         }
+    }
+
+    /// Muestra un aviso breve no bloqueante (se limpia solo).
+    pub fn toast(&mut self, text: impl Into<String>, danger: bool) {
+        let text = text.into();
+        if text.trim().is_empty() {
+            return;
+        }
+        if let Some(last) = self.toasts.last_mut()
+            && last.text == text
+            && last.until > macroquad::time::get_time()
+        {
+            last.until = macroquad::time::get_time() + 3.2;
+            return;
+        }
+        self.toasts.push(Toast {
+            text,
+            until: macroquad::time::get_time() + 3.2,
+            danger,
+        });
+        if self.toasts.len() > 4 {
+            self.toasts.remove(0);
+        }
+    }
+
+    pub fn tick_toasts(&mut self) {
+        let now = macroquad::time::get_time();
+        self.toasts.retain(|t| t.until > now);
     }
 
     pub fn push_log(&mut self, line: String) {
