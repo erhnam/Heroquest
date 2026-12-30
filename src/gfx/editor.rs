@@ -1237,7 +1237,7 @@ pub fn palette_entries(category: PaletteCategory) -> Vec<PaletteEntry> {
             action: PaletteAction::Eraser,
             label: "Borrar",
             image: token_icon('X'),
-            description: "Borra héroes, monstruos, muebles e items de la casilla. También puedes seleccionar un elemento, arrastrarlo, girarlo con R y borrarlo con Supr.",
+            description: "Borra héroes, monstruos, muebles, items, trampas y fosos de la casilla. También puedes seleccionar un elemento, arrastrarlo, girarlo con R y borrarlo con Supr.",
             shortcut: Some("X"),
         }],
     }
@@ -1667,7 +1667,7 @@ pub fn selected_piece(ed: &EditorState, category: PaletteCategory) -> PieceInfo 
         }
         EntTool::Eraser => PieceInfo {
             label: "Borrar".to_string(),
-            description: "Borra héroes, monstruos, muebles y capas de la casilla. También puedes seleccionar un elemento, arrastrarlo, girarlo con R y borrarlo con Supr.".to_string(),
+            description: "Borra héroes, monstruos, muebles, capas, trampas y fosos de la casilla. También puedes seleccionar un elemento, arrastrarlo, girarlo con R y borrarlo con Supr.".to_string(),
             image: token_icon('X'),
             hint: Some("Tecla X".to_string()),
         },
@@ -18887,6 +18887,9 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                             ed.clear_selection();
                             ed.push_history();
                             erase_at(ed, x, y);
+                            if erase_special_tile_at(ed, x, y) {
+                                ed.status = format!("Trampa/foso borrado en ({x},{y}).");
+                            }
                         }
                     } else {
                         let hit = ed.placed_hit_at(x, y).or_else(|| {
@@ -20012,6 +20015,22 @@ pub fn place_at(ed: &mut EditorState, x: i32, y: i32) {
             }
         }
     }
+}
+
+/// Borra la trampa o foso de una casilla con la herramienta Borrar,
+/// convirtiéndola en suelo de la misma sala (conserva la habitación).
+fn erase_special_tile_at(ed: &mut EditorState, x: i32, y: i32) -> bool {
+    let Some(idx) = ed.idx(x, y) else {
+        return false;
+    };
+    if !matches!(ed.tiles[idx], Tile::Trap { .. } | Tile::Pit { .. }) {
+        return false;
+    }
+    ed.tiles[idx] = Tile::Floor;
+    ed.tile_rotations.remove(&(x, y));
+    ed.trap_undetectable.remove(&(x, y));
+    ed.trap_slides.remove(&(x, y));
+    true
 }
 
 pub fn erase_at(ed: &mut EditorState, x: i32, y: i32) {
@@ -24472,5 +24491,32 @@ ataque = 2,1\n";
         assert!(presets[1].x + presets[1].w <= presets[2].x + 0.01);
         assert!(presets[0].y + presets[0].h <= actions[0].y);
         assert!(actions[0].x + actions[0].w <= actions[1].x + 0.01);
+    }
+    #[test]
+    fn eraser_removes_trap_and_pit_tiles_but_keeps_room() {
+        let mut ed = EditorState::new();
+        ed.width = 6;
+        ed.height = 5;
+        ed.tiles = vec![Tile::Wall; 30];
+        ed.room_ids = vec![vec![0; 6]; 5];
+        ed.ensure_room_grid();
+        ed.room_ids[2][2] = 1;
+        ed.tiles[2 * 6 + 2] = Tile::Trap {
+            kind: TrapType::PendulumTrigger,
+            discovered: false,
+            active: true,
+            identified: false,
+        };
+        assert!(erase_special_tile_at(&mut ed, 2, 2));
+        assert_eq!(ed.tile_at(2, 2), Tile::Floor);
+        assert_eq!(ed.room_ids[2][2], 1, "el suelo conserva la sala");
+        ed.tiles[2 * 6 + 3] = Tile::Pit {
+            discovered: false,
+            active: true,
+            identified: false,
+        };
+        assert!(erase_special_tile_at(&mut ed, 3, 2));
+        assert_eq!(ed.tile_at(3, 2), Tile::Floor);
+        assert!(!erase_special_tile_at(&mut ed, 2, 2));
     }
 }
