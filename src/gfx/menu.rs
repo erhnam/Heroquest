@@ -1303,13 +1303,34 @@ pub fn map_title(path: &str) -> String {
             if line.is_empty() {
                 continue;
             }
-            if let Some((_, title)) = line.split_once(" - ") {
-                return title.trim().to_string();
-            }
-            return line.to_string();
+            let raw = if let Some((_, title)) = line.split_once(" - ") {
+                title.trim()
+            } else {
+                line
+            };
+            return clean_map_title(raw);
         }
     }
     path.rsplit('/').next().unwrap_or(path).to_string()
+}
+
+/// Quita anotaciones editoriales finales del tipo «(del Libro de Misiones
+/// oficial)», «(online 01.2, Libro de Misiones)», «(La Horda del Ogro)»…
+/// pero conserva numeraciones como «(1)» o «(2)».
+fn clean_map_title(raw: &str) -> String {
+    let mut title = raw.trim().to_string();
+    while let Some(open) = title.rfind(" (")
+        && title.ends_with(')')
+    {
+        let inner = &title[open + 2..title.len() - 1];
+        if inner.chars().any(|c| c.is_alphabetic()) {
+            title.truncate(open);
+            title = title.trim_end().to_string();
+        } else {
+            break;
+        }
+    }
+    title
 }
 
 pub fn collect_entries() -> Vec<MapEntry> {
@@ -1386,6 +1407,7 @@ pub fn collect_entries() -> Vec<MapEntry> {
     }
     let order = |g: &str| match g {
         "Nuevos Comienzos" => 0,
+        "La Cámara de Rógar" => 1,
         "La Cámara de Rogar" => 1,
         "Campaña base" => 2,
         "Los Túneles Abandonados de Xor-Xel" => 3,
@@ -1473,7 +1495,8 @@ pub fn draw_missions(b: &mut MissionBrowser, assets: &Assets) -> Option<MissionC
         b.entries = collect_entries();
         if let Some(key) = &b.campaign {
             if key == "short" {
-                b.entries.retain(|e| e.group == group);
+                b.entries
+                    .retain(|e| e.group == group || e.group == "Campaña corta");
             } else if key == "custom" {
                 b.entries
                     .retain(|e| crate::game::profile::is_custom_mission_path(&e.path));
@@ -1483,98 +1506,187 @@ pub fn draw_missions(b: &mut MissionBrowser, assets: &Assets) -> Option<MissionC
             }
         }
     }
+    if b.entries.is_empty() {
+        text_centered(
+            "No hay misiones disponibles en esta campaña.",
+            w / 2.0,
+            h * 0.5,
+            20.0,
+            pal.text_muted,
+        );
+        footer_bar(
+            "Esc volver · las misiones se crean desde el editor (F9 en el editor)",
+            w,
+            h,
+            15.0,
+        );
+        return if is_key_pressed(KeyCode::Escape) {
+            Some(MissionChoice::Back)
+        } else {
+            None
+        };
+    }
     if b.index >= b.entries.len() {
         b.index = b.entries.len().saturating_sub(1);
     }
-    let narrow = w < 980.0;
-    let list_w = if narrow {
-        w - 80.0
+
+    // Filas con cabeceras de campaña como filas propias (sin solaparse).
+    enum MissionRow {
+        Header(String),
+        Entry(usize),
+    }
+    let mut rows: Vec<MissionRow> = Vec::new();
+    let mut last_group = String::new();
+    for (i, entry) in b.entries.iter().enumerate() {
+        if entry.group != last_group {
+            rows.push(MissionRow::Header(entry.group.clone()));
+            last_group = entry.group.clone();
+        }
+        rows.push(MissionRow::Entry(i));
+    }
+    let header_h = 28.0_f32;
+    let entry_h = 46.0_f32;
+    let mut offsets: Vec<f32> = Vec::with_capacity(rows.len());
+    let mut total_h = 0.0_f32;
+    for row in &rows {
+        offsets.push(total_h);
+        total_h += match row {
+            MissionRow::Header(_) => header_h,
+            MissionRow::Entry(_) => entry_h,
+        };
+    }
+
+    let narrow = w < 1040.0;
+    let margin = if w < 720.0 { 20.0 } else { 40.0 };
+    let content_w = (w - margin * 2.0).min(1360.0);
+    let content_x = (w - content_w) / 2.0;
+    let gap = 22.0_f32;
+    let (list_w, info_w) = if narrow {
+        (content_w, 0.0)
     } else {
-        (w * 0.58).min(760.0)
+        let lw = (content_w * 0.56).clamp(480.0, 740.0);
+        (lw, (content_w - lw - gap).max(300.0))
     };
-    let list_x = if narrow { 40.0 } else { (w - list_w) * 0.42 };
-    let top = 130.0;
-    let row_h = 46.0;
-    let visible = (((h - top - 78.0) / row_h).floor() as usize).max(1);
-    let list_h = visible as f32 * row_h - 6.0;
-    let track = Rect::new(list_x + list_w + 4.0, top, 10.0, list_h);
+    let list_x = content_x;
+    let top = 128.0_f32;
+    let bottom = (h - 62.0).max(top + 180.0);
+    let view_h = (bottom - top).max(120.0);
+    let max_scroll = (total_h - view_h).max(0.0) as usize;
+    b.scroll = b.scroll.min(max_scroll);
+
+    let track = Rect::new(list_x + list_w + 8.0, top, 9.0, view_h);
     let mouse = mouse_position();
     let mp = vec2(mouse.0, mouse.1);
     let clicked = is_mouse_button_pressed(MouseButton::Left);
+    let over_list = point_in(Rect::new(list_x, top, list_w, view_h), mp) || point_in(track, mp);
+    let wheel = mouse_wheel().1;
+    if over_list && wheel.abs() > 0.01 {
+        let delta = if wheel > 0.0 { -72.0 } else { 72.0 };
+        b.scroll = ((b.scroll as f32 + delta).clamp(0.0, max_scroll as f32)) as usize;
+    }
+    if clicked && point_in(track, mp) && max_scroll > 0 {
+        b.dragging_scroll = true;
+    }
+    if !is_mouse_button_down(MouseButton::Left) {
+        b.dragging_scroll = false;
+    }
+    if b.dragging_scroll && max_scroll > 0 {
+        let t = ((mp.y - track.y) / track.h.max(1.0)).clamp(0.0, 1.0);
+        b.scroll = (t * max_scroll as f32).round() as usize;
+    }
     let over_scroll = point_in(track, mp);
-    scroll_list(
-        &mut b.scroll,
-        &mut b.dragging_scroll,
-        b.entries.len(),
-        visible,
-        track,
-        mp,
-        clicked,
-    );
+
     let mut chosen = None;
-    let mut last_group = String::new();
-    for slot in 0..visible {
-        let i = b.scroll + slot;
-        let Some(entry) = b.entries.get(i) else {
-            break;
+    let list_rect = Rect::new(list_x, top, list_w, view_h);
+    for (ri, row) in rows.iter().enumerate() {
+        let rh = match row {
+            MissionRow::Header(_) => header_h,
+            MissionRow::Entry(_) => entry_h,
         };
-        let r = Rect::new(list_x, top + slot as f32 * row_h, list_w, row_h - 6.0);
-        if entry.group != last_group {
-            draw_rectangle(r.x, r.y - 4.0, 3.0, 12.0, pal.gold);
-            text(&entry.group, r.x + 10.0, r.y - 6.0, 14.0, pal.gold_hi);
-            last_group = entry.group.clone();
+        let y = top + offsets[ri] - b.scroll as f32;
+        // Se dibujan solo filas completas para no invadir cabecera ni pie.
+        if y < top - 0.01 || y + rh > bottom + 0.01 {
+            continue;
         }
-        let hovered = point_in(r, mp) && !over_scroll && !b.dragging_scroll;
-        let selected = i == b.index;
-        panel(r, hovered, selected);
-        if selected {
-            draw_rectangle(r.x, r.y + 5.0, 4.0, r.h - 10.0, pal.gold);
-        }
-        let label = if entry.num > 0 {
-            format!("{:02} - {}", entry.num, entry.title)
-        } else {
-            entry.title.clone()
-        };
-        text(
-            &ellipsis(&label, list_w - 150.0, 20),
-            r.x + 16.0,
-            r.y + 26.0,
-            20.0,
-            if selected || hovered {
-                pal.gold_hi
-            } else {
-                pal.text
-            },
-        );
-        let name = entry.path.rsplit('/').next().unwrap_or_default();
-        text(
-            &ellipsis(name, 112.0, 13),
-            r.x + list_w - 120.0,
-            r.y + 26.0,
-            13.0,
-            pal.text_muted,
-        );
-        if hovered && clicked {
-            chosen = Some(MissionChoice::Pick(entry.path.clone()));
+        match row {
+            MissionRow::Header(name) => {
+                draw_rectangle(list_x, y + 4.0, 4.0, rh - 10.0, pal.gold);
+                text(
+                    &ellipsis(name, list_w - 14.0, 14),
+                    list_x + 12.0,
+                    y + rh - 8.0,
+                    14.0,
+                    pal.gold_hi,
+                );
+            }
+            MissionRow::Entry(i) => {
+                let entry = &b.entries[*i];
+                let r = Rect::new(list_x, y + 3.0, list_w, rh - 6.0);
+                let hovered = point_in(r, mp) && !over_scroll && !b.dragging_scroll;
+                let selected = *i == b.index;
+                panel(r, hovered, selected);
+                if selected {
+                    draw_rectangle(r.x, r.y + 5.0, 4.0, r.h - 10.0, pal.gold);
+                }
+                let label = if entry.num > 0 {
+                    format!("{:02} · {}", entry.num, entry.title)
+                } else {
+                    entry.title.clone()
+                };
+                let file_name = entry.path.rsplit('/').next().unwrap_or_default();
+                let file_w = 118.0_f32.min(list_w * 0.24).max(70.0);
+                let text_w = (list_w - 28.0 - file_w).max(80.0);
+                text(
+                    &ellipsis(&label, text_w, 18),
+                    r.x + 16.0,
+                    r.y + r.h * 0.5 + 6.0,
+                    18.0,
+                    if selected || hovered {
+                        pal.gold_hi
+                    } else {
+                        pal.text
+                    },
+                );
+                text(
+                    &ellipsis(file_name, file_w, 12),
+                    r.x + r.w - file_w - 12.0,
+                    r.y + r.h * 0.5 + 4.5,
+                    12.0,
+                    pal.text_muted,
+                );
+                if hovered && clicked {
+                    chosen = Some(MissionChoice::Pick(entry.path.clone()));
+                }
+            }
         }
     }
-    draw_scrollbar(b.scroll, b.entries.len(), visible, track);
 
-    // Ficha de la misión seleccionada (solo si el ancho lo permite).
-    if let Some(entry) = b.entries.get(b.index).filter(|_| !narrow) {
-        let info = Rect::new(
-            list_x + list_w + 20.0,
-            top,
-            (w - 40.0 - list_w - 20.0).max(240.0),
-            (h - top - 110.0).max(220.0),
+    // Scrollbar vertical con scroll en píxeles.
+    if max_scroll > 0 {
+        draw_rectangle(
+            track.x,
+            track.y,
+            track.w,
+            track.h,
+            Color::new(0.04, 0.03, 0.06, 0.85),
         );
-        ui::beveled_panel(
-            info,
-            Color::new(0.10, 0.084, 0.135, 0.94),
-            pal.bronze,
-            false,
+        draw_rectangle_lines(track.x, track.y, track.w, track.h, 1.0, pal.bronze);
+        let thumb_h = (track.h * (view_h / total_h).min(1.0)).max(30.0);
+        let t = (b.scroll as f32 / max_scroll as f32).clamp(0.0, 1.0);
+        draw_rectangle(
+            track.x + 1.0,
+            track.y + t * (track.h - thumb_h),
+            track.w - 2.0,
+            thumb_h,
+            pal.gold,
         );
-        // Cabecera con banda cálida y regla dorada.
+    }
+    let _ = list_rect;
+
+    // Ficha de la misión seleccionada (columna derecha centrada con la lista).
+    if !narrow && let Some(entry) = b.entries.get(b.index) {
+        let info = Rect::new(list_x + list_w + gap, top, info_w, view_h);
+        ui::beveled_panel(info, pal.panel, pal.bronze, false);
         draw_rectangle(
             info.x + 2.0,
             info.y + 2.0,
@@ -1582,36 +1694,52 @@ pub fn draw_missions(b: &mut MissionBrowser, assets: &Assets) -> Option<MissionC
             4.0,
             Color::new(pal.gold.r, pal.gold.g, pal.gold.b, 0.8),
         );
-        let title = if entry.num > 0 {
-            format!("{:02} - {}", entry.num, entry.title)
+        let title_text = if entry.num > 0 {
+            format!("{:02} · {}", entry.num, entry.title)
         } else {
             entry.title.clone()
         };
         let mut y = info.y + 34.0;
-        for line in wrap_all(&title, info.w - 32.0, 22).into_iter().take(2) {
-            text(&line, info.x + 16.0, y, 22.0, pal.gold_hi);
-            y += 26.0;
+        let title_lines = wrap_all(&title_text, info.w - 36.0, 21);
+        for (i, line) in title_lines.iter().take(2).enumerate() {
+            let shown = if i + 1 == 2 && title_lines.len() > 2 {
+                ellipsis(&format!("{line}…"), info.w - 36.0, 21)
+            } else {
+                line.clone()
+            };
+            text(&shown, info.x + 18.0, y, 21.0, pal.gold_hi);
+            y += 25.0;
         }
-        text(&entry.group, info.x + 16.0, y, 14.0, pal.text_muted);
+        text(
+            &ellipsis(&entry.group, info.w - 36.0, 14),
+            info.x + 18.0,
+            y,
+            14.0,
+            pal.text_muted,
+        );
         y += 10.0;
         draw_rectangle(
-            info.x + 16.0,
+            info.x + 18.0,
             y,
-            info.w - 32.0,
+            info.w - 36.0,
             1.5,
             Color::new(pal.bronze.r, pal.bronze.g, pal.bronze.b, 0.85),
         );
-        y += 22.0;
+        y += 20.0;
         if let Some(intro) = map_intro(&entry.path) {
-            for line in wrap_all(&intro, info.w - 32.0, 15) {
-                if y > info.y + info.h - 16.0 {
-                    break;
-                }
-                text(&line, info.x + 16.0, y, 15.0, pal.text);
-                y += 19.0;
+            let lines = wrap_all(&intro, info.w - 36.0, 15);
+            let avail = ((info.y + info.h - 16.0 - y) / 20.0).floor().max(0.0) as usize;
+            for (i, line) in lines.iter().take(avail).enumerate() {
+                let shown = if i + 1 == avail && lines.len() > avail {
+                    ellipsis(&format!("{line}…"), info.w - 36.0, 15)
+                } else {
+                    line.clone()
+                };
+                text(&shown, info.x + 18.0, y, 15.0, pal.text);
+                y += 20.0;
             }
         } else {
-            text("(sin introducción)", info.x + 16.0, y, 14.0, pal.text_muted);
+            text("(sin introducción)", info.x + 18.0, y, 14.0, pal.text_muted);
         }
     }
 
@@ -1631,11 +1759,11 @@ pub fn draw_missions(b: &mut MissionBrowser, assets: &Assets) -> Option<MissionC
         moved_index = true;
     }
     if is_key_pressed(KeyCode::PageUp) {
-        b.index = b.index.saturating_sub(visible);
+        b.index = b.index.saturating_sub(8);
         moved_index = true;
     }
     if is_key_pressed(KeyCode::PageDown) {
-        b.index = (b.index + visible).min(b.entries.len().saturating_sub(1));
+        b.index = (b.index + 8).min(b.entries.len().saturating_sub(1));
         moved_index = true;
     }
     if is_key_pressed(KeyCode::Home) {
@@ -1646,11 +1774,21 @@ pub fn draw_missions(b: &mut MissionBrowser, assets: &Assets) -> Option<MissionC
         b.index = b.entries.len().saturating_sub(1);
         moved_index = true;
     }
-    if b.entries.len() <= visible {
-        b.scroll = 0;
-    } else if moved_index {
-        ensure_visible(b.index, &mut b.scroll, visible);
+    if moved_index
+        && let Some(pos) = rows
+            .iter()
+            .position(|row| matches!(row, MissionRow::Entry(i) if *i == b.index))
+    {
+        let y0 = offsets[pos];
+        let y1 = y0 + entry_h;
+        let scroll = b.scroll as f32;
+        if y0 < scroll {
+            b.scroll = y0 as usize;
+        } else if y1 > scroll + view_h {
+            b.scroll = (y1 - view_h).max(0.0) as usize;
+        }
     }
+    b.scroll = b.scroll.min(max_scroll);
     if (is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::Space))
         && let Some(e) = b.entries.get(b.index)
     {
@@ -2293,7 +2431,7 @@ pub fn list_modal(ui: &mut super::state::UiState, title: &str, names: &[String])
     let pal = super::theme::active();
     let row_h = (scaled(19.0) + 18.0).max(40.0);
     let content_h = (names.len() as f32 * row_h).max(row_h);
-    let h = (content_h + 130.0).clamp(200.0, screen_height() - 70.0);
+    let h = (content_h + 170.0).clamp(240.0, screen_height() - 70.0);
     let area = modal_frame(title, 600.0, h);
     let mouse = mouse_position();
     let mp = vec2(mouse.0, mouse.1);
@@ -2304,8 +2442,8 @@ pub fn list_modal(ui: &mut super::state::UiState, title: &str, names: &[String])
     if ui.modal_index >= names.len() {
         ui.modal_index = 0;
     }
-    let visible = (area.h - 56.0).max(row_h) / row_h;
-    let visible = visible as usize;
+    let footer_reserve = 76.0;
+    let visible = (((area.h - footer_reserve).max(row_h)) / row_h).floor() as usize;
     ui::wheel_scroll(&mut ui.modal_scroll, names.len(), visible);
     if ui.modal_index < ui.modal_scroll {
         ui.modal_scroll = ui.modal_index;
@@ -2348,7 +2486,7 @@ pub fn list_modal(ui: &mut super::state::UiState, title: &str, names: &[String])
         area.x + area.w - 10.0,
         area.y + 2.0,
         7.0,
-        (area.h - 62.0).max(20.0),
+        (area.h - footer_reserve - 2.0).max(20.0),
     );
     draw_scrollbar(ui.modal_scroll, names.len(), visible, track);
     if names.is_empty() {
@@ -2372,7 +2510,13 @@ pub fn list_modal(ui: &mut super::state::UiState, title: &str, names: &[String])
         );
     }
 
-    let btn = Rect::new(area.x, area.y + area.h - 66.0, 170.0, 38.0);
+    let btn_w = 220.0_f32.min(area.w - 24.0);
+    let btn = Rect::new(
+        area.x + (area.w - btn_w) / 2.0,
+        area.y + area.h - 62.0,
+        btn_w,
+        40.0,
+    );
     let hover = point_in(btn, mp);
     if ui::button(
         btn,
@@ -2392,7 +2536,6 @@ pub fn list_modal(ui: &mut super::state::UiState, title: &str, names: &[String])
         13.0,
         pal.text_muted,
     );
-    let _ = &btn;
 
     if is_key_pressed(KeyCode::Up) && ui.modal_index > 0 {
         ui.modal_index -= 1;

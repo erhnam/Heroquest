@@ -1,4 +1,4 @@
-# Misión - base
+# Misión 2 - El Rescate de Sir Ragnar
 
 [MISSION]
 Sir Ragnar, uno de los caballeros más poderosos del Rey, ha sido capturado. Hay razones para creer que está en poder de Ulag, el caudillo orco. Debes encontrar a Sir Ragnar y traerlo de vuelta a la escalera. El príncipe Magnus ofrece una recompensa de 240 Monedas de Oro, a repartir entre los Héroes, si rescatan a Sir Ragnar. No hay recompensa si Sir Ragnar muere durante el rescate.

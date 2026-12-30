@@ -121,8 +121,8 @@ fn pendulum_attacks_all_heroes_in_its_plate_area() {
          #########\n\
          [ENTITIES]\n\
          Hero, 2, 1, 1, Human, Barbarian, broad_sword\n\
-         Hero, 4, 1, 0, Dwarf, Dwarf, short_sword\n\
-         Hero, 5, 1, 0, Elf, Elf, short_sword\n\
+         Hero, 4, 1, 1, Dwarf, Dwarf, short_sword\n\
+         Hero, 5, 1, 1, Elf, Elf, short_sword\n\
          Hero, 7, 1, 1, Human, Mage, dagger",
     )
     .unwrap();
@@ -207,7 +207,7 @@ fn pendulum_area_does_not_trigger_without_gold_cell() {
          #1=&&1#\n\
          #######\n\
          [ENTITIES]\n\
-         Hero, 3, 1, 0, Human, Barbarian, broad_sword",
+         Hero, 3, 1, 1, Human, Barbarian, broad_sword",
     )
     .unwrap();
     let mut board = Board::new(map);

@@ -4866,8 +4866,13 @@ impl Board {
         let mut events = Vec::new();
         let mut trigger_damage = 0;
         for (victim, pos, victim_name, defense_dice) in victims {
-            let defense_faces = crate::dice::roll_defense_faces(dice, defense_dice, true);
-            let blocks = defense_faces.iter().filter(|face| face.is_white()).count() as u8;
+            let (defense_faces, blocks) = if hits > 0 {
+                let faces = crate::dice::roll_defense_faces(dice, defense_dice, true);
+                let blocks = faces.iter().filter(|face| face.is_white()).count() as u8;
+                (faces, blocks)
+            } else {
+                (Vec::new(), 0)
+            };
             let damage = hits.saturating_sub(blocks);
             if damage > 0
                 && let Some(entity) = self.entity_mut(victim)
@@ -4879,13 +4884,36 @@ impl Board {
             }
             events.push(Event::TrapTriggered {
                 hero: victim,
-                name: victim_name,
+                name: victim_name.clone(),
                 pos,
                 kind: TrapType::PendulumTrigger,
                 damage,
                 dodged: damage == 0,
                 faces: attack_faces.clone(),
             });
+            let detail = if hits == 0 {
+                format!(
+                    "Péndulo cortante: Zargon saca {} (sin impactos); {victim_name} no recibe daño.",
+                    crate::dice::faces_text(&attack_faces)
+                )
+            } else {
+                format!(
+                    "Péndulo cortante: Zargon saca {} ({hits} impacto(s)); {victim_name} defiende con {defense_dice} dado(s) {} ({} escudo(s)): {}.",
+                    crate::dice::faces_text(&attack_faces),
+                    if defense_faces.is_empty() {
+                        "(sin dados)".to_string()
+                    } else {
+                        crate::dice::faces_text(&defense_faces)
+                    },
+                    blocks,
+                    if damage == 0 {
+                        "bloqueado, sin daño".to_string()
+                    } else {
+                        format!("{damage} de daño")
+                    }
+                )
+            };
+            events.push(Event::Info(detail));
         }
         (trigger_damage, events)
     }
@@ -6961,9 +6989,9 @@ impl Board {
             ));
             return events;
         }
-        let key = self.search_key(hero);
-        let room = key.1;
-        if !self.searched_traps.insert(key) {
+        let search_key = self.search_key(hero);
+        let room = self.map.room_id_at(origin.x, origin.y);
+        if !self.searched_traps.insert(search_key) {
             events.push(Event::SearchResult(
                 "Ya has buscado trampas en esta zona.".into(),
             ));
@@ -7110,9 +7138,9 @@ impl Board {
             ));
             return events;
         }
-        let key = self.search_key(hero);
-        let room = key.1;
-        if !self.searched_secret_doors.insert(key) {
+        let search_key = self.search_key(hero);
+        let room = self.map.room_id_at(origin.x, origin.y);
+        if !self.searched_secret_doors.insert(search_key) {
             events.push(Event::SearchResult(
                 "Ya has buscado puertas secretas en esta zona.".into(),
             ));
@@ -9462,17 +9490,66 @@ impl Board {
     }
 
     fn search_area(&self, origin: Position, room: u32) -> Vec<(i32, i32)> {
-        let _ = origin;
-        let _ = room;
-        // Reglas: se busca en la habitación o pasillo donde está el héroe.
-        // Aproximación: todas las casillas visibles (las trampas y puertas
-        // secretas solo existen en tiles con room 0 en el formato actual).
+        // Reglas: solo se busca en la MISMA habitación o pasillo donde está
+        // el Héroe. No se cuentan habitaciones contiguas aunque estén
+        // visibles a través de una puerta abierta.
         let mut result = Vec::new();
-        for y in 0..self.map.height as i32 {
-            for x in 0..self.map.width as i32 {
-                if self.map.is_visible(x, y) {
-                    result.push((x, y));
+        let mut included: HashSet<(i32, i32)> = HashSet::new();
+        if room > 0 {
+            for y in 0..self.map.height as i32 {
+                for x in 0..self.map.width as i32 {
+                    if self.map.room_id_at(x, y) == room {
+                        included.insert((x, y));
+                        result.push((x, y));
+                    }
                 }
+            }
+            // Puertas secretas de casilla incrustadas en las paredes de la
+            // sala: cuentan como parte de la sala que tocan.
+            for y in 0..self.map.height as i32 {
+                for x in 0..self.map.width as i32 {
+                    if !matches!(self.map.tile_at(x, y), Some(Tile::SecretDoor { .. })) {
+                        continue;
+                    }
+                    let touches_room = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+                        .into_iter()
+                        .any(|(dx, dy)| self.map.room_id_at(x + dx, y + dy) == room);
+                    if touches_room && included.insert((x, y)) {
+                        result.push((x, y));
+                    }
+                }
+            }
+            return result;
+        }
+        // Pasillo: solo el tramo de pasillo conectado con el Héroe, sin
+        // cruzar puertas cerradas ni entrar en salas.
+        let mut queue = std::collections::VecDeque::new();
+        if self.map.in_bounds(origin.x, origin.y) && self.map.room_id_at(origin.x, origin.y) == 0 {
+            included.insert((origin.x, origin.y));
+            queue.push_back((origin.x, origin.y));
+        }
+        while let Some((x, y)) = queue.pop_front() {
+            result.push((x, y));
+            for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                let (nx, ny) = (x + dx, y + dy);
+                if !self.map.in_bounds(nx, ny) {
+                    continue;
+                }
+                if matches!(self.map.tile_at(nx, ny), Some(Tile::SecretDoor { .. })) {
+                    if included.insert((nx, ny)) {
+                        result.push((nx, ny));
+                    }
+                    continue;
+                }
+                if self.map.room_id_at(nx, ny) != 0
+                    || included.contains(&(nx, ny))
+                    || !self.map.is_walkable_or_door(nx, ny)
+                    || self.map.edge_blocked(x, y, nx, ny)
+                {
+                    continue;
+                }
+                included.insert((nx, ny));
+                queue.push_back((nx, ny));
             }
         }
         result

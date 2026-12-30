@@ -1423,6 +1423,112 @@ impl Map {
             };
             tiles[idx] = tile;
         }
+        // Escaleras, trampas y fosos dentro de una sala heredan su número
+        // (en el texto son sala 0, pero pertenecen a la habitación). Se
+        // evalúan por componentes conexas para que grupos como el Péndulo
+        // Cortante (activador + zona plateada) hereden la sala completa.
+        {
+            let walkable = |tile: &Tile| {
+                matches!(
+                    tile,
+                    Tile::Floor
+                        | Tile::Stairs
+                        | Tile::Trap { .. }
+                        | Tile::Pit { .. }
+                        | Tile::Door { open: true }
+                        | Tile::SecretDoor {
+                            discovered: true,
+                            open: true
+                        }
+                )
+            };
+            let special =
+                |tile: &Tile| matches!(tile, Tile::Stairs | Tile::Trap { .. } | Tile::Pit { .. });
+            let mut visited = vec![vec![false; width]; height];
+            let mut assign: Vec<(usize, usize, u32)> = Vec::new();
+            for y in 0..height {
+                for x in 0..width {
+                    if room_ids[y][x] != 0 || visited[y][x] || !special(&tiles[y * width + x]) {
+                        continue;
+                    }
+                    // Componente conexa de casillas especiales sin sala.
+                    let mut comp: Vec<(usize, usize)> = Vec::new();
+                    let mut stack = vec![(x, y)];
+                    visited[y][x] = true;
+                    while let Some((cx, cy)) = stack.pop() {
+                        comp.push((cx, cy));
+                        for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                            let nx = cx as i32 + dx;
+                            let ny = cy as i32 + dy;
+                            if nx < 0 || ny < 0 || nx >= width as i32 || ny >= height as i32 {
+                                continue;
+                            }
+                            let (nx, ny) = (nx as usize, ny as usize);
+                            if visited[ny][nx]
+                                || room_ids[ny][nx] != 0
+                                || !special(&tiles[ny * width + nx])
+                            {
+                                continue;
+                            }
+                            visited[ny][nx] = true;
+                            stack.push((nx, ny));
+                        }
+                    }
+                    let comp_set: std::collections::HashSet<(usize, usize)> =
+                        comp.iter().copied().collect();
+                    let mut counts: std::collections::HashMap<u32, usize> =
+                        std::collections::HashMap::new();
+                    let mut boundary = 0usize;
+                    for &(cx, cy) in &comp {
+                        for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                            let nx = cx as i32 + dx;
+                            let ny = cy as i32 + dy;
+                            if nx < 0 || ny < 0 || nx >= width as i32 || ny >= height as i32 {
+                                continue;
+                            }
+                            let (nx, ny) = (nx as usize, ny as usize);
+                            if comp_set.contains(&(nx, ny)) {
+                                continue;
+                            }
+                            let idx = ny * width + nx;
+                            if !walkable(&tiles[idx]) {
+                                continue;
+                            }
+                            boundary += 1;
+                            *counts.entry(room_ids[ny][nx]).or_insert(0) += 1;
+                        }
+                    }
+                    let inherited = counts
+                        .iter()
+                        .find_map(|(&room, &n)| (room > 0 && n == boundary).then_some(room));
+                    let inherited = inherited.or_else(|| {
+                        // Escalera en el borde de una sala: si hay una sala
+                        // claramente dominante entre sus vecinas, es suya.
+                        if comp.len() == 1 && matches!(tiles[y * width + x], Tile::Stairs) {
+                            let mut top: Vec<(u32, usize)> =
+                                counts.into_iter().filter(|(r, _)| *r > 0).collect();
+                            top.sort_by_key(|(_, n)| std::cmp::Reverse(*n));
+                            if let Some(&(room, n)) = top.first()
+                                && n >= 2
+                                && top.get(1).is_none_or(|(_, n2)| n > *n2)
+                            {
+                                return Some(room);
+                            }
+                        }
+                        None
+                    });
+                    if let Some(room) = inherited {
+                        for (cx, cy) in comp {
+                            assign.push((cx, cy, room));
+                        }
+                    }
+                }
+            }
+            for (x, y, room) in assign {
+                room_ids[y][x] = room;
+            }
+        }
+
         let mut entries: Vec<(i32, i32)> = Vec::new();
         for line in &entry_lines {
             let parts: Vec<&str> = line.split(',').map(str::trim).collect();
@@ -2081,86 +2187,6 @@ impl Map {
             }
             tiles[y as usize * width + x as usize] = Tile::Stairs;
             room_ids[y as usize][x as usize] = room;
-        }
-
-        // Escaleras, trampas y fosos dentro de una sala heredan su número
-        // (en el texto son sala 0, pero pertenecen a la habitación).
-        {
-            let mut inherit = Vec::new();
-            for y in 0..height {
-                for x in 0..width {
-                    if room_ids[y][x] != 0 {
-                        continue;
-                    }
-                    let inside = matches!(
-                        tiles[y * width + x],
-                        Tile::Stairs | Tile::Trap { .. } | Tile::Pit { .. }
-                    );
-                    if !inside {
-                        continue;
-                    }
-                    // Solo hereda una sala si TODAS las casillas transitables
-                    // vecinas pertenecen a esa misma sala. Una trampa en un
-                    // pasillo junto a una sala (una sola vecina de sala) debe
-                    // seguir siendo pasillo: si heredara la sala, el modelo de
-                    // bordes cortaría la línea de visión y el paso del pasillo.
-                    let walkable = |tile: &Tile| {
-                        matches!(
-                            tile,
-                            Tile::Floor
-                                | Tile::Stairs
-                                | Tile::Trap { .. }
-                                | Tile::Pit { .. }
-                                | Tile::Door { open: true }
-                                | Tile::SecretDoor {
-                                    discovered: true,
-                                    open: true
-                                }
-                        )
-                    };
-                    let mut counts: std::collections::HashMap<u32, usize> =
-                        std::collections::HashMap::new();
-                    let mut walkable_neighbors = 0usize;
-                    for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
-                        let (nx, ny) = (x as i32 + dx, y as i32 + dy);
-                        if nx < 0 || ny < 0 || nx >= width as i32 || ny >= height as i32 {
-                            continue;
-                        }
-                        let idx = ny as usize * width + nx as usize;
-                        if !walkable(&tiles[idx]) {
-                            continue;
-                        }
-                        walkable_neighbors += 1;
-                        let r = room_ids[ny as usize][nx as usize];
-                        if r != 0 {
-                            *counts.entry(r).or_insert(0) += 1;
-                        }
-                    }
-                    if let Some((&r, &same)) = counts.iter().max_by_key(|(_, n)| **n)
-                        && walkable_neighbors > 0
-                        && same == walkable_neighbors
-                    {
-                        inherit.push((x, y, r));
-                    } else if matches!(tiles[y * width + x], Tile::Stairs) {
-                        // Una escalera en el borde de una sala puede tocar
-                        // pasillo y otra sala a la vez. Si hay una sala
-                        // claramente dominante entre las vecinas (al menos
-                        // dos casillas y más que cualquier otra), pertenece a
-                        // ella para que la habitación se active al pisarla.
-                        let mut top: Vec<(u32, usize)> = counts.into_iter().collect();
-                        top.sort_by_key(|(_, n)| std::cmp::Reverse(*n));
-                        if let Some(&(r, n)) = top.first()
-                            && n >= 2
-                            && top.get(1).is_none_or(|(_, n2)| n > *n2)
-                        {
-                            inherit.push((x, y, r));
-                        }
-                    }
-                }
-            }
-            for (x, y, r) in inherit {
-                room_ids[y][x] = r;
-            }
         }
 
         let max_room = room_ids

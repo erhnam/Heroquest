@@ -106,7 +106,7 @@ pub fn campaign_label(key: &str) -> String {
     }
     match key {
         "nc" => "Nuevos Comienzos".to_string(),
-        "rogar" => "La Cámara de Rogar".to_string(),
+        "rogar" => "La Cámara de Rógar".to_string(),
         "base" => "Campaña base".to_string(),
         "xorxel" => "Los Túneles Abandonados de Xor-Xel".to_string(),
         "ltdk" => "La Torre de Kellar".to_string(),

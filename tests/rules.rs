@@ -278,6 +278,64 @@ fn search_traps_blocked_with_visible_monsters() {
     )));
 }
 
+// §4.5: buscar trampas y puertas secretas solo afecta a la MISMA habitación
+// del Héroe, no a habitaciones contiguas aunque estén visibles.
+#[test]
+fn search_only_affects_heroes_current_room() {
+    let make = |hero_x: i32, hero_room: u32| {
+        Map::parse(&format!(
+            "[TILES]\n\
+             ##########\n\
+             #11122^2.#\n\
+             #1112222.#\n\
+             ##########\n\
+             [ENTITIES]\n\
+             Hero, {hero_x}, 1, {hero_room}, Human, Barbarian, broad_sword\n\
+             [DOORS]\n\
+             7, 1, E, secreta"
+        ))
+        .unwrap()
+    };
+    // Héroe en la sala 1 con la sala 2 visible al otro lado.
+    let mut board = Board::new(make(2, 1));
+    board.activate_room(2);
+    let hero = hero_id(&board);
+    let events = board.search_secret_doors(hero, &mut turn_with(6));
+    assert!(
+        !events
+            .iter()
+            .any(|e| matches!(e, Event::SecretDoorDiscovered { .. })),
+        "no debe descubrir la puerta secreta de la sala contigua: {events:?}"
+    );
+    assert!(board.map.doors[0].secret);
+    let events = board.search_traps(hero, &mut turn_with(6));
+    assert!(
+        !events
+            .iter()
+            .any(|e| matches!(e, Event::TrapDiscovered { .. })),
+        "no debe descubrir la trampa de la sala contigua: {events:?}"
+    );
+
+    // El mismo héroe dentro de la sala 2 sí encuentra lo que hay en ella.
+    let mut board = Board::new(make(5, 2));
+    board.activate_room(2);
+    let hero = hero_id(&board);
+    let events = board.search_secret_doors(hero, &mut turn_with(6));
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::SecretDoorDiscovered { .. })),
+        "en la sala correcta sí debe descubrir la puerta: {events:?}"
+    );
+    let events = board.search_traps(hero, &mut turn_with(6));
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::TrapDiscovered { .. })),
+        "en la sala correcta sí debe descubrir la trampa: {events:?}"
+    );
+}
+
 // §7: el héroe mata con calaveras y el monstruo no se defiende sin escudos negros.
 #[test]
 fn hero_kills_goblin_with_skulls() {
