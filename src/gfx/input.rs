@@ -426,6 +426,26 @@ pub fn poll(state: &mut UiState, game: &GameState, layout: &BoardLayout) -> Opti
     if is_key_pressed(KeyCode::K) {
         return Some(Action::UseObjective);
     }
+    if is_key_pressed(KeyCode::I) {
+        let hero = game.current_hero()?;
+        if hero.stimulant_salts == 0 {
+            state.status = "No tienes Frasco de Sales Estimulantes.".to_string();
+            return None;
+        }
+        let ally = game
+            .board
+            .entities
+            .iter()
+            .find(|e| {
+                e.is_hero()
+                    && e.id != hero.id
+                    && e.is_alive()
+                    && e.is_paralyzed_or_stunned()
+                    && hero.position.is_orthogonal_adjacent(&e.position)
+            })
+            .map(|e| e.id);
+        return Some(Action::UseSalts { target: ally });
+    }
     if is_key_pressed(KeyCode::T) {
         return Some(Action::SearchTreasure);
     }

@@ -1687,10 +1687,20 @@ impl GameState {
                     },
                 });
                 if hurt {
-                    if let Some(hero) = self.board.entity_mut(id) {
-                        hero.stunned_turns = hero.stunned_turns.max(1);
+                    let immune = self
+                        .board
+                        .entity(id)
+                        .is_some_and(|e| e.is_hero() && e.is_paralysis_immune());
+                    if immune {
+                        out.push(format!(
+                            "{name} está protegido por las Sales Estimulantes y no pierde el turno."
+                        ));
+                    } else {
+                        if let Some(hero) = self.board.entity_mut(id) {
+                            hero.stunned_turns = hero.stunned_turns.max(1);
+                        }
+                        out.push(format!("{name} pierde su siguiente turno."));
                     }
-                    out.push(format!("{name} pierde su siguiente turno."));
                 } else {
                     out.push(format!("{name} esquiva el dardo."));
                 }

@@ -138,6 +138,7 @@ chimenea = 12
 
 [DARKNESS]
 radio = 3
+salas = 1;2
 ataque = 2,1
 magica = si
 
@@ -151,8 +152,12 @@ magica = si
   Respiración Acuática, apnea, daño que va a Mente, +1 Dado Rojo de
   movimiento y chimenea azul que restaura Mente una vez por Héroe).
 - `[DARKNESS]` con `radio = N` limita la línea de visión a N casillas
-  (distancia Chebyshev). Con `ataque = 2,1` (o `magica = si`) el primer ataque
-  de cada Héroe sufre -2 dados, el segundo -1 y después ataca normal.
+  (distancia Chebyshev); también corta ataques a distancia, hechizos y líneas
+  de visión que superen ese radio. Con `ataque = 2,1` (o `magica = si`) el
+  primer ataque de cada Héroe sufre -2 dados, el segundo -1 y después ataca
+  normal. `salas = 1;2` limita la niebla/oscuridad a esas salas (0 = pasillos);
+  sin `salas` se aplica a todo el mapa. El editor la edita en **Misión**:
+  campo 5 = radio de niebla, campo 6 = salas (vacío = todas).
 - `[BLACK_MARKET]` y `[DISGUISE]` son banderas sin líneas. En mapas con
   `[DISGUISE]`, `WanderingSinDisfraz, Raza` define el errante que aparece
   cuando el grupo no lleva disfraz.
@@ -561,7 +566,10 @@ Scroll, 3, Altar, Bola de Fuego
 Weapon, 4, Armero, Espada larga
 Armor, 4, Armero B, borin
 Artifact, 10, Anillo del Retorno, retorno
+Artifact, 14, Relicario, relicario_sigmar
 Equipment, 21, Abrojos del cofre, abrojos
+Equipment, 14, Pila de la estatua, holy_water
+Equipment, 12, Zurrón del monje, sales_estimulantes
 Reagent, 8, Alijo del alquimista, flor_misteriosa
 Wandering, Orco, Momia
 ```
@@ -738,6 +746,7 @@ accion = abrir:14,7,E
 | `turno_zargon` | Al empezar cada turno de Zargon. |
 | `pisar_casilla` | Al pisar un Héroe la casilla `casilla = x, y` (también al teletransportarse a ella). |
 | `cerca_casilla` | Al entrar un Héroe en el radio `radio = N` de `casilla = x, y` desde fuera; mientras permanece dentro no se repite, y si `repetir = si` vuelve a dispararse al salir y entrar de nuevo. |
+| `usar_casilla` | Al usar/interactuar un Héroe con la casilla adyacente `casilla = x, y` (tecla `K`/acción Usar). Gasta la acción del Héroe; sirve para altares, estatuas y mecanismos con requisitos. |
 
 ```text
 [EFFECT]
@@ -752,7 +761,23 @@ casilla = 18, 5
 radio = 2
 accion = mensaje:Unos pasos se acercan desde la oscuridad.
 accion = spawn:Orc,19,5,2
+id = purificar_altar
+trigger = usar_casilla
+casilla = 14, 7
+requiere = agua_bendita:1
+accion = mensaje:El miasma se disipa entre llamas blancas.
+accion = gastar_agua_bendita:1
+accion = despejar:14,7
+accion = artefacto:relicario_sigmar
 ```
+
+El efecto `usar_casilla` puede apuntar a una casilla bloqueada (altar, miasma,
+estatua); al ejecutarse `despejar:x,y` convierte muros/bloqueos en suelo y
+hereda la sala mayoritaria de las casillas contiguas. Para que un mismo
+efecto único se dispare al acercarse a **cualquiera de varias casillas**
+(tumbas marcadas, por ejemplo), crea un efecto `cerca_casilla` por casilla con
+`requiere = no_flag:nombre_flag` y añade `accion = flag:nombre_flag` en el
+primero; así solo salta el primero que se acerque.
 
 ### Condiciones
 
@@ -767,6 +792,7 @@ accion = spawn:Orc,19,5,2
 | `objetivo` | El objetivo de misión ya está marcado. |
 | `enemigo:Nombre` | El monstruo muerto coincide con ese nombre o raza (solo con `matar`). |
 | `reputacion:N` | El grupo tiene al menos `N` Fichas de Reputación. |
+| `agua_bendita:N` / `holy_water:N` | El héroe que dispara lleva al menos `N` frascos de Agua Bendita. |
 
 ### Acciones
 
@@ -783,6 +809,10 @@ accion = spawn:Orc,19,5,2
 | `objetivo` | Marca el objetivo de misión como cumplido. |
 | `teleport:x,y` | Traslada al héroe que dispara. |
 | `revelar:sala` | Revela una sala entera; sus efectos de entrada se disparan en cadena. |
+| `agua_bendita:N` | Entrega `N` frascos de Agua Bendita al héroe que dispara. |
+| `gastar_agua_bendita:N` | Gasta `N` frascos de Agua Bendita del héroe. |
+| `despejar:x,y` | Convierte un muro o bloqueo de `(x,y)` en suelo transitable (miasma, escombros). |
+| `equipo:id[,N]` | Entrega `N` unidades de equipo especial (`holy_water`, `sales_estimulantes`, `abrojos`, ...). |
 
 Notas de comportamiento:
 
@@ -1640,7 +1670,7 @@ ancho y el tablero se numera desde `(0,0)` arriba-izquierda.
 | `[BLACK_MARKET]` / `[MERCADO_NEGRO]` | sin líneas | Habilita el Mercado Negro entre misiones (equipo especial y venta a mitad de precio). |
 | `[DISGUISE]` / `[DISFRAZ]` | sin líneas | Permite usar Fichas de Disfraz; `WanderingSinDisfraz, Raza` cambia el errante sin disfraz. |
 | `[REPUTATION]` | número (o `inicial = N`) | Fichas de Reputación iniciales del grupo. |
-| `[DARKNESS]` / `[OSCURIDAD]` | `radio = N`, `ataque = 2,1` o `magica = true` | Visión limitada en casillas y penalización decreciente de dados al atacar a ciegas. |
+| `[DARKNESS]` / `[OSCURIDAD]` | `radio = N`, `salas = 1;2`, `ataque = 2,1` o `magica = true` | Visión limitada en casillas (global o por salas; 0 = pasillos) y penalización decreciente de dados al atacar a ciegas. |
 | `[TRAPS]` | `x, y, tipo[, flags]` | Trampas con sala explícita; `indetectable` y destino de `desliz`. |
 
 ---
@@ -1806,7 +1836,7 @@ Artifact, sala, etiqueta, id
 ```
 
 Ids: `retorno` (Anillo del Retorno), `estrella` (Estrella de Occidente),
-`hechizos` (Anillo de Hechizos).
+`hechizos` (Anillo de Hechizos), `relicario_sigmar` (El Relicario de Sigmar).
 
 ## Equipo especial
 
@@ -1814,7 +1844,9 @@ Ids: `retorno` (Anillo del Retorno), `estrella` (Estrella de Occidente),
 Equipment, sala, etiqueta, id[, cantidad]
 ```
 
-Ids actuales: `abrojos`, `smoke_bomb`, `reagent_case`.
+Ids actuales: `abrojos`, `smoke_bomb`, `reagent_case`, `water_orb`, `tools`,
+`bandolier`, `holy_water` (Frasco de Agua Bendita) y `sales_estimulantes`
+(Frasco de Sales Estimulantes).
 
 ## Reactivo
 

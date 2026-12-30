@@ -119,7 +119,7 @@ pub const HERO_ARCHETYPES: &[HeroArchetype] = &[
         body: 7,
         mind: 4,
         defense: 2,
-        special: "Superviviente de Jungles of Delthrak: cruza fosos sin caer y desactiva sin herramientas.",
+        special: "Superviviente de Junglas de Delthrak: resuelve trampas como con herramientas, sin llevarlas y sin desactivarlas al esquivarlas.",
     },
 ];
 
@@ -209,15 +209,9 @@ pub fn starting_spells(class: &str) -> Vec<Spell> {
 
 pub fn starting_abilities(class: &str) -> Abilities {
     let mut abilities = Abilities::hero();
-    match normalize_class(class).as_str() {
-        "Explorer" => {
-            abilities.can_cross_pits = true;
-        }
-        "Rogue" => {
-            // Movilidad de Combate: se mueve sin ser vista por monstruos.
-            abilities.can_pass_through_monsters = true;
-        }
-        _ => {}
+    if normalize_class(class).as_str() == "Rogue" {
+        // Movilidad de Combate: se mueve sin ser vista por monstruos.
+        abilities.can_pass_through_monsters = true;
     }
     abilities
 }
@@ -256,9 +250,10 @@ pub fn new_hero(
         // sin cambios en Abilities; queda registrado en Identity
     }
 
-    // La Exploradora lleva herramientas; la Pícara lleva de serie la
-    // Bandolera (herramientas + Daga siempre disponible).
-    let has_tools = matches!(class.as_str(), "Rogue" | "Explorer");
+    // La Pícara lleva de serie la Bandolera (herramientas + Daga siempre
+    // disponible). La Exploradora no lleva herramientas: resuelve trampas
+    // con su habilidad (como con herramientas), sin necesitarlas.
+    let has_tools = matches!(class.as_str(), "Rogue");
     // El Caballero empieza con Escudo y Tenacidad lista.
     let (armor_items, tenacity_available) = if class.as_str() == "Knight" {
         (vec!["shield".to_string()], true)
@@ -296,6 +291,7 @@ pub fn new_hero(
         vulnerable_fire: false,
         vulnerable_dagger: false,
         stunned_turns: 0,
+        paralysis_immune_turns: 0,
         mind_locked_by: None,
         mind_lock_break_pending: false,
         breath_used: false,
@@ -330,6 +326,7 @@ pub fn new_hero(
         stored_armor: Vec::new(),
         abrojos: 0,
         smoke_bombs: 0,
+        stimulant_salts: 0,
         smoked: false,
         passed_squares: vec![position],
         reagents: Vec::new(),

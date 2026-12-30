@@ -395,6 +395,17 @@ pub fn special_equipment_id(name: &str) -> Option<&'static str> {
             Some("tools")
         }
         "bandolera" | "bandolier" => Some("bandolier"),
+        "agua bendita"
+        | "frasco de agua bendita"
+        | "agua_bendita"
+        | "holy_water"
+        | "frasco_agua_bendita" => Some("holy_water"),
+        "sales estimulantes"
+        | "frasco de sales estimulantes"
+        | "sales_estimulantes"
+        | "sales"
+        | "smelling_salts"
+        | "stimulant_salts" => Some("sales_estimulantes"),
         _ => None,
     }
 }
@@ -407,6 +418,8 @@ pub fn special_equipment_name(id: &str) -> String {
         "water_orb" => "Orbe de Respiración Acuática".to_string(),
         "tools" => "Conjunto de Herramientas".to_string(),
         "bandolier" => "Bandolera".to_string(),
+        "holy_water" => "Frasco de Agua Bendita".to_string(),
+        "sales_estimulantes" => "Frasco de Sales Estimulantes".to_string(),
         other => other.to_string(),
     }
 }
@@ -438,6 +451,14 @@ pub fn give_special_equipment(entity: &mut crate::entity::Entity, id: &str, coun
         }
         "bandolier" => {
             entity.bandolier = true;
+            true
+        }
+        "holy_water" => {
+            entity.holy_water = entity.holy_water.saturating_add(count.max(1));
+            true
+        }
+        "sales_estimulantes" => {
+            entity.stimulant_salts = entity.stimulant_salts.saturating_add(count.max(1));
             true
         }
         _ => false,

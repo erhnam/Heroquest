@@ -89,6 +89,7 @@ pub fn artifact_display_name(id: &str) -> String {
         "aceite_inmunidad" => "Aceite de Inmunidad",
         "cuerno_guerra" => "Cuerno de Guerra de Mando",
         "capa_elfica_paso" => "Capa Élfica de Paso",
+        "relicario_sigmar" => "El Relicario de Sigmar",
         other => return other.to_string(),
     }
     .to_string()
@@ -2123,6 +2124,10 @@ impl Board {
                     .any(|value| value.to_lowercase().contains(&wanted))
             }
             EffectCondition::HasReputation(amount) => self.reputation >= *amount,
+            EffectCondition::HasHolyWater(amount) => context
+                .hero
+                .and_then(|id| self.entity(id))
+                .is_some_and(|entity| entity.holy_water >= *amount),
         })
     }
 
@@ -2162,6 +2167,13 @@ impl Board {
                         && effect
                             .room
                             .is_none_or(|room| self.map.room_id_at(x, y) == room)
+                }
+                EffectTrigger::UseCell => {
+                    let Some((x, y)) = effect.trigger_cell else {
+                        return false;
+                    };
+                    let used = context.to.is_some_and(|to| to.x == x && to.y == y);
+                    used && (effect.room.is_none() || effect.room == context.room)
                 }
                 _ => effect.room.is_none() || effect.room == context.room,
             })
@@ -2480,6 +2492,7 @@ impl Board {
                         "craneo_zafiros" => "Cráneo de Zafiros",
                         "estrella" => "Estrella de Occidente",
                         "hechizos" => "Anillo de Hechizos",
+                        "relicario_sigmar" => "El Relicario de Sigmar",
                         other => other,
                     };
                     events.push(Event::ArtifactFound {
@@ -2520,6 +2533,85 @@ impl Board {
                     )));
                 } else {
                     events.push(Event::Info("No hay oro suficiente para pagar.".into()));
+                }
+            }
+            EffectAction::GiveHolyWater(amount) => {
+                let hero_name = context
+                    .hero
+                    .and_then(|id| self.entity(id))
+                    .map(|e| e.name().to_string());
+                if let Some(hero) = context.hero
+                    && let Some(entity) = self.entity_mut(hero)
+                {
+                    entity.holy_water = entity.holy_water.saturating_add(*amount);
+                }
+                events.push(Event::Info(match hero_name {
+                    Some(name) => format!("{name} recibe {amount} Frasco(s) de Agua Bendita."),
+                    None => format!("Se obtienen {amount} Frasco(s) de Agua Bendita."),
+                }));
+            }
+            EffectAction::SpendHolyWater(amount) => {
+                let ok = context.hero.and_then(|hero| {
+                    self.entity_mut(hero)
+                        .filter(|e| e.holy_water >= *amount)
+                        .map(|e| {
+                            e.holy_water -= *amount;
+                        })
+                });
+                if ok.is_some() {
+                    events.push(Event::Info(format!(
+                        "Se gasta(n) {amount} Frasco(s) de Agua Bendita."
+                    )));
+                } else {
+                    events.push(Event::Info(
+                        "No hay suficiente Agua Bendita para hacer esto.".into(),
+                    ));
+                }
+            }
+            EffectAction::ClearBlocked { x, y } => {
+                if self.map.in_bounds(*x, *y) {
+                    let idx = *y as usize * self.map.width + *x as usize;
+                    if matches!(self.map.tiles[idx], Tile::Wall | Tile::Blocked) {
+                        self.map.tiles[idx] = Tile::Floor;
+                        // Hereda la sala mayoritaria de las casillas contiguas
+                        // para que el paso quede conectado al interior.
+                        let mut counts: std::collections::HashMap<u32, usize> =
+                            std::collections::HashMap::new();
+                        for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                            let room = self.map.room_id_at(*x + dx, *y + dy);
+                            if room > 0 {
+                                *counts.entry(room).or_default() += 1;
+                            }
+                        }
+                        if let Some((&room, _)) = counts.iter().max_by_key(|(_, count)| *count) {
+                            self.map.room_ids[*y as usize][*x as usize] = room;
+                        }
+                        events.push(Event::Info(format!(
+                            "El paso queda despejado en ({x},{y})."
+                        )));
+                        events.extend(
+                            self.update_visibility()
+                                .into_iter()
+                                .map(|room| Event::RoomRevealed { room }),
+                        );
+                    }
+                }
+            }
+            EffectAction::GiveEquipment { id, count } => {
+                let hero_name = context
+                    .hero
+                    .and_then(|id| self.entity(id))
+                    .map(|e| e.name().to_string());
+                let given = context.hero.and_then(|hero| {
+                    let entity = self.entity_mut(hero)?;
+                    crate::game::shop::give_special_equipment(entity, id, *count).then_some(())
+                });
+                let name = crate::game::shop::special_equipment_name(id);
+                if given.is_some() {
+                    events.push(Event::Info(match hero_name {
+                        Some(hero) => format!("{hero} recibe {name} x{count}."),
+                        None => format!("Se obtiene {name} x{count}."),
+                    }));
                 }
             }
             EffectAction::WakeEnemy(wanted) => {
@@ -3047,6 +3139,7 @@ impl Board {
         }
         if let Some(dark) = &self.map.darkness
             && let Some(radius) = dark.vision_radius
+            && dark.applies_at(self.map.room_id_at(from.x, from.y))
             && from.x.abs_diff(to.x).max(from.y.abs_diff(to.y)) > radius
         {
             return false;
@@ -4306,6 +4399,65 @@ impl Board {
             }
         }
 
+        // Exploradora: al pisar una trampa activa puede resolverla como si
+        // llevara herramientas, pero sin desactivarla: si no sale calavera
+        // la esquiva y la trampa queda descubierta para el resto.
+        if !flies
+            && !air_walk
+            && self
+                .entity(hero)
+                .is_some_and(|e| e.identity.class.eq_ignore_ascii_case("Explorer"))
+            && let Some(kind) = match tile {
+                Tile::Pit { active: true, .. } => Some(TrapType::Pit),
+                Tile::Trap {
+                    kind, active: true, ..
+                } if !matches!(
+                    kind,
+                    TrapType::PendulumArea | TrapType::MovingBlock | TrapType::WanderingMonster
+                ) =>
+                {
+                    Some(kind)
+                }
+                _ => None,
+            }
+        {
+            let face = dice.face();
+            match self.map.tile_at_mut(to.x, to.y) {
+                Some(Tile::Pit {
+                    discovered,
+                    identified,
+                    ..
+                })
+                | Some(Tile::Trap {
+                    discovered,
+                    identified,
+                    ..
+                }) => {
+                    *discovered = true;
+                    *identified = true;
+                }
+                _ => {}
+            }
+            if !face.is_skull() {
+                events.push(Event::Info(format!(
+                    "{name} resuelve la trampa de {} en ({},{}) [{}]: la esquiva sin desactivarla y queda descubierta.",
+                    crate::game::event::trap_name(kind),
+                    to.x,
+                    to.y,
+                    face.glyph()
+                )));
+                tile = Tile::Floor;
+            } else {
+                events.push(Event::Info(format!(
+                    "{name} intenta resolver la trampa de {} en ({},{}) [{}] pero falla.",
+                    crate::game::event::trap_name(kind),
+                    to.x,
+                    to.y,
+                    face.glyph()
+                )));
+            }
+        }
+
         match tile {
             Tile::Trap {
                 kind, active: true, ..
@@ -4332,7 +4484,8 @@ impl Board {
                     *discovered = true;
                     *identified = true;
                 }
-                // La Exploradora (y criaturas con la habilidad) cruza fosos sin caer.
+                // Criaturas con habilidad de atravesar fosos (no la Exploradora
+                // normal: ella usa su tirada de resolver trampas).
                 let crosser = self
                     .entity(hero)
                     .map(|e| e.can_cross_pits() || e.spider_steps || e.air_walk)
@@ -4393,7 +4546,7 @@ impl Board {
                         remaining: turn.movement_remaining,
                     });
                     events.push(Event::Info(format!(
-                        "{name} cruza el foso de ({},{}) sin caer (habilidad de Exploradora).",
+                        "{name} cruza el foso de ({},{}) sin caer.",
                         to.x, to.y
                     )));
                     let room = self.map.room_id_at(to.x, to.y);
@@ -6695,6 +6848,8 @@ impl Board {
         let name = actor.name().to_string();
         let can_always = actor.identity.can_always_disarm;
         let has_tools = actor.has_tools;
+        let trap_expert = actor.identity.race.eq_ignore_ascii_case("Dwarf")
+            || actor.identity.class.eq_ignore_ascii_case("Dwarf");
         let from = actor.position;
         let (dx, dy) = dir.delta();
         let pos = from.offset(dx, dy);
@@ -6720,7 +6875,7 @@ impl Board {
             }
             let trap_name = trap.name.clone();
             let face = dice.face();
-            let success = if can_always {
+            let success = if can_always && trap_expert {
                 !face.is_black()
             } else {
                 !face.is_skull()
@@ -6838,14 +6993,14 @@ impl Board {
         turn.consume_step();
 
         let face = dice.face();
-        let success = if kind == TrapType::PendulumTrigger && can_always {
+        let success = if kind == TrapType::PendulumTrigger && can_always && trap_expert {
             // El Enano desactiva automáticamente el Péndulo Cortante.
             true
-        } else if can_always {
+        } else if can_always && trap_expert {
             // Enano: solo falla con escudo negro.
             !face.is_black()
         } else {
-            // Con herramientas: solo falla con calavera.
+            // Con herramientas (o Exploradora): solo falla con calavera.
             !face.is_skull()
         };
 
@@ -8948,6 +9103,7 @@ impl Board {
                         "vial_unguento" => "Vial de Ungüento Protector",
                         "aceite_inmunidad" => "Aceite de Inmunidad",
                         "cuerno_guerra" => "Cuerno de Guerra de Mando",
+                        "relicario_sigmar" => "El Relicario de Sigmar",
                         _ => "Artefacto",
                     };
                     turn.take_search_action();
@@ -10571,11 +10727,248 @@ impl Board {
             ));
             return events;
         }
+        let cells = self.adjacent_use_cells(hero);
+        if let Some((pos, _)) = cells
+            .iter()
+            .find(|(_, ready)| *ready)
+            .or_else(|| cells.first())
+            .copied()
+        {
+            return self.use_cell(hero, pos.x, pos.y, turn);
+        }
         events.push(Event::Blocked {
             hero,
             name,
             reason: "No hay ningún objetivo especial que activar aquí.".into(),
         });
+        events
+    }
+
+    /// Casillas adyacentes (ortogonales) con algún efecto `usar_casilla`.
+    /// Devuelve `(casilla, listo)` indicando si se cumplen sus requisitos.
+    pub fn adjacent_use_cells(&self, hero: EntityId) -> Vec<(Position, bool)> {
+        let Some(actor) = self.entity(hero) else {
+            return Vec::new();
+        };
+        if !actor.is_alive() || !actor.is_hero() {
+            return Vec::new();
+        }
+        let origin = actor.position;
+        let mut out = Vec::new();
+        for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+            let target = Position::new(origin.x + dx, origin.y + dy);
+            if !self.map.in_bounds(target.x, target.y) {
+                continue;
+            }
+            let hero_room = self.map.room_id_at(origin.x, origin.y);
+            let ctx = EffectContext {
+                hero: Some(hero),
+                room: (hero_room > 0).then_some(hero_room),
+                from: Some(origin),
+                to: Some(target),
+                ..Default::default()
+            };
+            let mut found = false;
+            let mut ready = false;
+            for effect in &self.map.effects {
+                if effect.trigger != EffectTrigger::UseCell
+                    || effect.trigger_cell != Some((target.x, target.y))
+                {
+                    continue;
+                }
+                if effect.room.is_some_and(|room| room != hero_room) {
+                    continue;
+                }
+                found = true;
+                if self.effect_conditions_met(effect, &ctx)
+                    && (effect.repeat || !self.fired_effects.contains(&effect.id))
+                {
+                    ready = true;
+                    break;
+                }
+            }
+            if found {
+                out.push((target, ready));
+            }
+        }
+        out
+    }
+
+    /// Interactúa con una casilla adyacente usando los efectos `usar_casilla`.
+    /// Consume la acción del Héroe si hay algún efecto listo para ejecutarse.
+    pub fn use_cell(
+        &mut self,
+        hero: EntityId,
+        x: i32,
+        y: i32,
+        turn: &mut HeroTurnState,
+    ) -> Vec<Event> {
+        let mut events = Vec::new();
+        let Some(actor) = self.entity(hero) else {
+            return events;
+        };
+        let name = actor.name().to_string();
+        if !actor.is_alive() || !actor.is_hero() {
+            return events;
+        }
+        let origin = actor.position;
+        let target = Position::new(x, y);
+        if !self.map.in_bounds(x, y)
+            || !(origin == target || origin.is_orthogonal_adjacent(&target))
+        {
+            events.push(Event::Blocked {
+                hero,
+                name,
+                reason: "Debes estar junto a la casilla que quieres usar.".into(),
+            });
+            return events;
+        }
+        if !turn.can_take_action() {
+            events.push(Event::Blocked {
+                hero,
+                name,
+                reason: "Ya has realizado tu acción este turno.".into(),
+            });
+            return events;
+        }
+        let room = self.map.room_id_at(origin.x, origin.y);
+        let context = EffectContext {
+            hero: Some(hero),
+            room: (room > 0).then_some(room),
+            from: Some(origin),
+            to: Some(target),
+            ..Default::default()
+        };
+        let mut any_feature = false;
+        let mut any_ready = false;
+        for effect in &self.map.effects {
+            if effect.trigger != EffectTrigger::UseCell || effect.trigger_cell != Some((x, y)) {
+                continue;
+            }
+            if effect.room.is_some_and(|declared| room != declared) {
+                continue;
+            }
+            any_feature = true;
+            if self.effect_conditions_met(effect, &context)
+                && (effect.repeat || !self.fired_effects.contains(&effect.id))
+            {
+                any_ready = true;
+                break;
+            }
+        }
+        if !any_feature {
+            events.push(Event::Blocked {
+                hero,
+                name,
+                reason: "No hay nada que usar ahí.".into(),
+            });
+            return events;
+        }
+        if !any_ready {
+            events.push(Event::Blocked {
+                hero,
+                name,
+                reason: "No cumples los requisitos para usar eso.".into(),
+            });
+            return events;
+        }
+        turn.take_action();
+        events.extend(self.fire_effects(EffectTrigger::UseCell, context));
+        events
+    }
+
+    /// Sales Estimulantes: con objetivo cura la parálisis/aturdimiento de un
+    /// aliado adyacente (cuesta acción); sin objetivo las inhala el propio
+    /// Héroe y gana inmunidad a la parálisis durante 3 turnos.
+    pub fn use_smelling_salts(
+        &mut self,
+        hero: EntityId,
+        target: Option<EntityId>,
+        turn: &mut HeroTurnState,
+    ) -> Vec<Event> {
+        let mut events = Vec::new();
+        let Some(actor) = self.entity(hero) else {
+            return events;
+        };
+        let name = actor.name().to_string();
+        if !actor.is_alive() || !actor.is_hero() {
+            return events;
+        }
+        if actor.stimulant_salts == 0 {
+            events.push(Event::Blocked {
+                hero,
+                name,
+                reason: "No tienes Frasco de Sales Estimulantes.".into(),
+            });
+            return events;
+        }
+        match target {
+            Some(ally) => {
+                if ally == hero {
+                    events.push(Event::Blocked {
+                        hero,
+                        name,
+                        reason: "Para inhalar las sales, usa la opción de inhalar.".into(),
+                    });
+                    return events;
+                }
+                let Some(ally_entity) = self.entity(ally) else {
+                    return events;
+                };
+                if !ally_entity.is_alive() || !ally_entity.is_hero() {
+                    events.push(Event::Blocked {
+                        hero,
+                        name,
+                        reason: "Solo puedes administrar las sales a un Héroe vivo.".into(),
+                    });
+                    return events;
+                }
+                if !actor.position.is_orthogonal_adjacent(&ally_entity.position) {
+                    events.push(Event::Blocked {
+                        hero,
+                        name,
+                        reason: "El Héroe debe estar en una casilla adyacente.".into(),
+                    });
+                    return events;
+                }
+                if !ally_entity.is_paralyzed_or_stunned() {
+                    events.push(Event::Blocked {
+                        hero,
+                        name,
+                        reason: "Ese Héroe no está paralizado ni aturdido.".into(),
+                    });
+                    return events;
+                }
+                if !turn.can_take_action() {
+                    events.push(Event::Blocked {
+                        hero,
+                        name,
+                        reason: "Ya has realizado tu acción este turno.".into(),
+                    });
+                    return events;
+                }
+                let ally_name = ally_entity.name().to_string();
+                if let Some(entity) = self.entity_mut(hero) {
+                    entity.stimulant_salts -= 1;
+                }
+                if let Some(entity) = self.entity_mut(ally) {
+                    entity.clear_paralysis();
+                }
+                turn.take_action();
+                events.push(Event::Info(format!(
+                    "¡{name} administra las Sales Estimulantes a {ally_name}: la parálisis se disipa de inmediato!"
+                )));
+            }
+            None => {
+                if let Some(entity) = self.entity_mut(hero) {
+                    entity.stimulant_salts -= 1;
+                    entity.paralysis_immune_turns = 3;
+                }
+                events.push(Event::Info(format!(
+                    "¡{name} inhala las Sales Estimulantes: inmune a la parálisis durante 3 turnos!"
+                )));
+            }
+        }
         events
     }
 

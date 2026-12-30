@@ -2649,6 +2649,17 @@ fn draw_character_sheet(game: &mut GameState, ui: &mut UiState, assets: &Assets)
                     color: pal.text,
                 });
             }
+            if hero.stimulant_salts > 0 {
+                rows.push(SheetRow::Plain {
+                    icon: Some(super::item_icons::ItemIcon::Tools),
+                    potion: None,
+                    text: format!(
+                        "Sales Estimulantes: {} (I inhalar o curar aliado adyacente)",
+                        hero.stimulant_salts
+                    ),
+                    color: pal.text,
+                });
+            }
             if hero.water_orbs > 0 {
                 rows.push(SheetRow::Plain {
                     icon: Some(super::item_icons::ItemIcon::Tools),

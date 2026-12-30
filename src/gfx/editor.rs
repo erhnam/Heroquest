@@ -1744,6 +1744,9 @@ struct EditorHistory {
     mission_description: String,
     mission_objective: String,
     mission_notes: String,
+    darkness_radius: Option<u32>,
+    darkness_rooms: Vec<u32>,
+    darkness_attack_penalty: Vec<u8>,
     no_shop: bool,
     wandering: Vec<String>,
     exit_suffix: String,
@@ -1959,6 +1962,12 @@ pub struct EditorState {
     pub mission_objective: String,
     /// Notas de la misión (`[NOTES]`).
     pub mission_notes: String,
+    /// Niebla/oscuridad: radio de visión (None = sin límite).
+    pub darkness_radius: Option<u32>,
+    /// Salas donde aplica la niebla (vacío = todo el mapa; 0 = pasillos).
+    pub darkness_rooms: Vec<u32>,
+    /// Penalización de ataque a ciegas (se conserva de mapas existentes).
+    pub darkness_attack_penalty: Vec<u8>,
     pub mission_field: usize,
     mission_edit: Option<MissionEdit>,
     /// Cerraduras con llave (`[LOCK]`).
@@ -2117,6 +2126,9 @@ impl EditorState {
             mission_description: String::new(),
             mission_objective: String::new(),
             mission_notes: String::new(),
+            darkness_radius: None,
+            darkness_rooms: Vec::new(),
+            darkness_attack_penalty: Vec::new(),
             mission_field: 0,
             mission_edit: None,
             locks: Vec::new(),
@@ -2417,6 +2429,9 @@ impl EditorState {
         self.mission_description.clear();
         self.mission_objective.clear();
         self.mission_notes.clear();
+        self.darkness_radius = None;
+        self.darkness_rooms.clear();
+        self.darkness_attack_penalty.clear();
         self.mission_field = 0;
         self.mission_edit = None;
         self.room_tile_choice = None;
@@ -2623,6 +2638,17 @@ impl EditorState {
         self.mission_description = map.intro.clone().unwrap_or_default();
         self.mission_objective = map.objective.clone().unwrap_or_default();
         self.mission_notes = map.notes.clone().unwrap_or_default();
+        self.darkness_radius = map.darkness.as_ref().and_then(|d| d.vision_radius);
+        self.darkness_rooms = map
+            .darkness
+            .as_ref()
+            .map(|d| d.rooms.clone())
+            .unwrap_or_default();
+        self.darkness_attack_penalty = map
+            .darkness
+            .as_ref()
+            .map(|d| d.attack_penalty.clone())
+            .unwrap_or_default();
         self.mission_field = 0;
         self.mission_edit = None;
         self.use_base = base_path.is_some();
@@ -2970,6 +2996,9 @@ impl EditorState {
             mission_description: self.mission_description.clone(),
             mission_objective: self.mission_objective.clone(),
             mission_notes: self.mission_notes.clone(),
+            darkness_radius: self.darkness_radius,
+            darkness_rooms: self.darkness_rooms.clone(),
+            darkness_attack_penalty: self.darkness_attack_penalty.clone(),
             no_shop: self.no_shop,
             wandering: self.wandering.clone(),
             exit_suffix: self.exit_suffix.clone(),
@@ -3018,6 +3047,9 @@ impl EditorState {
         self.treasure_edit = None;
         self.mission_edit = None;
         self.logic_edit = None;
+        self.darkness_radius = h.darkness_radius;
+        self.darkness_rooms = h.darkness_rooms;
+        self.darkness_attack_penalty = h.darkness_attack_penalty;
         self.no_shop = h.no_shop;
         self.wandering = h.wandering;
         self.exit_suffix = h.exit_suffix;
@@ -3926,15 +3958,14 @@ impl EditorState {
                     EffectTrigger::ZargonTurn => "turno_zargon",
                     EffectTrigger::StepCell => "pisar_casilla",
                     EffectTrigger::NearCell => "cerca_casilla",
+                    EffectTrigger::UseCell => "usar_casilla",
                 };
                 out.push_str(&format!("trigger = {trigger}\n"));
                 if let Some(room) = effect.room {
                     out.push_str(&format!("sala = {room}\n"));
                 }
-                if matches!(
-                    effect.trigger,
-                    EffectTrigger::StepCell | EffectTrigger::NearCell
-                ) && let Some((x, y)) = effect.trigger_cell
+                if effect_trigger_uses_cell(effect.trigger)
+                    && let Some((x, y)) = effect.trigger_cell
                 {
                     out.push_str(&format!("casilla = {x}, {y}\n"));
                 }
@@ -3952,6 +3983,7 @@ impl EditorState {
                         EffectCondition::ObjectiveMet => "objetivo".to_string(),
                         EffectCondition::EnemyName(v) => format!("enemigo:{v}"),
                         EffectCondition::HasReputation(n) => format!("reputacion:{n}"),
+                        EffectCondition::HasHolyWater(n) => format!("agua_bendita:{n}"),
                     };
                     out.push_str(&format!("requiere = {text}\n"));
                 }
@@ -3977,6 +4009,12 @@ impl EditorState {
                         EffectAction::GiveReputation(n) => format!("reputacion:{n}"),
                         EffectAction::SpendReputation(n) => format!("gastar_reputacion:{n}"),
                         EffectAction::SpendGold(n) => format!("gastar_oro:{n}"),
+                        EffectAction::GiveHolyWater(n) => format!("agua_bendita:{n}"),
+                        EffectAction::SpendHolyWater(n) => format!("gastar_agua_bendita:{n}"),
+                        EffectAction::ClearBlocked { x, y } => format!("despejar:{x},{y}"),
+                        EffectAction::GiveEquipment { id, count } => {
+                            format!("equipo:{id},{count}")
+                        }
                     };
                     out.push_str(&format!("accion = {text}\n"));
                 }
@@ -4041,6 +4079,33 @@ impl EditorState {
             for lock in &self.locks {
                 let dir = if lock.dir == 0 { "E" } else { "S" };
                 out.push_str(&format!("{}, {}, {}, {}\n", lock.x, lock.y, dir, lock.item));
+            }
+        }
+        if self.darkness_radius.is_some()
+            || !self.darkness_rooms.is_empty()
+            || !self.darkness_attack_penalty.is_empty()
+        {
+            out.push_str("\n[DARKNESS]\n");
+            if let Some(radius) = self.darkness_radius {
+                out.push_str(&format!("radio = {radius}\n"));
+            }
+            if !self.darkness_rooms.is_empty() {
+                let list = self
+                    .darkness_rooms
+                    .iter()
+                    .map(u32::to_string)
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                out.push_str(&format!("salas = {list}\n"));
+            }
+            if !self.darkness_attack_penalty.is_empty() {
+                let list = self
+                    .darkness_attack_penalty
+                    .iter()
+                    .map(u8::to_string)
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                out.push_str(&format!("ataque = {list}\n"));
             }
         }
         for section in &self.extra_sections {
@@ -7906,7 +7971,7 @@ fn footer_help(step: EditorStep, entity_tool_active: bool, selection_mode: bool)
             "A añadir · M varios · Supr/X borrar · ↑↓ · 1-5 editar · Enter misión · Esc atrás · F10 menú"
         }
         EditorStep::Mission => {
-            "↑↓ campo · 1 Título · 2 Descripción · 3 Objetivo · 4 Notas · Enter lógica · Esc atrás · F10 menú"
+            "↑↓ campo · 1 Título · 2 Descripción · 3 Objetivo · 4 Notas · 5 Niebla · 6 Salas de niebla · Enter lógica · Esc atrás · F10 menú"
         }
         EditorStep::Logic => {
             "1-5 objetivo · T texto · I objeto · K llave · M mueble · N enemigo · E efecto · L puerta · F10 menú"
@@ -12692,6 +12757,7 @@ fn effect_trigger_label(trigger: EffectTrigger) -> &'static str {
         EffectTrigger::ZargonTurn => "turno_zargon",
         EffectTrigger::StepCell => "pisar_casilla",
         EffectTrigger::NearCell => "cerca_casilla",
+        EffectTrigger::UseCell => "usar_casilla",
     }
 }
 
@@ -12708,6 +12774,10 @@ fn effect_trigger_options() -> Vec<SelectorOption> {
         (
             EffectTrigger::NearCell,
             "Acercarse a X casillas de una casilla",
+        ),
+        (
+            EffectTrigger::UseCell,
+            "Usar/interactuar con una casilla adyacente (gasta acción)",
         ),
     ]
     .into_iter()
@@ -12729,12 +12799,16 @@ fn effect_trigger_from_token(value: &str) -> Option<EffectTrigger> {
         "turno_zargon" => EffectTrigger::ZargonTurn,
         "pisar_casilla" => EffectTrigger::StepCell,
         "cerca_casilla" => EffectTrigger::NearCell,
+        "usar_casilla" => EffectTrigger::UseCell,
         _ => return None,
     })
 }
 
 fn effect_trigger_uses_cell(trigger: EffectTrigger) -> bool {
-    matches!(trigger, EffectTrigger::StepCell | EffectTrigger::NearCell)
+    matches!(
+        trigger,
+        EffectTrigger::StepCell | EffectTrigger::NearCell | EffectTrigger::UseCell
+    )
 }
 
 fn default_effect_trigger_cell(ed: &EditorState) -> (i32, i32) {
@@ -12797,6 +12871,7 @@ fn effect_condition_kind(condition: &EffectCondition) -> &'static str {
         EffectCondition::ObjectiveMet => "objetivo",
         EffectCondition::EnemyName(_) => "enemigo",
         EffectCondition::HasReputation(_) => "reputacion",
+        EffectCondition::HasHolyWater(_) => "agua_bendita",
     }
 }
 
@@ -12811,6 +12886,7 @@ fn effect_condition_kind_label(kind: &str) -> &'static str {
         "objetivo" => "Objetivo cumplido",
         "enemigo" => "Enemigo concreto",
         "reputacion" => "Reputación mínima",
+        "agua_bendita" => "Agua Bendita mínima",
         _ => "Condición",
     }
 }
@@ -12826,6 +12902,7 @@ fn effect_condition_kind_options() -> Vec<SelectorOption> {
         ("sin_enemigo", "Sin ese enemigo (sin_enemigo:...)"),
         ("objetivo", "Objetivo cumplido (objetivo)"),
         ("reputacion", "Reputación mínima (reputacion:N)"),
+        ("agua_bendita", "Agua Bendita mínima (agua_bendita:N)"),
     ]
     .into_iter()
     .map(|(kind, label)| SelectorOption {
@@ -12850,6 +12927,7 @@ fn effect_condition_default(kind: &str) -> Option<EffectCondition> {
         "sin_enemigo" => EffectCondition::NoEnemy("Goblin".to_string()),
         "objetivo" => EffectCondition::ObjectiveMet,
         "reputacion" => EffectCondition::HasReputation(1),
+        "agua_bendita" => EffectCondition::HasHolyWater(1),
         _ => return None,
     })
 }
@@ -12861,7 +12939,9 @@ fn effect_condition_value_text(condition: &EffectCondition) -> String {
         | EffectCondition::NotFlag(value)
         | EffectCondition::NoEnemy(value)
         | EffectCondition::EnemyName(value) => value.clone(),
-        EffectCondition::Gold(value) | EffectCondition::HasReputation(value) => value.to_string(),
+        EffectCondition::Gold(value)
+        | EffectCondition::HasReputation(value)
+        | EffectCondition::HasHolyWater(value) => value.to_string(),
         EffectCondition::NoEnemies | EffectCondition::ObjectiveMet => String::new(),
     }
 }
@@ -12877,6 +12957,7 @@ fn effect_condition_token(condition: &EffectCondition) -> String {
         EffectCondition::ObjectiveMet => "objetivo".to_string(),
         EffectCondition::EnemyName(v) => format!("enemigo:{v}"),
         EffectCondition::HasReputation(n) => format!("reputacion:{n}"),
+        EffectCondition::HasHolyWater(n) => format!("agua_bendita:{n}"),
     }
 }
 
@@ -12906,6 +12987,9 @@ fn effect_condition_parse(kind: &str, value: &str) -> Result<EffectCondition, St
         "reputacion" => Ok(EffectCondition::HasReputation(require_number(
             "La reputación",
         )?)),
+        "agua_bendita" => Ok(EffectCondition::HasHolyWater(require_number(
+            "El Agua Bendita",
+        )?)),
         _ => Err(format!("Condición desconocida: '{kind}'.")),
     }
 }
@@ -12928,6 +13012,10 @@ fn effect_action_kind(action: &EffectAction) -> &'static str {
         EffectAction::GiveReputation(_) => "reputacion",
         EffectAction::SpendReputation(_) => "gastar_reputacion",
         EffectAction::SpendGold(_) => "gastar_oro",
+        EffectAction::GiveHolyWater(_) => "agua_bendita",
+        EffectAction::SpendHolyWater(_) => "gastar_agua_bendita",
+        EffectAction::ClearBlocked { .. } => "despejar",
+        EffectAction::GiveEquipment { .. } => "equipo",
     }
 }
 
@@ -12949,6 +13037,10 @@ fn effect_action_kind_label(kind: &str) -> &'static str {
         "reputacion" => "Entregar reputación",
         "gastar_reputacion" => "Gastar reputación",
         "gastar_oro" => "Gastar oro",
+        "agua_bendita" => "Entregar Agua Bendita",
+        "gastar_agua_bendita" => "Gastar Agua Bendita",
+        "despejar" => "Despejar paso (muro/bloqueo)",
+        "equipo" => "Entregar equipo especial",
         _ => "Acción",
     }
 }
@@ -12974,6 +13066,13 @@ fn effect_action_kind_options() -> Vec<SelectorOption> {
             "Gastar reputación (gastar_reputacion:N)",
         ),
         ("gastar_oro", "Gastar oro (gastar_oro:N)"),
+        ("agua_bendita", "Entregar Agua Bendita (agua_bendita:N)"),
+        (
+            "gastar_agua_bendita",
+            "Gastar Agua Bendita (gastar_agua_bendita:N)",
+        ),
+        ("despejar", "Despejar paso (despejar:x,y)"),
+        ("equipo", "Entregar equipo especial (equipo:id[,cantidad])"),
     ]
     .into_iter()
     .map(|(kind, label)| SelectorOption {
@@ -13010,6 +13109,13 @@ fn effect_action_default(kind: &str) -> Option<EffectAction> {
         "reputacion" => EffectAction::GiveReputation(1),
         "gastar_reputacion" => EffectAction::SpendReputation(1),
         "gastar_oro" => EffectAction::SpendGold(50),
+        "agua_bendita" => EffectAction::GiveHolyWater(1),
+        "gastar_agua_bendita" => EffectAction::SpendHolyWater(1),
+        "despejar" => EffectAction::ClearBlocked { x: 1, y: 1 },
+        "equipo" => EffectAction::GiveEquipment {
+            id: "sales_estimulantes".to_string(),
+            count: 1,
+        },
         _ => return None,
     })
 }
@@ -13026,7 +13132,9 @@ fn effect_action_value_text(action: &EffectAction) -> String {
         | EffectAction::RevealRoom(value)
         | EffectAction::GiveReputation(value)
         | EffectAction::SpendReputation(value)
-        | EffectAction::SpendGold(value) => value.to_string(),
+        | EffectAction::SpendGold(value)
+        | EffectAction::GiveHolyWater(value)
+        | EffectAction::SpendHolyWater(value) => value.to_string(),
         EffectAction::Heal(value) => value.to_string(),
         EffectAction::OpenDoor { x, y, dir } => {
             format!("{x},{y},{}", if *dir == 0 { "E" } else { "S" })
@@ -13034,6 +13142,8 @@ fn effect_action_value_text(action: &EffectAction) -> String {
         EffectAction::Spawn { race, x, y, room } => format!("{race},{x},{y},{room}"),
         EffectAction::MarkObjective => String::new(),
         EffectAction::Teleport { x, y } => format!("{x},{y}"),
+        EffectAction::ClearBlocked { x, y } => format!("{x},{y}"),
+        EffectAction::GiveEquipment { id, count } => format!("{id},{count}"),
     }
 }
 
@@ -13057,6 +13167,10 @@ fn effect_action_token(action: &EffectAction) -> String {
         EffectAction::GiveReputation(n) => format!("reputacion:{n}"),
         EffectAction::SpendReputation(n) => format!("gastar_reputacion:{n}"),
         EffectAction::SpendGold(n) => format!("gastar_oro:{n}"),
+        EffectAction::GiveHolyWater(n) => format!("agua_bendita:{n}"),
+        EffectAction::SpendHolyWater(n) => format!("gastar_agua_bendita:{n}"),
+        EffectAction::ClearBlocked { x, y } => format!("despejar:{x},{y}"),
+        EffectAction::GiveEquipment { id, count } => format!("equipo:{id},{count}"),
     }
 }
 
@@ -13152,6 +13266,43 @@ fn effect_action_parse(kind: &str, value: &str) -> Result<EffectAction, String> 
         "reputacion" => Ok(EffectAction::GiveReputation(parse_u32("La reputación")?)),
         "gastar_reputacion" => Ok(EffectAction::SpendReputation(parse_u32("La reputación")?)),
         "gastar_oro" => Ok(EffectAction::SpendGold(parse_u32("El oro")?)),
+        "agua_bendita" => Ok(EffectAction::GiveHolyWater(parse_u32("El Agua Bendita")?)),
+        "gastar_agua_bendita" => Ok(EffectAction::SpendHolyWater(parse_u32("El Agua Bendita")?)),
+        "despejar" => {
+            let parts: Vec<&str> = trimmed.split([',', ':', '/']).collect();
+            if parts.len() != 2 {
+                return Err("Casilla inválida: escribe x,y.".into());
+            }
+            let x = parts[0]
+                .trim()
+                .parse::<i32>()
+                .map_err(|_| "Coordenada x inválida.".to_string())?;
+            let y = parts[1]
+                .trim()
+                .parse::<i32>()
+                .map_err(|_| "Coordenada y inválida.".to_string())?;
+            Ok(EffectAction::ClearBlocked { x, y })
+        }
+        "equipo" => {
+            let parts: Vec<&str> = trimmed.split(',').map(str::trim).collect();
+            let raw_id = parts.first().copied().unwrap_or("");
+            let Some(id) = crate::game::shop::special_equipment_id(raw_id) else {
+                return Err(format!("Equipo especial desconocido: '{raw_id}'."));
+            };
+            let count = match parts.get(1) {
+                Some(n) => n
+                    .parse::<u32>()
+                    .map_err(|_| "Cantidad inválida: escribe un número >= 1.".to_string())?,
+                None => 1,
+            };
+            if count == 0 {
+                return Err("La cantidad debe ser como mínimo 1.".into());
+            }
+            Ok(EffectAction::GiveEquipment {
+                id: id.to_string(),
+                count,
+            })
+        }
         _ => Err(format!("Acción desconocida: '{kind}'.")),
     }
 }
@@ -13350,6 +13501,7 @@ fn start_effect_condition_text_edit(
     ed.status = match kind {
         "oro" => "Oro mínimo: escribe un número y pulsa Enter.".to_string(),
         "reputacion" => "Reputación mínima: escribe un número y pulsa Enter.".to_string(),
+        "agua_bendita" => "Agua Bendita mínima: escribe un número y pulsa Enter.".to_string(),
         _ => format!(
             "{}: escribe el valor y pulsa Enter.",
             effect_condition_kind_label(kind)
@@ -13387,6 +13539,12 @@ fn start_effect_action_text_edit(
         "reputacion" | "gastar_reputacion" => {
             "Reputación: escribe un número y pulsa Enter.".to_string()
         }
+        "agua_bendita" | "gastar_agua_bendita" => {
+            "Agua Bendita: escribe la cantidad y pulsa Enter.".to_string()
+        }
+        "despejar" => "Despejar: escribe x,y y pulsa Enter.".to_string(),
+        "equipo" => "Equipo: escribe id[,cantidad] (p. ej. sales_estimulantes) y pulsa Enter."
+            .to_string(),
         _ => format!(
             "{}: escribe el valor y pulsa Enter.",
             effect_action_kind_label(kind)
@@ -14119,7 +14277,9 @@ fn apply_effect_edit(ed: &mut EditorState, edit: &EffectEdit) -> Result<(), Stri
                 return Err(format!("La casilla ({x},{y}) está fuera del mapa."));
             }
             let cell_idx = y as usize * ed.width + x as usize;
-            if matches!(ed.tiles.get(cell_idx), Some(Tile::Wall | Tile::Blocked)) {
+            if ed.effects[idx].trigger != EffectTrigger::UseCell
+                && matches!(ed.tiles.get(cell_idx), Some(Tile::Wall | Tile::Blocked))
+            {
                 return Err(format!("La casilla ({x},{y}) es un muro o roca."));
             }
             if let Some(room) = ed.effects[idx].room {
@@ -16800,7 +16960,7 @@ fn start_campaign_mission_with_slot(ed: &mut EditorState, slug: &str, slot: u32)
 fn draw_mission_body(ed: &EditorState, body: Rect) {
     use macroquad::prelude::*;
     crate::gfx::menu::text(
-        "MISIÓN: TÍTULO, DESCRIPCIÓN Y NOTAS",
+        "MISIÓN: TÍTULO, DESCRIPCIÓN, NOTAS Y NIEBLA",
         body.x,
         body.y + 18.0,
         16.0,
@@ -16812,7 +16972,9 @@ fn draw_mission_body(ed: &EditorState, body: Rect) {
             0 => "Título",
             1 => "Descripción",
             2 => "Objetivo",
-            _ => "Notas",
+            3 => "Notas",
+            4 => "Niebla: radio de visión (0 = sin niebla)",
+            _ => "Salas con niebla (vacío = todas; 0 = pasillos; separadas por comas)",
         };
         format!(
             "Editando {name} · Enter confirmar{} · Esc cancelar",
@@ -16823,7 +16985,7 @@ fn draw_mission_body(ed: &EditorState, body: Rect) {
             }
         )
     } else {
-        "↑↓ elegir campo · 1 Título · 2 Descripción · 3 Objetivo · 4 Notas · Enter guardar"
+        "↑↓ campo · 1 Título · 2 Descripción · 3 Objetivo · 4 Notas · 5 Niebla (radio) · 6 Salas con niebla · Enter guardar"
             .to_string()
     };
     for line in crate::gfx::menu::wrap_all(&help, body.w, 12) {
@@ -16837,15 +16999,37 @@ fn draw_mission_body(ed: &EditorState, body: Rect) {
         y += 15.0;
     }
     y += 6.0;
-    let labels = ["1. Título", "2. Descripción", "3. Objetivo", "4. Notas"];
+    let labels = [
+        "1. Título",
+        "2. Descripción",
+        "3. Objetivo",
+        "4. Notas",
+        "5. Niebla: radio de visión",
+        "6. Salas con niebla",
+    ];
+    let fog_radius = ed
+        .darkness_radius
+        .map(|r| r.to_string())
+        .unwrap_or_else(|| "0 (sin niebla)".to_string());
+    let fog_rooms = if ed.darkness_rooms.is_empty() {
+        "todas".to_string()
+    } else {
+        ed.darkness_rooms
+            .iter()
+            .map(u32::to_string)
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
     let values = [
-        ed.mission_title.as_str(),
-        ed.mission_description.as_str(),
-        ed.mission_objective.as_str(),
-        ed.mission_notes.as_str(),
+        ed.mission_title.clone(),
+        ed.mission_description.clone(),
+        ed.mission_objective.clone(),
+        ed.mission_notes.clone(),
+        fog_radius,
+        fog_rooms,
     ];
     let bottom = body.y + body.h - 4.0;
-    for (i, (label, value)) in labels.iter().zip(values).enumerate() {
+    for (i, (label, value)) in labels.iter().zip(values.iter()).enumerate() {
         if y + 24.0 > bottom {
             break;
         }
@@ -16860,7 +17044,7 @@ fn draw_mission_body(ed: &EditorState, body: Rect) {
         };
         let all_lines = crate::gfx::menu::wrap_all(&shown, body.w - 14.0, 13);
         let available_lines = (((bottom - y - 26.0) / 16.0).floor() as usize).max(1);
-        let max_lines = if i == 0 { 2 } else { 5 }.min(available_lines);
+        let max_lines = if i == 0 || i >= 4 { 2 } else { 5 }.min(available_lines);
         let lines: Vec<String> = if all_lines.len() > max_lines {
             if editing.is_some() {
                 all_lines
@@ -19928,7 +20112,8 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
             }
             if is_key_pressed(KeyCode::Enter) {
                 set_editor_step(ed, EditorStep::Mission);
-                ed.status = "Misión: 1 Título · 2 Descripción · 3 Objetivo · 4 Notas".to_string();
+                ed.status =
+                    "Misión: 1 Título · 2 Descripción · 3 Objetivo · 4 Notas · 5 Niebla · 6 Salas de niebla".to_string();
             }
             if is_key_pressed(KeyCode::Escape) {
                 set_editor_step(ed, EditorStep::Effects);
@@ -19943,6 +20128,7 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                         ed.mission_edit = Some(edit);
                     } else {
                         let text = edit.buffer.trim_end().to_string();
+                        let mut keep_editing = false;
                         match edit.field {
                             0 => {
                                 ed.mission_title =
@@ -19953,10 +20139,59 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                                 ed.mission_objective =
                                     text.lines().next().unwrap_or("").trim().to_string();
                             }
-                            _ => ed.mission_notes = text,
+                            3 => ed.mission_notes = text,
+                            4 => {
+                                let trimmed = text.trim();
+                                if trimmed.is_empty()
+                                    || matches!(
+                                        trimmed.to_ascii_lowercase().as_str(),
+                                        "0" | "no" | "ninguna" | "ninguno" | "sin"
+                                    )
+                                {
+                                    ed.darkness_radius = None;
+                                } else {
+                                    match trimmed.parse::<u32>() {
+                                        Ok(radius) if radius > 0 => {
+                                            ed.darkness_radius = Some(radius)
+                                        }
+                                        _ => {
+                                            ed.status = "Radio de niebla inválido: escribe un número entero mayor que 0 (o 0 para quitar la niebla).".to_string();
+                                            keep_editing = true;
+                                        }
+                                    }
+                                }
+                            }
+                            _ => {
+                                let mut rooms = Vec::new();
+                                let mut bad = false;
+                                for raw in text.split([',', ';', ' ']).map(str::trim) {
+                                    if raw.is_empty() {
+                                        continue;
+                                    }
+                                    match raw.parse::<u32>() {
+                                        Ok(room) => rooms.push(room),
+                                        Err(_) => {
+                                            bad = true;
+                                            break;
+                                        }
+                                    }
+                                }
+                                if bad {
+                                    ed.status = "Salas de niebla inválidas: escribe números separados por comas (0 = pasillos).".to_string();
+                                    keep_editing = true;
+                                } else {
+                                    rooms.sort_unstable();
+                                    rooms.dedup();
+                                    ed.darkness_rooms = rooms;
+                                }
+                            }
+                        }
+                        if keep_editing {
+                            ed.mission_edit = Some(edit);
+                            return EditorOutcome::Continue;
                         }
                         ed.mission_edit = None;
-                        ed.status = "Texto de misión actualizado.".to_string();
+                        ed.status = "Datos de misión actualizados.".to_string();
                     }
                 } else if is_key_pressed(KeyCode::Escape) {
                     ed.mission_edit = None;
@@ -19968,6 +20203,8 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                         let limit = match edit.field {
                             0 => 80,
                             2 => 160,
+                            4 => 6,
+                            5 => 80,
                             _ => 800,
                         };
                         if edit.buffer.chars().count() < limit {
@@ -19984,7 +20221,7 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
             if is_key_pressed(KeyCode::Up) {
                 ed.mission_field = ed.mission_field.saturating_sub(1);
             }
-            if is_key_pressed(KeyCode::Down) && ed.mission_field < 3 {
+            if is_key_pressed(KeyCode::Down) && ed.mission_field < 5 {
                 ed.mission_field += 1;
             }
             let start_field = if is_key_pressed(KeyCode::Key1) {
@@ -19995,6 +20232,10 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                 Some(2)
             } else if is_key_pressed(KeyCode::Key4) {
                 Some(3)
+            } else if is_key_pressed(KeyCode::Key5) {
+                Some(4)
+            } else if is_key_pressed(KeyCode::Key6) {
+                Some(5)
             } else {
                 None
             };
@@ -20003,7 +20244,17 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                     0 => ed.mission_title.clone(),
                     1 => ed.mission_description.clone(),
                     2 => ed.mission_objective.clone(),
-                    _ => ed.mission_notes.clone(),
+                    3 => ed.mission_notes.clone(),
+                    4 => ed
+                        .darkness_radius
+                        .map(|r| r.to_string())
+                        .unwrap_or_default(),
+                    _ => ed
+                        .darkness_rooms
+                        .iter()
+                        .map(u32::to_string)
+                        .collect::<Vec<_>>()
+                        .join(", "),
                 };
                 ed.mission_field = field as usize;
                 ed.mission_edit = Some(MissionEdit { field, buffer });
@@ -20725,6 +20976,10 @@ fn is_regenerated_section(key: &str) -> bool {
             | "BASE"
             | "TRAPS"
             | "TRAMPAS"
+            | "DARKNESS"
+            | "OSCURIDAD"
+            | "OSCURIDAD_MAGICA"
+            | "OSCURIDAD_MÁGICA"
     )
 }
 
@@ -23870,6 +24125,24 @@ mod tests {
     }
 
     #[test]
+    fn editor_mission_fog_fields_roundtrip() {
+        let mut ed = floor_editor(8, 8, 1);
+        ed.darkness_radius = Some(4);
+        ed.darkness_rooms = vec![0, 1];
+        let text = ed.render_map().expect("render niebla");
+        assert!(text.contains("[DARKNESS]"), "{text}");
+        assert!(text.contains("radio = 4"), "{text}");
+        assert!(text.contains("salas = 0, 1"), "{text}");
+        let map = crate::map::Map::parse(&text).expect("parse niebla");
+        let dark = map.darkness.expect("reglas de niebla");
+        assert_eq!(dark.vision_radius, Some(4));
+        assert_eq!(dark.rooms, vec![0, 1]);
+        assert!(dark.applies_at(0));
+        assert!(dark.applies_at(1));
+        assert!(!dark.applies_at(2));
+    }
+
+    #[test]
     fn editor_loads_any_saved_mission_and_roundtrips_render() {
         let files = EditorState::mission_files();
         assert!(files.iter().any(|f| f == "maps/base/mision01.txt"));
@@ -24293,7 +24566,7 @@ ataque = 2,1\n";
 
         open_effect_trigger_selector(&mut ed, 0);
         let sel = ed.selector.take().expect("selector de trigger");
-        assert_eq!(sel.options.len(), 9);
+        assert_eq!(sel.options.len(), 10);
         apply_selector_choices(&mut ed, sel.purpose, vec!["entrar_sala".to_string()]);
         assert_eq!(ed.effects[0].trigger, EffectTrigger::EnterRoom);
 
@@ -24490,7 +24763,7 @@ ataque = 2,1\n";
         // Añadir condición con valor tipo bandera, personalizándolo.
         open_effect_condition_add_selector(&mut ed, 0);
         let sel = ed.selector.take().expect("selector de condición");
-        assert_eq!(sel.options.len(), 9);
+        assert_eq!(sel.options.len(), 10);
         apply_selector_choices(&mut ed, sel.purpose, vec!["flag".to_string()]);
         assert_eq!(
             ed.effects[0].requires[0],
@@ -24563,7 +24836,7 @@ ataque = 2,1\n";
         // Añadir acción con valor tipo bandera.
         open_effect_action_add_selector(&mut ed, 0);
         let sel = ed.selector.take().expect("selector de acción");
-        assert_eq!(sel.options.len(), 16);
+        assert_eq!(sel.options.len(), 20);
         apply_selector_choices(&mut ed, sel.purpose, vec!["flag".to_string()]);
         let value_sel = ed.selector.take().expect("selector de valor de acción");
         apply_selector_choices(
@@ -24843,6 +25116,7 @@ ataque = 2,1\n";
             EffectCondition::ObjectiveMet,
             EffectCondition::EnemyName("Momia Arcana".to_string()),
             EffectCondition::HasReputation(2),
+            EffectCondition::HasHolyWater(1),
         ];
         let actions = vec![
             EffectAction::Message("Hola, mundo".to_string()),
@@ -24866,6 +25140,13 @@ ataque = 2,1\n";
             EffectAction::GiveReputation(3),
             EffectAction::SpendReputation(1),
             EffectAction::SpendGold(10),
+            EffectAction::GiveHolyWater(2),
+            EffectAction::SpendHolyWater(1),
+            EffectAction::ClearBlocked { x: 3, y: 3 },
+            EffectAction::GiveEquipment {
+                id: "sales_estimulantes".to_string(),
+                count: 1,
+            },
         ];
         ed.effects.push(MissionEffect {
             id: "todos".to_string(),

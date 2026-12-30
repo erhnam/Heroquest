@@ -91,6 +91,10 @@ pub struct Entity {
     /// Bombas de Humo disponibles (objeto de un solo uso).
     #[serde(default)]
     pub smoke_bombs: u32,
+    /// Frascos de Sales Estimulantes disponibles (curan parálisis/aturdimiento
+    /// a un aliado adyacente o dan inmunidad al inhalarlos).
+    #[serde(default)]
+    pub stimulant_salts: u32,
     /// Monstruo envuelto en la nube de una Bomba de Humo: los héroes pueden
     /// atravesar su casilla hasta que termine su próximo turno.
     #[serde(default)]
@@ -353,6 +357,9 @@ pub struct Entity {
     pub vulnerable_dagger: bool,
     /// Turnos que el monstruo pierde (hechizos).
     pub stunned_turns: u8,
+    /// Turnos de inmunidad a la parálisis/aturdimiento (Sales Estimulantes).
+    #[serde(default)]
+    pub paralysis_immune_turns: u8,
     /// Parálisis Mental: lanzador que mantiene el hechizo activo. Mientras
     /// haya turnos congelados, el héroe solo tira 1 dado de Defensa.
     #[serde(default)]
@@ -438,6 +445,23 @@ pub struct Entity {
 }
 
 impl Entity {
+    /// ¿Está el héroe paralizado o aturdido y puede despertarlo un aliado?
+    pub fn is_paralyzed_or_stunned(&self) -> bool {
+        self.stunned_turns > 0 || self.sleeping || self.mind_locked_by.is_some()
+    }
+
+    pub fn is_paralysis_immune(&self) -> bool {
+        self.paralysis_immune_turns > 0
+    }
+
+    /// Disipa parálisis/aturdimiento (Sales Estimulantes).
+    pub fn clear_paralysis(&mut self) {
+        self.stunned_turns = 0;
+        self.sleeping = false;
+        self.mind_locked_by = None;
+        self.mind_lock_break_pending = false;
+    }
+
     pub fn is_hero(&self) -> bool {
         self.entity_type == EntityType::Hero
     }

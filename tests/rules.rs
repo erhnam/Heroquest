@@ -538,35 +538,84 @@ fn hero_passes_through_other_heroes() {
     assert!(events.iter().any(|e| matches!(e, Event::SearchResult(_))));
 }
 
-// La Exploradora cruza fosos sin caer.
+// La Exploradora resuelve trampas como con herramientas, sin llevarlas y
+// sin desactivarlas: si acierta la tirada sale ilesa y la trampa queda
+// descubierta y activa para el resto.
 #[test]
-fn explorer_crosses_pits() {
-    let map = Map::parse(
-        "[TILES]\n\
-         #####\n\
-         #1P<#\n\
-         #####\n\
-         [ENTITIES]\n\
-         Hero, 1, 1, 1, Human, Explorer, short_sword",
-    )
-    .unwrap();
-    let mut board = Board::new(map);
+fn explorer_resolves_traps_like_tools_without_disabling_them() {
+    fn explorer_map(tile: char) -> Map {
+        Map::parse(&format!(
+            "[TILES]\n\
+             #####\n\
+             #1{tile}<#\n\
+             #####\n\
+             [ENTITIES]\n\
+             Hero, 1, 1, 1, Human, Explorer, short_sword"
+        ))
+        .unwrap()
+    }
+
+    // Acierto (escudo blanco): esquiva el foso, no cae y el foso sigue activo
+    // pero descubierto e identificado para los demás.
+    let mut board = Board::new(explorer_map('P'));
     let hero = hero_id(&board);
-    let mut dice = ScriptedDice::new(vec![]);
+    assert!(
+        !board.entity(hero).unwrap().has_tools,
+        "la Exploradora no lleva herramientas"
+    );
+    assert!(board.entity(hero).unwrap().identity.can_always_disarm);
+    let mut dice = ScriptedDice::new(vec![DiceFace::WhiteShield]);
     let mut turn = turn_with(6);
     let body_before = board.entity(hero).unwrap().vitality.body;
     let events = board.move_step(hero, Direction::East, &mut turn, &mut dice);
     assert_eq!(board.entity(hero).unwrap().vitality.body, body_before);
     assert!(!board.entity(hero).unwrap().in_pit);
     assert!(!turn.turn_over);
+    assert!(matches!(
+        board.map.tile_at(2, 1),
+        Some(rolegame::map::Tile::Pit {
+            discovered: true,
+            active: true,
+            identified: true,
+        })
+    ));
     assert!(
         events.iter().any(|e| matches!(
             e,
-            Event::Info(text) if text.contains("cruza el foso") && text.contains("sin caer")
+            Event::Info(text) if text.contains("resuelve la trampa") && text.contains("sin desactivarla")
         )),
-        "la Exploradora debe indicar en el registro que cruza el foso: {:?}",
+        "eventos: {:?}",
         events.iter().map(Event::text).collect::<Vec<_>>()
     );
+
+    // Fallo (calavera): la trampa se activa normalmente.
+    let mut board = Board::new(explorer_map('P'));
+    let hero = hero_id(&board);
+    let mut dice = ScriptedDice::new(vec![DiceFace::Skull]);
+    let mut turn = turn_with(6);
+    let body_before = board.entity(hero).unwrap().vitality.body;
+    board.move_step(hero, Direction::East, &mut turn, &mut dice);
+    assert_eq!(board.entity(hero).unwrap().vitality.body, body_before - 1);
+    assert!(board.entity(hero).unwrap().in_pit);
+    assert!(turn.turn_over);
+
+    // Trampa de lanza: si acierta tampoco desaparece ni se desactiva.
+    let mut board = Board::new(explorer_map('^'));
+    let hero = hero_id(&board);
+    let mut dice = ScriptedDice::new(vec![DiceFace::BlackShield]);
+    let mut turn = turn_with(6);
+    let body_before = board.entity(hero).unwrap().vitality.body;
+    board.move_step(hero, Direction::East, &mut turn, &mut dice);
+    assert_eq!(board.entity(hero).unwrap().vitality.body, body_before);
+    assert!(!turn.turn_over);
+    assert!(matches!(
+        board.map.tile_at(2, 1),
+        Some(rolegame::map::Tile::Trap {
+            discovered: true,
+            active: true,
+            ..
+        })
+    ));
 }
 
 // Flujo de partida: el estado avanza de héroe en héroe y detecta victoria.

@@ -280,6 +280,9 @@ pub enum EffectTrigger {
     /// Al acercarse un Héroe a `trigger_radius` casillas o menos de
     /// `trigger_cell` (distancia Manhattan, entrando desde fuera del radio).
     NearCell,
+    /// Al usar/interactuar un Héroe con una casilla adyacente concreta
+    /// (`trigger_cell`), gastando su acción de turno.
+    UseCell,
 }
 
 /// Condición que debe cumplirse para que un efecto se dispare. Se evalúan
@@ -304,6 +307,8 @@ pub enum EffectCondition {
     EnemyName(String),
     /// El grupo tiene al menos N Fichas de Reputación.
     HasReputation(u32),
+    /// El héroe que dispara lleva al menos N frascos de Agua Bendita.
+    HasHolyWater(u32),
 }
 
 /// Acción que ejecuta un efecto. El catálogo es cerrado para que el motor
@@ -347,6 +352,14 @@ pub enum EffectAction {
     SpendReputation(u32),
     /// Gasta N monedas de oro del Héroe que dispara.
     SpendGold(u32),
+    /// Entrega N frascos de Agua Bendita al héroe que dispara.
+    GiveHolyWater(u32),
+    /// Gasta N frascos de Agua Bendita del héroe que dispara.
+    SpendHolyWater(u32),
+    /// Convierte un muro/bloqueo en suelo transitable (despeja el paso).
+    ClearBlocked { x: i32, y: i32 },
+    /// Entrega N unidades de un equipo especial (p. ej. sales_estimulantes).
+    GiveEquipment { id: String, count: u32 },
 }
 
 /// Efecto declarativo de una misión (sección `[EFFECT]`).
@@ -567,6 +580,17 @@ pub struct DarknessRules {
     /// en orden: p. ej. `[2, 1]` = primer ataque -2 dados, segundo -1.
     #[serde(default)]
     pub attack_penalty: Vec<u8>,
+    /// Salas donde aplica la oscuridad/niebla (vacío = todo el mapa). El valor
+    /// 0 representa pasillos.
+    #[serde(default)]
+    pub rooms: Vec<u32>,
+}
+
+impl DarknessRules {
+    /// ¿Aplica la limitación en la sala indicada (0 = pasillo)?
+    pub fn applies_at(&self, room: u32) -> bool {
+        self.rooms.is_empty() || self.rooms.contains(&room)
+    }
 }
 
 /// Trampa de deslizamiento: desde `(from_x, from_y)` arrastra hasta `(to_x, to_y)`.
@@ -2960,6 +2984,17 @@ impl Map {
                             rules.attack_penalty = vec![2, 1];
                         }
                     }
+                    "salas" | "habitaciones" | "rooms" => {
+                        rules.rooms.clear();
+                        for raw in value.split([',', ';']).map(str::trim) {
+                            if raw.is_empty() {
+                                continue;
+                            }
+                            rules.rooms.push(raw.parse::<u32>().map_err(|_| {
+                                format!("Sala inválida en oscuridad/niebla: '{raw}'")
+                            })?);
+                        }
+                    }
                     other => return Err(format!("Clave de oscuridad desconocida: '{other}'")),
                 }
             }
@@ -4417,6 +4452,7 @@ pub(crate) const KNOWN_ARTIFACTS: &[&str] = &[
     "vial_unguento",
     "aceite_inmunidad",
     "cuerno_guerra",
+    "relicario_sigmar",
 ];
 
 pub(crate) fn is_known_artifact(id: &str) -> bool {
@@ -4439,8 +4475,11 @@ fn parse_effect_trigger(value: &str) -> Result<EffectTrigger, String> {
         "cerca_casilla" | "cerca" | "proximidad" | "near_cell" | "near" | "radio" => {
             Ok(EffectTrigger::NearCell)
         }
+        "usar_casilla" | "usar" | "interactuar" | "use_cell" | "interact" | "use" => {
+            Ok(EffectTrigger::UseCell)
+        }
         other => Err(format!(
-            "Disparador de efecto desconocido: '{other}' (inicio, entrar_sala, buscar_tesoro, matar, buscar_trampas, fin_turno, turno_zargon, pisar_casilla, cerca_casilla)"
+            "Disparador de efecto desconocido: '{other}' (inicio, entrar_sala, buscar_tesoro, matar, buscar_trampas, fin_turno, turno_zargon, pisar_casilla, cerca_casilla, usar_casilla)"
         )),
     }
 }
@@ -4480,6 +4519,10 @@ fn parse_effect_condition(value: &str) -> Result<EffectCondition, String> {
         "reputacion" | "reputación" | "reputation" => Ok(EffectCondition::HasReputation(
             rest.parse()
                 .map_err(|_| format!("Reputación inválida en condición: '{value}'"))?,
+        )),
+        "agua_bendita" | "holy_water" | "agua" => Ok(EffectCondition::HasHolyWater(
+            rest.parse()
+                .map_err(|_| format!("Agua Bendita inválida en condición: '{value}'"))?,
         )),
         _ => Err(format!("Condición de efecto desconocida: '{value}'")),
     }
@@ -4577,6 +4620,44 @@ fn parse_effect_action(value: &str) -> Result<EffectAction, String> {
                 format!("Oro inválido en acción: '{value}'")
             })?))
         }
+        "agua_bendita" | "holy_water" | "entregar_agua_bendita" => {
+            Ok(EffectAction::GiveHolyWater(rest.parse().map_err(|_| {
+                format!("Agua Bendita inválida en acción: '{value}'")
+            })?))
+        }
+        "gastar_agua_bendita" | "spend_holy_water" => Ok(EffectAction::SpendHolyWater(
+            rest.parse()
+                .map_err(|_| format!("Agua Bendita inválida en acción: '{value}'"))?,
+        )),
+        "despejar" | "limpiar" | "clear_blocked" | "desbloquear" => {
+            let pos = parse_position(rest)
+                .map_err(|_| format!("Casilla inválida en acción: '{value}' (despejar:x,y)"))?;
+            Ok(EffectAction::ClearBlocked { x: pos.x, y: pos.y })
+        }
+        "equipo" | "equipment" => {
+            let parts: Vec<&str> = rest.split(',').map(str::trim).collect();
+            let raw_id = parts.first().copied().unwrap_or("");
+            let Some(id) = crate::game::shop::special_equipment_id(raw_id) else {
+                return Err(format!("Equipo especial desconocido en acción: '{value}'"));
+            };
+            let count = parts
+                .get(1)
+                .map(|n| {
+                    n.parse::<u32>()
+                        .map_err(|_| format!("Cantidad inválida en acción: '{value}'"))
+                })
+                .transpose()?
+                .unwrap_or(1);
+            if count == 0 {
+                return Err(format!(
+                    "Cantidad inválida en acción: '{value}' (debe ser >= 1)"
+                ));
+            }
+            Ok(EffectAction::GiveEquipment {
+                id: id.to_string(),
+                count,
+            })
+        }
         _ => Err(format!("Acción de efecto desconocida: '{value}'")),
     }
 }
@@ -4627,7 +4708,7 @@ fn validate_effect(
     }
     if matches!(
         effect.trigger,
-        EffectTrigger::StepCell | EffectTrigger::NearCell
+        EffectTrigger::StepCell | EffectTrigger::NearCell | EffectTrigger::UseCell
     ) {
         let Some((x, y)) = effect.trigger_cell else {
             return Err(format!(
@@ -4635,6 +4716,7 @@ fn validate_effect(
                 effect.id,
                 match effect.trigger {
                     EffectTrigger::StepCell => "pisar_casilla",
+                    EffectTrigger::UseCell => "usar_casilla",
                     _ => "cerca_casilla",
                 }
             ));
@@ -4646,7 +4728,9 @@ fn validate_effect(
             ));
         }
         let idx = y as usize * width + x as usize;
-        if matches!(tiles.get(idx), Some(Tile::Wall | Tile::Blocked)) {
+        if effect.trigger != EffectTrigger::UseCell
+            && matches!(tiles.get(idx), Some(Tile::Wall | Tile::Blocked))
+        {
             return Err(format!(
                 "La casilla ({x},{y}) del efecto '{}' es un muro o roca",
                 effect.id
@@ -4658,7 +4742,9 @@ fn validate_effect(
                 effect.id
             ));
         }
-        if let Some(room) = effect.room {
+        if let Some(room) = effect.room
+            && effect.trigger != EffectTrigger::UseCell
+        {
             let actual = room_ids[y as usize][x as usize];
             if room > 0 && actual != room {
                 return Err(format!(
@@ -4762,6 +4848,14 @@ fn validate_effect(
                     "El efecto '{}' revela la sala {room}, que no existe",
                     effect.id
                 ));
+            }
+            EffectAction::ClearBlocked { x, y } => {
+                if *x < 0 || *y < 0 || *x as usize >= width || *y as usize >= height {
+                    return Err(format!(
+                        "El efecto '{}' despeja una casilla fuera del mapa: ({x},{y})",
+                        effect.id
+                    ));
+                }
             }
             EffectAction::WakeEnemy(name) if name.trim().is_empty() => {
                 return Err(format!(

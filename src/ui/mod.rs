@@ -1059,6 +1059,7 @@ impl App {
             }
             KeyCode::Char('p') => self.start_potions(),
             KeyCode::Char('u') => self.start_holy_water(),
+            KeyCode::Char('i') => self.use_smelling_salts(),
             KeyCode::Char('t') => self.dispatch(Action::PickUp),
             KeyCode::Char('k') => self.dispatch(Action::UseObjective),
             KeyCode::Char('s') => self.mode = Mode::Search { index: 0 },
@@ -1166,6 +1167,34 @@ impl App {
         } else {
             self.mode = Mode::Potion { potions, index: 0 };
         }
+    }
+
+    fn use_smelling_salts(&mut self) {
+        let Some(id) = self.game.current_hero_id() else {
+            self.status = "No hay héroe activo.".into();
+            return;
+        };
+        let Some(hero) = self.game.board.entity(id) else {
+            return;
+        };
+        if hero.stimulant_salts == 0 {
+            self.status = "No tienes Frasco de Sales Estimulantes.".into();
+            return;
+        }
+        let ally = self
+            .game
+            .board
+            .entities
+            .iter()
+            .find(|e| {
+                e.is_hero()
+                    && e.id != id
+                    && e.is_alive()
+                    && e.is_paralyzed_or_stunned()
+                    && hero.position.is_orthogonal_adjacent(&e.position)
+            })
+            .map(|e| e.id);
+        self.dispatch(Action::UseSalts { target: ally });
     }
 
     fn start_holy_water(&mut self) {
@@ -1852,6 +1881,12 @@ impl App {
             if hero.has_tools {
                 lines.push(Line::from("Herramientas: sí"));
             }
+            if hero.stimulant_salts > 0 {
+                lines.push(Line::from(format!(
+                    "Sales Estimulantes: {} (i usar)",
+                    hero.stimulant_salts
+                )));
+            }
             if !hero.keys.is_empty() {
                 lines.push(Line::styled(
                     format!("Llaves/objetos: {}", hero.keys.join(", ")),
@@ -2112,7 +2147,7 @@ impl App {
                 if self.game.turn.pending_move.is_some() {
                     "1: tirar dados | 2: mover 8 (sin enemigos) | +/-: dados | Espacio: terminar"
                 } else {
-                    "Flechas: mover | a: atacar | c: hechizo/pergamino | h: habilidad | p: poción | u: agua bendita | t: botín | s: buscar | d/j/o | Espacio | F5/F9"
+                    "Flechas: mover | a: atacar | c: hechizo/pergamino | h: habilidad | p: poción | u: agua bendita | i: sales | t: botín | s: buscar | d/j/o | Espacio | F5/F9"
                 }
             }
             Mode::Attack { .. } => "Arriba/Abajo: elegir | Enter: atacar | Esc: cancelar",

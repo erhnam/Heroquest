@@ -1816,6 +1816,15 @@ impl GameState {
             crate::game::Action::UseObjective => {
                 events.extend(self.board.use_objective(hero_id, &mut self.turn));
             }
+            crate::game::Action::Interact { x, y } => {
+                events.extend(self.board.use_cell(hero_id, x, y, &mut self.turn));
+            }
+            crate::game::Action::UseSalts { target } => {
+                events.extend(
+                    self.board
+                        .use_smelling_salts(hero_id, target, &mut self.turn),
+                );
+            }
             crate::game::Action::ChooseRewardPotion { .. } => {
                 events.push(Event::Info(
                     "Las pociones de premio solo se eligen al terminar la campaña.".into(),
@@ -2370,6 +2379,9 @@ impl GameState {
                 return;
             };
             entity.start_turn_effects();
+            if entity.paralysis_immune_turns > 0 {
+                entity.paralysis_immune_turns -= 1;
+            }
             if no_los_foes {
                 entity.battle_fury = false;
                 entity.frozen_skin = false;

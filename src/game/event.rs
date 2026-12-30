@@ -190,6 +190,16 @@ pub enum Action {
     /// Delthrak: activar el objetivo especial de la misión (sellar la fisura
     /// o tocar el corazón del Vástago).
     UseObjective,
+    /// Interactuar con una casilla adyacente que tenga efectos `usar_casilla`.
+    Interact {
+        x: i32,
+        y: i32,
+    },
+    /// Usar un Frasco de Sales Estimulantes: `Some(aliado)` cura su parálisis
+    /// (cuesta acción); `None` las inhala el propio Héroe (inmunidad 3 turnos).
+    UseSalts {
+        target: Option<crate::entity::EntityId>,
+    },
     /// Resolver una carta de evento de mazmorra que pide decisión.
     ResolveEvent {
         choice: usize,

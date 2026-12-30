@@ -650,6 +650,9 @@ impl Board {
                 if attacker_is_hero
                     && let Some(dark) = &self.map.darkness
                     && !dark.attack_penalty.is_empty()
+                    && self.entity(attacker).is_some_and(|e| {
+                        dark.applies_at(self.map.room_id_at(e.position.x, e.position.y))
+                    })
                 {
                     let index = self
                         .entity(attacker)
@@ -880,7 +883,9 @@ impl Board {
             }
             if stunned {
                 let immune = self.entity(target).is_some_and(|t| {
-                    t.stun_immune || (!t.is_hero() && large_race(&t.identity.race))
+                    t.stun_immune
+                        || (t.is_hero() && t.is_paralysis_immune())
+                        || (!t.is_hero() && large_race(&t.identity.race))
                 });
                 if immune {
                     stunned = false;

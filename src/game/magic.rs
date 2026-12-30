@@ -1745,14 +1745,22 @@ impl Board {
         match spell.effect {
             crate::game::TerrorEffect::Tempest => {
                 if let Some(entity) = self.entity_mut(target_id) {
-                    entity.stunned_turns = entity.stunned_turns.saturating_add(1);
-                    text = "pierde su siguiente turno".into();
+                    if entity.is_hero() && entity.is_paralysis_immune() {
+                        text = "las Sales Estimulantes lo protegen de la parálisis".into();
+                    } else {
+                        entity.stunned_turns = entity.stunned_turns.saturating_add(1);
+                        text = "pierde su siguiente turno".into();
+                    }
                 }
             }
             crate::game::TerrorEffect::Sleep => {
                 if let Some(entity) = self.entity_mut(target_id) {
-                    entity.sleeping = true;
-                    text = "duerme profundamente".into();
+                    if entity.is_hero() && entity.is_paralysis_immune() {
+                        text = "las Sales Estimulantes lo protegen de la parálisis".into();
+                    } else {
+                        entity.sleeping = true;
+                        text = "duerme profundamente".into();
+                    }
                 }
             }
             crate::game::TerrorEffect::Fear => {
@@ -1877,6 +1885,7 @@ impl Board {
                     .filter(|id| {
                         self.entity(*id).is_some_and(|e| {
                             self.map.room_id_at(e.position.x, e.position.y) == caster_room
+                                && !e.is_paralysis_immune()
                         })
                     })
                     .collect();
@@ -2074,14 +2083,22 @@ impl Board {
                     let _ = dice.face();
                 }
                 if attacker_skulls > 0 {
-                    if let Some(entity) = self.entity_mut(target_id) {
-                        entity.stunned_turns = entity.stunned_turns.saturating_add(attacker_skulls);
-                        entity.mind_locked_by = Some(caster);
-                        entity.mind_lock_break_pending = false;
+                    let immune = self
+                        .entity(target_id)
+                        .is_some_and(|e| e.is_hero() && e.is_paralysis_immune());
+                    if immune {
+                        text = "Parálisis Mental: las Sales Estimulantes protegen al Héroe".into();
+                    } else {
+                        if let Some(entity) = self.entity_mut(target_id) {
+                            entity.stunned_turns =
+                                entity.stunned_turns.saturating_add(attacker_skulls);
+                            entity.mind_locked_by = Some(caster);
+                            entity.mind_lock_break_pending = false;
+                        }
+                        text = format!(
+                            "Parálisis Mental: {attacker_skulls} calavera(s) del atacante; queda congelado {attacker_skulls} turno(s)"
+                        );
                     }
-                    text = format!(
-                        "Parálisis Mental: {attacker_skulls} calavera(s) del atacante; queda congelado {attacker_skulls} turno(s)"
-                    );
                 } else {
                     text = "Parálisis Mental: 0 calaveras del atacante, el hechizo no tiene efecto"
                         .into();
@@ -2282,10 +2299,15 @@ impl Board {
             }
             crate::game::TerrorEffect::SpellBind => {
                 if let Some(entity) = self.entity_mut(target_id) {
-                    entity.stunned_turns = entity.stunned_turns.max(1);
-                    entity.mind_locked_by = Some(caster);
-                    entity.mind_lock_break_pending = true;
-                    text = "Estallido Mental: el Héroe queda paralizado (1 dado de Defensa)".into();
+                    if entity.is_hero() && entity.is_paralysis_immune() {
+                        text = "Estallido Mental: las Sales Estimulantes lo protegen".into();
+                    } else {
+                        entity.stunned_turns = entity.stunned_turns.max(1);
+                        entity.mind_locked_by = Some(caster);
+                        entity.mind_lock_break_pending = true;
+                        text = "Estallido Mental: el Héroe queda paralizado (1 dado de Defensa)"
+                            .into();
+                    }
                 }
             }
             crate::game::TerrorEffect::SummonWolves => {
@@ -2459,9 +2481,15 @@ impl Board {
                     .unwrap_or(0);
                 let raw_roll = dice.d6();
                 let roll = raw_roll.saturating_add(bonus);
+                let immune = self
+                    .entity(target_id)
+                    .is_some_and(|e| e.is_hero() && e.is_paralysis_immune());
                 let result = if roll >= 5 {
                     text = format!("Terror: el Héroe resiste (dado rojo {roll})");
                     "resiste".to_string()
+                } else if immune {
+                    text = "Terror: las Sales Estimulantes lo protegen de la parálisis".to_string();
+                    "inmune a la parálisis".to_string()
                 } else if let Some(entity) = self.entity_mut(target_id) {
                     entity.stunned_turns = entity.stunned_turns.saturating_add(1);
                     text = format!("Terror: el Héroe pierde su siguiente turno (dado rojo {roll})");
@@ -2519,6 +2547,7 @@ impl Board {
                     .filter(|id| {
                         self.entity(*id).is_some_and(|e| {
                             self.map.room_id_at(e.position.x, e.position.y) == caster_room
+                                && !e.is_paralysis_immune()
                         })
                     })
                     .collect();
