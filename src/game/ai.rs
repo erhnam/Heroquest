@@ -1204,7 +1204,11 @@ impl Board {
         visited[start.y as usize][start.x as usize] = true;
         let mut dest = None;
         while let Some(current) = queue.pop_front() {
-            if current.is_orthogonal_adjacent(&goal_pos) {
+            if current.is_orthogonal_adjacent(&goal_pos)
+                && !self
+                    .map
+                    .edge_blocked(current.x, current.y, goal_pos.x, goal_pos.y)
+            {
                 dest = Some(current);
                 break;
             }
@@ -2120,17 +2124,17 @@ impl Board {
             // adyacente ortogonal desde la que atacar cuerpo a cuerpo. Un
             // etéreo nunca termina sobre el objetivo: debe pisar una casilla
             // libre adyacente dentro del mismo espacio transitable.
+            // La adyacencia debe tener el borde libre: una casilla al otro
+            // lado de un muro o puerta cerrada no sirve para atacar.
+            let adjacent_clear = current.is_orthogonal_adjacent(&goal_pos)
+                && !self
+                    .map
+                    .edge_blocked(current.x, current.y, goal_pos.x, goal_pos.y);
             let reached = if ethereal {
-                current != goal_pos
-                    && current.is_orthogonal_adjacent(&goal_pos)
-                    && self.ethereal_can_end_at(enemy, current)
-                    && !self
-                        .map
-                        .edge_blocked(current.x, current.y, goal_pos.x, goal_pos.y)
+                current != goal_pos && adjacent_clear && self.ethereal_can_end_at(enemy, current)
             } else {
                 current == goal_pos
-                    || (current.is_orthogonal_adjacent(&goal_pos)
-                        && self.monster_can_enter(enemy, current, goal))
+                    || (adjacent_clear && self.monster_can_enter(enemy, current, goal))
             };
             if reached {
                 let mut path = vec![current];
@@ -2183,5 +2187,64 @@ impl Board {
             }
         }
         None
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::map::Map;
+
+    fn board_with_wall_and_door(door_open: bool) -> (Board, EntityId, EntityId) {
+        let map = Map::parse(
+            "[TILES]\n\
+             ########\n\
+             #111111#\n\
+             #111111#\n\
+             #222222#\n\
+             #222222#\n\
+             ########\n\
+             [ENTITIES]\n\
+             Hero, 1, 2, 1, Human, Barbarian, broad_sword\n\
+             Enemy, 1, 3, 2, Orc, Warrior, -\n\
+             [DOORS]\n\
+             5, 2, S",
+        )
+        .unwrap();
+        let mut board = Board::new(map);
+        board.map.doors[0].open = door_open;
+        let hero = board.living_heroes()[0];
+        let enemy = board.living_enemies()[0];
+        (board, enemy, hero)
+    }
+
+    #[test]
+    fn monster_path_does_not_stop_adjacent_through_a_wall() {
+        let (board, enemy, hero) = board_with_wall_and_door(true);
+        let hero_pos = board.position_of(hero).unwrap();
+        assert_eq!(hero_pos, Position::new(1, 2));
+        assert!(board.map.edge_blocked(1, 2, 1, 3));
+        let path = board
+            .monster_path(enemy, hero)
+            .expect("debe existir ruta por la puerta abierta");
+        let end = *path.last().unwrap();
+        assert!(end.is_orthogonal_adjacent(&hero_pos));
+        assert!(
+            !board.map.edge_blocked(end.x, end.y, hero_pos.x, hero_pos.y),
+            "el destino debe estar en la misma sala, no al otro lado del muro"
+        );
+        assert!(
+            path.iter().any(|p| p.x == 5 && (p.y == 2 || p.y == 3)),
+            "la ruta debe cruzar la puerta: {path:?}"
+        );
+    }
+
+    #[test]
+    fn monster_path_waits_when_only_wall_separates_rooms() {
+        let (board, enemy, hero) = board_with_wall_and_door(false);
+        assert!(
+            board.monster_path(enemy, hero).is_none(),
+            "con la puerta cerrada no debe acercarse pegado al muro"
+        );
     }
 }
