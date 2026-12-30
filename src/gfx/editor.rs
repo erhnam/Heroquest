@@ -7532,7 +7532,7 @@ const MIN_PANEL_W: f32 = 300.0;
 const MAX_PANEL_W: f32 = 680.0;
 const PANEL_MARGIN: f32 = 10.0;
 const TOP_BAR_H: f32 = 56.0;
-const BOTTOM_BAR_H: f32 = 30.0;
+const BOTTOM_BAR_H: f32 = 34.0;
 const INFO_H: f32 = 176.0;
 const CARD_GAP: f32 = 8.0;
 const CARD_H: f32 = 104.0;
@@ -7590,7 +7590,7 @@ struct PanelLayout {
 fn panel_layout(ed: &EditorState, step: EditorStep) -> PanelLayout {
     let panel = panel_rect(ed);
     let pad = 12.0;
-    let header = Rect::new(panel.x + pad, panel.y + 8.0, panel.w - pad * 2.0, 88.0);
+    let header = Rect::new(panel.x + pad, panel.y + 8.0, panel.w - pad * 2.0, 112.0);
     let has_palette = !PaletteCategory::for_step(step).is_empty();
     let info = has_palette.then(|| {
         Rect::new(
@@ -7653,24 +7653,35 @@ fn editor_steps(kind: EditorKind) -> &'static [EditorStep] {
 
 fn step_short_name(step: EditorStep) -> &'static str {
     match step {
-        EditorStep::Size => "Tamaño",
+        EditorStep::Size => "Tablero",
         EditorStep::Campaign => "Campaña",
-        EditorStep::Paint => "Pintar",
+        EditorStep::Paint => "Contenido",
         EditorStep::Effects => "Efectos",
         EditorStep::Treasures => "Tesoros",
         EditorStep::Mission => "Misión",
         EditorStep::Logic => "Lógica",
-        EditorStep::Save => "Guardar",
+        EditorStep::Save => "Probar",
     }
+}
+
+/// Botones fijos de la cabecera del panel: Guardar (sin salir) y Probar.
+fn panel_header_action_rects(header: Rect) -> [Rect; 2] {
+    let gap = 5.0;
+    let bw = (header.w * 0.21).clamp(58.0, 82.0);
+    let y = header.y + 4.0;
+    let h = 24.0;
+    let probar = Rect::new(header.x + header.w - bw, y, bw, h);
+    let guardar = Rect::new(probar.x - gap - bw, y, bw, h);
+    [guardar, probar]
 }
 
 fn step_tab_rects(header: Rect, kind: EditorKind) -> Vec<(EditorStep, Rect)> {
     let steps = editor_steps(kind);
-    let cols = 5usize;
+    let cols = 4usize;
     let gap = 5.0;
     let w = ((header.w - gap * (cols.saturating_sub(1)) as f32) / cols as f32).max(40.0);
-    let y = header.y + 30.0;
-    let h = 25.0;
+    let y = header.y + 34.0;
+    let h = 30.0;
     steps
         .iter()
         .enumerate()
@@ -8248,9 +8259,23 @@ fn draw_entry_row(area: Rect, row: usize, label: &str, selected: bool, hot: bool
             rect.h,
             Color::new(0.23, 0.19, 0.14, 1.0),
         );
-        draw_rectangle_lines(rect.x, rect.y, rect.w, rect.h, 1.0, crate::gfx::menu::GOLD);
+        draw_rectangle_lines(
+            rect.x,
+            rect.y,
+            rect.w,
+            rect.h,
+            1.0,
+            crate::gfx::theme::active().gold,
+        );
     } else if hot {
-        draw_rectangle_lines(rect.x, rect.y, rect.w, rect.h, 1.0, crate::gfx::menu::EDGE);
+        draw_rectangle_lines(
+            rect.x,
+            rect.y,
+            rect.w,
+            rect.h,
+            1.0,
+            crate::gfx::theme::active().bronze,
+        );
     }
     let text = crate::gfx::menu::ellipsis(label, rect.w - 16.0, 14);
     crate::gfx::menu::text(
@@ -8259,7 +8284,7 @@ fn draw_entry_row(area: Rect, row: usize, label: &str, selected: bool, hot: bool
         rect.y + 16.0,
         14.0,
         if selected {
-            crate::gfx::menu::GOLD
+            crate::gfx::theme::active().gold
         } else if hot {
             WHITE
         } else if folder {
@@ -8295,15 +8320,15 @@ const ENTRY_OPTIONS: [EntryOption; 3] = [
     },
     EntryOption {
         title: "Crear misión",
-        hint: "Archivo suelto maps/<nombre>.txt",
+        hint: "Asistente rápido: tamaño, contenido y probar",
         tag: "MISIÓN SUELTA",
         icon: "images/Editor/menu_crear_mision.png",
         description: "Un único archivo .txt listo para jugar o compartir, sin carpeta de campaña.",
         bullets: &[
             "Se guarda en maps/<nombre>.txt.",
-            "Empieza desde cero, tablero común o First Light.",
-            "Pintura, entidades, efectos, tesoros, lógica y revisión.",
-            "F6 lo prueba sin guardarlo como misión final.",
+            "Asistente de tamaño (12×10, 16×12, 24×18) y plantillas.",
+            "Flujo: Tablero → Contenido → Misión → Probar.",
+            "Botón Probar (F6) siempre visible sin guardar la misión final.",
         ],
     },
     EntryOption {
@@ -8322,7 +8347,6 @@ const ENTRY_OPTIONS: [EntryOption; 3] = [
 ];
 
 fn draw_entry_menu(ed: &EditorState, assets: &Assets) {
-    use crate::gfx::menu::{EDGE, GOLD, MUTED, PANEL_HOVER};
     use macroquad::prelude::*;
     let (w, h) = (screen_width(), screen_height());
     draw_rectangle(0.0, 0.0, w, h, Color::new(0.065, 0.058, 0.095, 1.0));
@@ -8348,7 +8372,13 @@ fn draw_entry_menu(ed: &EditorState, assets: &Assets) {
     let top = rects[0].y - 128.0;
     let cx = w * 0.5;
     // Cabecera.
-    crate::gfx::menu::text_centered("HERRAMIENTAS DEL NARRADOR", cx, top + 10.0, 11.0, MUTED);
+    crate::gfx::menu::text_centered(
+        "HERRAMIENTAS DEL NARRADOR",
+        cx,
+        top + 10.0,
+        11.0,
+        crate::gfx::theme::active().text_muted,
+    );
     draw_line(
         cx - 210.0,
         top + 22.0,
@@ -8365,7 +8395,7 @@ fn draw_entry_menu(ed: &EditorState, assets: &Assets) {
         1.0,
         Color::new(0.95, 0.80, 0.35, 0.35),
     );
-    draw_circle(cx, top + 22.0, 4.0, GOLD);
+    draw_circle(cx, top + 22.0, 4.0, crate::gfx::theme::active().gold);
     crate::gfx::menu::text_centered(
         "EDITOR DE MISIONES",
         cx + 3.0,
@@ -8373,13 +8403,19 @@ fn draw_entry_menu(ed: &EditorState, assets: &Assets) {
         39.0,
         Color::new(0.0, 0.0, 0.0, 0.65),
     );
-    crate::gfx::menu::text_centered("EDITOR DE MISIONES", cx, top + 65.0, 39.0, GOLD);
+    crate::gfx::menu::text_centered(
+        "EDITOR DE MISIONES",
+        cx,
+        top + 65.0,
+        39.0,
+        crate::gfx::theme::active().gold,
+    );
     crate::gfx::menu::text_centered(
         "Crea una campaña, una misión suelta o edita una guardada",
         cx,
         top + 94.0,
         14.0,
-        MUTED,
+        crate::gfx::theme::active().text_muted,
     );
 
     let (mx, my) = mouse_position();
@@ -8400,7 +8436,7 @@ fn draw_entry_menu(ed: &EditorState, assets: &Assets) {
         let fill = if active {
             Color::new(0.20, 0.16, 0.11, 1.0)
         } else if hovered {
-            PANEL_HOVER
+            crate::gfx::theme::active().panel_hi
         } else {
             Color::new(0.115, 0.10, 0.16, 1.0)
         };
@@ -8412,15 +8448,21 @@ fn draw_entry_menu(ed: &EditorState, assets: &Assets) {
             rect.h,
             if active { 2.0 } else { 1.0 },
             if active {
-                GOLD
+                crate::gfx::theme::active().gold
             } else if hovered {
                 Color::new(0.62, 0.56, 0.44, 1.0)
             } else {
-                EDGE
+                crate::gfx::theme::active().bronze
             },
         );
         if active {
-            draw_rectangle(rect.x, rect.y, 4.0, rect.h, GOLD);
+            draw_rectangle(
+                rect.x,
+                rect.y,
+                4.0,
+                rect.h,
+                crate::gfx::theme::active().gold,
+            );
         }
         // Icono enmarcado.
         let icon_side = rect.h - 24.0;
@@ -8438,7 +8480,11 @@ fn draw_entry_menu(ed: &EditorState, assets: &Assets) {
             icon_rect.w,
             icon_rect.h,
             1.0,
-            if active { GOLD } else { EDGE },
+            if active {
+                crate::gfx::theme::active().gold
+            } else {
+                crate::gfx::theme::active().bronze
+            },
         );
         crate::gfx::assets::draw_fit(
             assets,
@@ -8455,10 +8501,20 @@ fn draw_entry_menu(ed: &EditorState, assets: &Assets) {
             text_x,
             rect.y + 42.0,
             20.0,
-            if active { GOLD } else { WHITE },
+            if active {
+                crate::gfx::theme::active().gold
+            } else {
+                WHITE
+            },
         );
-        let hint = crate::gfx::menu::ellipsis(opt.hint, text_w, 12);
-        crate::gfx::menu::text(&hint, text_x, rect.y + 68.0, 12.0, MUTED);
+        let hint = crate::gfx::menu::ellipsis(opt.hint, text_w, 13);
+        crate::gfx::menu::text(
+            &hint,
+            text_x,
+            rect.y + 70.0,
+            13.0,
+            crate::gfx::theme::active().text_muted,
+        );
         // Número en insignia y flecha del elemento activo.
         let badge_c = vec2(rect.x + 18.0, rect.y + 18.0);
         draw_circle(
@@ -8472,14 +8528,22 @@ fn draw_entry_menu(ed: &EditorState, assets: &Assets) {
             badge_c.y,
             10.0,
             1.0,
-            if active { GOLD } else { EDGE },
+            if active {
+                crate::gfx::theme::active().gold
+            } else {
+                crate::gfx::theme::active().bronze
+            },
         );
         crate::gfx::menu::text_centered(
             &format!("{}", i + 1),
             badge_c.x,
             badge_c.y + 5.0,
             11.0,
-            if active { GOLD } else { MUTED },
+            if active {
+                crate::gfx::theme::active().gold
+            } else {
+                crate::gfx::theme::active().text_muted
+            },
         );
         if active {
             crate::gfx::menu::text_centered(
@@ -8487,7 +8551,7 @@ fn draw_entry_menu(ed: &EditorState, assets: &Assets) {
                 rect.x + rect.w - 16.0,
                 rect.y + rect.h * 0.5 + 9.0,
                 24.0,
-                GOLD,
+                crate::gfx::theme::active().gold,
             );
         }
     }
@@ -8507,7 +8571,14 @@ fn draw_entry_menu(ed: &EditorState, assets: &Assets) {
             info.h,
             Color::new(0.095, 0.082, 0.130, 1.0),
         );
-        draw_rectangle_lines(info.x, info.y, info.w, info.h, 1.0, EDGE);
+        draw_rectangle_lines(
+            info.x,
+            info.y,
+            info.w,
+            info.h,
+            1.0,
+            crate::gfx::theme::active().bronze,
+        );
         draw_rectangle(
             info.x,
             info.y,
@@ -8516,12 +8587,24 @@ fn draw_entry_menu(ed: &EditorState, assets: &Assets) {
             Color::new(0.95, 0.80, 0.35, 0.72),
         );
         let opt = &ENTRY_OPTIONS[selected];
-        crate::gfx::menu::text(opt.tag, info.x + 20.0, info.y + 28.0, 10.5, GOLD);
+        crate::gfx::menu::text(
+            opt.tag,
+            info.x + 20.0,
+            info.y + 28.0,
+            10.5,
+            crate::gfx::theme::active().gold,
+        );
         crate::gfx::menu::text(opt.title, info.x + 20.0, info.y + 58.0, 21.0, WHITE);
         let mut y = info.y + 80.0;
-        for line in crate::gfx::menu::wrap_all(opt.description, info.w - 40.0, 12) {
-            crate::gfx::menu::text(&line, info.x + 20.0, y, 12.5, MUTED);
-            y += 17.0;
+        for line in crate::gfx::menu::wrap_all(opt.description, info.w - 40.0, 13) {
+            crate::gfx::menu::text(
+                &line,
+                info.x + 20.0,
+                y,
+                13.0,
+                crate::gfx::theme::active().text_muted,
+            );
+            y += 18.0;
         }
         y += 4.0;
         draw_line(
@@ -8530,17 +8613,22 @@ fn draw_entry_menu(ed: &EditorState, assets: &Assets) {
             info.x + info.w - 16.0,
             y - 2.0,
             1.0,
-            EDGE,
+            crate::gfx::theme::active().bronze,
         );
         y += 12.0;
         for bullet in opt.bullets {
-            draw_circle(info.x + 22.0, y - 4.0, 2.5, GOLD);
-            for line in crate::gfx::menu::wrap_all(bullet, info.w - 58.0, 11) {
+            draw_circle(
+                info.x + 22.0,
+                y - 4.0,
+                2.5,
+                crate::gfx::theme::active().gold,
+            );
+            for line in crate::gfx::menu::wrap_all(bullet, info.w - 58.0, 12) {
                 if y > info.y + info.h - 30.0 {
                     break;
                 }
-                crate::gfx::menu::text(&line, info.x + 32.0, y, 11.5, WHITE);
-                y += 15.0;
+                crate::gfx::menu::text(&line, info.x + 32.0, y, 12.0, WHITE);
+                y += 17.0;
             }
             y += 3.0;
         }
@@ -8550,7 +8638,13 @@ fn draw_entry_menu(ed: &EditorState, assets: &Assets) {
             "Enter para continuar".to_string()
         };
         let footer = crate::gfx::menu::ellipsis(&footer, info.w - 40.0, 11);
-        crate::gfx::menu::text(&footer, info.x + 20.0, info.y + info.h - 16.0, 11.0, MUTED);
+        crate::gfx::menu::text(
+            &footer,
+            info.x + 20.0,
+            info.y + info.h - 16.0,
+            11.0,
+            crate::gfx::theme::active().text_muted,
+        );
     }
 
     crate::gfx::menu::text_centered(
@@ -8558,7 +8652,7 @@ fn draw_entry_menu(ed: &EditorState, assets: &Assets) {
         cx,
         h - 24.0,
         11.5,
-        MUTED,
+        crate::gfx::theme::active().text_muted,
     );
 }
 
@@ -8579,8 +8673,21 @@ fn draw_edit_list(ed: &EditorState) {
         screen_height(),
         Color::new(0.0, 0.0, 0.0, 0.68),
     );
-    draw_rectangle(area.x, area.y, area.w, area.h, crate::gfx::menu::PANEL);
-    draw_rectangle_lines(area.x, area.y, area.w, area.h, 2.0, crate::gfx::menu::GOLD);
+    draw_rectangle(
+        area.x,
+        area.y,
+        area.w,
+        area.h,
+        crate::gfx::theme::active().panel,
+    );
+    draw_rectangle_lines(
+        area.x,
+        area.y,
+        area.w,
+        area.h,
+        2.0,
+        crate::gfx::theme::active().gold,
+    );
     let dir_label = load_dir_label(ed);
     let count_label = if ed.load_dir.is_empty() {
         format!("{} misiones en total", ed.load_files.len())
@@ -8597,7 +8704,7 @@ fn draw_edit_list(ed: &EditorState) {
         area.x + 16.0,
         area.y + 30.0,
         17.0,
-        crate::gfx::menu::GOLD,
+        crate::gfx::theme::active().gold,
     );
     if total == 0 {
         crate::gfx::menu::text(
@@ -8632,7 +8739,7 @@ fn draw_edit_list(ed: &EditorState) {
                 area.x + 16.0,
                 area.y + area.h - 34.0,
                 12.0,
-                crate::gfx::menu::MUTED,
+                crate::gfx::theme::active().text_muted,
             );
         }
     }
@@ -8646,7 +8753,7 @@ fn draw_edit_list(ed: &EditorState) {
         area.x + 16.0,
         area.y + area.h - 14.0,
         13.0,
-        crate::gfx::menu::MUTED,
+        crate::gfx::theme::active().text_muted,
     );
 }
 
@@ -8849,15 +8956,28 @@ fn draw_selector_dialog(sel: &SelectorState) {
         screen_height(),
         Color::new(0.0, 0.0, 0.0, 0.72),
     );
-    draw_rectangle(area.x, area.y, area.w, area.h, crate::gfx::menu::PANEL);
-    draw_rectangle_lines(area.x, area.y, area.w, area.h, 2.0, crate::gfx::menu::GOLD);
+    draw_rectangle(
+        area.x,
+        area.y,
+        area.w,
+        area.h,
+        crate::gfx::theme::active().panel,
+    );
+    draw_rectangle_lines(
+        area.x,
+        area.y,
+        area.w,
+        area.h,
+        2.0,
+        crate::gfx::theme::active().gold,
+    );
     let title = crate::gfx::menu::ellipsis(&sel.title, area.w - 32.0, 17);
     crate::gfx::menu::text(
         &title,
         area.x + 16.0,
         area.y + 30.0,
         17.0,
-        crate::gfx::menu::GOLD,
+        crate::gfx::theme::active().gold,
     );
     let scroll = sel.scroll.min(total.saturating_sub(rows));
     for row in 0..rows {
@@ -8876,7 +8996,14 @@ fn draw_selector_dialog(sel: &SelectorState) {
                 rect.h,
                 Color::new(0.23, 0.19, 0.14, 1.0),
             );
-            draw_rectangle_lines(rect.x, rect.y, rect.w, rect.h, 1.0, crate::gfx::menu::GOLD);
+            draw_rectangle_lines(
+                rect.x,
+                rect.y,
+                rect.w,
+                rect.h,
+                1.0,
+                crate::gfx::theme::active().gold,
+            );
         } else if marked {
             draw_rectangle(
                 rect.x,
@@ -8904,7 +9031,7 @@ fn draw_selector_dialog(sel: &SelectorState) {
         let label = format!("{prefix}{}", sel.options[idx].label);
         let label = crate::gfx::menu::ellipsis(&label, rect.w - 12.0, 14);
         let color = if selected {
-            crate::gfx::menu::GOLD
+            crate::gfx::theme::active().gold
         } else if marked {
             Color::new(0.65, 0.95, 0.70, 1.0)
         } else {
@@ -8922,7 +9049,7 @@ fn draw_selector_dialog(sel: &SelectorState) {
             area.x + 16.0,
             area.y + area.h - 62.0,
             12.0,
-            crate::gfx::menu::MUTED,
+            crate::gfx::theme::active().text_muted,
         );
     }
     if sel.multi {
@@ -8937,14 +9064,14 @@ fn draw_selector_dialog(sel: &SelectorState) {
             area.x + 16.0,
             area.y + area.h - 34.0,
             12.0,
-            crate::gfx::menu::MUTED,
+            crate::gfx::theme::active().text_muted,
         );
         crate::gfx::menu::text(
             "↑↓ mover (mantén pulsado) · Espacio marca · Enter confirma · Esc cancela",
             area.x + 16.0,
             area.y + area.h - 14.0,
             12.0,
-            crate::gfx::menu::MUTED,
+            crate::gfx::theme::active().text_muted,
         );
     } else {
         crate::gfx::menu::text(
@@ -8952,7 +9079,7 @@ fn draw_selector_dialog(sel: &SelectorState) {
             area.x + 16.0,
             area.y + area.h - 14.0,
             12.0,
-            crate::gfx::menu::MUTED,
+            crate::gfx::theme::active().text_muted,
         );
     }
 }
@@ -8965,9 +9092,9 @@ fn draw_splitter(ed: &EditorState) {
     let active = ed.panel_dragging || hover;
     let center = rect.x + rect.w / 2.0;
     let col = if active {
-        crate::gfx::menu::GOLD
+        crate::gfx::theme::active().gold
     } else {
-        crate::gfx::menu::MUTED
+        crate::gfx::theme::active().text_muted
     };
     draw_line(
         center,
@@ -9001,9 +9128,9 @@ fn draw_splitter(ed: &EditorState) {
         60.0,
         1.0,
         if active {
-            crate::gfx::menu::GOLD
+            crate::gfx::theme::active().gold
         } else {
-            crate::gfx::menu::EDGE
+            crate::gfx::theme::active().bronze
         },
     );
     for i in -2..=2 {
@@ -9013,8 +9140,9 @@ fn draw_splitter(ed: &EditorState) {
 
 fn draw_editor_backdrop(ed: &EditorState) {
     use macroquad::prelude::*;
+    let pal = crate::gfx::theme::active();
     let (w, h) = (screen_width(), screen_height());
-    draw_rectangle(0.0, 0.0, w, h, Color::new(0.050, 0.043, 0.075, 1.0));
+    draw_rectangle(0.0, 0.0, w, h, pal.bg);
     // Viñeta suave para dar profundidad al lienzo.
     for i in 0..10 {
         let k = i as f32 / 10.0;
@@ -9028,13 +9156,7 @@ fn draw_editor_backdrop(ed: &EditorState) {
         );
     }
     let canvas = canvas_rect(panel_width(ed));
-    draw_rectangle(
-        canvas.x,
-        canvas.y,
-        canvas.w,
-        canvas.h,
-        Color::new(0.072, 0.065, 0.100, 1.0),
-    );
+    draw_rectangle(canvas.x, canvas.y, canvas.w, canvas.h, pal.void);
     let grid_step = 36.0;
     let mut x = canvas.x + grid_step;
     while x < canvas.x + canvas.w {
@@ -9060,110 +9182,102 @@ fn draw_editor_backdrop(ed: &EditorState) {
         );
         y += grid_step;
     }
-    draw_rectangle_lines(
-        canvas.x,
-        canvas.y,
-        canvas.w,
-        canvas.h,
-        1.5,
-        Color::new(0.30, 0.27, 0.38, 1.0),
-    );
+    draw_rectangle_lines(canvas.x, canvas.y, canvas.w, canvas.h, 1.5, pal.bronze);
     // Barra superior.
-    draw_rectangle(0.0, 0.0, w, TOP_BAR_H, Color::new(0.088, 0.076, 0.122, 1.0));
+    draw_rectangle(0.0, 0.0, w, TOP_BAR_H, pal.panel);
     draw_rectangle(
         0.0,
         TOP_BAR_H - 2.0,
         w,
         2.0,
-        Color::new(0.95, 0.80, 0.35, 0.55),
+        Color::new(pal.gold.r, pal.gold.g, pal.gold.b, 0.55),
     );
     // Barra de estado inferior.
-    draw_rectangle(
-        0.0,
-        h - BOTTOM_BAR_H,
-        w,
-        BOTTOM_BAR_H,
-        Color::new(0.078, 0.068, 0.108, 1.0),
-    );
+    draw_rectangle(0.0, h - BOTTOM_BAR_H, w, BOTTOM_BAR_H, pal.void);
     draw_rectangle(
         0.0,
         h - BOTTOM_BAR_H,
         w,
         1.0,
-        Color::new(0.95, 0.80, 0.35, 0.35),
+        Color::new(pal.gold.r, pal.gold.g, pal.gold.b, 0.35),
     );
 }
 
 fn draw_top_bar(ed: &EditorState) {
     use macroquad::prelude::*;
+    let pal = crate::gfx::theme::active();
     let w = screen_width();
+    let narrow = w < 980.0;
+    draw_rectangle(0.0, 0.0, w, TOP_BAR_H, pal.panel);
+    draw_rectangle(0.0, TOP_BAR_H - 2.0, w, 2.0, pal.bronze);
     // Emblema.
-    draw_circle(
-        28.0,
-        TOP_BAR_H / 2.0,
-        17.0,
-        Color::new(0.12, 0.10, 0.17, 1.0),
-    );
-    draw_circle(28.0, TOP_BAR_H / 2.0, 15.0, crate::gfx::menu::GOLD);
-    draw_circle(
-        28.0,
-        TOP_BAR_H / 2.0,
-        12.0,
-        Color::new(0.09, 0.075, 0.125, 1.0),
-    );
-    crate::gfx::menu::text_centered(
-        "HQ",
-        28.0,
-        TOP_BAR_H / 2.0 + 4.0,
-        10.5,
-        crate::gfx::menu::GOLD,
-    );
-    crate::gfx::menu::text("HEROQUEST", 54.0, 24.0, 16.5, crate::gfx::menu::GOLD);
-    crate::gfx::menu::text(
-        if ed.kind == EditorKind::Campaign {
-            "EDITOR DE CAMPAÑA"
-        } else {
-            "EDITOR DE MISIONES"
-        },
-        54.0,
-        42.0,
-        10.5,
-        crate::gfx::menu::MUTED,
-    );
-    draw_line(
-        236.0,
-        12.0,
-        236.0,
-        TOP_BAR_H - 12.0,
-        1.0,
-        crate::gfx::menu::EDGE,
-    );
+    draw_circle(28.0, TOP_BAR_H / 2.0, 17.0, pal.panel_hi);
+    draw_circle(28.0, TOP_BAR_H / 2.0, 15.0, pal.gold);
+    draw_circle(28.0, TOP_BAR_H / 2.0, 12.0, pal.void);
+    crate::gfx::menu::text_centered("HQ", 28.0, TOP_BAR_H / 2.0 + 4.0, 10.5, pal.gold);
+    if narrow {
+        crate::gfx::menu::text("EDITOR", 52.0, 34.0, 14.5, pal.gold);
+    } else {
+        crate::gfx::menu::text("HEROQUEST", 54.0, 24.0, 16.5, pal.gold);
+        crate::gfx::menu::text(
+            if ed.kind == EditorKind::Campaign {
+                "EDITOR DE CAMPAÑA"
+            } else {
+                "EDITOR DE MISIONES"
+            },
+            54.0,
+            43.0,
+            11.5,
+            pal.text_muted,
+        );
+        draw_line(236.0, 12.0, 236.0, TOP_BAR_H - 12.0, 1.0, pal.bronze);
+    }
     // Tipo de contenido.
     let kind_label = match ed.kind {
         EditorKind::Mission => "MISIÓN",
         EditorKind::Campaign => "CAMPAÑA",
     };
-    let pill = Rect::new(250.0, 15.0, 96.0, 26.0);
+    let pill_x = if narrow { 132.0 } else { 250.0 };
+    let pill = Rect::new(pill_x, 15.0, 90.0, 26.0);
     draw_rectangle(
         pill.x,
         pill.y,
         pill.w,
         pill.h,
         if ed.kind == EditorKind::Campaign {
-            Color::new(0.22, 0.18, 0.30, 1.0)
+            pal.panel_hi
         } else {
-            Color::new(0.18, 0.16, 0.24, 1.0)
+            pal.panel
         },
     );
-    draw_rectangle_lines(pill.x, pill.y, pill.w, pill.h, 1.0, crate::gfx::menu::GOLD);
+    draw_rectangle_lines(pill.x, pill.y, pill.w, pill.h, 1.0, pal.gold);
     crate::gfx::menu::text_centered(
         kind_label,
         pill.x + pill.w / 2.0,
         pill.y + 18.0,
-        10.5,
-        crate::gfx::menu::GOLD,
+        11.5,
+        pal.gold_hi,
     );
-    // Título de la misión/campaña.
+    // Indicadores derecha: tamaño y zoom (se adaptan a ventanas estrechas).
+    let margin = 12.0;
+    let zoom_w = if narrow { 112.0 } else { 132.0 };
+    let size_w = if narrow { 122.0 } else { 136.0 };
+    let zoom_pill = Rect::new(w - margin - zoom_w, 14.0, zoom_w, 28.0);
+    let size_pill = Rect::new(zoom_pill.x - 8.0 - size_w, 14.0, size_w, 28.0);
+    for (rect, label, color) in [
+        (
+            size_pill,
+            format!("MAPA {}×{}", ed.width, ed.height),
+            pal.text,
+        ),
+        (zoom_pill, format!("ZOOM {:.0}%", ed.zoom * 100.0), pal.gold),
+    ] {
+        draw_rectangle(rect.x, rect.y, rect.w, rect.h, pal.bg);
+        draw_rectangle_lines(rect.x, rect.y, rect.w, rect.h, 1.0, pal.bronze);
+        let shown = crate::gfx::menu::ellipsis(&label, rect.w - 10.0, 11);
+        crate::gfx::menu::text_centered(&shown, rect.x + rect.w / 2.0, rect.y + 19.0, 11.0, color);
+    }
+    // Título de la misión/campaña en el hueco entre tipo y tamaño.
     let title = if ed.kind == EditorKind::Campaign && !ed.campaign_title.trim().is_empty() {
         ed.campaign_title.clone()
     } else if !ed.mission_title.trim().is_empty() {
@@ -9171,89 +9285,52 @@ fn draw_top_bar(ed: &EditorState) {
     } else {
         ed.name.replace('_', " ")
     };
-    let title_x = 364.0;
-    let right_reserved = 390.0;
-    let title_w = (w - title_x - right_reserved).max(140.0);
+    let title_x = pill.x + pill.w + 14.0;
+    let title_w = (size_pill.x - 12.0 - title_x).max(40.0);
     let shown = crate::gfx::menu::ellipsis(&title, title_w, 14);
-    crate::gfx::menu::text(&shown, title_x, 35.0, 13.5, WHITE);
-    // Indicadores derecha: tamaño y zoom.
-    let size_pill = Rect::new(w - 300.0, 14.0, 136.0, 28.0);
-    draw_rectangle(
-        size_pill.x,
-        size_pill.y,
-        size_pill.w,
-        size_pill.h,
-        Color::new(0.11, 0.10, 0.15, 1.0),
-    );
-    draw_rectangle_lines(
-        size_pill.x,
-        size_pill.y,
-        size_pill.w,
-        size_pill.h,
-        1.0,
-        crate::gfx::menu::EDGE,
-    );
-    crate::gfx::menu::text_centered(
-        &format!("MAPA {}×{}", ed.width, ed.height),
-        size_pill.x + size_pill.w / 2.0,
-        size_pill.y + 19.0,
-        10.5,
-        WHITE,
-    );
-    let zoom_pill = Rect::new(w - 154.0, 14.0, 132.0, 28.0);
-    draw_rectangle(
-        zoom_pill.x,
-        zoom_pill.y,
-        zoom_pill.w,
-        zoom_pill.h,
-        Color::new(0.11, 0.10, 0.15, 1.0),
-    );
-    draw_rectangle_lines(
-        zoom_pill.x,
-        zoom_pill.y,
-        zoom_pill.w,
-        zoom_pill.h,
-        1.0,
-        crate::gfx::menu::EDGE,
-    );
-    crate::gfx::menu::text_centered(
-        &format!("ZOOM {:.0}%", ed.zoom * 100.0),
-        zoom_pill.x + zoom_pill.w / 2.0,
-        zoom_pill.y + 19.0,
-        10.5,
-        crate::gfx::menu::GOLD,
-    );
+    crate::gfx::menu::text(&shown, title_x, 34.0, 14.0, pal.text);
 }
 
 fn draw_bottom_bar(ed: &EditorState) {
     use macroquad::prelude::*;
+    let pal = crate::gfx::theme::active();
     let w = screen_width();
     let h = screen_height();
     let y = h - BOTTOM_BAR_H;
-    draw_circle(18.0, y + BOTTOM_BAR_H / 2.0, 4.0, crate::gfx::menu::GOLD);
-    let status_w = (w * 0.52).max(200.0);
-    let status = crate::gfx::menu::ellipsis(&ed.status, status_w, 11);
+    draw_rectangle(0.0, y, w, BOTTOM_BAR_H, pal.void);
+    draw_rectangle(
+        0.0,
+        y,
+        w,
+        1.0,
+        Color::new(pal.gold.r, pal.gold.g, pal.gold.b, 0.45),
+    );
+    draw_circle(18.0, y + BOTTOM_BAR_H / 2.0, 4.0, pal.gold);
+    let status_w = (w * 0.44).max(180.0);
+    let status = crate::gfx::menu::ellipsis(&ed.status, status_w, 12);
     crate::gfx::menu::text(
         &status,
         28.0,
-        y + 20.0,
-        11.0,
-        Color::new(1.0, 0.92, 0.68, 1.0),
+        y + BOTTOM_BAR_H * 0.5 + 5.0,
+        12.0,
+        pal.gold_hi,
     );
     let help_text = if ed.spawn_edit.is_some() {
         "Clic mapa: colocar · clic der./Retroceso: quitar · M monstruo · Enter confirmar · Esc cancelar"
     } else {
         footer_help(ed.step, ed.entity_tool_active, ed.selection_mode)
     };
-    let help = crate::gfx::menu::ellipsis(help_text, (w * 0.44).max(160.0), 10);
-    let size = crate::gfx::menu::scaled(10.0).round() as u16;
+    let right_pad = 16.0;
+    let help_max = (w - status_w - 52.0 - right_pad).max(120.0);
+    let help = crate::gfx::menu::ellipsis(help_text, help_max, 11);
+    let size = crate::gfx::menu::scaled(11.0).round() as u16;
     let dims = measure_text(&help, None, size, 1.0);
     crate::gfx::menu::text(
         &help,
-        (w - 16.0 - dims.width).max(12.0),
-        y + 20.0,
-        10.0,
-        crate::gfx::menu::MUTED,
+        (w - right_pad - dims.width).max(28.0 + status_w),
+        y + BOTTOM_BAR_H * 0.5 + 5.0,
+        11.0,
+        pal.text_muted,
     );
 }
 
@@ -9413,16 +9490,17 @@ fn room_inspector_rect(ed: &EditorState) -> Option<Rect> {
 
 fn cell_color(tile: Tile, has_entity: bool) -> macroquad::prelude::Color {
     use macroquad::prelude::*;
+    let pal = crate::gfx::theme::active();
     let base = match tile {
-        Tile::Wall => Color::new(0.25, 0.24, 0.28, 1.0),
-        Tile::Blocked => Color::new(0.35, 0.33, 0.36, 1.0),
-        Tile::Floor => Color::new(0.80, 0.76, 0.66, 1.0),
-        Tile::Stairs => Color::new(0.30, 0.55, 0.35, 1.0),
-        Tile::Door { open: false } => Color::new(0.72, 0.55, 0.25, 1.0),
-        Tile::Door { open: true } => Color::new(0.55, 0.45, 0.30, 1.0),
-        Tile::SecretDoor { .. } => Color::new(0.45, 0.30, 0.55, 1.0),
-        Tile::Trap { .. } => Color::new(0.70, 0.25, 0.22, 1.0),
-        Tile::Pit { .. } => Color::new(0.15, 0.15, 0.35, 1.0),
+        Tile::Wall => pal.wall,
+        Tile::Blocked => mix_color(pal.wall, pal.bronze, 0.35),
+        Tile::Floor => pal.floor_a,
+        Tile::Stairs => pal.movement,
+        Tile::Door { open: false } => pal.gold,
+        Tile::Door { open: true } => pal.parchment_shade,
+        Tile::SecretDoor { .. } => pal.arcane,
+        Tile::Trap { .. } => pal.danger,
+        Tile::Pit { .. } => mix_color(pal.arcane, pal.void, 0.55),
     };
     if has_entity {
         Color::new(
@@ -9434,6 +9512,15 @@ fn cell_color(tile: Tile, has_entity: bool) -> macroquad::prelude::Color {
     } else {
         base
     }
+}
+
+fn mix_color(a: Color, b: Color, t: f32) -> Color {
+    Color::new(
+        a.r + (b.r - a.r) * t,
+        a.g + (b.g - a.g) * t,
+        a.b + (b.b - a.b) * t,
+        a.a + (b.a - a.a) * t,
+    )
 }
 
 fn tile_editor_icon(tile: Tile) -> Option<&'static str> {
@@ -10259,13 +10346,20 @@ fn draw_grid(ed: &EditorState, assets: &Assets) {
     }
     for &(ex, ey) in &ed.entries {
         let (px, py) = (ox + ex as f32 * tile, oy + ey as f32 * tile);
-        draw_rectangle_lines(px + 2.0, py + 2.0, tile - 4.0, tile - 4.0, 1.5, GOLD);
+        draw_rectangle_lines(
+            px + 2.0,
+            py + 2.0,
+            tile - 4.0,
+            tile - 4.0,
+            1.5,
+            crate::gfx::theme::active().gold,
+        );
         draw_text(
             "IN",
             px + 3.0,
             py + tile - 3.0,
             (tile * 0.32).max(8.0),
-            GOLD,
+            crate::gfx::theme::active().gold,
         );
     }
     if let Some((ex, ey)) = ed.exit {
@@ -10378,7 +10472,7 @@ fn draw_grid(ed: &EditorState, assets: &Assets) {
                     badge,
                     badge,
                     1.0,
-                    crate::gfx::menu::GOLD,
+                    crate::gfx::theme::active().gold,
                 );
                 let label = room_char(room, '?').to_string();
                 crate::gfx::menu::text_centered(
@@ -10386,7 +10480,7 @@ fn draw_grid(ed: &EditorState, assets: &Assets) {
                     px + 1.0 + badge / 2.0,
                     py + 1.0 + badge * 0.78,
                     (badge * 0.78).max(8.0),
-                    crate::gfx::menu::GOLD,
+                    crate::gfx::theme::active().gold,
                 );
             }
         }
@@ -10452,7 +10546,7 @@ fn draw_grid(ed: &EditorState, assets: &Assets) {
                 (tile - 3.0).max(2.0),
                 (tile - 3.0).max(2.0),
                 2.0,
-                crate::gfx::menu::GOLD,
+                crate::gfx::theme::active().gold,
             );
             let badge = (tile * 0.42).clamp(9.0, 17.0);
             draw_rectangle(
@@ -10468,14 +10562,14 @@ fn draw_grid(ed: &EditorState, assets: &Assets) {
                 badge,
                 badge,
                 1.0,
-                crate::gfx::menu::GOLD,
+                crate::gfx::theme::active().gold,
             );
             crate::gfx::menu::text_centered(
                 &format!("{}", i + 1),
                 px + 2.0 + badge / 2.0,
                 py + 2.0 + badge * 0.72,
                 (badge * 0.62).max(7.5),
-                crate::gfx::menu::GOLD,
+                crate::gfx::theme::active().gold,
             );
         }
     }
@@ -10496,7 +10590,7 @@ fn draw_grid(ed: &EditorState, assets: &Assets) {
                 && spawn_cell_valid(ed, cx, cy)
                 && !spawn.placements.iter().any(|p| p.x == cx && p.y == cy);
             let color = if can_place {
-                crate::gfx::menu::GOLD
+                crate::gfx::theme::active().gold
             } else {
                 Color::new(1.0, 0.32, 0.28, 0.95)
             };
@@ -10568,7 +10662,11 @@ fn draw_grid(ed: &EditorState, assets: &Assets) {
                     0.55,
                     false,
                 );
-                let color = if valid { GOLD } else { RED };
+                let color = if valid {
+                    crate::gfx::theme::active().gold
+                } else {
+                    RED
+                };
                 draw_rectangle_lines(
                     ox + x as f32 * tile,
                     oy + y as f32 * tile,
@@ -10650,7 +10748,11 @@ fn draw_grid(ed: &EditorState, assets: &Assets) {
             let valid = cells
                 .iter()
                 .all(|&(cx, cy)| ed.edge_for_cell_side(cx, cy, side).is_some());
-            let color = if valid { GOLD } else { RED };
+            let color = if valid {
+                crate::gfx::theme::active().gold
+            } else {
+                RED
+            };
             let thick = (tile * 0.18).max(3.0);
             for &(cx, cy) in &cells {
                 let px = ox + cx as f32 * tile;
@@ -10788,7 +10890,11 @@ fn draw_grid(ed: &EditorState, assets: &Assets) {
                     w as f32 * tile,
                     h as f32 * tile,
                     2.0,
-                    if fits { GOLD } else { RED },
+                    if fits {
+                        crate::gfx::theme::active().gold
+                    } else {
+                        RED
+                    },
                 );
                 previewed = true;
             } else {
@@ -10917,9 +11023,9 @@ fn draw_layer_chips(ed: &EditorState) {
             rect.h,
             1.0,
             if active {
-                crate::gfx::menu::GOLD
+                crate::gfx::theme::active().gold
             } else {
-                crate::gfx::menu::EDGE
+                crate::gfx::theme::active().bronze
             },
         );
         let label = crate::gfx::menu::ellipsis(LAYER_CHIP_LABELS[index], rect.w - 4.0, 10);
@@ -10929,9 +11035,9 @@ fn draw_layer_chips(ed: &EditorState) {
             rect.y + 16.0,
             9.5,
             if active {
-                crate::gfx::menu::GOLD
+                crate::gfx::theme::active().gold
             } else {
-                crate::gfx::menu::MUTED
+                crate::gfx::theme::active().text_muted
             },
         );
     }
@@ -10939,6 +11045,7 @@ fn draw_layer_chips(ed: &EditorState) {
 
 fn draw_minimap(ed: &EditorState, ox: f32, oy: f32, tile: f32) {
     use macroquad::prelude::*;
+    let pal = crate::gfx::theme::active();
     let rect = minimap_rect(ed);
     if rect.w <= 0.0 || rect.h <= 0.0 {
         return;
@@ -10948,7 +11055,7 @@ fn draw_minimap(ed: &EditorState, ox: f32, oy: f32, tile: f32) {
         rect.y - 2.0,
         rect.w + 4.0,
         rect.h + 4.0,
-        Color::new(0.03, 0.03, 0.05, 0.88),
+        Color::new(pal.void.r, pal.void.g, pal.void.b, 0.9),
     );
     draw_rectangle_lines(
         rect.x - 2.0,
@@ -10956,7 +11063,7 @@ fn draw_minimap(ed: &EditorState, ox: f32, oy: f32, tile: f32) {
         rect.w + 4.0,
         rect.h + 4.0,
         1.0,
-        crate::gfx::menu::GOLD,
+        pal.gold,
     );
     let sx = rect.w / ed.width.max(1) as f32;
     let sy = rect.h / ed.height.max(1) as f32;
@@ -10964,14 +11071,14 @@ fn draw_minimap(ed: &EditorState, ox: f32, oy: f32, tile: f32) {
         for x in 0..ed.width {
             let kind = ed.tile_at(x as i32, y as i32);
             let color = match kind {
-                Tile::Wall => Color::new(0.16, 0.15, 0.19, 1.0),
-                Tile::Blocked => Color::new(0.34, 0.32, 0.36, 1.0),
-                Tile::Floor => Color::new(0.62, 0.58, 0.50, 1.0),
-                Tile::Stairs => Color::new(0.20, 0.65, 0.35, 1.0),
-                Tile::Trap { .. } => Color::new(0.78, 0.25, 0.22, 1.0),
-                Tile::Pit { .. } => Color::new(0.18, 0.20, 0.48, 1.0),
-                Tile::Door { .. } => Color::new(0.95, 0.72, 0.25, 1.0),
-                Tile::SecretDoor { .. } => Color::new(0.62, 0.38, 0.82, 1.0),
+                Tile::Wall => pal.wall,
+                Tile::Blocked => mix_color(pal.wall, pal.bronze, 0.35),
+                Tile::Floor => pal.floor_a,
+                Tile::Stairs => pal.movement,
+                Tile::Trap { .. } => pal.danger,
+                Tile::Pit { .. } => mix_color(pal.arcane, pal.void, 0.55),
+                Tile::Door { .. } => pal.gold,
+                Tile::SecretDoor { .. } => pal.arcane,
             };
             draw_rectangle(
                 rect.x + x as f32 * sx,
@@ -11047,7 +11154,7 @@ fn draw_minimap(ed: &EditorState, ox: f32, oy: f32, tile: f32) {
         rect.x + rect.w / 2.0,
         rect.y + rect.h + 13.0,
         10.5,
-        crate::gfx::menu::MUTED,
+        crate::gfx::theme::active().text_muted,
     );
 }
 
@@ -11406,13 +11513,20 @@ fn draw_room_inspector(
         rect.h,
         Color::new(0.06, 0.05, 0.09, 0.92),
     );
-    draw_rectangle_lines(rect.x, rect.y, rect.w, rect.h, 1.5, crate::gfx::menu::GOLD);
+    draw_rectangle_lines(
+        rect.x,
+        rect.y,
+        rect.w,
+        rect.h,
+        1.5,
+        crate::gfx::theme::active().gold,
+    );
     crate::gfx::menu::text(
         &format!("INSPECTOR · SALA {room} ({})", room_char(room, '?')),
         rect.x + 10.0,
         rect.y + 20.0,
         13.5,
-        crate::gfx::menu::GOLD,
+        crate::gfx::theme::active().gold,
     );
     draw_line(
         rect.x + 8.0,
@@ -11420,7 +11534,7 @@ fn draw_room_inspector(
         rect.x + rect.w - 8.0,
         rect.y + 28.0,
         1.0,
-        crate::gfx::menu::EDGE,
+        crate::gfx::theme::active().bronze,
     );
     let mut y = rect.y + 46.0;
     let lines = [
@@ -11450,7 +11564,13 @@ fn draw_room_inspector(
             if y + 15.0 > rect.y + rect.h - 4.0 {
                 break;
             }
-            crate::gfx::menu::text(wrapped, rect.x + 10.0, y, 11.0, crate::gfx::menu::MUTED);
+            crate::gfx::menu::text(
+                wrapped,
+                rect.x + 10.0,
+                y,
+                11.0,
+                crate::gfx::theme::active().text_muted,
+            );
             y += 15.0;
         }
     }
@@ -11475,8 +11595,18 @@ pub fn pixel_to_cell_editor(
     }
 }
 
+fn step_stage(step: EditorStep) -> usize {
+    match step {
+        EditorStep::Size | EditorStep::Campaign => 0,
+        EditorStep::Paint => 1,
+        EditorStep::Effects | EditorStep::Treasures | EditorStep::Mission | EditorStep::Logic => 2,
+        EditorStep::Save => 3,
+    }
+}
+
 fn draw_panel(ed: &mut EditorState, assets: &Assets) {
     use macroquad::prelude::*;
+    let pal = crate::gfx::theme::active();
     let layout = panel_layout(ed, ed.step);
     let mp = vec2(mouse_position().0, mouse_position().1);
     draw_rectangle(
@@ -11491,7 +11621,7 @@ fn draw_panel(ed: &mut EditorState, assets: &Assets) {
         layout.panel.y,
         layout.panel.w,
         layout.panel.h,
-        Color::new(0.095, 0.085, 0.128, 1.0),
+        pal.panel,
     );
     draw_rectangle_lines(
         layout.panel.x,
@@ -11499,38 +11629,79 @@ fn draw_panel(ed: &mut EditorState, assets: &Assets) {
         layout.panel.w,
         layout.panel.h,
         1.5,
-        crate::gfx::menu::EDGE,
+        pal.bronze,
     );
     draw_rectangle(
         layout.panel.x,
         layout.panel.y,
         layout.panel.w,
         3.0,
-        Color::new(0.95, 0.80, 0.35, 0.75),
+        Color::new(pal.gold.r, pal.gold.g, pal.gold.b, 0.78),
     );
+    // Cabecera: título, acciones fijas (Guardar / Probar) y pestañas agrupadas.
+    let actions = panel_header_action_rects(layout.header);
+    let title_w = (actions[0].x - layout.header.x - 8.0).max(40.0);
+    let title = if ed.kind == EditorKind::Campaign {
+        "CAMPAÑA"
+    } else {
+        "MISIÓN"
+    };
     crate::gfx::menu::text(
-        if ed.kind == EditorKind::Campaign {
-            "PANEL DE CAMPAÑA"
-        } else {
-            "PANEL DE MISIÓN"
-        },
+        &crate::gfx::menu::ellipsis(title, title_w, 15),
         layout.header.x,
         layout.header.y + 20.0,
-        16.0,
-        crate::gfx::menu::GOLD,
+        15.0,
+        pal.gold,
     );
+    for (i, (rect, label, primary)) in
+        [(actions[0], "Guardar", false), (actions[1], "Probar", true)]
+            .into_iter()
+            .enumerate()
+    {
+        let hovered = point_in_rect(rect, mp);
+        let fill = if primary {
+            if hovered { pal.gold_hi } else { pal.gold }
+        } else {
+            pal.panel_hi
+        };
+        draw_rectangle(rect.x, rect.y, rect.w, rect.h, fill);
+        draw_rectangle_lines(
+            rect.x,
+            rect.y,
+            rect.w,
+            rect.h,
+            if primary { 1.5 } else { 1.0 },
+            if primary { pal.gold_hi } else { pal.bronze },
+        );
+        let label = crate::gfx::menu::ellipsis(label, rect.w - 6.0, 11);
+        crate::gfx::menu::text_centered(
+            &label,
+            rect.x + rect.w / 2.0,
+            rect.y + rect.h / 2.0 + 4.5,
+            11.0,
+            if primary { pal.ink } else { pal.text },
+        );
+        let _ = i;
+    }
+    let stage_accents = [pal.arcane, pal.movement, pal.amber, pal.gold];
     for (tab_index, (step, rect)) in step_tab_rects(layout.header, ed.kind)
         .into_iter()
         .enumerate()
     {
         let selected = ed.step == step;
         let hovered = point_in_rect(rect, mp);
+        let accent = stage_accents[step_stage(step)];
         let fill = if selected {
-            Color::new(0.23, 0.19, 0.14, 1.0)
+            pal.panel_hi
         } else if hovered {
-            crate::gfx::menu::PANEL_HOVER
+            Color::new(
+                (pal.panel.r + 0.06).min(1.0),
+                (pal.panel.g + 0.055).min(1.0),
+                (pal.panel.b + 0.07).min(1.0),
+                1.0,
+            )
         } else {
-            Color::new(0.09, 0.08, 0.13, 1.0)
+            pal.panel
         };
         draw_rectangle(rect.x, rect.y, rect.w, rect.h, fill);
         draw_rectangle_lines(
@@ -11540,24 +11711,29 @@ fn draw_panel(ed: &mut EditorState, assets: &Assets) {
             rect.h,
             if selected { 1.5 } else { 1.0 },
             if selected {
-                crate::gfx::menu::GOLD
+                accent
+            } else if hovered {
+                pal.gold_hi
             } else {
-                crate::gfx::menu::EDGE
+                pal.bronze
             },
         );
+        if selected {
+            draw_rectangle(rect.x + 1.0, rect.y + 1.0, 3.0, rect.h - 2.0, accent);
+        }
         let label = format!("{} {}", tab_index + 1, step_short_name(step));
-        let label = crate::gfx::menu::ellipsis(&label, rect.w - 4.0, 10);
+        let label = crate::gfx::menu::ellipsis(&label, rect.w - 8.0, 11);
         crate::gfx::menu::text_centered(
             &label,
             rect.x + rect.w / 2.0,
-            rect.y + 17.0,
-            10.0,
+            rect.y + rect.h / 2.0 + 4.5,
+            11.0,
             if selected {
-                crate::gfx::menu::GOLD
+                pal.gold_hi
             } else if hovered {
-                WHITE
+                pal.text
             } else {
-                crate::gfx::menu::MUTED
+                pal.text_muted
             },
         );
     }
@@ -11593,7 +11769,7 @@ fn draw_palette_body(ed: &EditorState, assets: &Assets, layout: &PanelLayout) {
         let fill = if selected {
             Color::new(0.23, 0.19, 0.14, 1.0)
         } else if hovered {
-            crate::gfx::menu::PANEL_HOVER
+            crate::gfx::theme::active().panel_hi
         } else {
             Color::new(0.10, 0.09, 0.14, 1.0)
         };
@@ -11605,9 +11781,9 @@ fn draw_palette_body(ed: &EditorState, assets: &Assets, layout: &PanelLayout) {
             rect.h,
             if selected { 1.5 } else { 1.0 },
             if selected {
-                crate::gfx::menu::GOLD
+                crate::gfx::theme::active().gold
             } else {
-                crate::gfx::menu::EDGE
+                crate::gfx::theme::active().bronze
             },
         );
         let icon_size = (rect.h - 10.0).clamp(20.0, 28.0);
@@ -11627,7 +11803,7 @@ fn draw_palette_body(ed: &EditorState, assets: &Assets, layout: &PanelLayout) {
                 rect.y + (rect.h - icon_size) / 2.0,
                 icon_size,
                 icon_size,
-                crate::gfx::menu::EDGE,
+                crate::gfx::theme::active().bronze,
             );
         }
         let max_label_w = rect.w - 38.0 - if cat.shortcut().is_some() { 14.0 } else { 4.0 };
@@ -11638,7 +11814,7 @@ fn draw_palette_body(ed: &EditorState, assets: &Assets, layout: &PanelLayout) {
             rect.y + rect.h * 0.64,
             12.0,
             if selected {
-                crate::gfx::menu::GOLD
+                crate::gfx::theme::active().gold
             } else {
                 WHITE
             },
@@ -11649,7 +11825,7 @@ fn draw_palette_body(ed: &EditorState, assets: &Assets, layout: &PanelLayout) {
                 rect.x + rect.w - 15.0,
                 rect.y + rect.h * 0.64,
                 10.5,
-                crate::gfx::menu::MUTED,
+                crate::gfx::theme::active().text_muted,
             );
         }
     }
@@ -11671,7 +11847,7 @@ fn draw_palette_body(ed: &EditorState, assets: &Assets, layout: &PanelLayout) {
             let fill = if selected {
                 Color::new(0.23, 0.19, 0.14, 1.0)
             } else if hovered {
-                crate::gfx::menu::PANEL_HOVER
+                crate::gfx::theme::active().panel_hi
             } else {
                 Color::new(0.11, 0.10, 0.15, 1.0)
             };
@@ -11683,11 +11859,11 @@ fn draw_palette_body(ed: &EditorState, assets: &Assets, layout: &PanelLayout) {
                 rect.h,
                 if selected { 2.0 } else { 1.0 },
                 if selected {
-                    crate::gfx::menu::GOLD
+                    crate::gfx::theme::active().gold
                 } else if hovered {
                     Color::new(0.55, 0.50, 0.45, 1.0)
                 } else {
-                    crate::gfx::menu::EDGE
+                    crate::gfx::theme::active().bronze
                 },
             );
             let thumb = Rect::new(rect.x + 5.0, rect.y + 5.0, rect.w - 10.0, rect.h - 27.0);
@@ -11704,7 +11880,7 @@ fn draw_palette_body(ed: &EditorState, assets: &Assets, layout: &PanelLayout) {
                     thumb.x + thumb.w / 2.0,
                     thumb.y + thumb.h * 0.68,
                     26.0,
-                    crate::gfx::menu::GOLD,
+                    crate::gfx::theme::active().gold,
                 );
                 true
             } else if let PaletteAction::Room(id) = entry.action {
@@ -11746,7 +11922,7 @@ fn draw_palette_body(ed: &EditorState, assets: &Assets, layout: &PanelLayout) {
                     thumb.y + 2.0,
                     24.0,
                     7.0,
-                    crate::gfx::menu::GOLD,
+                    crate::gfx::theme::active().gold,
                 );
                 draw_rectangle_lines(
                     thumb.x + 1.0,
@@ -11754,7 +11930,7 @@ fn draw_palette_body(ed: &EditorState, assets: &Assets, layout: &PanelLayout) {
                     thumb.w - 2.0,
                     thumb.h - 8.0,
                     1.5,
-                    crate::gfx::menu::GOLD,
+                    crate::gfx::theme::active().gold,
                 );
             }
             if !drawn {
@@ -11764,7 +11940,7 @@ fn draw_palette_body(ed: &EditorState, assets: &Assets, layout: &PanelLayout) {
                     thumb.x + thumb.w / 2.0,
                     thumb.y + thumb.h * 0.68,
                     20.0,
-                    crate::gfx::menu::MUTED,
+                    crate::gfx::theme::active().text_muted,
                 );
             }
             let label = crate::gfx::menu::ellipsis(entry.label, rect.w - 8.0, 12);
@@ -11774,7 +11950,7 @@ fn draw_palette_body(ed: &EditorState, assets: &Assets, layout: &PanelLayout) {
                 rect.y + rect.h - 7.0,
                 12.0,
                 if selected {
-                    crate::gfx::menu::GOLD
+                    crate::gfx::theme::active().gold
                 } else {
                     WHITE
                 },
@@ -11793,7 +11969,7 @@ fn draw_palette_body(ed: &EditorState, assets: &Assets, layout: &PanelLayout) {
                     badge.x + badge.w / 2.0,
                     badge.y + 12.0,
                     10.0,
-                    crate::gfx::menu::GOLD,
+                    crate::gfx::theme::active().gold,
                 );
             }
         }
@@ -11819,7 +11995,7 @@ fn draw_palette_scrollbar(scroll: usize, total: usize, visible: usize, track: Re
         track.w,
         track.h,
         1.0,
-        crate::gfx::menu::EDGE,
+        crate::gfx::theme::active().bronze,
     );
     let max_scroll = total - visible;
     let thumb_h = (track.h * visible as f32 / total as f32)
@@ -11835,7 +12011,7 @@ fn draw_palette_scrollbar(scroll: usize, total: usize, visible: usize, track: Re
         thumb_y,
         track.w - 2.0,
         thumb_h,
-        crate::gfx::menu::GOLD,
+        crate::gfx::theme::active().gold,
     );
 }
 
@@ -11921,7 +12097,7 @@ fn draw_piece_info(ed: &EditorState, assets: &Assets, info_rect: Rect, category:
         info_rect.w,
         info_rect.h,
         1.0,
-        crate::gfx::menu::EDGE,
+        crate::gfx::theme::active().bronze,
     );
     let img_size = 64.0;
     let img_rect = Rect::new(info_rect.x + 8.0, info_rect.y + 8.0, img_size, img_size);
@@ -11974,16 +12150,28 @@ fn draw_piece_info(ed: &EditorState, assets: &Assets, info_rect: Rect, category:
             img_rect.x + img_rect.w / 2.0,
             img_rect.y + img_rect.h * 0.66,
             24.0,
-            crate::gfx::menu::MUTED,
+            crate::gfx::theme::active().text_muted,
         );
     }
     let tx = info_rect.x + 8.0 + img_size + 10.0;
     let tw = (info_rect.x + info_rect.w - 8.0 - tx).max(80.0);
     let label = crate::gfx::menu::ellipsis(&info.label, tw, 15);
-    crate::gfx::menu::text(&label, tx, info_rect.y + 22.0, 15.0, crate::gfx::menu::GOLD);
+    crate::gfx::menu::text(
+        &label,
+        tx,
+        info_rect.y + 22.0,
+        15.0,
+        crate::gfx::theme::active().gold,
+    );
     if let Some(hint) = &info.hint {
         let hint = crate::gfx::menu::ellipsis(hint, tw, 10);
-        crate::gfx::menu::text(&hint, tx, info_rect.y + 38.0, 10.0, crate::gfx::menu::MUTED);
+        crate::gfx::menu::text(
+            &hint,
+            tx,
+            info_rect.y + 38.0,
+            10.0,
+            crate::gfx::theme::active().text_muted,
+        );
     }
     let furniture_info = selected_furniture_info(ed);
     let desc_bottom = if furniture_info.is_some() {
@@ -12043,9 +12231,9 @@ fn draw_piece_info(ed: &EditorState, assets: &Assets, info_rect: Rect, category:
                 btn.h,
                 if hovered && enabled { 2.0 } else { 1.0 },
                 if highlighted {
-                    crate::gfx::menu::GOLD
+                    crate::gfx::theme::active().gold
                 } else {
-                    crate::gfx::menu::MUTED
+                    crate::gfx::theme::active().text_muted
                 },
             );
             let _ =
@@ -12057,11 +12245,11 @@ fn draw_piece_info(ed: &EditorState, assets: &Assets, info_rect: Rect, category:
                 btn.y + 17.0,
                 12.0,
                 if highlighted {
-                    crate::gfx::menu::GOLD
+                    crate::gfx::theme::active().gold
                 } else if enabled {
                     WHITE
                 } else {
-                    crate::gfx::menu::MUTED
+                    crate::gfx::theme::active().text_muted
                 },
             );
         }
@@ -12081,13 +12269,36 @@ fn editor_kind_rects(body: Rect) -> [(EditorKind, Rect); 2] {
     ]
 }
 
+const SIZE_PRESETS: [(&str, usize, usize); 3] = [
+    ("Pequeña 12×10", 12, 10),
+    ("Mediana 16×12", 16, 12),
+    ("Grande 24×18", 24, 18),
+];
+
+fn size_preset_rects(body: Rect) -> [Rect; 3] {
+    let gap = 6.0;
+    let w = ((body.w - 2.0 * gap) / 3.0).max(40.0);
+    let y = body.y + 140.0;
+    std::array::from_fn(|i| Rect::new(body.x + i as f32 * (w + gap), y, w, 28.0))
+}
+
+fn size_action_rects(body: Rect) -> [Rect; 2] {
+    let gap = 8.0;
+    let w = ((body.w - gap) / 2.0).max(40.0);
+    let y = body.y + 178.0;
+    [
+        Rect::new(body.x, y, w, 36.0),
+        Rect::new(body.x + w + gap, y, w, 36.0),
+    ]
+}
+
 fn size_control_rects(body: Rect) -> [(Rect, Rect, Rect); 2] {
     let row_h = 30.0;
     let label_w = 64.0;
     let btn_w = 32.0;
     let val_w = 64.0;
     let gap = 6.0;
-    let y0 = body.y + 94.0;
+    let y0 = body.y + 64.0;
     let y1 = y0 + row_h + 8.0;
     let make = |y: f32| {
         let minus = Rect::new(body.x + label_w, y, btn_w, row_h);
@@ -12100,24 +12311,16 @@ fn size_control_rects(body: Rect) -> [(Rect, Rect, Rect); 2] {
 
 fn draw_size_body(ed: &EditorState, body: Rect) {
     use macroquad::prelude::*;
-    crate::gfx::menu::text(
-        "TAMAÑO Y PLANTILLA",
-        body.x,
-        body.y + 18.0,
-        16.0,
-        crate::gfx::menu::GOLD,
-    );
+    let pal = crate::gfx::theme::active();
     let mp = vec2(mouse_position().0, mouse_position().1);
+    crate::gfx::menu::text("ASISTENTE DE MISIÓN", body.x, body.y + 16.0, 15.0, pal.gold);
     for (kind, rect) in editor_kind_rects(body) {
         let active = ed.kind == kind;
-        let hover =
-            mp.x >= rect.x && mp.x <= rect.x + rect.w && mp.y >= rect.y && mp.y <= rect.y + rect.h;
-        let fill = if active {
-            Color::new(0.28, 0.23, 0.14, 1.0)
-        } else if hover {
-            crate::gfx::menu::PANEL_HOVER
+        let hover = point_in_rect(rect, mp);
+        let fill = if active || hover {
+            pal.panel_hi
         } else {
-            Color::new(0.08, 0.07, 0.12, 1.0)
+            pal.panel
         };
         draw_rectangle(rect.x, rect.y, rect.w, rect.h, fill);
         draw_rectangle_lines(
@@ -12126,11 +12329,7 @@ fn draw_size_body(ed: &EditorState, body: Rect) {
             rect.w,
             rect.h,
             if active { 2.0 } else { 1.0 },
-            if active {
-                crate::gfx::menu::GOLD
-            } else {
-                crate::gfx::menu::EDGE
-            },
+            if active { pal.gold } else { pal.bronze },
         );
         let label = match kind {
             EditorKind::Mission => "Misión suelta",
@@ -12139,13 +12338,9 @@ fn draw_size_body(ed: &EditorState, body: Rect) {
         crate::gfx::menu::text_centered(
             label,
             rect.x + rect.w / 2.0,
-            rect.y + 19.0,
+            rect.y + rect.h / 2.0 + 4.5,
             12.0,
-            if active {
-                crate::gfx::menu::GOLD
-            } else {
-                WHITE
-            },
+            if active { pal.gold_hi } else { pal.text },
         );
     }
     let controls = size_control_rects(body);
@@ -12157,30 +12352,23 @@ fn draw_size_body(ed: &EditorState, body: Rect) {
     ];
     for (i, (minus, value_rect, plus)) in controls.iter().enumerate() {
         let row_y = minus.y;
-        crate::gfx::menu::text(labels[i], body.x, row_y + 20.0, 14.0, WHITE);
+        crate::gfx::menu::text(labels[i], body.x, row_y + 20.0, 13.5, pal.text);
         for (rect, symbol) in [(minus, "−"), (plus, "+")] {
-            let hover = mp.x >= rect.x
-                && mp.x <= rect.x + rect.w
-                && mp.y >= rect.y
-                && mp.y <= rect.y + rect.h;
+            let hover = point_in_rect(*rect, mp);
             draw_rectangle(
                 rect.x,
                 rect.y,
                 rect.w,
                 rect.h,
-                if hover {
-                    crate::gfx::menu::PANEL_HOVER
-                } else {
-                    Color::new(0.11, 0.10, 0.15, 1.0)
-                },
+                if hover { pal.panel_hi } else { pal.panel },
             );
-            draw_rectangle_lines(rect.x, rect.y, rect.w, rect.h, 1.0, crate::gfx::menu::EDGE);
+            draw_rectangle_lines(rect.x, rect.y, rect.w, rect.h, 1.0, pal.bronze);
             crate::gfx::menu::text_centered(
                 symbol,
                 rect.x + rect.w / 2.0,
-                rect.y + 21.0,
+                rect.y + rect.h / 2.0 + 5.0,
                 18.0,
-                crate::gfx::menu::GOLD,
+                pal.gold,
             );
         }
         let editing = ed.size_edit.as_ref().is_some_and(|e| e.field as usize == i);
@@ -12197,11 +12385,7 @@ fn draw_size_body(ed: &EditorState, body: Rect) {
             value_rect.w,
             value_rect.h,
             if editing { 2.0 } else { 1.0 },
-            if editing {
-                crate::gfx::menu::GOLD
-            } else {
-                crate::gfx::menu::EDGE
-            },
+            if editing { pal.gold } else { pal.bronze },
         );
         let shown = if let Some(edit) = ed.size_edit.as_ref().filter(|e| e.field as usize == i) {
             format!("{}_", edit.buffer)
@@ -12211,49 +12395,109 @@ fn draw_size_body(ed: &EditorState, body: Rect) {
         crate::gfx::menu::text_centered(
             &shown,
             value_rect.x + value_rect.w / 2.0,
-            value_rect.y + 21.0,
-            18.0,
-            if editing {
-                crate::gfx::menu::GOLD
-            } else {
-                WHITE
-            },
+            value_rect.y + value_rect.h / 2.0 + 5.0,
+            17.0,
+            if editing { pal.gold } else { pal.text },
         );
         crate::gfx::menu::text(
             &format!("casillas ({})", limits[i]),
             plus.x + plus.w + 8.0,
             row_y + 20.0,
-            12.0,
-            crate::gfx::menu::MUTED,
+            11.5,
+            pal.text_muted,
         );
     }
-    let mut y = controls[1].0.y + 34.0 + 10.0;
-    crate::gfx::menu::text(
+    // Presets de tamaño rápido.
+    for (rect, (label, w, h)) in size_preset_rects(body).into_iter().zip(SIZE_PRESETS.iter()) {
+        let selected = ed.width == *w && ed.height == *h;
+        let hover = point_in_rect(rect, mp);
+        draw_rectangle(
+            rect.x,
+            rect.y,
+            rect.w,
+            rect.h,
+            if selected || hover {
+                pal.panel_hi
+            } else {
+                pal.panel
+            },
+        );
+        draw_rectangle_lines(
+            rect.x,
+            rect.y,
+            rect.w,
+            rect.h,
+            if selected { 1.5 } else { 1.0 },
+            if selected { pal.gold } else { pal.bronze },
+        );
+        let text = crate::gfx::menu::ellipsis(label, rect.w - 8.0, 11);
+        crate::gfx::menu::text_centered(
+            &text,
+            rect.x + rect.w / 2.0,
+            rect.y + rect.h / 2.0 + 4.5,
+            11.0,
+            if selected { pal.gold_hi } else { pal.text },
+        );
+    }
+    // Acciones grandes: pintar o probar el borrador.
+    let actions = size_action_rects(body);
+    for (rect, label, primary) in [
+        (actions[0], "Empezar a pintar →", true),
+        (actions[1], "Probar borrador (F6)", false),
+    ] {
+        let hover = point_in_rect(rect, mp);
+        let fill = if primary {
+            if hover { pal.gold_hi } else { pal.gold }
+        } else if hover {
+            pal.panel_hi
+        } else {
+            pal.panel
+        };
+        draw_rectangle(rect.x, rect.y, rect.w, rect.h, fill);
+        draw_rectangle_lines(
+            rect.x,
+            rect.y,
+            rect.w,
+            rect.h,
+            if primary { 2.0 } else { 1.0 },
+            if primary { pal.gold_hi } else { pal.bronze },
+        );
+        let text = crate::gfx::menu::ellipsis(label, rect.w - 10.0, 13);
+        crate::gfx::menu::text_centered(
+            &text,
+            rect.x + rect.w / 2.0,
+            rect.y + rect.h / 2.0 + 5.0,
+            12.5,
+            if primary { pal.ink } else { pal.text },
+        );
+    }
+    let mut y = actions[0].y + actions[0].h + 20.0;
+    for line in crate::gfx::menu::wrap_all(
         &format!(
-            "Mapa independiente: {} × {} casillas (sin plantilla)",
+            "Mapa actual: {} × {} casillas · 1 Tablero → 2 Contenido → 3 Misión → 4 Probar.",
             ed.width, ed.height
         ),
-        body.x,
-        y,
-        15.0,
-        crate::gfx::menu::GOLD,
-    );
-    y += 24.0;
-    for text_line in [
-        "T o clic: tipo de contenido (misión suelta o campaña/expansión).",
-        "Clic en el número o A/H: escribir ancho/alto exacto. Flechas: ±1.",
-        "Cambiar el tamaño conserva lo que quepa y añade muro en el resto.",
-        "Al entrar se elige crear campaña, crear misión o editar misión. F9: submenú.",
-        "C: cargar tablero común · F: cargar plantilla First Light.",
-        "B: guardar con [BASE] + máscara o con [TILES] completo.",
-        "F6: probar el borrador sin guardar · F5: guardar y jugar.",
-        "Enter: pasar a pintar. Esc: volver al menú principal.",
-    ] {
-        for line in crate::gfx::menu::wrap_all(text_line, body.w, 13) {
-            crate::gfx::menu::text(&line, body.x, y, 13.0, WHITE);
-            y += 18.0;
+        body.w,
+        12,
+    ) {
+        if y > body.y + body.h - 4.0 {
+            return;
         }
-        y += 4.0;
+        crate::gfx::menu::text(&line, body.x, y, 12.0, pal.gold);
+        y += 16.0;
+    }
+    for help in [
+        "Clic o T: tipo de contenido (misión suelta o campaña/expansión).",
+        "Clic en A/H o A/H: escribir medidas · Flechas: ±1 · C: tablero común · F: First Light.",
+        "B: guardar con [BASE] + máscara o [TILES] completo · F9: submenú · F10: menú.",
+    ] {
+        for line in crate::gfx::menu::wrap_all(help, body.w, 12) {
+            if y > body.y + body.h - 4.0 {
+                return;
+            }
+            crate::gfx::menu::text(&line, body.x, y, 11.5, pal.text);
+            y += 15.0;
+        }
     }
     let base = match (&ed.base_path, ed.use_base) {
         (Some(path), true) => format!("Plantilla activa: {path} ([BASE] activado)."),
@@ -12263,8 +12507,11 @@ fn draw_size_body(ed: &EditorState, body: Rect) {
         _ => "Sin plantilla: mapa nuevo desde cero.".to_string(),
     };
     for line in crate::gfx::menu::wrap_all(&base, body.w, 12) {
-        crate::gfx::menu::text(&line, body.x, y, 12.0, crate::gfx::menu::MUTED);
-        y += 16.0;
+        if y > body.y + body.h - 4.0 {
+            return;
+        }
+        crate::gfx::menu::text(&line, body.x, y, 11.5, pal.text_muted);
+        y += 15.0;
     }
 }
 
@@ -13843,7 +14090,6 @@ fn draw_effect_field_box(
     hover: bool,
     mp: Vec2,
 ) {
-    use crate::gfx::menu::{EDGE, GOLD, MUTED, PANEL_HOVER};
     use macroquad::prelude::*;
     let hovered = hover && point_in_rect(rect, mp) && !disabled;
     draw_rectangle(
@@ -13854,7 +14100,7 @@ fn draw_effect_field_box(
         if editing {
             Color::new(0.20, 0.16, 0.10, 1.0)
         } else if hovered {
-            PANEL_HOVER
+            crate::gfx::theme::active().panel_hi
         } else {
             Color::new(0.10, 0.09, 0.15, 1.0)
         },
@@ -13866,11 +14112,11 @@ fn draw_effect_field_box(
         rect.h,
         if editing { 2.0 } else { 1.0 },
         if editing {
-            GOLD
+            crate::gfx::theme::active().gold
         } else if hovered {
             Color::new(0.65, 0.58, 0.45, 1.0)
         } else {
-            EDGE
+            crate::gfx::theme::active().bronze
         },
     );
     crate::gfx::menu::text(
@@ -13881,7 +14127,7 @@ fn draw_effect_field_box(
         if disabled {
             Color::new(0.45, 0.43, 0.50, 1.0)
         } else {
-            MUTED
+            crate::gfx::theme::active().text_muted
         },
     );
     let value = crate::gfx::menu::ellipsis(value, (rect.w - 38.0).max(20.0), 11);
@@ -13893,7 +14139,7 @@ fn draw_effect_field_box(
         if disabled {
             Color::new(0.45, 0.43, 0.50, 1.0)
         } else if editing {
-            GOLD
+            crate::gfx::theme::active().gold
         } else {
             WHITE
         },
@@ -13912,14 +14158,14 @@ fn draw_effect_field_box(
         badge_rect.w,
         badge_rect.h,
         1.0,
-        EDGE,
+        crate::gfx::theme::active().bronze,
     );
     crate::gfx::menu::text_centered(
         badge,
         badge_rect.x + badge_rect.w / 2.0,
         badge_rect.y + 13.0,
         9.0,
-        MUTED,
+        crate::gfx::theme::active().text_muted,
     );
 }
 
@@ -13969,7 +14215,6 @@ fn spawn_editor_rects(body: Rect) -> SpawnEditorRects {
 }
 
 fn draw_spawn_editor_body(ed: &EditorState, assets: &Assets, body: Rect) {
-    use crate::gfx::menu::{EDGE, GOLD, MUTED, PANEL_HOVER};
     use macroquad::prelude::*;
     let mp = vec2(mouse_position().0, mouse_position().1);
     let Some(spawn) = ed.spawn_edit.as_ref() else {
@@ -13986,14 +14231,20 @@ fn draw_spawn_editor_body(ed: &EditorState, assets: &Assets, body: Rect) {
         body.x,
         body.y + 18.0,
         16.0,
-        GOLD,
+        crate::gfx::theme::active().gold,
     );
     let help = format!(
         "Efecto '{effect_id}'. Elige cuántos monstruos y de qué tipo; haz clic en las casillas del tablero para colocarlos uno a uno. Cada casilla guarda su sala."
     );
     let mut y = body.y + 36.0;
     for line in crate::gfx::menu::wrap_all(&help, body.w, 11) {
-        crate::gfx::menu::text(&line, body.x, y, 11.0, MUTED);
+        crate::gfx::menu::text(
+            &line,
+            body.x,
+            y,
+            11.0,
+            crate::gfx::theme::active().text_muted,
+        );
         y += 14.0;
     }
     let rects = spawn_editor_rects(body);
@@ -14006,7 +14257,7 @@ fn draw_spawn_editor_body(ed: &EditorState, assets: &Assets, body: Rect) {
         rects.monster.w,
         rects.monster.h,
         if monster_hover {
-            PANEL_HOVER
+            crate::gfx::theme::active().panel_hi
         } else {
             Color::new(0.10, 0.09, 0.15, 1.0)
         },
@@ -14017,7 +14268,11 @@ fn draw_spawn_editor_body(ed: &EditorState, assets: &Assets, body: Rect) {
         rects.monster.w,
         rects.monster.h,
         if monster_hover { 2.0 } else { 1.0 },
-        if monster_hover { GOLD } else { EDGE },
+        if monster_hover {
+            crate::gfx::theme::active().gold
+        } else {
+            crate::gfx::theme::active().bronze
+        },
     );
     if let Some(path) = monster_palette_image(&spawn.race) {
         crate::gfx::assets::draw_furniture_oriented(
@@ -14036,14 +14291,18 @@ fn draw_spawn_editor_body(ed: &EditorState, assets: &Assets, body: Rect) {
         rects.monster.x + 44.0,
         rects.monster.y + 13.0,
         9.0,
-        MUTED,
+        crate::gfx::theme::active().text_muted,
     );
     crate::gfx::menu::text(
         &format!("{}  ·  interno: {}", label, spawn.race),
         rects.monster.x + 44.0,
         rects.monster.y + 31.0,
         12.0,
-        if monster_hover { GOLD } else { WHITE },
+        if monster_hover {
+            crate::gfx::theme::active().gold
+        } else {
+            WHITE
+        },
     );
 
     // Cantidad: − / selector / +.
@@ -14058,7 +14317,7 @@ fn draw_spawn_editor_body(ed: &EditorState, assets: &Assets, body: Rect) {
             rect.w,
             rect.h,
             if hover {
-                PANEL_HOVER
+                crate::gfx::theme::active().panel_hi
             } else {
                 Color::new(0.10, 0.09, 0.15, 1.0)
             },
@@ -14069,16 +14328,30 @@ fn draw_spawn_editor_body(ed: &EditorState, assets: &Assets, body: Rect) {
             rect.w,
             rect.h,
             if hover { 2.0 } else { 1.0 },
-            if hover { GOLD } else { EDGE },
+            if hover {
+                crate::gfx::theme::active().gold
+            } else {
+                crate::gfx::theme::active().bronze
+            },
         );
         if symbol.is_empty() {
-            crate::gfx::menu::text("Cantidad", rect.x + 6.0, rect.y + 12.0, 8.5, MUTED);
+            crate::gfx::menu::text(
+                "Cantidad",
+                rect.x + 6.0,
+                rect.y + 12.0,
+                8.5,
+                crate::gfx::theme::active().text_muted,
+            );
             crate::gfx::menu::text_centered(
                 &spawn.count.to_string(),
                 rect.x + rect.w / 2.0,
                 rect.y + 26.0,
                 14.0,
-                if hover { GOLD } else { WHITE },
+                if hover {
+                    crate::gfx::theme::active().gold
+                } else {
+                    WHITE
+                },
             );
         } else {
             crate::gfx::menu::text_centered(
@@ -14086,7 +14359,11 @@ fn draw_spawn_editor_body(ed: &EditorState, assets: &Assets, body: Rect) {
                 rect.x + rect.w / 2.0,
                 rect.y + 22.0,
                 20.0,
-                if hover { GOLD } else { WHITE },
+                if hover {
+                    crate::gfx::theme::active().gold
+                } else {
+                    WHITE
+                },
             );
         }
     }
@@ -14098,7 +14375,7 @@ fn draw_spawn_editor_body(ed: &EditorState, assets: &Assets, body: Rect) {
         rects.undo.w,
         rects.undo.h,
         if undo_hover && can_undo {
-            PANEL_HOVER
+            crate::gfx::theme::active().panel_hi
         } else {
             Color::new(0.10, 0.09, 0.15, 1.0)
         },
@@ -14109,14 +14386,22 @@ fn draw_spawn_editor_body(ed: &EditorState, assets: &Assets, body: Rect) {
         rects.undo.w,
         rects.undo.h,
         if undo_hover && can_undo { 2.0 } else { 1.0 },
-        if undo_hover && can_undo { GOLD } else { EDGE },
+        if undo_hover && can_undo {
+            crate::gfx::theme::active().gold
+        } else {
+            crate::gfx::theme::active().bronze
+        },
     );
     crate::gfx::menu::text_centered(
         "Quitar último (Retroceso)",
         rects.undo.x + rects.undo.w / 2.0,
         rects.undo.y + 20.0,
         10.5,
-        if can_undo { WHITE } else { MUTED },
+        if can_undo {
+            WHITE
+        } else {
+            crate::gfx::theme::active().text_muted
+        },
     );
 
     // Lista de monstruos ya colocados.
@@ -14129,7 +14414,7 @@ fn draw_spawn_editor_body(ed: &EditorState, assets: &Assets, body: Rect) {
         body.x,
         body.y + 176.0,
         11.0,
-        GOLD,
+        crate::gfx::theme::active().gold,
     );
     draw_rectangle(
         rects.list.x,
@@ -14144,7 +14429,7 @@ fn draw_spawn_editor_body(ed: &EditorState, assets: &Assets, body: Rect) {
         rects.list.w,
         rects.list.h,
         1.0,
-        EDGE,
+        crate::gfx::theme::active().bronze,
     );
     if spawn.placements.is_empty() {
         crate::gfx::menu::text(
@@ -14152,14 +14437,14 @@ fn draw_spawn_editor_body(ed: &EditorState, assets: &Assets, body: Rect) {
             rects.list.x + 8.0,
             rects.list.y + 18.0,
             11.0,
-            MUTED,
+            crate::gfx::theme::active().text_muted,
         );
         crate::gfx::menu::text(
             "Puedes cambiar de monstruo entre una colocación y otra.",
             rects.list.x + 8.0,
             rects.list.y + 34.0,
             10.5,
-            MUTED,
+            crate::gfx::theme::active().text_muted,
         );
     } else {
         let col_w = ((rects.list.w - 8.0) / 2.0).max(80.0);
@@ -14188,14 +14473,18 @@ fn draw_spawn_editor_body(ed: &EditorState, assets: &Assets, body: Rect) {
                 rects.list.x + 8.0,
                 rects.list.y + rects.list.h - 4.0,
                 9.5,
-                MUTED,
+                crate::gfx::theme::active().text_muted,
             );
         }
     }
 
     // Botones de confirmar / cancelar.
     for (rect, label, active_color) in [
-        (rects.confirm, "Enter · Confirmar invocación", GOLD),
+        (
+            rects.confirm,
+            "Enter · Confirmar invocación",
+            crate::gfx::theme::active().gold,
+        ),
         (rects.cancel, "Esc · Cancelar", WHITE),
     ] {
         let hover = point_in_rect(rect, mp);
@@ -14218,7 +14507,11 @@ fn draw_spawn_editor_body(ed: &EditorState, assets: &Assets, body: Rect) {
             rect.w,
             rect.h,
             if hover { 2.0 } else { 1.0 },
-            if hover { GOLD } else { EDGE },
+            if hover {
+                crate::gfx::theme::active().gold
+            } else {
+                crate::gfx::theme::active().bronze
+            },
         );
         let can_confirm = rect != rects.confirm || !spawn.placements.is_empty();
         crate::gfx::menu::text_centered(
@@ -14231,7 +14524,7 @@ fn draw_spawn_editor_body(ed: &EditorState, assets: &Assets, body: Rect) {
             } else if can_confirm {
                 WHITE
             } else {
-                MUTED
+                crate::gfx::theme::active().text_muted
             },
         );
     }
@@ -14343,7 +14636,6 @@ fn effect_text_editor_rects(body: Rect, has_delete: bool) -> EffectTextEditorRec
 }
 
 fn draw_effect_text_editor(ed: &EditorState, body: Rect, edit: &EffectEdit) {
-    use crate::gfx::menu::{EDGE, GOLD, MUTED};
     use macroquad::prelude::*;
     let mp = vec2(mouse_position().0, mouse_position().1);
     let effect_id = ed
@@ -14393,10 +14685,22 @@ fn draw_effect_text_editor(ed: &EditorState, body: Rect, edit: &EffectEdit) {
         ),
     };
     let rects = effect_text_editor_rects(body, has_delete && action.is_some());
-    crate::gfx::menu::text(&title, body.x, body.y + 18.0, 15.0, GOLD);
+    crate::gfx::menu::text(
+        &title,
+        body.x,
+        body.y + 18.0,
+        15.0,
+        crate::gfx::theme::active().gold,
+    );
     let mut sy = body.y + 36.0;
     for line in crate::gfx::menu::wrap_all(&subtitle, body.w, 11) {
-        crate::gfx::menu::text(&line, body.x, sy, 11.0, MUTED);
+        crate::gfx::menu::text(
+            &line,
+            body.x,
+            sy,
+            11.0,
+            crate::gfx::theme::active().text_muted,
+        );
         sy += 14.0;
     }
 
@@ -14414,7 +14718,7 @@ fn draw_effect_text_editor(ed: &EditorState, body: Rect, edit: &EffectEdit) {
         rects.field.w,
         rects.field.h,
         2.0,
-        GOLD,
+        crate::gfx::theme::active().gold,
     );
     let with_cursor = effect_edit_display_with_cursor(&edit.buffer, edit.cursor);
     let lines = crate::gfx::menu::wrap_all(&with_cursor, rects.field.w - 16.0, 16);
@@ -14438,7 +14742,7 @@ fn draw_effect_text_editor(ed: &EditorState, body: Rect, edit: &EffectEdit) {
         rects.field.x + rects.field.w - 116.0,
         rects.field.y + rects.field.h - 8.0,
         10.0,
-        MUTED,
+        crate::gfx::theme::active().text_muted,
     );
 
     let draw_button = |rect: Rect, label: &str, danger: bool| {
@@ -14463,7 +14767,11 @@ fn draw_effect_text_editor(ed: &EditorState, body: Rect, edit: &EffectEdit) {
             rect.w,
             rect.h,
             if hover { 2.0 } else { 1.0 },
-            if hover { GOLD } else { EDGE },
+            if hover {
+                crate::gfx::theme::active().gold
+            } else {
+                crate::gfx::theme::active().bronze
+            },
         );
         let text_label = crate::gfx::menu::ellipsis(label, rect.w - 8.0, 11);
         crate::gfx::menu::text_centered(
@@ -14472,7 +14780,7 @@ fn draw_effect_text_editor(ed: &EditorState, body: Rect, edit: &EffectEdit) {
             rect.y + 22.0,
             11.0,
             if hover {
-                GOLD
+                crate::gfx::theme::active().gold
             } else if danger {
                 Color::new(1.0, 0.65, 0.55, 1.0)
             } else {
@@ -14521,10 +14829,15 @@ fn draw_effects_body(ed: &EditorState, assets: &Assets, body: Rect) {
         draw_effect_text_editor(ed, body, edit);
         return;
     }
-    use crate::gfx::menu::{EDGE, GOLD, MUTED, PANEL_HOVER};
     use macroquad::prelude::*;
     let mp = vec2(mouse_position().0, mouse_position().1);
-    crate::gfx::menu::text("EFECTOS DE MISIÓN", body.x, body.y + 18.0, 16.0, GOLD);
+    crate::gfx::menu::text(
+        "EFECTOS DE MISIÓN",
+        body.x,
+        body.y + 18.0,
+        16.0,
+        crate::gfx::theme::active().gold,
+    );
     let count_badge = Rect::new(body.x + body.w - 94.0, body.y + 4.0, 94.0, 22.0);
     draw_rectangle(
         count_badge.x,
@@ -14539,21 +14852,21 @@ fn draw_effects_body(ed: &EditorState, assets: &Assets, body: Rect) {
         count_badge.w,
         count_badge.h,
         1.0,
-        EDGE,
+        crate::gfx::theme::active().bronze,
     );
     crate::gfx::menu::text_centered(
         &format!("{} efecto(s)", ed.effects.len()),
         count_badge.x + count_badge.w / 2.0,
         count_badge.y + 15.0,
         10.5,
-        GOLD,
+        crate::gfx::theme::active().gold,
     );
     crate::gfx::menu::text(
         "Se ejecutan según su disparador. Selecciona una tarjeta para editar el efecto.",
         body.x,
         body.y + 38.0,
         10.5,
-        MUTED,
+        crate::gfx::theme::active().text_muted,
     );
     let toolbar = effect_toolbar_rects(body);
     let action_labels = ["+ Añadir", "+ Varios", "Eliminar"];
@@ -14583,15 +14896,19 @@ fn draw_effects_body(ed: &EditorState, assets: &Assets, body: Rect) {
             if i == 0 {
                 Color::new(0.95, 0.80, 0.35, 0.75)
             } else if hover && enabled {
-                GOLD
+                crate::gfx::theme::active().gold
             } else {
-                EDGE
+                crate::gfx::theme::active().bronze
             },
         );
         let color = if enabled {
-            if hover { GOLD } else { WHITE }
+            if hover {
+                crate::gfx::theme::active().gold
+            } else {
+                WHITE
+            }
         } else {
-            MUTED
+            crate::gfx::theme::active().text_muted
         };
         crate::gfx::menu::text(action_labels[i], rect.x + 8.0, rect.y + 21.0, 11.5, color);
         let hint = action_hints[i];
@@ -14602,7 +14919,7 @@ fn draw_effects_body(ed: &EditorState, assets: &Assets, body: Rect) {
             rect.x + rect.w - dims.width - 6.0,
             rect.y + 20.0,
             9.0,
-            MUTED,
+            crate::gfx::theme::active().text_muted,
         );
     }
 
@@ -14615,7 +14932,14 @@ fn draw_effects_body(ed: &EditorState, assets: &Assets, body: Rect) {
             empty.h,
             Color::new(0.08, 0.07, 0.12, 0.75),
         );
-        draw_rectangle_lines(empty.x, empty.y, empty.w, empty.h, 1.0, EDGE);
+        draw_rectangle_lines(
+            empty.x,
+            empty.y,
+            empty.w,
+            empty.h,
+            1.0,
+            crate::gfx::theme::active().bronze,
+        );
         crate::gfx::menu::text_centered(
             "Aún no hay efectos de misión",
             empty.x + empty.w / 2.0,
@@ -14628,7 +14952,7 @@ fn draw_effects_body(ed: &EditorState, assets: &Assets, body: Rect) {
             empty.x + empty.w / 2.0,
             empty.y + 84.0,
             11.0,
-            MUTED,
+            crate::gfx::theme::active().text_muted,
         );
         return;
     }
@@ -14649,7 +14973,13 @@ fn draw_effects_body(ed: &EditorState, assets: &Assets, body: Rect) {
         let thumb_h = (track.h * rows as f32 / total).max(18.0);
         let max_start = ed.effects.len().saturating_sub(rows).max(1) as f32;
         let thumb_y = track.y + (start as f32 / max_start) * (track.h - thumb_h);
-        draw_rectangle(track.x, thumb_y, track.w, thumb_h, GOLD);
+        draw_rectangle(
+            track.x,
+            thumb_y,
+            track.w,
+            thumb_h,
+            crate::gfx::theme::active().gold,
+        );
     }
     for row in 0..rows {
         let i = start + row;
@@ -14667,7 +14997,7 @@ fn draw_effects_body(ed: &EditorState, assets: &Assets, body: Rect) {
             if selected {
                 Color::new(0.22, 0.18, 0.12, 1.0)
             } else if hover {
-                PANEL_HOVER
+                crate::gfx::theme::active().panel_hi
             } else {
                 Color::new(0.085, 0.075, 0.125, 1.0)
             },
@@ -14679,15 +15009,21 @@ fn draw_effects_body(ed: &EditorState, assets: &Assets, body: Rect) {
             rect.h,
             if selected { 2.0 } else { 1.0 },
             if selected {
-                GOLD
+                crate::gfx::theme::active().gold
             } else if hover {
                 Color::new(0.55, 0.50, 0.45, 1.0)
             } else {
-                EDGE
+                crate::gfx::theme::active().bronze
             },
         );
         if selected {
-            draw_rectangle(rect.x, rect.y, 4.0, rect.h, GOLD);
+            draw_rectangle(
+                rect.x,
+                rect.y,
+                4.0,
+                rect.h,
+                crate::gfx::theme::active().gold,
+            );
         }
         let fx_rect = Rect::new(rect.x + 10.0, rect.y + 10.0, 30.0, 30.0);
         draw_rectangle(
@@ -14703,14 +15039,22 @@ fn draw_effects_body(ed: &EditorState, assets: &Assets, body: Rect) {
             fx_rect.w,
             fx_rect.h,
             1.0,
-            if selected { GOLD } else { EDGE },
+            if selected {
+                crate::gfx::theme::active().gold
+            } else {
+                crate::gfx::theme::active().bronze
+            },
         );
         crate::gfx::menu::text_centered(
             "EF",
             fx_rect.x + fx_rect.w / 2.0,
             fx_rect.y + 20.0,
             11.0,
-            if selected { GOLD } else { MUTED },
+            if selected {
+                crate::gfx::theme::active().gold
+            } else {
+                crate::gfx::theme::active().text_muted
+            },
         );
         let room_badge = Rect::new(rect.x + rect.w - 48.0, rect.y + 8.0, 40.0, 19.0);
         draw_rectangle(
@@ -14726,7 +15070,7 @@ fn draw_effects_body(ed: &EditorState, assets: &Assets, body: Rect) {
             room_badge.w,
             room_badge.h,
             1.0,
-            EDGE,
+            crate::gfx::theme::active().bronze,
         );
         crate::gfx::menu::text_centered(
             &effect
@@ -14736,7 +15080,7 @@ fn draw_effects_body(ed: &EditorState, assets: &Assets, body: Rect) {
             room_badge.x + room_badge.w / 2.0,
             room_badge.y + 14.0,
             10.0,
-            GOLD,
+            crate::gfx::theme::active().gold,
         );
         let text_x = fx_rect.x + fx_rect.w + 8.0;
         let text_w = (room_badge.x - text_x - 6.0).max(70.0);
@@ -14746,11 +15090,21 @@ fn draw_effects_body(ed: &EditorState, assets: &Assets, body: Rect) {
             text_x,
             rect.y + 21.0,
             12.5,
-            if selected { GOLD } else { WHITE },
+            if selected {
+                crate::gfx::theme::active().gold
+            } else {
+                WHITE
+            },
         );
         let subtitle = effect_card_summary(effect);
         let subtitle = crate::gfx::menu::ellipsis(&subtitle, text_w, 10);
-        crate::gfx::menu::text(&subtitle, text_x, rect.y + 39.0, 10.0, MUTED);
+        crate::gfx::menu::text(
+            &subtitle,
+            text_x,
+            rect.y + 39.0,
+            10.0,
+            crate::gfx::theme::active().text_muted,
+        );
     }
 
     let detail = effect_detail_rect(body);
@@ -14761,7 +15115,14 @@ fn draw_effects_body(ed: &EditorState, assets: &Assets, body: Rect) {
         detail.h,
         Color::new(0.075, 0.065, 0.105, 1.0),
     );
-    draw_rectangle_lines(detail.x, detail.y, detail.w, detail.h, 1.0, EDGE);
+    draw_rectangle_lines(
+        detail.x,
+        detail.y,
+        detail.w,
+        detail.h,
+        1.0,
+        crate::gfx::theme::active().bronze,
+    );
     draw_rectangle(
         detail.x,
         detail.y,
@@ -14775,7 +15136,7 @@ fn draw_effects_body(ed: &EditorState, assets: &Assets, body: Rect) {
         detail.x + 10.0,
         detail.y + 19.0,
         12.0,
-        GOLD,
+        crate::gfx::theme::active().gold,
     );
     let (id_rect, trigger_rect, room_rect, repeat_rect) = effect_field_rects(detail);
     let editing_id = ed
@@ -14853,7 +15214,13 @@ fn draw_effects_body(ed: &EditorState, assets: &Assets, body: Rect) {
             effect.actions.len(),
         ),
     ] {
-        crate::gfx::menu::text(&title, section.x + 2.0, section.y + 12.0, 10.0, GOLD);
+        crate::gfx::menu::text(
+            &title,
+            section.x + 2.0,
+            section.y + 12.0,
+            10.0,
+            crate::gfx::theme::active().gold,
+        );
         let add_rect = effect_section_add_rect(section);
         let hover = point_in_rect(add_rect, mp);
         draw_rectangle(
@@ -14873,7 +15240,11 @@ fn draw_effects_body(ed: &EditorState, assets: &Assets, body: Rect) {
             add_rect.w,
             add_rect.h,
             if hover { 2.0 } else { 1.0 },
-            if hover { GOLD } else { EDGE },
+            if hover {
+                crate::gfx::theme::active().gold
+            } else {
+                crate::gfx::theme::active().bronze
+            },
         );
         let label = crate::gfx::menu::ellipsis(add_label, add_rect.w - 10.0, 10);
         crate::gfx::menu::text(
@@ -14881,7 +15252,11 @@ fn draw_effects_body(ed: &EditorState, assets: &Assets, body: Rect) {
             add_rect.x + 6.0,
             add_rect.y + 16.0,
             10.5,
-            if hover { GOLD } else { WHITE },
+            if hover {
+                crate::gfx::theme::active().gold
+            } else {
+                WHITE
+            },
         );
         let list_rect = effect_section_list_rect(section);
         draw_rectangle(
@@ -14905,7 +15280,7 @@ fn draw_effects_body(ed: &EditorState, assets: &Assets, body: Rect) {
                 list_rect.x + 6.0,
                 list_rect.y + 16.0,
                 10.0,
-                MUTED,
+                crate::gfx::theme::active().text_muted,
             );
         }
     }
@@ -14932,7 +15307,7 @@ fn draw_effects_body(ed: &EditorState, assets: &Assets, body: Rect) {
             if editing {
                 Color::new(0.23, 0.19, 0.12, 1.0)
             } else if hover {
-                PANEL_HOVER
+                crate::gfx::theme::active().panel_hi
             } else {
                 Color::new(0.09, 0.08, 0.13, 1.0)
             },
@@ -14943,7 +15318,11 @@ fn draw_effects_body(ed: &EditorState, assets: &Assets, body: Rect) {
             row_rect.w,
             row_rect.h,
             1.0,
-            if editing { GOLD } else { EDGE },
+            if editing {
+                crate::gfx::theme::active().gold
+            } else {
+                crate::gfx::theme::active().bronze
+            },
         );
         let token = effect_condition_token(condition);
         let label = format!("{}. {token}", cond_idx + 1);
@@ -14953,7 +15332,11 @@ fn draw_effects_body(ed: &EditorState, assets: &Assets, body: Rect) {
             row_rect.x + 5.0,
             row_rect.y + 15.0,
             10.5,
-            if editing { GOLD } else { WHITE },
+            if editing {
+                crate::gfx::theme::active().gold
+            } else {
+                WHITE
+            },
         );
         let remove = effect_row_remove_rect(row_rect);
         let remove_hover = point_in_rect(remove, mp);
@@ -14968,13 +15351,24 @@ fn draw_effects_body(ed: &EditorState, assets: &Assets, body: Rect) {
                 Color::new(0.10, 0.08, 0.11, 1.0)
             },
         );
-        draw_rectangle_lines(remove.x, remove.y, remove.w, remove.h, 1.0, EDGE);
+        draw_rectangle_lines(
+            remove.x,
+            remove.y,
+            remove.w,
+            remove.h,
+            1.0,
+            crate::gfx::theme::active().bronze,
+        );
         crate::gfx::menu::text_centered(
             "x",
             remove.x + remove.w / 2.0,
             remove.y + 15.0,
             10.5,
-            if remove_hover { WHITE } else { MUTED },
+            if remove_hover {
+                WHITE
+            } else {
+                crate::gfx::theme::active().text_muted
+            },
         );
     }
     if effect.requires.len() > req_visible {
@@ -14988,7 +15382,7 @@ fn draw_effects_body(ed: &EditorState, assets: &Assets, body: Rect) {
             req_section.x + req_section.w - 72.0,
             req_section.y + 12.0,
             8.5,
-            MUTED,
+            crate::gfx::theme::active().text_muted,
         );
     }
 
@@ -15014,7 +15408,7 @@ fn draw_effects_body(ed: &EditorState, assets: &Assets, body: Rect) {
             if editing {
                 Color::new(0.23, 0.19, 0.12, 1.0)
             } else if hover {
-                PANEL_HOVER
+                crate::gfx::theme::active().panel_hi
             } else {
                 Color::new(0.09, 0.08, 0.13, 1.0)
             },
@@ -15025,7 +15419,11 @@ fn draw_effects_body(ed: &EditorState, assets: &Assets, body: Rect) {
             row_rect.w,
             row_rect.h,
             1.0,
-            if editing { GOLD } else { EDGE },
+            if editing {
+                crate::gfx::theme::active().gold
+            } else {
+                crate::gfx::theme::active().bronze
+            },
         );
         let label = if editing && let Some(edit) = ed.effect_edit.as_ref() {
             let kind = effect_action_kind(action);
@@ -15045,7 +15443,11 @@ fn draw_effects_body(ed: &EditorState, assets: &Assets, body: Rect) {
             row_rect.x + 5.0,
             row_rect.y + 15.0,
             10.5,
-            if editing { GOLD } else { WHITE },
+            if editing {
+                crate::gfx::theme::active().gold
+            } else {
+                WHITE
+            },
         );
         let remove = effect_row_remove_rect(row_rect);
         let remove_hover = point_in_rect(remove, mp);
@@ -15060,13 +15462,24 @@ fn draw_effects_body(ed: &EditorState, assets: &Assets, body: Rect) {
                 Color::new(0.10, 0.08, 0.11, 1.0)
             },
         );
-        draw_rectangle_lines(remove.x, remove.y, remove.w, remove.h, 1.0, EDGE);
+        draw_rectangle_lines(
+            remove.x,
+            remove.y,
+            remove.w,
+            remove.h,
+            1.0,
+            crate::gfx::theme::active().bronze,
+        );
         crate::gfx::menu::text_centered(
             "x",
             remove.x + remove.w / 2.0,
             remove.y + 15.0,
             10.5,
-            if remove_hover { WHITE } else { MUTED },
+            if remove_hover {
+                WHITE
+            } else {
+                crate::gfx::theme::active().text_muted
+            },
         );
     }
     if effect.actions.len() > act_visible {
@@ -15080,7 +15493,7 @@ fn draw_effects_body(ed: &EditorState, assets: &Assets, body: Rect) {
             act_section.x + act_section.w - 72.0,
             act_section.y + 12.0,
             8.5,
-            MUTED,
+            crate::gfx::theme::active().text_muted,
         );
     }
 
@@ -15101,9 +15514,9 @@ fn draw_effects_body(ed: &EditorState, assets: &Assets, body: Rect) {
         detail.y + detail.h - 8.0,
         10.0,
         if ed.effect_edit.is_some() {
-            GOLD
+            crate::gfx::theme::active().gold
         } else {
-            MUTED
+            crate::gfx::theme::active().text_muted
         },
     );
 }
@@ -15323,11 +15736,16 @@ fn open_treasure_field(ed: &mut EditorState, field: u8) {
 }
 
 fn draw_treasures_body(ed: &EditorState, assets: &Assets, body: Rect) {
-    use crate::gfx::menu::{EDGE, GOLD, MUTED, PANEL_HOVER};
     use macroquad::prelude::*;
     let mp = vec2(mouse_position().0, mouse_position().1);
     // Cabecera.
-    crate::gfx::menu::text("TESOROS DE LA MISIÓN", body.x, body.y + 18.0, 16.0, GOLD);
+    crate::gfx::menu::text(
+        "TESOROS DE LA MISIÓN",
+        body.x,
+        body.y + 18.0,
+        16.0,
+        crate::gfx::theme::active().gold,
+    );
     let count_badge = Rect::new(body.x + body.w - 94.0, body.y + 4.0, 94.0, 22.0);
     draw_rectangle(
         count_badge.x,
@@ -15342,21 +15760,21 @@ fn draw_treasures_body(ed: &EditorState, assets: &Assets, body: Rect) {
         count_badge.w,
         count_badge.h,
         1.0,
-        EDGE,
+        crate::gfx::theme::active().bronze,
     );
     crate::gfx::menu::text_centered(
         &format!("{} tesoro(s)", ed.treasures.len()),
         count_badge.x + count_badge.w / 2.0,
         count_badge.y + 15.0,
         10.5,
-        GOLD,
+        crate::gfx::theme::active().gold,
     );
     crate::gfx::menu::text(
         "Se entregan al buscar tesoros en su sala. Selecciona una tarjeta para editar sus datos.",
         body.x,
         body.y + 38.0,
         10.5,
-        MUTED,
+        crate::gfx::theme::active().text_muted,
     );
     // Barra de acciones.
     let toolbar = treasure_toolbar_rects(body);
@@ -15387,15 +15805,19 @@ fn draw_treasures_body(ed: &EditorState, assets: &Assets, body: Rect) {
             if i == 0 {
                 Color::new(0.95, 0.80, 0.35, 0.75)
             } else if hover && enabled {
-                GOLD
+                crate::gfx::theme::active().gold
             } else {
-                EDGE
+                crate::gfx::theme::active().bronze
             },
         );
         let color = if enabled {
-            if hover { GOLD } else { WHITE }
+            if hover {
+                crate::gfx::theme::active().gold
+            } else {
+                WHITE
+            }
         } else {
-            MUTED
+            crate::gfx::theme::active().text_muted
         };
         crate::gfx::menu::text(action_labels[i], rect.x + 8.0, rect.y + 21.0, 11.5, color);
         let hint = action_hints[i];
@@ -15406,7 +15828,7 @@ fn draw_treasures_body(ed: &EditorState, assets: &Assets, body: Rect) {
             rect.x + rect.w - dims.width - 6.0,
             rect.y + 20.0,
             9.0,
-            MUTED,
+            crate::gfx::theme::active().text_muted,
         );
     }
 
@@ -15419,7 +15841,14 @@ fn draw_treasures_body(ed: &EditorState, assets: &Assets, body: Rect) {
             empty.h,
             Color::new(0.08, 0.07, 0.12, 0.75),
         );
-        draw_rectangle_lines(empty.x, empty.y, empty.w, empty.h, 1.0, EDGE);
+        draw_rectangle_lines(
+            empty.x,
+            empty.y,
+            empty.w,
+            empty.h,
+            1.0,
+            crate::gfx::theme::active().bronze,
+        );
         crate::gfx::assets::draw_fit(
             assets,
             "images/Furniture/Chest.png",
@@ -15440,7 +15869,7 @@ fn draw_treasures_body(ed: &EditorState, assets: &Assets, body: Rect) {
             empty.x + empty.w / 2.0,
             empty.y + 134.0,
             11.0,
-            MUTED,
+            crate::gfx::theme::active().text_muted,
         );
         return;
     }
@@ -15462,7 +15891,13 @@ fn draw_treasures_body(ed: &EditorState, assets: &Assets, body: Rect) {
         let thumb_h = (track.h * rows as f32 / total).max(22.0);
         let max_start = ed.treasures.len().saturating_sub(rows).max(1) as f32;
         let thumb_y = track.y + (start as f32 / max_start) * (track.h - thumb_h);
-        draw_rectangle(track.x, thumb_y, track.w, thumb_h, GOLD);
+        draw_rectangle(
+            track.x,
+            thumb_y,
+            track.w,
+            thumb_h,
+            crate::gfx::theme::active().gold,
+        );
     }
     for row in 0..rows {
         let i = start + row;
@@ -15480,7 +15915,7 @@ fn draw_treasures_body(ed: &EditorState, assets: &Assets, body: Rect) {
             if selected {
                 Color::new(0.22, 0.18, 0.12, 1.0)
             } else if hover {
-                PANEL_HOVER
+                crate::gfx::theme::active().panel_hi
             } else {
                 Color::new(0.085, 0.075, 0.125, 1.0)
             },
@@ -15492,15 +15927,21 @@ fn draw_treasures_body(ed: &EditorState, assets: &Assets, body: Rect) {
             rect.h,
             if selected { 2.0 } else { 1.0 },
             if selected {
-                GOLD
+                crate::gfx::theme::active().gold
             } else if hover {
                 Color::new(0.55, 0.50, 0.45, 1.0)
             } else {
-                EDGE
+                crate::gfx::theme::active().bronze
             },
         );
         if selected {
-            draw_rectangle(rect.x, rect.y, 4.0, rect.h, GOLD);
+            draw_rectangle(
+                rect.x,
+                rect.y,
+                4.0,
+                rect.h,
+                crate::gfx::theme::active().gold,
+            );
         }
         let icon_rect = Rect::new(rect.x + 12.0, rect.y + 9.0, 42.0, 42.0);
         draw_rectangle(
@@ -15516,7 +15957,11 @@ fn draw_treasures_body(ed: &EditorState, assets: &Assets, body: Rect) {
             icon_rect.w,
             icon_rect.h,
             1.0,
-            if selected { GOLD } else { EDGE },
+            if selected {
+                crate::gfx::theme::active().gold
+            } else {
+                crate::gfx::theme::active().bronze
+            },
         );
         crate::gfx::assets::draw_fit(
             assets,
@@ -15540,14 +15985,14 @@ fn draw_treasures_body(ed: &EditorState, assets: &Assets, body: Rect) {
             room_badge.w,
             room_badge.h,
             1.0,
-            EDGE,
+            crate::gfx::theme::active().bronze,
         );
         crate::gfx::menu::text_centered(
             &format!("S{}", tr.room),
             room_badge.x + room_badge.w / 2.0,
             room_badge.y + 14.0,
             10.0,
-            GOLD,
+            crate::gfx::theme::active().gold,
         );
         let text_x = icon_rect.x + icon_rect.w + 12.0;
         let text_w = (room_badge.x - text_x - 8.0).max(80.0);
@@ -15558,12 +16003,22 @@ fn draw_treasures_body(ed: &EditorState, assets: &Assets, body: Rect) {
             text_x,
             rect.y + 26.0,
             13.5,
-            if selected { GOLD } else { WHITE },
+            if selected {
+                crate::gfx::theme::active().gold
+            } else {
+                WHITE
+            },
         );
         let (_, summary) = treasure_field_display(tr, 4);
         let subtitle = format!("{} · {}", treasure_kind_label(treasure_kind(tr)), summary);
         let subtitle = crate::gfx::menu::ellipsis(&subtitle, text_w, 11);
-        crate::gfx::menu::text(&subtitle, text_x, rect.y + 46.0, 10.5, MUTED);
+        crate::gfx::menu::text(
+            &subtitle,
+            text_x,
+            rect.y + 46.0,
+            10.5,
+            crate::gfx::theme::active().text_muted,
+        );
     }
 
     // Loseta de edición del tesoro seleccionado.
@@ -15575,7 +16030,14 @@ fn draw_treasures_body(ed: &EditorState, assets: &Assets, body: Rect) {
         detail.h,
         Color::new(0.075, 0.065, 0.105, 1.0),
     );
-    draw_rectangle_lines(detail.x, detail.y, detail.w, detail.h, 1.0, EDGE);
+    draw_rectangle_lines(
+        detail.x,
+        detail.y,
+        detail.w,
+        detail.h,
+        1.0,
+        crate::gfx::theme::active().bronze,
+    );
     draw_rectangle(
         detail.x,
         detail.y,
@@ -15597,7 +16059,7 @@ fn draw_treasures_body(ed: &EditorState, assets: &Assets, body: Rect) {
         detail.x + 40.0,
         detail.y + 23.0,
         12.5,
-        GOLD,
+        crate::gfx::theme::active().gold,
     );
     let edit_label = ed.treasure_edit.as_ref().map(|edit| {
         crate::gfx::menu::ellipsis(
@@ -15612,7 +16074,7 @@ fn draw_treasures_body(ed: &EditorState, assets: &Assets, body: Rect) {
             detail.x + 12.0,
             detail.y + detail.h - 8.0,
             10.0,
-            GOLD,
+            crate::gfx::theme::active().gold,
         );
     } else {
         crate::gfx::menu::text(
@@ -15620,7 +16082,7 @@ fn draw_treasures_body(ed: &EditorState, assets: &Assets, body: Rect) {
             detail.x + 12.0,
             detail.y + detail.h - 8.0,
             10.0,
-            MUTED,
+            crate::gfx::theme::active().text_muted,
         );
     }
     for (field, rect) in treasure_detail_field_rects(detail) {
@@ -15639,7 +16101,7 @@ fn draw_treasures_body(ed: &EditorState, assets: &Assets, body: Rect) {
             if editing.is_some() {
                 Color::new(0.20, 0.16, 0.10, 1.0)
             } else if hover && !disabled {
-                PANEL_HOVER
+                crate::gfx::theme::active().panel_hi
             } else {
                 Color::new(0.10, 0.09, 0.15, 1.0)
             },
@@ -15651,11 +16113,11 @@ fn draw_treasures_body(ed: &EditorState, assets: &Assets, body: Rect) {
             rect.h,
             if editing.is_some() { 2.0 } else { 1.0 },
             if editing.is_some() {
-                GOLD
+                crate::gfx::theme::active().gold
             } else if hover && !disabled {
                 Color::new(0.65, 0.58, 0.45, 1.0)
             } else {
-                EDGE
+                crate::gfx::theme::active().bronze
             },
         );
         crate::gfx::menu::text(
@@ -15666,7 +16128,7 @@ fn draw_treasures_body(ed: &EditorState, assets: &Assets, body: Rect) {
             if disabled {
                 Color::new(0.45, 0.43, 0.50, 1.0)
             } else {
-                MUTED
+                crate::gfx::theme::active().text_muted
             },
         );
         let value = crate::gfx::menu::ellipsis(&value, rect.w - 42.0, 12);
@@ -15678,7 +16140,7 @@ fn draw_treasures_body(ed: &EditorState, assets: &Assets, body: Rect) {
             if disabled {
                 Color::new(0.45, 0.43, 0.50, 1.0)
             } else if editing.is_some() {
-                GOLD
+                crate::gfx::theme::active().gold
             } else {
                 WHITE
             },
@@ -15698,14 +16160,14 @@ fn draw_treasures_body(ed: &EditorState, assets: &Assets, body: Rect) {
             key_badge.w,
             key_badge.h,
             1.0,
-            EDGE,
+            crate::gfx::theme::active().bronze,
         );
         crate::gfx::menu::text_centered(
             &field.to_string(),
             key_badge.x + key_badge.w / 2.0,
             key_badge.y + 14.0,
             9.5,
-            MUTED,
+            crate::gfx::theme::active().text_muted,
         );
     }
 }
@@ -15731,7 +16193,7 @@ fn draw_campaign_body(ed: &EditorState, body: Rect) {
         body.x,
         body.y + 18.0,
         16.0,
-        crate::gfx::menu::GOLD,
+        crate::gfx::theme::active().gold,
     );
     let slug = ed.campaign_slug().unwrap_or_else(|_| ed.name.clone());
     let missions = crate::map::campaign::missions_in_folder(&slug);
@@ -15742,7 +16204,13 @@ fn draw_campaign_body(ed: &EditorState, body: Rect) {
         missions.len()
     );
     for line in crate::gfx::menu::wrap_all(&folder_line, body.w, 11) {
-        crate::gfx::menu::text(&line, body.x, y, 11.0, crate::gfx::menu::MUTED);
+        crate::gfx::menu::text(
+            &line,
+            body.x,
+            y,
+            11.0,
+            crate::gfx::theme::active().text_muted,
+        );
         y += 14.0;
     }
     let help = if let Some(edit) = &ed.campaign_edit {
@@ -15768,7 +16236,13 @@ fn draw_campaign_body(ed: &EditorState, body: Rect) {
             .to_string()
     };
     for line in crate::gfx::menu::wrap_all(&help, body.w, 11) {
-        crate::gfx::menu::text(&line, body.x, y, 11.0, crate::gfx::menu::MUTED);
+        crate::gfx::menu::text(
+            &line,
+            body.x,
+            y,
+            11.0,
+            crate::gfx::theme::active().text_muted,
+        );
         y += 14.0;
     }
     y += 4.0;
@@ -15836,7 +16310,7 @@ fn draw_campaign_body(ed: &EditorState, body: Rect) {
                 body.w,
                 block_h,
                 1.0,
-                crate::gfx::menu::GOLD,
+                crate::gfx::theme::active().gold,
             );
         }
         crate::gfx::menu::text(
@@ -15844,13 +16318,13 @@ fn draw_campaign_body(ed: &EditorState, body: Rect) {
             body.x + 6.0,
             y + 12.0,
             12.0,
-            crate::gfx::menu::GOLD,
+            crate::gfx::theme::active().gold,
         );
         let is_folder_locked = i == 0 && ed.loaded_path.is_some();
         let color = if editing.is_some() {
-            crate::gfx::menu::GOLD
+            crate::gfx::theme::active().gold
         } else if value.trim().is_empty() || is_folder_locked {
-            crate::gfx::menu::MUTED
+            crate::gfx::theme::active().text_muted
         } else {
             WHITE
         };
@@ -15868,7 +16342,7 @@ fn draw_campaign_body(ed: &EditorState, body: Rect) {
             body.x,
             y + 14.0,
             13.0,
-            crate::gfx::menu::GOLD,
+            crate::gfx::theme::active().gold,
         );
         y += 24.0;
         if missions.is_empty() {
@@ -15877,7 +16351,7 @@ fn draw_campaign_body(ed: &EditorState, body: Rect) {
                 body.x,
                 y + 12.0,
                 12.0,
-                crate::gfx::menu::MUTED,
+                crate::gfx::theme::active().text_muted,
             );
         } else {
             let next_slot = crate::map::campaign::next_mission_slot(&slug);
@@ -15900,7 +16374,7 @@ fn draw_campaign_body(ed: &EditorState, body: Rect) {
                     body.x,
                     y + 12.0,
                     11.0,
-                    crate::gfx::menu::MUTED,
+                    crate::gfx::theme::active().text_muted,
                 );
             }
         }
@@ -15953,7 +16427,7 @@ fn draw_mission_body(ed: &EditorState, body: Rect) {
         body.x,
         body.y + 18.0,
         16.0,
-        crate::gfx::menu::GOLD,
+        crate::gfx::theme::active().gold,
     );
     let mut y = body.y + 40.0;
     let help = if let Some(edit) = &ed.mission_edit {
@@ -15976,7 +16450,13 @@ fn draw_mission_body(ed: &EditorState, body: Rect) {
             .to_string()
     };
     for line in crate::gfx::menu::wrap_all(&help, body.w, 12) {
-        crate::gfx::menu::text(&line, body.x, y, 12.0, crate::gfx::menu::MUTED);
+        crate::gfx::menu::text(
+            &line,
+            body.x,
+            y,
+            12.0,
+            crate::gfx::theme::active().text_muted,
+        );
         y += 15.0;
     }
     y += 6.0;
@@ -16040,7 +16520,7 @@ fn draw_mission_body(ed: &EditorState, body: Rect) {
                 body.w,
                 block_h.min(bottom - y + 2.0),
                 1.0,
-                crate::gfx::menu::GOLD,
+                crate::gfx::theme::active().gold,
             );
         }
         crate::gfx::menu::text(
@@ -16048,13 +16528,13 @@ fn draw_mission_body(ed: &EditorState, body: Rect) {
             body.x + 6.0,
             y + 15.0,
             13.0,
-            crate::gfx::menu::GOLD,
+            crate::gfx::theme::active().gold,
         );
         y += 22.0;
         let color = if editing.is_some() {
-            crate::gfx::menu::GOLD
+            crate::gfx::theme::active().gold
         } else if value.trim().is_empty() {
-            crate::gfx::menu::MUTED
+            crate::gfx::theme::active().text_muted
         } else {
             WHITE
         };
@@ -16590,14 +17070,14 @@ fn draw_logic_body(ed: &EditorState, body: Rect) {
         body.x,
         body.y + 18.0,
         16.0,
-        crate::gfx::menu::GOLD,
+        crate::gfx::theme::active().gold,
     );
     crate::gfx::menu::text(
         "TIPO DE OBJETIVO (clic o teclas 1-5)",
         body.x,
         body.y + 40.0,
         11.0,
-        crate::gfx::menu::MUTED,
+        crate::gfx::theme::active().text_muted,
     );
     let mp = vec2(mouse_position().0, mouse_position().1);
     let active_template = objective_template_index(ed);
@@ -16619,7 +17099,7 @@ fn draw_logic_body(ed: &EditorState, body: Rect) {
             if active {
                 Color::new(0.28, 0.23, 0.14, 1.0)
             } else if hover {
-                crate::gfx::menu::PANEL_HOVER
+                crate::gfx::theme::active().panel_hi
             } else {
                 Color::new(0.09, 0.08, 0.13, 1.0)
             },
@@ -16631,9 +17111,9 @@ fn draw_logic_body(ed: &EditorState, body: Rect) {
             rect.h,
             if active { 2.0 } else { 1.0 },
             if active {
-                crate::gfx::menu::GOLD
+                crate::gfx::theme::active().gold
             } else {
-                crate::gfx::menu::EDGE
+                crate::gfx::theme::active().bronze
             },
         );
         let label = crate::gfx::menu::ellipsis(template_labels[i], rect.w - 4.0, 10);
@@ -16643,7 +17123,7 @@ fn draw_logic_body(ed: &EditorState, body: Rect) {
             rect.y + 17.0,
             10.0,
             if active {
-                crate::gfx::menu::GOLD
+                crate::gfx::theme::active().gold
             } else {
                 WHITE
             },
@@ -16654,7 +17134,7 @@ fn draw_logic_body(ed: &EditorState, body: Rect) {
         body.x,
         body.y + 86.0,
         11.0,
-        crate::gfx::menu::MUTED,
+        crate::gfx::theme::active().text_muted,
     );
     let active_exit = match ed.exit_requires {
         crate::map::ExitRequirement::Free => 0,
@@ -16674,7 +17154,7 @@ fn draw_logic_body(ed: &EditorState, body: Rect) {
             if active {
                 Color::new(0.28, 0.23, 0.14, 1.0)
             } else if hover {
-                crate::gfx::menu::PANEL_HOVER
+                crate::gfx::theme::active().panel_hi
             } else {
                 Color::new(0.08, 0.07, 0.12, 1.0)
             },
@@ -16686,9 +17166,9 @@ fn draw_logic_body(ed: &EditorState, body: Rect) {
             rect.h,
             if active { 2.0 } else { 1.0 },
             if active {
-                crate::gfx::menu::GOLD
+                crate::gfx::theme::active().gold
             } else {
-                crate::gfx::menu::EDGE
+                crate::gfx::theme::active().bronze
             },
         );
         let label = crate::gfx::menu::ellipsis(exit_labels[i], rect.w - 4.0, 10);
@@ -16698,7 +17178,7 @@ fn draw_logic_body(ed: &EditorState, body: Rect) {
             rect.y + 17.0,
             10.0,
             if active {
-                crate::gfx::menu::GOLD
+                crate::gfx::theme::active().gold
             } else {
                 WHITE
             },
@@ -16750,9 +17230,9 @@ fn draw_logic_body(ed: &EditorState, body: Rect) {
                 1.0
             },
             if selected || editing.is_some() {
-                crate::gfx::menu::GOLD
+                crate::gfx::theme::active().gold
             } else {
-                crate::gfx::menu::EDGE
+                crate::gfx::theme::active().bronze
             },
         );
         crate::gfx::menu::text(
@@ -16760,7 +17240,7 @@ fn draw_logic_body(ed: &EditorState, body: Rect) {
             rect.x + 6.0,
             rect.y + 13.0,
             10.0,
-            crate::gfx::menu::MUTED,
+            crate::gfx::theme::active().text_muted,
         );
         let label = crate::gfx::menu::ellipsis(&shown, rect.w - 12.0, 12);
         crate::gfx::menu::text(
@@ -16769,9 +17249,9 @@ fn draw_logic_body(ed: &EditorState, body: Rect) {
             rect.y + 28.0,
             12.0,
             if editing.is_some() {
-                crate::gfx::menu::GOLD
+                crate::gfx::theme::active().gold
             } else if field_values[i].trim().is_empty() {
-                crate::gfx::menu::MUTED
+                crate::gfx::theme::active().text_muted
             } else {
                 WHITE
             },
@@ -16782,7 +17262,7 @@ fn draw_logic_body(ed: &EditorState, body: Rect) {
         body.x,
         body.y + 264.0,
         10.0,
-        crate::gfx::menu::MUTED,
+        crate::gfx::theme::active().text_muted,
     );
     let action_labels = [
         "M · A mueble/sala",
@@ -16798,7 +17278,7 @@ fn draw_logic_body(ed: &EditorState, body: Rect) {
             rect.w,
             rect.h,
             if hover {
-                crate::gfx::menu::PANEL_HOVER
+                crate::gfx::theme::active().panel_hi
             } else {
                 Color::new(0.10, 0.09, 0.14, 1.0)
             },
@@ -16810,9 +17290,9 @@ fn draw_logic_body(ed: &EditorState, body: Rect) {
             rect.h,
             1.0,
             if hover {
-                crate::gfx::menu::GOLD
+                crate::gfx::theme::active().gold
             } else {
-                crate::gfx::menu::EDGE
+                crate::gfx::theme::active().bronze
             },
         );
         let label = crate::gfx::menu::ellipsis(action_labels[i], rect.w - 6.0, 11);
@@ -16821,7 +17301,11 @@ fn draw_logic_body(ed: &EditorState, body: Rect) {
             rect.x + 5.0,
             rect.y + 18.0,
             11.0,
-            if hover { crate::gfx::menu::GOLD } else { WHITE },
+            if hover {
+                crate::gfx::theme::active().gold
+            } else {
+                WHITE
+            },
         );
     }
     let mut y = body.y + 344.0;
@@ -16831,7 +17315,7 @@ fn draw_logic_body(ed: &EditorState, body: Rect) {
         body.x,
         y,
         13.0,
-        crate::gfx::menu::GOLD,
+        crate::gfx::theme::active().gold,
     );
     y += 18.0;
     let exit_line = match ed.exit {
@@ -16856,7 +17340,7 @@ fn draw_logic_body(ed: &EditorState, body: Rect) {
                 body.x,
                 y,
                 11.0,
-                crate::gfx::menu::MUTED,
+                crate::gfx::theme::active().text_muted,
             );
         }
     } else {
@@ -16882,7 +17366,13 @@ fn draw_logic_body(ed: &EditorState, body: Rect) {
             if y + 12.0 > bottom {
                 break;
             }
-            crate::gfx::menu::text(&line, body.x, y + 8.0, 10.0, crate::gfx::menu::MUTED);
+            crate::gfx::menu::text(
+                &line,
+                body.x,
+                y + 8.0,
+                10.0,
+                crate::gfx::theme::active().text_muted,
+            );
             y += 13.0;
         }
     }
@@ -17193,14 +17683,14 @@ fn draw_save_body(ed: &mut EditorState, body: Rect) {
         body.x,
         body.y + scaled(16.0),
         16.0,
-        crate::gfx::menu::GOLD,
+        crate::gfx::theme::active().gold,
     );
     crate::gfx::menu::text(
         "Nombre del archivo:",
         body.x,
         body.y + scaled(16.0) + line_h(12.0) + 4.0,
         12.0,
-        crate::gfx::menu::MUTED,
+        crate::gfx::theme::active().text_muted,
     );
     let field = Rect::new(
         body.x,
@@ -17221,7 +17711,7 @@ fn draw_save_body(ed: &mut EditorState, body: Rect) {
         field.w,
         field.h,
         2.0,
-        crate::gfx::menu::GOLD,
+        crate::gfx::theme::active().gold,
     );
     let target = ed.target_path().unwrap_or_else(|e| format!("({e})"));
     let target = crate::gfx::menu::ellipsis(&target, field.w - 20.0, 15);
@@ -17245,9 +17735,9 @@ fn draw_save_body(ed: &mut EditorState, body: Rect) {
             rect.w,
             rect.h,
             if hover || primary {
-                crate::gfx::menu::PANEL_HOVER
+                crate::gfx::theme::active().panel_hi
             } else {
-                crate::gfx::menu::PANEL
+                crate::gfx::theme::active().panel
             },
         );
         draw_rectangle_lines(
@@ -17257,9 +17747,9 @@ fn draw_save_body(ed: &mut EditorState, body: Rect) {
             rect.h,
             1.0,
             if primary {
-                crate::gfx::menu::GOLD
+                crate::gfx::theme::active().gold
             } else {
-                crate::gfx::menu::EDGE
+                crate::gfx::theme::active().bronze
             },
         );
         let label = crate::gfx::menu::ellipsis(label, rect.w - 8.0, 12);
@@ -17271,7 +17761,7 @@ fn draw_save_body(ed: &mut EditorState, body: Rect) {
             if primary {
                 WHITE
             } else {
-                crate::gfx::menu::MUTED
+                crate::gfx::theme::active().text_muted
             },
         );
     }
@@ -17290,7 +17780,7 @@ fn draw_save_body(ed: &mut EditorState, body: Rect) {
             body.x,
             y + scaled(12.0),
             12.0,
-            crate::gfx::menu::MUTED,
+            crate::gfx::theme::active().text_muted,
         );
         y += line_h(12.0);
     }
@@ -17309,7 +17799,7 @@ fn draw_save_body(ed: &mut EditorState, body: Rect) {
                 body.x,
                 y + scaled(12.0),
                 12.0,
-                crate::gfx::menu::MUTED,
+                crate::gfx::theme::active().text_muted,
             );
             y += line_h(12.0);
         }
@@ -17325,7 +17815,7 @@ fn draw_save_body(ed: &mut EditorState, body: Rect) {
         body.x,
         y + scaled(15.0),
         15.0,
-        crate::gfx::menu::GOLD,
+        crate::gfx::theme::active().gold,
     );
     y += line_h(15.0);
     let summary = match (report.errors.is_empty(), report.warnings.is_empty()) {
@@ -17390,7 +17880,7 @@ fn draw_save_body(ed: &mut EditorState, body: Rect) {
             body.x,
             y + scaled(12.0),
             12.0,
-            crate::gfx::menu::GOLD,
+            crate::gfx::theme::active().gold,
         );
         y += line_h(12.0);
     }
@@ -17399,7 +17889,7 @@ fn draw_save_body(ed: &mut EditorState, body: Rect) {
         &mut y,
         &report.metrics,
         "-",
-        crate::gfx::menu::MUTED,
+        crate::gfx::theme::active().text_muted,
         6,
         &mut ed.review_links,
     );
@@ -17904,6 +18394,28 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
         }
         return EditorOutcome::Continue;
     }
+    // Botones fijos de la cabecera del panel: Guardar (sin salir) y Probar.
+    if is_mouse_button_pressed(MouseButton::Left) && ed.selector.is_none() && !ed.load_open {
+        let header = panel_layout(ed, ed.step).header;
+        let actions = panel_header_action_rects(header);
+        let click = vec2(mouse_position().0, mouse_position().1);
+        if point_in_rect(actions[0], click) {
+            match ed.save() {
+                Ok(path) => {
+                    ed.status = format!("Misión guardada en {path}. Puedes seguir editando.");
+                }
+                Err(err) => ed.status = err,
+            }
+            return EditorOutcome::Continue;
+        }
+        if point_in_rect(actions[1], click) {
+            match ed.playtest() {
+                Ok(path) => return EditorOutcome::Playtest(path),
+                Err(err) => ed.status = err,
+            }
+            return EditorOutcome::Continue;
+        }
+    }
     handle_panel_input(
         ed,
         mp,
@@ -17980,6 +18492,27 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
             }
             if is_mouse_button_pressed(MouseButton::Left) {
                 let layout = panel_layout(ed, EditorStep::Size);
+                for (i, rect) in size_preset_rects(layout.body).iter().enumerate() {
+                    if point_in_rect(*rect, mp) {
+                        let (_, w, h) = SIZE_PRESETS[i];
+                        ed.resize_map(w, h);
+                        ed.status =
+                            format!("Tamaño predefinido: {} ({}×{}).", SIZE_PRESETS[i].0, w, h);
+                        return EditorOutcome::Continue;
+                    }
+                }
+                let actions = size_action_rects(layout.body);
+                if point_in_rect(actions[0], mp) {
+                    set_editor_step(ed, EditorStep::Paint);
+                    return EditorOutcome::Continue;
+                }
+                if point_in_rect(actions[1], mp) {
+                    match ed.playtest() {
+                        Ok(path) => return EditorOutcome::Playtest(path),
+                        Err(err) => ed.status = err,
+                    }
+                    return EditorOutcome::Continue;
+                }
                 for (kind, rect) in editor_kind_rects(layout.body) {
                     if point_in_rect(rect, mp) {
                         ed.kind = kind;
@@ -23862,5 +24395,52 @@ ataque = 2,1\n";
             "falta {}",
             Brush::SecretDoor.icon()
         );
+    }
+    #[test]
+    fn editor_workflow_header_and_tabs_fit_across_panel_widths() {
+        for kind in [EditorKind::Mission, EditorKind::Campaign] {
+            for width in [276.0_f32, 416.0, 656.0] {
+                let header = Rect::new(10.0, 20.0, width, 112.0);
+                let actions = panel_header_action_rects(header);
+                for rect in actions {
+                    assert!(rect.x >= header.x && rect.x + rect.w <= header.x + header.w + 0.01);
+                    assert!(rect.y >= header.y && rect.y + rect.h <= header.y + header.h);
+                }
+                assert!(actions[0].x + actions[0].w <= actions[1].x + 0.01);
+                assert!(actions[0].y + actions[0].h <= header.y + 34.0);
+                let tabs = step_tab_rects(header, kind);
+                assert_eq!(tabs.len(), editor_steps(kind).len());
+                for (i, (_, rect)) in tabs.iter().enumerate() {
+                    assert!(rect.x >= header.x - 0.01);
+                    assert!(rect.x + rect.w <= header.x + header.w + 0.01);
+                    assert!(rect.y >= header.y + 34.0);
+                    assert!(rect.y + rect.h <= header.y + header.h + 0.01);
+                    for (_, other) in tabs.iter().skip(i + 1) {
+                        let overlap = rect.x < other.x + other.w - 0.01
+                            && rect.x + rect.w > other.x + 0.01
+                            && rect.y < other.y + other.h - 0.01
+                            && rect.y + rect.h > other.y + 0.01;
+                        assert!(!overlap, "pestañas solapadas: {rect:?} y {other:?}");
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn editor_size_assistant_fits_narrow_panel() {
+        let body = Rect::new(12.0, 190.0, 276.0, 320.0);
+        let presets = size_preset_rects(body);
+        let actions = size_action_rects(body);
+        for rect in presets.into_iter().chain(actions) {
+            assert!(rect.x >= body.x - 0.01);
+            assert!(rect.x + rect.w <= body.x + body.w + 0.01);
+            assert!(rect.y >= body.y);
+            assert!(rect.y + rect.h <= body.y + body.h);
+        }
+        assert!(presets[0].x + presets[0].w <= presets[1].x + 0.01);
+        assert!(presets[1].x + presets[1].w <= presets[2].x + 0.01);
+        assert!(presets[0].y + presets[0].h <= actions[0].y);
+        assert!(actions[0].x + actions[0].w <= actions[1].x + 0.01);
     }
 }
