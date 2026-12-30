@@ -227,12 +227,11 @@ fn backdrop(assets: &Assets, w: f32, h: f32) {
     }
 }
 
-/// Imagen de portada oficial como fondo del menú principal: cubre la
-/// pantalla, alineada arriba para no recortar el logo, con un scrim y viñeta
-/// suaves para que los paneles sigan siendo legibles. Se usa la copia PNG de
-/// `images/portada.jpg` porque Macroquad solo decodifica PNG/TGA.
+/// Imagen de portada oficial como único fondo del menú principal: cubre
+/// toda la ventana (recortando solo lo que sobra por abajo/derecha), alineada
+/// arriba para no cortar el logo. Se usa la copia PNG de `images/portada.jpg`
+/// porque Macroquad solo decodifica PNG/TGA.
 fn cover_backdrop(assets: &Assets, w: f32, h: f32) -> bool {
-    let pal = super::theme::active();
     let Some(tex) = assets
         .get("images/portada.png")
         .or_else(|| assets.get("images/portada.jpg"))
@@ -245,12 +244,11 @@ fn cover_backdrop(assets: &Assets, w: f32, h: f32) -> bool {
         backdrop(assets, w, h);
         return false;
     }
-    // La portada completa cabe entera en la ventana (sin recortes ni
-    // deformación); los márgenes laterales muestran la mesa oscura con textura.
-    backdrop(assets, w, h);
-    let scale = (w / tw).min(h / th);
+    let scale = (w / tw).max(h / th);
     let (dw, dh) = (tw * scale, th * scale);
-    let (dx, dy) = ((w - dw) / 2.0, (h - dh) / 2.0);
+    let dx = (w - dw) / 2.0;
+    // Alineado arriba: el logo y el título siempre quedan visibles.
+    let dy = 0.0_f32.min(h - dh);
     draw_texture_ex(
         &tex,
         dx,
@@ -261,11 +259,8 @@ fn cover_backdrop(assets: &Assets, w: f32, h: f32) -> bool {
             ..Default::default()
         },
     );
-    // Sombra de la lámina sobre la mesa, scrim muy suave y doble marco.
-    draw_rectangle(dx + 6.0, dy + 8.0, dw, dh, Color::new(0.0, 0.0, 0.0, 0.45));
-    draw_rectangle(dx, dy, dw, dh, Color::new(0.02, 0.015, 0.028, 0.16));
-    draw_rectangle_lines(dx - 2.0, dy - 2.0, dw + 4.0, dh + 4.0, 4.0, pal.bronze);
-    draw_rectangle_lines(dx, dy, dw, dh, 1.5, pal.gold);
+    // Scrim muy suave para mantener legibles los paneles del menú.
+    draw_rectangle(0.0, 0.0, w, h, Color::new(0.02, 0.015, 0.028, 0.16));
     true
 }
 
