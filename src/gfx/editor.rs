@@ -4765,6 +4765,45 @@ impl EditorState {
         }
     }
 
+    /// Borra la característica de terreno de una casilla (trampa, foso,
+    /// escalera, bloqueo, puerta de casilla...). Conserva la sala y limpia
+    /// metadatos asociados. Devuelve la etiqueta de lo borrado.
+    fn delete_tile_feature_at(&mut self, x: i32, y: i32) -> Option<String> {
+        if !tile_feature_selectable(self.tile_at(x, y)) {
+            return None;
+        }
+        let label = tile_feature_label(self, x, y);
+        let cells: Vec<(i32, i32)> = feature_block_rect_at(self, x, y)
+            .map(|(bx, by, w, h)| {
+                (by..by + h as i32)
+                    .flat_map(|cy| (bx..bx + w as i32).map(move |cx| (cx, cy)))
+                    .collect()
+            })
+            .unwrap_or_else(|| vec![(x, y)]);
+        let old_rooms: Vec<u32> = cells
+            .iter()
+            .map(|&(cx, cy)| self.room_ids[cy as usize][cx as usize])
+            .collect();
+        for &(cx, cy) in &cells {
+            if let Some(i) = self.idx(cx, cy) {
+                self.tiles[i] = Tile::Floor;
+            }
+            self.set_tile_rotation(cx, cy, 0);
+            self.trap_undetectable.remove(&(cx, cy));
+            self.trap_slides.remove(&(cx, cy));
+        }
+        for ((cx, cy), old_room) in cells.iter().zip(old_rooms) {
+            let room = if old_room != 0 {
+                old_room
+            } else {
+                self.inherit_room_for_special(*cx, *cy)
+            };
+            self.room_ids[*cy as usize][*cx as usize] = room;
+        }
+        self.reconcile_room_components();
+        Some(label)
+    }
+
     /// Borra solo el elemento seleccionado (no todo lo que haya en la casilla).
     pub fn delete_selected(&mut self) -> bool {
         let Some(sel) = self.selected() else {
@@ -4808,34 +4847,11 @@ impl EditorState {
                     self.clear_selection();
                     return false;
                 };
-                let label = tile_feature_label(self, x, y);
-                let cells: Vec<(i32, i32)> = feature_block_rect_at(self, x, y)
-                    .map(|(bx, by, w, h)| {
-                        (by..by + h as i32)
-                            .flat_map(|cy| (bx..bx + w as i32).map(move |cx| (cx, cy)))
-                            .collect()
-                    })
-                    .unwrap_or_else(|| vec![(x, y)]);
-                let old_rooms: Vec<u32> = cells
-                    .iter()
-                    .map(|&(cx, cy)| self.room_ids[cy as usize][cx as usize])
-                    .collect();
-                for &(cx, cy) in &cells {
-                    if let Some(i) = self.idx(cx, cy) {
-                        self.tiles[i] = Tile::Floor;
-                    }
-                    self.set_tile_rotation(cx, cy, 0);
+                if let Some(label) = self.delete_tile_feature_at(x, y) {
+                    self.status = format!("{label} borrada.");
+                } else {
+                    self.status = "No hay ningún elemento que borrar en esa casilla.".to_string();
                 }
-                for ((cx, cy), old_room) in cells.iter().zip(old_rooms) {
-                    let room = if old_room != 0 {
-                        old_room
-                    } else {
-                        self.inherit_room_for_special(*cx, *cy)
-                    };
-                    self.room_ids[*cy as usize][*cx as usize] = room;
-                }
-                self.reconcile_room_components();
-                self.status = format!("{label} borrada.");
             }
         }
         self.clear_selection();
@@ -18887,8 +18903,8 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                             ed.clear_selection();
                             ed.push_history();
                             erase_at(ed, x, y);
-                            if erase_special_tile_at(ed, x, y) {
-                                ed.status = format!("Trampa/foso borrado en ({x},{y}).");
+                            if let Some(label) = ed.delete_tile_feature_at(x, y) {
+                                ed.status = format!("{label} borrado en ({x},{y}).");
                             }
                         }
                     } else {
@@ -20015,22 +20031,6 @@ pub fn place_at(ed: &mut EditorState, x: i32, y: i32) {
             }
         }
     }
-}
-
-/// Borra la trampa o foso de una casilla con la herramienta Borrar,
-/// convirtiéndola en suelo de la misma sala (conserva la habitación).
-fn erase_special_tile_at(ed: &mut EditorState, x: i32, y: i32) -> bool {
-    let Some(idx) = ed.idx(x, y) else {
-        return false;
-    };
-    if !matches!(ed.tiles[idx], Tile::Trap { .. } | Tile::Pit { .. }) {
-        return false;
-    }
-    ed.tiles[idx] = Tile::Floor;
-    ed.tile_rotations.remove(&(x, y));
-    ed.trap_undetectable.remove(&(x, y));
-    ed.trap_slides.remove(&(x, y));
-    true
 }
 
 pub fn erase_at(ed: &mut EditorState, x: i32, y: i32) {
@@ -24507,7 +24507,7 @@ ataque = 2,1\n";
             active: true,
             identified: false,
         };
-        assert!(erase_special_tile_at(&mut ed, 2, 2));
+        assert!(ed.delete_tile_feature_at(2, 2).is_some());
         assert_eq!(ed.tile_at(2, 2), Tile::Floor);
         assert_eq!(ed.room_ids[2][2], 1, "el suelo conserva la sala");
         ed.tiles[2 * 6 + 3] = Tile::Pit {
@@ -24515,8 +24515,21 @@ ataque = 2,1\n";
             active: true,
             identified: false,
         };
-        assert!(erase_special_tile_at(&mut ed, 3, 2));
+        assert!(ed.delete_tile_feature_at(3, 2).is_some());
         assert_eq!(ed.tile_at(3, 2), Tile::Floor);
-        assert!(!erase_special_tile_at(&mut ed, 2, 2));
+        assert!(ed.delete_tile_feature_at(2, 2).is_none());
+        // Seleccionar la trampa y borrarla con Supr usa exactamente el mismo camino.
+        let idx = ed.idx(2, 2).unwrap();
+        ed.tiles[idx] = Tile::Trap {
+            kind: TrapType::PendulumArea,
+            discovered: false,
+            active: true,
+            identified: false,
+        };
+        ed.room_ids[2][2] = 1;
+        assert!(ed.select_placed(SelectionKind::Tile, idx, 2, 2));
+        assert!(ed.delete_selected());
+        assert_eq!(ed.tile_at(2, 2), Tile::Floor);
+        assert_eq!(ed.room_id_at(2, 2), 1);
     }
 }

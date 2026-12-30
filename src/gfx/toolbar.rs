@@ -156,11 +156,6 @@ fn buttons(game: &GameState, ui: &UiState) -> Vec<Btn> {
             label: "Menú".into(),
             enabled: true,
         },
-        Btn {
-            id: "misiones",
-            label: "Misiones".into(),
-            enabled: true,
-        },
     ]
 }
 
@@ -223,7 +218,7 @@ fn disabled_reason(game: &GameState, ui: &UiState, id: &str) -> String {
 
 const GROUP_MOVE: &[&str] = &["mover", "dec", "count", "inc"];
 const GROUP_ACTIONS: &[&str] = &["atacar", "magia", "potion", "equipo", "trampa", "buscar"];
-const GROUP_SYSTEM: &[&str] = &["menu", "misiones"];
+const GROUP_SYSTEM: &[&str] = &["menu"];
 const GROUPS: [&[&str]; 3] = [GROUP_MOVE, GROUP_ACTIONS, GROUP_SYSTEM];
 const FIN_ID: &str = "fin";
 
@@ -364,9 +359,9 @@ fn place_layout(
     let (inside, group, edge) = bar_gaps(mode, scale);
     let (tight_normal, tight_fin) = if mode == BarMode::Tight {
         // 13 botones normales + Fin algo más ancho, repartiendo el ancho útil.
-        let total_gaps = 9.0 * inside + 3.0 * group;
-        let usable = (x1 - x0 - 2.0 * edge - total_gaps).max(12.0 * 6.0);
-        let normal = usable / (12.0 + 1.15);
+        let total_gaps = 8.0 * inside + 3.0 * group;
+        let usable = (x1 - x0 - 2.0 * edge - total_gaps).max(11.0 * 6.0);
+        let normal = usable / (11.0 + 1.15);
         (normal, normal * 1.15)
     } else {
         (0.0, 0.0)
@@ -382,7 +377,7 @@ fn place_layout(
             button_width(id, find_btn(btns, id), mode, scale, measure)
         }
     };
-    let mut rects = Vec::with_capacity(13);
+    let mut rects = Vec::with_capacity(12);
     let mut dividers = Vec::with_capacity(3);
     let mut x = x0 + edge;
     for (gi, group_ids) in GROUPS.iter().enumerate() {
@@ -548,13 +543,6 @@ pub fn poll(game: &GameState, ui: &mut UiState) -> Option<Action> {
         "menu" => {
             ui.modal = Modal::ConfirmExit {
                 action: super::state::PendingExit::Menu,
-            };
-            ui.modal_guard_until = macroquad::time::get_time() + 0.20;
-            None
-        }
-        "misiones" => {
-            ui.modal = Modal::ConfirmExit {
-                action: super::state::PendingExit::Missions,
             };
             ui.modal_guard_until = macroquad::time::get_time() + 0.20;
             None
@@ -743,7 +731,6 @@ fn tooltip_label(id: &str, label: &str) -> String {
         "buscar" => "Buscar (S)".to_string(),
         "fin" => "Fin de turno (Espacio/Enter)".to_string(),
         "menu" => "Menú (F10)".to_string(),
-        "misiones" => "Misiones (F6)".to_string(),
         _ => label.to_string(),
     }
 }
@@ -823,7 +810,7 @@ pub fn draw(game: &GameState, ui: &UiState, assets: &super::assets::Assets) {
                 darken(pal.text_muted, 0.78),
                 darken(pal.text_muted, 0.72),
             )
-        } else if matches!(id, "menu" | "misiones") {
+        } else if id == "menu" {
             let (fill, border, text, icon_col) = if hovered {
                 (pal.panel_hi, pal.gold_hi, pal.text, pal.gold_hi)
             } else {
@@ -1597,7 +1584,6 @@ mod tests {
             ("buscar", "Buscar"),
             ("fin", "Fin"),
             ("menu", "Menú"),
-            ("misiones", "Misiones"),
         ]
         .into_iter()
         .map(|(id, label)| Btn {
@@ -1609,11 +1595,11 @@ mod tests {
     }
 
     fn assert_layout_ok(layout: &ToolbarLayout, x0: f32, x1: f32, context: &str) {
-        assert_eq!(layout.rects.len(), 13, "{context}: faltan acciones");
+        assert_eq!(layout.rects.len(), 12, "{context}: faltan acciones");
         let mut seen: Vec<&str> = layout.rects.iter().map(|(id, _)| *id).collect();
         seen.sort_unstable();
         seen.dedup();
-        assert_eq!(seen.len(), 13, "{context}: acciones duplicadas");
+        assert_eq!(seen.len(), 12, "{context}: acciones duplicadas");
         for (id, rect) in &layout.rects {
             assert!(
                 rect.x >= x0 - 0.01 && rect.x + rect.w <= x1 + 0.01,
