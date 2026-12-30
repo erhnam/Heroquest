@@ -832,11 +832,19 @@ Notas de comportamiento:
   a las 32 salas para evitar bucles de contenido.
 - Los efectos no repetibles se guardan con la partida: al cargar no vuelven a
   dispararse.
+- `[DARKNESS]` se aplica según la sala de la casilla de origen de la línea de
+  visión o del ataque (el Héroe o el lanzador): si `salas` está vacío afecta a
+  todo el mapa; si se indica `salas = 1;2`, solo cuando el origen está en esas
+  salas (0 = pasillos). El objetivo puede estar más allá, pero la distancia
+  máxima sigue siendo `radio`.
 - El editor gráfico incluye un paso **Efectos** para añadir, borrar y editar
   efectos (id, disparador, sala, casilla/radio, mensaje, objetivo y repetir) y
   `F5` guarda y prueba la misión directamente. En los disparadores de casilla
   se editan `Casilla` (tecla `7` o clic en el campo: luego se elige con un
-  clic en el mapa, Esc/clic derecho cancela) y `Radio` (tecla `8`). Al cargar cualquier misión guardada desde
+  clic en el mapa, Esc/clic derecho cancela) y `Radio` (tecla `8`). Las
+  acciones con coordenadas (`abrir`, `teleport`, `despejar`) también se
+  eligen con clic en el mapa (en `abrir`, sobre la puerta) y `spawn` coloca
+  los monstruos con clics en el mapa. Al cargar cualquier misión guardada desde
   la lista de entrada (o con `F9`) se conservan también las secciones y
   opciones que el editor no
   edita (misión, objetivo, notas, etiquetas, cerraduras, refuerzos, túneles,

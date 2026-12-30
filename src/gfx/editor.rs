@@ -1775,6 +1775,26 @@ enum EffectEditHold {
     Delete,
 }
 
+/// Qué elemento está esperando que el jugador elija una casilla en el mapa.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum EffectCellPick {
+    Trigger {
+        effect_index: usize,
+    },
+    Action {
+        effect_index: usize,
+        action_index: usize,
+    },
+}
+
+impl EffectCellPick {
+    fn effect_index(self) -> usize {
+        match self {
+            Self::Trigger { effect_index } | Self::Action { effect_index, .. } => effect_index,
+        }
+    }
+}
+
 /// Monstruo ya colocado en el mapa durante la edición de una acción `spawn`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct SpawnPlacement {
@@ -2000,8 +2020,8 @@ pub struct EditorState {
     treasure_edit: Option<TreasureEdit>,
     pub effect_index: usize,
     effect_edit: Option<EffectEdit>,
-    /// Efecto cuyo `trigger_cell` se está eligiendo con un clic en el mapa.
-    effect_cell_pick: Option<usize>,
+    /// Efecto/casilla que se está eligiendo con un clic en el mapa.
+    effect_cell_pick: Option<EffectCellPick>,
     effect_edit_hold: Option<EffectEditHold>,
     effect_edit_hold_since: f64,
     effect_edit_repeat_at: f64,
@@ -10712,10 +10732,19 @@ fn draw_grid(ed: &EditorState, assets: &Assets) {
         }
     }
     draw_selection_highlight(ed, ox, oy, tile);
-    if let Some(effect_index) = ed.effect_cell_pick
-        && let Some(effect) = ed.effects.get(effect_index)
+    if let Some(pick) = ed.effect_cell_pick
+        && let Some(effect) = ed.effects.get(pick.effect_index())
     {
-        if let Some((cx, cy)) = effect.trigger_cell
+        let pick_cell = match pick {
+            EffectCellPick::Trigger { .. } => effect.trigger_cell,
+            EffectCellPick::Action { action_index, .. } => match effect.actions.get(action_index) {
+                Some(EffectAction::Teleport { x, y })
+                | Some(EffectAction::ClearBlocked { x, y })
+                | Some(EffectAction::OpenDoor { x, y, .. }) => Some((*x, *y)),
+                _ => None,
+            },
+        };
+        if let Some((cx, cy)) = pick_cell
             && cx >= 0
             && cy >= 0
             && (cx as usize) < ed.width
@@ -13999,6 +14028,9 @@ fn open_effect_action_value_editor(ed: &mut EditorState, effect_index: usize, ac
         "spawn" => {
             start_spawn_edit(ed, effect_index, Some(action_index));
         }
+        "abrir" | "teleport" | "despejar" => {
+            start_effect_action_cell_pick(ed, effect_index, action_index);
+        }
         "objetivo" => {
             ed.status = "La acción «Marcar objetivo» no necesita valor.".to_string();
         }
@@ -15081,7 +15113,7 @@ fn start_effect_cell_pick(ed: &mut EditorState, effect_index: usize) {
     let id = effect.id.clone();
     ed.effect_edit = None;
     ed.effect_edit_hold = None;
-    ed.effect_cell_pick = Some(effect_index);
+    ed.effect_cell_pick = Some(EffectCellPick::Trigger { effect_index });
     ed.effect_index = effect_index;
     ed.status = format!(
         "Casilla del efecto '{id}': haz clic izquierdo en una casilla del mapa · Esc o clic derecho cancela"
@@ -15124,6 +15156,163 @@ fn set_effect_cell(
     ed.push_history();
     ed.effects[effect_index].trigger_cell = Some((x, y));
     Ok(())
+}
+
+fn start_effect_action_cell_pick(ed: &mut EditorState, effect_index: usize, action_index: usize) {
+    let Some(action) = ed
+        .effects
+        .get(effect_index)
+        .and_then(|effect| effect.actions.get(action_index))
+        .cloned()
+    else {
+        return;
+    };
+    let kind = effect_action_kind(&action);
+    let hint = match kind {
+        "abrir" => "Elige la puerta en el mapa: haz clic sobre ella · Esc o clic derecho cancela",
+        "teleport" => {
+            "Elige la casilla de destino en el mapa: clic izquierdo · Esc o clic derecho cancela"
+        }
+        "despejar" => {
+            "Elige la casilla a despejar en el mapa: clic izquierdo · Esc o clic derecho cancela"
+        }
+        _ => return,
+    };
+    ed.effect_edit = None;
+    ed.effect_edit_hold = None;
+    ed.effect_cell_pick = Some(EffectCellPick::Action {
+        effect_index,
+        action_index,
+    });
+    ed.effect_index = effect_index;
+    ed.status = hint.to_string();
+}
+
+/// Asigna la casilla de una acción `teleport` o `despejar` elegida en el mapa.
+fn set_effect_action_cell(
+    ed: &mut EditorState,
+    effect_index: usize,
+    action_index: usize,
+    x: i32,
+    y: i32,
+) -> Result<String, String> {
+    let Some(action) = ed
+        .effects
+        .get(effect_index)
+        .and_then(|effect| effect.actions.get(action_index))
+        .cloned()
+    else {
+        return Err("Acción no encontrada.".to_string());
+    };
+    if x < 0 || y < 0 || x >= ed.width as i32 || y >= ed.height as i32 {
+        return Err(format!("La casilla ({x},{y}) está fuera del mapa."));
+    }
+    match action {
+        EffectAction::Teleport { x: ox, y: oy } => {
+            if matches!(ed.tile_at(x, y), Tile::Wall | Tile::Blocked) {
+                return Err(format!("La casilla ({x},{y}) es un muro o roca."));
+            }
+            if (ox, oy) == (x, y) {
+                return Ok(format!("Destino del efecto: ({x}, {y})."));
+            }
+            ed.push_history();
+            ed.effects[effect_index].actions[action_index] = EffectAction::Teleport { x, y };
+            Ok(format!("Destino del efecto: ({x}, {y})."))
+        }
+        EffectAction::ClearBlocked { x: ox, y: oy } => {
+            if (ox, oy) == (x, y) {
+                return Ok(format!("Casilla a despejar: ({x}, {y})."));
+            }
+            ed.push_history();
+            ed.effects[effect_index].actions[action_index] = EffectAction::ClearBlocked { x, y };
+            Ok(format!("Casilla a despejar: ({x}, {y})."))
+        }
+        _ => Err("Esta acción no usa una casilla del mapa.".to_string()),
+    }
+}
+
+fn set_effect_action_door(
+    ed: &mut EditorState,
+    effect_index: usize,
+    action_index: usize,
+    door_x: i32,
+    door_y: i32,
+    dir: u8,
+) -> Result<String, String> {
+    if !ed
+        .doors
+        .iter()
+        .any(|d| d.x == door_x && d.y == door_y && d.dir == dir)
+    {
+        return Err("No hay ninguna puerta en esa casilla.".to_string());
+    }
+    if ed
+        .effects
+        .get(effect_index)
+        .and_then(|effect| effect.actions.get(action_index))
+        .is_none()
+    {
+        return Err("Acción no encontrada.".to_string());
+    }
+    let current = ed.effects[effect_index].actions[action_index].clone();
+    if let EffectAction::OpenDoor { x, y, dir: d } = current
+        && (x, y, d) == (door_x, door_y, dir)
+    {
+        return Ok(format!(
+            "Puerta del efecto: ({door_x}, {door_y}) borde {}.",
+            if dir == 0 { "E" } else { "S" }
+        ));
+    }
+    ed.push_history();
+    ed.effects[effect_index].actions[action_index] = EffectAction::OpenDoor {
+        x: door_x,
+        y: door_y,
+        dir,
+    };
+    Ok(format!(
+        "Puerta del efecto: ({door_x}, {door_y}) borde {}.",
+        if dir == 0 { "E" } else { "S" }
+    ))
+}
+
+fn pick_effect_door_at(
+    ed: &mut EditorState,
+    effect_index: usize,
+    action_index: usize,
+    mx: f32,
+    my: f32,
+    cell: Option<(i32, i32)>,
+) -> Result<String, String> {
+    if mx >= 0.0
+        && my >= 0.0
+        && let Some(i) = door_hit_at_pixel(ed, mx, my)
+        && let Some(door) = ed.doors.get(i)
+    {
+        let (dx, dy, dir) = (door.x, door.y, door.dir);
+        return set_effect_action_door(ed, effect_index, action_index, dx, dy, dir);
+    }
+    let Some((cx, cy)) = cell else {
+        return Err("Haz clic sobre una puerta del mapa.".to_string());
+    };
+    let mut candidates: Vec<(i32, i32, u8)> = Vec::new();
+    for door in &ed.doors {
+        let (nx, ny) = crate::map::Map::edge_neighbor(door.x, door.y, door.dir);
+        let incident = (door.x == cx && door.y == cy) || (nx == cx && ny == cy);
+        if incident
+            && !candidates
+                .iter()
+                .any(|&(x, y, d)| x == door.x && y == door.y && d == door.dir)
+        {
+            candidates.push((door.x, door.y, door.dir));
+        }
+    }
+    match candidates.len() {
+        0 => Err("No hay ninguna puerta en esa casilla.".to_string()),
+        _ => {
+            let (dx, dy, dir) = candidates[0];
+            set_effect_action_door(ed, effect_index, action_index, dx, dy, dir)
+        }
+    }
 }
 
 fn start_effect_radius_edit(ed: &mut EditorState, effect_index: usize) {
@@ -15751,7 +15940,17 @@ fn draw_effects_body(ed: &EditorState, assets: &Assets, body: Rect) {
     );
     let (cell_rect, radius_rect) = effect_cell_rects(detail);
     let cell_trigger = effect_trigger_uses_cell(effect.trigger);
-    let picking_cell = ed.effect_cell_pick == Some(idx);
+    let picking_cell = matches!(
+        ed.effect_cell_pick,
+        Some(EffectCellPick::Trigger { effect_index }) if effect_index == idx
+    );
+    let picking_action_index = match ed.effect_cell_pick {
+        Some(EffectCellPick::Action {
+            effect_index,
+            action_index,
+        }) if effect_index == idx => Some(action_index),
+        _ => None,
+    };
     let editing_cell = picking_cell
         || ed
             .effect_edit
@@ -16003,9 +16202,10 @@ fn draw_effects_body(ed: &EditorState, assets: &Assets, body: Rect) {
         };
         let row_rect = effect_section_row_rect(act_list, row);
         let hover = point_in_rect(row_rect, mp);
-        let editing = ed.effect_edit.as_ref().is_some_and(|edit| {
-            edit.field == 3 && edit.effect_index == idx && edit.target_index == act_idx
-        });
+        let editing = picking_action_index == Some(act_idx)
+            || ed.effect_edit.as_ref().is_some_and(|edit| {
+                edit.field == 3 && edit.effect_index == idx && edit.target_index == act_idx
+            });
         draw_rectangle(
             row_rect.x,
             row_rect.y,
@@ -16103,13 +16303,35 @@ fn draw_effects_body(ed: &EditorState, assets: &Assets, body: Rect) {
         );
     }
 
-    let footer = if ed.effect_cell_pick == Some(idx) {
-        let current = effect
-            .trigger_cell
-            .map(|(x, y)| format!("({x},{y})"))
-            .unwrap_or_else(|| "sin casilla".to_string());
-        "Elige la casilla en el mapa: clic izquierdo elige · Esc / clic derecho cancela".to_string()
-            + &format!(" · actual {current}")
+    let pick_for_selected = ed
+        .effect_cell_pick
+        .filter(|pick| pick.effect_index() == idx);
+    let footer = if let Some(pick) = pick_for_selected {
+        match pick {
+            EffectCellPick::Trigger { .. } => {
+                let current = effect
+                    .trigger_cell
+                    .map(|(x, y)| format!("({x},{y})"))
+                    .unwrap_or_else(|| "sin casilla".to_string());
+                format!(
+                    "Elige la casilla en el mapa: clic izquierdo elige · Esc / clic derecho cancela · actual {current}"
+                )
+            }
+            EffectCellPick::Action { action_index, .. } => {
+                let kind = effect
+                    .actions
+                    .get(action_index)
+                    .map(effect_action_kind)
+                    .unwrap_or("");
+                let what = match kind {
+                    "abrir" => "Haz clic sobre una puerta del mapa",
+                    "teleport" => "Elige la casilla de destino en el mapa",
+                    "despejar" => "Elige la casilla a despejar en el mapa",
+                    _ => "Elige la casilla en el mapa",
+                };
+                format!("{what} · Esc / clic derecho cancela")
+            }
+        }
     } else if let Some(edit) = &ed.effect_edit {
         let label = effect_edit_label(effect, edit);
         crate::gfx::menu::ellipsis(
@@ -16126,7 +16348,7 @@ fn draw_effects_body(ed: &EditorState, assets: &Assets, body: Rect) {
         detail.x + 12.0,
         detail.y + detail.h - 8.0,
         10.0,
-        if ed.effect_edit.is_some() || ed.effect_cell_pick == Some(idx) {
+        if ed.effect_edit.is_some() || pick_for_selected.is_some() {
             crate::gfx::theme::active().gold
         } else {
             crate::gfx::theme::active().text_muted
@@ -19840,20 +20062,48 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                 );
                 return EditorOutcome::Continue;
             }
-            if let Some(effect_index) = ed.effect_cell_pick {
-                if is_mouse_button_pressed(MouseButton::Left)
-                    && !over_panel
-                    && let Some((x, y)) = cell
-                {
-                    match set_effect_cell(ed, effect_index, x, y) {
-                        Ok(()) => {
-                            let id = ed
+            if let Some(pick) = ed.effect_cell_pick {
+                if is_mouse_button_pressed(MouseButton::Left) && !over_panel {
+                    let clicked = cell;
+                    let result = match pick {
+                        EffectCellPick::Trigger { effect_index } => {
+                            if let Some((x, y)) = clicked {
+                                set_effect_cell(ed, effect_index, x, y).map(|()| {
+                                    let id = ed
+                                        .effects
+                                        .get(effect_index)
+                                        .map(|effect| effect.id.clone())
+                                        .unwrap_or_default();
+                                    format!("Casilla del efecto '{id}': ({x}, {y}).")
+                                })
+                            } else {
+                                Err("Haz clic dentro del tablero.".to_string())
+                            }
+                        }
+                        EffectCellPick::Action {
+                            effect_index,
+                            action_index,
+                        } => {
+                            let is_door = ed
                                 .effects
                                 .get(effect_index)
-                                .map(|effect| effect.id.clone())
-                                .unwrap_or_default();
+                                .and_then(|effect| effect.actions.get(action_index))
+                                .is_some_and(|action| {
+                                    matches!(action, EffectAction::OpenDoor { .. })
+                                });
+                            if is_door {
+                                pick_effect_door_at(ed, effect_index, action_index, mx, my, clicked)
+                            } else if let Some((x, y)) = clicked {
+                                set_effect_action_cell(ed, effect_index, action_index, x, y)
+                            } else {
+                                Err("Haz clic dentro del tablero.".to_string())
+                            }
+                        }
+                    };
+                    match result {
+                        Ok(msg) => {
                             ed.effect_cell_pick = None;
-                            ed.status = format!("Casilla del efecto '{id}': ({x}, {y}).");
+                            ed.status = msg;
                         }
                         Err(err) => ed.status = err,
                     }
@@ -24837,7 +25087,10 @@ ataque = 2,1\n";
         assert_eq!(ed.effects[0].trigger_cell, Some((0, 0)));
 
         start_effect_cell_pick(&mut ed, 0);
-        assert_eq!(ed.effect_cell_pick, Some(0));
+        assert_eq!(
+            ed.effect_cell_pick,
+            Some(EffectCellPick::Trigger { effect_index: 0 })
+        );
         assert!(ed.effect_edit.is_none());
         assert!(ed.status.contains("clic"));
         set_effect_cell(&mut ed, 0, 5, 4).unwrap();
@@ -24856,6 +25109,64 @@ ataque = 2,1\n";
         ed.tiles[0] = Tile::Wall;
         set_effect_cell(&mut ed, 0, 0, 0).unwrap();
         assert_eq!(ed.effects[0].trigger_cell, Some((0, 0)));
+    }
+
+    #[test]
+    fn effect_action_cell_picker_assigns_teleport_clear_and_door() {
+        use crate::map::DoorKind;
+        use crate::map::map::DoorEdge;
+        let mut ed = floor_editor(8, 8, 1);
+        add_mission_effect(&mut ed);
+        ed.effects[0].actions = vec![
+            EffectAction::Teleport { x: 1, y: 1 },
+            EffectAction::ClearBlocked { x: 1, y: 1 },
+            EffectAction::OpenDoor { x: 1, y: 1, dir: 0 },
+        ];
+        ed.doors.push(DoorEdge {
+            x: 3,
+            y: 2,
+            dir: 0,
+            open: false,
+            secret: false,
+            was_secret: false,
+            double: false,
+            kind: DoorKind::Normal,
+        });
+
+        open_effect_action_value_editor(&mut ed, 0, 0);
+        assert_eq!(
+            ed.effect_cell_pick,
+            Some(EffectCellPick::Action {
+                effect_index: 0,
+                action_index: 0,
+            })
+        );
+        set_effect_action_cell(&mut ed, 0, 0, 5, 4).unwrap();
+        assert_eq!(
+            ed.effects[0].actions[0],
+            EffectAction::Teleport { x: 5, y: 4 }
+        );
+        ed.tiles[0] = Tile::Wall;
+        assert!(set_effect_action_cell(&mut ed, 0, 0, 0, 0).is_err());
+        set_effect_action_cell(&mut ed, 0, 1, 0, 0).unwrap();
+        assert_eq!(
+            ed.effects[0].actions[1],
+            EffectAction::ClearBlocked { x: 0, y: 0 }
+        );
+
+        open_effect_action_value_editor(&mut ed, 0, 2);
+        assert!(matches!(
+            ed.effect_cell_pick,
+            Some(EffectCellPick::Action {
+                effect_index: 0,
+                action_index: 2,
+            })
+        ));
+        pick_effect_door_at(&mut ed, 0, 2, -1.0, -1.0, Some((3, 2))).unwrap();
+        assert_eq!(
+            ed.effects[0].actions[2],
+            EffectAction::OpenDoor { x: 3, y: 2, dir: 0 }
+        );
     }
 
     #[test]
