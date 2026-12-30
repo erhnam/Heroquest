@@ -244,23 +244,21 @@ fn cover_backdrop(assets: &Assets, w: f32, h: f32) -> bool {
         backdrop(assets, w, h);
         return false;
     }
-    let scale = (w / tw).max(h / th);
-    let (dw, dh) = (tw * scale, th * scale);
-    let dx = (w - dw) / 2.0;
-    // Alineado arriba: el logo y el título siempre quedan visibles.
-    let dy = 0.0_f32.min(h - dh);
+    // La portada se escala exactamente al tamaño de la ventana: ocupa todo
+    // el fondo, sin recortes del logo ni bandas de otro fondo.
+    let _ = (tw, th);
     draw_texture_ex(
         &tex,
-        dx,
-        dy,
+        0.0,
+        0.0,
         Color::new(0.98, 0.95, 0.92, 1.0),
         DrawTextureParams {
-            dest_size: Some(vec2(dw, dh)),
+            dest_size: Some(vec2(w, h)),
             ..Default::default()
         },
     );
     // Scrim muy suave para mantener legibles los paneles del menú.
-    draw_rectangle(0.0, 0.0, w, h, Color::new(0.02, 0.015, 0.028, 0.16));
+    draw_rectangle(0.0, 0.0, w, h, Color::new(0.02, 0.015, 0.028, 0.10));
     true
 }
 
