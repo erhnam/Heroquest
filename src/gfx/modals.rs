@@ -241,11 +241,9 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
             const OK_H: f32 = 46.0;
             const OK_GAP: f32 = 10.0;
             const HINT_H: f32 = 18.0;
-            const STEP_H: f32 = 34.0;
-            const STEP_GAP: f32 = 8.0;
             let grid_h = rows as f32 * (die + 10.0) - 10.0;
             let tray_h = TRAY_PAD * 2.0 + grid_h;
-            let body_h = TOP_PAD + tray_h + DICE_GAP + STEP_H + STEP_GAP + OK_H + OK_GAP + HINT_H;
+            let body_h = TOP_PAD + tray_h + DICE_GAP + OK_H + OK_GAP + HINT_H;
             let h = (body_h + 66.0).clamp(180.0, screen_height() - 60.0);
             let area = super::menu::modal_frame(&title, w, h);
             let mouse = mouse_position();
@@ -276,81 +274,20 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
                 draw_tray_die(assets, path.as_str(), dx, dy, die, scale, bounce);
             }
             let mut y = tray_rect.y + tray_h + DICE_GAP;
-            let current = game
-                .turn
-                .pending_move
-                .unwrap_or(faces.len() as u8)
-                .clamp(1, 8);
-            let dec = Rect::new(area.x + area.w / 2.0 - 150.0, y, 44.0, STEP_H);
-            let inc = Rect::new(area.x + area.w / 2.0 + 106.0, y, 44.0, STEP_H);
-            let dec_hover = super::ui::point_in(dec, mp);
-            let inc_hover = super::ui::point_in(inc, mp);
-            let mut adjusted = false;
-            if super::ui::button(
-                dec,
-                "-",
-                super::ui::ButtonKind::Secondary,
-                dec_hover,
-                false,
-                current > 1,
-                clicked,
-            ) {
-                ui.push(crate::Action::AdjustMove { delta: -1 });
-                let new_faces: Vec<u8> = (0..current - 1)
-                    .map(|_| macroquad::rand::gen_range(1, 7) as u8)
-                    .collect();
-                ui.move_tray = Some(super::state::MoveTray {
-                    faces: new_faces,
-                    rolling: true,
-                    land_at: now + 0.5,
-                });
-                adjusted = true;
-            }
-            if super::ui::button(
-                inc,
-                "+",
-                super::ui::ButtonKind::Secondary,
-                inc_hover,
-                false,
-                current < 8,
-                clicked,
-            ) {
-                ui.push(crate::Action::AdjustMove { delta: 1 });
-                let new_faces: Vec<u8> = (0..current + 1)
-                    .map(|_| macroquad::rand::gen_range(1, 7) as u8)
-                    .collect();
-                ui.move_tray = Some(super::state::MoveTray {
-                    faces: new_faces,
-                    rolling: true,
-                    land_at: now + 0.5,
-                });
-                adjusted = true;
-            }
-            super::menu::text_centered(
-                &format!("Dados de movimiento: {current}"),
-                area.x + area.w / 2.0,
-                y + 22.0,
-                15.0,
-                super::theme::active().gold_hi,
-            );
-            y += STEP_H + STEP_GAP;
 
             let ok = Rect::new(area.x + area.w / 2.0 - 115.0, y, 230.0, OK_H);
-            if !adjusted && tray_button(ok, "OK (Enter)", landed, mp, clicked) && landed {
+            if tray_button(ok, "OK (Enter)", landed, mp, clicked) && landed {
                 commit = true;
             }
             y += OK_H + OK_GAP;
             super::menu::text_centered(
-                "Ajusta los dados con − / + · Enter: tirar / continuar",
+                "Ajusta los dados en la barra superior · Enter: tirar / continuar",
                 area.x + area.w / 2.0,
                 y + 13.0,
                 13.0,
                 super::menu::MUTED,
             );
-            if !adjusted
-                && landed
-                && (is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::Space))
-            {
+            if landed && (is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::Space)) {
                 commit = true;
             }
             if is_key_pressed(KeyCode::Escape) {

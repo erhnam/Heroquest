@@ -65,6 +65,10 @@ struct Btn {
 fn buttons(game: &GameState, ui: &UiState) -> Vec<Btn> {
     let hero_turn =
         game.phase == Phase::HeroTurn && ui.modal == Modal::None && ui.dice_queue.is_empty();
+    let adjust_turn = hero_turn
+        || (game.phase == Phase::HeroTurn
+            && ui.modal == Modal::MoveChoice
+            && ui.dice_queue.is_empty());
     let pending = game.turn.pending_move;
     let in_trapdoor = game.current_hero().is_some_and(|h| h.in_trapdoor);
     let can_act = game.turn.can_take_action();
@@ -100,7 +104,7 @@ fn buttons(game: &GameState, ui: &UiState) -> Vec<Btn> {
         Btn {
             id: "dec",
             label: "-".into(),
-            enabled: hero_turn && pending.is_some_and(|n| n > 1),
+            enabled: adjust_turn && pending.is_some_and(|n| n > 1),
         },
         Btn {
             id: "count",
@@ -110,7 +114,7 @@ fn buttons(game: &GameState, ui: &UiState) -> Vec<Btn> {
         Btn {
             id: "inc",
             label: "+".into(),
-            enabled: hero_turn && pending.is_some_and(|n| n < 8),
+            enabled: adjust_turn && pending.is_some_and(|n| n < 8),
         },
         Btn {
             id: "atacar",
@@ -211,6 +215,8 @@ fn disabled_reason(game: &GameState, ui: &UiState, id: &str) -> String {
                 "No te quedan acciones para buscar.".to_string()
             }
         }
+        "dec" => "Mínimo 1 dado de movimiento.".to_string(),
+        "inc" => "Máximo 8 dados de movimiento.".to_string(),
         _ => "No disponible ahora mismo.".to_string(),
     }
 }
@@ -427,11 +433,39 @@ fn layout_for(btns: &[Btn], show_panel: bool) -> ToolbarLayout {
     compute_layout_with(x0, x1, scale, btns, &|s, px| measure_px(s, px))
 }
 
+/// Ajusta los dados de movimiento pendientes. Si la bandeja está abierta,
+/// regenera las caras y reinicia la animación para que coincida con la barra.
+fn adjust_move_dice(game: &GameState, ui: &mut UiState, delta: i8) {
+    let current = game
+        .turn
+        .pending_move
+        .or_else(|| ui.move_tray.as_ref().map(|t| t.faces.len() as u8))
+        .unwrap_or(1)
+        .clamp(1, 8);
+    let next = (current as i16 + delta as i16).clamp(1, 8) as u8;
+    if next == current {
+        return;
+    }
+    ui.push(Action::AdjustMove {
+        delta: next as i8 - current as i8,
+    });
+    if ui.modal == Modal::MoveChoice {
+        let faces = (0..next)
+            .map(|_| macroquad::rand::gen_range(1, 7) as u8)
+            .collect();
+        ui.move_tray = Some(super::state::MoveTray {
+            faces,
+            rolling: true,
+            land_at: get_time() + 0.5,
+        });
+    }
+}
+
 /// Clicks de la barra. Llamar desde `input::poll` antes que el tablero.
 /// Devuelve como mucho una `Action` (Fin de turno); lo demás muta `ui`.
 pub fn poll(game: &GameState, ui: &mut UiState) -> Option<Action> {
     if game.phase != Phase::HeroTurn
-        || ui.modal != Modal::None
+        || !matches!(ui.modal, Modal::None | Modal::MoveChoice)
         || !ui.dice_queue.is_empty()
         || ui.enemy_busy()
     {
@@ -448,6 +482,14 @@ pub fn poll(game: &GameState, ui: &mut UiState) -> Option<Action> {
     let layout = layout_for(&btns, ui.debug_revealed);
     let hit = layout.rects.iter().find(|(_, r)| r.contains(vec2(mx, my)));
     let (id, _) = hit?;
+    if ui.modal == Modal::MoveChoice {
+        match *id {
+            "dec" => adjust_move_dice(game, ui, -1),
+            "inc" => adjust_move_dice(game, ui, 1),
+            _ => {}
+        }
+        return None;
+    }
     match *id {
         "mover" => {
             if game.current_hero().is_some_and(|h| h.in_trapdoor) {
@@ -465,11 +507,11 @@ pub fn poll(game: &GameState, ui: &mut UiState) -> Option<Action> {
             None
         }
         "dec" => {
-            ui.push(Action::AdjustMove { delta: -1 });
+            adjust_move_dice(game, ui, -1);
             None
         }
         "inc" => {
-            ui.push(Action::AdjustMove { delta: 1 });
+            adjust_move_dice(game, ui, 1);
             None
         }
         "atacar" => {

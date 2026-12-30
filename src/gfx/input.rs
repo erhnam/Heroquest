@@ -61,6 +61,10 @@ pub fn poll(state: &mut UiState, game: &GameState, layout: &BoardLayout) -> Opti
     let clicked = is_mouse_button_pressed(MouseButton::Left) && !ui_captured;
 
     if state.modal != Modal::None {
+        if state.modal == Modal::MoveChoice {
+            // La barra superior sigue activa para ajustar los dados de movimiento.
+            return super::toolbar::poll(game, state);
+        }
         // Modales que gestionan su propio input (incluido el cierre) en draw.
         if matches!(
             state.modal,
