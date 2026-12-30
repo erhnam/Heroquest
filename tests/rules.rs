@@ -555,10 +555,18 @@ fn explorer_crosses_pits() {
     let mut dice = ScriptedDice::new(vec![]);
     let mut turn = turn_with(6);
     let body_before = board.entity(hero).unwrap().vitality.body;
-    board.move_step(hero, Direction::East, &mut turn, &mut dice);
+    let events = board.move_step(hero, Direction::East, &mut turn, &mut dice);
     assert_eq!(board.entity(hero).unwrap().vitality.body, body_before);
     assert!(!board.entity(hero).unwrap().in_pit);
     assert!(!turn.turn_over);
+    assert!(
+        events.iter().any(|e| matches!(
+            e,
+            Event::Info(text) if text.contains("cruza el foso") && text.contains("sin caer")
+        )),
+        "la Exploradora debe indicar en el registro que cruza el foso: {:?}",
+        events.iter().map(Event::text).collect::<Vec<_>>()
+    );
 }
 
 // Flujo de partida: el estado avanza de héroe en héroe y detecta victoria.

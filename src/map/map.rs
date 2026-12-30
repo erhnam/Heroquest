@@ -275,6 +275,11 @@ pub enum EffectTrigger {
     EndTurn,
     /// Al empezar cada turno de Zargon (una vez por ronda).
     ZargonTurn,
+    /// Al pisar un Héroe una casilla concreta (`trigger_cell`).
+    StepCell,
+    /// Al acercarse un Héroe a `trigger_radius` casillas o menos de
+    /// `trigger_cell` (distancia Manhattan, entrando desde fuera del radio).
+    NearCell,
 }
 
 /// Condición que debe cumplirse para que un efecto se dispare. Se evalúan
@@ -359,6 +364,12 @@ pub struct MissionEffect {
     /// Si es `true`, el efecto puede dispararse más de una vez.
     #[serde(default)]
     pub repeat: bool,
+    /// Casilla objetivo para los disparadores `StepCell` / `NearCell`.
+    #[serde(default)]
+    pub trigger_cell: Option<(i32, i32)>,
+    /// Radio en casillas para `NearCell` (distancia Manhattan).
+    #[serde(default)]
+    pub trigger_radius: u32,
 }
 
 /// Refuerzos que aparecen al principio de cada turno de Zargon.
@@ -4422,8 +4433,14 @@ fn parse_effect_trigger(value: &str) -> Result<EffectTrigger, String> {
         "buscar_trampas" | "search_traps" => Ok(EffectTrigger::SearchTraps),
         "fin_turno" | "end_turn" => Ok(EffectTrigger::EndTurn),
         "turno_zargon" | "zargon_turn" | "enemy_turn" => Ok(EffectTrigger::ZargonTurn),
+        "pisar_casilla" | "pisar" | "step_cell" | "enter_cell" | "step" => {
+            Ok(EffectTrigger::StepCell)
+        }
+        "cerca_casilla" | "cerca" | "proximidad" | "near_cell" | "near" | "radio" => {
+            Ok(EffectTrigger::NearCell)
+        }
         other => Err(format!(
-            "Disparador de efecto desconocido: '{other}' (inicio, entrar_sala, buscar_tesoro, matar, buscar_trampas, fin_turno, turno_zargon)"
+            "Disparador de efecto desconocido: '{other}' (inicio, entrar_sala, buscar_tesoro, matar, buscar_trampas, fin_turno, turno_zargon, pisar_casilla, cerca_casilla)"
         )),
     }
 }
@@ -4608,6 +4625,49 @@ fn validate_effect(
             effect.id
         ));
     }
+    if matches!(
+        effect.trigger,
+        EffectTrigger::StepCell | EffectTrigger::NearCell
+    ) {
+        let Some((x, y)) = effect.trigger_cell else {
+            return Err(format!(
+                "El efecto '{}' necesita 'casilla = x, y' para el disparador {}",
+                effect.id,
+                match effect.trigger {
+                    EffectTrigger::StepCell => "pisar_casilla",
+                    _ => "cerca_casilla",
+                }
+            ));
+        };
+        if x < 0 || y < 0 || x as usize >= width || y as usize >= height {
+            return Err(format!(
+                "La casilla ({x},{y}) del efecto '{}' está fuera del mapa",
+                effect.id
+            ));
+        }
+        let idx = y as usize * width + x as usize;
+        if matches!(tiles.get(idx), Some(Tile::Wall | Tile::Blocked)) {
+            return Err(format!(
+                "La casilla ({x},{y}) del efecto '{}' es un muro o roca",
+                effect.id
+            ));
+        }
+        if effect.trigger == EffectTrigger::NearCell && effect.trigger_radius == 0 {
+            return Err(format!(
+                "El efecto '{}' con cerca_casilla necesita un radio mayor que 0",
+                effect.id
+            ));
+        }
+        if let Some(room) = effect.room {
+            let actual = room_ids[y as usize][x as usize];
+            if room > 0 && actual != room {
+                return Err(format!(
+                    "El efecto '{}' declara sala {room} pero su casilla ({x},{y}) pertenece a la sala {actual}",
+                    effect.id
+                ));
+            }
+        }
+    }
     if let Some(room) = effect.room
         && room > max_room
     {
@@ -4770,6 +4830,8 @@ fn parse_effects(
                 requires: Vec::new(),
                 actions: Vec::new(),
                 repeat: false,
+                trigger_cell: None,
+                trigger_radius: 0,
             });
             continue;
         }
@@ -4791,6 +4853,16 @@ fn parse_effects(
             "requiere" | "requires" => effect.requires.push(parse_effect_condition(value)?),
             "accion" | "acción" | "action" => effect.actions.push(parse_effect_action(value)?),
             "repetir" | "repeat" => effect.repeat = parse_effect_bool(value)?,
+            "casilla" | "celda" | "cell" | "trigger_cell" => {
+                let pos = parse_position(value)
+                    .map_err(|_| format!("Casilla de efecto inválida en '{line}' (usa x, y)"))?;
+                effect.trigger_cell = Some((pos.x, pos.y));
+            }
+            "radio" | "distancia" | "radius" | "trigger_radius" => {
+                effect.trigger_radius = value
+                    .parse::<u32>()
+                    .map_err(|_| format!("Radio de efecto inválido en '{line}'"))?;
+            }
             other => return Err(format!("Clave de efecto desconocida: '{other}'")),
         }
     }

@@ -124,7 +124,7 @@ impl LootPile {
     }
 }
 
-#[derive(Default)]
+#[derive(Clone, Copy, Default)]
 pub struct EffectContext<'a> {
     /// Héroe que dispara el efecto (buscador, el que entra en la sala...).
     pub hero: Option<EntityId>,
@@ -134,6 +134,12 @@ pub struct EffectContext<'a> {
     pub dead_enemy_name: Option<&'a str>,
     /// Raza del monstruo muerto (disparador `matar`).
     pub dead_enemy_race: Option<&'a str>,
+    /// Casilla de origen del movimiento (disparadores `pisar_casilla` y
+    /// `cerca_casilla`).
+    pub from: Option<Position>,
+    /// Casilla de destino del movimiento (disparadores `pisar_casilla` y
+    /// `cerca_casilla`).
+    pub to: Option<Position>,
 }
 
 /// Ficha de Hielo Mágico colocada por Muro de Hielo o Puente de Hielo.
@@ -200,6 +206,7 @@ impl PendingEffectContext {
             room: self.room,
             dead_enemy_name: self.dead_enemy_name.as_deref(),
             dead_enemy_race: self.dead_enemy_race.as_deref(),
+            ..Default::default()
         }
     }
 }
@@ -2129,7 +2136,35 @@ impl Board {
             .effects
             .iter()
             .filter(|effect| effect.trigger == trigger)
-            .filter(|effect| effect.room.is_none() || effect.room == context.room)
+            .filter(|effect| match effect.trigger {
+                EffectTrigger::StepCell => {
+                    let Some((x, y)) = effect.trigger_cell else {
+                        return false;
+                    };
+                    let landed = context.to.is_some_and(|to| to.x == x && to.y == y);
+                    landed
+                        && effect
+                            .room
+                            .is_none_or(|room| self.map.room_id_at(x, y) == room)
+                }
+                EffectTrigger::NearCell => {
+                    let (Some(from), Some(to)) = (context.from, context.to) else {
+                        return false;
+                    };
+                    let Some((x, y)) = effect.trigger_cell else {
+                        return false;
+                    };
+                    let before = (from.x - x).abs() + (from.y - y).abs();
+                    let after = (to.x - x).abs() + (to.y - y).abs();
+                    let radius = effect.trigger_radius as i32;
+                    after <= radius
+                        && before > radius
+                        && effect
+                            .room
+                            .is_none_or(|room| self.map.room_id_at(x, y) == room)
+                }
+                _ => effect.room.is_none() || effect.room == context.room,
+            })
             .filter(|effect| effect.repeat || !self.fired_effects.contains(&effect.id))
             .cloned()
             .collect();
@@ -4352,11 +4387,15 @@ impl Board {
                     }
                     events.push(Event::Moved {
                         hero,
-                        name,
+                        name: name.clone(),
                         from,
                         to,
                         remaining: turn.movement_remaining,
                     });
+                    events.push(Event::Info(format!(
+                        "{name} cruza el foso de ({},{}) sin caer (habilidad de Exploradora).",
+                        to.x, to.y
+                    )));
                     let room = self.map.room_id_at(to.x, to.y);
                     if room > 0 && self.activate_room_at(room, to) {
                         events.push(Event::RoomRevealed { room });
@@ -10268,6 +10307,7 @@ impl Board {
                     room: Some(room),
                     dead_enemy_name: Some(&name),
                     dead_enemy_race: Some(&race),
+                    ..Default::default()
                 },
             ));
         }

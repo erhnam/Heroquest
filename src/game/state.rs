@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use crate::dice::{Dice, RandomDice};
 use crate::entity::hero::normalize_class;
 use crate::entity::shared::SpellEffect;
-use crate::entity::{Entity, EntityId};
+use crate::entity::{Entity, EntityId, Position};
 use crate::game::board::{Board, EffectContext};
 use crate::game::card_pool::CardPool;
 use crate::game::dungeon::{DungeonDeck, PendingEvent};
@@ -1077,6 +1077,18 @@ impl GameState {
                             self.process_room_effects_since(&mut events, 0);
                             if !self.board.has_pending_effect() {
                                 self.check_end(&mut events);
+                                // Un efecto de movimiento pudo activar el
+                                // mensaje justo al agotar el turno: se cierra
+                                // ahora que el jugador ya lo ha confirmado.
+                                if !self.is_finished()
+                                    && self.phase == Phase::HeroTurn
+                                    && self.turn.turn_over
+                                    && self.pending_treasure.is_none()
+                                    && self.pending_cast.is_none()
+                                    && self.active_hero.is_some()
+                                {
+                                    self.finish_hero_turn(&mut events);
+                                }
                             }
                         }
                     }
@@ -1306,7 +1318,8 @@ impl GameState {
                     self.board
                         .move_step(hero_id, dir, &mut self.turn, &mut *self.dice),
                 );
-                if !self.board.sharing_violation(hero_id) {
+                self.process_movement_effects(&mut events);
+                if !self.board.has_pending_effect() && !self.board.sharing_violation(hero_id) {
                     self.finish_hero_turn(&mut events);
                 }
                 self.commit(events);
@@ -1845,6 +1858,7 @@ impl GameState {
                 self.lost_heroes.push(class);
             }
         }
+        self.process_movement_effects(&mut events);
         events.extend(self.board.remove_dead(&mut *self.dice));
         self.process_room_effects(&mut events);
         if let Some(hero_id) = self.active_hero {
@@ -1884,6 +1898,7 @@ impl GameState {
             && self.pending_treasure.is_none()
             && self.pending_cast.is_none()
             && !keeping_turn_for_potion
+            && !self.board.has_pending_effect()
         {
             self.finish_hero_turn(&mut events);
         }
@@ -1924,6 +1939,37 @@ impl GameState {
             // moverse ni intentar trepar de una trampilla.
             self.turn.movement_total = n;
             self.turn.movement_remaining = n;
+        }
+    }
+
+    /// Dispara los efectos de misión ligados al movimiento: `pisar_casilla`
+    /// al llegar a una casilla concreta (incluidos teletransportes) y
+    /// `cerca_casilla` al entrar en su radio por primera vez desde fuera.
+    fn process_movement_effects(&mut self, events: &mut Vec<Event>) {
+        let transitions: Vec<(EntityId, Position, Position)> = events
+            .iter()
+            .filter_map(|event| match event {
+                Event::Moved { hero, from, to, .. } | Event::Teleported { hero, from, to, .. } => {
+                    Some((*hero, *from, *to))
+                }
+                _ => None,
+            })
+            .collect();
+        for (hero, from, to) in transitions {
+            if from == to {
+                continue;
+            }
+            let room = self.board.map.room_id_at(to.x, to.y);
+            let context = EffectContext {
+                hero: Some(hero),
+                room: (room > 0).then_some(room),
+                from: Some(from),
+                to: Some(to),
+                ..Default::default()
+            };
+            let mut triggered = self.board.fire_effects(EffectTrigger::StepCell, context);
+            triggered.extend(self.board.fire_effects(EffectTrigger::NearCell, context));
+            events.extend(triggered);
         }
     }
 

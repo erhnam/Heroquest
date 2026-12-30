@@ -827,3 +827,194 @@ fn end_turn_effect_spawns_before_enemy_phase_after_ok() {
         "tras el turno de Zargon vuelve a empezar el turno de los héroes"
     );
 }
+
+#[test]
+fn parses_and_validates_step_and_near_cell_triggers() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         [EFFECT]\n\
+         id = al_pisar\n\
+         trigger = pisar_casilla\n\
+         casilla = 3, 1\n\
+         accion = flag:pisada\n\
+         id = al_acercarse\n\
+         trigger = cerca_casilla\n\
+         casilla = 5, 1\n\
+         radio = 2\n\
+         repetir = si\n\
+         accion = flag:cerca",
+    )
+    .unwrap();
+    assert_eq!(map.effects.len(), 2);
+    assert_eq!(map.effects[0].trigger, EffectTrigger::StepCell);
+    assert_eq!(map.effects[0].trigger_cell, Some((3, 1)));
+    assert_eq!(map.effects[0].trigger_radius, 0);
+    assert_eq!(map.effects[1].trigger, EffectTrigger::NearCell);
+    assert_eq!(map.effects[1].trigger_cell, Some((5, 1)));
+    assert_eq!(map.effects[1].trigger_radius, 2);
+    assert!(map.effects[1].repeat);
+
+    let base = "[TILES]\n\
+                #######\n\
+                #11111#\n\
+                #######\n\
+                [ENTITIES]\n\
+                Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+                [EFFECT]\n\
+                id = malo\n\
+                trigger = pisar_casilla\n";
+    let missing_cell = Map::parse(&format!("{base}accion = flag:x"))
+        .err()
+        .expect("falta casilla");
+    assert!(missing_cell.contains("necesita 'casilla"), "{missing_cell}");
+    let wall_cell = Map::parse(&format!("{base}casilla = 0, 0\naccion = flag:x"))
+        .err()
+        .expect("casilla en muro");
+    assert!(wall_cell.contains("muro o roca"), "{wall_cell}");
+    let zero_radius = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         [EFFECT]\n\
+         id = malo\n\
+         trigger = cerca_casilla\n\
+         casilla = 3, 1\n\
+         radio = 0\n\
+         accion = flag:x",
+    )
+    .err()
+    .expect("radio 0");
+    assert!(zero_radius.contains("radio mayor que 0"), "{zero_radius}");
+    let wrong_room = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         [EFFECT]\n\
+         id = malo\n\
+         trigger = pisar_casilla\n\
+         sala = 2\n\
+         casilla = 3, 1\n\
+         accion = flag:x",
+    )
+    .err()
+    .expect("sala incorrecta");
+    assert!(wrong_room.contains("pertenece a la sala 1"), "{wrong_room}");
+}
+
+#[test]
+fn step_cell_effect_fires_when_hero_steps_and_respects_repeat() {
+    let map = Map::parse(
+        "[TILES]\n\
+         ########\n\
+         #111111#\n\
+         ########\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         [EXIT]\n\
+         6, 1\n\
+         [EFFECT]\n\
+         id = pisar_una_vez\n\
+         trigger = pisar_casilla\n\
+         sala = 1\n\
+         casilla = 2, 1\n\
+         accion = flag:pisada\n\
+         accion = oro:5\n\
+         id = pisar_repetible\n\
+         trigger = pisar_casilla\n\
+         sala = 1\n\
+         casilla = 2, 1\n\
+         repetir = si\n\
+         accion = oro:1",
+    )
+    .unwrap();
+    let mut state = GameState::with_dice(map, Box::new(dice(vec![])));
+    let hero = hero_id(&state.board);
+    state.apply(Action::Step(Direction::East));
+    assert!(state.board.has_effect_flag("pisada"));
+    assert_eq!(state.board.entity(hero).unwrap().gold, 6);
+
+    // Salir y volver a pisar la casilla: el repetible suma otra moneda, el
+    // no repetible no vuelve a dispararse.
+    state.apply(Action::Step(Direction::East));
+    state.apply(Action::Step(Direction::West));
+    assert_eq!(state.board.entity(hero).unwrap().gold, 7);
+}
+
+#[test]
+fn near_cell_effect_fires_when_entering_radius_from_outside() {
+    let map = Map::parse(
+        "[TILES]\n\
+         ######\n\
+         #1111#\n\
+         ######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         [EXIT]\n\
+         4, 1\n\
+         [EFFECT]\n\
+         id = proximidad\n\
+         trigger = cerca_casilla\n\
+         casilla = 4, 1\n\
+         radio = 2\n\
+         repetir = si\n\
+         accion = oro:1",
+    )
+    .unwrap();
+    let mut state = GameState::with_dice(map, Box::new(dice(vec![])));
+    let hero = hero_id(&state.board);
+    // (1,1) está a distancia 3: aún no dispara.
+    assert_eq!(state.board.entity(hero).unwrap().gold, 0);
+    // (2,1) está a distancia 2: entra en el radio.
+    state.apply(Action::Step(Direction::East));
+    assert_eq!(state.board.entity(hero).unwrap().gold, 1);
+    // Moverse dentro del radio no lo vuelve a disparar.
+    state.apply(Action::Step(Direction::East));
+    assert_eq!(state.board.entity(hero).unwrap().gold, 1);
+    // Salir y volver a entrar sí lo dispara de nuevo.
+    state.apply(Action::Step(Direction::West));
+    state.apply(Action::Step(Direction::West));
+    assert_eq!(state.board.entity(hero).unwrap().gold, 1);
+    state.apply(Action::Step(Direction::East));
+    assert_eq!(state.board.entity(hero).unwrap().gold, 2);
+}
+
+#[test]
+fn step_cell_message_pauses_until_ok() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         [EFFECT]\n\
+         id = aviso_paso\n\
+         trigger = pisar_casilla\n\
+         casilla = 2, 1\n\
+         accion = mensaje:¡Has pisado la marca!\n\
+         accion = flag:aviso_ok",
+    )
+    .unwrap();
+    let mut state = GameState::with_dice(map, Box::new(dice(vec![])));
+    let events = state.apply(Action::Step(Direction::East));
+    assert!(state.board.has_pending_effect());
+    assert!(!state.board.has_effect_flag("aviso_ok"));
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::EffectMessage(t) if t.contains("pisado la marca")))
+    );
+    state.apply(Action::ResolveEffectMessage);
+    assert!(state.board.has_effect_flag("aviso_ok"));
+}

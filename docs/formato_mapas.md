@@ -719,6 +719,11 @@ accion = abrir:14,7,E
 - `accion`/`action`: acción. Se pueden poner varias; se ejecutan en orden.
 - `repetir`/`repeat`: `si` permite que el efecto vuelva a dispararse. Por
   defecto cada efecto se ejecuta una sola vez por misión.
+- `casilla`/`cell`: casilla objetivo `x, y` para `pisar_casilla` y
+  `cerca_casilla`. Debe ser transitable y, si el efecto declara `sala`, estar
+  dentro de esa sala.
+- `radio`/`radius`: radio en casillas (distancia Manhattan) para
+  `cerca_casilla`; debe ser mayor que 0.
 
 ### Disparadores
 
@@ -728,6 +733,26 @@ accion = abrir:14,7,E
 | `entrar_sala` | La primera vez que se revela una sala. |
 | `buscar_tesoro` | Al registrar una habitación con Buscar Tesoros. |
 | `matar` | Al morir un monstruo. |
+| `buscar_trampas` | Al registrar trampas con la acción Buscar Trampas. |
+| `fin_turno` | Al terminar el turno de un Héroe. |
+| `turno_zargon` | Al empezar cada turno de Zargon. |
+| `pisar_casilla` | Al pisar un Héroe la casilla `casilla = x, y` (también al teletransportarse a ella). |
+| `cerca_casilla` | Al entrar un Héroe en el radio `radio = N` de `casilla = x, y` desde fuera; mientras permanece dentro no se repite, y si `repetir = si` vuelve a dispararse al salir y entrar de nuevo. |
+
+```text
+[EFFECT]
+id = aviso_pasillo
+trigger = pisar_casilla
+casilla = 12, 7
+accion = mensaje:El suelo cruje bajo tus pies.
+accion = flag:paso_12_7
+id = emboscada_cercana
+trigger = cerca_casilla
+casilla = 18, 5
+radio = 2
+accion = mensaje:Unos pasos se acercan desde la oscuridad.
+accion = spawn:Orc,19,5,2
+```
 
 ### Condiciones
 
@@ -778,8 +803,9 @@ Notas de comportamiento:
 - Los efectos no repetibles se guardan con la partida: al cargar no vuelven a
   dispararse.
 - El editor gráfico incluye un paso **Efectos** para añadir, borrar y editar
-  efectos (id, disparador, sala, mensaje, objetivo y repetir) y `F5` guarda y
-  prueba la misión directamente. Al cargar cualquier misión guardada desde
+  efectos (id, disparador, sala, casilla/radio, mensaje, objetivo y repetir) y
+  `F5` guarda y prueba la misión directamente. En los disparadores de casilla
+  se editan `Casilla` (tecla `7`, formato `x,y`) y `Radio` (tecla `8`). Al cargar cualquier misión guardada desde
   la lista de entrada (o con `F9`) se conservan también las secciones y
   opciones que el editor no
   edita (misión, objetivo, notas, etiquetas, cerraduras, refuerzos, túneles,
@@ -1014,8 +1040,11 @@ Derrota al Señor de los Brujos con el Filo del Espíritu.
 - Todas las piezas de la paleta muestran una **vista previa translúcida** bajo
   el ratón antes de colocarlas (suelo, muros, puertas, trampas, escaleras,
   losetas de habitación, héroes, monstruos, muebles y capas). En la categoría
-  **Salas**, `D` activa **Dividir loseta**: arrastra un rectángulo dentro de
-  una loseta grande para pasarlo a otra sala (ID) sin cambiar la imagen. `R` gira la
+  **Salas**, `D` activa **Dividir loseta** (sala nueva) y la paleta ofrece
+  también **Dividir a pasillo** (sala 0): arrastra un rectángulo dentro de una
+  loseta grande para pasarlo a otra sala (ID) o a pasillo sin cambiar la
+  imagen. Las zonas convertidas en pasillo quedan conectadas sin muro ni
+  puerta entre sí (útil para bordear el exterior de una iglesia o edificio). `R` gira la
   vista previa; en escaleras, trampas, fosos, bloqueos y puertas de casilla el
   giro se guarda en `[TILE_ROT]` (las escaleras 2x2 en sus cuatro casillas).
   También hay brochas multipieza para **Bloqueo doble** (2x1), **Foso 2x1**
@@ -1331,12 +1360,13 @@ quieres conectar dos sub-salas, pon una puerta de borde en la línea divisoria
 ```
 
 En el editor visual abre la categoría **Salas** y elige **Dividir loseta**
-(tecla `D`), o arrastra directamente: con la herramienta activa dibuja un
-rectángulo dentro de la loseta y esas casillas pasan a un ID de sala nuevo
-conservando la imagen; el resto mantiene su ID. También puedes arrastrar una
-**línea completa de borde a borde** (una fila o columna de la loseta) para
-cortarla en dos mitades: la más pequeña recibe el ID nuevo. El `[ROOM_TILES]`
-guarda la sala principal y su rectángulo explícito.
+(tecla `D`) o **Dividir a pasillo**, o arrastra directamente: con la
+herramienta activa dibuja un rectángulo dentro de la loseta y esas casillas
+pasan a un ID de sala nuevo (o a pasillo 0) conservando la imagen; el resto
+mantiene su ID. También puedes arrastrar una **línea completa de borde a borde**
+(una fila o columna de la loseta) para cortarla en dos mitades: la más pequeña
+recibe el ID nuevo (o pasa a pasillo). El `[ROOM_TILES]` guarda la sala
+principal y su rectángulo explícito.
 
 Además, si una misma sala tiene regiones desconectadas (por ejemplo, una
 iglesia arriba y una franja de entrada abajo separadas por una tira de otro

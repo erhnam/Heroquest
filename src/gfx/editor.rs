@@ -958,6 +958,9 @@ pub enum PaletteAction {
     Room(u32),
     /// Herramienta para dividir una loseta de habitación en dos salas (IDs).
     SplitRoom,
+    /// Herramienta para dividir una loseta de habitación convirtiendo la zona
+    /// elegida en pasillo (sala 0), sin muro ni puerta entre pasillos.
+    SplitRoomCorridor,
     Hero(usize),
     Monster(usize),
     Furniture(usize),
@@ -1123,13 +1126,22 @@ pub fn palette_entries(category: PaletteCategory) -> Vec<PaletteEntry> {
             entries
         }
         PaletteCategory::Rooms => {
-            let mut entries = vec![PaletteEntry {
-                action: PaletteAction::SplitRoom,
-                label: "Dividir loseta",
-                image: Some("images/Markers/Token_X.png"),
-                description: "Arrastra un rectángulo dentro de una loseta para pasar esa zona a una sala (ID) nueva, o una línea recta de borde a borde para cortar la loseta en dos. La imagen sigue cubriendo toda la loseta; deja una puerta en la línea divisoria para conectarlas.",
-                shortcut: Some("D"),
-            }];
+            let mut entries = vec![
+                PaletteEntry {
+                    action: PaletteAction::SplitRoom,
+                    label: "Dividir loseta",
+                    image: Some("images/Markers/Token_X.png"),
+                    description: "Arrastra un rectángulo dentro de una loseta para pasar esa zona a una sala (ID) nueva, o una línea recta de borde a borde para cortar la loseta en dos. La imagen sigue cubriendo toda la loseta; deja una puerta en la línea divisoria para conectarlas.",
+                    shortcut: Some("D"),
+                },
+                PaletteEntry {
+                    action: PaletteAction::SplitRoomCorridor,
+                    label: "Dividir a pasillo",
+                    image: Some("images/Markers/Token_X.png"),
+                    description: "Arrastra un rectángulo o línea dentro de una loseta para convertir esa zona en pasillo (sala 0). El arte se conserva y los pasillos contiguos quedan conectados sin muro ni puerta; ideal para bordear el exterior de una loseta grande.",
+                    shortcut: None,
+                },
+            ];
             entries.extend((0u32..=35).map(|id| PaletteEntry {
                 action: PaletteAction::Room(id),
                 label: ROOM_PALETTE_LABELS[id as usize],
@@ -1303,7 +1315,8 @@ pub fn is_palette_action_active(ed: &EditorState, action: PaletteAction) -> bool
         PaletteAction::Room(id) => {
             !ed.entity_tool_active && ed.brush == Brush::Floor && ed.room_paint == Some(id)
         }
-        PaletteAction::SplitRoom => ed.room_split_tool,
+        PaletteAction::SplitRoom => ed.room_split_tool && !ed.room_split_corridor,
+        PaletteAction::SplitRoomCorridor => ed.room_split_tool && ed.room_split_corridor,
         PaletteAction::Hero(i) => ed.entity_tool_active && ed.tool == EntTool::Hero(i),
         PaletteAction::Monster(i) => ed.entity_tool_active && ed.tool == EntTool::Monster(i),
         PaletteAction::Furniture(i) => ed.entity_tool_active && ed.tool == EntTool::Furniture(i),
@@ -1321,6 +1334,7 @@ pub fn apply_palette_action(ed: &mut EditorState, action: PaletteAction) {
     ed.clear_selection();
     ed.room_paint = None;
     ed.room_split_tool = false;
+    ed.room_split_corridor = false;
     ed.room_split_drag = None;
     ed.link_start = None;
     if !matches!(action, PaletteAction::Brush(Brush::TeleportB)) {
@@ -1350,16 +1364,21 @@ pub fn apply_palette_action(ed: &mut EditorState, action: PaletteAction) {
             ed.status =
                 format!("Suelo: pinta {label} · salas distintas se separan con línea negra");
         }
-        PaletteAction::SplitRoom => {
+        PaletteAction::SplitRoom | PaletteAction::SplitRoomCorridor => {
             ed.brush = Brush::Floor;
             ed.entity_tool_active = false;
             ed.room_paint = None;
             ed.room_tile_choice = None;
             ed.rotation = 0;
             ed.room_split_tool = true;
+            ed.room_split_corridor = matches!(action, PaletteAction::SplitRoomCorridor);
             ed.room_split_drag = None;
             ed.palette_category = PaletteCategory::Rooms;
-            ed.status = "Dividir loseta: arrastra un rectángulo sobre una zona o una línea de borde a borde para cortar la loseta en otra sala (ID). La imagen se conserva; pon una puerta en la línea divisoria.".to_string();
+            ed.status = if ed.room_split_corridor {
+                "Dividir a pasillo: arrastra una zona o línea dentro de una loseta para convertirla en pasillo (sala 0). Los pasillos contiguos quedan conectados sin muro ni puerta.".to_string()
+            } else {
+                "Dividir loseta: arrastra un rectángulo sobre una zona o una línea de borde a borde para cortar la loseta en otra sala (ID). La imagen se conserva; pon una puerta en la línea divisoria.".to_string()
+            };
         }
         PaletteAction::Hero(i) => {
             if let Some(arch) = HERO_ARCHETYPES.get(i) {
@@ -1525,9 +1544,17 @@ pub fn selected_piece(ed: &EditorState, category: PaletteCategory) -> PieceInfo 
         };
     }
     if ed.step == EditorStep::Paint && !ed.entity_tool_active && ed.room_split_tool {
+        if ed.room_split_corridor {
+            return PieceInfo {
+                label: "Dividir a pasillo (sala 0)".to_string(),
+                description: "Dibuja un rectángulo o una línea recta de borde a borde dentro de una loseta para convertir esa zona en pasillo (sala 0). El arte de la loseta se conserva y los pasillos contiguos quedan conectados sin muro ni puerta: ideal para bordear el exterior de una iglesia o edificio y que el héroe explore libremente.".to_string(),
+                image: Some("images/Tiles/Church_room.png"),
+                hint: Some("Arrastra con el ratón · Esc o D para salir".to_string()),
+            };
+        }
         return PieceInfo {
             label: "Dividir loseta".to_string(),
-            description: "Dibuja un rectángulo sobre la zona que quieres convertir en otra sala, o una línea recta de borde a borde para cortar la loseta en dos mitades (la más pequeña recibe el ID nuevo). La imagen se conserva en toda la loseta. Entre salas distintas se dibuja el muro de borde automático: coloca una puerta (tecla 3) en la línea divisoria para conectarlas. Así una loseta grande puede contener varias habitaciones con visión y activación separadas.".to_string(),
+            description: "Dibuja un rectángulo sobre la zona que quieres convertir en otra sala, o una línea recta de borde a borde para cortar la loseta en dos mitades (la más pequeña recibe el ID nuevo). La imagen se conserva en toda la loseta. Entre salas distintas se dibuja el muro de borde automático: coloca una puerta (tecla 3) en la línea divisoria para conectarlas. Así una loseta grande puede contener varias habitaciones con visión y activación separadas. Usa «Dividir a pasillo» si quieres que la zona sea pasillo exterior sin puertas.".to_string(),
             image: Some("images/Tiles/Church_room.png"),
             hint: Some("Arrastra con el ratón · Esc o D para salir".to_string()),
         };
@@ -2002,6 +2029,9 @@ pub struct EditorState {
     pub layers: EditorLayers,
     /// Herramienta activa para dividir una loseta de habitación en varias salas.
     room_split_tool: bool,
+    /// Modo de división: true convierte la zona elegida en pasillo (sala 0)
+    /// en vez de crear una sala nueva.
+    room_split_corridor: bool,
     /// Modo Seleccionar (por defecto al abrir el editor): sin brocha activa,
     /// el cursor es un cuadrado para elegir/mover objetos con clic izquierdo
     /// y clic derecho deselecciona.
@@ -2076,6 +2106,7 @@ impl EditorState {
             room_tile_folder: None,
             room_paint: None,
             room_split_tool: false,
+            room_split_corridor: false,
             selection_mode: false,
             room_split_drag: None,
             rotation: 0,
@@ -2392,6 +2423,7 @@ impl EditorState {
         self.room_tile_folder = None;
         self.room_paint = None;
         self.room_split_tool = false;
+        self.room_split_corridor = false;
         self.selection_mode = true;
         self.room_split_drag = None;
         self.rotation = 0;
@@ -2842,6 +2874,7 @@ impl EditorState {
         self.room_tile_folder = None;
         self.room_paint = None;
         self.room_split_tool = false;
+        self.room_split_corridor = false;
         self.selection_mode = true;
         self.room_split_drag = None;
         self.rotation = 0;
@@ -3891,10 +3924,22 @@ impl EditorState {
                     EffectTrigger::SearchTraps => "buscar_trampas",
                     EffectTrigger::EndTurn => "fin_turno",
                     EffectTrigger::ZargonTurn => "turno_zargon",
+                    EffectTrigger::StepCell => "pisar_casilla",
+                    EffectTrigger::NearCell => "cerca_casilla",
                 };
                 out.push_str(&format!("trigger = {trigger}\n"));
                 if let Some(room) = effect.room {
                     out.push_str(&format!("sala = {room}\n"));
+                }
+                if matches!(
+                    effect.trigger,
+                    EffectTrigger::StepCell | EffectTrigger::NearCell
+                ) && let Some((x, y)) = effect.trigger_cell
+                {
+                    out.push_str(&format!("casilla = {x}, {y}\n"));
+                }
+                if effect.trigger == EffectTrigger::NearCell && effect.trigger_radius > 0 {
+                    out.push_str(&format!("radio = {}\n", effect.trigger_radius));
                 }
                 for req in &effect.requires {
                     let text = match req {
@@ -4968,6 +5013,30 @@ impl EditorState {
         x1: i32,
         y1: i32,
     ) -> Result<u32, String> {
+        self.split_room_tile_rect_mode(x0, y0, x1, y1, false)
+    }
+
+    /// Como `split_room_tile_rect`, pero convierte la zona elegida en pasillo
+    /// (sala 0) en vez de crear una sala nueva. El arte de la loseta se
+    /// conserva y los pasillos contiguos no necesitan puertas entre sí.
+    pub fn split_room_tile_rect_to_corridor(
+        &mut self,
+        x0: i32,
+        y0: i32,
+        x1: i32,
+        y1: i32,
+    ) -> Result<u32, String> {
+        self.split_room_tile_rect_mode(x0, y0, x1, y1, true)
+    }
+
+    fn split_room_tile_rect_mode(
+        &mut self,
+        x0: i32,
+        y0: i32,
+        x1: i32,
+        y1: i32,
+        to_corridor: bool,
+    ) -> Result<u32, String> {
         self.ensure_room_grid();
         let rx0 = x0.min(x1);
         let rx1 = x0.max(x1);
@@ -5123,22 +5192,32 @@ impl EditorState {
                 ));
             }
         }
-        let new_room = self.allocate_room_id();
+        let target_room = if to_corridor {
+            0
+        } else {
+            self.allocate_room_id()
+        };
         let count = cells.len();
         self.push_history();
         for (cx, cy) in cells {
-            self.room_ids[cy as usize][cx as usize] = new_room;
+            self.room_ids[cy as usize][cx as usize] = target_room;
         }
         let old_rooms: Vec<u32> = selected_by_room.keys().copied().collect();
-        self.status = format!(
-            "Loseta dividida: {count} casilla(s) pasan de sala {} a la sala nueva {new_room}. La imagen sigue igual; pon una puerta en la línea divisoria.",
-            old_rooms
-                .iter()
-                .map(|r| r.to_string())
-                .collect::<Vec<_>>()
-                .join("/")
-        );
-        Ok(new_room)
+        let old_label = old_rooms
+            .iter()
+            .map(|r| r.to_string())
+            .collect::<Vec<_>>()
+            .join("/");
+        self.status = if to_corridor {
+            format!(
+                "Loseta dividida: {count} casilla(s) pasan de sala {old_label} a pasillo (sala 0). El arte se conserva; los pasillos contiguos quedan conectados sin muro ni puerta."
+            )
+        } else {
+            format!(
+                "Loseta dividida: {count} casilla(s) pasan de sala {old_label} a la sala nueva {target_room}. La imagen sigue igual; pon una puerta en la línea divisoria."
+            )
+        };
+        Ok(target_room)
     }
 
     /// Coloca la loseta de habitación elegida con un solo clic, ocupando toda
@@ -7102,10 +7181,22 @@ fn apply_selector_choices(ed: &mut EditorState, purpose: SelectorPurpose, values
                 return;
             }
             ed.push_history();
+            let default_cell = default_effect_trigger_cell(ed);
             if let Some(effect) = ed.effects.get_mut(index) {
                 effect.trigger = trigger;
                 if matches!(trigger, EffectTrigger::Start | EffectTrigger::ZargonTurn) {
                     effect.room = None;
+                }
+                if effect_trigger_uses_cell(trigger) {
+                    if effect.trigger_cell.is_none() {
+                        effect.trigger_cell = Some(default_cell);
+                    }
+                    if trigger == EffectTrigger::NearCell && effect.trigger_radius == 0 {
+                        effect.trigger_radius = 1;
+                    }
+                } else {
+                    effect.trigger_cell = None;
+                    effect.trigger_radius = 0;
                 }
             }
             ed.effect_edit = None;
@@ -7147,8 +7238,20 @@ fn apply_selector_choices(ed: &mut EditorState, purpose: SelectorPurpose, values
                 return;
             }
             ed.push_history();
+            let room_fallback = room.and_then(|room| first_floor_cell_in_room(ed, room));
+            let uses_cell = ed
+                .effects
+                .get(index)
+                .is_some_and(|effect| effect_trigger_uses_cell(effect.trigger));
+            let current_cell = ed.effects.get(index).and_then(|effect| effect.trigger_cell);
+            let needs_fallback = room.is_some_and(|room| {
+                uses_cell && current_cell.is_none_or(|(x, y)| ed.room_id_at(x, y) != room)
+            });
             if let Some(effect) = ed.effects.get_mut(index) {
                 effect.room = room;
+                if needs_fallback && let Some(cell) = room_fallback {
+                    effect.trigger_cell = Some(cell);
+                }
             }
             ed.status = match room {
                 Some(room) => format!("Sala del efecto: {room}."),
@@ -9773,6 +9876,7 @@ fn enter_selection_mode(ed: &mut EditorState) {
     ed.room_paint = None;
     ed.room_tile_choice = None;
     ed.room_split_tool = false;
+    ed.room_split_corridor = false;
     ed.room_split_drag = None;
     ed.link_start = None;
     ed.rotation = 0;
@@ -9932,7 +10036,12 @@ fn update_room_split_drag(ed: &mut EditorState, cell: Option<(i32, i32)>, over_p
         }
         if !is_mouse_button_down(MouseButton::Left) {
             ed.room_split_drag = None;
-            if let Err(err) = ed.split_room_tile_rect(start.0, start.1, end.0, end.1) {
+            let result = if ed.room_split_corridor {
+                ed.split_room_tile_rect_to_corridor(start.0, start.1, end.0, end.1)
+            } else {
+                ed.split_room_tile_rect(start.0, start.1, end.0, end.1)
+            };
+            if let Err(err) = result {
                 ed.status = err;
             }
         }
@@ -10547,8 +10656,19 @@ fn draw_grid(ed: &EditorState, assets: &Assets) {
         let py = oy + y0 as f32 * tile;
         let pw = (x1 - x0 + 1) as f32 * tile;
         let ph = (y1 - y0 + 1) as f32 * tile;
-        draw_rectangle(px, py, pw, ph, Color::new(1.0, 0.20, 0.20, 0.22));
-        draw_rectangle_lines(px, py, pw, ph, 2.5, Color::new(1.0, 0.25, 0.25, 0.95));
+        let (fill, edge) = if ed.room_split_corridor {
+            (
+                Color::new(0.20, 1.0, 0.45, 0.20),
+                Color::new(0.25, 1.0, 0.50, 0.95),
+            )
+        } else {
+            (
+                Color::new(1.0, 0.20, 0.20, 0.22),
+                Color::new(1.0, 0.25, 0.25, 0.95),
+            )
+        };
+        draw_rectangle(px, py, pw, ph, fill);
+        draw_rectangle_lines(px, py, pw, ph, 2.5, edge);
     }
 
     // Invocaciones en edición: marca cada monstruo ya colocado sobre el mapa.
@@ -12570,6 +12690,8 @@ fn effect_trigger_label(trigger: EffectTrigger) -> &'static str {
         EffectTrigger::SearchTraps => "buscar_trampas",
         EffectTrigger::EndTurn => "fin_turno",
         EffectTrigger::ZargonTurn => "turno_zargon",
+        EffectTrigger::StepCell => "pisar_casilla",
+        EffectTrigger::NearCell => "cerca_casilla",
     }
 }
 
@@ -12582,6 +12704,11 @@ fn effect_trigger_options() -> Vec<SelectorOption> {
         (EffectTrigger::SearchTraps, "Buscar trampas"),
         (EffectTrigger::EndTurn, "Fin del turno de un héroe"),
         (EffectTrigger::ZargonTurn, "Inicio del turno de Zargon"),
+        (EffectTrigger::StepCell, "Pisar una casilla concreta"),
+        (
+            EffectTrigger::NearCell,
+            "Acercarse a X casillas de una casilla",
+        ),
     ]
     .into_iter()
     .map(|(trigger, label)| SelectorOption {
@@ -12600,8 +12727,38 @@ fn effect_trigger_from_token(value: &str) -> Option<EffectTrigger> {
         "buscar_trampas" => EffectTrigger::SearchTraps,
         "fin_turno" => EffectTrigger::EndTurn,
         "turno_zargon" => EffectTrigger::ZargonTurn,
+        "pisar_casilla" => EffectTrigger::StepCell,
+        "cerca_casilla" => EffectTrigger::NearCell,
         _ => return None,
     })
+}
+
+fn effect_trigger_uses_cell(trigger: EffectTrigger) -> bool {
+    matches!(trigger, EffectTrigger::StepCell | EffectTrigger::NearCell)
+}
+
+fn default_effect_trigger_cell(ed: &EditorState) -> (i32, i32) {
+    for y in 0..ed.height as i32 {
+        for x in 0..ed.width as i32 {
+            let idx = y as usize * ed.width + x as usize;
+            if matches!(ed.tiles.get(idx), Some(Tile::Floor)) {
+                return (x, y);
+            }
+        }
+    }
+    (1, 1)
+}
+
+fn first_floor_cell_in_room(ed: &EditorState, room: u32) -> Option<(i32, i32)> {
+    for y in 0..ed.height as i32 {
+        for x in 0..ed.width as i32 {
+            let idx = y as usize * ed.width + x as usize;
+            if matches!(ed.tiles.get(idx), Some(Tile::Floor)) && ed.room_id_at(x, y) == room {
+                return Some((x, y));
+            }
+        }
+    }
+    None
 }
 
 fn effect_room_options(current: Option<u32>) -> Vec<SelectorOption> {
@@ -13661,6 +13818,8 @@ fn add_mission_effect(ed: &mut EditorState) {
         requires: Vec::new(),
         actions: vec![EffectAction::Message("Nuevo efecto de misión.".to_string())],
         repeat: false,
+        trigger_cell: None,
+        trigger_radius: 0,
     });
     ed.effect_index = ed.effects.len() - 1;
     ed.effect_edit = None;
@@ -13787,6 +13946,8 @@ fn effect_from_template(ed: &EditorState, code: &str) -> Option<MissionEffect> {
             requires: Vec::new(),
             actions: vec![EffectAction::Message("La misión comienza.".to_string())],
             repeat: false,
+            trigger_cell: None,
+            trigger_radius: 0,
         }),
         "aviso_sala" => Some(MissionEffect {
             id: next_effect_id(ed, "aviso_sala"),
@@ -13797,6 +13958,8 @@ fn effect_from_template(ed: &EditorState, code: &str) -> Option<MissionEffect> {
                 "Habéis entrado en una sala importante.".to_string(),
             )],
             repeat: false,
+            trigger_cell: None,
+            trigger_radius: 0,
         }),
         "llave_tesoro" => Some(MissionEffect {
             id: next_effect_id(ed, "dar_llave"),
@@ -13808,6 +13971,8 @@ fn effect_from_template(ed: &EditorState, code: &str) -> Option<MissionEffect> {
                 EffectAction::GiveKey("Llave de la misión".to_string()),
             ],
             repeat: false,
+            trigger_cell: None,
+            trigger_radius: 0,
         }),
         "objetivo_matar" => Some(MissionEffect {
             id: next_effect_id(ed, "objetivo_matar"),
@@ -13819,6 +13984,8 @@ fn effect_from_template(ed: &EditorState, code: &str) -> Option<MissionEffect> {
                 EffectAction::MarkObjective,
             ],
             repeat: false,
+            trigger_cell: None,
+            trigger_radius: 0,
         }),
         "flag_trampas" => Some(MissionEffect {
             id: next_effect_id(ed, "flag_trampas"),
@@ -13827,6 +13994,8 @@ fn effect_from_template(ed: &EditorState, code: &str) -> Option<MissionEffect> {
             requires: Vec::new(),
             actions: vec![EffectAction::SetFlag("flag_mision".to_string())],
             repeat: false,
+            trigger_cell: None,
+            trigger_radius: 0,
         }),
         "oro_sala" => Some(MissionEffect {
             id: next_effect_id(ed, "oro_sala"),
@@ -13838,6 +14007,8 @@ fn effect_from_template(ed: &EditorState, code: &str) -> Option<MissionEffect> {
                 EffectAction::GiveGold(50),
             ],
             repeat: false,
+            trigger_cell: None,
+            trigger_radius: 0,
         }),
         _ => None,
     }
@@ -13931,6 +14102,54 @@ fn apply_effect_edit(ed: &mut EditorState, edit: &EffectEdit) -> Result<(), Stri
             ed.push_history();
             ed.effects[idx].actions[action_idx] = updated;
         }
+        4 => {
+            let parts: Vec<&str> = edit.buffer.trim().split([',', ':', '/']).collect();
+            if parts.len() != 2 {
+                return Err("Casilla inválida: escribe x,y (por ejemplo 12,7).".to_string());
+            }
+            let x: i32 = parts[0]
+                .trim()
+                .parse()
+                .map_err(|_| "Coordenada x inválida.".to_string())?;
+            let y: i32 = parts[1]
+                .trim()
+                .parse()
+                .map_err(|_| "Coordenada y inválida.".to_string())?;
+            if x < 0 || y < 0 || x >= ed.width as i32 || y >= ed.height as i32 {
+                return Err(format!("La casilla ({x},{y}) está fuera del mapa."));
+            }
+            let cell_idx = y as usize * ed.width + x as usize;
+            if matches!(ed.tiles.get(cell_idx), Some(Tile::Wall | Tile::Blocked)) {
+                return Err(format!("La casilla ({x},{y}) es un muro o roca."));
+            }
+            if let Some(room) = ed.effects[idx].room {
+                let actual = ed.room_id_at(x, y);
+                if room > 0 && actual != room {
+                    return Err(format!(
+                        "La casilla ({x},{y}) pertenece a la sala {actual}, no a la sala {room}."
+                    ));
+                }
+            }
+            if ed.effects[idx].trigger_cell == Some((x, y)) {
+                return Ok(());
+            }
+            ed.push_history();
+            ed.effects[idx].trigger_cell = Some((x, y));
+        }
+        5 => {
+            let radius: u32 =
+                edit.buffer.trim().parse().map_err(|_| {
+                    "Radio inválido: escribe un número entero mayor que 0.".to_string()
+                })?;
+            if radius == 0 {
+                return Err("El radio debe ser al menos 1.".to_string());
+            }
+            if ed.effects[idx].trigger_radius == radius {
+                return Ok(());
+            }
+            ed.push_history();
+            ed.effects[idx].trigger_radius = radius;
+        }
         _ => {}
     }
     Ok(())
@@ -13962,6 +14181,8 @@ fn effect_edit_label(effect: &MissionEffect, edit: &EffectEdit) -> String {
                 )
             })
             .unwrap_or_else(|| "Acción".to_string()),
+        4 => "Casilla del disparador (x,y)".to_string(),
+        5 => "Radio en casillas del disparador".to_string(),
         _ => "Efecto".to_string(),
     }
 }
@@ -14005,8 +14226,8 @@ fn effect_toolbar_rects(body: Rect) -> [Rect; 3] {
 }
 
 fn effect_detail_height(body: Rect) -> f32 {
-    let max = (body.h - 146.0).max(160.0);
-    (body.h * 0.60).clamp(200.0, 310.0).min(max)
+    let max = (body.h - 146.0).max(250.0);
+    (body.h * 0.60).clamp(250.0, 350.0).min(max)
 }
 
 fn effect_list_rect(body: Rect, has_selected: bool) -> Rect {
@@ -14067,13 +14288,24 @@ fn effect_field_rects(detail: Rect) -> (Rect, Rect, Rect, Rect) {
     (id, trigger, room, repeat)
 }
 
+fn effect_cell_rects(detail: Rect) -> (Rect, Rect) {
+    use macroquad::prelude::*;
+    let x = detail.x + 8.0;
+    let w = detail.w - 16.0;
+    let gap = 8.0;
+    let half = ((w - gap) / 2.0).max(60.0);
+    let cell = Rect::new(x, detail.y + 132.0, half, 30.0);
+    let radius = Rect::new(x + half + gap, detail.y + 132.0, w - half - gap, 30.0);
+    (cell, radius)
+}
+
 fn effect_section_rects(detail: Rect) -> (Rect, Rect) {
     use macroquad::prelude::*;
     let x = detail.x + 8.0;
     let w = detail.w - 16.0;
     let gap = 8.0;
     let half = ((w - gap) / 2.0).max(60.0);
-    let y = detail.y + 132.0;
+    let y = detail.y + 170.0;
     let h = (detail.y + detail.h - 22.0 - y).max(48.0);
     (
         Rect::new(x, y, half, h),
@@ -14641,8 +14873,52 @@ fn effect_edit_char_limit(field: u8) -> usize {
         0 => 48,
         1 => 240,
         2 | 3 => 200,
+        4 => 12,
+        5 => 3,
         _ => 48,
     }
+}
+
+fn start_effect_cell_edit(ed: &mut EditorState, effect_index: usize) {
+    let Some(effect) = ed.effects.get(effect_index) else {
+        return;
+    };
+    let buffer = effect
+        .trigger_cell
+        .map(|(x, y)| format!("{x},{y}"))
+        .unwrap_or_default();
+    let cursor = buffer.chars().count();
+    ed.effect_edit = Some(EffectEdit {
+        field: 4,
+        buffer,
+        cursor,
+        effect_index,
+        target_index: 0,
+    });
+    ed.effect_edit_hold = None;
+    ed.status = "Casilla del efecto: escribe x,y (por ejemplo 12,7) y pulsa Enter.".to_string();
+}
+
+fn start_effect_radius_edit(ed: &mut EditorState, effect_index: usize) {
+    let Some(effect) = ed.effects.get(effect_index) else {
+        return;
+    };
+    let buffer = if effect.trigger_radius > 0 {
+        effect.trigger_radius.to_string()
+    } else {
+        String::new()
+    };
+    let cursor = buffer.chars().count();
+    ed.effect_edit = Some(EffectEdit {
+        field: 5,
+        buffer,
+        cursor,
+        effect_index,
+        target_index: 0,
+    });
+    ed.effect_edit_hold = None;
+    ed.status = "Radio del efecto: escribe cuántas casillas (distancia Manhattan) y pulsa Enter."
+        .to_string();
 }
 
 struct EffectTextEditorRects {
@@ -14849,6 +15125,8 @@ fn commit_effect_edit(ed: &mut EditorState, edit: EffectEdit) {
                 1 => "Mensaje actualizado.",
                 2 => "Condición actualizada.",
                 3 => "Acción actualizada.",
+                4 => "Casilla del efecto actualizada.",
+                5 => "Radio del efecto actualizado.",
                 _ => "Efecto actualizado.",
             };
             ed.effect_edit = None;
@@ -15241,6 +15519,59 @@ fn draw_effects_body(ed: &EditorState, assets: &Assets, body: Rect) {
         "6",
         false,
         false,
+        true,
+        mp,
+    );
+    let (cell_rect, radius_rect) = effect_cell_rects(detail);
+    let cell_trigger = effect_trigger_uses_cell(effect.trigger);
+    let editing_cell = ed
+        .effect_edit
+        .as_ref()
+        .is_some_and(|edit| edit.field == 4 && edit.effect_index == idx);
+    let cell_value = if let Some(edit) = ed
+        .effect_edit
+        .as_ref()
+        .filter(|edit| edit.field == 4 && edit.effect_index == idx)
+    {
+        effect_edit_display_with_cursor(&edit.buffer, edit.cursor)
+    } else if let Some((x, y)) = effect.trigger_cell {
+        format!("({x}, {y})")
+    } else {
+        "No aplica".to_string()
+    };
+    draw_effect_field_box(
+        cell_rect,
+        "Casilla",
+        &cell_value,
+        "7",
+        editing_cell,
+        !cell_trigger,
+        true,
+        mp,
+    );
+    let radius_trigger = effect.trigger == EffectTrigger::NearCell;
+    let editing_radius = ed
+        .effect_edit
+        .as_ref()
+        .is_some_and(|edit| edit.field == 5 && edit.effect_index == idx);
+    let radius_value = if let Some(edit) = ed
+        .effect_edit
+        .as_ref()
+        .filter(|edit| edit.field == 5 && edit.effect_index == idx)
+    {
+        effect_edit_display_with_cursor(&edit.buffer, edit.cursor)
+    } else if radius_trigger {
+        format!("{} casilla(s)", effect.trigger_radius)
+    } else {
+        "No aplica".to_string()
+    };
+    draw_effect_field_box(
+        radius_rect,
+        "Radio (a X casillas)",
+        &radius_value,
+        "8",
+        editing_radius,
+        !radius_trigger,
         true,
         mp,
     );
@@ -17034,6 +17365,8 @@ fn assign_key_to_selected_enemy(ed: &mut EditorState) -> Result<(), String> {
             EffectAction::GiveKey(key.clone()),
         ],
         repeat: false,
+        trigger_cell: None,
+        trigger_radius: 0,
     });
     ed.status = format!("Efecto '{id}': {enemy_name} suelta «{key}» al morir.");
     Ok(())
@@ -17066,6 +17399,8 @@ fn create_key_effect(ed: &mut EditorState) -> Result<(), String> {
             EffectAction::GiveKey(key.clone()),
         ],
         repeat: false,
+        trigger_cell: None,
+        trigger_radius: 0,
     });
     ed.status = format!("Efecto '{id}': al buscar tesoro en la sala {room} se entrega «{key}».");
     Ok(())
@@ -18194,6 +18529,15 @@ fn handle_effects_mouse(ed: &mut EditorState, mp: Vec2, left_click: bool, wheel:
             toggle_effect_repeat(ed, idx);
             return;
         }
+        let (cell_rect, radius_rect) = effect_cell_rects(detail);
+        if point_in_rect(cell_rect, mp) && effect_trigger_uses_cell(ed.effects[idx].trigger) {
+            start_effect_cell_edit(ed, idx);
+            return;
+        }
+        if point_in_rect(radius_rect, mp) && ed.effects[idx].trigger == EffectTrigger::NearCell {
+            start_effect_radius_edit(ed, idx);
+            return;
+        }
         let (req_section, act_section) = effect_section_rects(detail);
         if point_in_rect(effect_section_add_rect(req_section), mp) {
             open_effect_condition_add_selector(ed, idx);
@@ -18937,11 +19281,13 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                 if is_key_pressed(KeyCode::D) {
                     if ed.room_split_tool {
                         ed.room_split_tool = false;
+                        ed.room_split_corridor = false;
                         ed.room_split_drag = None;
                         ed.status = "Herramienta Dividir desactivada.".to_string();
                     } else {
                         ed.clear_selection();
                         ed.room_split_tool = true;
+                        ed.room_split_corridor = false;
                         ed.room_split_drag = None;
                         ed.room_paint = None;
                         ed.room_tile_choice = None;
@@ -19414,6 +19760,22 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                 }
                 if is_key_pressed(KeyCode::Key6) && ed.effects.get(idx).is_some() {
                     toggle_effect_repeat(ed, idx);
+                }
+                if is_key_pressed(KeyCode::Key7)
+                    && ed
+                        .effects
+                        .get(idx)
+                        .is_some_and(|effect| effect_trigger_uses_cell(effect.trigger))
+                {
+                    start_effect_cell_edit(ed, idx);
+                }
+                if is_key_pressed(KeyCode::Key8)
+                    && ed
+                        .effects
+                        .get(idx)
+                        .is_some_and(|effect| effect.trigger == EffectTrigger::NearCell)
+                {
+                    start_effect_radius_edit(ed, idx);
                 }
             }
             if is_key_pressed(KeyCode::Enter) {
@@ -21206,12 +21568,14 @@ mod tests {
     #[test]
     fn rooms_palette_exposes_numeric_rooms_and_pasillo() {
         let entries = palette_entries(PaletteCategory::Rooms);
-        assert_eq!(entries.len(), 37);
+        assert_eq!(entries.len(), 38);
         assert_eq!(entries[0].action, PaletteAction::SplitRoom);
         assert_eq!(entries[0].label, "Dividir loseta");
-        assert_eq!(entries[1].action, PaletteAction::Room(0));
-        assert_eq!(entries[2].label, "Sala 1");
-        assert_eq!(entries[36].label, "Sala 35");
+        assert_eq!(entries[1].action, PaletteAction::SplitRoomCorridor);
+        assert_eq!(entries[1].label, "Dividir a pasillo");
+        assert_eq!(entries[2].action, PaletteAction::Room(0));
+        assert_eq!(entries[3].label, "Sala 1");
+        assert_eq!(entries[37].label, "Sala 35");
         let mut ed = EditorState::new();
         ed.step = EditorStep::Paint;
         apply_palette_action(&mut ed, PaletteAction::Room(7));
@@ -23761,6 +24125,46 @@ ataque = 2,1\n";
             "entre salas distintas hay muro de borde"
         );
 
+        // La misma loseta se puede dividir a pasillo (sala 0): el arte se
+        // conserva y no hay muro de borde entre pasillos contiguos.
+        let mut corredor = EditorState::new();
+        corredor.load_common_board().expect("tablero común");
+        let idx = crate::map::room_tile::ROOM_TILE_IMAGES
+            .iter()
+            .position(|(n, _)| *n == "Battle_room")
+            .unwrap();
+        corredor.room_tile_choice = Some(idx);
+        corredor.room_tile_folder = None;
+        corredor.rotation = 0;
+        corredor.heroes.push(EditorHero {
+            x: 2,
+            y: 2,
+            class: "Barbarian".to_string(),
+        });
+        corredor.place_room_tile_at(2, 2).expect("loseta en sala 1");
+        assert_eq!(corredor.room_id_at(2, 2), 1);
+        let target = corredor
+            .split_room_tile_rect_to_corridor(2, 4, 5, 5)
+            .expect("zona a pasillo");
+        assert_eq!(target, 0);
+        assert_eq!(corredor.room_id_at(2, 2), 1, "interior sigue siendo sala");
+        assert_eq!(corredor.room_id_at(2, 4), 0, "exterior ahora es pasillo");
+        assert_eq!(corredor.room_id_at(5, 5), 0);
+        assert_eq!(corredor.room_tiles.len(), 1, "se mantiene la loseta visual");
+        let text = corredor
+            .render_map()
+            .expect("render con zona de pasillo en loseta");
+        let map = crate::map::Map::parse_with_base(&text, "maps/test_corridor_tile.txt")
+            .expect("parse zona de pasillo");
+        assert!(
+            map.edge_blocked(2, 3, 2, 4),
+            "sala 1 contra pasillo exterior"
+        );
+        assert!(
+            !map.edge_blocked(2, 4, 3, 4) && !map.edge_blocked(2, 4, 2, 5),
+            "los pasillos exteriores quedan conectados sin puerta"
+        );
+
         // No se puede vaciar una sala existente por completo.
         let mut all = EditorState::new();
         all.width = 5;
@@ -23889,7 +24293,7 @@ ataque = 2,1\n";
 
         open_effect_trigger_selector(&mut ed, 0);
         let sel = ed.selector.take().expect("selector de trigger");
-        assert_eq!(sel.options.len(), 7);
+        assert_eq!(sel.options.len(), 9);
         apply_selector_choices(&mut ed, sel.purpose, vec!["entrar_sala".to_string()]);
         assert_eq!(ed.effects[0].trigger, EffectTrigger::EnterRoom);
 
@@ -23954,6 +24358,86 @@ ataque = 2,1\n";
                 .iter()
                 .any(|action| matches!(action, EffectAction::MarkObjective))
         );
+    }
+
+    #[test]
+    fn effect_editor_configures_cell_and_near_cell_triggers() {
+        let mut ed = floor_editor(8, 8, 1);
+        add_mission_effect(&mut ed);
+
+        apply_selector_choices(
+            &mut ed,
+            SelectorPurpose::EffectTrigger { index: 0 },
+            vec!["pisar_casilla".to_string()],
+        );
+        assert_eq!(ed.effects[0].trigger, EffectTrigger::StepCell);
+        assert_eq!(ed.effects[0].trigger_cell, Some((0, 0)));
+        assert_eq!(ed.effects[0].trigger_radius, 0);
+
+        let mut edit = EffectEdit {
+            field: 4,
+            cursor: 0,
+            buffer: "3,2".to_string(),
+            effect_index: 0,
+            target_index: 0,
+        };
+        apply_effect_edit(&mut ed, &edit).unwrap();
+        assert_eq!(ed.effects[0].trigger_cell, Some((3, 2)));
+        edit.buffer = "99,99".to_string();
+        assert!(apply_effect_edit(&mut ed, &edit).is_err());
+
+        apply_selector_choices(
+            &mut ed,
+            SelectorPurpose::EffectTrigger { index: 0 },
+            vec!["cerca_casilla".to_string()],
+        );
+        assert_eq!(ed.effects[0].trigger, EffectTrigger::NearCell);
+        assert_eq!(ed.effects[0].trigger_cell, Some((3, 2)));
+        assert_eq!(ed.effects[0].trigger_radius, 1);
+
+        apply_effect_edit(
+            &mut ed,
+            &EffectEdit {
+                field: 5,
+                cursor: 0,
+                buffer: "4".to_string(),
+                effect_index: 0,
+                target_index: 0,
+            },
+        )
+        .unwrap();
+        assert_eq!(ed.effects[0].trigger_radius, 4);
+        assert!(
+            apply_effect_edit(
+                &mut ed,
+                &EffectEdit {
+                    field: 5,
+                    cursor: 0,
+                    buffer: "0".to_string(),
+                    effect_index: 0,
+                    target_index: 0,
+                },
+            )
+            .is_err()
+        );
+
+        let text = ed.render_map().expect("render triggers de casilla");
+        assert!(text.contains("trigger = cerca_casilla"), "{text}");
+        assert!(text.contains("casilla = 3, 2"), "{text}");
+        assert!(text.contains("radio = 4"), "{text}");
+        let map = crate::map::Map::parse(&text).expect("parse triggers de casilla");
+        assert_eq!(map.effects[0].trigger, EffectTrigger::NearCell);
+        assert_eq!(map.effects[0].trigger_cell, Some((3, 2)));
+        assert_eq!(map.effects[0].trigger_radius, 4);
+
+        // Volver a un disparador sin casilla limpia los campos auxiliares.
+        apply_selector_choices(
+            &mut ed,
+            SelectorPurpose::EffectTrigger { index: 0 },
+            vec!["inicio".to_string()],
+        );
+        assert_eq!(ed.effects[0].trigger_cell, None);
+        assert_eq!(ed.effects[0].trigger_radius, 0);
     }
 
     #[test]
@@ -24390,6 +24874,8 @@ ataque = 2,1\n";
             requires: requires.clone(),
             actions: actions.clone(),
             repeat: true,
+            trigger_cell: None,
+            trigger_radius: 0,
         });
         ed.effects.push(MissionEffect {
             id: "inicio".to_string(),
@@ -24398,6 +24884,8 @@ ataque = 2,1\n";
             requires: Vec::new(),
             actions: vec![EffectAction::Message("Comienza.".to_string())],
             repeat: false,
+            trigger_cell: None,
+            trigger_radius: 0,
         });
         let text = ed.render_map().expect("render efectos");
         assert!(text.contains("\n[EFFECT]\n"), "{text}");

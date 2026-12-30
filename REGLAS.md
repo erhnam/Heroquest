@@ -470,6 +470,9 @@ Wandering
 - `[D]` En los mapas nuevos (los que llevan sección `[DOORS]`) los muros no
   ocupan casillas: se dibujan **en el borde** entre dos casillas. Una sala solo
   se comunica por sus puertas; pasillo contra pasillo siempre conecta.
+- `[D]` En el editor, **Dividir loseta** pasa una zona de una loseta a una sala
+  nueva; **Dividir a pasillo** la pasa a pasillo (sala 0) conservando la imagen
+  y sin muro entre pasillos, para bordear exteriores transitables.
 - `[D]` `Treasure, sala, etiqueta, oro[, poción]` puede dar oro y una poción en
   el mismo tesoro. Puede haber varios tesoros por sala (se reclaman por orden,
   uno por búsqueda).

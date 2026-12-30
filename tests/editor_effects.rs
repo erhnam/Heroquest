@@ -27,6 +27,8 @@ fn editor_renders_effects_and_parser_reads_them() {
             EffectAction::MarkObjective,
         ],
         repeat: false,
+        trigger_cell: None,
+        trigger_radius: 0,
     });
     let text = ed.render_map().unwrap();
     assert!(text.contains("[EFFECT]"));
@@ -39,6 +41,57 @@ fn editor_renders_effects_and_parser_reads_them() {
     assert_eq!(map.effects[0].trigger, EffectTrigger::SearchTreasure);
     assert_eq!(map.effects[0].room, Some(1));
     assert_eq!(map.effects[0].actions.len(), 2);
+}
+
+#[test]
+fn editor_renders_cell_and_near_cell_effect_triggers_roundtrip() {
+    let mut ed = EditorState::new();
+    ed.width = 6;
+    ed.height = 6;
+    ed.tiles = vec![Tile::Floor; 36];
+    for t in ed.tiles.iter_mut().take(6) {
+        *t = Tile::Wall;
+    }
+    ed.heroes.push(EditorHero {
+        x: 1,
+        y: 2,
+        class: "Barbarian".to_string(),
+    });
+    ed.effects.push(MissionEffect {
+        id: "pisar".to_string(),
+        trigger: EffectTrigger::StepCell,
+        room: None,
+        requires: Vec::new(),
+        actions: vec![EffectAction::SetFlag("pisada".to_string())],
+        repeat: false,
+        trigger_cell: Some((2, 2)),
+        trigger_radius: 0,
+    });
+    ed.effects.push(MissionEffect {
+        id: "cerca".to_string(),
+        trigger: EffectTrigger::NearCell,
+        room: None,
+        requires: Vec::new(),
+        actions: vec![EffectAction::Message("Cerca.".to_string())],
+        repeat: true,
+        trigger_cell: Some((4, 3)),
+        trigger_radius: 2,
+    });
+    let text = ed.render_map().unwrap();
+    assert!(text.contains("trigger = pisar_casilla"), "{text}");
+    assert!(text.contains("casilla = 2, 2"), "{text}");
+    assert!(text.contains("trigger = cerca_casilla"), "{text}");
+    assert!(text.contains("casilla = 4, 3"), "{text}");
+    assert!(text.contains("radio = 2"), "{text}");
+    let map = Map::parse(&text).unwrap();
+    assert_eq!(map.effects.len(), 2);
+    assert_eq!(map.effects[0].trigger, EffectTrigger::StepCell);
+    assert_eq!(map.effects[0].trigger_cell, Some((2, 2)));
+    assert_eq!(map.effects[0].trigger_radius, 0);
+    assert_eq!(map.effects[1].trigger, EffectTrigger::NearCell);
+    assert_eq!(map.effects[1].trigger_cell, Some((4, 3)));
+    assert_eq!(map.effects[1].trigger_radius, 2);
+    assert!(map.effects[1].repeat);
 }
 
 #[test]
