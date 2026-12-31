@@ -205,6 +205,10 @@ pub struct Entity {
     pub challenge_armed: bool,
     /// Tenacidad disponible (Caballero con escudo: sobrevive a 0 con 1 PC, 1/misión).
     pub tenacity_available: bool,
+    /// Amazona: Reflejos de Jaguar ya usado esta misión (esquiva un ataque
+    /// cuerpo a cuerpo por completo).
+    #[serde(default)]
+    pub jaguar_reflex_used: bool,
     /// Hipnotizado (Fuego Hipnótico): no ataca ni defiende hasta el próximo turno de Zargon.
     pub hypnotized: bool,
     /// Ataque de Oportunidad (Pícara) ya usado este turno (1/turno).
@@ -448,6 +452,18 @@ impl Entity {
     /// ¿Está el héroe paralizado o aturdido y puede despertarlo un aliado?
     pub fn is_paralyzed_or_stunned(&self) -> bool {
         self.stunned_turns > 0 || self.sleeping || self.mind_locked_by.is_some()
+    }
+
+    /// ¿No puede moverse ni esquivar (parálisis, aturdimiento, enredado,
+    /// en un foso o atrapado)?
+    pub fn is_immobilized_or_stunned(&self) -> bool {
+        self.is_paralyzed_or_stunned()
+            || self.poisoned
+            || self.tangled
+            || self.trapped_forever
+            || self.in_pit
+            || self.embraced
+            || self.ice_fallen
     }
 
     pub fn is_paralysis_immune(&self) -> bool {

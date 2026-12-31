@@ -4142,6 +4142,18 @@ impl GameState {
                 "Tenacidad: una vez por misión, si vas a caer a 0 PC te quedas con 1.".to_string(),
                 "Parada con Escudo y Reto del Caballero se lanzan desde C.".to_string(),
             ],
+            "Explorer" => vec![
+                "Danza de combate (Ágil): te mueves ignorando terreno peligroso, muebles y héroes.".to_string(),
+                format!(
+                    "Reflejos de Jaguar: {} (1/misión; esquiva por completo un ataque cuerpo a cuerpo si no estás inmovilizada ni aturdida).",
+                    if hero.jaguar_reflex_used {
+                        "ya usada"
+                    } else {
+                        "disponible"
+                    }
+                ),
+                "Resolver trampas: al pisar una trampa activa tira 1 dado; si no sale calavera la esquivas sin desactivarla y queda descubierta. También desactivas trampas descubiertas sin herramientas.".to_string(),
+            ],
             "Monk" => {
                 use crate::entity::shared::spell::{MonkStyle, SpellElement, by_element};
                 let mut lines = vec![

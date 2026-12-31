@@ -867,6 +867,39 @@ impl Board {
                 ));
             }
 
+            // Reflejos de Jaguar (Amazona, 1/misión): esquiva por completo un
+            // ataque cuerpo a cuerpo si no está inmovilizada ni aturdida.
+            let melee_attack = !from_spell
+                && self
+                    .position_of(attacker)
+                    .zip(self.position_of(target))
+                    .is_some_and(|(a, t)| {
+                        let dx = a.x.abs_diff(t.x);
+                        let dy = a.y.abs_diff(t.y);
+                        dx <= 1 && dy <= 1 && (dx > 0 || dy > 0)
+                    })
+                && self
+                    .entity(attacker)
+                    .is_none_or(|a| a.weapon.as_ref().is_none_or(|w| !w.is_ranged()));
+            if damage > 0
+                && melee_attack
+                && self.entity(target).is_some_and(|t| {
+                    t.is_hero()
+                        && crate::entity::hero::normalize_class(&t.identity.class) == "Explorer"
+                        && !t.jaguar_reflex_used
+                        && !t.is_immobilized_or_stunned()
+                })
+            {
+                if let Some(entity) = self.entity_mut(target) {
+                    entity.jaguar_reflex_used = true;
+                }
+                damage = 0;
+                stunned = false;
+                events.push(Event::Info(format!(
+                    "¡Reflejos de Jaguar! {defender_name} esquiva por completo el ataque cuerpo a cuerpo de {attacker_name}."
+                )));
+            }
+
             // Gruzbella (Resistir, 1/misión): ignora todo el daño de un ataque.
             if damage > 0
                 && self

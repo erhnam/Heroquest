@@ -566,7 +566,7 @@ Wandering
 
 El juego base trae 4 héroes. Las expansiones de Avalon Hill añaden 8 más
 (Caballero en *Rise of the Dread Moon*, Pícara/Monje/Bardo/Druida/Bruja en
-*Mythic Tier* y expansiones, Berserker y Exploradora en *Jungles of Delthrak*).
+*Mythic Tier* y expansiones, Berserker y Amazona en *Jungles of Delthrak*).
 El motor los soporta todos de forma extensible en `src/entity/hero/hero.rs`
 (`HERO_ARCHETYPES`); añadir una clase nueva es añadir una entrada, no tocar lógica.
 
@@ -584,7 +584,7 @@ El motor los soporta todos de forma extensible en `src/entity/hero/hero.rs`
 | Bruja | 4 | 5 | 2 | Varita (3 a distancia) | 3 (Forma, Miedo, Alas) | Cuenta como Mago para equipo; Forma (+1 ataque, ignora fosos), Miedo (enemigo a 1 dado), Alas (anula daño) |
 | Elfo | 6 | 4 | 2 | Espada Corta (2) | Elige grupo elemental (3) o 3 élficos | Guerrero y hechicero |
 | Berserker | 9 | 2 | 2 | Espada Ancha (3) | 0 | Furia: +1 ataque cuando está herido (provisional: carta física no transcrita) |
-| Exploradora | 7 | 4 | 2 | Espada Corta (2) | 0 | Resuelve trampas como con herramientas sin llevarlas: al pisar una trampa activa tira 1 dado; si no sale calavera la esquiva sin desactivarla y la trampa queda descubierta para el resto. También desactiva trampas descubiertas sin herramientas (provisional: carta física no transcrita) |
+| Amazona | 7 | 4 | 2 | Espada Corta (2) | 0 | Danza de combate (Ágil: ignora terreno peligroso, muebles y héroes al moverse) · Reflejos de Jaguar (1/misión: al sufrir un ataque cuerpo a cuerpo lo esquiva por completo, salvo si está inmovilizada o aturdida) · Resuelve trampas como con herramientas sin llevarlas: al pisar una trampa activa tira 1 dado; si no sale calavera la esquiva sin desactivarla y la trampa queda descubierta para el resto. También desactiva trampas descubiertas sin herramientas |
 
 - `[R]` Solo Enano y Mago tienen reglas propias en el reglamento base; el resto
   de habilidades son de expansiones y están marcadas como provisionales hasta

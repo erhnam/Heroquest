@@ -115,11 +115,11 @@ pub const HERO_ARCHETYPES: &[HeroArchetype] = &[
     },
     HeroArchetype {
         class: "Explorer",
-        display: "Exploradora",
+        display: "Amazona",
         body: 7,
         mind: 4,
         defense: 2,
-        special: "Superviviente de Junglas de Delthrak: resuelve trampas como con herramientas, sin llevarlas y sin desactivarlas al esquivarlas.",
+        special: "Danza de combate (Ágil), Reflejos de Jaguar (1/misión: esquiva un ataque cuerpo a cuerpo) y resuelve trampas al pisarlas como con herramientas sin llevarlas.",
     },
 ];
 
@@ -146,7 +146,7 @@ pub fn normalize_class(class: &str) -> String {
         "warriorpriest" | "warrior_priest" | "warrior priest" | "sacerdote"
         | "sacerdote guerrero" | "priest" => "WarriorPriest".into(),
         "berserker" => "Berserker".into(),
-        "explorer" | "exploradora" | "explorador" => "Explorer".into(),
+        "explorer" | "exploradora" | "explorador" | "amazon" | "amazona" => "Explorer".into(),
         other => {
             let mut chars = other.chars();
             match chars.next() {
@@ -209,14 +209,22 @@ pub fn starting_spells(class: &str) -> Vec<Spell> {
 
 pub fn starting_abilities(class: &str) -> Abilities {
     let mut abilities = Abilities::hero();
-    if normalize_class(class).as_str() == "Rogue" {
-        // Movilidad de Combate: se mueve sin ser vista por monstruos.
-        abilities.can_pass_through_monsters = true;
+    match normalize_class(class).as_str() {
+        "Rogue" => {
+            // Movilidad de Combate: se mueve sin ser vista por monstruos.
+            abilities.can_pass_through_monsters = true;
+        }
+        "Explorer" => {
+            // Amazona: Danza de combate (Ágil): ignora terreno difícil,
+            // muebles y héroes al moverse.
+            abilities.agile = true;
+        }
+        _ => {}
     }
     abilities
 }
 
-/// Un héroe puede desactivar sin herramientas si es Enano o Exploradora.
+/// Un héroe puede desactivar sin herramientas si es Enano o Amazona.
 /// La Pícara lo consigue con la Bandolera (o comprando herramientas).
 pub fn can_disarm_without_tools(class: &str) -> bool {
     matches!(normalize_class(class).as_str(), "Dwarf" | "Explorer")
@@ -251,7 +259,7 @@ pub fn new_hero(
     }
 
     // La Pícara lleva de serie la Bandolera (herramientas + Daga siempre
-    // disponible). La Exploradora no lleva herramientas: resuelve trampas
+    // disponible). La Amazona no lleva herramientas: resuelve trampas
     // con su habilidad (como con herramientas), sin necesitarlas.
     let has_tools = matches!(class.as_str(), "Rogue");
     // El Caballero empieza con Escudo y Tenacidad lista.
@@ -405,6 +413,7 @@ pub fn new_hero(
         parry_ready: false,
         challenge_armed: false,
         tenacity_available,
+        jaguar_reflex_used: false,
         hypnotized: false,
         opportunity_used: false,
         offhand_used: false,

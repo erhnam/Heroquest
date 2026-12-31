@@ -1119,6 +1119,7 @@ pub fn new_enemy(
         parry_ready: false,
         challenge_armed: false,
         tenacity_available: false,
+        jaguar_reflex_used: false,
         hypnotized: false,
         opportunity_used: false,
         offhand_used: false,

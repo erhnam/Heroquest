@@ -281,8 +281,7 @@ pub fn hero_icon(class: &str) -> Option<&'static str> {
         "Druid" => "images/Heroes/Druid.png",
         "Warlock" => "images/Heroes/Warlock.png",
         "WarriorPriest" => "images/Heroes/Priest_Warrior.png",
-        // La Exploradora es la superviviente de la jungla; se le asigna la
-        // Amazona como aproximación visual (provisional).
+        // Amazona (clase interna histórica `Explorer`).
         "Explorer" => "images/Heroes/Amazona.png",
         _ => return None,
     })

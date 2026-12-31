@@ -634,6 +634,100 @@ fn explorer_resolves_traps_like_tools_without_disabling_them() {
     ));
 }
 
+// Amazona (clase interna Explorer): Danza de combate (Ágil) y Reflejos de
+// Jaguar (1/misión: esquiva por completo un ataque cuerpo a cuerpo, salvo si
+// está inmovilizada o aturdida).
+#[test]
+fn amazon_agile_and_jaguar_reflexes() {
+    use rolegame::entity::hero::new_hero;
+
+    let amazon = new_hero("Human", "Amazona", None, Position::new(1, 1), 1);
+    assert_eq!(amazon.identity.class, "Explorer");
+    assert_eq!(amazon.identity.name, "Amazona");
+    assert!(amazon.abilities.agile, "Danza de combate = Ágil");
+    assert_eq!(normalize_class("Amazon"), "Explorer");
+    assert_eq!(normalize_class("Exploradora"), "Explorer");
+
+    fn melee_map() -> Map {
+        Map::parse(
+            "[TILES]\n\
+             ####\n\
+             #12#\n\
+             ####\n\
+             [ENTITIES]\n\
+             Hero, 1, 1, 1, Human, Explorer, short_sword\n\
+             Enemy, 2, 1, 2, Orc, Warrior, -",
+        )
+        .unwrap()
+    }
+
+    // Primer ataque cuerpo a cuerpo: se esquiva por completo y se marca usada.
+    let mut board = Board::new(melee_map());
+    let hero = hero_id(&board);
+    let enemy = enemy_id(&board);
+    let body_before = board.entity(hero).unwrap().vitality.body;
+    let mut dice = ScriptedDice::new(vec![]).with_fallback_face(DiceFace::Skull);
+    let events = board.attack_action(enemy, hero, None, &mut dice);
+    assert_eq!(
+        board.entity(hero).unwrap().vitality.body,
+        body_before,
+        "el ataque cuerpo a cuerpo se esquiva entero"
+    );
+    assert!(board.entity(hero).unwrap().jaguar_reflex_used);
+    assert!(events.iter().any(|e| matches!(
+        e,
+        Event::Info(text) if text.contains("Reflejos de Jaguar")
+    )));
+
+    // Segundo ataque: ya no tiene la habilidad y recibe daño.
+    let events = board.attack_action(enemy, hero, None, &mut dice);
+    assert!(board.entity(hero).unwrap().vitality.body < body_before);
+    assert!(!events.iter().any(|e| matches!(
+        e,
+        Event::Info(text) if text.contains("Reflejos de Jaguar")
+    )));
+
+    // Aturdida no puede usar Reflejos de Jaguar.
+    let mut board = Board::new(melee_map());
+    let hero = hero_id(&board);
+    let enemy = enemy_id(&board);
+    let body_before = board.entity(hero).unwrap().vitality.body;
+    board.entity_mut(hero).unwrap().stunned_turns = 1;
+    board.attack_action(enemy, hero, None, &mut dice);
+    assert!(board.entity(hero).unwrap().vitality.body < body_before);
+    assert!(!board.entity(hero).unwrap().jaguar_reflex_used);
+
+    // Un ataque a distancia no gasta Reflejos de Jaguar.
+    let ranged = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Explorer, short_sword\n\
+         Enemy, 5, 1, 1, SkeletonArcher, Minion, -",
+    )
+    .unwrap();
+    let mut board = Board::new(ranged);
+    let hero = hero_id(&board);
+    let enemy = enemy_id(&board);
+    let body_before = board.entity(hero).unwrap().vitality.body;
+    board.attack_action(enemy, hero, None, &mut dice);
+    assert!(board.entity(hero).unwrap().vitality.body < body_before);
+    assert!(
+        !board.entity(hero).unwrap().jaguar_reflex_used,
+        "Reflejos de Jaguar solo vale contra ataques cuerpo a cuerpo"
+    );
+
+    // La habilidad también aparece en el panel de habilidades (H).
+    let game =
+        GameState::single_mission_with_heroes("maps/base/mision01.txt", &["Explorer".to_string()])
+            .unwrap();
+    let lines = game.passive_ability_lines();
+    assert!(lines.iter().any(|l| l.contains("Danza de combate")));
+    assert!(lines.iter().any(|l| l.contains("Reflejos de Jaguar")));
+}
+
 // Flujo de partida: el estado avanza de héroe en héroe y detecta victoria.
 #[test]
 fn game_state_advances_and_wins() {
