@@ -689,9 +689,10 @@ fn save_load_roundtrip() {
     if let Some(entity) = state.board.entity_mut(hero) {
         entity.gold = 250;
     }
-    let path = "/tmp/opencode/rolegame-test-save.json";
-    state.save_to(path).unwrap();
-    let loaded = GameState::load_from(path).unwrap();
+    let path = std::env::temp_dir().join(format!("rolegame-test-save-{}.json", std::process::id()));
+    let path = path.to_string_lossy().to_string();
+    state.save_to(&path).unwrap();
+    let loaded = GameState::load_from(&path).unwrap();
     assert_eq!(
         loaded.board.entity(hero).map(|e| e.gold),
         Some(250),
@@ -702,6 +703,7 @@ fn save_load_roundtrip() {
         Some(Position::new(1, 1))
     );
     assert_eq!(loaded.round, state.round);
+    let _ = std::fs::remove_file(&path);
 }
 
 // §Mazos: el formato de treasure.txt se interpreta bien.
