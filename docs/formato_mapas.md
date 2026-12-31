@@ -151,6 +151,11 @@ magica = si
 - `[WATER]` aplica las reglas de agua (respiración mágica o con Orbe de
   Respiración Acuática, apnea, daño que va a Mente, +1 Dado Rojo de
   movimiento y chimenea azul que restaura Mente una vez por Héroe).
+- `[DARKNESS]` admite además `zonas = x,y; x,y` para aplicar la niebla solo a
+  salas y pasillos concretos (cada punto es una casilla de la sala o del tramo
+  de pasillo que se oscurece). En el editor, la tarjeta **Oscuridad** permite
+  elegir «Elegir áreas en el mapa» y activar/desactivar cada sala o pasillo
+  haciendo clic sobre él.
 - `[DARKNESS]` con `radio = N` limita la línea de visión a N casillas
   (distancia Chebyshev); también corta ataques a distancia, hechizos y líneas
   de visión que superen ese radio. Con `ataque = 2,1` (o `magica = si`) el
@@ -811,7 +816,7 @@ primero; así solo salta el primero que se acerque.
 | `spawn:Raza,x,y,sala` | Invoca un monstruo en una casilla libre de esa sala. |
 | `objetivo` | Marca el objetivo de misión como cumplido. |
 | `teleport:x,y` | Traslada al héroe que dispara. |
-| `revelar:sala` | Revela una sala entera; sus efectos de entrada se disparan en cadena. |
+| `revelar:sala` | Revela una sala entera (también se acepta `aparecer:sala`); sus efectos de entrada se disparan en cadena. En el editor se elige la sala haciendo clic en cualquier casilla de ella. |
 | `agua_bendita:N` | Entrega `N` frascos de Agua Bendita al héroe que dispara. |
 | `gastar_agua_bendita:N` | Gasta `N` frascos de Agua Bendita del héroe. |
 | `despejar:x,y` | Convierte un muro o bloqueo de `(x,y)` en suelo transitable (miasma, escombros). |
@@ -1682,7 +1687,7 @@ ancho y el tablero se numera desde `(0,0)` arriba-izquierda.
 | `[BLACK_MARKET]` / `[MERCADO_NEGRO]` | sin líneas | Habilita el Mercado Negro entre misiones (equipo especial y venta a mitad de precio). |
 | `[DISGUISE]` / `[DISFRAZ]` | sin líneas | Permite usar Fichas de Disfraz; `WanderingSinDisfraz, Raza` cambia el errante sin disfraz. |
 | `[REPUTATION]` | número (o `inicial = N`) | Fichas de Reputación iniciales del grupo. |
-| `[DARKNESS]` / `[OSCURIDAD]` | `radio = N`, `ambito = salas\|pasillos\|ambos`, `salas = 1;2`, `ataque = 2,1` o `magica = true` | Visión limitada a N casillas desde el héroe (en salas, pasillos o ambos) y penalización decreciente de dados al atacar a ciegas. |
+| `[DARKNESS]` / `[OSCURIDAD]` | `radio = N`, `ambito = salas\|pasillos\|ambos`, `salas = 1;2`, `zonas = x,y; x,y`, `ataque = 2,1` o `magica = true` | Visión limitada a N casillas desde el héroe (en salas, pasillos o ambos) y penalización decreciente de dados al atacar a ciegas. |
 | `[TRAPS]` | `x, y, tipo[, flags]` | Trampas con sala explícita; `indetectable` y destino de `desliz`. |
 
 ---

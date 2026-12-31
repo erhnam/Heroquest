@@ -599,11 +599,22 @@ pub struct DarknessRules {
     /// Ámbito general cuando no hay salas concretas.
     #[serde(default)]
     pub scope: DarknessScope,
+    /// Áreas concretas elegidas en el mapa (una casilla representativa por
+    /// sala o pasillo). Si no está vacío, sustituye a `rooms`/`scope`.
+    #[serde(default)]
+    pub areas: Vec<(i32, i32)>,
+    /// Celdas expandidas de `areas` (calculado al parsear; se guarda para que
+    /// la partida cargada lo conserve).
+    #[serde(default)]
+    pub area_cells: Vec<(i32, i32)>,
 }
 
 impl DarknessRules {
     /// ¿Aplica la limitación en la sala indicada (0 = pasillo)?
     pub fn applies_at(&self, room: u32) -> bool {
+        if !self.areas.is_empty() {
+            return false;
+        }
         if !self.rooms.is_empty() {
             return self.rooms.contains(&room);
         }
@@ -612,6 +623,15 @@ impl DarknessRules {
             DarknessScope::Rooms => room > 0,
             DarknessScope::Corridors => room == 0,
         }
+    }
+
+    /// ¿Aplica la limitación desde la casilla `(x, y)`? Tiene en cuenta las
+    /// áreas concretas elegidas en el mapa (salas y pasillos).
+    pub fn applies_at_cell(&self, map: &Map, x: i32, y: i32) -> bool {
+        if !self.areas.is_empty() {
+            return self.area_cells.binary_search(&(x, y)).is_ok();
+        }
+        self.applies_at(map.room_id_at(x, y))
     }
 }
 
@@ -3017,6 +3037,28 @@ impl Map {
                             })?);
                         }
                     }
+                    "zonas" | "zonas_mapa" | "areas" | "áreas" => {
+                        rules.areas.clear();
+                        for raw in value.split(';').map(str::trim) {
+                            if raw.is_empty() {
+                                continue;
+                            }
+                            let pos = parse_position(raw).map_err(|_| {
+                                format!("Área de oscuridad/niebla inválida: '{raw}' (usa x,y)")
+                            })?;
+                            if pos.x < 0
+                                || pos.y < 0
+                                || pos.x as usize >= width
+                                || pos.y as usize >= height
+                            {
+                                return Err(format!(
+                                    "Área de oscuridad/niebla fuera del mapa: ({},{})",
+                                    pos.x, pos.y
+                                ));
+                            }
+                            rules.areas.push((pos.x, pos.y));
+                        }
+                    }
                     "ambito" | "ámbito" | "scope" | "aplica" => {
                         rules.scope = match value.trim() {
                             "salas" | "sala" | "habitaciones" | "rooms" => DarknessScope::Rooms,
@@ -3036,7 +3078,14 @@ impl Map {
                     other => return Err(format!("Clave de oscuridad desconocida: '{other}'")),
                 }
             }
-            (rules.vision_radius.is_some() || !rules.attack_penalty.is_empty()).then_some(rules)
+            rules.area_cells =
+                expand_darkness_areas(&rules.areas, &tiles, &room_ids, width, height);
+            rules.area_cells.sort_unstable();
+            rules.area_cells.dedup();
+            (rules.vision_radius.is_some()
+                || !rules.attack_penalty.is_empty()
+                || !rules.areas.is_empty())
+            .then_some(rules)
         };
 
         Ok(Self {
@@ -3432,6 +3481,70 @@ impl Map {
 }
 
 type ParsedTiles = (Vec<Tile>, Vec<Vec<u32>>, usize, usize);
+
+/// Expande las áreas de niebla/oscuridad a celdas: una sala (room > 0) ocupa
+/// todas las casillas de ese ID; un pasillo (room 0) ocupa su componente
+/// conexa de pasillo.
+fn expand_darkness_areas(
+    areas: &[(i32, i32)],
+    tiles: &[Tile],
+    room_ids: &[Vec<u32>],
+    width: usize,
+    height: usize,
+) -> Vec<(i32, i32)> {
+    let mut out = Vec::new();
+    let mut seen = vec![vec![false; width]; height];
+    for &(ax, ay) in areas {
+        if ax < 0 || ay < 0 || ax as usize >= width || ay as usize >= height {
+            continue;
+        }
+        let room = room_ids[ay as usize][ax as usize];
+        if room > 0 {
+            for (y, row) in room_ids.iter().enumerate() {
+                for (x, &cell_room) in row.iter().enumerate() {
+                    if cell_room == room {
+                        out.push((x as i32, y as i32));
+                    }
+                }
+            }
+            continue;
+        }
+        if seen[ay as usize][ax as usize] {
+            continue;
+        }
+        let corridor = |x: i32, y: i32| -> bool {
+            if x < 0 || y < 0 || x as usize >= width || y as usize >= height {
+                return false;
+            }
+            if room_ids[y as usize][x as usize] != 0 {
+                return false;
+            }
+            matches!(
+                tiles[y as usize * width + x as usize],
+                Tile::Floor
+                    | Tile::Trap { .. }
+                    | Tile::Pit { .. }
+                    | Tile::Stairs
+                    | Tile::Door { .. }
+                    | Tile::SecretDoor { .. }
+            )
+        };
+        let mut stack = vec![(ax, ay)];
+        seen[ay as usize][ax as usize] = true;
+        while let Some((x, y)) = stack.pop() {
+            out.push((x, y));
+            for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                let nx = x + dx;
+                let ny = y + dy;
+                if corridor(nx, ny) && !seen[ny as usize][nx as usize] {
+                    seen[ny as usize][nx as usize] = true;
+                    stack.push((nx, ny));
+                }
+            }
+        }
+    }
+    out
+}
 
 fn parse_tiles(lines: &[String]) -> Result<ParsedTiles, String> {
     let width = lines[0].chars().count();
@@ -4635,7 +4748,7 @@ fn parse_effect_action(value: &str) -> Result<EffectAction, String> {
             let pos = parse_position(rest).map_err(|_| format!("Destino inválido en '{value}'"))?;
             Ok(EffectAction::Teleport { x: pos.x, y: pos.y })
         }
-        "revelar" | "reveal" => {
+        "revelar" | "reveal" | "aparecer" | "aparecer_sala" | "revelar_sala" => {
             Ok(EffectAction::RevealRoom(rest.parse().map_err(|_| {
                 format!("Sala inválida en acción: '{value}'")
             })?))

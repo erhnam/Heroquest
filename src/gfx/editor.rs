@@ -499,6 +499,8 @@ enum SelectorPurpose {
     },
     /// Selector del monstruo que se colocará en la acción de invocación.
     SpawnRace,
+    /// Selector de un tipo nuevo que añadir a la invocación múltiple.
+    SpawnAddRace,
     /// Selector de la cantidad total de monstruos a invocar.
     SpawnCount,
     EffectMultiAdd,
@@ -1749,6 +1751,7 @@ struct EditorHistory {
     darkness_radius: Option<u32>,
     darkness_rooms: Vec<u32>,
     darkness_scope: crate::map::DarknessScope,
+    darkness_areas: Vec<(i32, i32)>,
     darkness_attack_penalty: Vec<u8>,
     no_shop: bool,
     wandering: Vec<String>,
@@ -1807,17 +1810,57 @@ struct SpawnPlacement {
     room: u32,
 }
 
-/// Borrador de una acción de invocación: permite elegir cuántos monstruos,
-/// de qué raza y colocarlos uno a uno con clics en el tablero. Al confirmar
-/// se convierte en una o varias acciones `EffectAction::Spawn`.
+/// Tipo y cantidad pedidos dentro de una invocación (p. ej. 2 Esqueletos).
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct SpawnGroup {
+    race: String,
+    count: u32,
+}
+
+/// Borrador de una acción de invocación: permite elegir varios tipos de
+/// monstruo con su cantidad y colocarlos uno a uno con clics en el tablero.
+/// Al confirmar se convierte en una o varias acciones `EffectAction::Spawn`.
 #[derive(Clone)]
 struct SpawnEdit {
     effect_index: usize,
     /// Acción `Spawn` existente que se está editando, o `None` si es nueva.
     action_index: Option<usize>,
-    race: String,
-    count: u32,
+    groups: Vec<SpawnGroup>,
+    active_group: usize,
     placements: Vec<SpawnPlacement>,
+}
+
+impl SpawnEdit {
+    fn active_group(&self) -> Option<&SpawnGroup> {
+        self.groups.get(self.active_group)
+    }
+
+    fn active_group_mut(&mut self) -> Option<&mut SpawnGroup> {
+        self.groups.get_mut(self.active_group)
+    }
+
+    fn total_target(&self) -> u32 {
+        self.groups.iter().map(|g| g.count).sum()
+    }
+
+    fn placed_for_race(&self, race: &str) -> usize {
+        self.placements
+            .iter()
+            .filter(|p| p.race.eq_ignore_ascii_case(race))
+            .count()
+    }
+
+    fn remaining_for_group(&self, group: &SpawnGroup) -> u32 {
+        group
+            .count
+            .saturating_sub(self.placed_for_race(&group.race) as u32)
+    }
+
+    fn next_group_with_room(&self, from: usize) -> Option<usize> {
+        (0..self.groups.len())
+            .map(|offset| (from + offset) % self.groups.len())
+            .find(|&i| self.remaining_for_group(&self.groups[i]) > 0)
+    }
 }
 
 #[derive(Clone)]
@@ -1991,6 +2034,10 @@ pub struct EditorState {
     pub darkness_rooms: Vec<u32>,
     /// Ámbito de la niebla: salas, pasillos o ambos.
     pub darkness_scope: crate::map::DarknessScope,
+    /// Áreas concretas elegidas en el mapa (una casilla por sala/pasillo).
+    pub darkness_areas: Vec<(i32, i32)>,
+    /// Modo de selección de áreas de niebla en el mapa.
+    pub darkness_area_pick: bool,
     /// Penalización de ataque a ciegas (se conserva de mapas existentes).
     pub darkness_attack_penalty: Vec<u8>,
     pub mission_field: usize,
@@ -2158,6 +2205,8 @@ impl EditorState {
             darkness_radius: None,
             darkness_rooms: Vec::new(),
             darkness_scope: crate::map::DarknessScope::All,
+            darkness_areas: Vec::new(),
+            darkness_area_pick: false,
             darkness_attack_penalty: Vec::new(),
             mission_field: 0,
             mission_edit: None,
@@ -2464,6 +2513,8 @@ impl EditorState {
         self.darkness_radius = None;
         self.darkness_rooms.clear();
         self.darkness_scope = crate::map::DarknessScope::All;
+        self.darkness_areas.clear();
+        self.darkness_area_pick = false;
         self.darkness_attack_penalty.clear();
         self.mission_field = 0;
         self.mission_edit = None;
@@ -2680,6 +2731,12 @@ impl EditorState {
             .map(|d| d.rooms.clone())
             .unwrap_or_default();
         self.darkness_scope = map.darkness.as_ref().map(|d| d.scope).unwrap_or_default();
+        self.darkness_areas = map
+            .darkness
+            .as_ref()
+            .map(|d| d.areas.clone())
+            .unwrap_or_default();
+        self.darkness_area_pick = false;
         self.darkness_attack_penalty = map
             .darkness
             .as_ref()
@@ -3037,6 +3094,7 @@ impl EditorState {
             darkness_radius: self.darkness_radius,
             darkness_rooms: self.darkness_rooms.clone(),
             darkness_scope: self.darkness_scope,
+            darkness_areas: self.darkness_areas.clone(),
             darkness_attack_penalty: self.darkness_attack_penalty.clone(),
             no_shop: self.no_shop,
             wandering: self.wandering.clone(),
@@ -3089,6 +3147,7 @@ impl EditorState {
         self.darkness_radius = h.darkness_radius;
         self.darkness_rooms = h.darkness_rooms;
         self.darkness_scope = h.darkness_scope;
+        self.darkness_areas = h.darkness_areas;
         self.darkness_attack_penalty = h.darkness_attack_penalty;
         self.no_shop = h.no_shop;
         self.wandering = h.wandering;
@@ -4124,6 +4183,7 @@ impl EditorState {
         }
         if self.darkness_radius.is_some()
             || !self.darkness_rooms.is_empty()
+            || !self.darkness_areas.is_empty()
             || !self.darkness_attack_penalty.is_empty()
         {
             out.push_str("\n[DARKNESS]\n");
@@ -4139,17 +4199,24 @@ impl EditorState {
                     .join(", ");
                 out.push_str(&format!("salas = {list}\n"));
             }
-            let scope = match self.darkness_scope {
-                crate::map::DarknessScope::All => "ambos",
-                crate::map::DarknessScope::Rooms => "salas",
-                crate::map::DarknessScope::Corridors => "pasillos",
-            };
-            if self.darkness_scope != crate::map::DarknessScope::All
-                || self.darkness_rooms.is_empty()
-            {
-                // Se escribe siempre que haya niebla para que el ámbito quede
-                // explícito en el mapa guardado.
-                if self.darkness_radius.is_some() {
+            if !self.darkness_areas.is_empty() {
+                let list = self
+                    .darkness_areas
+                    .iter()
+                    .map(|(x, y)| format!("{x}, {y}"))
+                    .collect::<Vec<_>>()
+                    .join("; ");
+                out.push_str(&format!("zonas = {list}\n"));
+            } else {
+                let scope = match self.darkness_scope {
+                    crate::map::DarknessScope::All => "ambos",
+                    crate::map::DarknessScope::Rooms => "salas",
+                    crate::map::DarknessScope::Corridors => "pasillos",
+                };
+                if (self.darkness_scope != crate::map::DarknessScope::All
+                    || self.darkness_rooms.is_empty())
+                    && self.darkness_radius.is_some()
+                {
                     out.push_str(&format!("ambito = {scope}\n"));
                 }
             }
@@ -7488,19 +7555,63 @@ fn apply_selector_choices(ed: &mut EditorState, purpose: SelectorPurpose, values
             if race.is_empty() {
                 return;
             }
-            spawn.race = race.clone();
-            // Si se está editando una única invocación existente, cambiar de
-            // monstruo actualiza esa colocación; con varias, solo afecta a las
-            // siguientes que se coloquen.
-            if spawn.count == 1 && spawn.placements.len() == 1 {
-                spawn.placements[0].race = race;
+            let active = spawn.active_group;
+            let Some(old_race) = spawn.groups.get(active).map(|g| g.race.clone()) else {
+                return;
+            };
+            if spawn
+                .groups
+                .iter()
+                .enumerate()
+                .any(|(i, g)| i != active && g.race.eq_ignore_ascii_case(&race))
+            {
+                ed.status = format!(
+                    "{} ya está en la lista de tipos; selecciónalo o pulsa T para añadir otro.",
+                    spawn_race_label(&race)
+                );
+                return;
             }
-            let label = spawn_race_label(&spawn.race);
-            ed.status = format!(
-                "Monstruo a invocar: {label}. Clic en el mapa para colocar ({}/{}).",
-                spawn.placements.len(),
-                spawn.count
-            );
+            if let Some(group) = spawn.active_group_mut() {
+                group.race = race.clone();
+            }
+            for placement in &mut spawn.placements {
+                if placement.race.eq_ignore_ascii_case(&old_race) {
+                    placement.race = race.clone();
+                }
+            }
+            let label = spawn_race_label(&race);
+            let count = spawn.active_group().map(|g| g.count).unwrap_or(1);
+            let placed = spawn.placed_for_race(&race);
+            ed.status = format!("Tipo seleccionado: {label} · {placed}/{count} colocados.",);
+        }
+        SelectorPurpose::SpawnAddRace => {
+            let race = first.trim().to_string();
+            if race.is_empty() {
+                return;
+            }
+            let Some(spawn) = ed.spawn_edit.as_mut() else {
+                return;
+            };
+            if let Some(existing) = spawn
+                .groups
+                .iter()
+                .position(|g| g.race.eq_ignore_ascii_case(&race))
+            {
+                spawn.active_group = existing;
+                let label = spawn_race_label(&race);
+                let count = spawn.groups[existing].count;
+                let placed = spawn.placed_for_race(&race);
+                ed.status = format!("{label} ya estaba en la lista: {placed}/{count} colocados.");
+                return;
+            }
+            spawn.groups.push(SpawnGroup {
+                race: race.clone(),
+                count: 1,
+            });
+            spawn.active_group = spawn.groups.len() - 1;
+            let label = spawn_race_label(&race);
+            ed.status =
+                format!("Añadido tipo: {label} x1. Ajusta la cantidad con −/+ o el selector.");
         }
         SelectorPurpose::SpawnCount => {
             let Ok(count) = first.trim().parse::<u32>() else {
@@ -7511,12 +7622,28 @@ fn apply_selector_choices(ed: &mut EditorState, purpose: SelectorPurpose, values
             let Some(spawn) = ed.spawn_edit.as_mut() else {
                 return;
             };
-            spawn.count = count;
-            spawn.placements.truncate(count as usize);
+            let Some(group) = spawn.active_group_mut() else {
+                return;
+            };
+            group.count = count;
+            let race = group.race.clone();
+            let placed = spawn.placed_for_race(&race);
+            if placed > count as usize {
+                let mut to_remove = placed - count as usize;
+                let mut i = spawn.placements.len();
+                while i > 0 && to_remove > 0 {
+                    i -= 1;
+                    if spawn.placements[i].race.eq_ignore_ascii_case(&race) {
+                        spawn.placements.remove(i);
+                        to_remove -= 1;
+                    }
+                }
+            }
+            let label = spawn_race_label(&race);
             ed.status = format!(
-                "Cantidad fijada: {count} monstruo(s). Colocados {}/{}.",
-                spawn.placements.len(),
-                spawn.count
+                "{label}: cantidad fijada en {count}. Colocados {}/{}.",
+                spawn.placed_for_race(&race),
+                count
             );
         }
         SelectorPurpose::EffectDarknessRadius => {
@@ -7536,22 +7663,33 @@ fn apply_selector_choices(ed: &mut EditorState, purpose: SelectorPurpose, values
             }
         }
         SelectorPurpose::EffectDarknessScope => {
+            if first.trim() == "mapa" {
+                ed.effect_darkness_selected = true;
+                ed.darkness_area_pick = true;
+                ed.status = "Elige áreas en el mapa: clic izquierdo activa/desactiva una sala o pasillo · Esc o clic derecho termina".to_string();
+                return;
+            }
             let scope = match first.trim() {
                 "salas" => crate::map::DarknessScope::Rooms,
                 "pasillos" => crate::map::DarknessScope::Corridors,
                 _ => crate::map::DarknessScope::All,
             };
-            if ed.darkness_scope != scope || !ed.darkness_rooms.is_empty() {
+            if ed.darkness_scope != scope
+                || !ed.darkness_rooms.is_empty()
+                || !ed.darkness_areas.is_empty()
+            {
                 ed.push_history();
                 ed.darkness_scope = scope;
                 ed.darkness_rooms.clear();
+                ed.darkness_areas.clear();
             }
+            ed.darkness_area_pick = false;
             ed.status = format!(
                 "La niebla se aplica en {}.",
                 match scope {
-                    crate::map::DarknessScope::All => "salas y pasillos",
-                    crate::map::DarknessScope::Rooms => "solo salas",
-                    crate::map::DarknessScope::Corridors => "solo pasillos",
+                    crate::map::DarknessScope::All => "todo el mapa (salas y pasillos)",
+                    crate::map::DarknessScope::Rooms => "todas las salas",
+                    crate::map::DarknessScope::Corridors => "todos los pasillos",
                 }
             );
         }
@@ -9621,7 +9759,7 @@ fn draw_bottom_bar(ed: &EditorState) {
         pal.gold_hi,
     );
     let help_text = if ed.spawn_edit.is_some() {
-        "Clic mapa: colocar · clic der./Retroceso: quitar · M monstruo · Enter confirmar · Esc cancelar"
+        "Clic mapa: colocar · clic der./Retroceso: quitar · M tipo · T añadir tipo · Enter confirmar · Esc cancelar"
     } else {
         footer_help(ed.step, ed.entity_tool_active, ed.selection_mode)
     };
@@ -10797,6 +10935,57 @@ fn draw_grid(ed: &EditorState, assets: &Assets) {
         }
     }
     draw_selection_highlight(ed, ox, oy, tile);
+    if ed.step == EditorStep::Effects && (ed.effect_darkness_selected || ed.darkness_area_pick) {
+        for &(ax, ay) in &ed.darkness_areas {
+            for (x, y) in editor_darkness_area_cells(ed, ax, ay) {
+                let px = ox + x as f32 * tile;
+                let py = oy + y as f32 * tile;
+                draw_rectangle(
+                    px + 1.0,
+                    py + 1.0,
+                    (tile - 2.0).max(2.0),
+                    (tile - 2.0).max(2.0),
+                    Color::new(0.32, 0.52, 1.0, 0.20),
+                );
+                draw_rectangle_lines(
+                    px + 1.0,
+                    py + 1.0,
+                    (tile - 2.0).max(2.0),
+                    (tile - 2.0).max(2.0),
+                    1.0,
+                    Color::new(0.45, 0.68, 1.0, 0.55),
+                );
+            }
+        }
+        if ed.darkness_area_pick {
+            let (mx, my) = mouse_position();
+            let mp = vec2(mx, my);
+            if !point_in_rect(panel_rect(ed), mp)
+                && let Some((hx, hy)) = pixel_to_cell_editor(ed, mx, my, panel_width(ed))
+                && let Some(key) = editor_darkness_area_key(ed, hx, hy)
+            {
+                for (x, y) in editor_darkness_area_cells(ed, key.0, key.1) {
+                    let px = ox + x as f32 * tile;
+                    let py = oy + y as f32 * tile;
+                    draw_rectangle(
+                        px + 1.0,
+                        py + 1.0,
+                        (tile - 2.0).max(2.0),
+                        (tile - 2.0).max(2.0),
+                        Color::new(0.98, 0.78, 0.22, 0.18),
+                    );
+                    draw_rectangle_lines(
+                        px + 1.0,
+                        py + 1.0,
+                        (tile - 2.0).max(2.0),
+                        (tile - 2.0).max(2.0),
+                        1.5,
+                        Color::new(0.98, 0.78, 0.22, 0.85),
+                    );
+                }
+            }
+        }
+    }
     if let Some(pick) = ed.effect_cell_pick
         && let Some(effect) = ed.effects.get(pick.effect_index())
     {
@@ -10806,6 +10995,33 @@ fn draw_grid(ed: &EditorState, assets: &Assets) {
                 Some(EffectAction::Teleport { x, y })
                 | Some(EffectAction::ClearBlocked { x, y })
                 | Some(EffectAction::OpenDoor { x, y, .. }) => Some((*x, *y)),
+                Some(EffectAction::RevealRoom(room)) => {
+                    // Resaltar toda la sala asociada a la acción.
+                    for y in 0..ed.height {
+                        for x in 0..ed.width {
+                            if ed.room_id_at(x as i32, y as i32) == *room && *room > 0 {
+                                let px = ox + x as f32 * tile;
+                                let py = oy + y as f32 * tile;
+                                draw_rectangle(
+                                    px + 2.0,
+                                    py + 2.0,
+                                    (tile - 4.0).max(2.0),
+                                    (tile - 4.0).max(2.0),
+                                    Color::new(0.98, 0.78, 0.22, 0.16),
+                                );
+                                draw_rectangle_lines(
+                                    px + 2.0,
+                                    py + 2.0,
+                                    (tile - 4.0).max(2.0),
+                                    (tile - 4.0).max(2.0),
+                                    2.0,
+                                    crate::gfx::theme::active().gold,
+                                );
+                            }
+                        }
+                    }
+                    None
+                }
                 _ => None,
             },
         };
@@ -10961,7 +11177,14 @@ fn draw_grid(ed: &EditorState, assets: &Assets) {
         {
             let px = ox + cx as f32 * tile;
             let py = oy + cy as f32 * tile;
-            let can_place = spawn.placements.len() < spawn.count as usize
+            let group_idx = spawn
+                .next_group_with_room(spawn.active_group.min(spawn.groups.len().saturating_sub(1)));
+            let next_race = group_idx
+                .and_then(|i| spawn.groups.get(i))
+                .map(|g| g.race.as_str())
+                .unwrap_or("");
+            let can_place = group_idx.is_some()
+                && !next_race.is_empty()
                 && spawn_cell_valid(ed, cx, cy)
                 && !spawn.placements.iter().any(|p| p.x == cx && p.y == cy);
             let color = if can_place {
@@ -10980,7 +11203,7 @@ fn draw_grid(ed: &EditorState, assets: &Assets) {
                     Color::new(1.0, 0.25, 0.20, 0.14)
                 },
             );
-            if let Some(path) = monster_palette_image(&spawn.race) {
+            if let Some(path) = monster_palette_image(next_race) {
                 draw_furniture_oriented(
                     assets,
                     path,
@@ -13175,7 +13398,7 @@ fn effect_action_kind_label(kind: &str) -> &'static str {
         "curar" => "Curar",
         "objetivo" => "Marcar objetivo",
         "teleport" => "Teletransportar",
-        "revelar" => "Revelar sala",
+        "revelar" => "Aparecer / revelar sala",
         "despertar" => "Despertar monstruo",
         "artefacto" => "Entregar artefacto",
         "reputacion" => "Entregar reputación",
@@ -13201,7 +13424,7 @@ fn effect_action_kind_options() -> Vec<SelectorOption> {
         ("curar", "Curar (curar:N)"),
         ("objetivo", "Marcar objetivo (objetivo)"),
         ("teleport", "Teletransportar (teleport:x,y)"),
-        ("revelar", "Revelar sala (revelar:N)"),
+        ("revelar", "Aparecer / revelar sala (revelar:sala)"),
         ("despertar", "Despertar monstruo (despertar:Nombre)"),
         ("artefacto", "Entregar artefacto (artefacto:id)"),
         ("reputacion", "Entregar reputación (reputacion:N)"),
@@ -13625,23 +13848,31 @@ fn open_effect_darkness_radius_selector(ed: &mut EditorState) {
 }
 
 fn open_effect_darkness_scope_selector(ed: &mut EditorState) {
-    let current = match ed.darkness_scope {
-        crate::map::DarknessScope::All => "ambos",
-        crate::map::DarknessScope::Rooms => "salas",
-        crate::map::DarknessScope::Corridors => "pasillos",
+    let current = if !ed.darkness_areas.is_empty() {
+        "mapa"
+    } else {
+        match ed.darkness_scope {
+            crate::map::DarknessScope::All => "ambos",
+            crate::map::DarknessScope::Rooms => "salas",
+            crate::map::DarknessScope::Corridors => "pasillos",
+        }
     };
     let options = vec![
         SelectorOption {
+            value: "mapa".to_string(),
+            label: "Elegir áreas en el mapa (salas y pasillos)…".to_string(),
+        },
+        SelectorOption {
             value: "ambos".to_string(),
-            label: "Salas y pasillos (todo el mapa)".to_string(),
+            label: "Todo el mapa (salas y pasillos)".to_string(),
         },
         SelectorOption {
             value: "salas".to_string(),
-            label: "Solo salas / habitaciones".to_string(),
+            label: "Todas las salas / habitaciones".to_string(),
         },
         SelectorOption {
             value: "pasillos".to_string(),
-            label: "Solo pasillos".to_string(),
+            label: "Todos los pasillos".to_string(),
         },
     ];
     open_selector(
@@ -13652,6 +13883,115 @@ fn open_effect_darkness_scope_selector(ed: &mut EditorState) {
         false,
         SelectorPurpose::EffectDarknessScope,
     );
+}
+
+/// ¿Se puede caminar por esta casilla para conectar áreas de pasillo?
+fn editor_area_passable(ed: &EditorState, x: i32, y: i32) -> bool {
+    ed.idx(x, y).is_some()
+        && matches!(
+            ed.tile_at(x, y),
+            Tile::Floor
+                | Tile::Trap { .. }
+                | Tile::Pit { .. }
+                | Tile::Stairs
+                | Tile::Door { .. }
+                | Tile::SecretDoor { .. }
+        )
+}
+
+/// Celdas que forman el área de una casilla: toda la sala (room > 0) o el
+/// componente conexo de pasillo (room = 0).
+fn editor_darkness_area_cells(ed: &EditorState, ax: i32, ay: i32) -> Vec<(i32, i32)> {
+    if ed.idx(ax, ay).is_none() {
+        return Vec::new();
+    }
+    let room = ed.room_id_at(ax, ay);
+    let mut cells = Vec::new();
+    if room > 0 {
+        for y in 0..ed.height {
+            for x in 0..ed.width {
+                if ed.room_id_at(x as i32, y as i32) == room {
+                    cells.push((x as i32, y as i32));
+                }
+            }
+        }
+        return cells;
+    }
+    if !editor_area_passable(ed, ax, ay) {
+        return cells;
+    }
+    let mut seen = vec![vec![false; ed.width]; ed.height];
+    let mut stack = vec![(ax, ay)];
+    seen[ay as usize][ax as usize] = true;
+    while let Some((x, y)) = stack.pop() {
+        cells.push((x, y));
+        for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+            let nx = x + dx;
+            let ny = y + dy;
+            if ed.idx(nx, ny).is_none()
+                || seen[ny as usize][nx as usize]
+                || ed.room_id_at(nx, ny) != 0
+                || !editor_area_passable(ed, nx, ny)
+            {
+                continue;
+            }
+            seen[ny as usize][nx as usize] = true;
+            stack.push((nx, ny));
+        }
+    }
+    cells
+}
+
+fn editor_darkness_area_key(ed: &EditorState, x: i32, y: i32) -> Option<(i32, i32)> {
+    ed.idx(x, y)?;
+    let room = ed.room_id_at(x, y);
+    if room > 0 {
+        return Some((x, y));
+    }
+    if !editor_area_passable(ed, x, y) {
+        return None;
+    }
+    ed_darkness_area_canonical(ed, x, y)
+}
+
+fn ed_darkness_area_canonical(ed: &EditorState, x: i32, y: i32) -> Option<(i32, i32)> {
+    let cells = editor_darkness_area_cells(ed, x, y);
+    cells
+        .into_iter()
+        .min_by_key(|&(cx, cy)| (cy, cx))
+        .or(Some((x, y)))
+}
+
+fn same_editor_darkness_area(ed: &EditorState, a: (i32, i32), b: (i32, i32)) -> bool {
+    if ed.idx(a.0, a.1).is_none() || ed.idx(b.0, b.1).is_none() {
+        return false;
+    }
+    let ra = ed.room_id_at(a.0, a.1);
+    let rb = ed.room_id_at(b.0, b.1);
+    if ra > 0 || rb > 0 {
+        return ra == rb;
+    }
+    editor_darkness_area_key(ed, a.0, a.1) == editor_darkness_area_key(ed, b.0, b.1)
+}
+
+/// Activa/desactiva en la niebla el área de la casilla clickeada. Devuelve
+/// `Some((activa, celdas))` si la casilla pertenece a un área seleccionable.
+fn toggle_darkness_area_at(ed: &mut EditorState, x: i32, y: i32) -> Option<(bool, usize)> {
+    let key = editor_darkness_area_key(ed, x, y)?;
+    let cells = editor_darkness_area_cells(ed, key.0, key.1);
+    if let Some(pos) = ed
+        .darkness_areas
+        .iter()
+        .position(|&a| same_editor_darkness_area(ed, a, key))
+    {
+        ed.push_history();
+        ed.darkness_areas.remove(pos);
+        Some((false, cells.len()))
+    } else {
+        ed.push_history();
+        ed.darkness_areas.push(key);
+        Some((true, cells.len()))
+    }
 }
 
 fn open_effect_condition_add_selector(ed: &mut EditorState, index: usize) {
@@ -13860,33 +14200,37 @@ fn start_spawn_edit(ed: &mut EditorState, effect_index: usize, action_index: Opt
     ed.ensure_room_grid();
     let id = ed.effects[effect_index].id.clone();
     let action_index = action_index.filter(|idx| *idx < ed.effects[effect_index].actions.len());
-    let (race, placements) =
+    let (groups, placements) =
         match action_index.and_then(|idx| ed.effects[effect_index].actions.get(idx).cloned()) {
-            Some(EffectAction::Spawn { race, x, y, room }) => {
-                let placement = SpawnPlacement {
+            Some(EffectAction::Spawn { race, x, y, room }) => (
+                vec![SpawnGroup {
                     race: race.clone(),
-                    x,
-                    y,
-                    room,
-                };
-                (race, vec![placement])
-            }
-            _ => ("Goblin".to_string(), Vec::new()),
+                    count: 1,
+                }],
+                vec![SpawnPlacement { race, x, y, room }],
+            ),
+            _ => (
+                vec![SpawnGroup {
+                    race: "Goblin".to_string(),
+                    count: 1,
+                }],
+                Vec::new(),
+            ),
         };
     let is_editing = action_index.is_some();
-    let count = 1u32;
+    let total = groups.iter().map(|g| g.count).sum::<u32>();
     ed.spawn_edit = Some(SpawnEdit {
         effect_index,
         action_index,
-        race: race.clone(),
-        count,
+        groups,
+        active_group: 0,
         placements,
     });
     ed.effect_edit = None;
     ed.selector = None;
     ed.status = if is_editing {
         format!(
-            "Editando invocación de '{id}': {} colocado(s) de {count}. Clic en el mapa para añadir · M monstruo · Enter confirma · Esc cancela.",
+            "Editando invocación de '{id}': {} colocado(s) de {total}. Clic en el mapa para añadir · M tipo · T añadir tipo · Enter confirma.",
             ed.spawn_edit
                 .as_ref()
                 .map(|s| s.placements.len())
@@ -13894,7 +14238,7 @@ fn start_spawn_edit(ed: &mut EditorState, effect_index: usize, action_index: Opt
         )
     } else {
         format!(
-            "Invocar en '{id}': elige monstruo y cantidad; haz clic en el mapa para colocar (0/{count}). M monstruo · Enter confirma · Esc cancela."
+            "Invocar en '{id}': elige tipo y cantidad; clic en el mapa para colocar (0/{total}). T añade otro tipo · M cambia el actual · Enter confirma."
         )
     };
 }
@@ -13903,10 +14247,13 @@ fn open_spawn_race_selector(ed: &mut EditorState) {
     let Some(spawn) = ed.spawn_edit.as_ref() else {
         return;
     };
-    let current = spawn_race_selector_value(&spawn.race);
+    let Some(group) = spawn.active_group() else {
+        return;
+    };
+    let current = spawn_race_selector_value(&group.race);
     open_selector(
         ed,
-        "Monstruo a invocar",
+        "Tipo de monstruo de la invocación",
         spawn_race_options(),
         Some(&current),
         false,
@@ -13914,11 +14261,42 @@ fn open_spawn_race_selector(ed: &mut EditorState) {
     );
 }
 
+fn open_spawn_add_race_selector(ed: &mut EditorState) {
+    let Some(spawn) = ed.spawn_edit.as_ref() else {
+        return;
+    };
+    let options: Vec<SelectorOption> = spawn_race_options()
+        .into_iter()
+        .filter(|opt| {
+            !spawn
+                .groups
+                .iter()
+                .any(|g| g.race.eq_ignore_ascii_case(&opt.value))
+        })
+        .collect();
+    if options.is_empty() {
+        ed.status = "Ya has añadido todos los tipos de monstruo disponibles.".to_string();
+        return;
+    }
+    open_selector(
+        ed,
+        "Añadir otro tipo de monstruo a la invocación",
+        options,
+        None,
+        false,
+        SelectorPurpose::SpawnAddRace,
+    );
+}
+
 fn open_spawn_count_selector(ed: &mut EditorState) {
     let Some(spawn) = ed.spawn_edit.as_ref() else {
         return;
     };
-    let current = spawn.count.to_string();
+    let Some(group) = spawn.active_group() else {
+        return;
+    };
+    let current = group.count.to_string();
+    let label = spawn_race_label(&group.race);
     let options = (1..=SPAWN_EDIT_MAX)
         .map(|n| SelectorOption {
             value: n.to_string(),
@@ -13931,7 +14309,7 @@ fn open_spawn_count_selector(ed: &mut EditorState) {
         .collect();
     open_selector(
         ed,
-        "Cantidad de monstruos a invocar",
+        format!("Cantidad de {label} a invocar"),
         options,
         Some(&current),
         false,
@@ -13949,14 +14327,30 @@ fn adjust_spawn_count(ed: &mut EditorState, delta: i32) {
     let Some(spawn) = ed.spawn_edit.as_mut() else {
         return;
     };
-    let count = (spawn.count as i32 + delta).clamp(1, SPAWN_EDIT_MAX as i32) as u32;
-    spawn.count = count;
-    spawn.placements.truncate(count as usize);
+    let Some(group) = spawn.active_group_mut() else {
+        return;
+    };
+    let count = (group.count as i32 + delta).clamp(1, SPAWN_EDIT_MAX as i32) as u32;
+    group.count = count;
+    let race = group.race.clone();
+    let placed = spawn.placed_for_race(&race);
+    if placed > count as usize {
+        let mut to_remove = placed - count as usize;
+        let mut i = spawn.placements.len();
+        while i > 0 && to_remove > 0 {
+            i -= 1;
+            if spawn.placements[i].race.eq_ignore_ascii_case(&race) {
+                spawn.placements.remove(i);
+                to_remove -= 1;
+            }
+        }
+    }
+    let label = spawn_race_label(&race);
     ed.status = format!(
-        "Cantidad: {count} monstruo(s). Colocados {}/{}.",
+        "{label}: cantidad {count}. Colocados {}/{}.",
         ed.spawn_edit
             .as_ref()
-            .map(|s| s.placements.len())
+            .map(|s| s.placed_for_race(&race))
             .unwrap_or(0),
         count
     );
@@ -13970,13 +14364,30 @@ fn remove_last_spawn_placement(ed: &mut EditorState) {
         ed.status = "No hay ningún monstruo colocado que quitar.".to_string();
         return;
     };
+    if let Some(index) = spawn
+        .groups
+        .iter()
+        .position(|g| g.race.eq_ignore_ascii_case(&removed.race))
+    {
+        spawn.active_group = index;
+    }
+    let group_text = spawn
+        .active_group()
+        .map(|g| {
+            format!(
+                "{}: {}/{}",
+                spawn_race_label(&g.race),
+                spawn.placed_for_race(&g.race),
+                g.count
+            )
+        })
+        .unwrap_or_default();
     ed.status = format!(
-        "Quitado {} de ({},{}). Colocados {}/{}.",
+        "Quitado {} de ({},{}). {}.",
         spawn_race_label(&removed.race),
         removed.x,
         removed.y,
-        spawn.placements.len(),
-        spawn.count
+        group_text
     );
 }
 
@@ -13993,31 +14404,53 @@ fn place_spawn_at(ed: &mut EditorState, x: i32, y: i32) {
     let Some(spawn) = ed.spawn_edit.as_mut() else {
         return;
     };
-    if spawn.placements.len() >= spawn.count as usize {
-        ed.status = format!(
-            "Ya has colocado {} monstruo(s). Aumenta la cantidad o pulsa Enter para confirmar.",
-            spawn.placements.len()
-        );
-        return;
-    }
     if spawn.placements.iter().any(|p| p.x == x && p.y == y) {
         ed.status = format!("Ya hay un monstruo asignado a ({x},{y}). Elige otra casilla.");
         return;
     }
-    let race = spawn.race.clone();
+    let start = spawn.active_group.min(spawn.groups.len().saturating_sub(1));
+    let Some(group_idx) = spawn.next_group_with_room(start) else {
+        let total = spawn.total_target();
+        ed.status = format!(
+            "Ya has colocado {total} monstruo(s) (todos los tipos). Añade otro tipo o pulsa Enter para confirmar."
+        );
+        return;
+    };
+    spawn.active_group = group_idx;
+    let race = spawn.groups[group_idx].race.clone();
     let label = spawn_race_label(&race);
     spawn.placements.push(SpawnPlacement { race, x, y, room });
-    let placed = spawn.placements.len();
-    let done = placed >= spawn.count as usize;
-    ed.status = if done {
+    let total_target = spawn.total_target();
+    let active_now = spawn.groups[group_idx].count;
+    let placed_race = spawn.placed_for_race(&spawn.groups[group_idx].race);
+    let group_done = placed_race >= active_now as usize;
+    let next = if group_done {
+        spawn.next_group_with_room(group_idx + 1)
+    } else {
+        None
+    };
+    let next_text = next
+        .and_then(|i| spawn.groups.get(i))
+        .map(|g| {
+            format!(
+                " Siguiente tipo: {} ({}/{}).",
+                spawn_race_label(&g.race),
+                spawn.placed_for_race(&g.race),
+                g.count
+            )
+        })
+        .unwrap_or_default();
+    if let Some(i) = next {
+        spawn.active_group = i;
+    }
+    let placed_total = spawn.placements.len();
+    ed.status = if placed_total >= total_target as usize {
         format!(
-            "Colocado {label} en ({x},{y}) [sala {room}] · {placed}/{} · ¡Todos colocados! Pulsa Enter para confirmar.",
-            spawn.count
+            "Colocado {label} en ({x},{y}) [sala {room}] · {placed_total}/{total_target} · ¡Todos colocados! Enter para confirmar."
         )
     } else {
         format!(
-            "Colocado {label} en ({x},{y}) [sala {room}] · {placed}/{}. Sigue colocando o cambia de monstruo (M).",
-            spawn.count
+            "Colocado {label} en ({x},{y}) [sala {room}] · {placed_total}/{total_target}.{next_text} Sigue colocando."
         )
     };
 }
@@ -14149,7 +14582,7 @@ fn open_effect_action_value_editor(ed: &mut EditorState, effect_index: usize, ac
         "spawn" => {
             start_spawn_edit(ed, effect_index, Some(action_index));
         }
-        "abrir" | "teleport" | "despejar" => {
+        "abrir" | "teleport" | "despejar" | "revelar" => {
             start_effect_action_cell_pick(ed, effect_index, action_index);
         }
         "objetivo" => {
@@ -14187,6 +14620,7 @@ fn add_mission_effect(ed: &mut EditorState) {
     ed.effect_edit = None;
     ed.effect_cell_pick = None;
     ed.effect_darkness_selected = false;
+    ed.darkness_area_pick = false;
     ed.effect_edit_hold = None;
     ed.effect_req_scroll = 0;
     ed.effect_act_scroll = 0;
@@ -14582,15 +15016,19 @@ fn effect_darkness_detail_rects(detail: Rect) -> (Rect, Rect) {
     (radius, scope)
 }
 
-fn effect_darkness_scope_label(ed: &EditorState) -> &'static str {
+fn effect_darkness_scope_label(ed: &EditorState) -> String {
+    if !ed.darkness_areas.is_empty() {
+        return format!("{} área(s) elegida(s) en el mapa", ed.darkness_areas.len());
+    }
     if !ed.darkness_rooms.is_empty() {
-        "Salas/pasillos concretos"
+        "Salas/pasillos concretos".to_string()
     } else {
         match ed.darkness_scope {
             crate::map::DarknessScope::All => "Salas y pasillos",
             crate::map::DarknessScope::Rooms => "Solo salas",
             crate::map::DarknessScope::Corridors => "Solo pasillos",
         }
+        .to_string()
     }
 }
 
@@ -14840,6 +15278,7 @@ struct SpawnEditorRects {
     count: Rect,
     plus: Rect,
     undo: Rect,
+    add_type: Rect,
     list: Rect,
     confirm: Rect,
     cancel: Rect,
@@ -14848,11 +15287,12 @@ struct SpawnEditorRects {
 fn spawn_editor_rects(body: Rect) -> SpawnEditorRects {
     use macroquad::prelude::*;
     let monster = Rect::new(body.x, body.y + 72.0, body.w, 40.0);
-    let controls_y = body.y + 124.0;
-    let minus = Rect::new(body.x, controls_y, 36.0, 32.0);
-    let count = Rect::new(body.x + 40.0, controls_y, 70.0, 32.0);
-    let plus = Rect::new(body.x + 114.0, controls_y, 36.0, 32.0);
-    let undo = Rect::new(body.x + 160.0, controls_y, (body.w - 160.0).max(60.0), 32.0);
+    let controls_y = body.y + 122.0;
+    let minus = Rect::new(body.x, controls_y, 34.0, 30.0);
+    let count = Rect::new(body.x + 38.0, controls_y, 62.0, 30.0);
+    let plus = Rect::new(body.x + 104.0, controls_y, 34.0, 30.0);
+    let undo = Rect::new(body.x + 144.0, controls_y, (body.w - 144.0).max(60.0), 30.0);
+    let add_type = Rect::new(body.x, controls_y + 36.0, body.w, 28.0);
     let confirm = Rect::new(body.x, body.y + body.h - 38.0, (body.w - 8.0) / 2.0, 32.0);
     let cancel = Rect::new(
         body.x + (body.w + 8.0) / 2.0,
@@ -14860,7 +15300,7 @@ fn spawn_editor_rects(body: Rect) -> SpawnEditorRects {
         (body.w - 8.0) / 2.0,
         32.0,
     );
-    let list_y = body.y + 184.0;
+    let list_y = add_type.y + add_type.h + 20.0;
     let list = Rect::new(
         body.x,
         list_y,
@@ -14873,10 +15313,21 @@ fn spawn_editor_rects(body: Rect) -> SpawnEditorRects {
         count,
         plus,
         undo,
+        add_type,
         list,
         confirm,
         cancel,
     }
+}
+
+fn spawn_group_row_rect(list: Rect, index: usize) -> Rect {
+    use macroquad::prelude::*;
+    Rect::new(
+        list.x + 2.0,
+        list.y + 2.0 + index as f32 * 26.0,
+        (list.w - 4.0).max(20.0),
+        24.0,
+    )
 }
 
 fn draw_spawn_editor_body(ed: &EditorState, assets: &Assets, body: Rect) {
@@ -14890,7 +15341,14 @@ fn draw_spawn_editor_body(ed: &EditorState, assets: &Assets, body: Rect) {
         .get(spawn.effect_index)
         .map(|effect| effect.id.as_str())
         .unwrap_or("?");
-    let label = spawn_race_label(&spawn.race);
+    let active = spawn.active_group().cloned().unwrap_or_else(|| SpawnGroup {
+        race: "Goblin".to_string(),
+        count: 1,
+    });
+    let label = spawn_race_label(&active.race);
+    let active_count = active.count;
+    let total_target = spawn.total_target();
+    let total_placed = spawn.placements.len();
     crate::gfx::menu::text(
         "INVOCAR MONSTRUOS EN EL MAPA",
         body.x,
@@ -14899,22 +15357,25 @@ fn draw_spawn_editor_body(ed: &EditorState, assets: &Assets, body: Rect) {
         crate::gfx::theme::active().gold,
     );
     let help = format!(
-        "Efecto '{effect_id}'. Elige cuántos monstruos y de qué tipo; haz clic en las casillas del tablero para colocarlos uno a uno. Cada casilla guarda su sala."
+        "Efecto '{effect_id}'. Añade varios tipos con su cantidad (T) y colócalos con clic en el mapa; al completar un tipo pasa al siguiente. Cada casilla guarda su sala."
     );
     let mut y = body.y + 36.0;
     for line in crate::gfx::menu::wrap_all(&help, body.w, 11) {
+        if y > body.y + 68.0 {
+            break;
+        }
         crate::gfx::menu::text(
             &line,
             body.x,
             y,
-            11.0,
+            10.5,
             crate::gfx::theme::active().text_muted,
         );
-        y += 14.0;
+        y += 13.0;
     }
     let rects = spawn_editor_rects(body);
 
-    // Selector de monstruo.
+    // Tipo activo (clic o M para cambiarlo).
     let monster_hover = point_in_rect(rects.monster, mp);
     draw_rectangle(
         rects.monster.x,
@@ -14939,7 +15400,7 @@ fn draw_spawn_editor_body(ed: &EditorState, assets: &Assets, body: Rect) {
             crate::gfx::theme::active().bronze
         },
     );
-    if let Some(path) = monster_palette_image(&spawn.race) {
+    if let Some(path) = monster_palette_image(&active.race) {
         crate::gfx::assets::draw_furniture_oriented(
             assets,
             path,
@@ -14952,14 +15413,18 @@ fn draw_spawn_editor_body(ed: &EditorState, assets: &Assets, body: Rect) {
         );
     }
     crate::gfx::menu::text(
-        "Monstruo (clic / M)",
+        &format!(
+            "Tipo activo {} de {} (clic / M)",
+            spawn.active_group + 1,
+            spawn.groups.len()
+        ),
         rects.monster.x + 44.0,
         rects.monster.y + 13.0,
         9.0,
         crate::gfx::theme::active().text_muted,
     );
     crate::gfx::menu::text(
-        &format!("{}  ·  interno: {}", label, spawn.race),
+        &format!("{}  ·  interno: {}", label, active.race),
         rects.monster.x + 44.0,
         rects.monster.y + 31.0,
         12.0,
@@ -14970,7 +15435,7 @@ fn draw_spawn_editor_body(ed: &EditorState, assets: &Assets, body: Rect) {
         },
     );
 
-    // Cantidad: − / selector / +.
+    // Cantidad del tipo activo: − / selector / +.
     for (rect, symbol, hover) in [
         (rects.minus, "−", point_in_rect(rects.minus, mp)),
         (rects.count, "", point_in_rect(rects.count, mp)),
@@ -15008,7 +15473,7 @@ fn draw_spawn_editor_body(ed: &EditorState, assets: &Assets, body: Rect) {
                 crate::gfx::theme::active().text_muted,
             );
             crate::gfx::menu::text_centered(
-                &spawn.count.to_string(),
+                &active_count.to_string(),
                 rect.x + rect.w / 2.0,
                 rect.y + 26.0,
                 14.0,
@@ -15022,7 +15487,7 @@ fn draw_spawn_editor_body(ed: &EditorState, assets: &Assets, body: Rect) {
             crate::gfx::menu::text_centered(
                 symbol,
                 rect.x + rect.w / 2.0,
-                rect.y + 22.0,
+                rect.y + 21.0,
                 20.0,
                 if hover {
                     crate::gfx::theme::active().gold
@@ -15058,9 +15523,9 @@ fn draw_spawn_editor_body(ed: &EditorState, assets: &Assets, body: Rect) {
         },
     );
     crate::gfx::menu::text_centered(
-        "Quitar último (Retroceso)",
+        "Quitar último",
         rects.undo.x + rects.undo.w / 2.0,
-        rects.undo.y + 20.0,
+        rects.undo.y + 19.0,
         10.5,
         if can_undo {
             WHITE
@@ -15069,15 +15534,53 @@ fn draw_spawn_editor_body(ed: &EditorState, assets: &Assets, body: Rect) {
         },
     );
 
-    // Lista de monstruos ya colocados.
+    // Botón para añadir otro tipo.
+    let add_hover = point_in_rect(rects.add_type, mp);
+    draw_rectangle(
+        rects.add_type.x,
+        rects.add_type.y,
+        rects.add_type.w,
+        rects.add_type.h,
+        if add_hover {
+            Color::new(0.27, 0.22, 0.15, 1.0)
+        } else {
+            Color::new(0.13, 0.11, 0.16, 1.0)
+        },
+    );
+    draw_rectangle_lines(
+        rects.add_type.x,
+        rects.add_type.y,
+        rects.add_type.w,
+        rects.add_type.h,
+        if add_hover { 2.0 } else { 1.0 },
+        if add_hover {
+            crate::gfx::theme::active().gold
+        } else {
+            crate::gfx::theme::active().bronze
+        },
+    );
+    crate::gfx::menu::text_centered(
+        "T · Añadir otro tipo de monstruo",
+        rects.add_type.x + rects.add_type.w / 2.0,
+        rects.add_type.y + 19.0,
+        11.0,
+        if add_hover {
+            crate::gfx::theme::active().gold
+        } else {
+            WHITE
+        },
+    );
+
+    // Lista de tipos a invocar.
     crate::gfx::menu::text(
         &format!(
-            "MONSTRUOS COLOCADOS ({}/{})",
-            spawn.placements.len(),
-            spawn.count
+            "TIPOS A INVOCAR ({} tipos · {}/{} colocados)",
+            spawn.groups.len(),
+            total_placed,
+            total_target
         ),
         body.x,
-        body.y + 176.0,
+        rects.list.y - 7.0,
         11.0,
         crate::gfx::theme::active().gold,
     );
@@ -15096,51 +15599,68 @@ fn draw_spawn_editor_body(ed: &EditorState, assets: &Assets, body: Rect) {
         1.0,
         crate::gfx::theme::active().bronze,
     );
-    if spawn.placements.is_empty() {
+    let max_rows = (((rects.list.h - 4.0) / 26.0).floor() as usize).max(1);
+    for (i, group) in spawn.groups.iter().enumerate().take(max_rows) {
+        let row = spawn_group_row_rect(rects.list, i);
+        let active_row = i == spawn.active_group;
+        let hover = point_in_rect(row, mp);
+        draw_rectangle(
+            row.x,
+            row.y,
+            row.w,
+            row.h,
+            if active_row {
+                Color::new(0.22, 0.18, 0.12, 1.0)
+            } else if hover {
+                crate::gfx::theme::active().panel_hi
+            } else {
+                Color::new(0.085, 0.075, 0.125, 1.0)
+            },
+        );
+        draw_rectangle_lines(
+            row.x,
+            row.y,
+            row.w,
+            row.h,
+            if active_row { 2.0 } else { 1.0 },
+            if active_row {
+                crate::gfx::theme::active().gold
+            } else {
+                crate::gfx::theme::active().bronze
+            },
+        );
+        let placed = spawn.placed_for_race(&group.race);
+        let race_label = spawn_race_label(&group.race);
+        let line = format!(
+            "{} {}. {}  x{}  · {}/{} colocados",
+            if active_row { ">" } else { " " },
+            i + 1,
+            race_label,
+            group.count,
+            placed,
+            group.count
+        );
+        let line = crate::gfx::menu::ellipsis(&line, row.w - 12.0, 11);
         crate::gfx::menu::text(
-            "Haz clic en una casilla libre del mapa para colocar el primero.",
-            rects.list.x + 8.0,
-            rects.list.y + 18.0,
+            &line,
+            row.x + 6.0,
+            row.y + 16.0,
             11.0,
-            crate::gfx::theme::active().text_muted,
+            if active_row {
+                WHITE
+            } else {
+                pal_gold_or_white(active_row)
+            },
         );
+    }
+    if spawn.groups.len() > max_rows {
         crate::gfx::menu::text(
-            "Puedes cambiar de monstruo entre una colocación y otra.",
+            &format!("… y {} tipo(s) más", spawn.groups.len() - max_rows),
             rects.list.x + 8.0,
-            rects.list.y + 34.0,
-            10.5,
+            rects.list.y + rects.list.h - 4.0,
+            9.5,
             crate::gfx::theme::active().text_muted,
         );
-    } else {
-        let col_w = ((rects.list.w - 8.0) / 2.0).max(80.0);
-        let row_h = 22.0;
-        let max_rows = ((rects.list.h - 4.0) / row_h).floor() as usize;
-        let max_items = max_rows * 2;
-        for (i, placement) in spawn.placements.iter().take(max_items).enumerate() {
-            let col = i % 2;
-            let row = i / 2;
-            let x = rects.list.x + 4.0 + col as f32 * (col_w + 4.0);
-            let y = rects.list.y + 3.0 + row as f32 * row_h;
-            let item = format!(
-                "{}. {} ({},{}) S{}",
-                i + 1,
-                spawn_race_label(&placement.race),
-                placement.x,
-                placement.y,
-                placement.room
-            );
-            let item = crate::gfx::menu::ellipsis(&item, col_w - 8.0, 10);
-            crate::gfx::menu::text(&item, x + 4.0, y + 15.0, 10.0, WHITE);
-        }
-        if spawn.placements.len() > max_items {
-            crate::gfx::menu::text(
-                &format!("… y {} más", spawn.placements.len() - max_items),
-                rects.list.x + 8.0,
-                rects.list.y + rects.list.h - 4.0,
-                9.5,
-                crate::gfx::theme::active().text_muted,
-            );
-        }
     }
 
     // Botones de confirmar / cancelar.
@@ -15192,6 +15712,14 @@ fn draw_spawn_editor_body(ed: &EditorState, assets: &Assets, body: Rect) {
                 crate::gfx::theme::active().text_muted
             },
         );
+    }
+}
+
+fn pal_gold_or_white(active: bool) -> Color {
+    if active {
+        crate::gfx::theme::active().gold
+    } else {
+        macroquad::prelude::WHITE
     }
 }
 
@@ -15339,6 +15867,9 @@ fn start_effect_action_cell_pick(ed: &mut EditorState, effect_index: usize, acti
         "despejar" => {
             "Elige la casilla a despejar en el mapa: clic izquierdo · Esc o clic derecho cancela"
         }
+        "revelar" => {
+            "Elige la sala que aparece: haz clic en una casilla de esa sala · Esc o clic derecho cancela"
+        }
         _ => return,
     };
     ed.effect_edit = None;
@@ -15392,6 +15923,31 @@ fn set_effect_action_cell(
         }
         _ => Err("Esta acción no usa una casilla del mapa.".to_string()),
     }
+}
+
+fn set_effect_action_reveal_room(
+    ed: &mut EditorState,
+    effect_index: usize,
+    action_index: usize,
+    room: u32,
+) -> Result<String, String> {
+    if room == 0 {
+        return Err("Elige una casilla de una sala (no de un pasillo).".to_string());
+    }
+    if ed
+        .effects
+        .get(effect_index)
+        .and_then(|effect| effect.actions.get(action_index))
+        .is_none()
+    {
+        return Err("Acción no encontrada.".to_string());
+    }
+    if ed.effects[effect_index].actions[action_index] == EffectAction::RevealRoom(room) {
+        return Ok(format!("Aparecerá la sala {room}."));
+    }
+    ed.push_history();
+    ed.effects[effect_index].actions[action_index] = EffectAction::RevealRoom(room);
+    Ok(format!("Aparecerá la sala {room}."))
 }
 
 fn set_effect_action_door(
@@ -15781,7 +16337,7 @@ fn draw_effect_darkness_detail(ed: &EditorState, body: Rect, mp: Vec2) {
     draw_effect_field_box(
         scope_rect,
         "Se aplica en",
-        effect_darkness_scope_label(ed),
+        &effect_darkness_scope_label(ed),
         "",
         false,
         false,
@@ -16572,6 +17128,7 @@ fn draw_effects_body(ed: &EditorState, assets: &Assets, body: Rect) {
                     "abrir" => "Haz clic sobre una puerta del mapa",
                     "teleport" => "Elige la casilla de destino en el mapa",
                     "despejar" => "Elige la casilla a despejar en el mapa",
+                    "revelar" => "Haz clic en la sala que debe aparecer",
                     _ => "Elige la casilla en el mapa",
                 };
                 format!("{what} · Esc / clic derecho cancela")
@@ -19161,10 +19718,31 @@ fn handle_effects_mouse(ed: &mut EditorState, mp: Vec2, left_click: bool, wheel:
                 adjust_spawn_count(ed, 1);
             } else if point_in_rect(rects.undo, mp) {
                 remove_last_spawn_placement(ed);
+            } else if point_in_rect(rects.add_type, mp) {
+                open_spawn_add_race_selector(ed);
             } else if point_in_rect(rects.confirm, mp) {
                 commit_spawn_edit(ed);
             } else if point_in_rect(rects.cancel, mp) {
                 cancel_spawn_edit(ed);
+            } else if point_in_rect(rects.list, mp) {
+                let Some(spawn) = ed.spawn_edit.as_ref() else {
+                    return;
+                };
+                let max_rows = ((rects.list.h - 4.0) / 26.0).floor() as usize;
+                for i in 0..spawn.groups.len().min(max_rows) {
+                    if point_in_rect(spawn_group_row_rect(rects.list, i), mp) {
+                        if let Some(spawn) = ed.spawn_edit.as_mut() {
+                            spawn.active_group = i;
+                            let g = &spawn.groups[i];
+                            let label = spawn_race_label(&g.race);
+                            let placed = spawn.placed_for_race(&g.race);
+                            let count = g.count;
+                            ed.status =
+                                format!("Tipo activo: {label} · colocados {placed}/{count}.");
+                        }
+                        return;
+                    }
+                }
             }
         }
         return;
@@ -19194,6 +19772,7 @@ fn handle_effects_mouse(ed: &mut EditorState, mp: Vec2, left_click: bool, wheel:
                     }
                     if entry == 0 {
                         ed.effect_darkness_selected = true;
+                        ed.darkness_area_pick = false;
                         ed.effect_cell_pick = None;
                         ed.effect_edit = None;
                         ed.effect_edit_hold = None;
@@ -19203,6 +19782,7 @@ fn handle_effects_mouse(ed: &mut EditorState, mp: Vec2, left_click: bool, wheel:
                         let idx = entry - 1;
                         if idx < ed.effects.len() {
                             ed.effect_darkness_selected = false;
+                            ed.darkness_area_pick = false;
                             ed.effect_index = idx;
                             ed.effect_cell_pick = None;
                             ed.effect_edit = None;
@@ -20292,6 +20872,10 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                     open_spawn_race_selector(ed);
                     return EditorOutcome::Continue;
                 }
+                if is_key_pressed(KeyCode::T) {
+                    open_spawn_add_race_selector(ed);
+                    return EditorOutcome::Continue;
+                }
                 if is_key_pressed(KeyCode::Enter) {
                     commit_spawn_edit(ed);
                     return EditorOutcome::Continue;
@@ -20307,6 +20891,41 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                     is_mouse_button_pressed(MouseButton::Left),
                     mouse_wheel().1,
                 );
+                return EditorOutcome::Continue;
+            }
+            if ed.darkness_area_pick {
+                if is_mouse_button_pressed(MouseButton::Left)
+                    && !over_panel
+                    && let Some((x, y)) = cell
+                {
+                    if let Some((active, cells)) = toggle_darkness_area_at(ed, x, y) {
+                        ed.status = format!(
+                            "Área de niebla {} en ({x},{y}): {cells} casilla(s) · {} área(s) seleccionada(s).",
+                            if active { "activada" } else { "desactivada" },
+                            ed.darkness_areas.len()
+                        );
+                    } else {
+                        ed.status = "Haz clic en una sala o pasillo del mapa.".to_string();
+                    }
+                    return EditorOutcome::Continue;
+                }
+                if is_key_pressed(KeyCode::Escape)
+                    || (is_mouse_button_pressed(MouseButton::Right) && !over_panel)
+                {
+                    ed.darkness_area_pick = false;
+                    ed.status = format!(
+                        "Áreas de niebla: {} área(s) seleccionada(s).",
+                        ed.darkness_areas.len()
+                    );
+                    return EditorOutcome::Continue;
+                }
+                let mp = vec2(mouse_position().0, mouse_position().1);
+                if is_mouse_button_pressed(MouseButton::Left) {
+                    ed.darkness_area_pick = false;
+                    handle_effects_mouse(ed, mp, true, mouse_wheel().1);
+                    return EditorOutcome::Continue;
+                }
+                handle_effects_mouse(ed, mp, false, mouse_wheel().1);
                 return EditorOutcome::Continue;
             }
             if let Some(pick) = ed.effect_cell_pick {
@@ -20331,15 +20950,26 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                             effect_index,
                             action_index,
                         } => {
-                            let is_door = ed
+                            let kind = ed
                                 .effects
                                 .get(effect_index)
                                 .and_then(|effect| effect.actions.get(action_index))
-                                .is_some_and(|action| {
-                                    matches!(action, EffectAction::OpenDoor { .. })
-                                });
-                            if is_door {
+                                .map(effect_action_kind)
+                                .unwrap_or("");
+                            if kind == "abrir" {
                                 pick_effect_door_at(ed, effect_index, action_index, mx, my, clicked)
+                            } else if kind == "revelar" {
+                                if let Some((x, y)) = clicked {
+                                    let room = ed.room_id_at(x, y);
+                                    set_effect_action_reveal_room(
+                                        ed,
+                                        effect_index,
+                                        action_index,
+                                        room,
+                                    )
+                                } else {
+                                    Err("Haz clic en una sala del mapa.".to_string())
+                                }
                             } else if let Some((x, y)) = clicked {
                                 set_effect_action_cell(ed, effect_index, action_index, x, y)
                             } else {
@@ -25379,6 +26009,70 @@ ataque = 2,1\n";
     }
 
     #[test]
+    fn effect_action_reveal_room_picks_room_by_click() {
+        let mut ed = floor_editor(8, 8, 1);
+        add_mission_effect(&mut ed);
+        ed.effects[0].actions = vec![EffectAction::RevealRoom(1)];
+        for y in 0..8 {
+            for x in 5..8 {
+                ed.room_ids[y][x] = 2;
+            }
+        }
+        open_effect_action_value_editor(&mut ed, 0, 0);
+        assert_eq!(
+            ed.effect_cell_pick,
+            Some(EffectCellPick::Action {
+                effect_index: 0,
+                action_index: 0,
+            })
+        );
+        // Elegir cualquier casilla de la sala 2 asigna esa sala.
+        let room = ed.room_id_at(6, 3);
+        set_effect_action_reveal_room(&mut ed, 0, 0, room).unwrap();
+        assert_eq!(ed.effects[0].actions[0], EffectAction::RevealRoom(2));
+        // Un pasillo (sala 0) no es válido.
+        assert!(set_effect_action_reveal_room(&mut ed, 0, 0, 0).is_err());
+
+        let text = ed.render_map().expect("render con revelar");
+        assert!(text.contains("accion = revelar:2"), "{text}");
+        let map = crate::map::Map::parse(&text).expect("parse revelar");
+        assert_eq!(map.effects[0].actions[0], EffectAction::RevealRoom(2));
+    }
+
+    #[test]
+    fn editor_effects_fog_can_select_map_areas() {
+        let mut ed = floor_editor(8, 4, 1);
+        for y in 0..4 {
+            ed.room_ids[y][6] = 2;
+            ed.room_ids[y][7] = 0;
+        }
+        ed.darkness_radius = Some(4);
+        open_effect_darkness_scope_selector(&mut ed);
+        let sel = ed.selector.take().unwrap();
+        assert_eq!(sel.options[0].value, "mapa");
+        apply_selector_choices(&mut ed, sel.purpose, vec!["mapa".to_string()]);
+        assert!(ed.darkness_area_pick);
+
+        assert!(toggle_darkness_area_at(&mut ed, 1, 1).unwrap().0);
+        assert!(toggle_darkness_area_at(&mut ed, 6, 1).unwrap().0);
+        assert!(toggle_darkness_area_at(&mut ed, 7, 1).unwrap().0);
+        assert_eq!(ed.darkness_areas.len(), 3);
+        // Segundo clic sobre la misma área: la quita.
+        assert!(!toggle_darkness_area_at(&mut ed, 6, 2).unwrap().0);
+        assert_eq!(ed.darkness_areas.len(), 2);
+
+        let text = ed.render_map().expect("render niebla por áreas");
+        assert!(text.contains("radio = 4"), "{text}");
+        assert!(text.contains("zonas = "), "{text}");
+        let map = crate::map::Map::parse(&text).expect("parse niebla por áreas");
+        let dark = map.darkness.as_ref().expect("reglas de niebla");
+        assert_eq!(dark.areas.len(), 2);
+        assert!(dark.applies_at_cell(&map, 1, 1), "sala 1 seleccionada");
+        assert!(dark.applies_at_cell(&map, 7, 1), "pasillo seleccionado");
+        assert!(!dark.applies_at_cell(&map, 6, 1), "sala 2 no seleccionada");
+    }
+
+    #[test]
     fn effect_editor_edits_fields_and_adds_or_removes_conditions_and_actions() {
         let mut ed = floor_editor(8, 8, 1);
         add_mission_effect(&mut ed);
@@ -25630,7 +26324,7 @@ ataque = 2,1\n";
     }
 
     #[test]
-    fn effect_editor_spawn_places_monsters_one_by_one_on_map() {
+    fn effect_editor_spawn_places_multiple_types_and_counts_on_map() {
         let mut ed = floor_editor(8, 8, 1);
         add_mission_effect(&mut ed);
         open_effect_action_add_selector(&mut ed, 0);
@@ -25640,23 +26334,31 @@ ataque = 2,1\n";
             ed.spawn_edit.is_some(),
             "debe abrir el editor de invocación"
         );
-        assert_eq!(
-            ed.effects[0].actions.len(),
-            1,
-            "la acción aún no se añade hasta confirmar"
-        );
+        assert_eq!(ed.effects[0].actions.len(), 1);
 
         open_spawn_count_selector(&mut ed);
         let sel = ed.selector.take().expect("selector de cantidad");
         assert_eq!(sel.options.len(), SPAWN_EDIT_MAX as usize);
-        apply_selector_choices(&mut ed, sel.purpose, vec!["3".to_string()]);
-        assert_eq!(ed.spawn_edit.as_ref().unwrap().count, 3);
+        apply_selector_choices(&mut ed, sel.purpose, vec!["2".to_string()]);
+        assert_eq!(ed.spawn_edit.as_ref().unwrap().groups[0].count, 2);
 
         open_spawn_race_selector(&mut ed);
         let sel = ed.selector.take().expect("selector de monstruo");
         apply_selector_choices(&mut ed, sel.purpose, vec!["Orc".to_string()]);
-        assert_eq!(ed.spawn_edit.as_ref().unwrap().race, "Orc");
+        assert_eq!(ed.spawn_edit.as_ref().unwrap().groups[0].race, "Orc");
 
+        // Añadir un segundo tipo con su propia cantidad.
+        open_spawn_add_race_selector(&mut ed);
+        let sel = ed.selector.take().expect("selector de tipo extra");
+        apply_selector_choices(&mut ed, sel.purpose, vec!["Zombie".to_string()]);
+        assert_eq!(ed.spawn_edit.as_ref().unwrap().groups.len(), 2);
+        assert_eq!(ed.spawn_edit.as_ref().unwrap().active_group, 1);
+        assert_eq!(ed.spawn_edit.as_ref().unwrap().groups[1].race, "Zombie");
+        adjust_spawn_count(&mut ed, 1);
+        assert_eq!(ed.spawn_edit.as_ref().unwrap().groups[1].count, 2);
+
+        // Volver al primer tipo y colocar 2 Orcos.
+        ed.spawn_edit.as_mut().unwrap().active_group = 0;
         place_spawn_at(&mut ed, 2, 2);
         assert_eq!(ed.spawn_edit.as_ref().unwrap().placements.len(), 1);
 
@@ -25668,20 +26370,19 @@ ataque = 2,1\n";
         ed.tiles[wall_idx] = Tile::Floor;
 
         place_spawn_at(&mut ed, 3, 2);
-        // Se puede cambiar de monstruo entre una colocación y otra.
-        open_spawn_race_selector(&mut ed);
-        let sel = ed.selector.take().unwrap();
-        apply_selector_choices(&mut ed, sel.purpose, vec!["Goblin".to_string()]);
+        // Al completar Orcos pasa automáticamente a Zombie.
+        assert_eq!(ed.spawn_edit.as_ref().unwrap().active_group, 1);
         place_spawn_at(&mut ed, 4, 2);
-        assert_eq!(ed.spawn_edit.as_ref().unwrap().placements.len(), 3);
-
-        // Al completar la cantidad, otro clic no añade más.
         place_spawn_at(&mut ed, 5, 2);
-        assert_eq!(ed.spawn_edit.as_ref().unwrap().placements.len(), 3);
+        assert_eq!(ed.spawn_edit.as_ref().unwrap().placements.len(), 4);
+
+        // Al completar todos los tipos, otro clic no añade más.
+        place_spawn_at(&mut ed, 6, 2);
+        assert_eq!(ed.spawn_edit.as_ref().unwrap().placements.len(), 4);
 
         assert!(commit_spawn_edit(&mut ed));
         assert!(ed.spawn_edit.is_none());
-        assert_eq!(ed.effects[0].actions.len(), 4);
+        assert_eq!(ed.effects[0].actions.len(), 5);
         assert_eq!(
             &ed.effects[0].actions[1..],
             &[
@@ -25698,8 +26399,14 @@ ataque = 2,1\n";
                     room: 1,
                 },
                 EffectAction::Spawn {
-                    race: "Goblin".to_string(),
+                    race: "Zombie".to_string(),
                     x: 4,
+                    y: 2,
+                    room: 1,
+                },
+                EffectAction::Spawn {
+                    race: "Zombie".to_string(),
+                    x: 5,
                     y: 2,
                     room: 1,
                 },
@@ -25709,7 +26416,8 @@ ataque = 2,1\n";
         let text = ed.render_map().expect("render con invocaciones");
         assert!(text.contains("accion = spawn:Orc,2,2,1"), "{text}");
         assert!(text.contains("accion = spawn:Orc,3,2,1"), "{text}");
-        assert!(text.contains("accion = spawn:Goblin,4,2,1"), "{text}");
+        assert!(text.contains("accion = spawn:Zombie,4,2,1"), "{text}");
+        assert!(text.contains("accion = spawn:Zombie,5,2,1"), "{text}");
         let map = crate::map::Map::parse(&text).expect("parse de invocaciones");
         assert_eq!(
             map.effects[0]
@@ -25717,14 +26425,14 @@ ataque = 2,1\n";
                 .iter()
                 .filter(|action| matches!(action, EffectAction::Spawn { .. }))
                 .count(),
-            3
+            4
         );
 
         // Editar una acción existente la reemplaza por las colocaciones nuevas.
         open_effect_action_value_editor(&mut ed, 0, 1);
         assert_eq!(ed.spawn_edit.as_ref().unwrap().placements.len(), 1);
         adjust_spawn_count(&mut ed, 1);
-        open_spawn_race_selector(&mut ed);
+        open_spawn_add_race_selector(&mut ed);
         let sel = ed.selector.take().unwrap();
         apply_selector_choices(&mut ed, sel.purpose, vec!["Goblin".to_string()]);
         place_spawn_at(&mut ed, 5, 2);
@@ -25743,7 +26451,8 @@ ataque = 2,1\n";
                 ("Orc", 2, 2),
                 ("Goblin", 5, 2),
                 ("Orc", 3, 2),
-                ("Goblin", 4, 2)
+                ("Zombie", 4, 2),
+                ("Zombie", 5, 2)
             ]
         );
 

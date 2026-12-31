@@ -3139,7 +3139,7 @@ impl Board {
         }
         if let Some(dark) = &self.map.darkness
             && let Some(radius) = dark.vision_radius
-            && dark.applies_at(self.map.room_id_at(from.x, from.y))
+            && dark.applies_at_cell(&self.map, from.x, from.y)
             && from.x.abs_diff(to.x).max(from.y.abs_diff(to.y)) > radius
         {
             return false;

@@ -77,6 +77,29 @@ fn darkness_radius_can_be_scoped_to_rooms() {
     let dark = corridors_map.darkness.as_ref().unwrap();
     assert!(dark.applies_at(0));
     assert!(!dark.applies_at(1));
+
+    // Áreas concretas elegidas en el mapa (salas y pasillos).
+    let areas_map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #1.12.#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         [DARKNESS]\n\
+         radio = 4\n\
+         zonas = 1,1; 2,1\n",
+    )
+    .unwrap();
+    let dark = areas_map.darkness.as_ref().unwrap();
+    assert!(dark.applies_at_cell(&areas_map, 1, 1));
+    assert!(dark.applies_at_cell(&areas_map, 3, 1), "misma sala 1");
+    assert!(dark.applies_at_cell(&areas_map, 2, 1), "pasillo elegido");
+    assert!(!dark.applies_at_cell(&areas_map, 4, 1), "sala 2 fuera");
+    assert!(
+        !dark.applies_at_cell(&areas_map, 5, 1),
+        "otro pasillo no elegido"
+    );
 }
 
 #[test]

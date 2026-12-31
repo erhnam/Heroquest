@@ -651,7 +651,7 @@ impl Board {
                     && let Some(dark) = &self.map.darkness
                     && !dark.attack_penalty.is_empty()
                     && self.entity(attacker).is_some_and(|e| {
-                        dark.applies_at(self.map.room_id_at(e.position.x, e.position.y))
+                        dark.applies_at_cell(&self.map, e.position.x, e.position.y)
                     })
                 {
                     let index = self
