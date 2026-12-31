@@ -279,21 +279,24 @@ fn cursed_statue_damages_on_end_turn() {
     )));
     assert_eq!(board.entity(hero).unwrap().vitality.body, before);
 
-    // La estatua maldita decorativa no activa el peligro por sí sola.
-    let map = room_map(
-        "Furniture, 4, 2, 1, Estatua maldita, 1, 1, bloquea=si, vision=si",
-        "",
-    );
-    let mut board = Board::new(map);
-    let hero = hero_id(&board);
-    let before = board.entity(hero).unwrap().vitality.body;
-    let events = board.end_turn_hazards(hero, &mut dice);
-    assert!(
-        !events
-            .iter()
-            .any(|e| matches!(e, Event::HazardDrawn { .. }))
-    );
-    assert_eq!(board.entity(hero).unwrap().vitality.body, before);
+    // Estatua ofrenda y estatua maldita decorativa no activan peligro.
+    for name in ["Estatua ofrenda", "estatua_ofrenda", "Estatua maldita"] {
+        let map = room_map(
+            &format!("Furniture, 4, 2, 1, {name}, 1, 1, bloquea=si, vision=si"),
+            "",
+        );
+        let mut board = Board::new(map);
+        let hero = hero_id(&board);
+        let before = board.entity(hero).unwrap().vitality.body;
+        let events = board.end_turn_hazards(hero, &mut dice);
+        assert!(
+            !events
+                .iter()
+                .any(|e| matches!(e, Event::HazardDrawn { .. } | Event::DungeonRedRoll { .. })),
+            "{name} no debe tener efecto"
+        );
+        assert_eq!(board.entity(hero).unwrap().vitality.body, before);
+    }
 }
 
 #[test]

@@ -353,7 +353,9 @@ pub fn furniture_icon(name: &str) -> Option<&'static str> {
         "banco del alquimista" | "mesa del alquimista" => "images/Furniture/alchemists_bench.png",
         "columna" | "columna inestable" | "pilar" => "images/Items/Column.png",
         "estatua" => "images/Items/Statue.png",
-        "estatua del anciano" | "estatua anciano" => "images/Items/Statue_oldman.png",
+        "estatua ofrenda" | "estatua_ofrenda" | "estatua del anciano" | "estatua anciano" => {
+            "images/Items/Statue_oldman.png"
+        }
         "estatua maldita"
         | "estatua maldita (peligro)"
         | "estatua maldita peligro"
@@ -728,7 +730,7 @@ impl Assets {
             "banco del alquimista",
             "columna",
             "estatua",
-            "estatua del anciano",
+            "estatua ofrenda",
             "estatua maldita (peligro)",
             "pozo",
             "telaraña",

@@ -680,6 +680,7 @@ pub const FURNITURE_KINDS: &[(&str, char)] = &[
     ("Escalera larga", 'S'),
     ("Columna", 'N'),
     ("Estatua", 'E'),
+    ("Estatua ofrenda", 'o'),
     ("Estatua maldita (peligro)", 'e'),
     ("Pino", 'P'),
     ("Pino grande", 'p'),
@@ -753,9 +754,12 @@ pub fn canonical_furniture_name(name: &str) -> Option<&'static str> {
         "escalera larga" => "Escalera larga",
         "columna" | "pilar" | "columna inestable" => "Columna",
         "estatua" => "Estatua",
-        "estatua maldita"
+        "estatua ofrenda"
+        | "estatua_ofrenda"
         | "estatua del anciano"
         | "estatua anciano"
+        | "ofrenda" => "Estatua ofrenda",
+        "estatua maldita"
         | "estatua maldita (peligro)"
         | "estatua maldita peligro"
         | "estatua maldita activa" => "Estatua maldita (peligro)",
@@ -1653,6 +1657,8 @@ pub fn selected_piece(ed: &EditorState, category: PaletteCategory) -> PieceInfo 
                     label: (*name).to_string(),
                     description: if name.to_lowercase().contains("estatua maldita") {
                         "Estatua maldita: al terminar un Héroe su turno en esta sala tira 1 Dado Rojo; con 1-3 pierde 1 Punto Corporal. Clic en una colocada la elige; arrastra para mover, R gira 90º y Supr la borra.".to_string()
+                    } else if name.to_lowercase().contains("ofrenda") {
+                        "Estatua de ofrenda: mueble decorativo sin efecto. Bloquea el paso y la visión. Clic en una colocada la elige; arrastra para mover, R gira 90º y Supr la borra.".to_string()
                     } else {
                         "Mueble sólido: ocupa su huella y bloquea el paso. Clic en uno colocado lo elige; arrastra para mover, R gira 90º y Supr lo borra.".to_string()
                     },
@@ -23515,6 +23521,7 @@ mod tests {
             ("Pino nórdico", (1, 1)),
             ("Pino nórdico grande", (2, 2)),
             ("Estatua", (1, 1)),
+            ("Estatua ofrenda", (1, 1)),
             ("Estatua maldita (peligro)", (1, 1)),
             ("Columna", (1, 1)),
         ];

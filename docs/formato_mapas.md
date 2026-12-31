@@ -1794,7 +1794,7 @@ Tamaños canónicos:
 | `Pino` / `Pino nórdico` | 1×1 |
 | `Pino grande` / `Pino nórdico grande` | 2×2 |
 
-Los árboles, las estatuas (`Estatua` y `Estatua maldita (peligro)`) y las
+Los árboles, las estatuas (`Estatua`, `Estatua ofrenda` —decorativa, sin efecto— y `Estatua maldita (peligro)`) y las
 columnas (`Columna`) se colocan desde la categoría **Muebles** del editor y se
 exportan como `Furniture` sólidos (bloquean paso y visión). La paleta ya no
 duplica Altar, Tumba real, Columna inestable, Estatua maldita ni la antigua
