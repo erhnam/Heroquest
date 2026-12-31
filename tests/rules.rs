@@ -571,6 +571,11 @@ fn explorer_resolves_traps_like_tools_without_disabling_them() {
     assert_eq!(board.entity(hero).unwrap().vitality.body, body_before);
     assert!(!board.entity(hero).unwrap().in_pit);
     assert!(!turn.turn_over);
+    assert_eq!(
+        board.entity(hero).unwrap().position,
+        Position::new(1, 1),
+        "al esquivar se queda antes del foso, no dentro"
+    );
     assert!(matches!(
         board.map.tile_at(2, 1),
         Some(rolegame::map::Tile::Pit {
@@ -579,6 +584,17 @@ fn explorer_resolves_traps_like_tools_without_disabling_them() {
             identified: true,
         })
     ));
+    assert!(
+        events.iter().any(|e| matches!(
+            e,
+            Event::TrapTriggered {
+                dodged: true,
+                faces,
+                ..
+            } if faces.len() == 1
+        )),
+        "la tirada de la Exploradora debe verse como tirada de dado"
+    );
     assert!(
         events.iter().any(|e| matches!(
             e,

@@ -817,6 +817,7 @@ primero; así solo salta el primero que se acerque.
 | `objetivo` | Marca el objetivo de misión como cumplido. |
 | `teleport:x,y` | Traslada al héroe que dispara. |
 | `revelar:sala` | Revela una sala entera (también se acepta `aparecer:sala`); sus efectos de entrada se disparan en cadena. En el editor se elige la sala haciendo clic en cualquier casilla de ella. |
+| `paso:x,y,E\|S` | Abre un paso sin puerta en la pared entre dos salas (o entre sala y pasillo): el borde `(x,y)` en dirección `E` (entre `x` y `x+1`) o `S` (entre `y` y `y+1`). Ideal para que una sala revelada sea accesible sin puerta. En el editor se elige haciendo clic sobre la línea de pared. |
 | `agua_bendita:N` | Entrega `N` frascos de Agua Bendita al héroe que dispara. |
 | `gastar_agua_bendita:N` | Gasta `N` frascos de Agua Bendita del héroe. |
 | `despejar:x,y` | Convierte un muro o bloqueo de `(x,y)` en suelo transitable (miasma, escombros). |

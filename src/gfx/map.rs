@@ -175,6 +175,16 @@ fn tile_color(
     }
 }
 
+/// ¿La casilla debe mostrar debajo el arte de la ficha de habitación?
+/// Trampas, fosos y escaleras también son suelo de la sala: si se pintan
+/// como suelo liso delatan su posición aunque no se hayan buscado.
+pub fn tile_takes_room_art(tile: Tile) -> bool {
+    matches!(
+        tile,
+        Tile::Floor | Tile::Trap { .. } | Tile::Pit { .. } | Tile::Stairs
+    )
+}
+
 /// Pinta la porción visible de una celda del PNG de un tile de habitación.
 fn draw_room_tile_cell(
     assets: &super::assets::Assets,
@@ -660,7 +670,7 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
             let uy = y as usize;
             draw_rectangle(px, py, tile, tile, tile_color(map, x, y, ux, uy, &palette));
             if map.is_visible(x, y)
-                && matches!(map.tile_at(x, y), Some(Tile::Floor))
+                && map.tile_at(x, y).is_some_and(|t| tile_takes_room_art(*t))
                 && let Some(rt) = map.room_tile_at_cell(x, y)
             {
                 draw_room_tile_cell(assets, rt, x, y, px, py, tile);
@@ -2099,6 +2109,26 @@ mod spell_aura_tests {
             crate::entity::Position::new(1, 1),
             1,
         )
+    }
+
+    #[test]
+    fn room_art_also_covers_traps_pits_and_stairs() {
+        use crate::map::TrapType;
+        assert!(tile_takes_room_art(Tile::Floor));
+        assert!(tile_takes_room_art(Tile::Stairs));
+        assert!(tile_takes_room_art(Tile::Pit {
+            discovered: false,
+            active: true,
+            identified: false,
+        }));
+        assert!(tile_takes_room_art(Tile::Trap {
+            kind: TrapType::Spear,
+            discovered: false,
+            active: true,
+            identified: false,
+        }));
+        assert!(!tile_takes_room_art(Tile::Wall));
+        assert!(!tile_takes_room_art(Tile::Blocked));
     }
 
     #[test]

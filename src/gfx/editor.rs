@@ -4104,6 +4104,9 @@ impl EditorState {
                         EffectAction::MarkObjective => "objetivo".to_string(),
                         EffectAction::Teleport { x, y } => format!("teleport:{x},{y}"),
                         EffectAction::RevealRoom(room) => format!("revelar:{room}"),
+                        EffectAction::OpenPassage { x, y, dir } => {
+                            format!("paso:{x},{y},{}", if *dir == 0 { "E" } else { "S" })
+                        }
                         EffectAction::WakeEnemy(name) => format!("despertar:{name}"),
                         EffectAction::GiveArtifact(id) => format!("artefacto:{id}"),
                         EffectAction::GiveReputation(n) => format!("reputacion:{n}"),
@@ -10048,7 +10051,7 @@ fn draw_room_tile_rect(
             if ed.idx(cx, cy).is_none() {
                 continue;
             }
-            if floor_only && !matches!(ed.tile_at(cx, cy), Tile::Floor) {
+            if floor_only && !crate::gfx::map::tile_takes_room_art(ed.tile_at(cx, cy)) {
                 continue;
             }
             let Some((u0, v0, u1, v1)) =
@@ -10995,6 +10998,20 @@ fn draw_grid(ed: &EditorState, assets: &Assets) {
                 Some(EffectAction::Teleport { x, y })
                 | Some(EffectAction::ClearBlocked { x, y })
                 | Some(EffectAction::OpenDoor { x, y, .. }) => Some((*x, *y)),
+                Some(EffectAction::OpenPassage { x, y, dir }) => {
+                    let (nx, ny) = crate::map::Map::edge_neighbor(*x, *y, *dir);
+                    let (px, py) = (ox + *x as f32 * tile, oy + *y as f32 * tile);
+                    let thick = (tile * 0.16).max(3.0);
+                    let color = crate::gfx::theme::active().gold;
+                    let (ex, ey) = (ox + nx as f32 * tile, oy + ny as f32 * tile);
+                    if *dir == 0 {
+                        draw_rectangle(px + tile - thick / 2.0, py, thick, tile, color);
+                    } else {
+                        draw_rectangle(px, py + tile - thick / 2.0, tile, thick, color);
+                    }
+                    let _ = (ex, ey);
+                    None
+                }
                 Some(EffectAction::RevealRoom(room)) => {
                     // Resaltar toda la sala asociada a la acción.
                     for y in 0..ed.height {
@@ -11064,6 +11081,31 @@ fn draw_grid(ed: &EditorState, assets: &Assets) {
                 Color::new(0.98, 0.78, 0.22, 0.28),
             );
             draw_rectangle_lines(px, py, tile, tile, 2.5, YELLOW);
+        }
+        if let EffectCellPick::Action {
+            effect_index,
+            action_index,
+        } = pick
+        {
+            let is_passage = ed
+                .effects
+                .get(effect_index)
+                .and_then(|e| e.actions.get(action_index))
+                .is_some_and(|a| matches!(a, EffectAction::OpenPassage { .. }));
+            if is_passage
+                && !point_in_rect(panel_rect(ed), mp)
+                && let Some((x, y, dir)) = effect_passage_hit_at_pixel(ed, mx, my)
+            {
+                let px = ox + x as f32 * tile;
+                let py = oy + y as f32 * tile;
+                let thick = (tile * 0.16).max(3.0);
+                let color = crate::gfx::theme::active().gold;
+                if dir == 0 {
+                    draw_rectangle(px + tile - thick / 2.0, py, thick, tile, color);
+                } else {
+                    draw_rectangle(px, py + tile - thick / 2.0, tile, thick, color);
+                }
+            }
         }
     }
     if ed.room_split_tool
@@ -13374,6 +13416,7 @@ fn effect_action_kind(action: &EffectAction) -> &'static str {
         EffectAction::MarkObjective => "objetivo",
         EffectAction::Teleport { .. } => "teleport",
         EffectAction::RevealRoom(_) => "revelar",
+        EffectAction::OpenPassage { .. } => "paso",
         EffectAction::WakeEnemy(_) => "despertar",
         EffectAction::GiveArtifact(_) => "artefacto",
         EffectAction::GiveReputation(_) => "reputacion",
@@ -13399,6 +13442,7 @@ fn effect_action_kind_label(kind: &str) -> &'static str {
         "objetivo" => "Marcar objetivo",
         "teleport" => "Teletransportar",
         "revelar" => "Revelar sala",
+        "paso" => "Abrir paso sin puerta",
         "despertar" => "Despertar monstruo",
         "artefacto" => "Entregar artefacto",
         "reputacion" => "Entregar reputación",
@@ -13422,6 +13466,7 @@ fn effect_action_kind_options() -> Vec<SelectorOption> {
         ("abrir", "Abrir puerta de borde (abrir:x,y,E|S)"),
         ("spawn", "Invocar monstruo (spawn:Raza,x,y,sala)"),
         ("revelar", "Revelar sala / aparecer (revelar:sala)"),
+        ("paso", "Abrir paso sin puerta entre salas (paso:x,y,E|S)"),
         ("curar", "Curar (curar:N)"),
         ("objetivo", "Marcar objetivo (objetivo)"),
         ("teleport", "Teletransportar (teleport:x,y)"),
@@ -13471,6 +13516,7 @@ fn effect_action_default(kind: &str) -> Option<EffectAction> {
         "objetivo" => EffectAction::MarkObjective,
         "teleport" => EffectAction::Teleport { x: 1, y: 1 },
         "revelar" => EffectAction::RevealRoom(1),
+        "paso" => EffectAction::OpenPassage { x: 1, y: 1, dir: 0 },
         "despertar" => EffectAction::WakeEnemy("Goblin".to_string()),
         "artefacto" => EffectAction::GiveArtifact("retorno".to_string()),
         "reputacion" => EffectAction::GiveReputation(1),
@@ -13503,7 +13549,7 @@ fn effect_action_value_text(action: &EffectAction) -> String {
         | EffectAction::GiveHolyWater(value)
         | EffectAction::SpendHolyWater(value) => value.to_string(),
         EffectAction::Heal(value) => value.to_string(),
-        EffectAction::OpenDoor { x, y, dir } => {
+        EffectAction::OpenDoor { x, y, dir } | EffectAction::OpenPassage { x, y, dir } => {
             format!("{x},{y},{}", if *dir == 0 { "E" } else { "S" })
         }
         EffectAction::Spawn { race, x, y, room } => format!("{race},{x},{y},{room}"),
@@ -13529,6 +13575,9 @@ fn effect_action_token(action: &EffectAction) -> String {
         EffectAction::MarkObjective => "objetivo".to_string(),
         EffectAction::Teleport { x, y } => format!("teleport:{x},{y}"),
         EffectAction::RevealRoom(room) => format!("revelar:{room}"),
+        EffectAction::OpenPassage { x, y, dir } => {
+            format!("paso:{x},{y},{}", if *dir == 0 { "E" } else { "S" })
+        }
         EffectAction::WakeEnemy(name) => format!("despertar:{name}"),
         EffectAction::GiveArtifact(id) => format!("artefacto:{id}"),
         EffectAction::GiveReputation(n) => format!("reputacion:{n}"),
@@ -13626,6 +13675,24 @@ fn effect_action_parse(kind: &str, value: &str) -> Result<EffectAction, String> 
             Ok(EffectAction::Teleport { x, y })
         }
         "revelar" => Ok(EffectAction::RevealRoom(parse_u32("La sala")?)),
+        "paso" => {
+            let parts: Vec<&str> = trimmed.split(',').map(str::trim).collect();
+            if parts.len() < 3 {
+                return Err("Paso inválido: escribe x,y,Borde (E o S).".into());
+            }
+            let x = parts[0]
+                .parse::<i32>()
+                .map_err(|_| "Coordenada x inválida.".to_string())?;
+            let y = parts[1]
+                .parse::<i32>()
+                .map_err(|_| "Coordenada y inválida.".to_string())?;
+            let dir = match parts[2].to_ascii_uppercase().as_str() {
+                "E" | "ESTE" | "0" => 0u8,
+                "S" | "SUR" | "1" => 1u8,
+                _ => return Err("Borde de paso inválido: usa E o S.".into()),
+            };
+            Ok(EffectAction::OpenPassage { x, y, dir })
+        }
         "despertar" => Ok(EffectAction::WakeEnemy(require_text("El monstruo")?)),
         "artefacto" => Ok(EffectAction::GiveArtifact(
             require_text("El artefacto")?.to_ascii_lowercase(),
@@ -14582,7 +14649,7 @@ fn open_effect_action_value_editor(ed: &mut EditorState, effect_index: usize, ac
         "spawn" => {
             start_spawn_edit(ed, effect_index, Some(action_index));
         }
-        "abrir" | "teleport" | "despejar" | "revelar" => {
+        "abrir" | "teleport" | "despejar" | "revelar" | "paso" => {
             start_effect_action_cell_pick(ed, effect_index, action_index);
         }
         "objetivo" => {
@@ -15787,7 +15854,8 @@ fn effect_edit_char_limit(field: u8) -> usize {
     match field {
         0 => 48,
         1 => 240,
-        2 | 3 => 200,
+        // Los mensajes de misión pueden ser largos: el cuadro ajusta líneas.
+        2 | 3 => 2000,
         4 => 12,
         5 => 3,
         _ => 48,
@@ -15869,6 +15937,9 @@ fn start_effect_action_cell_pick(ed: &mut EditorState, effect_index: usize, acti
         }
         "revelar" => {
             "Elige la sala que aparece: haz clic en una casilla de esa sala · Esc o clic derecho cancela"
+        }
+        "paso" => {
+            "Elige el muro a abrir: haz clic sobre la línea de pared entre dos salas o sala y pasillo · Esc o clic derecho cancela"
         }
         _ => return,
     };
@@ -15992,6 +16063,133 @@ fn set_effect_action_door(
         "Puerta del efecto: ({door_x}, {door_y}) borde {}.",
         if dir == 0 { "E" } else { "S" }
     ))
+}
+
+/// ¿Es una casilla válida a un lado de un paso entre salas?
+fn passage_side_walkable(tile: Tile) -> bool {
+    matches!(
+        tile,
+        Tile::Floor | Tile::Trap { .. } | Tile::Pit { .. } | Tile::Stairs
+    )
+}
+
+fn editor_passage_edge_candidate(ed: &EditorState, x: i32, y: i32, dir: u8) -> bool {
+    let (nx, ny) = crate::map::Map::edge_neighbor(x, y, dir);
+    if ed.idx(x, y).is_none() || ed.idx(nx, ny).is_none() {
+        return false;
+    }
+    if !passage_side_walkable(ed.tile_at(x, y)) || !passage_side_walkable(ed.tile_at(nx, ny)) {
+        return false;
+    }
+    let ra = ed.room_id_at(x, y);
+    let rb = ed.room_id_at(nx, ny);
+    if ra == rb || (ra == 0 && rb == 0) {
+        return false;
+    }
+    !ed.doors
+        .iter()
+        .any(|d| d.x == x && d.y == y && d.dir == dir)
+}
+
+/// Borde de pared entre dos salas (o sala y pasillo) más cercano al ratón.
+fn effect_passage_hit_at_pixel(ed: &EditorState, mx: f32, my: f32) -> Option<(i32, i32, u8)> {
+    let (ox, oy, tile) = tile_px(ed, panel_width(ed));
+    let gx = (mx - ox) / tile;
+    let gy = (my - oy) / tile;
+    if gx < -0.5 || gy < -0.5 || gx > ed.width as f32 + 0.5 || gy > ed.height as f32 + 0.5 {
+        return None;
+    }
+    let mut best: Option<(f32, (i32, i32, u8))> = None;
+    for y in 0..ed.height as i32 {
+        for x in 0..ed.width as i32 {
+            for dir in 0..2u8 {
+                if !editor_passage_edge_candidate(ed, x, y, dir) {
+                    continue;
+                }
+                let (dx, dy) = if dir == 0 {
+                    let edge_x = x as f32 + 1.0;
+                    let y0 = y as f32;
+                    let y1 = y0 + 1.0;
+                    let dx = (gx - edge_x).abs();
+                    let dy = if gy < y0 {
+                        y0 - gy
+                    } else if gy > y1 {
+                        gy - y1
+                    } else {
+                        0.0
+                    };
+                    (dx, dy)
+                } else {
+                    let edge_y = y as f32 + 1.0;
+                    let x0 = x as f32;
+                    let x1 = x0 + 1.0;
+                    let dy = (gy - edge_y).abs();
+                    let dx = if gx < x0 {
+                        x0 - gx
+                    } else if gx > x1 {
+                        gx - x1
+                    } else {
+                        0.0
+                    };
+                    (dx, dy)
+                };
+                let dist = (dx * dx + dy * dy).sqrt();
+                if dist <= 0.35 && best.is_none_or(|(bd, _)| dist < bd) {
+                    best = Some((dist, (x, y, dir)));
+                }
+            }
+        }
+    }
+    best.map(|(_, edge)| edge)
+}
+
+fn set_effect_action_passage(
+    ed: &mut EditorState,
+    effect_index: usize,
+    action_index: usize,
+    x: i32,
+    y: i32,
+    dir: u8,
+) -> Result<String, String> {
+    if !editor_passage_edge_candidate(ed, x, y, dir) {
+        return Err(
+            "Elige una pared entre dos salas (o entre sala y pasillo) sin puerta.".to_string(),
+        );
+    }
+    if ed
+        .effects
+        .get(effect_index)
+        .and_then(|effect| effect.actions.get(action_index))
+        .is_none()
+    {
+        return Err("Acción no encontrada.".to_string());
+    }
+    let (nx, ny) = crate::map::Map::edge_neighbor(x, y, dir);
+    let msg = format!(
+        "Paso sin puerta entre ({x},{y}) y ({nx},{ny}) (borde {}).",
+        if dir == 0 { "E" } else { "S" }
+    );
+    if ed.effects[effect_index].actions[action_index] == (EffectAction::OpenPassage { x, y, dir }) {
+        return Ok(msg);
+    }
+    ed.push_history();
+    ed.effects[effect_index].actions[action_index] = EffectAction::OpenPassage { x, y, dir };
+    Ok(msg)
+}
+
+fn pick_effect_passage_at(
+    ed: &mut EditorState,
+    effect_index: usize,
+    action_index: usize,
+    mx: f32,
+    my: f32,
+) -> Result<String, String> {
+    let Some((x, y, dir)) = effect_passage_hit_at_pixel(ed, mx, my) else {
+        return Err(
+            "Haz clic sobre la línea de pared entre dos salas o entre sala y pasillo.".to_string(),
+        );
+    };
+    set_effect_action_passage(ed, effect_index, action_index, x, y, dir)
 }
 
 fn pick_effect_door_at(
@@ -17129,6 +17327,7 @@ fn draw_effects_body(ed: &EditorState, assets: &Assets, body: Rect) {
                     "teleport" => "Elige la casilla de destino en el mapa",
                     "despejar" => "Elige la casilla a despejar en el mapa",
                     "revelar" => "Haz clic en la sala que debe aparecer",
+                    "paso" => "Haz clic en la pared entre dos salas",
                     _ => "Elige la casilla en el mapa",
                 };
                 format!("{what} · Esc / clic derecho cancela")
@@ -20970,6 +21169,8 @@ pub fn handle_editor(ed: &mut EditorState) -> EditorOutcome {
                                 } else {
                                     Err("Haz clic en una sala del mapa.".to_string())
                                 }
+                            } else if kind == "paso" {
+                                pick_effect_passage_at(ed, effect_index, action_index, mx, my)
                             } else if let Some((x, y)) = clicked {
                                 set_effect_action_cell(ed, effect_index, action_index, x, y)
                             } else {
@@ -26040,6 +26241,42 @@ ataque = 2,1\n";
     }
 
     #[test]
+    fn effect_action_passage_picks_wall_edge_and_roundtrips() {
+        let mut ed = floor_editor(8, 8, 1);
+        for y in 0..8 {
+            for x in 5..8 {
+                ed.room_ids[y][x] = 2;
+            }
+        }
+        add_mission_effect(&mut ed);
+        ed.effects[0].actions = vec![EffectAction::OpenPassage { x: 1, y: 1, dir: 0 }];
+        open_effect_action_value_editor(&mut ed, 0, 0);
+        assert_eq!(
+            ed.effect_cell_pick,
+            Some(EffectCellPick::Action {
+                effect_index: 0,
+                action_index: 0,
+            })
+        );
+        // Borde E entre (4,3) y (5,3): pared entre sala 1 y sala 2.
+        set_effect_action_passage(&mut ed, 0, 0, 4, 3, 0).unwrap();
+        assert_eq!(
+            ed.effects[0].actions[0],
+            EffectAction::OpenPassage { x: 4, y: 3, dir: 0 }
+        );
+        // Dentro de una misma sala no es un muro válido.
+        assert!(set_effect_action_passage(&mut ed, 0, 0, 1, 1, 0).is_err());
+
+        let text = ed.render_map().expect("render con paso");
+        assert!(text.contains("accion = paso:4,3,E"), "{text}");
+        let map = crate::map::Map::parse(&text).expect("parse paso");
+        assert_eq!(
+            map.effects[0].actions[0],
+            EffectAction::OpenPassage { x: 4, y: 3, dir: 0 }
+        );
+    }
+
+    #[test]
     fn editor_effects_fog_can_select_map_areas() {
         let mut ed = floor_editor(8, 4, 1);
         for y in 0..4 {
@@ -26195,7 +26432,7 @@ ataque = 2,1\n";
         // Añadir acción con valor tipo bandera.
         open_effect_action_add_selector(&mut ed, 0);
         let sel = ed.selector.take().expect("selector de acción");
-        assert_eq!(sel.options.len(), 20);
+        assert_eq!(sel.options.len(), 21);
         apply_selector_choices(&mut ed, sel.purpose, vec!["flag".to_string()]);
         let value_sel = ed.selector.take().expect("selector de valor de acción");
         apply_selector_choices(
@@ -26288,6 +26525,9 @@ ataque = 2,1\n";
         let limit = edit.buffer.chars().count();
         effect_edit_insert_char(&mut edit, 'x', limit);
         assert_eq!(edit.buffer, "Hóa");
+        // Los mensajes admiten textos largos (no 200 caracteres).
+        assert!(effect_edit_char_limit(3) >= 2000);
+        assert!(effect_edit_char_limit(2) >= 2000);
     }
 
     #[test]

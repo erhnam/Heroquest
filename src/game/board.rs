@@ -2456,6 +2456,22 @@ impl Board {
                     events.push(Event::RoomRevealed { room: *room });
                 }
             }
+            EffectAction::OpenPassage { x, y, dir } => {
+                if self.map.open_passage(*x, *y, *dir) {
+                    let (nx, ny) = Map::edge_neighbor(*x, *y, *dir);
+                    events.push(Event::Info(format!(
+                        "El muro cede: se abre un paso entre ({x},{y}) y ({nx},{ny})."
+                    )));
+                    for room in self.reveal_area(Position::new(*x, *y), true) {
+                        events.push(Event::RoomRevealed { room });
+                    }
+                    events.extend(
+                        self.update_visibility()
+                            .into_iter()
+                            .map(|room| Event::RoomRevealed { room }),
+                    );
+                }
+            }
             EffectAction::GiveArtifact(artifact) => {
                 let hero_name = context
                     .hero
@@ -3503,6 +3519,17 @@ impl Board {
                 }
             }
         }
+        for &(x, y, dir) in &self.map.open_passages {
+            let (nx, ny) = Map::edge_neighbor(x, y, dir);
+            let ra = self.map.room_id_at(x, y);
+            let rb = self.map.room_id_at(nx, ny);
+            if ra > 0 {
+                seeds.push((ra, Position::new(x, y)));
+            }
+            if rb > 0 {
+                seeds.push((rb, Position::new(nx, ny)));
+            }
+        }
         seeds
     }
 
@@ -4399,6 +4426,8 @@ impl Board {
             }
         }
 
+        // Tirada de la Exploradora al resolver una trampa (se muestra al jugador).
+        let mut explorer_trap_roll: Option<crate::dice::DiceFace> = None;
         // Exploradora: al pisar una trampa activa puede resolverla como si
         // llevara herramientas, pero sin desactivarla: si no sale calavera
         // la esquiva y la trampa queda descubierta para el resto.
@@ -4422,6 +4451,7 @@ impl Board {
             }
         {
             let face = dice.face();
+            explorer_trap_roll = Some(face);
             match self.map.tile_at_mut(to.x, to.y) {
                 Some(Tile::Pit {
                     discovered,
@@ -4446,7 +4476,21 @@ impl Board {
                     to.y,
                     face.glyph()
                 )));
-                tile = Tile::Floor;
+                // La tirada se muestra como una tirada de dado normal.
+                events.push(Event::TrapTriggered {
+                    hero,
+                    name: name.clone(),
+                    pos: to,
+                    kind,
+                    damage: 0,
+                    dodged: true,
+                    faces: vec![face],
+                });
+                // Esquiva la trampa sin entrar en su casilla y detiene el paso.
+                turn.consume_step();
+                turn.movement_remaining = 0;
+                self.finish_must_leave_step(hero, turn, &mut events);
+                return events;
             } else {
                 events.push(Event::Info(format!(
                     "{name} intenta resolver la trampa de {} en ({},{}) [{}] pero falla.",
@@ -4596,7 +4640,7 @@ impl Board {
                         kind: TrapType::Pit,
                         damage: 1,
                         dodged: false,
-                        faces: Vec::new(),
+                        faces: explorer_trap_roll.iter().copied().collect(),
                     });
                     events.push(Event::Info("Has caído en un foso. Turno terminado.".into()));
                 }

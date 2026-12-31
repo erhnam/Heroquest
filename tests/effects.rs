@@ -1018,3 +1018,41 @@ fn step_cell_message_pauses_until_ok() {
     state.apply(Action::ResolveEffectMessage);
     assert!(state.board.has_effect_flag("aviso_ok"));
 }
+
+#[test]
+fn open_passage_effect_breaks_room_wall_without_door() {
+    let map = Map::parse(
+        "[TILES]\n\
+         ######\n\
+         #1122#\n\
+         #1122#\n\
+         ######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         Enemy, 4, 2, 2, Goblin, Minion, -\n\
+         [DOORS]\n\
+         [EFFECT]\n\
+         id = paso\n\
+         trigger = inicio\n\
+         accion = paso:2,1,E\n",
+    )
+    .unwrap();
+    assert!(
+        map.edge_blocked(2, 1, 3, 1),
+        "antes del efecto las salas están separadas por un muro"
+    );
+    let mut game =
+        GameState::with_dice(map, Box::new(ScriptedDice::new(vec![]).with_d6(vec![6, 6])));
+    let hero = game.current_hero_id().unwrap();
+    assert!(!game.board.map.edge_blocked(2, 1, 3, 1));
+    assert!(game.board.map.passage_open_between(2, 1, 3, 1));
+    // El héroe puede cruzar el paso abierto andando.
+    game.apply(Action::TakeEight);
+    for _ in 0..2 {
+        game.apply(Action::Step(Direction::East));
+    }
+    assert_eq!(
+        game.board.entity(hero).map(|e| e.position),
+        Some(Position::new(3, 1))
+    );
+}

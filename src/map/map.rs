@@ -342,6 +342,9 @@ pub enum EffectAction {
     Teleport { x: i32, y: i32 },
     /// Revela una sala entera (y dispara sus efectos de entrada).
     RevealRoom(u32),
+    /// Abre un paso sin puerta en el borde `(x, y)` en la dirección `dir`
+    /// (0 = E, 1 = S), rompiendo el muro entre dos salas o sala y pasillo.
+    OpenPassage { x: i32, y: i32, dir: u8 },
     /// Despierta a un monstruo inerte/dormido cuyo nombre coincida.
     WakeEnemy(String),
     /// Entrega un artefacto (por id) al Héroe que dispara.
@@ -469,6 +472,9 @@ pub struct Map {
     /// Puertas dibujadas en el borde entre dos casillas (como en el tablero).
     #[serde(default)]
     pub doors: Vec<DoorEdge>,
+    /// Pasos abiertos por efectos en bordes `(x, y, dir)` (0 = E, 1 = S).
+    #[serde(default)]
+    pub open_passages: Vec<(i32, i32, u8)>,
     /// Muros automáticos en los bordes entre salas (mapas nuevos con [DOORS]).
     #[serde(default)]
     pub edge_walls: bool,
@@ -3102,6 +3108,7 @@ impl Map {
             special_treasures,
             tile_rotations,
             doors,
+            open_passages: Vec::new(),
             edge_walls,
             intro,
             objective: (!objective_lines.is_empty()).then(|| objective_lines.join(" ")),
@@ -3217,22 +3224,49 @@ impl Map {
             .find(|l| l.x == ex && l.y == ey && l.dir == dir)
     }
 
+    /// Borde canónico `(x, y, dir)` entre dos casillas ortogonales.
+    pub fn edge_between(ax: i32, ay: i32, bx: i32, by: i32) -> Option<(i32, i32, u8)> {
+        if bx == ax + 1 && by == ay {
+            Some((ax, ay, 0u8))
+        } else if bx == ax - 1 && by == ay {
+            Some((bx, by, 0u8))
+        } else if by == ay + 1 && bx == ax {
+            Some((ax, ay, 1u8))
+        } else if by == ay - 1 && bx == ax {
+            Some((bx, by, 1u8))
+        } else {
+            None
+        }
+    }
+
     /// Índice de la puerta de borde entre dos casillas ortogonales.
     pub fn door_between(&self, ax: i32, ay: i32, bx: i32, by: i32) -> Option<usize> {
-        let (ex, ey, dir) = if bx == ax + 1 && by == ay {
-            (ax, ay, 0u8)
-        } else if bx == ax - 1 && by == ay {
-            (bx, by, 0u8)
-        } else if by == ay + 1 && bx == ax {
-            (ax, ay, 1u8)
-        } else if by == ay - 1 && bx == ax {
-            (bx, by, 1u8)
-        } else {
-            return None;
-        };
+        let (ex, ey, dir) = Self::edge_between(ax, ay, bx, by)?;
         self.doors
             .iter()
             .position(|d| d.x == ex && d.y == ey && d.dir == dir)
+    }
+
+    /// ¿Hay un paso abierto por efecto en el borde entre dos casillas?
+    pub fn passage_open_between(&self, ax: i32, ay: i32, bx: i32, by: i32) -> bool {
+        Self::edge_between(ax, ay, bx, by).is_some_and(|edge| self.open_passages.contains(&edge))
+    }
+
+    /// Abre un paso sin puerta en `(x, y, dir)`. Devuelve `true` si es nuevo.
+    pub fn open_passage(&mut self, x: i32, y: i32, dir: u8) -> bool {
+        if dir > 1 {
+            return false;
+        }
+        let (nx, ny) = Self::edge_neighbor(x, y, dir);
+        if !self.in_bounds(x, y) || !self.in_bounds(nx, ny) {
+            return false;
+        }
+        let edge = (x, y, dir);
+        if self.open_passages.contains(&edge) {
+            return false;
+        }
+        self.open_passages.push(edge);
+        true
     }
 
     /// Muro entre dos casillas según el tablero: roca, casilla sólida o
@@ -3258,6 +3292,9 @@ impl Map {
             )
         };
         if door_cell(ax, ay) || door_cell(bx, by) {
+            return false;
+        }
+        if self.passage_open_between(ax, ay, bx, by) {
             return false;
         }
         if let Some(i) = self.door_between(ax, ay, bx, by) {
@@ -4753,6 +4790,23 @@ fn parse_effect_action(value: &str) -> Result<EffectAction, String> {
                 format!("Sala inválida en acción: '{value}'")
             })?))
         }
+        "paso" | "abrir_paso" | "pasaje" | "conectar" | "passage" | "open_passage" => {
+            let parts: Vec<&str> = rest.split(',').map(str::trim).collect();
+            if parts.len() < 3 {
+                return Err(format!("Paso inválido: '{value}' (paso:x,y,E|S)"));
+            }
+            let x = parts[0]
+                .parse()
+                .map_err(|_| format!("x inválida en '{value}'"))?;
+            let y = parts[1]
+                .parse()
+                .map_err(|_| format!("y inválida en '{value}'"))?;
+            Ok(EffectAction::OpenPassage {
+                x,
+                y,
+                dir: parse_door_dir(parts[2], value)?,
+            })
+        }
         "despertar" | "wake" | "wake_enemy" => Ok(EffectAction::WakeEnemy(rest.to_string())),
         "artefacto" | "artifact" | "reliquia" => {
             Ok(EffectAction::GiveArtifact(rest.to_ascii_lowercase()))
@@ -4999,6 +5053,24 @@ fn validate_effect(
                     "El efecto '{}' revela la sala {room}, que no existe",
                     effect.id
                 ));
+            }
+            EffectAction::OpenPassage { x, y, dir } => {
+                let (nx, ny) = Map::edge_neighbor(*x, *y, *dir);
+                if *x < 0
+                    || *y < 0
+                    || *x as usize >= width
+                    || *y as usize >= height
+                    || *dir > 1
+                    || nx < 0
+                    || ny < 0
+                    || nx as usize >= width
+                    || ny as usize >= height
+                {
+                    return Err(format!(
+                        "El efecto '{}' abre un paso fuera del mapa: ({x},{y})",
+                        effect.id
+                    ));
+                }
             }
             EffectAction::ClearBlocked { x, y } => {
                 if *x < 0 || *y < 0 || *x as usize >= width || *y as usize >= height {
