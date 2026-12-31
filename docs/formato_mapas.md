@@ -157,9 +157,10 @@ magica = si
   primer ataque de cada Héroe sufre -2 dados, el segundo -1 y después ataca
   normal. `ambito = salas|pasillos|ambos` indica dónde se aplica (por defecto
   `ambos`); también se admite `salas = 1;2` para limitarlo a salas concretas
-  (0 = pasillos). En el editor está en la pestaña **Efectos**, panel
-  **NIEBLA / OSCURIDAD (DARKNESS)**: clic en el radio (casillas desde el héroe)
-  y en el ámbito (salas y pasillos / solo salas / solo pasillos).
+  (0 = pasillos). En el editor aparece como la tarjeta **Oscuridad (DARKNESS)**
+  al principio de la lista de **Efectos**; al seleccionarla se eligen con clic
+  el radio (casillas desde el héroe) y el ámbito (salas y pasillos / solo salas
+  / solo pasillos).
 - `[BLACK_MARKET]` y `[DISGUISE]` son banderas sin líneas. En mapas con
   `[DISGUISE]`, `WanderingSinDisfraz, Raza` define el errante que aparece
   cuando el grupo no lleva disfraz.

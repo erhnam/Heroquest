@@ -2024,6 +2024,8 @@ pub struct EditorState {
     pub treasure_index: usize,
     treasure_edit: Option<TreasureEdit>,
     pub effect_index: usize,
+    /// La tarjeta especial de Oscuridad (DARKNESS) está seleccionada.
+    effect_darkness_selected: bool,
     effect_edit: Option<EffectEdit>,
     /// Efecto/casilla que se está eligiendo con un clic en el mapa.
     effect_cell_pick: Option<EffectCellPick>,
@@ -2181,6 +2183,7 @@ impl EditorState {
             treasure_index: 0,
             treasure_edit: None,
             effect_index: 0,
+            effect_darkness_selected: false,
             effect_edit: None,
             effect_cell_pick: None,
             effect_edit_hold: None,
@@ -2474,6 +2477,7 @@ impl EditorState {
         self.rotation = 0;
         self.size_edit = None;
         self.effect_index = 0;
+        self.effect_darkness_selected = false;
         self.effect_edit = None;
         self.effect_cell_pick = None;
         self.effect_edit_hold = None;
@@ -2938,6 +2942,7 @@ impl EditorState {
         self.rotation = 0;
         self.size_edit = None;
         self.effect_index = 0;
+        self.effect_darkness_selected = false;
         self.effect_edit = None;
         self.effect_cell_pick = None;
         self.effect_edit_hold = None;
@@ -14178,8 +14183,10 @@ fn add_mission_effect(ed: &mut EditorState) {
         trigger_radius: 0,
     });
     ed.effect_index = ed.effects.len() - 1;
+    ed.effect_darkness_selected = false;
     ed.effect_edit = None;
     ed.effect_cell_pick = None;
+    ed.effect_darkness_selected = false;
     ed.effect_edit_hold = None;
     ed.effect_req_scroll = 0;
     ed.effect_act_scroll = 0;
@@ -14191,6 +14198,7 @@ fn delete_selected_effect(ed: &mut EditorState) {
     if ed.effects.is_empty() {
         return;
     }
+    ed.effect_darkness_selected = false;
     let idx = ed.effect_index.min(ed.effects.len() - 1);
     ed.push_history();
     ed.effects.remove(idx);
@@ -14565,23 +14573,32 @@ fn effect_toolbar_rects(body: Rect) -> [Rect; 3] {
     std::array::from_fn(|i| Rect::new(body.x + i as f32 * (w + gap), y, w, 32.0))
 }
 
-fn effect_fog_rect(body: Rect) -> Rect {
+fn effect_darkness_detail_rects(detail: Rect) -> (Rect, Rect) {
     use macroquad::prelude::*;
-    Rect::new(body.x, body.y + 88.0, body.w, 70.0)
+    let x = detail.x + 8.0;
+    let w = detail.w - 16.0;
+    let radius = Rect::new(x, detail.y + 112.0, w, 36.0);
+    let scope = Rect::new(x, detail.y + 158.0, w, 36.0);
+    (radius, scope)
 }
 
-fn effect_fog_field_rects(body: Rect) -> (Rect, Rect) {
-    use macroquad::prelude::*;
-    let rect = effect_fog_rect(body);
-    let x = rect.x + 8.0;
-    let w = rect.w - 16.0;
-    let gap = 8.0;
-    let half = ((w - gap) / 2.0).max(60.0);
-    let y = rect.y + 26.0;
-    (
-        Rect::new(x, y, half, 34.0),
-        Rect::new(x + half + gap, y, w - half - gap, 34.0),
-    )
+fn effect_darkness_scope_label(ed: &EditorState) -> &'static str {
+    if !ed.darkness_rooms.is_empty() {
+        "Salas/pasillos concretos"
+    } else {
+        match ed.darkness_scope {
+            crate::map::DarknessScope::All => "Salas y pasillos",
+            crate::map::DarknessScope::Rooms => "Solo salas",
+            crate::map::DarknessScope::Corridors => "Solo pasillos",
+        }
+    }
+}
+
+fn effect_darkness_summary(ed: &EditorState) -> String {
+    match ed.darkness_radius {
+        Some(radius) => format!("{radius} casilla(s) · {}", effect_darkness_scope_label(ed)),
+        None => "Sin niebla (desactivada)".to_string(),
+    }
 }
 
 fn effect_detail_height(body: Rect) -> f32 {
@@ -14591,7 +14608,7 @@ fn effect_detail_height(body: Rect) -> f32 {
 
 fn effect_list_rect(body: Rect, has_selected: bool) -> Rect {
     use macroquad::prelude::*;
-    let top = body.y + 166.0;
+    let top = body.y + 90.0;
     let bottom = if has_selected {
         body.y + body.h - effect_detail_height(body) - 8.0
     } else {
@@ -14609,17 +14626,21 @@ fn effect_detail_rect(body: Rect) -> Rect {
 fn effect_list_visible(ed: &EditorState, list: Rect) -> (usize, usize) {
     let row_step = EFFECT_CARD_H + EFFECT_CARD_GAP;
     let rows = (((list.h + EFFECT_CARD_GAP) / row_step).floor() as usize).max(1);
-    let total = ed.effects.len();
+    let total = ed.effects.len() + 1;
+    let selected = if ed.effect_darkness_selected {
+        0
+    } else {
+        ed.effect_index.min(ed.effects.len().saturating_sub(1)) + 1
+    };
     if total <= rows {
         return (0, rows.min(total));
     }
     let max_scroll = total - rows;
-    let mut start = ed
-        .effect_index
+    let mut start = selected
         .saturating_sub(rows.saturating_sub(1))
         .min(max_scroll);
-    if ed.effect_index < start {
-        start = ed.effect_index;
+    if selected < start {
+        start = selected;
     }
     (start, rows.min(total.saturating_sub(start)))
 }
@@ -15698,46 +15719,55 @@ fn commit_effect_edit(ed: &mut EditorState, edit: EffectEdit) {
     }
 }
 
-fn draw_effect_fog_panel(ed: &EditorState, body: Rect, mp: Vec2) {
+fn draw_effect_darkness_detail(ed: &EditorState, body: Rect, mp: Vec2) {
     use macroquad::prelude::*;
-    let rect = effect_fog_rect(body);
+    let detail = effect_detail_rect(body);
     draw_rectangle(
-        rect.x,
-        rect.y,
-        rect.w,
-        rect.h,
-        Color::new(0.065, 0.058, 0.10, 0.95),
+        detail.x,
+        detail.y,
+        detail.w,
+        detail.h,
+        Color::new(0.075, 0.065, 0.105, 1.0),
     );
     draw_rectangle_lines(
-        rect.x,
-        rect.y,
-        rect.w,
-        rect.h,
+        detail.x,
+        detail.y,
+        detail.w,
+        detail.h,
         1.0,
         crate::gfx::theme::active().bronze,
     );
+    draw_rectangle(
+        detail.x,
+        detail.y,
+        detail.w,
+        2.0,
+        Color::new(0.95, 0.80, 0.35, 0.65),
+    );
     crate::gfx::menu::text(
-        "NIEBLA / OSCURIDAD (DARKNESS)",
-        rect.x + 8.0,
-        rect.y + 14.0,
-        10.5,
+        "EDITAR EFECTO: OSCURIDAD (DARKNESS)",
+        detail.x + 10.0,
+        detail.y + 20.0,
+        12.0,
         crate::gfx::theme::active().gold,
     );
-    let (radius_rect, scope_rect) = effect_fog_field_rects(body);
+    let help = "Limita la visión, los ataques a distancia y los hechizos a N casillas desde el héroe. Elige el radio y dónde se aplica.";
+    let mut y = detail.y + 38.0;
+    for line in crate::gfx::menu::wrap_all(help, detail.w - 20.0, 11) {
+        crate::gfx::menu::text(
+            &line,
+            detail.x + 10.0,
+            y,
+            10.5,
+            crate::gfx::theme::active().text_muted,
+        );
+        y += 13.0;
+    }
+    let (radius_rect, scope_rect) = effect_darkness_detail_rects(detail);
     let radius_value = ed
         .darkness_radius
         .map(|r| format!("{r} casilla(s) desde el héroe"))
         .unwrap_or_else(|| "Sin niebla".to_string());
-    let scope_value = if !ed.darkness_rooms.is_empty() {
-        "Salas/pasillos concretos".to_string()
-    } else {
-        match ed.darkness_scope {
-            crate::map::DarknessScope::All => "Salas y pasillos",
-            crate::map::DarknessScope::Rooms => "Solo salas",
-            crate::map::DarknessScope::Corridors => "Solo pasillos",
-        }
-        .to_string()
-    };
     draw_effect_field_box(
         radius_rect,
         "Casillas desde el héroe",
@@ -15751,12 +15781,19 @@ fn draw_effect_fog_panel(ed: &EditorState, body: Rect, mp: Vec2) {
     draw_effect_field_box(
         scope_rect,
         "Se aplica en",
-        &scope_value,
+        effect_darkness_scope_label(ed),
         "",
         false,
         false,
         true,
         mp,
+    );
+    crate::gfx::menu::text(
+        "Clic en un campo para cambiarlo · Esc atrás · Supr no borra la oscuridad",
+        detail.x + 12.0,
+        detail.y + detail.h - 8.0,
+        10.0,
+        crate::gfx::theme::active().text_muted,
     );
 }
 
@@ -15867,46 +15904,16 @@ fn draw_effects_body(ed: &EditorState, assets: &Assets, body: Rect) {
         );
     }
 
-    draw_effect_fog_panel(ed, body, mp);
-
-    if ed.effects.is_empty() {
-        let empty = Rect::new(body.x + 10.0, body.y + 190.0, body.w - 20.0, 140.0);
-        draw_rectangle(
-            empty.x,
-            empty.y,
-            empty.w,
-            empty.h,
-            Color::new(0.08, 0.07, 0.12, 0.75),
-        );
-        draw_rectangle_lines(
-            empty.x,
-            empty.y,
-            empty.w,
-            empty.h,
-            1.0,
-            crate::gfx::theme::active().bronze,
-        );
-        crate::gfx::menu::text_centered(
-            "Aún no hay efectos de misión",
-            empty.x + empty.w / 2.0,
-            empty.y + 62.0,
-            14.0,
-            WHITE,
-        );
-        crate::gfx::menu::text_centered(
-            "Pulsa A o el botón Añadir para crear el primero",
-            empty.x + empty.w / 2.0,
-            empty.y + 84.0,
-            11.0,
-            crate::gfx::theme::active().text_muted,
-        );
-        return;
-    }
-
-    let idx = ed.effect_index.min(ed.effects.len() - 1);
-    let list = effect_list_rect(body, true);
+    let has_detail = ed.effect_darkness_selected || !ed.effects.is_empty();
+    let total_entries = ed.effects.len() + 1;
+    let selected_effect = if ed.effects.is_empty() {
+        usize::MAX
+    } else {
+        ed.effect_index.min(ed.effects.len() - 1)
+    };
+    let list = effect_list_rect(body, has_detail);
     let (start, rows) = effect_list_visible(ed, list);
-    if ed.effects.len() > rows {
+    if total_entries > rows {
         let track = Rect::new(list.x + list.w - 5.0, list.y, 4.0, list.h);
         draw_rectangle(
             track.x,
@@ -15915,9 +15922,9 @@ fn draw_effects_body(ed: &EditorState, assets: &Assets, body: Rect) {
             track.h,
             Color::new(0.06, 0.05, 0.09, 1.0),
         );
-        let total = ed.effects.len() as f32;
+        let total = total_entries as f32;
         let thumb_h = (track.h * rows as f32 / total).max(18.0);
-        let max_start = ed.effects.len().saturating_sub(rows).max(1) as f32;
+        let max_start = total_entries.saturating_sub(rows).max(1) as f32;
         let thumb_y = track.y + (start as f32 / max_start) * (track.h - thumb_h);
         draw_rectangle(
             track.x,
@@ -15928,12 +15935,22 @@ fn draw_effects_body(ed: &EditorState, assets: &Assets, body: Rect) {
         );
     }
     for row in 0..rows {
-        let i = start + row;
-        let Some(effect) = ed.effects.get(i) else {
+        let entry = start + row;
+        if entry >= total_entries {
             break;
-        };
+        }
         let rect = effect_list_card_rect(list, row);
-        let selected = i == idx;
+        let is_darkness = entry == 0;
+        let effect_ref = if is_darkness {
+            None
+        } else {
+            ed.effects.get(entry - 1)
+        };
+        let selected = if is_darkness {
+            ed.effect_darkness_selected
+        } else {
+            !ed.effect_darkness_selected && entry - 1 == selected_effect
+        };
         let hover = point_in_rect(rect, mp);
         draw_rectangle(
             rect.x,
@@ -15992,7 +16009,7 @@ fn draw_effects_body(ed: &EditorState, assets: &Assets, body: Rect) {
             },
         );
         crate::gfx::menu::text_centered(
-            "EF",
+            if is_darkness { "DK" } else { "EF" },
             fx_rect.x + fx_rect.w / 2.0,
             fx_rect.y + 20.0,
             11.0,
@@ -16002,7 +16019,15 @@ fn draw_effects_body(ed: &EditorState, assets: &Assets, body: Rect) {
                 crate::gfx::theme::active().text_muted
             },
         );
-        let room_badge = Rect::new(rect.x + rect.w - 48.0, rect.y + 8.0, 40.0, 19.0);
+        let badge_text = if is_darkness {
+            "DARK".to_string()
+        } else {
+            effect_ref
+                .and_then(|effect| effect.room)
+                .map(|room| format!("S{room}"))
+                .unwrap_or_else(|| "—".to_string())
+        };
+        let room_badge = Rect::new(rect.x + rect.w - 52.0, rect.y + 8.0, 44.0, 19.0);
         draw_rectangle(
             room_badge.x,
             room_badge.y,
@@ -16019,18 +16044,25 @@ fn draw_effects_body(ed: &EditorState, assets: &Assets, body: Rect) {
             crate::gfx::theme::active().bronze,
         );
         crate::gfx::menu::text_centered(
-            &effect
-                .room
-                .map(|room| format!("S{room}"))
-                .unwrap_or_else(|| "—".to_string()),
+            &badge_text,
             room_badge.x + room_badge.w / 2.0,
             room_badge.y + 14.0,
-            10.0,
+            if is_darkness { 8.5 } else { 10.0 },
             crate::gfx::theme::active().gold,
         );
         let text_x = fx_rect.x + fx_rect.w + 8.0;
         let text_w = (room_badge.x - text_x - 6.0).max(70.0);
-        let title = crate::gfx::menu::ellipsis(&effect.id, text_w, 13);
+        let (title, subtitle) = if is_darkness {
+            (
+                "Oscuridad (DARKNESS)".to_string(),
+                effect_darkness_summary(ed),
+            )
+        } else if let Some(effect) = effect_ref {
+            (effect.id.clone(), effect_card_summary(effect))
+        } else {
+            (String::new(), String::new())
+        };
+        let title = crate::gfx::menu::ellipsis(&title, text_w, 13);
         crate::gfx::menu::text(
             &title,
             text_x,
@@ -16042,7 +16074,6 @@ fn draw_effects_body(ed: &EditorState, assets: &Assets, body: Rect) {
                 WHITE
             },
         );
-        let subtitle = effect_card_summary(effect);
         let subtitle = crate::gfx::menu::ellipsis(&subtitle, text_w, 10);
         crate::gfx::menu::text(
             &subtitle,
@@ -16053,6 +16084,14 @@ fn draw_effects_body(ed: &EditorState, assets: &Assets, body: Rect) {
         );
     }
 
+    if ed.effect_darkness_selected {
+        draw_effect_darkness_detail(ed, body, mp);
+        return;
+    }
+    if ed.effects.is_empty() {
+        return;
+    }
+    let idx = selected_effect;
     let detail = effect_detail_rect(body);
     draw_rectangle(
         detail.x,
@@ -19142,30 +19181,35 @@ fn handle_effects_mouse(ed: &mut EditorState, mp: Vec2, left_click: bool, wheel:
                 return;
             }
         }
-        let (fog_radius, fog_scope) = effect_fog_field_rects(body);
-        if point_in_rect(fog_radius, mp) {
-            open_effect_darkness_radius_selector(ed);
-            return;
-        }
-        if point_in_rect(fog_scope, mp) {
-            open_effect_darkness_scope_selector(ed);
-            return;
-        }
-        if ed.effects.is_empty() {
-            return;
-        }
-        let list = effect_list_rect(body, true);
+        let has_detail = ed.effect_darkness_selected || !ed.effects.is_empty();
+        let total_entries = ed.effects.len() + 1;
+        let list = effect_list_rect(body, has_detail);
         if point_in_rect(list, mp) {
             let (start, rows) = effect_list_visible(ed, list);
             for row in 0..rows {
                 if point_in_rect(effect_list_card_rect(list, row), mp) {
-                    let idx = start + row;
-                    if idx < ed.effects.len() {
-                        ed.effect_index = idx;
+                    let entry = start + row;
+                    if entry >= total_entries {
+                        return;
+                    }
+                    if entry == 0 {
+                        ed.effect_darkness_selected = true;
+                        ed.effect_cell_pick = None;
                         ed.effect_edit = None;
-                        ed.effect_req_scroll = 0;
-                        ed.effect_act_scroll = 0;
-                        ed.status = format!("Efecto seleccionado: {}", ed.effects[idx].id);
+                        ed.effect_edit_hold = None;
+                        ed.status =
+                            format!("Oscuridad seleccionada: {}.", effect_darkness_summary(ed));
+                    } else {
+                        let idx = entry - 1;
+                        if idx < ed.effects.len() {
+                            ed.effect_darkness_selected = false;
+                            ed.effect_index = idx;
+                            ed.effect_cell_pick = None;
+                            ed.effect_edit = None;
+                            ed.effect_req_scroll = 0;
+                            ed.effect_act_scroll = 0;
+                            ed.status = format!("Efecto seleccionado: {}", ed.effects[idx].id);
+                        }
                     }
                     return;
                 }
@@ -19173,6 +19217,18 @@ fn handle_effects_mouse(ed: &mut EditorState, mp: Vec2, left_click: bool, wheel:
         }
         let detail = effect_detail_rect(body);
         if !point_in_rect(detail, mp) {
+            return;
+        }
+        if ed.effect_darkness_selected {
+            let (radius_rect, scope_rect) = effect_darkness_detail_rects(detail);
+            if point_in_rect(radius_rect, mp) {
+                open_effect_darkness_radius_selector(ed);
+            } else if point_in_rect(scope_rect, mp) {
+                open_effect_darkness_scope_selector(ed);
+            }
+            return;
+        }
+        if ed.effects.is_empty() {
             return;
         }
         let idx = ed.effect_index.min(ed.effects.len() - 1);
