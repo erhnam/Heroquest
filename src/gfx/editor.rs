@@ -3859,7 +3859,7 @@ impl EditorState {
             let room = room_of(hero.x, hero.y);
             let race = match hero.class.as_str() {
                 "Dwarf" => "Dwarf",
-                "Elfo" | "Elf" => "Elf",
+                "Elfo" | "Elf" | "Ranger" => "Elf",
                 _ => "Human",
             };
             let extra = self

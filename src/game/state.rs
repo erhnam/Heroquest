@@ -1571,6 +1571,9 @@ impl GameState {
             crate::game::Action::UseReagent { reagent } => {
                 events.extend(self.board.consume_reagent(hero_id, reagent));
             }
+            crate::game::Action::UseSacredMask => {
+                events.extend(self.board.use_sacred_mask(hero_id));
+            }
             crate::game::Action::UseShadowCloak => {
                 events.extend(self.board.use_shadow_cloak(hero_id, &mut self.turn));
             }
@@ -1666,6 +1669,7 @@ impl GameState {
                     let acted = self.turn.action_taken;
                     let primary = self.turn.primary_taken;
                     let searched = self.turn.search_taken;
+                    let allow_split = self.turn.allow_split_move;
                     // Pasos ya dados con el mínimo gratis: la tirada es el
                     // total del turno, así que se descuentan de lo que queda.
                     let used = self
@@ -1693,7 +1697,7 @@ impl GameState {
                                 turn_over: false,
                                 must_leave: false,
                                 door_crossed: false,
-                                allow_split_move: false,
+                                allow_split_move: allow_split,
                                 pending_move: None,
                             },
                             Vec::new(),
@@ -1706,6 +1710,7 @@ impl GameState {
                         turn.action_taken = acted;
                         turn.primary_taken = primary;
                         turn.search_taken = searched;
+                        turn.allow_split_move = allow_split;
                         turn.movement_remaining = turn.movement_total.saturating_sub(used);
                         turn.moved = used > 0;
                         let rolled = move_faces.clone();
@@ -2361,6 +2366,9 @@ impl GameState {
         // préstamo mutable de la entidad): solo cuentan los enemigos en
         // casillas descubiertas.
         let no_foes = !self.board.has_visible_enemies();
+        let is_amazon = self.board.entity(id).is_some_and(|e| {
+            e.is_hero() && crate::entity::hero::normalize_class(&e.identity.class) == "Explorer"
+        });
         // Monje: si al comienzo de su turno no hay Monstruos en su Línea de
         // visión, recupera todos los Estilos Elementales agotados.
         let no_los_foes = self.board.visible_enemies(id).is_empty();
@@ -2379,6 +2387,7 @@ impl GameState {
                 return;
             };
             entity.start_turn_effects();
+            entity.sacred_mask_active = false;
             if entity.paralysis_immune_turns > 0 {
                 entity.paralysis_immune_turns -= 1;
             }
@@ -2452,6 +2461,8 @@ impl GameState {
         // equivale a aceptar los 8. En el resto de casos puede andar gratis
         // el mínimo garantizado (1 casilla por dado) antes de tirar.
         self.turn = HeroTurnState::awaiting_choice(dice_count);
+        // Amazona: Danza de combate (mover antes y después de la acción).
+        self.turn.allow_split_move = is_amazon;
         if !(dice_count == 2 && no_foes) {
             self.turn.movement_total = dice_count;
             self.turn.movement_remaining = dice_count;
@@ -4143,7 +4154,7 @@ impl GameState {
                 "Parada con Escudo y Reto del Caballero se lanzan desde C.".to_string(),
             ],
             "Explorer" => vec![
-                "Danza de combate (Ágil): te mueves ignorando terreno peligroso, muebles y héroes.".to_string(),
+                "Danza de combate: puedes moverte antes y después de tu acción si te quedan movimientos.".to_string(),
                 format!(
                     "Reflejos de Jaguar: {} (1/misión; esquiva por completo un ataque cuerpo a cuerpo si no estás inmovilizada ni aturdida).",
                     if hero.jaguar_reflex_used {
@@ -4153,6 +4164,26 @@ impl GameState {
                     }
                 ),
                 "Resolver trampas: al pisar una trampa activa tira 1 dado; si no sale calavera la esquivas sin desactivarla y queda descubierta. También desactivas trampas descubiertas sin herramientas.".to_string(),
+            ],
+            "Ranger" => vec![
+                "Arco Élfico: 2 dados a distancia; los aliados no obstruyen la línea de tiro.".to_string(),
+                format!(
+                    "Tiro Preciso: {} (1/misión; tras un ataque a distancia repite hasta 2 dados que no sean calavera).",
+                    if hero.precise_shot_used {
+                        "ya usado"
+                    } else {
+                        "automático, disponible"
+                    }
+                ),
+                "Ataque Múltiple y Golpe Letal se activan desde H (1/misión cada uno).".to_string(),
+                format!(
+                    "Máscara Sagrada: busca puertas secretas con enemigos presentes; {} (1/misión, tecla Y: atraviesa enemigos este turno).",
+                    if hero.sacred_mask_used {
+                        "ya usada"
+                    } else {
+                        "disponible"
+                    }
+                ),
             ],
             "Monk" => {
                 use crate::entity::shared::spell::{MonkStyle, SpellElement, by_element};
@@ -4513,6 +4544,13 @@ impl GameState {
                     })
                     .collect()
             }
+            SpellEffect::RangerVolley => self
+                .board
+                .living_enemies()
+                .into_iter()
+                .filter(|enemy| self.board.can_attack(hero_id, *enemy))
+                .collect(),
+            SpellEffect::RangerLethal => vec![hero_id],
         }
     }
 

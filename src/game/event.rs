@@ -120,6 +120,8 @@ pub enum Action {
         reagent: usize,
         choice: usize,
     },
+    /// Activar la Máscara Sagrada (1/misión, gratis): atravesar enemigos este turno.
+    UseSacredMask,
     /// Activar el Manto de las Sombras (acción, 1/misión).
     UseShadowCloak,
     /// Hacer sonar el Cuerno de Guerra de Mando (acción, 1/misión).

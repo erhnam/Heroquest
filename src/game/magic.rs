@@ -149,7 +149,8 @@ impl Board {
             | SpellEffect::FlyingKick
             | SpellEffect::MonkBlazingSpirit
             | SpellEffect::MonkInfernalTouch
-            | SpellEffect::PrayerLight => match target {
+            | SpellEffect::PrayerLight
+            | SpellEffect::RangerVolley => match target {
                 Some(id) => id,
                 None => {
                     events.push(Event::Info(format!("{} necesita un objetivo.", spell.name)));
@@ -172,10 +173,24 @@ impl Board {
             .entity(caster)
             .map(|c| c.position == target_entity.position)
             .unwrap_or(false);
+        let weapon_ability = matches!(
+            spell.effect,
+            SpellEffect::RangerVolley | SpellEffect::RangerLethal
+        );
         let visible = same_position
             || self
                 .entity(caster)
-                .map(|c| self.line_of_sight(c.position, target_entity.position))
+                .map(|c| {
+                    let bow_los = spell.effect == SpellEffect::RangerVolley
+                        && c.weapon
+                            .as_ref()
+                            .is_some_and(|w| w.name.eq_ignore_ascii_case("Arco Élfico"));
+                    if bow_los {
+                        self.line_of_sight_ignoring_allies(c.position, target_entity.position)
+                    } else {
+                        self.line_of_sight(c.position, target_entity.position)
+                    }
+                })
                 .unwrap_or(false);
         if !visible {
             events.push(Event::Info("El objetivo no está a la vista.".into()));
@@ -191,8 +206,10 @@ impl Board {
         let target_mind_immune = target_entity.abilities.sleep_immune
             || (target_entity.is_enemy() && target_entity.vitality.mind == 0);
         let target_only_spirit = target_entity.only_spirit_blade;
-        let target_counter = target_entity.abilities.counter_spell && target_entity.is_enemy();
-        let target_shield = target_entity.spell_shield && !caster_is_hero && target_is_hero;
+        let target_counter =
+            target_entity.abilities.counter_spell && target_entity.is_enemy() && !weapon_ability;
+        let target_shield =
+            target_entity.spell_shield && !caster_is_hero && target_is_hero && !weapon_ability;
         if target_shield {
             if let Some(entity) = self.entity_mut(target_id) {
                 entity.spell_shield = false;
@@ -230,7 +247,8 @@ impl Board {
         let target_mirror = target_entity.magic_mirror_ready
             && target_entity.is_enemy()
             && caster_is_hero
-            && !target_only_spirit;
+            && !target_only_spirit
+            && !weapon_ability;
         if target_mirror {
             if let Some(entity) = self.entity_mut(target_id) {
                 entity.magic_mirror_ready = false;
@@ -1398,6 +1416,73 @@ impl Board {
                         }
                         text = format!("rayo mortífero: {damaged} de daño en la línea");
                     }
+                }
+            }
+            SpellEffect::RangerVolley => {
+                if !target_is_enemy {
+                    valid_target = false;
+                } else {
+                    let candidates: Vec<EntityId> = self
+                        .living_enemies()
+                        .into_iter()
+                        .filter(|enemy| self.can_attack(caster, *enemy))
+                        .collect();
+                    let mut attacks = 0u8;
+                    if candidates.len() >= 3 {
+                        let mut chosen = vec![target_id];
+                        for id in candidates {
+                            if chosen.len() >= 3 {
+                                break;
+                            }
+                            if !chosen.contains(&id) {
+                                chosen.push(id);
+                            }
+                        }
+                        for foe in chosen {
+                            if self.entity(foe).is_some_and(|e| e.is_alive()) {
+                                let mut tmp = HeroTurnState::default();
+                                let evs = self.attack_action(caster, foe, Some(&mut tmp), dice);
+                                attacks += evs
+                                    .iter()
+                                    .filter(|ev| matches!(ev, Event::AttackResolved { .. }))
+                                    .count() as u8;
+                                events.extend(evs);
+                            }
+                        }
+                        text = format!("Ataque Múltiple a {attacks} objetivo(s) distinto(s)");
+                    } else {
+                        // Un solo adversario: 3 ataques; solo se defiende del primero.
+                        for i in 0..3 {
+                            if !self.entity(target_id).is_some_and(|e| e.is_alive()) {
+                                break;
+                            }
+                            let mut tmp = HeroTurnState::default();
+                            let evs = if i == 0 {
+                                self.attack_action(caster, target_id, Some(&mut tmp), dice)
+                            } else {
+                                self.attack_action_no_defense(
+                                    caster,
+                                    target_id,
+                                    Some(&mut tmp),
+                                    dice,
+                                )
+                            };
+                            attacks += evs
+                                .iter()
+                                .filter(|ev| matches!(ev, Event::AttackResolved { .. }))
+                                .count() as u8;
+                            events.extend(evs);
+                        }
+                        text = format!("Ataque Múltiple: {attacks} ataque(s) al mismo objetivo");
+                    }
+                }
+            }
+            SpellEffect::RangerLethal => {
+                if target_id != caster || !target_is_hero {
+                    valid_target = false;
+                } else if let Some(entity) = self.entity_mut(target_id) {
+                    entity.lethal_strike_ready = true;
+                    text = "Golpe Letal preparado: el próximo ataque cuerpo a cuerpo inflige 2 de Cuerpo sin defensa".into();
                 }
             }
         }

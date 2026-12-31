@@ -405,6 +405,12 @@ pub fn poll(state: &mut UiState, game: &GameState, layout: &BoardLayout) -> Opti
         if brazalete {
             return Some(Action::UseHealingBracelet);
         }
+        let mascara = game.current_hero().is_some_and(|h| {
+            h.artifacts.iter().any(|a| a == "mascara_sagrada") && !h.sacred_mask_used
+        });
+        if mascara {
+            return Some(Action::UseSacredMask);
+        }
         let manto = game.current_hero().is_some_and(|h| {
             h.artifacts.iter().any(|a| a == "manto_sombras") && !h.shadow_cloak_used
         });

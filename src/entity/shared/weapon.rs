@@ -140,6 +140,17 @@ pub fn bow() -> Weapon {
     Weapon::new("Arco", 2, false, AttackType::Ranged, 6)
 }
 
+/// Arco Élfico de la Elfa Exploradora (Ranger): 2 dados a distancia y la
+/// línea de tiro no queda obstruida por aliados.
+pub fn arco_elfico() -> Weapon {
+    Weapon::new("Arco Élfico", 2, false, AttackType::Ranged, 6)
+}
+
+/// Lanza de Guerra de la Amazona: 3 dados de combate y ataque en diagonal.
+pub fn lanza_de_guerra() -> Weapon {
+    Weapon::new("Lanza de Guerra", 3, true, AttackType::Melee, 1)
+}
+
 pub fn crossbow() -> Weapon {
     Weapon::new("Ballesta", 3, false, AttackType::Ranged, 6).no_adjacent()
 }
@@ -233,6 +244,13 @@ pub fn deny_reason(entity: &crate::entity::Entity, weapon_name: &str) -> Option<
         "Arco Élfico de la Venganza" if !entity.is_elf() => Some(format!(
             "{name} no puede usar el Arco Élfico de la Venganza: solo una elfa."
         )),
+        "Arco Élfico"
+            if crate::entity::hero::normalize_class(&entity.identity.class) != "Ranger" =>
+        {
+            Some(format!(
+                "{name} no puede usar el Arco Élfico: solo la Elfa Exploradora."
+            ))
+        }
         "Espada Larga de la Fortuna"
         | "Lanza de Dragón"
         | "Azote de Orcos"
@@ -285,6 +303,11 @@ pub fn by_name(name: &str) -> Option<Weapon> {
         "martillo" | "martillo de guerra" | "maza" | "hammer" | "mace" | "warhammer"
         | "war_hammer" => Some(war_hammer()),
         "bow" | "arco" => Some(bow()),
+        "arco élfico" | "arco elfico" | "arco_elfico" | "elf bow" | "elfbow"
+        | "arco de la elfa" => Some(arco_elfico()),
+        "lanza de guerra" | "lanza_de_guerra" | "war spear" | "lanza guerra" => {
+            Some(lanza_de_guerra())
+        }
         "crossbow" | "ballesta" => Some(crossbow()),
         "azote" | "azote de orcos" | "orc's bane" | "orcs bane" => Some(azote_de_orcos()),
         "báculo mágico" | "baculo magico" | "báculo" | "baculo" => Some(baculo_magico()),

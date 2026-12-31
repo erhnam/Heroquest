@@ -4641,6 +4641,7 @@ pub(crate) const KNOWN_ARTIFACTS: &[&str] = &[
     "aceite_inmunidad",
     "cuerno_guerra",
     "relicario_sigmar",
+    "mascara_sagrada",
 ];
 
 pub(crate) fn is_known_artifact(id: &str) -> bool {

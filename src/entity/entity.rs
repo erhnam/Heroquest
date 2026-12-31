@@ -209,6 +209,18 @@ pub struct Entity {
     /// cuerpo a cuerpo por completo).
     #[serde(default)]
     pub jaguar_reflex_used: bool,
+    /// Elfa Exploradora (Ranger): Tiro Preciso ya usado esta misión.
+    #[serde(default)]
+    pub precise_shot_used: bool,
+    /// Elfa Exploradora: Golpe Letal preparado para el próximo ataque cuerpo a cuerpo.
+    #[serde(default)]
+    pub lethal_strike_ready: bool,
+    /// Máscara Sagrada ya usada esta misión para atravesar enemigos.
+    #[serde(default)]
+    pub sacred_mask_used: bool,
+    /// Máscara Sagrada activa durante este turno (atraviesa enemigos).
+    #[serde(default)]
+    pub sacred_mask_active: bool,
     /// Hipnotizado (Fuego Hipnótico): no ataca ni defiende hasta el próximo turno de Zargon.
     pub hypnotized: bool,
     /// Ataque de Oportunidad (Pícara) ya usado este turno (1/turno).
@@ -522,11 +534,13 @@ impl Entity {
 
     /// ¿Es un Elfo/Elfa? (La Capa Élfica de Paso solo la puede usar una elfa.)
     pub fn is_elf(&self) -> bool {
-        crate::entity::hero::normalize_class(&self.identity.class) == "Elfo"
-            || matches!(
-                self.identity.race.trim().to_ascii_lowercase().as_str(),
-                "elf" | "elfo" | "elfa"
-            )
+        matches!(
+            crate::entity::hero::normalize_class(&self.identity.class).as_str(),
+            "Elfo" | "Ranger"
+        ) || matches!(
+            self.identity.race.trim().to_ascii_lowercase().as_str(),
+            "elf" | "elfo" | "elfa"
+        )
     }
 
     pub fn name(&self) -> &str {

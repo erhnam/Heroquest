@@ -283,6 +283,7 @@ pub fn hero_icon(class: &str) -> Option<&'static str> {
         "WarriorPriest" => "images/Heroes/Priest_Warrior.png",
         // Amazona (clase interna histórica `Explorer`).
         "Explorer" => "images/Heroes/Amazona.png",
+        "Ranger" => "images/Heroes/Ranger.png",
         _ => return None,
     })
 }
@@ -766,6 +767,7 @@ impl Assets {
             "warlock",
             "explorer",
             "warriorpriest",
+            "ranger",
         ] {
             // Héroes por clase; el resto por nombre de mueble.
             let found = if matches!(
@@ -782,6 +784,7 @@ impl Assets {
                     | "warlock"
                     | "explorer"
                     | "warriorpriest"
+                    | "ranger"
             ) {
                 let class = match name {
                     "barbarian" => "Barbarian",
@@ -795,6 +798,7 @@ impl Assets {
                     "druid" => "Druid",
                     "warlock" => "Warlock",
                     "warriorpriest" => "WarriorPriest",
+                    "ranger" => "Ranger",
                     _ => "Explorer",
                 };
                 hero_icon(class)

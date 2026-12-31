@@ -40,7 +40,16 @@ impl Board {
             // La Ballesta no puede disparar a un Monstruo adyacente; la
             // Ballestera sí puede atacar en adyacente con su Espada Ancha.
             if distance >= min_range {
-                return distance <= a.attack_range() && self.line_of_sight(a.position, t.position);
+                let ignores_allies = a
+                    .weapon
+                    .as_ref()
+                    .is_some_and(|w| w.name.eq_ignore_ascii_case("Arco Élfico"));
+                let los = if ignores_allies {
+                    self.line_of_sight_ignoring_allies(a.position, t.position)
+                } else {
+                    self.line_of_sight(a.position, t.position)
+                };
+                return distance <= a.attack_range() && los;
             }
             if !crate::game::mercenary::has_melee_fallback(a.merc_card_id.as_deref()) {
                 return false;
@@ -74,7 +83,19 @@ impl Board {
         turn: Option<&mut HeroTurnState>,
         dice: &mut dyn Dice,
     ) -> Vec<Event> {
-        self.attack_action_inner(attacker, target, turn, dice, false)
+        self.attack_action_inner(attacker, target, turn, dice, false, false)
+    }
+
+    /// Ataque en el que el defensor no puede tirar dados de Defensa (p. ej.
+    /// segundo y tercer golpe de Ataque Múltiple).
+    pub fn attack_action_no_defense(
+        &mut self,
+        attacker: EntityId,
+        target: EntityId,
+        turn: Option<&mut HeroTurnState>,
+        dice: &mut dyn Dice,
+    ) -> Vec<Event> {
+        self.attack_action_inner(attacker, target, turn, dice, false, true)
     }
 
     /// Ataque realizado como parte de un hechizo o técnica (Ojo de la
@@ -87,7 +108,7 @@ impl Board {
         turn: Option<&mut HeroTurnState>,
         dice: &mut dyn Dice,
     ) -> Vec<Event> {
-        self.attack_action_inner(attacker, target, turn, dice, true)
+        self.attack_action_inner(attacker, target, turn, dice, true, false)
     }
 
     fn attack_action_inner(
@@ -97,6 +118,7 @@ impl Board {
         mut turn: Option<&mut HeroTurnState>,
         dice: &mut dyn Dice,
         from_spell: bool,
+        no_defense: bool,
     ) -> Vec<Event> {
         let mut events = Vec::new();
         let Some(attacker_entity) = self.entity(attacker) else {
@@ -108,6 +130,13 @@ impl Board {
         let attacker_name = attacker_entity.name().to_string();
         let attacker_is_hero = attacker_entity.is_hero();
         let attacker_dominated = attacker_entity.dominated;
+        // Golpe Letal (Elfa Exploradora): se consume en el siguiente ataque
+        // cuerpo a cuerpo (arma no a distancia).
+        let lethal_attack = attacker_entity.lethal_strike_ready
+            && attacker_entity
+                .weapon
+                .as_ref()
+                .is_none_or(|w| !w.is_ranged());
         // Hipnotizado: no puede atacar.
         if attacker_entity.hypnotized {
             events.push(Event::Blocked {
@@ -494,6 +523,9 @@ impl Board {
         {
             attacks_per_turn += 1;
         }
+        if lethal_attack && let Some(entity) = self.entity_mut(attacker) {
+            entity.lethal_strike_ready = false;
+        }
         for _ in 0..attacks_per_turn {
             let target_alive = self.entity(target).map(|t| t.is_alive()).unwrap_or(false);
             if !target_alive {
@@ -714,6 +746,40 @@ impl Board {
             };
             let mut attack_faces = crate::dice::roll_attack_faces(dice, attack_dice);
             let (mut white_hits, mut black_hits, mut attack_hits) = hits_for(&attack_faces, blunt);
+            // Tiro Preciso (Elfa Exploradora, 1/misión): tras un ataque a
+            // distancia, repite hasta 2 dados que no hayan salido calavera.
+            let ranger_ranged = attacker_is_hero
+                && self.entity(attacker).is_some_and(|e| {
+                    crate::entity::hero::normalize_class(&e.identity.class) == "Ranger"
+                        && !e.precise_shot_used
+                        && e.weapon.as_ref().is_some_and(|w| w.is_ranged())
+                });
+            if ranger_ranged {
+                let non_skulls: Vec<usize> = attack_faces
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, f)| !f.is_skull())
+                    .map(|(i, _)| i)
+                    .take(2)
+                    .collect();
+                if !non_skulls.is_empty() {
+                    if let Some(entity) = self.entity_mut(attacker) {
+                        entity.precise_shot_used = true;
+                    }
+                    let mut rerolled = Vec::new();
+                    for pos in non_skulls {
+                        let face = dice.face();
+                        attack_faces[pos] = face;
+                        rerolled.push(face.glyph());
+                    }
+                    (white_hits, black_hits, attack_hits) = hits_for(&attack_faces, blunt);
+                    events.push(Event::Info(format!(
+                        "¡Tiro Preciso! Repite {} dado(s): {}.",
+                        rerolled.len(),
+                        rerolled.join(", ")
+                    )));
+                }
+            }
             // Garra de Cuervo: al empuñar una Daga, una vez por tirada puede
             // volver a tirar 1 Dado de Ataque que haya salido Escudo Negro.
             let crow_dagger = attacker_is_hero
@@ -815,25 +881,31 @@ impl Board {
                     "¡El arma atraviesa la Armadura! El objetivo no puede defenderse.".into(),
                 ));
             }
-            let (defense_faces, defense_blocks) =
-                if attack_hits == 0 || defender_asleep || countering || ghost_blade {
-                    // Dormido/hipnotizado o contraatacando: no tira defensa.
-                    (Vec::new(), 0)
-                } else {
-                    let faces =
-                        crate::dice::roll_defense_faces(dice, defense_dice, defender_is_hero);
-                    let blocks = faces
-                        .iter()
-                        .filter(|f| {
-                            if defender_is_hero {
-                                f.is_white()
-                            } else {
-                                f.is_black()
-                            }
-                        })
-                        .count() as u8;
-                    (faces, blocks)
-                };
+            let lethal_hit = lethal_attack && attack_hits > 0;
+            let (defense_faces, defense_blocks) = if attack_hits == 0
+                || defender_asleep
+                || countering
+                || ghost_blade
+                || no_defense
+                || lethal_hit
+            {
+                // Dormido/hipnotizado, contraatacando, sin defensa o
+                // Golpe Letal: no tira defensa.
+                (Vec::new(), 0)
+            } else {
+                let faces = crate::dice::roll_defense_faces(dice, defense_dice, defender_is_hero);
+                let blocks = faces
+                    .iter()
+                    .filter(|f| {
+                        if defender_is_hero {
+                            f.is_white()
+                        } else {
+                            f.is_black()
+                        }
+                    })
+                    .count() as u8;
+                (faces, blocks)
+            };
             let (mut damage, mut stunned) = if blunt {
                 // Primero se bloquean los escudos blancos (daño) y luego los
                 // negros (aturdimiento).
@@ -845,8 +917,19 @@ impl Board {
             } else {
                 (attack_hits.saturating_sub(defense_blocks), false)
             };
+            if lethal_hit {
+                damage = 2;
+                stunned = false;
+                events.push(Event::Info(format!(
+                    "¡Golpe Letal! {attacker_name} inflige 2 Puntos de Cuerpo a {defender_name} sin que pueda pararlo."
+                )));
+            }
             // Parada con Escudo: un Caballero adyacente cancela el daño (1/misión).
-            let parried = self.try_parry(target, damage);
+            let parried = if lethal_hit {
+                false
+            } else {
+                self.try_parry(target, damage)
+            };
             if parried {
                 damage = 0;
                 events.push(Event::Info(

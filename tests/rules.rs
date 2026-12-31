@@ -479,6 +479,7 @@ fn hero_catalog_covers_expansions() {
         "Warlock",
         "Berserker",
         "Explorer",
+        "Ranger",
     ] {
         assert!(archetype(class).is_some(), "falta {class}");
         assert_eq!(normalize_class(class), class);
@@ -634,19 +635,61 @@ fn explorer_resolves_traps_like_tools_without_disabling_them() {
     ));
 }
 
-// Amazona (clase interna Explorer): Danza de combate (Ágil) y Reflejos de
-// Jaguar (1/misión: esquiva por completo un ataque cuerpo a cuerpo, salvo si
-// está inmovilizada o aturdida).
+// Amazona (clase interna Explorer): Lanza de Guerra, Danza de combate
+// (mover antes y después de la acción) y Reflejos de Jaguar (1/misión).
 #[test]
-fn amazon_agile_and_jaguar_reflexes() {
+fn amazon_spear_split_move_and_jaguar_reflexes() {
     use rolegame::entity::hero::new_hero;
 
     let amazon = new_hero("Human", "Amazona", None, Position::new(1, 1), 1);
     assert_eq!(amazon.identity.class, "Explorer");
     assert_eq!(amazon.identity.name, "Amazona");
-    assert!(amazon.abilities.agile, "Danza de combate = Ágil");
+    assert_eq!(
+        (
+            amazon.vitality.max_body,
+            amazon.vitality.max_mind,
+            amazon.combat.defense
+        ),
+        (7, 3, 2)
+    );
     assert_eq!(normalize_class("Amazon"), "Explorer");
     assert_eq!(normalize_class("Exploradora"), "Explorer");
+    let spear = amazon.weapon.as_ref().expect("Lanza de Guerra");
+    assert_eq!(spear.name, "Lanza de Guerra");
+    assert_eq!(spear.attack_dice, 3);
+    assert!(spear.allows_diagonal);
+    assert!(!amazon.abilities.agile, "Danza de combate no es Ágil");
+
+    // Danza de combate: moverse, atacar y volver a moverse si queda movimiento.
+    let split_map = Map::parse(
+        "[TILES]\n\
+         #########\n\
+         #1111111#\n\
+         #########\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Amazona, lanza_de_guerra\n\
+         Enemy, 5, 1, 1, Goblin, Minion, -",
+    )
+    .unwrap();
+    let dice = ScriptedDice::new(vec![]).with_fallback_face(DiceFace::Skull);
+    let mut game = GameState::with_dice(split_map, Box::new(dice));
+    let hero = game.current_hero_id().unwrap();
+    game.apply(Action::RollMove { faces: vec![6, 6] });
+    for _ in 0..3 {
+        game.apply(Action::Step(Direction::East));
+    }
+    let enemy = game.board.living_enemies()[0];
+    if let Some(e) = game.board.entity_mut(enemy) {
+        e.vitality.body = 10;
+        e.vitality.max_body = 10;
+    }
+    game.apply(Action::Attack(enemy));
+    game.apply(Action::Step(Direction::West));
+    assert_eq!(
+        game.board.entity(hero).unwrap().position,
+        Position::new(3, 1),
+        "puede volver a moverse después de atacar"
+    );
 
     fn melee_map() -> Map {
         Map::parse(
@@ -726,6 +769,237 @@ fn amazon_agile_and_jaguar_reflexes() {
     let lines = game.passive_ability_lines();
     assert!(lines.iter().any(|l| l.contains("Danza de combate")));
     assert!(lines.iter().any(|l| l.contains("Reflejos de Jaguar")));
+}
+
+// Elfa Exploradora (Ranger): stats, Arco Élfico, Tiro Preciso, Golpe Letal,
+// Ataque Múltiple y Máscara Sagrada.
+#[test]
+fn ranger_bow_abilities_and_sacred_mask() {
+    use rolegame::entity::hero::new_hero;
+    use rolegame::entity::shared::weapon::short_sword;
+
+    let ranger = new_hero("Elf", "Elfa Exploradora", None, Position::new(1, 1), 1);
+    assert_eq!(ranger.identity.class, "Ranger");
+    assert_eq!(ranger.identity.name, "Elfa Exploradora");
+    assert_eq!(
+        (
+            ranger.vitality.max_body,
+            ranger.vitality.max_mind,
+            ranger.combat.defense
+        ),
+        (6, 5, 2)
+    );
+    let bow = ranger.weapon.as_ref().expect("Arco Élfico");
+    assert_eq!(bow.name, "Arco Élfico");
+    assert_eq!(bow.attack_dice, 2);
+    assert!(bow.is_ranged());
+    assert!(ranger.artifacts.iter().any(|a| a == "mascara_sagrada"));
+    assert!(ranger.spells.iter().any(|s| s.name == "Ataque Múltiple"));
+    assert!(ranger.spells.iter().any(|s| s.name == "Golpe Letal"));
+    assert_eq!(normalize_class("Ranger"), "Ranger");
+
+    // Arco Élfico: puede disparar aunque un aliado esté en la línea de tiro.
+    let los_map = || {
+        Map::parse(
+            "[TILES]\n\
+             #########\n\
+             #1111111#\n\
+             #########\n\
+             [ENTITIES]\n\
+             Hero, 1, 1, 1, Elf, Ranger, arco_elfico\n\
+             Hero, 2, 1, 1, Human, Barbarian, broad_sword\n\
+             Enemy, 5, 1, 1, Goblin, Minion, -",
+        )
+        .unwrap()
+    };
+    let board = Board::new(los_map());
+    let ranger_id = board.living_heroes()[0];
+    let enemy = enemy_id(&board);
+    let ranger_pos = board.entity(ranger_id).unwrap().position;
+    let enemy_pos = board.entity(enemy).unwrap().position;
+    assert!(
+        !board.line_of_sight(ranger_pos, enemy_pos),
+        "el aliado tapa la línea de visión normal"
+    );
+    assert!(
+        board.can_attack(ranger_id, enemy),
+        "el Arco Élfico dispara a través de un aliado"
+    );
+
+    // Tiro Preciso: repite 2 dados sin calavera tras un ataque a distancia.
+    let mut board = Board::new(los_map());
+    let ranger_id = board.living_heroes()[0];
+    let enemy = enemy_id(&board);
+    let mut dice = ScriptedDice::new(vec![
+        DiceFace::WhiteShield,
+        DiceFace::WhiteShield,
+        DiceFace::Skull,
+        DiceFace::Skull,
+    ])
+    .with_fallback_face(DiceFace::WhiteShield);
+    let mut turn = turn_with(6);
+    let events = board.attack_action(ranger_id, enemy, Some(&mut turn), &mut dice);
+    assert!(board.entity(ranger_id).unwrap().precise_shot_used);
+    assert!(events.iter().any(|e| matches!(
+        e,
+        Event::Info(t) if t.contains("Tiro Preciso")
+    )));
+    assert_eq!(
+        board.entity(enemy).unwrap().vitality.body,
+        0,
+        "las dos calaveras repetidas matan al Goblin"
+    );
+
+    // Golpe Letal: el siguiente ataque cuerpo a cuerpo hace 2 de Cuerpo sin
+    // defensa ni parada.
+    let melee = Map::parse(
+        "[TILES]\n\
+         ####\n\
+         #12#\n\
+         ####\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Elf, Ranger, short_sword\n\
+         Enemy, 2, 1, 2, Orc, Warrior, -",
+    )
+    .unwrap();
+    let mut board = Board::new(melee);
+    let hero = hero_id(&board);
+    let enemy = enemy_id(&board);
+    if let Some(e) = board.entity_mut(enemy) {
+        e.vitality.body = 10;
+        e.vitality.max_body = 10;
+    }
+    let lethal_idx = board
+        .entity(hero)
+        .unwrap()
+        .spells
+        .iter()
+        .position(|s| s.name == "Golpe Letal")
+        .unwrap();
+    let mut turn = turn_with(6);
+    let mut dice = ScriptedDice::new(vec![DiceFace::Skull, DiceFace::Skull])
+        .with_fallback_face(DiceFace::BlackShield);
+    let events = board.cast_spell(hero, lethal_idx, Some(hero), Some(&mut turn), &mut dice);
+    assert!(board.entity(hero).unwrap().lethal_strike_ready);
+    assert!(!events.iter().any(|e| matches!(e, Event::Blocked { .. })));
+    let mut turn2 = turn_with(6);
+    let events = board.attack_action(hero, enemy, Some(&mut turn2), &mut dice);
+    assert_eq!(
+        board.entity(enemy).unwrap().vitality.body,
+        8,
+        "2 puntos de Cuerpo ignorando la defensa"
+    );
+    assert!(events.iter().any(|e| matches!(
+        e,
+        Event::Info(t) if t.contains("Golpe Letal")
+    )));
+    let _ = short_sword;
+
+    // Ataque Múltiple: 3 ataques al mismo objetivo; solo el primero se defiende.
+    let volley_map = Map::parse(
+        "[TILES]\n\
+         ########\n\
+         #111111#\n\
+         ########\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Elf, Ranger, arco_elfico\n\
+         Enemy, 4, 1, 1, Goblin, Minion, -",
+    )
+    .unwrap();
+    let mut board = Board::new(volley_map);
+    let hero = hero_id(&board);
+    let enemy = enemy_id(&board);
+    if let Some(e) = board.entity_mut(enemy) {
+        e.vitality.body = 20;
+        e.vitality.max_body = 20;
+    }
+    let volley_idx = board
+        .entity(hero)
+        .unwrap()
+        .spells
+        .iter()
+        .position(|s| s.name == "Ataque Múltiple")
+        .unwrap();
+    let mut turn = turn_with(6);
+    let mut dice = ScriptedDice::new(vec![
+        DiceFace::Skull,
+        DiceFace::Skull,
+        DiceFace::BlackShield,
+        DiceFace::Skull,
+        DiceFace::Skull,
+        DiceFace::Skull,
+        DiceFace::Skull,
+    ])
+    .with_fallback_face(DiceFace::Skull);
+    let events = board.cast_spell(hero, volley_idx, Some(enemy), Some(&mut turn), &mut dice);
+    let resolved: Vec<u8> = events
+        .iter()
+        .filter_map(|e| match e {
+            Event::AttackResolved { damage, .. } => Some(*damage),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(resolved, vec![1, 2, 2], "daños de los 3 ataques");
+    assert_eq!(board.entity(enemy).unwrap().vitality.body, 15);
+
+    // Máscara Sagrada: buscar puertas secretas con enemigos delante.
+    let mask_map = || {
+        Map::parse(
+            "[TILES]\n\
+             ######\n\
+             #1122#\n\
+             ######\n\
+             [ENTITIES]\n\
+             Hero, 1, 1, 1, Elf, Ranger, arco_elfico\n\
+             Enemy, 2, 1, 1, Goblin, Minion, -\n\
+             [DOORS]\n\
+             2, 1, E, secreta",
+        )
+        .unwrap()
+    };
+    let mut board = Board::new(mask_map());
+    let hero = hero_id(&board);
+    board.map.reveal_room(1);
+    let mut turn = turn_with(6);
+    let events = board.search_secret_doors(hero, &mut turn);
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::SecretDoorDiscovered { .. })),
+        "la Máscara Sagrada permite buscar puertas secretas con enemigos"
+    );
+
+    // La Máscara también deja atravesar enemigos una vez por misión (sin
+    // terminar en su casilla) y permite desactivar/buscar con enemigos.
+    let pass_map = Map::parse(
+        "[TILES]\n\
+         ######\n\
+         #1111#\n\
+         ######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Elf, Ranger, arco_elfico\n\
+         Enemy, 2, 1, 1, Goblin, Minion, -",
+    )
+    .unwrap();
+    let mut board = Board::new(pass_map);
+    let hero = hero_id(&board);
+    let events = board.use_sacred_mask(hero);
+    assert!(events.iter().any(|e| matches!(e, Event::Info(_))));
+    assert!(board.entity(hero).unwrap().sacred_mask_active);
+    let mut turn = turn_with(1);
+    let events = board.move_step(hero, Direction::East, &mut turn, &mut dice);
+    assert!(
+        events.iter().any(|e| matches!(e, Event::Blocked { .. })),
+        "no puede terminar en la casilla del enemigo"
+    );
+    let mut turn = turn_with(3);
+    board.move_step(hero, Direction::East, &mut turn, &mut dice);
+    board.move_step(hero, Direction::East, &mut turn, &mut dice);
+    assert_eq!(
+        board.entity(hero).unwrap().position,
+        Position::new(3, 1),
+        "atraviesa al enemigo y sigue camino"
+    );
 }
 
 // Flujo de partida: el estado avanza de héroe en héroe y detecta victoria.

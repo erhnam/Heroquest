@@ -117,9 +117,17 @@ pub const HERO_ARCHETYPES: &[HeroArchetype] = &[
         class: "Explorer",
         display: "Amazona",
         body: 7,
-        mind: 4,
+        mind: 3,
         defense: 2,
-        special: "Danza de combate (Ágil), Reflejos de Jaguar (1/misión: esquiva un ataque cuerpo a cuerpo) y resuelve trampas al pisarlas como con herramientas sin llevarlas.",
+        special: "Lanza de Guerra (3 dados, diagonal) · Danza de combate (mover antes y después de la acción) · Reflejos de Jaguar (1/misión: esquiva un ataque cuerpo a cuerpo) · Resuelve trampas al pisarlas.",
+    },
+    HeroArchetype {
+        class: "Ranger",
+        display: "Elfa Exploradora",
+        body: 6,
+        mind: 5,
+        defense: 2,
+        special: "Ataque Múltiple, Tiro Preciso y Golpe Letal (1/misión cada uno) · Arco Élfico (ignora aliados en la línea de tiro) · Máscara Sagrada.",
     },
 ];
 
@@ -147,6 +155,12 @@ pub fn normalize_class(class: &str) -> String {
         | "sacerdote guerrero" | "priest" => "WarriorPriest".into(),
         "berserker" => "Berserker".into(),
         "explorer" | "exploradora" | "explorador" | "amazon" | "amazona" => "Explorer".into(),
+        "ranger"
+        | "elfa exploradora"
+        | "elfa exploradora (ranger)"
+        | "elfa exploradora ranger"
+        | "exploradora elfica"
+        | "exploradora élfica" => "Ranger".into(),
         other => {
             let mut chars = other.chars();
             match chars.next() {
@@ -164,7 +178,7 @@ pub fn display_name(_race: &str, class: &str) -> String {
 }
 
 pub fn default_weapon(class: &str) -> Option<Weapon> {
-    use crate::entity::shared::weapon::{rapier, wand, war_hammer};
+    use crate::entity::shared::weapon::{arco_elfico, lanza_de_guerra, rapier, wand, war_hammer};
     match normalize_class(class).as_str() {
         "Barbarian" | "Berserker" => Some(broad_sword()),
         "Dwarf" | "Elfo" => Some(short_sword()),
@@ -175,7 +189,8 @@ pub fn default_weapon(class: &str) -> Option<Weapon> {
         "Druid" | "Mage" => Some(dagger()),
         "Warlock" => Some(wand()),
         "WarriorPriest" => Some(war_hammer()),
-        "Explorer" => Some(short_sword()),
+        "Explorer" => Some(lanza_de_guerra()),
+        "Ranger" => Some(arco_elfico()),
         _ => Some(short_sword()),
     }
 }
@@ -203,23 +218,25 @@ pub fn starting_spells(class: &str) -> Vec<Spell> {
             }
             spells
         }
+        "Ranger" => {
+            let mut spells = Vec::new();
+            if let Some(s) = spell::by_name("Ataque Múltiple") {
+                spells.push(s);
+            }
+            if let Some(s) = spell::by_name("Golpe Letal") {
+                spells.push(s);
+            }
+            spells
+        }
         _ => Vec::new(),
     }
 }
 
 pub fn starting_abilities(class: &str) -> Abilities {
     let mut abilities = Abilities::hero();
-    match normalize_class(class).as_str() {
-        "Rogue" => {
-            // Movilidad de Combate: se mueve sin ser vista por monstruos.
-            abilities.can_pass_through_monsters = true;
-        }
-        "Explorer" => {
-            // Amazona: Danza de combate (Ágil): ignora terreno difícil,
-            // muebles y héroes al moverse.
-            abilities.agile = true;
-        }
-        _ => {}
+    if normalize_class(class).as_str() == "Rogue" {
+        // Movilidad de Combate: se mueve sin ser vista por monstruos.
+        abilities.can_pass_through_monsters = true;
     }
     abilities
 }
@@ -267,6 +284,12 @@ pub fn new_hero(
         (vec!["shield".to_string()], true)
     } else {
         (Vec::new(), false)
+    };
+    // La Elfa Exploradora viene con la Máscara Sagrada.
+    let starting_artifacts = if class.as_str() == "Ranger" {
+        vec!["mascara_sagrada".to_string()]
+    } else {
+        Vec::new()
     };
 
     Entity {
@@ -328,7 +351,7 @@ pub fn new_hero(
         gold: 0,
         potions: Vec::new(),
         scrolls: Vec::new(),
-        artifacts: Vec::new(),
+        artifacts: starting_artifacts,
         keys: Vec::new(),
         armor_items,
         stored_armor: Vec::new(),
@@ -414,6 +437,10 @@ pub fn new_hero(
         challenge_armed: false,
         tenacity_available,
         jaguar_reflex_used: false,
+        precise_shot_used: false,
+        lethal_strike_ready: false,
+        sacred_mask_used: false,
+        sacred_mask_active: false,
         hypnotized: false,
         opportunity_used: false,
         offhand_used: false,

@@ -90,6 +90,7 @@ pub fn artifact_display_name(id: &str) -> String {
         "cuerno_guerra" => "Cuerno de Guerra de Mando",
         "capa_elfica_paso" => "Capa Élfica de Paso",
         "relicario_sigmar" => "El Relicario de Sigmar",
+        "mascara_sagrada" => "Máscara Sagrada",
         other => return other.to_string(),
     }
     .to_string()
@@ -1334,6 +1335,35 @@ impl Board {
             mercs.len()
         )));
         events
+    }
+
+    /// Máscara Sagrada: una vez por misión, permite atravesar casillas
+    /// ocupadas por enemigos durante este turno (sin poder terminar en ellas).
+    pub fn use_sacred_mask(&mut self, hero: EntityId) -> Vec<Event> {
+        let Some(actor) = self.entity(hero) else {
+            return vec![Event::Info("Héroe no disponible.".into())];
+        };
+        let name = actor.name().to_string();
+        if !actor.is_hero() || !actor.is_alive() {
+            return vec![Event::Info(
+                "Solo un Héroe puede usar la Máscara Sagrada.".into(),
+            )];
+        }
+        if !actor.artifacts.iter().any(|a| a == "mascara_sagrada") {
+            return vec![Event::Info("No llevas la Máscara Sagrada.".into())];
+        }
+        if actor.sacred_mask_used {
+            return vec![Event::Info(
+                "La Máscara Sagrada solo puede usarse una vez por misión.".into(),
+            )];
+        }
+        if let Some(entity) = self.entity_mut(hero) {
+            entity.sacred_mask_used = true;
+            entity.sacred_mask_active = true;
+        }
+        vec![Event::Info(format!(
+            "{name} activa la Máscara Sagrada: este turno puede atravesar casillas ocupadas por enemigos, pero no terminar en ellas."
+        ))]
     }
 
     pub fn use_shadow_cloak(&mut self, hero: EntityId, turn: &mut HeroTurnState) -> Vec<Event> {
@@ -3120,27 +3150,33 @@ impl Board {
     /// puerta cerrada, héroe y monstruo; tocar esquina o borde no bloquea.
     /// Los muebles no bloquean (REGLAS.md §3).
     pub fn line_of_sight(&self, from: Position, to: Position) -> bool {
-        self.los_internal(from, to, false, None)
+        self.los_internal(from, to, false, None, false)
+    }
+
+    /// Línea de visión para el Arco Élfico: los aliados (héroes y aliados)
+    /// no obstruyen el disparo, pero muros, puertas y monstruos sí.
+    pub fn line_of_sight_ignoring_allies(&self, from: Position, to: Position) -> bool {
+        self.los_internal(from, to, false, None, true)
     }
 
     /// Línea de visión ignorando la miniatura indicada. La usa la IA a
     /// distancia para evaluar casillas de retirada sin que el propio arquero
     /// tape su línea de tiro actual.
     pub fn line_of_sight_ignoring(&self, from: Position, to: Position, ignore: EntityId) -> bool {
-        self.los_internal(from, to, false, Some(ignore))
+        self.los_internal(from, to, false, Some(ignore), false)
     }
 
     /// Visión para descubrir el mapa (explorar): las miniaturas no tapan,
     /// solo paredes y puertas cerradas. Los hechizos y ataques sí usan
     /// `line_of_sight` (los monstruos bloquean).
     pub fn line_of_sight_sight(&self, from: Position, to: Position) -> bool {
-        self.los_internal(from, to, true, None)
+        self.los_internal(from, to, true, None, false)
     }
 
     /// Como `line_of_sight`, pero las miniaturas no bloquean: para determinar
     /// lo que se coloca al abrir una puerta (así lo dice el manual).
     pub fn line_of_sight_placing(&self, from: Position, to: Position) -> bool {
-        self.los_internal(from, to, true, None)
+        self.los_internal(from, to, true, None, false)
     }
 
     fn los_internal(
@@ -3149,6 +3185,7 @@ impl Board {
         to: Position,
         placing: bool,
         ignore: Option<EntityId>,
+        ignore_allies: bool,
     ) -> bool {
         if from == to {
             return true;
@@ -3202,7 +3239,7 @@ impl Board {
             if !self.map.in_bounds(cx, cy) {
                 return false;
             }
-            if self.los_cell_blocked(cx, cy, placing, x0, y0, dx, dy, ignore) {
+            if self.los_cell_blocked(cx, cy, placing, x0, y0, dx, dy, ignore, ignore_allies) {
                 return false;
             }
         }
@@ -3211,6 +3248,7 @@ impl Board {
     /// Una casilla intermedia tapa si es sólida (muro, bloqueo, puerta
     /// cerrada) u ocupada por una miniatura viva, y la recta cruza de verdad
     /// su interior (celda encogida: rozar esquina o borde no cuenta).
+    #[allow(clippy::too_many_arguments)]
     #[allow(clippy::too_many_arguments)]
     fn los_cell_blocked(
         &self,
@@ -3222,6 +3260,7 @@ impl Board {
         dx: f64,
         dy: f64,
         ignore: Option<EntityId>,
+        ignore_allies: bool,
     ) -> bool {
         let solid = self.blocks_los(x, y);
         let occupied = !placing
@@ -3231,6 +3270,7 @@ impl Board {
                     && e.position.x == x
                     && e.position.y == y
                     && Some(e.id) != ignore
+                    && !(ignore_allies && (e.is_hero() || e.is_ally()))
             });
         if !solid && !occupied {
             return false;
@@ -4017,7 +4057,8 @@ impl Board {
         let name = actor.name().to_string();
         let can_pass_through = actor.abilities.can_pass_through_monsters
             || actor.abilities.dragon_flight
-            || actor.spider_steps;
+            || actor.spider_steps
+            || actor.sacred_mask_active;
         let flies = actor.abilities.dragon_flight;
         let ignores_furniture =
             actor.abilities.agile || flies || actor.spider_steps || actor.ignores_wild_terrain();
@@ -7370,9 +7411,11 @@ impl Board {
             }
             return events;
         }
-        if !self.visible_enemies(hero).is_empty() {
+        if !self.visible_enemies(hero).is_empty()
+            && !actor.artifacts.iter().any(|a| a == "mascara_sagrada")
+        {
             events.push(Event::SearchResult(
-                "No puedes buscar puertas secretas con monstruos visibles.".into(),
+                "No puedes buscar puertas secretas con monstruos visibles (la Máscara Sagrada lo permite).".into(),
             ));
             return events;
         }
@@ -11902,7 +11945,9 @@ impl Board {
                 } else if self.map.edge_blocked(x, y, nx, ny) {
                     continue;
                 }
-                if let Some(occupant) = self.entity_at(nx, ny)
+                let mask_active = self.entity(hero).is_some_and(|e| e.sacred_mask_active);
+                if !mask_active
+                    && let Some(occupant) = self.entity_at(nx, ny)
                     && occupant.id != hero
                     && occupant.is_enemy()
                     && occupant.is_alive()
