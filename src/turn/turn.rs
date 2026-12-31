@@ -119,7 +119,10 @@ impl HeroTurnState {
             self.movement_remaining -= 1;
             self.moved = true;
         }
-        if self.movement_remaining == 0 && self.action_taken {
+        // Si aún no se ha tirado el movimiento (solo se ha gastado el mínimo
+        // gratis), el turno no termina: el jugador puede tirar los dados para
+        // seguir moviéndose después de haber atacado.
+        if self.movement_remaining == 0 && self.action_taken && self.pending_move.is_none() {
             self.turn_over = true;
         }
     }

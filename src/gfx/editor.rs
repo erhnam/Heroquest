@@ -1651,7 +1651,11 @@ pub fn selected_piece(ed: &EditorState, category: PaletteCategory) -> PieceInfo 
                 let (fw, fh) = rotated_footprint(bw, bh, ed.rotation);
                 PieceInfo {
                     label: (*name).to_string(),
-                    description: "Mueble sólido: ocupa su huella y bloquea el paso. Clic en uno colocado lo elige; arrastra para mover, R gira 90º y Supr lo borra.".to_string(),
+                    description: if name.to_lowercase().contains("estatua maldita") {
+                        "Estatua maldita: al terminar un Héroe su turno en esta sala tira 1 Dado Rojo; con 1-3 pierde 1 Punto Corporal. Clic en una colocada la elige; arrastra para mover, R gira 90º y Supr la borra.".to_string()
+                    } else {
+                        "Mueble sólido: ocupa su huella y bloquea el paso. Clic en uno colocado lo elige; arrastra para mover, R gira 90º y Supr lo borra.".to_string()
+                    },
                     image: furniture_icon(name),
                     hint: Some(format!(
                         "Huella {fw}x{fh} · giro {}º · Tecla F",

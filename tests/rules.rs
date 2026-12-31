@@ -577,6 +577,18 @@ fn explorer_resolves_traps_like_tools_without_disabling_them() {
         Position::new(1, 1),
         "al esquivar se queda antes del foso, no dentro"
     );
+    assert_eq!(
+        turn.movement_remaining, 5,
+        "solo gasta el paso intentado: puede seguir con el movimiento restante"
+    );
+    // Con el movimiento restante puede rodear el foso y seguir su camino.
+    let mut turn = turn_with(5);
+    let move_events = board.move_step(hero, Direction::South, &mut turn, &mut dice);
+    assert!(
+        !turn.turn_over,
+        "el movimiento restante sigue disponible: {:?}",
+        move_events.iter().map(Event::text).collect::<Vec<_>>()
+    );
     assert!(matches!(
         board.map.tile_at(2, 1),
         Some(rolegame::map::Tile::Pit {
@@ -769,6 +781,48 @@ fn amazon_spear_split_move_and_jaguar_reflexes() {
     let lines = game.passive_ability_lines();
     assert!(lines.iter().any(|l| l.contains("Danza de combate")));
     assert!(lines.iter().any(|l| l.contains("Reflejos de Jaguar")));
+}
+
+// Atacar primero y gastar el movimiento mínimo gratuito no debe cerrar el
+// turno: hay que poder tirar los dados de movimiento y seguir avanzando.
+#[test]
+fn attack_then_minimum_move_still_offers_movement_roll() {
+    let map = Map::parse(
+        "[TILES]\n\
+         ###########\n\
+         #111111111#\n\
+         ###########\n\
+         [ENTITIES]\n\
+         Hero, 4, 1, 1, Human, Amazona, lanza_de_guerra\n\
+         Enemy, 5, 1, 1, Orc, Warrior, -",
+    )
+    .unwrap();
+    let dice = ScriptedDice::new(vec![]).with_fallback_face(DiceFace::Skull);
+    let mut game = GameState::with_dice(map, Box::new(dice));
+    let hero = game.current_hero_id().unwrap();
+    let enemy = game.board.living_enemies()[0];
+    if let Some(e) = game.board.entity_mut(enemy) {
+        e.vitality.body = 10;
+        e.vitality.max_body = 10;
+    }
+    // Con enemigos a la vista empieza con el mínimo gratis (2).
+    assert_eq!(game.turn.pending_move, Some(2));
+    assert_eq!(game.turn.movement_remaining, 2);
+    game.apply(Action::Attack(enemy));
+    game.apply(Action::Step(Direction::West));
+    game.apply(Action::Step(Direction::West));
+    assert_eq!(game.turn.movement_remaining, 0);
+    assert!(!game.turn.turn_over, "aún puede tirar movimiento");
+    assert_eq!(game.turn.pending_move, Some(2));
+
+    // Tira los dados y sigue moviéndose.
+    game.apply(Action::RollMove { faces: vec![6, 6] });
+    assert_eq!(game.turn.movement_remaining, 10);
+    game.apply(Action::Step(Direction::West));
+    assert_eq!(
+        game.board.entity(hero).unwrap().position,
+        Position::new(1, 1)
+    );
 }
 
 // Elfa Exploradora (Ranger): stats, Arco Élfico, Tiro Preciso, Golpe Letal,

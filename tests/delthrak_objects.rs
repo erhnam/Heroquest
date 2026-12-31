@@ -264,6 +264,21 @@ fn cursed_statue_damages_on_end_turn() {
     );
     assert_eq!(board.entity(hero).unwrap().vitality.body, before - 1);
 
+    // Con 4-6 no hay daño, pero la tirada del Dado Rojo se muestra igualmente.
+    let mut board = Board::new(room_map(
+        "Furniture, 4, 2, 1, Estatua maldita (peligro), 1, 1, bloquea=si, vision=si",
+        "",
+    ));
+    let hero = hero_id(&board);
+    let before = board.entity(hero).unwrap().vitality.body;
+    let mut dice = ScriptedDice::new(vec![]).with_d6([5]);
+    let events = board.end_turn_hazards(hero, &mut dice);
+    assert!(events.iter().any(|e| matches!(
+        e,
+        Event::DungeonRedRoll { faces, .. } if faces == &vec![5]
+    )));
+    assert_eq!(board.entity(hero).unwrap().vitality.body, before);
+
     // La estatua maldita decorativa no activa el peligro por sí sola.
     let map = room_map(
         "Furniture, 4, 2, 1, Estatua maldita, 1, 1, bloquea=si, vision=si",

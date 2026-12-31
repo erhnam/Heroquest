@@ -1926,14 +1926,23 @@ impl Board {
         }
         if self.cursed_statue_room_at(pos.x, pos.y) {
             let roll = dice.d6();
+            let name = self
+                .entity(hero)
+                .map(|e| e.name().to_string())
+                .unwrap_or_default();
+            events.push(Event::DungeonRedRoll {
+                title: format!("Estatua maldita ({name})"),
+                faces: vec![roll],
+                result: if roll <= 3 {
+                    "1-3: pierde 1 Punto Corporal.".into()
+                } else {
+                    "4-6: no ocurre nada.".into()
+                },
+            });
             if roll <= 3 {
                 if let Some(entity) = self.entity_mut(hero) {
                     entity.take_damage(1);
                 }
-                let name = self
-                    .entity(hero)
-                    .map(|e| e.name().to_string())
-                    .unwrap_or_default();
                 events.push(Event::HazardDrawn {
                     hero,
                     name,
@@ -4527,9 +4536,9 @@ impl Board {
                     dodged: true,
                     faces: vec![face],
                 });
-                // Esquiva la trampa sin entrar en su casilla y detiene el paso.
+                // Esquiva la trampa sin entrar en su casilla; gasta solo el
+                // paso intentado y puede seguir moviéndose con lo que le quede.
                 turn.consume_step();
-                turn.movement_remaining = 0;
                 self.finish_must_leave_step(hero, turn, &mut events);
                 return events;
             } else {
@@ -5964,8 +5973,11 @@ impl Board {
                     false
                 }
             });
+            let evaded_trap = step_events
+                .iter()
+                .any(|e| matches!(e, Event::TrapTriggered { dodged: true, .. }));
             events.extend(step_events);
-            if crossed_door {
+            if crossed_door || evaded_trap {
                 break;
             }
             if blocked {
