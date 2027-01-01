@@ -4,8 +4,9 @@ use crate::map::{Tile, TrapType};
 use macroquad::prelude::*;
 
 use super::assets::{
-    TileIcon, door_kind_icon, draw_door, draw_edge_door, draw_fit, draw_furniture_oriented,
-    draw_icon, furniture_icon, hero_icon, monster_icon, tile_icon, token_icon,
+    TileIcon, door_kind_icon, draw_door, draw_edge_door, draw_fit_outlined,
+    draw_furniture_oriented, draw_furniture_oriented_outlined, draw_icon, furniture_icon,
+    hero_icon, monster_icon, tile_icon, token_icon,
 };
 use super::state::UiState;
 use super::theme::{self, Palette};
@@ -121,26 +122,21 @@ fn tile_color(
         return palette.void;
     }
     match map.tile_at(x, y) {
-        Some(Tile::Wall) => Color::new(
-            (palette.wall.r + 0.02).min(1.0),
-            (palette.wall.g + 0.02).min(1.0),
-            (palette.wall.b + 0.02).min(1.0),
-            1.0,
-        ),
-        Some(Tile::Blocked) => Color::new(0.35, 0.33, 0.36, 1.0),
+        Some(Tile::Wall) => theme::lighten(palette.wall, 0.02, 0.02, 0.02),
+        Some(Tile::Blocked) => theme::mix(palette.wall, palette.text_muted, 0.35),
         Some(Tile::Floor) => checker(x, y, palette),
-        Some(Tile::Stairs) => Color::new(0.30, 0.55, 0.35, 1.0),
-        Some(Tile::Door { open: false }) => Color::new(0.72, 0.55, 0.25, 1.0),
-        Some(Tile::Door { open: true }) => Color::new(0.55, 0.45, 0.30, 1.0),
+        Some(Tile::Stairs) => palette.stairs,
+        Some(Tile::Door { open: false }) => palette.door,
+        Some(Tile::Door { open: true }) => theme::mix(palette.door, palette.wood_dark, 0.35),
         Some(Tile::SecretDoor { discovered, open }) => {
             if *discovered {
                 if *open {
-                    Color::new(0.55, 0.35, 0.60, 1.0)
+                    theme::mix(palette.secret, palette.arcane, 0.25)
                 } else {
-                    Color::new(0.45, 0.30, 0.55, 1.0)
+                    palette.secret
                 }
             } else {
-                Color::new(0.25, 0.24, 0.28, 1.0)
+                theme::mix(palette.wall, palette.void, 0.25)
             }
         }
         Some(Tile::Trap {
@@ -151,12 +147,12 @@ fn tile_color(
         }) => {
             if *active && *discovered {
                 match kind {
-                    TrapType::Acid => Color::new(0.20, 0.45, 0.70, 1.0),
-                    TrapType::Stalactite => Color::new(0.55, 0.80, 0.95, 1.0),
-                    TrapType::WanderingMonster => Color::new(0.25, 0.65, 0.35, 1.0),
-                    TrapType::Quicksand => Color::new(0.75, 0.65, 0.35, 1.0),
-                    TrapType::Slide => Color::new(0.65, 0.65, 0.85, 1.0),
-                    _ => Color::new(0.70, 0.25, 0.22, 1.0),
+                    TrapType::Acid => palette.arcane,
+                    TrapType::Stalactite => palette.ice,
+                    TrapType::WanderingMonster => palette.movement,
+                    TrapType::Quicksand => palette.amber,
+                    TrapType::Slide => theme::mix(palette.arcane, palette.text, 0.35),
+                    _ => palette.trap_danger,
                 }
             } else {
                 checker(x, y, palette)
@@ -166,7 +162,7 @@ fn tile_color(
             discovered, active, ..
         }) => {
             if *active && *discovered {
-                Color::new(0.15, 0.15, 0.35, 1.0)
+                theme::mix(palette.arcane, palette.void, 0.55)
             } else {
                 checker(x, y, palette)
             }
@@ -246,7 +242,7 @@ fn draw_cell_highlight(px: f32, py: f32, tile: f32, fill: Color, border: Color) 
     draw_rectangle(px + inset, py + inset, size, size, fill);
     let line = (tile * 0.024).clamp(1.0, 1.8);
     draw_rectangle_lines(px + inset, py + inset, size, size, line, border);
-    let hi = Color::new(border.r, border.g, border.b, (border.a * 0.45).min(0.35));
+    let hi = theme::with_alpha(border, 0.45);
     draw_line(
         px + inset + line,
         py + inset + line,
@@ -268,12 +264,13 @@ fn draw_cell_highlight(px: f32, py: f32, tile: f32, fill: Color, border: Color) 
 /// Aro limpio: una sola línea de color con base oscura para que destaque
 /// sobre el arte pintado sin superponer dos aros finos.
 fn draw_clear_ring(cx: f32, cy: f32, radius: f32, thickness: f32, color: Color) {
+    let pal = theme::active();
     draw_circle_lines(
         cx,
         cy,
         radius,
         thickness + 2.0,
-        Color::new(0.03, 0.02, 0.04, 0.55),
+        theme::with_alpha(pal.void, 0.55),
     );
     draw_circle_lines(cx, cy, radius, thickness, color);
 }
@@ -285,13 +282,35 @@ fn draw_token_ring(cx: f32, cy: f32, radius: f32, thickness: f32, color: Color) 
         cy,
         radius,
         thickness + 5.0,
-        Color::new(color.r, color.g, color.b, 0.16),
+        theme::with_alpha(color, 0.16),
     );
     draw_clear_ring(cx, cy, radius, thickness, color);
 }
 
+/// Marca en forma de rombo (enemigo/ataque/selección): complementa el color
+/// para que el estado se distinga también sin percibir el tono.
+fn draw_diamond_marker(cx: f32, cy: f32, r: f32, color: Color) {
+    let top = vec2(cx, cy - r);
+    let right = vec2(cx + r * 0.72, cy);
+    let bottom = vec2(cx, cy + r);
+    let left = vec2(cx - r * 0.72, cy);
+    draw_triangle(top, right, bottom, color);
+    draw_triangle(top, left, bottom, color);
+}
+
+/// Marca triangular (aliados): distinta del rombo de enemigos/ataque.
+fn draw_triangle_marker(cx: f32, cy: f32, r: f32, color: Color) {
+    draw_triangle(
+        vec2(cx, cy + r),
+        vec2(cx - r * 0.85, cy - r * 0.65),
+        vec2(cx + r * 0.85, cy - r * 0.65),
+        color,
+    );
+}
+
 /// Segmento de muro o dintel con sombra de base y bisel (luz arriba/izquierda).
 fn draw_wall_segment(px: f32, py: f32, tile: f32, dir: u8, wall_w: f32, wall_col: Color) {
+    let pal = theme::active();
     let (x, y, w, h) = if dir == 0 {
         (px + tile - wall_w / 2.0, py, wall_w, tile)
     } else {
@@ -302,16 +321,11 @@ fn draw_wall_segment(px: f32, py: f32, tile: f32, dir: u8, wall_w: f32, wall_col
         y - 1.0,
         w + 2.0,
         h + 2.0,
-        Color::new(0.04, 0.03, 0.05, 0.50),
+        theme::with_alpha(pal.void, 0.50),
     );
     draw_rectangle(x, y, w, h, wall_col);
-    let hi = Color::new(
-        (wall_col.r + 0.20).min(1.0),
-        (wall_col.g + 0.17).min(1.0),
-        (wall_col.b + 0.14).min(1.0),
-        0.85,
-    );
-    let lo = Color::new(0.0, 0.0, 0.0, 0.35);
+    let hi = theme::with_alpha(theme::lighten(wall_col, 0.20, 0.17, 0.14), 0.85);
+    let lo = theme::with_alpha(pal.void, 0.35);
     let bevel = (wall_w * 0.34).clamp(0.8, 2.2);
     let edge = (wall_w * 0.26).clamp(0.6, 1.2);
     if dir == 0 {
@@ -324,13 +338,7 @@ fn draw_wall_segment(px: f32, py: f32, tile: f32, dir: u8, wall_w: f32, wall_col
 }
 
 fn attack_ring_color(ui: &UiState) -> Color {
-    if ui.high_contrast {
-        Color::new(0.10, 1.0, 1.0, 1.0)
-    } else if ui.colorblind {
-        Color::new(1.0, 0.55, 0.10, 1.0)
-    } else {
-        RED
-    }
+    theme::palette(ui.high_contrast, ui.colorblind).attack
 }
 
 fn glyph_for_tile(map: &crate::map::Map, x: i32, y: i32) -> Option<(&'static str, Color)> {
@@ -529,6 +537,39 @@ pub(crate) fn block_art_quarter_turns(w: u32, h: u32, rotation: u16) -> u8 {
     }
 }
 
+/// Orientación de un mueble: `giro=90|180|270` manda; el potro va girado
+/// 180º y los tronos apoyan el respaldo en la pared más cercana.
+fn furniture_turns(map: &crate::map::Map, furniture: &crate::map::Furniture) -> u8 {
+    if let Some(r) = furniture.rotation {
+        return r;
+    }
+    let fname = furniture.name.to_lowercase();
+    if fname.contains("potro") {
+        2
+    } else if fname.contains("trono") {
+        let wall = |dx: i32, dy: i32| {
+            let (nx, ny) = (furniture.x + dx, furniture.y + dy);
+            matches!(
+                map.tile_at(nx, ny),
+                Some(Tile::Wall) | Some(Tile::Blocked) | None
+            ) || map.edge_blocked(furniture.x, furniture.y, nx, ny)
+        };
+        if wall(0, -1) {
+            0
+        } else if wall(1, 0) {
+            1
+        } else if wall(0, 1) {
+            2
+        } else if wall(-1, 0) {
+            3
+        } else {
+            0
+        }
+    } else {
+        0
+    }
+}
+
 fn stairs_blocks(map: &crate::map::Map) -> Vec<(i32, i32, u32, u32)> {
     stairs_blocks_for_tiles(&map.tiles, map.width, map.height)
 }
@@ -542,6 +583,204 @@ pub(crate) fn stairs_art(w: u32, h: u32) -> Option<TileIcon> {
         (3, 1) | (1, 3) => Some(TileIcon::StairsShort),
         (2, 1) | (1, 2) => Some(TileIcon::StairsWide),
         _ => None,
+    }
+}
+
+/// Lados del borde de la región alcanzable que lindan con casillas fuera de
+/// ella: [Este, Oeste, Sur, Norte].
+fn reach_boundary_sides(
+    cells: &std::collections::HashSet<(i32, i32)>,
+    x: i32,
+    y: i32,
+) -> [bool; 4] {
+    [
+        !cells.contains(&(x + 1, y)),
+        !cells.contains(&(x - 1, y)),
+        !cells.contains(&(x, y + 1)),
+        !cells.contains(&(x, y - 1)),
+    ]
+}
+
+/// Resaltado de alcance como región: relleno suave por casilla y un único
+/// borde en los lados que lindan con casillas no alcanzables. Evita el ruido
+/// de marco+brillo en cada casilla y deja limpio el arte del tablero.
+fn draw_reach_region(
+    layout: &BoardLayout,
+    cells: &std::collections::HashSet<(i32, i32)>,
+    fill: Color,
+    edge: Color,
+) {
+    let tile = layout.tile;
+    for &(x, y) in cells {
+        let px = layout.ox + x as f32 * tile;
+        let py = layout.oy + y as f32 * tile;
+        draw_rectangle(px, py, tile, tile, fill);
+    }
+    let line_w = (tile * 0.045).clamp(1.5, 3.0);
+    let under = theme::with_alpha(theme::active().void, 0.42);
+    for &(x, y) in cells {
+        let px = layout.ox + x as f32 * tile;
+        let py = layout.oy + y as f32 * tile;
+        let [east, west, south, north] = reach_boundary_sides(cells, x, y);
+        let seg = |x0: f32, y0: f32, x1: f32, y1: f32| {
+            draw_line(x0, y0, x1, y1, line_w + 1.5, under);
+            draw_line(x0, y0, x1, y1, line_w, edge);
+        };
+        if north {
+            seg(px, py, px + tile, py);
+        }
+        if south {
+            seg(px, py + tile, px + tile, py + tile);
+        }
+        if west {
+            seg(px, py, px, py + tile);
+        }
+        if east {
+            seg(px + tile, py, px + tile, py + tile);
+        }
+    }
+}
+
+/// Capa de resaltados de suelo: va después del suelo/arte de sala y antes de
+/// muros, muebles y fichas para no teñir el arte ni las entidades.
+fn draw_floor_highlights(
+    game: &GameState,
+    ui: &UiState,
+    layout: &BoardLayout,
+    map: &crate::map::Map,
+    palette: &Palette,
+) {
+    let tile = layout.tile;
+    if game.phase != Phase::HeroTurn {
+        // Los flashes de eventos sí se muestran también en otras fases.
+        draw_floor_flashes(ui, layout);
+        return;
+    }
+    let Some(hero) = game.current_hero() else {
+        draw_floor_flashes(ui, layout);
+        return;
+    };
+    if ui.mode == super::state::InputMode::Abrojos {
+        for pos in &hero.passed_squares {
+            if !map.is_visible(pos.x, pos.y) || game.board.abrojos_at(*pos) {
+                continue;
+            }
+            let px = layout.ox + pos.x as f32 * tile;
+            let py = layout.oy + pos.y as f32 * tile;
+            draw_cell_highlight(
+                px,
+                py,
+                tile,
+                theme::with_alpha(palette.amber, 0.28),
+                theme::with_alpha(palette.amber, 0.72),
+            );
+        }
+    }
+    if ui.mode == super::state::InputMode::SmokeBomb {
+        for entity in game.board.entities.iter().filter(|e| {
+            e.is_enemy()
+                && e.is_alive()
+                && !e.smoked
+                && hero.position.is_orthogonal_adjacent(&e.position)
+        }) {
+            let cx = layout.ox + (entity.position.x as f32 + 0.5) * tile;
+            let cy = layout.oy + (entity.position.y as f32 + 0.5) * tile;
+            draw_clear_ring(
+                cx,
+                cy,
+                tile * 0.45,
+                2.0,
+                theme::with_alpha(palette.text, 0.9),
+            );
+        }
+    }
+    let steps = game.movement_preview_steps();
+    if steps > 0 {
+        let mut cells = std::collections::HashSet::new();
+        for (x, y) in game.board.reachable_cells(hero.id, steps) {
+            if map.is_visible(x, y) {
+                cells.insert((x, y));
+            }
+        }
+        if !cells.is_empty() {
+            draw_reach_region(layout, &cells, palette.reach_fill, palette.reach_edge);
+        }
+    }
+    // Objetivos atacables: tinte suave en el suelo; el aro con rombos va
+    // encima de la ficha para que se lea siempre.
+    for id in game.valid_attack_targets() {
+        if let Some(enemy) = game.board.entity(id) {
+            if !map.is_visible(enemy.position.x, enemy.position.y) {
+                continue;
+            }
+            let px = layout.ox + enemy.position.x as f32 * tile;
+            let py = layout.oy + enemy.position.y as f32 * tile;
+            draw_rectangle(
+                px + 1.0,
+                py + 1.0,
+                tile - 2.0,
+                tile - 2.0,
+                theme::with_alpha(palette.attack, 0.12),
+            );
+        }
+    }
+    // Camino arrastrado: números de paso sobre el suelo, antes de las fichas.
+    if ui.drag_path.len() > 1 {
+        for (i, (x, y)) in ui.drag_path.iter().enumerate().skip(1) {
+            if *x < 0 || *y < 0 || (*x as usize) >= map.width || (*y as usize) >= map.height {
+                continue;
+            }
+            if !map.is_visible(*x, *y) {
+                continue;
+            }
+            let px = layout.ox + *x as f32 * tile;
+            let py = layout.oy + *y as f32 * tile;
+            draw_rectangle(
+                px + 1.0,
+                py + 1.0,
+                tile - 2.0,
+                tile - 2.0,
+                theme::with_alpha(palette.text, 0.35),
+            );
+            draw_rectangle_lines(
+                px + 1.0,
+                py + 1.0,
+                tile - 2.0,
+                tile - 2.0,
+                1.0,
+                theme::with_alpha(palette.text, 0.60),
+            );
+            let n = i.to_string();
+            let dims = measure_text(&n, None, (tile * 0.5) as u16, 1.0);
+            draw_text(
+                &n,
+                px + (tile - dims.width) / 2.0,
+                py + tile * 0.72,
+                tile * 0.5,
+                palette.void,
+            );
+        }
+    }
+    draw_floor_flashes(ui, layout);
+}
+
+/// Destellos de casilla (paso/evento): tinte suave a nivel de suelo para no
+/// colorear muebles ni fichas.
+fn draw_floor_flashes(ui: &UiState, layout: &BoardLayout) {
+    let tile = layout.tile;
+    for anim in &ui.anims {
+        let alpha = (anim.ttl / 0.8).clamp(0.0, 1.0) * 0.45;
+        let (px, py) = (
+            layout.ox + anim.cell.0 as f32 * tile,
+            layout.oy + anim.cell.1 as f32 * tile,
+        );
+        draw_rectangle(
+            px,
+            py,
+            tile,
+            tile,
+            theme::with_alpha(anim.color, alpha / anim.color.a.max(0.001)),
+        );
     }
 }
 
@@ -575,14 +814,9 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
     let fy = layout.oy - frame_pad;
     let fw = board_w + frame_pad * 2.0;
     let fh = board_h + frame_pad * 2.0;
-    draw_rectangle(fx + 6.0, fy + 7.0, fw, fh, Color::new(0.0, 0.0, 0.0, 0.45));
+    draw_rectangle(fx + 6.0, fy + 7.0, fw, fh, palette.shadow_deep);
     draw_rectangle(fx, fy, fw, fh, palette.panel);
-    let frame_hi = Color::new(
-        (palette.panel.r + 0.16).min(1.0),
-        (palette.panel.g + 0.13).min(1.0),
-        (palette.panel.b + 0.10).min(1.0),
-        0.75,
-    );
+    let frame_hi = theme::with_alpha(theme::lighten(palette.panel, 0.16, 0.13, 0.10), 0.75);
     draw_rectangle(fx + 2.0, fy + 2.0, fw - 4.0, 1.5, frame_hi);
     draw_rectangle(fx + 2.0, fy + 2.0, 1.5, fh - 4.0, frame_hi);
     draw_rectangle(
@@ -590,14 +824,14 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
         fy + fh - 3.5,
         fw - 4.0,
         1.5,
-        Color::new(0.0, 0.0, 0.0, 0.38),
+        theme::with_alpha(palette.void, 0.38),
     );
     draw_rectangle(
         fx + fw - 3.5,
         fy + 2.0,
         1.5,
         fh - 4.0,
-        Color::new(0.0, 0.0, 0.0, 0.38),
+        theme::with_alpha(palette.void, 0.38),
     );
     draw_rectangle_lines(fx, fy, fw, fh, 2.0, palette.bronze);
     draw_rectangle_lines(
@@ -606,7 +840,7 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
         board_w,
         board_h,
         2.0,
-        Color::new(0.0, 0.0, 0.0, 0.4),
+        theme::with_alpha(palette.void, 0.4),
     );
     // Escaleras, fosos y bloqueos multipieza: un solo PNG por bloque
     // rectangular visible (2x2, 5x1, foso 2x1/2x2, bloqueo doble...).
@@ -735,33 +969,26 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
                 // Letras de plano (A, B, C…): solo para el mentor con F2.
                 if let Some(label) = map.label_at(x, y).filter(|_| ui.debug_revealed) {
                     let lw = tile * 0.34;
-                    draw_rectangle(
-                        px + 2.0,
-                        py + 2.0,
-                        lw,
-                        lw,
-                        Color::new(0.20, 0.12, 0.08, 0.92),
-                    );
-                    draw_rectangle_lines(
-                        px + 2.0,
-                        py + 2.0,
-                        lw,
-                        lw,
-                        1.0,
-                        Color::new(0.95, 0.80, 0.35, 1.0),
-                    );
+                    draw_rectangle(px + 2.0, py + 2.0, lw, lw, palette.wood_dark);
+                    draw_rectangle_lines(px + 2.0, py + 2.0, lw, lw, 1.0, palette.debug_gold);
                     draw_text(
                         label,
                         px + 4.0,
                         py + 2.0 + lw * 0.82,
                         lw * 0.82,
-                        Color::new(0.95, 0.80, 0.35, 1.0),
+                        palette.debug_gold,
                     );
                 }
                 if game.board.loot_at(x, y).is_some()
                     && !draw_icon(assets, tile_icon(TileIcon::Loot), px, py, tile)
                 {
-                    draw_text("$", px + tile * 0.32, py + tile * 0.68, tile * 0.45, GOLD);
+                    draw_text(
+                        "$",
+                        px + tile * 0.32,
+                        py + tile * 0.68,
+                        tile * 0.45,
+                        palette.gold,
+                    );
                 }
                 if game.board.abrojos_at(crate::entity::Position::new(x, y)) {
                     let drawn = super::assets::furniture_icon("abrojos")
@@ -772,14 +999,14 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
                             py + tile / 2.0,
                             tile * 0.30,
                             2.0,
-                            Color::new(0.90, 0.75, 0.30, 1.0),
+                            palette.debug_gold,
                         );
                     }
                 }
                 if let Some(ice) = game.board.ice_cell_at(x, y) {
                     let fill = match ice.kind {
-                        crate::game::board::IceKind::Solid => Color::new(0.75, 0.92, 1.0, 0.62),
-                        crate::game::board::IceKind::Bridge => Color::new(0.55, 0.90, 0.98, 0.48),
+                        crate::game::board::IceKind::Solid => palette.ice,
+                        crate::game::board::IceKind::Bridge => theme::with_alpha(palette.ice, 0.78),
                     };
                     draw_rectangle(px + 1.0, py + 1.0, tile - 2.0, tile - 2.0, fill);
                     draw_rectangle_lines(
@@ -788,7 +1015,7 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
                         tile - 2.0,
                         tile - 2.0,
                         2.0,
-                        Color::new(0.85, 0.98, 1.0, 0.95),
+                        theme::lighten(palette.ice, 0.10, 0.06, 0.0),
                     );
                     if ice.skulls > 0 {
                         let label = format!("{}/5", ice.skulls);
@@ -797,7 +1024,7 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
                             px + tile * 0.14,
                             py + tile * 0.62,
                             tile * 0.30,
-                            Color::new(0.05, 0.20, 0.35, 1.0),
+                            theme::mix(palette.void, palette.arcane, 0.25),
                         );
                     }
                 }
@@ -805,8 +1032,8 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
             // Cuadrícula tenue: solo cuando la casilla es suficientemente
             // grande; a tamaños pequeños el ruido tapa el dibujo.
             if tile >= 18.0 {
-                let grid_dark = Color::new(0.06, 0.045, 0.06, 0.30);
-                let grid_hi = Color::new(1.0, 0.97, 0.88, 0.09);
+                let grid_dark = theme::with_alpha(palette.void, 0.30);
+                let grid_hi = theme::with_alpha(palette.text, 0.09);
                 draw_line(
                     px,
                     py + tile - 0.5,
@@ -831,15 +1058,15 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
         }
     }
 
+    // Orden de capas: fondo/mesa → suelo y arte de sala → resaltados de
+    // suelo → muros/puertas → escaleras/muebles → fichas → aros/estados → FX
+    // → cursor/hover. Los resaltados y flashes van antes del arte sólido.
+    draw_floor_highlights(game, ui, layout, map, &palette);
+
     // Muros y puertas de borde (modelo del tablero): se dibujan entre
     // casillas, así las salas conservan el tamaño exacto del plano.
     let wall_w = (tile * 0.11).max(2.0);
-    let wall_col = Color::new(
-        (palette.wall.r + 0.08).min(1.0),
-        (palette.wall.g + 0.07).min(1.0),
-        (palette.wall.b + 0.06).min(1.0),
-        1.0,
-    );
+    let wall_col = theme::lighten(palette.wall, 0.08, 0.07, 0.06);
     for y in y_lo..y_hi {
         for x in x_lo..x_hi {
             let here_visible = map.is_visible(x, y);
@@ -901,7 +1128,7 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
                         door_kind_icon(d.kind, d.open)
                     };
                     let tint = if d.open {
-                        Color::new(1.0, 1.0, 1.0, 0.72)
+                        theme::with_alpha(palette.text, 0.72)
                     } else {
                         WHITE
                     };
@@ -914,11 +1141,11 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
                         (px + 2.0, py + tile - wall_w, tile - 4.0, wall_w * 2.0)
                     };
                     let color = if d.open {
-                        Color::new(0.55, 0.45, 0.30, 0.9)
+                        theme::mix(palette.door, palette.wood_dark, 0.35)
                     } else {
-                        Color::new(0.72, 0.55, 0.25, 1.0)
+                        palette.door
                     };
-                    draw_rectangle(dx + 1.0, dy + 1.0, bw, bh, Color::new(0.0, 0.0, 0.0, 0.30));
+                    draw_rectangle(dx + 1.0, dy + 1.0, bw, bh, palette.shadow_soft);
                     draw_rectangle(dx, dy, bw, bh, color);
                     if !d.open {
                         draw_rectangle(
@@ -926,9 +1153,9 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
                             dy + 1.0,
                             (bw - 2.0).max(0.0),
                             1.0,
-                            Color::new(1.0, 0.88, 0.55, 0.35),
+                            theme::with_alpha(palette.gold_hi, 0.35),
                         );
-                        draw_rectangle_lines(dx, dy, bw, bh, 1.0, Color::new(0.2, 0.12, 0.1, 1.0));
+                        draw_rectangle_lines(dx, dy, bw, bh, 1.0, palette.wood_dark);
                     }
                     continue;
                 }
@@ -955,7 +1182,7 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
         }
         let px = layout.ox + ex as f32 * tile;
         let py = layout.oy + ey as f32 * tile;
-        let gold = Color::new(0.95, 0.80, 0.35, 1.0);
+        let gold = palette.debug_gold;
         draw_rectangle_lines(px + 2.0, py + 2.0, tile - 4.0, tile - 4.0, 2.0, gold);
         let size = (tile * 0.16).clamp(8.0, 13.0);
         let label = "ENTRADA";
@@ -980,102 +1207,88 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
         );
     }
 
-    // Muebles (segunda pasada: los PNG pueden ocupar varias casillas y no
-    // deben ser tapados por el fondo de las celdas vecinas). Los de sala
-    // solo se dibujan si la sala está activa (colocada al abrir su puerta).
-    for furniture in &map.furniture {
-        // Los Abrojos de mapa se dibujan desde `board.abrojos` (y desaparecen
-        // al retirarse la ficha); no se duplican aquí.
-        if furniture.name.to_ascii_lowercase().contains("abrojo") {
-            continue;
-        }
-        // Un mueble de varias casillas puede cruzar sala y pasillo: se dibuja
-        // si se ve cualquiera de sus casillas, no solo el ancla.
-        let mut visible = false;
-        let mut active = furniture.room_id == 0;
-        for fy in furniture.y..furniture.y + furniture.height as i32 {
-            for fx in furniture.x..furniture.x + furniture.width as i32 {
-                if map.is_visible(fx, fy) {
-                    visible = true;
-                }
-                let room = map.room_id_at(fx, fy);
-                if room == 0
-                    || map
-                        .active_rooms
-                        .get(room as usize)
-                        .copied()
-                        .unwrap_or(false)
-                {
-                    active = true;
+    // Muebles: sombras primero y luego el arte, para que la sombra de un
+    // mueble no se pinte encima del mueble vecino.
+    let visible_furniture: Vec<usize> = map
+        .furniture
+        .iter()
+        .enumerate()
+        .filter(|(_, f)| {
+            if f.name.to_ascii_lowercase().contains("abrojo") {
+                return false;
+            }
+            let mut visible = false;
+            let mut active = f.room_id == 0;
+            for fy in f.y..f.y + f.height as i32 {
+                for fx in f.x..f.x + f.width as i32 {
+                    if map.is_visible(fx, fy) {
+                        visible = true;
+                    }
+                    let room = map.room_id_at(fx, fy);
+                    if room == 0
+                        || map
+                            .active_rooms
+                            .get(room as usize)
+                            .copied()
+                            .unwrap_or(false)
+                    {
+                        active = true;
+                    }
                 }
             }
-        }
-        if !visible || !active {
-            continue;
-        }
+            visible && active
+        })
+        .map(|(i, _)| i)
+        .collect();
+    // Capa de sombras de muebles.
+    for &fi in &visible_furniture {
+        let furniture = &map.furniture[fi];
         let px = layout.ox + furniture.x as f32 * tile;
         let py = layout.oy + furniture.y as f32 * tile;
         let fw = furniture.width.max(1) as f32 * tile;
         let fh = furniture.height.max(1) as f32 * tile;
-        // Sombra suave de huella: despega el mueble del suelo sin coste apreciable.
         let shadow_off = (tile * 0.055).clamp(1.0, 3.5);
         draw_rectangle(
             px + shadow_off,
             py + shadow_off * 1.15,
             fw,
             fh,
-            Color::new(0.0, 0.0, 0.0, 0.10),
+            theme::with_alpha(palette.void, 0.10),
         );
         draw_rectangle(
             px + shadow_off * 0.5,
             py + shadow_off * 0.6,
             fw,
             fh,
-            Color::new(0.0, 0.0, 0.0, 0.09),
+            theme::with_alpha(palette.void, 0.09),
         );
+    }
+    // Capa de muebles.
+    for &fi in &visible_furniture {
+        let furniture = &map.furniture[fi];
+        let px = layout.ox + furniture.x as f32 * tile;
+        let py = layout.oy + furniture.y as f32 * tile;
+        let fw = furniture.width.max(1) as f32 * tile;
+        let fh = furniture.height.max(1) as f32 * tile;
+        let small = furniture.width <= 1 && furniture.height <= 1;
         // PNG propio a su tamaño; si no hay, bloque de madera neutro sobre
         // toda la huella (sin letras: los símbolos son códigos de misión,
         // no deben pintarse en el tablero).
         let mut furniture_done = false;
         if let Some(path) = furniture_icon(&furniture.name) {
-            // Orientación: el potro va girado 180º; los tronos apoyan el
-            // respaldo en la pared más cercana (asiento hacia la sala).
-            let fname = furniture.name.to_lowercase();
-            // `giro=90|180|270` en la línea del mueble manda sobre lo deducido.
-            let turns = if let Some(r) = furniture.rotation {
-                r
-            } else if fname.contains("potro") {
-                2
-            } else if fname.contains("trono") {
-                let wall = |dx: i32, dy: i32| {
-                    let (nx, ny) = (furniture.x + dx, furniture.y + dy);
-                    matches!(
-                        map.tile_at(nx, ny),
-                        Some(Tile::Wall) | Some(Tile::Blocked) | None
-                    ) || map.edge_blocked(furniture.x, furniture.y, nx, ny)
-                };
-                if wall(0, -1) {
-                    0
-                } else if wall(1, 0) {
-                    1
-                } else if wall(0, 1) {
-                    2
-                } else if wall(-1, 0) {
-                    3
-                } else {
-                    0
-                }
+            let turns = furniture_turns(map, furniture);
+            furniture_done = if small {
+                draw_furniture_oriented_outlined(assets, path, px, py, fw, fh, turns, WHITE)
             } else {
-                0
+                draw_furniture_oriented(assets, path, px, py, fw, fh, turns, WHITE)
             };
-            furniture_done = draw_furniture_oriented(assets, path, px, py, fw, fh, turns, WHITE);
             if furniture_done
                 && furniture
                     .trap
                     .as_ref()
                     .is_some_and(|t| t.active && t.discovered)
             {
-                draw_rectangle_lines(px, py, fw, fh, 2.0, RED);
+                draw_rectangle_lines(px, py, fw, fh, 2.0, palette.enemy);
             }
         }
         if !furniture_done {
@@ -1083,83 +1296,14 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
                 .trap
                 .as_ref()
                 .is_some_and(|t| t.active && t.discovered);
-            let color = if trapped { RED } else { DARKBROWN };
+            let color = if trapped {
+                palette.enemy
+            } else {
+                theme::mix(palette.wood_dark, palette.bronze, 0.25)
+            };
             draw_rectangle(px + 1.0, py + 1.0, fw - 2.0, fh - 2.0, color);
             if trapped {
-                draw_rectangle_lines(px, py, fw, fh, 2.0, RED);
-            }
-        }
-    }
-
-    // Resaltado de movimiento y enemigos atacables.
-    if game.phase == Phase::HeroTurn
-        && let Some(hero) = game.current_hero()
-    {
-        if ui.mode == super::state::InputMode::Abrojos {
-            for pos in &hero.passed_squares {
-                if !map.is_visible(pos.x, pos.y) || game.board.abrojos_at(*pos) {
-                    continue;
-                }
-                let px = layout.ox + pos.x as f32 * tile;
-                let py = layout.oy + pos.y as f32 * tile;
-                draw_cell_highlight(
-                    px,
-                    py,
-                    tile,
-                    Color::new(0.95, 0.75, 0.25, 0.28),
-                    Color::new(0.95, 0.75, 0.25, 0.72),
-                );
-            }
-        }
-        if ui.mode == super::state::InputMode::SmokeBomb {
-            for entity in game.board.entities.iter().filter(|e| {
-                e.is_enemy()
-                    && e.is_alive()
-                    && !e.smoked
-                    && hero.position.is_orthogonal_adjacent(&e.position)
-            }) {
-                let cx = layout.ox + (entity.position.x as f32 + 0.5) * tile;
-                let cy = layout.oy + (entity.position.y as f32 + 0.5) * tile;
-                draw_clear_ring(cx, cy, tile * 0.45, 2.0, Color::new(0.8, 0.8, 0.85, 1.0));
-            }
-        }
-        let steps = game.movement_preview_steps();
-        if steps > 0 {
-            let (reach_fill, reach_edge) = if ui.high_contrast {
-                (
-                    Color::new(1.0, 0.75, 0.10, 0.24),
-                    Color::new(1.0, 0.88, 0.25, 0.85),
-                )
-            } else {
-                (
-                    Color::new(0.35, 0.65, 1.0, 0.16),
-                    Color::new(0.55, 0.80, 1.0, 0.58),
-                )
-            };
-            for (x, y) in game.board.reachable_cells(hero.id, steps) {
-                if !map.is_visible(x, y) {
-                    continue;
-                }
-                let px = layout.ox + x as f32 * tile;
-                let py = layout.oy + y as f32 * tile;
-                draw_cell_highlight(px, py, tile, reach_fill, reach_edge);
-            }
-        }
-        let attack_color = attack_ring_color(ui);
-        for id in game.valid_attack_targets() {
-            if let Some(enemy) = game.board.entity(id) {
-                if !map.is_visible(enemy.position.x, enemy.position.y) {
-                    continue;
-                }
-                let px = layout.ox + enemy.position.x as f32 * tile;
-                let py = layout.oy + enemy.position.y as f32 * tile;
-                draw_cell_highlight(
-                    px,
-                    py,
-                    tile,
-                    Color::new(attack_color.r, attack_color.g, attack_color.b, 0.12),
-                    Color::new(attack_color.r, attack_color.g, attack_color.b, 0.68),
-                );
+                draw_rectangle_lines(px, py, fw, fh, 2.0, palette.enemy);
             }
         }
     }
@@ -1182,8 +1326,8 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
             layout.ox + (fx.to.0 as f32 + 0.5) * tile,
             layout.oy + (fx.to.1 as f32 + 0.5) * tile,
         );
-        let color = Color::new(fx.color.r, fx.color.g, fx.color.b, 0.95 * fade);
-        let glow = Color::new(fx.color.r, fx.color.g, fx.color.b, 0.28 * fade);
+        let color = theme::with_alpha(fx.color, 0.95 * fade / fx.color.a.max(0.001));
+        let glow = theme::with_alpha(fx.color, 0.28 * fade / fx.color.a.max(0.001));
         if fx.from == fx.to {
             // Hechizo sobre uno mismo o sobre la casilla: aura que se expande.
             let radius = tile * (0.18 + 0.55 * k);
@@ -1245,7 +1389,7 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
         let cy = layout.oy + (entity.position.y as f32 + 0.5) * tile;
         draw_spell_aura(entity, cx, cy, tile, ui.reduce_motion);
         if entity.smoked && entity.is_alive() {
-            draw_circle(cx, cy, tile * 0.48, Color::new(0.72, 0.72, 0.78, 0.45));
+            draw_circle(cx, cy, tile * 0.48, theme::with_alpha(palette.ghost, 0.45));
         }
     }
 
@@ -1260,6 +1404,16 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
                 let cx = layout.ox + (enemy.position.x as f32 + 0.5) * tile;
                 let cy = layout.oy + (enemy.position.y as f32 + 0.5) * tile;
                 draw_token_ring(cx, cy, tile * 0.46, 2.4, attack_color);
+                // Cuatro marcas en rombo: objetivo de ataque reconocible sin
+                // depender solo del color (alta visibilidad y daltonismo).
+                for (dx, dy) in [(-1.0, 0.0), (1.0, 0.0), (0.0, -1.0), (0.0, 1.0)] {
+                    draw_diamond_marker(
+                        cx + dx * tile * 0.46,
+                        cy + dy * tile * 0.46,
+                        (tile * 0.075).max(2.5),
+                        attack_color,
+                    );
+                }
             }
         }
     }
@@ -1279,9 +1433,16 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
             tile - 2.0,
             tile - 2.0,
             5.0,
-            Color::new(0.0, 0.0, 0.0, 0.35),
+            theme::with_alpha(palette.void, 0.35),
         );
-        draw_rectangle_lines(px + 1.0, py + 1.0, tile - 2.0, tile - 2.0, 3.0, GOLD);
+        draw_rectangle_lines(
+            px + 1.0,
+            py + 1.0,
+            tile - 2.0,
+            tile - 2.0,
+            3.0,
+            palette.gold,
+        );
     }
 
     // Marca de salida de misión: solo para el mentor (F2). A los jugadores
@@ -1292,13 +1453,13 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
     {
         let cx = layout.ox + (ex as f32 + 0.5) * tile;
         let cy = layout.oy + (ey as f32 + 0.5) * tile;
-        draw_circle_lines(cx, cy, tile * 0.40, 2.0, Color::new(0.95, 0.80, 0.35, 1.0));
+        draw_circle_lines(cx, cy, tile * 0.40, 2.0, palette.debug_gold);
         draw_text(
             "SALIDA",
             cx - tile * 0.32,
             cy + tile * 0.08,
             tile * 0.22,
-            Color::new(0.95, 0.80, 0.35, 1.0),
+            palette.debug_gold,
         );
     }
 
@@ -1307,57 +1468,6 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
 
     // Ficha de combate al pasar el ratón por un monstruo.
     draw_combat_tooltip(game, ui, layout);
-
-    // Camino arrastrado (números de paso sobre cada casilla).
-    if ui.drag_path.len() > 1 {
-        for (i, (x, y)) in ui.drag_path.iter().enumerate().skip(1) {
-            if *x < 0 || *y < 0 || (*x as usize) >= map.width || (*y as usize) >= map.height {
-                continue;
-            }
-            let px = layout.ox + *x as f32 * tile;
-            let py = layout.oy + *y as f32 * tile;
-            draw_rectangle(
-                px + 1.0,
-                py + 1.0,
-                tile - 2.0,
-                tile - 2.0,
-                Color::new(1.0, 1.0, 1.0, 0.35),
-            );
-            draw_rectangle_lines(
-                px + 1.0,
-                py + 1.0,
-                tile - 2.0,
-                tile - 2.0,
-                1.0,
-                Color::new(1.0, 1.0, 1.0, 0.60),
-            );
-            let n = i.to_string();
-            let dims = measure_text(&n, None, (tile * 0.5) as u16, 1.0);
-            draw_text(
-                &n,
-                px + (tile - dims.width) / 2.0,
-                py + tile * 0.72,
-                tile * 0.5,
-                BLACK,
-            );
-        }
-    }
-
-    // Animaciones (flashes).
-    for anim in &ui.anims {
-        let alpha = (anim.ttl / 0.8).clamp(0.0, 1.0) * 0.55;
-        let (px, py) = (
-            layout.ox + anim.cell.0 as f32 * tile,
-            layout.oy + anim.cell.1 as f32 * tile,
-        );
-        draw_rectangle(
-            px,
-            py,
-            tile,
-            tile,
-            Color::new(anim.color.r, anim.color.g, anim.color.b, alpha),
-        );
-    }
 
     // Enemigos derrotados cuya tirada aún no se ha visto: se dibujan
     // atenuados hasta confirmar la bandeja.
@@ -1377,13 +1487,20 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
                 &tex,
                 px + (tile - tex.width() * s) / 2.0,
                 py + (tile - tex.height() * s) / 2.0,
-                Color::new(1.0, 1.0, 1.0, 0.55),
+                palette.ghost,
                 DrawTextureParams {
                     dest_size: Some(vec2(tex.width() * s, tex.height() * s)),
                     ..Default::default()
                 },
             );
-            draw_rectangle_lines(px + 2.0, py + 2.0, tile - 4.0, tile - 4.0, 2.0, RED);
+            draw_rectangle_lines(
+                px + 2.0,
+                py + 2.0,
+                tile - 4.0,
+                tile - 4.0,
+                2.0,
+                palette.enemy,
+            );
         }
     }
 
@@ -1404,14 +1521,14 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
                     px + tile * 0.05 + 1.0,
                     py + tile * 0.40 + 1.0,
                     size,
-                    Color::new(0.0, 0.0, 0.0, 0.9),
+                    theme::with_alpha(palette.void, 0.9),
                 );
                 draw_text(
                     &label,
                     px + tile * 0.05,
                     py + tile * 0.40,
                     size,
-                    Color::new(1.0, 0.95, 0.2, 1.0),
+                    palette.selection,
                 );
             }
         }
@@ -1430,8 +1547,8 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
             px,
             py,
             tile,
-            Color::new(1.0, 0.96, 0.82, 0.08),
-            Color::new(1.0, 1.0, 1.0, 0.62),
+            theme::with_alpha(palette.text, 0.08),
+            theme::with_alpha(palette.text, 0.62),
         );
     }
     let (cx, cy) = ui.cursor;
@@ -1443,10 +1560,17 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
             py + 1.0,
             tile - 2.0,
             tile - 2.0,
-            Color::new(1.0, 0.90, 0.25, 0.10),
+            theme::with_alpha(palette.selection, 0.10),
         );
-        draw_rectangle_lines(px, py, tile, tile, 5.0, Color::new(0.0, 0.0, 0.0, 0.35));
-        draw_rectangle_lines(px, py, tile, tile, 3.0, YELLOW);
+        draw_rectangle_lines(
+            px,
+            py,
+            tile,
+            tile,
+            5.0,
+            theme::with_alpha(palette.void, 0.35),
+        );
+        draw_rectangle_lines(px, py, tile, tile, 3.0, palette.selection);
     }
 }
 
@@ -1457,6 +1581,7 @@ pub fn draw_attack_pointer(ui: &UiState, assets: &super::assets::Assets) {
         return;
     }
     let (mx, my) = mouse_position();
+    let palette = theme::active();
     let size = 52.0;
     if let Some(tex) = assets.get("images/Combat/espada.png") {
         let tw = tex.width().max(1.0);
@@ -1470,7 +1595,7 @@ pub fn draw_attack_pointer(ui: &UiState, assets: &super::assets::Assets) {
             &tex,
             mx - tip_x + 2.0,
             my - tip_y + 2.0,
-            Color::new(0.0, 0.0, 0.0, 0.45),
+            theme::with_alpha(palette.void, 0.45),
             DrawTextureParams {
                 dest_size: Some(vec2(dw, dh)),
                 ..Default::default()
@@ -1493,7 +1618,7 @@ pub fn draw_attack_pointer(ui: &UiState, assets: &super::assets::Assets) {
             std::f32::consts::FRAC_1_SQRT_2,
         );
         let end = vec2(mx, my) + dir * 44.0;
-        draw_line(mx, my, end.x, end.y, 3.0, WHITE);
+        draw_line(mx, my, end.x, end.y, 3.0, palette.text);
         let guard = vec2(mx, my) + dir * 34.0;
         let normal = vec2(-dir.y, dir.x);
         draw_line(
@@ -1502,9 +1627,9 @@ pub fn draw_attack_pointer(ui: &UiState, assets: &super::assets::Assets) {
             guard.x + normal.x * 9.0,
             guard.y + normal.y * 9.0,
             3.0,
-            GOLD,
+            palette.gold,
         );
-        draw_circle(end.x, end.y, 3.0, GOLD);
+        draw_circle(end.x, end.y, 3.0, palette.gold);
     }
 }
 
@@ -1567,8 +1692,9 @@ fn draw_spell_aura(entity: &Entity, cx: f32, cy: f32, tile: f32, reduce_motion: 
     } else {
         0.5 + 0.5 * (now * 3.2).sin()
     };
-    let purple = Color::new(0.72, 0.36, 1.0, 0.55 + 0.35 * pulse);
-    let glow = Color::new(0.54, 0.22, 0.86, 0.10 + 0.07 * pulse);
+    let pal = theme::active();
+    let purple = theme::with_alpha(pal.status_spell, 0.55 + 0.35 * pulse);
+    let glow = theme::with_alpha(pal.secret, 0.10 + 0.07 * pulse);
     draw_circle(cx, cy, tile * 0.49, glow);
     // Un halo ancho translúcido y una sola línea nítida (sin doble aro).
     draw_circle_lines(
@@ -1576,7 +1702,7 @@ fn draw_spell_aura(entity: &Entity, cx: f32, cy: f32, tile: f32, reduce_motion: 
         cy,
         tile * 0.48,
         (tile * 0.065).clamp(2.5, 5.0),
-        Color::new(0.54, 0.22, 0.86, 0.18 + 0.10 * pulse),
+        theme::with_alpha(pal.secret, 0.18 + 0.10 * pulse),
     );
     draw_circle_lines(cx, cy, tile * 0.455, 2.4, purple);
     if spell_status_rolls_at_start(entity) {
@@ -1584,12 +1710,18 @@ fn draw_spell_aura(entity: &Entity, cx: f32, cy: f32, tile: f32, reduce_motion: 
         let bx = cx + tile * 0.30;
         let by = cy - tile * 0.30;
         let r = (tile * 0.13).max(4.0);
-        draw_circle(bx, by, r, Color::new(0.28, 0.12, 0.42, 0.96));
-        draw_circle_lines(bx, by, r, 1.5, Color::new(0.95, 0.82, 1.0, 1.0));
+        draw_circle(bx, by, r, theme::mix(pal.secret, pal.void, 0.55));
+        draw_circle_lines(
+            bx,
+            by,
+            r,
+            1.5,
+            theme::lighten(pal.parchment, 0.04, 0.0, 0.28),
+        );
         let size = (r * 1.35).max(8.0);
         let label = "?";
         let w = measure_text(label, None, size as u16, 1.0).width;
-        draw_text(label, bx - w / 2.0, by + size * 0.35, size, WHITE);
+        draw_text(label, bx - w / 2.0, by + size * 0.35, size, pal.text);
     }
 }
 
@@ -1620,7 +1752,7 @@ fn draw_map_view_pill(ui: &UiState) {
     let palette = theme::palette(ui.high_contrast, ui.colorblind);
     super::ui::beveled_panel(
         Rect::new(x, y, w, 24.0),
-        Color::new(palette.panel.r, palette.panel.g, palette.panel.b, 0.92),
+        theme::with_alpha(palette.panel, 0.92),
         palette.bronze,
         false,
     );
@@ -1768,7 +1900,7 @@ fn draw_combat_tooltip(game: &GameState, ui: &UiState, layout: &BoardLayout) {
     let palette = theme::palette(ui.high_contrast, ui.colorblind);
     super::ui::beveled_panel(
         Rect::new(bx, by, bw, bh),
-        Color::new(palette.panel.r, palette.panel.g, palette.panel.b, 0.97),
+        theme::with_alpha(palette.panel, 0.97),
         palette.gold,
         pinned,
     );
@@ -1777,7 +1909,7 @@ fn draw_combat_tooltip(game: &GameState, ui: &UiState, layout: &BoardLayout) {
         by + 25.0,
         bw - 20.0,
         1.0,
-        Color::new(palette.gold.r, palette.gold.g, palette.gold.b, 0.32),
+        theme::with_alpha(palette.gold, 0.32),
     );
     let mut ty = by + 18.0;
     for (i, line) in lines.iter().enumerate() {
@@ -1804,6 +1936,7 @@ fn draw_entity(
     assets: &super::assets::Assets,
 ) {
     let tile = layout.tile;
+    let pal = theme::palette(ui.high_contrast, ui.colorblind);
     // Si hay pasos en cola para esta entidad, se dibuja en el origen del
     // primero hasta que le toque animarse (evita el salto al destino final y
     // el posterior retroceso al empezar su deslizamiento).
@@ -1827,6 +1960,7 @@ fn draw_entity(
     } else {
         ui.enemy_anim
     };
+    let mut air = 0.0f32;
     if let Some(anim) = slide
         && anim.id == entity.id
     {
@@ -1843,18 +1977,40 @@ fn draw_entity(
         px = fx + (tx - fx) * k;
         py = fy + (ty - fy) * k;
         // Pequeño arco durante el paso para que el movimiento se lea mejor.
-        py -= (std::f32::consts::PI * raw).sin() * tile * 0.05;
+        air = (std::f32::consts::PI * raw).sin();
+        py -= air * tile * 0.05;
     }
     let cx = px + tile / 2.0;
     let cy = py + tile / 2.0;
-    // Sombra de base suave: despega la ficha del tablero.
+    let flip_x = ui.facing_left.contains(&entity.id);
+    // Squash breve al aterrizar un paso (sin squash con reduce_motion).
+    let squash = if ui.reduce_motion {
+        0.0
+    } else {
+        ui.step_landed_at
+            .get(&entity.id)
+            .map(|t| {
+                let age = (get_time() - *t) as f32;
+                if (0.0..0.16).contains(&age) {
+                    let k = 1.0 - age / 0.16;
+                    k * k * 0.14
+                } else {
+                    0.0
+                }
+            })
+            .unwrap_or(0.0)
+    };
+    let (vw, vh) = (tile * (1.0 + squash * 0.65), tile * (1.0 - squash));
+    let (vx, vy) = (px + (tile - vw) / 2.0, py + tile - vh);
+    // Sombra de contacto: se encoge y aclara ligeramente mientras la ficha
+    // está en el aire durante el paso.
     draw_ellipse(
         cx,
         py + tile * 0.87,
-        tile * 0.27,
-        tile * 0.085,
+        tile * (0.27 - air * 0.04),
+        tile * (0.085 - air * 0.015),
         0.0,
-        Color::new(0.0, 0.0, 0.0, 0.22),
+        theme::with_alpha(pal.shadow_soft, 1.0 - air * 0.35),
     );
     // Monstruos: PNG de images/Monsters si existe; si no, Token de su
     // letra; si tampoco, círculo + letra como antes.
@@ -1863,14 +2019,14 @@ fn draw_entity(
     if entity.is_enemy() || ally || npc {
         let key = crate::entity::enemy::normalize_race(&entity.identity.race);
         if let Some(path) = monster_icon(&key)
-            && draw_icon(assets, path, px, py, tile)
+            && draw_fit_outlined(assets, path, vx, vy, vw, vh, flip_x, WHITE)
         {
             if npc {
                 draw_npc_overlays(cx, cy, tile);
             } else if ally {
-                draw_ally_overlays(entity, cx, cy, tile);
+                draw_ally_overlays(entity, cx, cy, tile, ui);
             } else {
-                draw_enemy_overlays(entity, px, py, tile);
+                draw_enemy_overlays(entity, px, py, tile, ui);
             }
             return;
         }
@@ -1885,9 +2041,9 @@ fn draw_entity(
             if npc {
                 draw_npc_overlays(cx, cy, tile);
             } else if ally {
-                draw_ally_overlays(entity, cx, cy, tile);
+                draw_ally_overlays(entity, cx, cy, tile, ui);
             } else {
-                draw_enemy_overlays(entity, px, py, tile);
+                draw_enemy_overlays(entity, px, py, tile, ui);
             }
             return;
         }
@@ -1896,18 +2052,24 @@ fn draw_entity(
             cy,
             tile * 0.35,
             if npc {
-                GOLD
+                pal.gold
             } else if ally {
-                SKYBLUE
+                pal.ally
             } else {
-                RED
+                pal.enemy
             },
         );
         if entity.in_pit {
-            draw_clear_ring(cx, cy, tile * 0.30, 1.8, SKYBLUE);
+            draw_clear_ring(cx, cy, tile * 0.30, 1.8, pal.ally);
         }
         if entity.sleeping {
-            draw_text("z", px + tile * 0.62, py + tile * 0.38, tile * 0.35, WHITE);
+            draw_text(
+                "z",
+                px + tile * 0.62,
+                py + tile * 0.38,
+                tile * 0.35,
+                pal.text,
+            );
         }
         if entity.stunned_turns > 0 {
             draw_stun_icon(px, py, tile);
@@ -1917,44 +2079,52 @@ fn draw_entity(
             px + tile * 0.32,
             py + tile * 0.68,
             tile * 0.38,
-            WHITE,
+            pal.text,
         );
         if !npc {
-            draw_hp_bar(entity, px, py, tile, if ally { LIME } else { ORANGE });
+            draw_hp_bar(
+                entity,
+                px,
+                py,
+                tile,
+                if ally { pal.hp_ally } else { pal.hp_enemy },
+                ui.hp_ghost.get(&entity.id).copied(),
+                &pal,
+            );
         }
         if npc {
             draw_npc_overlays(cx, cy, tile);
         } else if ally {
-            draw_token_ring(cx, cy, tile * 0.45, 2.0, SKYBLUE);
+            draw_ally_overlays(entity, cx, cy, tile, ui);
         }
         return;
     }
     // Héroes: PNG de images/Heroes por clase; si no hay (Berserker),
     // Token de la inicial; si tampoco, círculo + letra como antes.
     if let Some(path) = hero_icon(&entity.identity.class)
-        && draw_fit(assets, path, px, py, tile, tile)
+        && draw_fit_outlined(assets, path, vx, vy, vw, vh, flip_x, WHITE)
     {
-        draw_hero_overlays(entity, layout, game, px, py, cx, cy, tile);
+        draw_hero_overlays(entity, layout, game, px, py, cx, cy, tile, ui);
         return;
     }
     let initial: String = entity.name().chars().next().unwrap_or('?').to_string();
     if let Some(token) = initial.chars().next().and_then(token_icon)
         && draw_icon(assets, token, px, py, tile)
     {
-        draw_hero_overlays(entity, layout, game, px, py, cx, cy, tile);
+        draw_hero_overlays(entity, layout, game, px, py, cx, cy, tile, ui);
         return;
     }
     let active = game.current_hero_id() == Some(entity.id);
-    let fill = if active { GREEN } else { BLUE };
+    let fill = if active { pal.hero } else { pal.arcane };
     draw_circle(cx, cy, tile * 0.35, fill);
     draw_text(
         &initial,
         px + tile * 0.32,
         py + tile * 0.68,
         tile * 0.38,
-        WHITE,
+        pal.text,
     );
-    draw_hero_overlays(entity, layout, game, px, py, cx, cy, tile);
+    draw_hero_overlays(entity, layout, game, px, py, cx, cy, tile, ui);
 }
 
 /// Anillo de turno, foso, sueño y barra de vida del héroe (sobre PNG o no).
@@ -1968,68 +2138,142 @@ fn draw_hero_overlays(
     cx: f32,
     cy: f32,
     tile: f32,
+    ui: &UiState,
 ) {
+    let pal = theme::palette(ui.high_contrast, ui.colorblind);
     if game.current_hero_id() == Some(entity.id) {
-        draw_token_ring(cx, cy, tile * 0.45, 2.2, YELLOW);
+        // Pulso lento del aro del héroe activo (estático con reduce_motion) y
+        // rombo superior para no depender solo del color.
+        let pulse = if ui.reduce_motion {
+            0.0
+        } else {
+            (get_time() as f32 * 3.2).sin() * 0.5 + 0.5
+        };
+        let radius = tile * (0.45 + 0.012 * pulse);
+        draw_token_ring(cx, cy, radius, 2.2 + 0.4 * pulse, pal.selection);
+        draw_diamond_marker(
+            cx,
+            cy - radius - tile * 0.055,
+            (tile * 0.065).max(2.5),
+            pal.selection,
+        );
     }
     if entity.in_pit {
-        draw_clear_ring(cx, cy, tile * 0.30, 1.8, SKYBLUE);
+        draw_clear_ring(cx, cy, tile * 0.30, 1.8, pal.ally);
     }
     if entity.sleeping {
-        draw_text("z", px + tile * 0.62, py + tile * 0.38, tile * 0.35, WHITE);
+        draw_text(
+            "z",
+            px + tile * 0.62,
+            py + tile * 0.38,
+            tile * 0.35,
+            pal.text,
+        );
     }
     if entity.stunned_turns > 0 {
         draw_stun_icon(px, py, tile);
     }
-    // Barra de vida mínima.
-    draw_hp_bar(entity, px, py, tile, LIME);
+    // Barra de vida mínima con fantasma al recibir daño.
+    draw_hp_bar(
+        entity,
+        px,
+        py,
+        tile,
+        pal.hp_hero,
+        ui.hp_ghost.get(&entity.id).copied(),
+        &pal,
+    );
 }
 
 /// PNJ no combatientes: anillo dorado y sin barra de vida.
 fn draw_npc_overlays(cx: f32, cy: f32, tile: f32) {
-    draw_token_ring(cx, cy, tile * 0.45, 2.0, GOLD);
+    let pal = theme::active();
+    draw_token_ring(cx, cy, tile * 0.45, 2.0, pal.gold);
 }
 
-/// Aliados: anillo azul y barra verde para distinguirlos de los enemigos.
-fn draw_ally_overlays(entity: &Entity, cx: f32, cy: f32, tile: f32) {
+/// Aliados: anillo azul + triángulo y barra verde para distinguirlos de los
+/// enemigos sin depender solo del color.
+fn draw_ally_overlays(entity: &Entity, cx: f32, cy: f32, tile: f32, ui: &UiState) {
+    let pal = theme::palette(ui.high_contrast, ui.colorblind);
     if entity.in_pit {
-        draw_clear_ring(cx, cy, tile * 0.30, 1.8, SKYBLUE);
+        draw_clear_ring(cx, cy, tile * 0.30, 1.8, pal.ally);
     }
     if entity.sleeping {
-        draw_text("z", cx + tile * 0.12, cy - tile * 0.12, tile * 0.35, WHITE);
+        draw_text(
+            "z",
+            cx + tile * 0.12,
+            cy - tile * 0.12,
+            tile * 0.35,
+            pal.text,
+        );
     }
     if entity.stunned_turns > 0 {
         draw_stun_icon(cx - tile * 0.5, cy - tile * 0.5, tile);
     }
-    draw_hp_bar(entity, cx - tile / 2.0, cy - tile / 2.0, tile, LIME);
-    draw_token_ring(cx, cy, tile * 0.45, 2.0, SKYBLUE);
+    draw_hp_bar(
+        entity,
+        cx - tile / 2.0,
+        cy - tile / 2.0,
+        tile,
+        pal.hp_ally,
+        ui.hp_ghost.get(&entity.id).copied(),
+        &pal,
+    );
+    draw_token_ring(cx, cy, tile * 0.45, 2.0, pal.ally);
+    draw_triangle_marker(cx, cy + tile * 0.45, (tile * 0.06).max(2.2), pal.ally);
 }
 
 /// Anillos de foso/sueño + barra de vida sobre el PNG del monstruo.
-fn draw_enemy_overlays(entity: &Entity, px: f32, py: f32, tile: f32) {
+fn draw_enemy_overlays(entity: &Entity, px: f32, py: f32, tile: f32, ui: &UiState) {
+    let pal = theme::palette(ui.high_contrast, ui.colorblind);
     if entity.in_pit {
-        draw_clear_ring(px + tile / 2.0, py + tile / 2.0, tile * 0.42, 1.8, SKYBLUE);
+        draw_clear_ring(px + tile / 2.0, py + tile / 2.0, tile * 0.42, 1.8, pal.ally);
     }
     if entity.sleeping {
-        draw_text("z", px + tile * 0.62, py + tile * 0.38, tile * 0.35, WHITE);
+        draw_text(
+            "z",
+            px + tile * 0.62,
+            py + tile * 0.38,
+            tile * 0.35,
+            pal.text,
+        );
     }
     if entity.stunned_turns > 0 {
         draw_stun_icon(px, py, tile);
     }
-    draw_hp_bar(entity, px, py, tile, ORANGE);
+    draw_hp_bar(
+        entity,
+        px,
+        py,
+        tile,
+        pal.hp_enemy,
+        ui.hp_ghost.get(&entity.id).copied(),
+        &pal,
+    );
 }
 
 /// Icono de aturdimiento: tres estrellitas amarillas girando junto a la cabeza.
 fn draw_stun_icon(px: f32, py: f32, tile: f32) {
+    let pal = theme::active();
     let cx = px + tile * 0.74;
     let cy = py + tile * 0.24;
     let r = (tile * 0.075).max(1.5);
     for (dx, dy) in [(-1.0, 0.0), (0.7, -0.7), (0.7, 0.9)] {
-        draw_circle(cx + dx * r * 1.7, cy + dy * r * 1.7, r, YELLOW);
+        draw_circle(cx + dx * r * 1.7, cy + dy * r * 1.7, r, pal.selection);
     }
 }
 
-fn draw_hp_bar(entity: &Entity, px: f32, py: f32, tile: f32, color: Color) {
+/// Barra de vida con «fantasma» que se vacía suavemente tras el daño.
+#[allow(clippy::too_many_arguments)]
+fn draw_hp_bar(
+    entity: &Entity,
+    px: f32,
+    py: f32,
+    tile: f32,
+    color: Color,
+    ghost: Option<f32>,
+    pal: &Palette,
+) {
     let ratio = if entity.vitality.max_body > 0 {
         entity.vitality.body as f32 / entity.vitality.max_body as f32
     } else {
@@ -2046,25 +2290,27 @@ fn draw_hp_bar(entity: &Entity, px: f32, py: f32, tile: f32, color: Color) {
         y - pad + 1.0,
         bw + pad * 2.0,
         bh + pad * 2.0,
-        Color::new(0.0, 0.0, 0.0, 0.35),
+        pal.shadow,
     );
-    draw_rectangle(
-        x - pad,
-        y - pad,
-        bw + pad * 2.0,
-        bh + pad * 2.0,
-        Color::new(0.06, 0.05, 0.07, 0.92),
-    );
+    draw_rectangle(x - pad, y - pad, bw + pad * 2.0, bh + pad * 2.0, pal.slot);
     draw_rectangle_lines(
         x - pad,
         y - pad,
         bw + pad * 2.0,
         bh + pad * 2.0,
         1.0,
-        Color::new(0.72, 0.60, 0.36, 0.85),
+        theme::with_alpha(pal.bronze, 0.9),
     );
-    draw_rectangle(x, y, bw, bh, Color::new(0.16, 0.13, 0.14, 1.0));
-    let fill_w = bw * ratio.clamp(0.0, 1.0);
+    draw_rectangle(x, y, bw, bh, pal.track);
+    // Fantasma de vida perdida (detrás del relleno actual).
+    let ratio = ratio.clamp(0.0, 1.0);
+    if let Some(g) = ghost {
+        let g = g.clamp(ratio, 1.0);
+        if g > ratio + 0.001 {
+            draw_rectangle(x, y, bw * g, bh, theme::with_alpha(pal.parchment, 0.78));
+        }
+    }
+    let fill_w = bw * ratio;
     if fill_w > 0.0 {
         draw_rectangle(x, y, fill_w, bh, color);
         draw_rectangle(
@@ -2072,7 +2318,7 @@ fn draw_hp_bar(entity: &Entity, px: f32, py: f32, tile: f32, color: Color) {
             y,
             fill_w,
             (bh * 0.32).max(1.0),
-            Color::new(1.0, 1.0, 1.0, 0.20),
+            theme::with_alpha(pal.text, 0.20),
         );
     }
 }

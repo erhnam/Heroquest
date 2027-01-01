@@ -552,12 +552,7 @@ pub fn poll(game: &GameState, ui: &mut UiState) -> Option<Action> {
 }
 
 fn mix(a: Color, b: Color, t: f32) -> Color {
-    Color::new(
-        a.r + (b.r - a.r) * t,
-        a.g + (b.g - a.g) * t,
-        a.b + (b.b - a.b) * t,
-        a.a + (b.a - a.a) * t,
-    )
+    theme::mix(a, b, t)
 }
 
 fn darken(c: Color, f: f32) -> Color {
@@ -769,7 +764,7 @@ pub fn draw(game: &GameState, ui: &UiState, assets: &super::assets::Assets) {
             BAR_TOP + 11.0,
             1.0,
             BAR_INNER_H - 22.0,
-            Color::new(pal.bronze.r, pal.bronze.g, pal.bronze.b, 0.65),
+            theme::with_alpha(pal.bronze, 0.65),
         );
     }
 
@@ -883,18 +878,15 @@ pub fn draw(game: &GameState, ui: &UiState, assets: &super::assets::Assets) {
 /// Iconos vectoriales de la barra (sin depender de fuentes ni emojis).
 fn icon(id: &str, cx: f32, cy: f32, s: f32, color: Color) {
     let h = s / 2.0;
+    let pal = theme::active();
+    let inkish = theme::mix(pal.void, pal.panel, 0.45);
     match id {
         // Dado con pips.
         "mover" => {
             draw_rectangle(cx - h, cy - h, s, s, color);
-            draw_rectangle_lines(cx - h, cy - h, s, s, 2.0, Color::new(0.12, 0.10, 0.14, 1.0));
+            draw_rectangle_lines(cx - h, cy - h, s, s, 2.0, inkish);
             for (dx, dy) in [(-0.24, -0.24), (0.24, 0.24), (0.0, 0.0)] {
-                draw_circle(
-                    cx + dx * s,
-                    cy + dy * s,
-                    s * 0.09,
-                    Color::new(0.12, 0.10, 0.14, 1.0),
-                );
+                draw_circle(cx + dx * s, cy + dy * s, s * 0.09, inkish);
             }
         }
         // Varita con chispa.
@@ -938,7 +930,7 @@ fn icon(id: &str, cx: f32, cy: f32, s: f32, color: Color) {
                     cx - h * 0.1,
                     cy - h * 0.58 + i as f32 * s * 0.18,
                     1.5,
-                    Color::new(0.15, 0.13, 0.18, 1.0),
+                    inkish,
                 );
             }
         }
@@ -959,7 +951,7 @@ fn icon(id: &str, cx: f32, cy: f32, s: f32, color: Color) {
             let (bw, bh) = (s * 0.62, s * 0.78);
             let (bx, by) = (cx - bw / 2.0, cy - bh / 2.0);
             draw_rectangle(bx, by, bw, bh, color);
-            draw_rectangle_lines(bx, by, bw, bh, 1.5, Color::new(0.15, 0.13, 0.18, 1.0));
+            draw_rectangle_lines(bx, by, bw, bh, 1.5, inkish);
             // Solapa.
             draw_line(
                 bx + bw * 0.15,
@@ -967,7 +959,7 @@ fn icon(id: &str, cx: f32, cy: f32, s: f32, color: Color) {
                 bx + bw * 0.85,
                 by + bh * 0.35,
                 2.0,
-                Color::new(0.15, 0.13, 0.18, 1.0),
+                inkish,
             );
             // Asa superior.
             draw_line(cx - h * 0.22, by, cx - h * 0.22, by - h * 0.16, 2.0, color);
@@ -1071,7 +1063,7 @@ fn icon(id: &str, cx: f32, cy: f32, s: f32, color: Color) {
                 vec2(cx, cy + h * 0.88),
                 color,
             );
-            let dark = Color::new(0.0, 0.0, 0.0, 0.35);
+            let dark = theme::with_alpha(pal.void, 0.35);
             draw_line(cx, cy - h * 0.55, cx, cy + h * 0.55, 1.5, dark);
             draw_line(
                 cx - h * 0.38,
@@ -1086,7 +1078,7 @@ fn icon(id: &str, cx: f32, cy: f32, s: f32, color: Color) {
         "golpe" => {
             draw_circle(cx, cy - h * 0.08, s * 0.33, color);
             draw_rectangle(cx - s * 0.17, cy + h * 0.15, s * 0.34, s * 0.26, color);
-            let dark = Color::new(0.10, 0.08, 0.12, 0.85);
+            let dark = theme::with_alpha(pal.void, 0.85);
             draw_circle(cx - s * 0.13, cy - h * 0.10, s * 0.075, dark);
             draw_circle(cx + s * 0.13, cy - h * 0.10, s * 0.075, dark);
             draw_line(
@@ -1109,9 +1101,15 @@ fn icon(id: &str, cx: f32, cy: f32, s: f32, color: Color) {
         // Moneda de oro.
         "oro" => {
             draw_circle(cx, cy, s * 0.38, color);
-            let rim = Color::new(0.35, 0.25, 0.08, 0.85);
+            let rim = theme::with_alpha(theme::mix(pal.gold, pal.wood_dark, 0.45), 0.85);
             draw_circle_lines(cx, cy, s * 0.38, 1.5, rim);
-            draw_circle_lines(cx, cy, s * 0.25, 1.2, Color::new(0.35, 0.25, 0.08, 0.65));
+            draw_circle_lines(
+                cx,
+                cy,
+                s * 0.25,
+                1.2,
+                theme::with_alpha(theme::mix(pal.gold, pal.wood_dark, 0.45), 0.65),
+            );
             draw_line(cx - s * 0.08, cy, cx + s * 0.08, cy, 2.0, rim);
         }
         // Pinchos de trampa.
@@ -1329,7 +1327,7 @@ fn draw_hero_plaque(
         rect.y + 1.0,
         (rect.w - 4.0).max(0.0),
         1.0,
-        Color::new(pal.gold_hi.r, pal.gold_hi.g, pal.gold_hi.b, 0.22),
+        theme::with_alpha(pal.gold_hi, 0.22),
     );
     let cy = rect.y + rect.h * 0.5;
     let mut x = rect.x + st.pad;
@@ -1360,7 +1358,7 @@ fn draw_hero_plaque(
                 st.pip_w,
                 st.pip_h,
                 1.0,
-                Color::new(pal.bronze.r, pal.bronze.g, pal.bronze.b, 0.55),
+                theme::with_alpha(pal.bronze, 0.55),
             );
         }
     }

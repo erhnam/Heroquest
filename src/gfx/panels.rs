@@ -3,6 +3,7 @@ use macroquad::prelude::*;
 use macroquad::ui::{hash, root_ui, widgets::Window};
 
 use super::state::UiState;
+use super::theme;
 
 /// Líneas cortas para el registro. Solo lo relevante: turnos, bloqueos,
 /// puertas, ataques, descubrimientos y confirmaciones ya se ven en el mapa,
@@ -646,10 +647,11 @@ pub fn push_spell_fx(ui: &mut UiState, game: &GameState, events: &[Event]) {
                 })
             })
             .unwrap_or(from);
+        let pal = theme::palette(ui.high_contrast, ui.colorblind);
         let color = if caster_entity.is_hero() {
-            Color::new(0.30, 0.65, 1.0, 1.0)
+            pal.spell_hero
         } else {
-            Color::new(0.80, 0.30, 1.0, 1.0)
+            pal.spell_enemy
         };
         let now = macroquad::time::get_time();
         ui.spell_fx.push(super::state::SpellFx {
@@ -666,6 +668,7 @@ pub fn push_spell_fx(ui: &mut UiState, game: &GameState, events: &[Event]) {
 
 /// Convierte eventos del motor en flashes sobre el tablero.
 pub fn push_events(ui: &mut UiState, game: &GameState, events: &[Event]) {
+    let pal = theme::palette(ui.high_contrast, ui.colorblind);
     for event in events {
         let (cell, color) = match event {
             Event::AttackResolved { defender, .. } => {
@@ -674,35 +677,35 @@ pub fn push_events(ui: &mut UiState, game: &GameState, events: &[Event]) {
                     .entity(*defender)
                     .map(|e| (e.position.x, e.position.y))
                 {
-                    Some(cell) => (cell, RED),
+                    Some(cell) => (cell, pal.enemy),
                     None => continue,
                 }
             }
-            Event::Moved { to, .. } => ((to.x, to.y), GREEN),
+            Event::Moved { to, .. } => ((to.x, to.y), pal.movement),
             // El paso enemigo destella al llegar, no al resolverse (animado).
             Event::MonsterMoved { .. } => continue,
-            Event::TrapTriggered { pos, .. } => ((pos.x, pos.y), RED),
-            Event::DoorOpened { pos, .. } => ((pos.x, pos.y), YELLOW),
+            Event::TrapTriggered { pos, .. } => ((pos.x, pos.y), pal.trap_danger),
+            Event::DoorOpened { pos, .. } => ((pos.x, pos.y), pal.gold),
             Event::SpellCast { caster, .. } => {
                 match game
                     .board
                     .entity(*caster)
                     .map(|e| (e.position.x, e.position.y))
                 {
-                    Some(cell) => (cell, MAGENTA),
+                    Some(cell) => (cell, pal.status_spell),
                     None => continue,
                 }
             }
             Event::WanderingMonster { pos, .. }
             | Event::SecretDoorDiscovered { pos }
-            | Event::Teleported { to: pos, .. } => ((pos.x, pos.y), ORANGE),
+            | Event::Teleported { to: pos, .. } => ((pos.x, pos.y), pal.amber),
             Event::MonstersSummoned { caster, .. } => {
                 match game
                     .board
                     .entity(*caster)
                     .map(|e| (e.position.x, e.position.y))
                 {
-                    Some(cell) => (cell, PURPLE),
+                    Some(cell) => (cell, pal.secret),
                     None => continue,
                 }
             }

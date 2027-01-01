@@ -1,7 +1,7 @@
 use crate::Action;
 use crate::game::Event;
 use macroquad::prelude::Color;
-use std::collections::VecDeque;
+use std::collections::{HashMap, HashSet, VecDeque};
 
 /// Ventana modal abierta (bloquea el input del tablero).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -110,6 +110,7 @@ pub enum PendingExit {
 #[derive(Debug, Clone)]
 pub struct Toast {
     pub text: String,
+    pub born_at: f64,
     pub until: f64,
     pub danger: bool,
 }
@@ -377,6 +378,27 @@ pub fn ease_in_out(k: f32) -> f32 {
     k * k * (3.0 - 2.0 * k)
 }
 
+/// Avance de la barra de vida «fantasma»: al bajar la vida se queda un
+/// instante en el valor anterior y se vacía suavemente hacia el nuevo.
+pub fn step_hp_ghost(previous: Option<f32>, target: f32, reduce_motion: bool, dt: f32) -> f32 {
+    let target = target.clamp(0.0, 1.0);
+    let Some(prev) = previous else {
+        return target;
+    };
+    if reduce_motion || prev <= target {
+        return target;
+    }
+    (prev - dt * 0.75).max(target)
+}
+
+/// Progreso 0..1 de una animación de duración fija desde `start`.
+pub fn anim_progress(now: f64, start: f64, duration: f64) -> f32 {
+    if duration <= 0.0 {
+        return 1.0;
+    }
+    ((now - start) / duration).clamp(0.0, 1.0) as f32
+}
+
 /// Instantánea para deshacer la última acción del jugador (Z).
 pub struct UndoEntry {
     pub data: crate::game::SaveData,
@@ -506,6 +528,19 @@ pub struct UiState {
     /// Foto visual del mapa anterior a la acción cuyas tiradas están en
     /// pantalla: evita descubrir trampas o cambios antes de tirar/aceptar.
     pub pending_map: Option<crate::map::Map>,
+    /// Momento de apertura del modal actual (para fade/escala de 120 ms).
+    pub modal_opened_at: f64,
+    anim_modal: Modal,
+    /// Texto de estado anterior y momento del cambio (crossfade de la placa).
+    pub status_prev: String,
+    pub status_changed_at: f64,
+    anim_status: String,
+    /// Última dirección horizontal de paso por entidad (`true` = izquierda).
+    pub facing_left: HashSet<crate::entity::EntityId>,
+    /// Momento de aterrizaje del último paso (squash breve de la ficha).
+    pub step_landed_at: HashMap<crate::entity::EntityId, f64>,
+    /// Vida mostrada con retardo («fantasma») por entidad, en ratio 0..1.
+    pub hp_ghost: HashMap<crate::entity::EntityId, f32>,
     last_hero: Option<crate::entity::EntityId>,
 }
 
@@ -581,6 +616,14 @@ impl Default for UiState {
             pending_commit: Vec::new(),
             pending_commit_silent: false,
             pending_map: None,
+            modal_opened_at: 0.0,
+            anim_modal: Modal::None,
+            status_prev: String::new(),
+            status_changed_at: 0.0,
+            anim_status: "C: hechizos | H: habilidades | F1: ayuda.".to_string(),
+            facing_left: HashSet::new(),
+            step_landed_at: HashMap::new(),
+            hp_ghost: HashMap::new(),
             last_hero: None,
         }
     }
@@ -652,11 +695,13 @@ impl UiState {
                 ttl: 0.35,
                 color: Color::new(0.45, 0.80, 1.0, 0.85),
             });
+            self.step_landed_at.insert(anim.id, now);
             self.hero_anim = None;
         }
         if self.hero_anim.is_none() {
             while let Some(step) = self.hero_queue.pop_front() {
                 if step.from != step.to {
+                    self.remember_facing(step.id, step.from, step.to);
                     self.hero_anim = Some(EnemyAnim {
                         id: step.id,
                         from: step.from,
@@ -694,6 +739,7 @@ impl UiState {
                     Color::new(1.0, 0.25, 0.20, 1.0)
                 },
             });
+            self.step_landed_at.insert(anim.id, now);
             self.enemy_anim = None;
             self.enemy_steps_done += 1;
             // Si ya se han dado los pasos previos de la tirada pendiente, no
@@ -713,6 +759,7 @@ impl UiState {
                     self.enemy_steps_done += 1;
                     continue;
                 }
+                self.remember_facing(step.id, step.from, step.to);
                 self.enemy_anim = Some(EnemyAnim {
                     id: step.id,
                     from: step.from,
@@ -731,16 +778,18 @@ impl UiState {
         if text.trim().is_empty() {
             return;
         }
+        let now = macroquad::time::get_time();
         if let Some(last) = self.toasts.last_mut()
             && last.text == text
-            && last.until > macroquad::time::get_time()
+            && last.until > now
         {
-            last.until = macroquad::time::get_time() + 3.2;
+            last.until = now + 3.2;
             return;
         }
         self.toasts.push(Toast {
             text,
-            until: macroquad::time::get_time() + 3.2,
+            born_at: now,
+            until: now + 3.2,
             danger,
         });
         if self.toasts.len() > 4 {
@@ -777,6 +826,59 @@ impl UiState {
             let excess = self.anims.len() - 64;
             self.anims.drain(0..excess);
         }
+    }
+
+    fn remember_facing(&mut self, id: crate::entity::EntityId, from: (i32, i32), to: (i32, i32)) {
+        if to.0 < from.0 {
+            self.facing_left.insert(id);
+        } else if to.0 > from.0 {
+            self.facing_left.remove(&id);
+        }
+    }
+
+    /// Borra la memoria visual ligada a una partida (carga, deshacer, F2...).
+    pub fn clear_visual_memory(&mut self) {
+        self.facing_left.clear();
+        self.step_landed_at.clear();
+        self.hp_ghost.clear();
+        self.status_prev.clear();
+        self.status_changed_at = 0.0;
+        self.status_last_sync();
+    }
+
+    fn status_last_sync(&mut self) {
+        self.anim_status = self.status.clone();
+    }
+
+    /// Sincroniza el reloj de UI con cambios de modal/estado y avanza la barra
+    /// de vida fantasma (sin tocar nunca el estado de reglas).
+    pub fn sync_ui_animations(&mut self, game: &crate::game::GameState, now: f64, dt: f32) {
+        if self.modal != self.anim_modal {
+            self.anim_modal = self.modal;
+            self.modal_opened_at = now;
+        }
+        if self.status != self.anim_status {
+            self.status_prev = std::mem::replace(&mut self.anim_status, self.status.clone());
+            self.status_changed_at = now;
+        }
+        let reduce = self.reduce_motion;
+        let mut seen: HashSet<crate::entity::EntityId> = HashSet::new();
+        for entity in &game.board.entities {
+            if entity.is_npc() {
+                continue;
+            }
+            let target = if entity.vitality.max_body > 0 {
+                entity.vitality.body as f32 / entity.vitality.max_body as f32
+            } else {
+                0.0
+            };
+            let shown = step_hp_ghost(self.hp_ghost.get(&entity.id).copied(), target, reduce, dt);
+            self.hp_ghost.insert(entity.id, shown);
+            seen.insert(entity.id);
+        }
+        self.hp_ghost.retain(|id, _| seen.contains(id));
+        // Pasos con aterrizaje antiguo: no hace falta conservarlos más tiempo.
+        self.step_landed_at.retain(|_, t| now - *t < 1.0);
     }
 
     /// El cursor sigue al héroe cuando cambia el turno.
@@ -829,6 +931,24 @@ mod tests {
             "el paso posterior al ataque no debe empezar antes de los dados"
         );
         assert_eq!(ui.enemy_queue.len(), 1, "la retirada sigue esperando");
+    }
+
+    #[test]
+    fn hp_ghost_drains_and_respects_reduce_motion() {
+        assert_eq!(step_hp_ghost(None, 0.5, false, 0.1), 0.5);
+        let g = step_hp_ghost(Some(1.0), 0.25, false, 0.5);
+        assert!((g - 0.625).abs() < 1e-6);
+        assert_eq!(step_hp_ghost(Some(1.0), 0.25, true, 0.5), 0.25);
+        // Al curar (objetivo mayor) el fantasma sube de inmediato.
+        assert_eq!(step_hp_ghost(Some(0.4), 0.8, false, 0.1), 0.8);
+    }
+
+    #[test]
+    fn anim_progress_clamps_and_handles_zero_duration() {
+        assert_eq!(anim_progress(5.0, 5.0, 0.0), 1.0);
+        assert_eq!(anim_progress(5.0, 5.0, 1.0), 0.0);
+        assert_eq!(anim_progress(5.5, 5.0, 1.0), 0.5);
+        assert_eq!(anim_progress(9.0, 5.0, 1.0), 1.0);
     }
 
     #[test]

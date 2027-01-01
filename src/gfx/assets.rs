@@ -458,6 +458,9 @@ pub fn furniture_png_footprint(name: &str) -> Option<(u32, u32)> {
     Some(((w / OBJECT_TILE_PX).max(1), (h / OBJECT_TILE_PX).max(1)))
 }
 
+/// Margen (px) que se añade alrededor de cada textura con contorno horneado.
+pub const OUTLINE_PAD: u32 = 2;
+
 /// Caché de texturas. Las imágenes fijas se precargan al arrancar; los tiles
 /// de habitación de la paleta se cargan bajo demanda y se reutilizan.
 #[derive(Default)]
@@ -466,6 +469,9 @@ pub struct Assets {
     failed: HashSet<&'static str>,
     lazy: RefCell<HashMap<String, Texture2D>>,
     lazy_failed: RefCell<HashSet<String>>,
+    /// Texturas con contorno oscuro cálido horneado por CPU, cacheadas por ruta.
+    outlined: RefCell<HashMap<String, Texture2D>>,
+    outline_failed: RefCell<HashSet<String>>,
 }
 
 impl Assets {
@@ -852,7 +858,48 @@ impl Assets {
                 }
             }
         }
+        // Contornos horneados en CPU una sola vez (héroes, monstruos y
+        // muebles): el render solo consulta la caché, sin shaders por sprite.
+        let outline_paths: Vec<&'static str> = assets
+            .tex
+            .keys()
+            .copied()
+            .filter(|p| {
+                p.starts_with("images/Monsters/")
+                    || p.starts_with("images/Heroes/")
+                    || p.starts_with("images/Furniture/")
+            })
+            .collect();
+        for path in outline_paths {
+            if let Some(tex) = build_outline_texture(path) {
+                assets.outlined.borrow_mut().insert(path.to_string(), tex);
+            }
+        }
         assets
+    }
+
+    /// Textura con contorno oscuro cálido horneado; si no se pudo hornear
+    /// (textura ausente o sin imagen legible) devuelve la textura normal.
+    pub fn outlined(&self, path: &str) -> Option<Texture2D> {
+        if let Some(tex) = self.outlined.borrow().get(path) {
+            return Some(tex.clone());
+        }
+        if self.outline_failed.borrow().contains(path)
+            || self.failed.iter().any(|p| *p == path)
+            || self.lazy_failed.borrow().contains(path)
+        {
+            return self.get(path);
+        }
+        // Camino perezoso (p. ej. ficha de habitación cargada al vuelo): se
+        // hornea una vez y queda cacheada.
+        if let Some(tex) = build_outline_texture(path) {
+            self.outlined
+                .borrow_mut()
+                .insert(path.to_string(), tex.clone());
+            return Some(tex);
+        }
+        self.outline_failed.borrow_mut().insert(path.to_string());
+        self.get(path)
     }
 
     /// Devuelve la textura de `path`: primero de la caché precargada, luego de
@@ -887,6 +934,90 @@ impl Assets {
     }
 }
 
+/// Lee los bytes de una imagen PNG/TGA desde disco (ruta relativa o raíz del
+/// proyecto) y la decodifica en CPU.
+fn read_image_cpu(path: &str) -> Option<Image> {
+    let full = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(path);
+    let data = std::fs::read(path).or_else(|_| std::fs::read(&full)).ok()?;
+    Image::from_file_with_format(&data, None).ok()
+}
+
+/// Genera los píxeles RGBA con margen y contorno oscuro alrededor de las
+/// zonas opacas (`alpha > 28`). Función pura para poder probarla sin GPU.
+#[allow(clippy::too_many_arguments)]
+fn outline_rgba(
+    w: u32,
+    h: u32,
+    src: &[[u8; 4]],
+    pad: u32,
+    radius: i32,
+    outline: [u8; 4],
+) -> Vec<[u8; 4]> {
+    let pw = w + pad * 2;
+    let ph = h + pad * 2;
+    let mut out = vec![[0u8; 4]; (pw * ph) as usize];
+    let opaque = |sx: i32, sy: i32| -> Option<u8> {
+        if sx < 0 || sy < 0 || sx >= w as i32 || sy >= h as i32 {
+            return None;
+        }
+        let px = src[sy as usize * w as usize + sx as usize];
+        (px[3] > 28).then_some(px[3])
+    };
+    for py in 0..ph {
+        for px in 0..pw {
+            let sx = px as i32 - pad as i32;
+            let sy = py as i32 - pad as i32;
+            if let Some(alpha) = opaque(sx, sy) {
+                let src_px = src[sy as usize * w as usize + sx as usize];
+                out[py as usize * pw as usize + px as usize] =
+                    [src_px[0], src_px[1], src_px[2], alpha];
+                continue;
+            }
+            let mut best = 0u8;
+            for dy in -radius..=radius {
+                for dx in -radius..=radius {
+                    let d = dx.abs().max(dy.abs());
+                    if d == 0 || d > radius {
+                        continue;
+                    }
+                    if let Some(a) = opaque(sx + dx, sy + dy) {
+                        let strength = if d <= 1 { 210 } else { 120 };
+                        let a = (a as u16 * strength as u16 / 255) as u8;
+                        best = best.max(a);
+                    }
+                }
+            }
+            if best > 0 {
+                out[py as usize * pw as usize + px as usize] =
+                    [outline[0], outline[1], outline[2], best];
+            }
+        }
+    }
+    out
+}
+
+/// Construye la textura con contorno horneado en CPU a partir del PNG.
+fn build_outline_texture(path: &str) -> Option<Texture2D> {
+    let img = read_image_cpu(path)?;
+    let (w, h) = (img.width() as u32, img.height() as u32);
+    if w == 0 || h == 0 {
+        return None;
+    }
+    let src = img.get_image_data();
+    // Contorno cálido oscuro (marrón tinta) para separar la ficha del suelo.
+    let pixels = outline_rgba(w, h, src, OUTLINE_PAD, 2, [30, 20, 14, 255]);
+    let pw = (w + OUTLINE_PAD * 2) as u16;
+    let ph = (h + OUTLINE_PAD * 2) as u16;
+    let mut out = Image::gen_image_color(pw, ph, Color::new(0.0, 0.0, 0.0, 0.0));
+    {
+        let dst = out.get_image_data_mut();
+        for (slot, px) in dst.iter_mut().zip(pixels.iter()) {
+            *slot = *px;
+        }
+    }
+    Some(Texture2D::from_image(&out))
+}
+
 /// Dibuja un PNG encajado en la casilla conservando proporción, o false.
 pub fn draw_icon(assets: &Assets, path: &str, px: f32, py: f32, tile: f32) -> bool {
     draw_fit(assets, path, px, py, tile, tile)
@@ -916,6 +1047,102 @@ pub fn draw_fit(assets: &Assets, path: &str, px: f32, py: f32, w: f32, h: f32) -
     } else {
         false
     }
+}
+
+/// Dibuja un sprite con contorno horneado (si existe) encajado en un
+/// rectángulo, conservando su tamaño de arte original y admitiendo espejo
+/// horizontal para la orientación de paso.
+#[allow(clippy::too_many_arguments)]
+pub fn draw_fit_outlined(
+    assets: &Assets,
+    path: &str,
+    px: f32,
+    py: f32,
+    w: f32,
+    h: f32,
+    flip_x: bool,
+    tint: Color,
+) -> bool {
+    let (tex, pad) = match assets.outlined(path) {
+        Some(t) => (t, OUTLINE_PAD as f32),
+        None => match assets.get(path) {
+            Some(t) => (t, 0.0),
+            None => return false,
+        },
+    };
+    let (tw, th) = (tex.width(), tex.height());
+    let base_w = (tw - pad * 2.0).max(1.0);
+    let base_h = (th - pad * 2.0).max(1.0);
+    if tw <= 0.0 || th <= 0.0 || w <= 0.0 || h <= 0.0 {
+        return false;
+    }
+    // El tamaño se calcula con el arte sin el margen para que el sprite con
+    // contorno ocupe la misma casilla que el original.
+    let s = (w / base_w).min(h / base_h);
+    let (dw, dh) = (tw * s, th * s);
+    draw_texture_ex(
+        &tex,
+        px + (w - dw) / 2.0,
+        py + (h - dh) / 2.0,
+        tint,
+        DrawTextureParams {
+            dest_size: Some(vec2(dw, dh)),
+            flip_x,
+            ..Default::default()
+        },
+    );
+    true
+}
+
+/// Igual que `draw_furniture_oriented` pero con contorno horneado para
+/// muebles pequeños (ocupación de una casilla).
+#[allow(clippy::too_many_arguments)]
+pub fn draw_furniture_oriented_outlined(
+    assets: &Assets,
+    path: &str,
+    px: f32,
+    py: f32,
+    fw: f32,
+    fh: f32,
+    quarter_turns: u8,
+    tint: Color,
+) -> bool {
+    let (tex, pad) = match assets.outlined(path) {
+        Some(t) => (t, OUTLINE_PAD as f32),
+        None => match assets.get(path) {
+            Some(t) => (t, 0.0),
+            None => return false,
+        },
+    };
+    let (tw, th) = (tex.width(), tex.height());
+    let base_w = (tw - pad * 2.0).max(1.0);
+    let base_h = (th - pad * 2.0).max(1.0);
+    if tw <= 0.0 || th <= 0.0 || fw <= 0.0 || fh <= 0.0 {
+        return false;
+    }
+    let q = quarter_turns % 4;
+    let (uw, uh) = if q.is_multiple_of(2) {
+        (fw, fh)
+    } else {
+        (fh, fw)
+    };
+    let scale = (uw / base_w).min(uh / base_h);
+    let (dw, dh) = (tw * scale, th * scale);
+    let cx = px + fw / 2.0;
+    let cy = py + fh / 2.0;
+    draw_texture_ex(
+        &tex,
+        cx - dw / 2.0,
+        cy - dh / 2.0,
+        tint,
+        DrawTextureParams {
+            dest_size: Some(vec2(dw, dh)),
+            rotation: q as f32 * std::f32::consts::FRAC_PI_2,
+            pivot: Some(vec2(cx, cy)),
+            ..Default::default()
+        },
+    );
+    true
 }
 
 /// Dibuja un mueble/objeto como bloque completo: su huella real es `fw × fh`
@@ -1096,5 +1323,43 @@ pub fn draw_furniture(
         true
     } else {
         false
+    }
+}
+
+#[cfg(test)]
+mod outline_tests {
+    use super::*;
+
+    #[test]
+    fn outline_adds_padding_and_dark_border_without_touching_sprite() {
+        // Un único píxel opaco en el centro de una imagen 3x3.
+        let mut src = vec![[0u8; 4]; 9];
+        src[4] = [200, 100, 50, 255];
+        let out = outline_rgba(3, 3, &src, 1, 1, [30, 20, 14, 255]);
+        let pw = 5usize;
+        // El píxel original se conserva en (2,2) del lienzo con margen.
+        assert_eq!(out[2 * pw + 2], [200, 100, 50, 255]);
+        // Los vecinos inmediatos reciben contorno oscuro.
+        for idx in [pw + 2, 3 * pw + 2, 2 * pw + 1, 2 * pw + 3] {
+            assert_eq!(out[idx][0], 30);
+            assert_eq!(out[idx][1], 20);
+            assert_eq!(out[idx][2], 14);
+            assert!(out[idx][3] > 0);
+        }
+        // Las esquinas lejanas siguen transparentes.
+        assert_eq!(out[0][3], 0);
+    }
+
+    #[test]
+    fn outline_extends_into_padding_at_image_edges() {
+        let mut src = vec![[0u8; 4]; 4];
+        src[0] = [10, 20, 30, 255];
+        let out = outline_rgba(2, 2, &src, 1, 1, [30, 20, 14, 255]);
+        let pw = 4usize;
+        // El píxel original está en (1,1) y el margen superior/izquierdo se
+        // rellena con contorno.
+        assert_eq!(out[pw + 1], [10, 20, 30, 255]);
+        assert!(out[0][3] > 0);
+        assert_eq!(out[0][0], 30);
     }
 }

@@ -134,9 +134,16 @@ fn draw_scrollbar(scroll: usize, total: usize, visible: usize, track: Rect) {
         track.y,
         track.w,
         track.h,
-        Color::new(0.08, 0.07, 0.11, 0.85),
+        super::theme::active().track,
     );
-    draw_rectangle_lines(track.x, track.y, track.w, track.h, 1.0, EDGE);
+    draw_rectangle_lines(
+        track.x,
+        track.y,
+        track.w,
+        track.h,
+        1.0,
+        super::theme::active().bronze,
+    );
     let max_scroll = total - visible;
     let thumb_h = (track.h * visible as f32 / total as f32)
         .max(28.0)
@@ -146,14 +153,20 @@ fn draw_scrollbar(scroll: usize, total: usize, visible: usize, track: Rect) {
     } else {
         track.y + (scroll.min(max_scroll) as f32 / max_scroll as f32) * (track.h - thumb_h)
     };
-    draw_rectangle(track.x + 1.0, thumb_y, track.w - 2.0, thumb_h, GOLD);
+    draw_rectangle(
+        track.x + 1.0,
+        thumb_y,
+        track.w - 2.0,
+        thumb_h,
+        super::theme::active().gold,
+    );
     draw_rectangle_lines(
         track.x + 1.0,
         thumb_y,
         track.w - 2.0,
         thumb_h,
         1.0,
-        Color::new(1.0, 0.92, 0.65, 1.0),
+        super::theme::active().gold_hi,
     );
 }
 
@@ -192,7 +205,7 @@ fn backdrop(assets: &Assets, w: f32, h: f32) {
                 &tex,
                 (w - dw) / 2.0,
                 (h - dh) / 2.0,
-                Color::new(0.36, 0.33, 0.40, 1.0),
+                super::theme::with_alpha(super::theme::active().wall, 1.0),
                 DrawTextureParams {
                     dest_size: Some(vec2(dw, dh)),
                     ..Default::default()
@@ -201,13 +214,19 @@ fn backdrop(assets: &Assets, w: f32, h: f32) {
         }
     }
     // Scrim cálido para que el texto y los paneles siempre destaquen.
-    draw_rectangle(0.0, 0.0, w, h, Color::new(0.028, 0.023, 0.042, 0.66));
+    draw_rectangle(
+        0.0,
+        0.0,
+        w,
+        h,
+        super::theme::with_alpha(super::theme::active().void, 0.66),
+    );
     // Viñeta: anillos concéntricos oscuros hacia los bordes.
     let ring = 14.0;
     for i in 0..8 {
         let k = i as f32;
         let alpha = 0.055 * (1.0 - k / 8.0);
-        let shade = Color::new(0.0, 0.0, 0.0, alpha);
+        let shade = super::theme::with_alpha(super::theme::active().void, alpha);
         draw_rectangle(k * ring, k * ring, w - 2.0 * k * ring, ring, shade);
         draw_rectangle(
             k * ring,
@@ -227,9 +246,26 @@ fn backdrop(assets: &Assets, w: f32, h: f32) {
     }
 }
 
+/// Recorte proporcional `cover` para una imagen `tw×th` en una ventana
+/// `w×h`, anclado arriba y centrado en horizontal para no cortar el logo.
+/// Devuelve el rectángulo de origen en píxeles de textura.
+fn cover_source_rect(tw: f32, th: f32, w: f32, h: f32) -> Rect {
+    let src_aspect = tw / th;
+    let dst_aspect = w / h;
+    if dst_aspect >= src_aspect {
+        // Ventana más apaisada: conservamos todo el ancho y recortamos abajo.
+        let sh = (tw / dst_aspect).clamp(1.0, th);
+        Rect::new(0.0, 0.0, tw, sh)
+    } else {
+        // Ventana más alta: conservamos todo el alto y recortamos a los lados.
+        let sw = (th * dst_aspect).clamp(1.0, tw);
+        Rect::new((tw - sw) / 2.0, 0.0, sw, th)
+    }
+}
+
 /// Imagen de portada oficial como único fondo del menú principal: cubre
-/// toda la ventana (recortando solo lo que sobra por abajo/derecha), alineada
-/// arriba para no cortar el logo. Se usa la copia PNG de `images/portada.jpg`
+/// toda la ventana con recorte proporcional (sin deformar), alineada arriba
+/// para no cortar el logo. Se usa la copia PNG de `images/portada.jpg`
 /// porque Macroquad solo decodifica PNG/TGA.
 fn cover_backdrop(assets: &Assets, w: f32, h: f32) -> bool {
     let Some(tex) = assets
@@ -240,13 +276,11 @@ fn cover_backdrop(assets: &Assets, w: f32, h: f32) -> bool {
         return false;
     };
     let (tw, th) = (tex.width(), tex.height());
-    if tw <= 0.0 || th <= 0.0 {
+    if tw <= 0.0 || th <= 0.0 || w <= 0.0 || h <= 0.0 {
         backdrop(assets, w, h);
         return false;
     }
-    // La portada se escala exactamente al tamaño de la ventana: ocupa todo
-    // el fondo, sin recortes del logo ni bandas de otro fondo.
-    let _ = (tw, th);
+    let source = cover_source_rect(tw, th, w, h);
     draw_texture_ex(
         &tex,
         0.0,
@@ -254,11 +288,18 @@ fn cover_backdrop(assets: &Assets, w: f32, h: f32) -> bool {
         Color::new(0.98, 0.95, 0.92, 1.0),
         DrawTextureParams {
             dest_size: Some(vec2(w, h)),
+            source: Some(source),
             ..Default::default()
         },
     );
     // Scrim muy suave para mantener legibles los paneles del menú.
-    draw_rectangle(0.0, 0.0, w, h, Color::new(0.02, 0.015, 0.028, 0.10));
+    draw_rectangle(
+        0.0,
+        0.0,
+        w,
+        h,
+        super::theme::with_alpha(super::theme::CLASSIC.void, 0.10),
+    );
     true
 }
 
@@ -266,13 +307,19 @@ fn cover_backdrop(assets: &Assets, w: f32, h: f32) -> bool {
 fn footer_bar(s: &str, w: f32, h: f32, size: f32) {
     let pal = super::theme::active();
     let band = 38.0;
-    draw_rectangle(0.0, h - band, w, band, Color::new(0.025, 0.02, 0.035, 0.82));
+    draw_rectangle(
+        0.0,
+        h - band,
+        w,
+        band,
+        super::theme::with_alpha(pal.void, 0.82),
+    );
     draw_rectangle(
         0.0,
         h - band,
         w,
         1.5,
-        Color::new(pal.bronze.r, pal.bronze.g, pal.bronze.b, 0.85),
+        super::theme::with_alpha(pal.bronze, 0.85),
     );
     text_centered(s, w / 2.0, h - 12.0, size, pal.parchment_shade);
 }
@@ -281,9 +328,9 @@ fn footer_bar(s: &str, w: f32, h: f32, size: f32) {
 fn number_badge(r: Rect, n: usize, active: bool) {
     let pal = super::theme::active();
     let fill = if active {
-        Color::new(0.30, 0.22, 0.13, 1.0)
+        super::theme::mix(pal.wood, pal.bronze, 0.65)
     } else {
-        Color::new(0.095, 0.078, 0.125, 1.0)
+        super::theme::with_alpha(pal.panel, 0.92)
     };
     ui::beveled_panel(r, fill, if active { pal.gold } else { pal.bronze }, false);
     text_centered(
@@ -314,7 +361,7 @@ fn title(s: &str, cx: f32, y: f32, size: f32) {
             left_end - ornament * 0.6,
             ly + 3.0,
             1.0,
-            Color::new(pal.gold.r, pal.gold.g, pal.gold.b, 0.55),
+            super::theme::with_alpha(pal.gold, 0.55),
         );
         draw_line(
             right_start,
@@ -322,7 +369,7 @@ fn title(s: &str, cx: f32, y: f32, size: f32) {
             right_start + ornament * 0.6,
             ly + 3.0,
             1.0,
-            Color::new(pal.gold.r, pal.gold.g, pal.gold.b, 0.55),
+            super::theme::with_alpha(pal.gold, 0.55),
         );
         let dot = 5.0;
         draw_rectangle(
@@ -340,7 +387,13 @@ fn title(s: &str, cx: f32, y: f32, size: f32) {
             pal.gold,
         );
     }
-    display_centered(s, cx + 3.0, y + 3.0, size, Color::new(0.0, 0.0, 0.0, 0.7));
+    display_centered(
+        s,
+        cx + 3.0,
+        y + 3.0,
+        size,
+        super::theme::with_alpha(super::theme::active().void, 0.7),
+    );
     display_centered(s, cx, y, size, super::theme::active().gold_hi);
 }
 
@@ -455,7 +508,12 @@ pub fn draw_profiles(p: &mut ProfilePicker, assets: &Assets) -> Option<ProfileCh
             pal.text_muted,
         );
         let field = Rect::new(area.x, area.y + 34.0, area.w, 42.0);
-        ui::beveled_panel(field, Color::new(0.075, 0.062, 0.10, 1.0), pal.gold, true);
+        ui::beveled_panel(
+            field,
+            super::theme::with_alpha(pal.panel, 1.0),
+            pal.gold,
+            true,
+        );
         text(
             &format!("{name}_"),
             field.x + 12.0,
@@ -618,7 +676,12 @@ pub fn draw_profiles(p: &mut ProfilePicker, assets: &Assets) -> Option<ProfileCh
     }
     if let Some(icon) = hero_icon("Barbarian") {
         let frame = Rect::new(w - 204.0, h - 204.0, 178.0, 178.0);
-        ui::beveled_panel(frame, Color::new(0.085, 0.07, 0.11, 0.9), pal.bronze, false);
+        ui::beveled_panel(
+            frame,
+            super::theme::with_alpha(pal.panel, 0.9),
+            pal.bronze,
+            false,
+        );
         draw_fit(assets, icon, w - 190.0, h - 190.0, 150.0, 150.0);
     }
     footer_bar(
@@ -1017,8 +1080,8 @@ pub fn draw_start(menu: &mut StartMenu, assets: &Assets) -> Option<StartChoice> 
     let list_plate = Rect::new(x - 12.0, y0 - 12.0, card_w + 24.0, total + 24.0);
     ui::beveled_panel(
         list_plate,
-        Color::new(0.075, 0.06, 0.105, 0.72),
-        Color::new(0.29, 0.22, 0.15, 0.85),
+        super::theme::with_alpha(pal.panel, 0.72),
+        super::theme::with_alpha(pal.bronze, 0.85),
         false,
     );
 
@@ -1073,7 +1136,7 @@ pub fn draw_start(menu: &mut StartMenu, assets: &Assets) -> Option<StartChoice> 
     );
     ui::beveled_panel(
         info,
-        Color::new(0.10, 0.084, 0.135, 0.94),
+        super::theme::with_alpha(pal.panel, 0.94),
         pal.bronze,
         false,
     );
@@ -1084,7 +1147,7 @@ pub fn draw_start(menu: &mut StartMenu, assets: &Assets) -> Option<StartChoice> 
         info.y + 2.0,
         info.w - 4.0,
         head_h - 2.0,
-        Color::new(0.18, 0.135, 0.185, 1.0),
+        super::theme::mix(pal.panel_hi, pal.bronze, 0.15),
     );
     draw_rectangle(info.x + 2.0, info.y + head_h, info.w - 4.0, 2.0, pal.gold);
     draw_rectangle(
@@ -1171,7 +1234,7 @@ pub fn draw_start(menu: &mut StartMenu, assets: &Assets) -> Option<StartChoice> 
         );
         ui::beveled_panel(
             frame,
-            Color::new(0.075, 0.062, 0.10, 0.9),
+            super::theme::with_alpha(pal.panel, 0.9),
             pal.bronze,
             false,
         );
@@ -1661,7 +1724,7 @@ pub fn draw_missions(b: &mut MissionBrowser, assets: &Assets) -> Option<MissionC
             track.y,
             track.w,
             track.h,
-            Color::new(0.04, 0.03, 0.06, 0.85),
+            super::theme::with_alpha(pal.void, 0.85),
         );
         draw_rectangle_lines(track.x, track.y, track.w, track.h, 1.0, pal.bronze);
         let thumb_h = (track.h * (view_h / total_h).min(1.0)).max(30.0);
@@ -1685,7 +1748,7 @@ pub fn draw_missions(b: &mut MissionBrowser, assets: &Assets) -> Option<MissionC
             info.y + 2.0,
             info.w - 4.0,
             4.0,
-            Color::new(pal.gold.r, pal.gold.g, pal.gold.b, 0.8),
+            super::theme::with_alpha(pal.gold, 0.8),
         );
         let title_text = if entry.num > 0 {
             format!("{:02} · {}", entry.num, entry.title)
@@ -1716,7 +1779,7 @@ pub fn draw_missions(b: &mut MissionBrowser, assets: &Assets) -> Option<MissionC
             y,
             info.w - 36.0,
             1.5,
-            Color::new(pal.bronze.r, pal.bronze.g, pal.bronze.b, 0.85),
+            super::theme::with_alpha(pal.bronze, 0.85),
         );
         y += 20.0;
         if let Some(intro) = map_intro(&entry.path) {
@@ -1861,14 +1924,14 @@ pub fn draw_heroes(p: &mut HeroPicker, campaign: &str, assets: &Assets) -> Optio
                 r.w + 6.0,
                 r.h + 6.0,
                 1.5,
-                Color::new(pal.gold_hi.r, pal.gold_hi.g, pal.gold_hi.b, 0.55),
+                super::theme::with_alpha(pal.gold_hi, 0.55),
             );
         }
         let portrait = (ch - 20.0).clamp(52.0, 96.0);
         let pframe = Rect::new(r.x + 8.0, r.y + (ch - portrait) / 2.0, portrait, portrait);
         ui::beveled_panel(
             pframe,
-            Color::new(0.085, 0.07, 0.11, 0.9),
+            super::theme::with_alpha(pal.panel, 0.9),
             if on { pal.gold } else { pal.bronze },
             false,
         );
@@ -2275,7 +2338,7 @@ pub fn draw_card_pool(p: &mut CardPoolPicker, assets: &Assets) -> Option<CardPoo
     } else {
         ui::beveled_panel(
             detail,
-            Color::new(0.10, 0.084, 0.135, 0.94),
+            super::theme::with_alpha(pal.panel, 0.94),
             pal.bronze,
             false,
         );
@@ -2624,7 +2687,7 @@ pub fn message_modal_guarded(
             track.y,
             track.w,
             track.h,
-            Color::new(0.04, 0.03, 0.06, 0.9),
+            super::theme::with_alpha(pal.void, 0.9),
         );
         draw_rectangle_lines(track.x, track.y, track.w, track.h, 1.0, pal.bronze);
         let thumb_h = (track.h * (view_h / total_h).min(1.0)).max(26.0);
@@ -2652,4 +2715,28 @@ pub fn message_modal_guarded(
             || is_key_pressed(KeyCode::Enter)
             || is_key_pressed(KeyCode::Space)
             || is_key_pressed(KeyCode::Escape))
+}
+
+#[cfg(test)]
+mod cover_tests {
+    use super::*;
+
+    #[test]
+    fn cover_source_keeps_aspect_and_anchors_top() {
+        // 16:9 con portada 646x430: se recorta por abajo, sin deformar.
+        let r = cover_source_rect(646.0, 430.0, 1920.0, 1080.0);
+        assert_eq!(r.x, 0.0);
+        assert_eq!(r.y, 0.0);
+        assert!((r.w - 646.0).abs() < 0.01);
+        assert!((r.w / r.h - 16.0 / 9.0).abs() < 0.01);
+        assert!(r.h < 430.0);
+        // 4:3: se recorta por los lados y se centra horizontalmente.
+        let r = cover_source_rect(646.0, 430.0, 1024.0, 768.0);
+        assert_eq!(r.h, 430.0);
+        assert!((r.w / r.h - 4.0 / 3.0).abs() < 0.01);
+        assert!((r.x + r.w / 2.0 - 646.0 / 2.0).abs() < 0.01);
+        // Misma proporción: usa toda la textura.
+        let r = cover_source_rect(646.0, 430.0, 646.0, 430.0);
+        assert_eq!((r.x, r.y, r.w, r.h), (0.0, 0.0, 646.0, 430.0));
+    }
 }
