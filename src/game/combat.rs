@@ -13,6 +13,9 @@ impl Board {
         if !a.is_alive() || !t.is_alive() {
             return false;
         }
+        if t.vanish_active {
+            return false;
+        }
         // Hipnotizado o sin ataque (p. ej. Núcleo de cristal): no ataca.
         if a.hypnotized || (a.is_enemy() && a.attack_dice() == 0) {
             return false;
@@ -220,6 +223,15 @@ impl Board {
                 target = redirect;
                 diverted = true;
             }
+        }
+        if self
+            .entity(target)
+            .is_some_and(|t| t.is_hero() && t.vanish_active)
+        {
+            events.push(Event::Info(
+                "Desaparecer: el Héroe no puede ser afectado por ataques.".into(),
+            ));
+            return events;
         }
         if self.entity(target).is_some_and(|t| t.dormant) {
             // Gremlin de Hielo enjaulado: si un Héroe va a liberarlo/atacarlo,
@@ -938,7 +950,9 @@ impl Board {
                     .count() as u8;
                 // Cuento Inspirador (Bardo): recupera si otro Héroe visible
                 // saca 2 o más Escudos Blancos al defenderse.
-                if defender_is_hero && faces.iter().filter(|f| f.is_white()).count() >= 2 {
+                if self.entity(target).is_some_and(|e| e.is_hero())
+                    && faces.iter().filter(|f| f.is_white()).count() >= 2
+                {
                     let bards: Vec<EntityId> = self
                         .living_heroes()
                         .into_iter()
@@ -1078,6 +1092,14 @@ impl Board {
                 events.push(Event::Info(format!(
                     "¡Resistir! {defender_name} ignora todo el daño del ataque."
                 )));
+            }
+            if damage > 0
+                && !attacker_is_hero
+                && self.entity(attacker).is_some_and(|e| e.is_enemy())
+                && self.try_dark_wings_reaction(target, damage)
+            {
+                damage = 0;
+                stunned = false;
             }
             if stunned {
                 let immune = self.entity(target).is_some_and(|t| {

@@ -50,6 +50,13 @@ pub enum InventorySlot {
     Reagent(usize),
 }
 
+/// Elección del Hada (Druida): curar 2 PC a un Héroe o Buscar.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum FairyAction {
+    Heal(crate::entity::EntityId),
+    Search,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum Action {
     /// Un paso en una dirección (UI).
@@ -84,6 +91,11 @@ pub enum Action {
     CastLight {
         spell: usize,
         allocations: Vec<(crate::entity::EntityId, u8)>,
+    },
+    /// Hada (Druida): elige entre curar 2 PC a un Héroe o buscar/revelar.
+    CastFairy {
+        spell: usize,
+        action: FairyAction,
     },
     /// Genio: abrir una puerta concreta del tablero (dir 0/1 = borde, 2 = casilla).
     CastGenieDoor {
@@ -233,6 +245,8 @@ pub enum Action {
     ChooseRewardPotion {
         potion: String,
     },
+    /// Desaparecer: el Héroe cancela voluntariamente el hechizo.
+    CancelVanish,
     /// Pasar oro entre héroes (gratis; también entre misiones).
     TransferGold {
         from: crate::entity::EntityId,

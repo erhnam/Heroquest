@@ -218,6 +218,17 @@ pub struct PendingCast {
     /// Elecciones Cuerpo/Mente pendientes de Restauración Divina.
     #[serde(default)]
     pub restore_choices: Vec<(EntityId, bool)>,
+    /// Elección explícita pendiente del Hada (Druida).
+    #[serde(default)]
+    pub fairy_action: Option<crate::game::event::FairyAction>,
+}
+
+/// Instantánea del estado al comenzar el turno de un Héroe para Regresión.
+struct TurnSnapshot {
+    board: Board,
+    deck: TreasureDeck,
+    dungeon: DungeonDeck,
+    stats: MissionStats,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -388,6 +399,8 @@ pub struct GameState {
     pub hired_mercenaries: Vec<MercenaryContract>,
     /// Mercenarios que sobrevivieron a la última misión (renovación con Cuerno).
     pub mercenary_survivors: Vec<MercenaryContract>,
+    /// Estado al inicio del turno activo para deshacerlo con Regresión.
+    turn_snapshot: Option<TurnSnapshot>,
 }
 
 /// Partida guardada en disco (JSON). Los dados no se serializan: al cargar
@@ -943,6 +956,7 @@ impl GameState {
             pending_turn_end: None,
             hired_mercenaries: Vec::new(),
             mercenary_survivors: Vec::new(),
+            turn_snapshot: None,
         };
         let start_hero = state.board.living_heroes().first().copied();
         let mut events = state.board.fire_effects(
@@ -1078,6 +1092,7 @@ impl GameState {
         target: Option<EntityId>,
         light_allocations: Vec<(EntityId, u8)>,
         restore_choices: Vec<(EntityId, bool)>,
+        fairy_action: Option<crate::game::event::FairyAction>,
     ) -> Option<Vec<Event>> {
         if self.pending_cast.is_some() {
             return None;
@@ -1110,6 +1125,7 @@ impl GameState {
             target,
             light_allocations,
             restore_choices,
+            fairy_action,
         });
         Some(vec![Event::CardShown { name, title, text }])
     }
@@ -1216,7 +1232,7 @@ impl GameState {
             }
             crate::game::Action::Cast { spell, target } => {
                 if let Some(mut shown) =
-                    self.begin_pending_spell_card(*spell, *target, Vec::new(), Vec::new())
+                    self.begin_pending_spell_card(*spell, *target, Vec::new(), Vec::new(), None)
                 {
                     events.append(&mut shown);
                     self.commit(events);
@@ -1225,9 +1241,13 @@ impl GameState {
             }
             crate::game::Action::CastLight { spell, allocations } => {
                 let target = allocations.first().map(|(id, _)| *id);
-                if let Some(mut shown) =
-                    self.begin_pending_spell_card(*spell, target, allocations.clone(), Vec::new())
-                {
+                if let Some(mut shown) = self.begin_pending_spell_card(
+                    *spell,
+                    target,
+                    allocations.clone(),
+                    Vec::new(),
+                    None,
+                ) {
                     events.append(&mut shown);
                     self.commit(events);
                     return self.events.clone();
@@ -1236,9 +1256,33 @@ impl GameState {
             crate::game::Action::CastRestore { spell, choices } => {
                 let target = self.active_hero;
                 if let Some(mut shown) =
-                    self.begin_pending_spell_card(*spell, target, Vec::new(), choices.clone())
+                    self.begin_pending_spell_card(*spell, target, Vec::new(), choices.clone(), None)
                 {
                     events.append(&mut shown);
+                    self.commit(events);
+                    return self.events.clone();
+                }
+            }
+            crate::game::Action::CastFairy { spell, action } => {
+                let target = match action {
+                    crate::game::event::FairyAction::Heal(id) => Some(*id),
+                    crate::game::event::FairyAction::Search => None,
+                };
+                if let Some(mut shown) = self.begin_pending_spell_card(
+                    *spell,
+                    target,
+                    Vec::new(),
+                    Vec::new(),
+                    Some(*action),
+                ) {
+                    events.append(&mut shown);
+                    self.commit(events);
+                    return self.events.clone();
+                }
+            }
+            crate::game::Action::CancelVanish => {
+                if let Some(hero) = self.active_hero {
+                    events.extend(self.board.cancel_vanish(hero));
                     self.commit(events);
                     return self.events.clone();
                 }
@@ -1272,6 +1316,7 @@ impl GameState {
                         target: *target,
                         light_allocations: Vec::new(),
                         restore_choices: Vec::new(),
+                        fairy_action: None,
                     });
                     events.push(Event::CardShown {
                         name: caster_name,
@@ -1378,6 +1423,35 @@ impl GameState {
             return self.events.clone();
         }
 
+        if self.board.entity(hero_id).is_some_and(|e| e.vanish_active) {
+            let allowed = matches!(
+                &action,
+                crate::game::Action::Step(_)
+                    | crate::game::Action::Move { .. }
+                    | crate::game::Action::RollMove { .. }
+                    | crate::game::Action::AdjustMove { .. }
+                    | crate::game::Action::TakeEight
+                    | crate::game::Action::OpenDoor(_)
+                    | crate::game::Action::EndTurn
+                    | crate::game::Action::CancelVanish
+                    | crate::game::Action::ResolveCard
+                    | crate::game::Action::ResolveEffectMessage
+            );
+            if !allowed {
+                let name = self
+                    .board
+                    .entity(hero_id)
+                    .map(|e| e.name().to_string())
+                    .unwrap_or_default();
+                events.push(Event::Blocked {
+                    hero: hero_id,
+                    name,
+                    reason: "Desaparecer: solo puedes moverte y abrir puertas.".into(),
+                });
+                self.commit(events);
+                return self.events.clone();
+            }
+        }
         let action = if matches!(action, crate::game::Action::ResolveCard) {
             if let Some(pending) = self.pending_cast.take() {
                 match pending.kind {
@@ -1391,6 +1465,12 @@ impl GameState {
                         crate::game::Action::CastRestore {
                             spell,
                             choices: pending.restore_choices,
+                        }
+                    }
+                    PendingCastKind::Spell(spell) if pending.fairy_action.is_some() => {
+                        crate::game::Action::CastFairy {
+                            spell,
+                            action: pending.fairy_action.unwrap(),
                         }
                     }
                     PendingCastKind::Spell(spell) => crate::game::Action::Cast {
@@ -1601,6 +1681,18 @@ impl GameState {
                     Some(&mut self.turn),
                     &mut *self.dice,
                 ));
+            }
+            crate::game::Action::CastFairy { spell, action } => {
+                events.extend(self.board.cast_spell_fairy(
+                    hero_id,
+                    spell,
+                    action,
+                    Some(&mut self.turn),
+                    &mut *self.dice,
+                ));
+            }
+            crate::game::Action::CancelVanish => {
+                events.extend(self.board.cancel_vanish(hero_id));
             }
             crate::game::Action::CastScroll { scroll, target } => {
                 events.extend(self.board.cast_scroll(
@@ -2143,8 +2235,43 @@ impl GameState {
     }
 
     fn finish_hero_turn(&mut self, events: &mut Vec<Event>) {
-        // Detener el Tiempo: el héroe repite turno (consume la marca).
         if let Some(id) = self.active_hero {
+            // Regresión: se cancelan todos los resultados del primer turno
+            // del Héroe y se le deja jugar de nuevo su turno completo.
+            let regression = self.board.entity(id).is_some_and(|e| e.regression_pending);
+            if regression {
+                let name = self
+                    .board
+                    .entity(id)
+                    .map(|e| e.name().to_string())
+                    .unwrap_or_default();
+                if let Some(snapshot) = self.turn_snapshot.take() {
+                    self.board = snapshot.board;
+                    self.deck = snapshot.deck;
+                    self.dungeon = snapshot.dungeon;
+                    self.stats = snapshot.stats;
+                }
+                if let Some(entity) = self.board.entity_mut(id) {
+                    entity.time_stop = false;
+                    entity.regression_pending = false;
+                    // Si el propio Héroe lanzó Regresión, el snapshot la
+                    // dejó sin usar; se marca como usada para no repetirla.
+                    if let Some(idx) = entity.spells.iter().position(|sp| {
+                        sp.effect == crate::entity::shared::spell::SpellEffect::Regression
+                    }) && entity.spell_used.get(idx).copied() == Some(false)
+                    {
+                        entity.spell_used[idx] = true;
+                    }
+                }
+                events.push(Event::TurnEnded { hero: id, name });
+                self.active_hero = None;
+                // No avanza hero_cursor: repite el mismo Héroe.
+                if !self.is_finished() && self.phase == Phase::HeroTurn {
+                    self.start_hero_turn(id, events);
+                }
+                return;
+            }
+            // Detener el Tiempo: el héroe repite turno (consume la marca).
             if self
                 .board
                 .entity(id)
@@ -2152,6 +2279,7 @@ impl GameState {
             {
                 if let Some(entity) = self.board.entity_mut(id) {
                     entity.time_stop = false;
+                    entity.regression_pending = false;
                 }
                 if let Some(entity) = self.board.entity(id) {
                     events.push(Event::TurnEnded {
@@ -2220,6 +2348,14 @@ impl GameState {
                 entity.shadow_walk_ready = false;
                 entity.fog = false;
                 entity.phase_walls = false;
+            }
+            if moved_this_turn && let Some(entity) = self.board.entity_mut(id) {
+                if !entity.vanish_active {
+                    entity.fog = false;
+                }
+                if !entity.shadow_walk {
+                    entity.phase_walls = false;
+                }
             }
             // Retira la Ficha de Abrojos si el héroe termina su turno sobre ella.
             if let Some(event) = self.board.remove_abrojos_under(id) {
@@ -2365,6 +2501,7 @@ impl GameState {
     }
 
     fn advance_after_hero_turn(&mut self, events: &mut Vec<Event>) {
+        self.turn_snapshot = None;
         self.active_hero = None;
         self.hero_cursor += 1;
         if !self.is_finished() && self.phase == Phase::HeroTurn {
@@ -2430,6 +2567,12 @@ impl GameState {
     }
 
     fn start_hero_turn(&mut self, id: EntityId, events: &mut Vec<Event>) {
+        self.turn_snapshot = Some(TurnSnapshot {
+            board: self.board.clone(),
+            deck: self.deck.clone(),
+            dungeon: self.dungeon.clone(),
+            stats: self.stats.clone(),
+        });
         // Frenar termina si el Monstruo sale de la línea de visión del lanzador.
         self.board.expire_slows();
         self.board.refresh_sigmar_buffs();
@@ -2575,6 +2718,14 @@ impl GameState {
         // La Niebla y el paso de muros duran hasta el siguiente turno; el
         // Manto de las Sombras los mantiene hasta consumir su próximo movimiento.
         let dust_turn = entity.dust_next_turn;
+        if entity.fog_deferred {
+            entity.fog_deferred = false;
+            entity.fog = true;
+        }
+        if entity.phase_walls_deferred {
+            entity.phase_walls_deferred = false;
+            entity.phase_walls = true;
+        }
         if dust_turn {
             entity.dust_next_turn = false;
             entity.fog = true;
@@ -2582,11 +2733,8 @@ impl GameState {
             entity.fog = true;
             entity.phase_walls = true;
             entity.shadow_walk_ready = true;
-        } else {
-            entity.fog = entity.vanish_active;
-        }
-        if !entity.shadow_walk {
-            entity.phase_walls = false;
+        } else if entity.vanish_active {
+            entity.fog = true;
         }
         entity.air_walk = false;
         let name = entity.name().to_string();
@@ -4030,6 +4178,7 @@ impl GameState {
             pending_turn_end: data.pending_turn_end,
             hired_mercenaries: data.hired_mercenaries,
             mercenary_survivors: data.mercenary_survivors,
+            turn_snapshot: None,
         };
         // Guardados antiguos de Delthrak: el flag del mapa podía faltar o
         // venir a false; se deriva de la ruta de la campaña/misiones.

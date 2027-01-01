@@ -955,3 +955,308 @@ fn victory_modal_draws_body_below_header() {
     assert!(source.contains("area.y + 26.0"));
     assert!(source.contains("let mut y = area.y + 58.0;"));
 }
+
+#[test]
+fn hada_permite_curar_al_propio_druida_o_buscar_de_forma_explicita() {
+    let make_map = || {
+        Map::parse(
+            "[TILES]\n\
+             #######\n\
+             #11111#\n\
+             #######\n\
+             [ENTITIES]\n\
+             Hero, 1, 1, 1, Human, Druid, dagger\n\
+             [DOORS]\n\
+             3, 1, E, secreta",
+        )
+        .unwrap()
+    };
+    // Curar 2 PC al propio Druida (antes solo se podía curar a otro Héroe).
+    let mut board = Board::new(make_map());
+    let druid = hero_by_class(&board, "Druid");
+    give_spells(&mut board, druid, &["Hada"]);
+    let idx = spell_index(&board, druid, "Hada");
+    if let Some(e) = board.entity_mut(druid) {
+        e.vitality.body = 4;
+    }
+    let mut turn = turn_with(6);
+    let mut dice = ScriptedDice::new(vec![]);
+    let events = board.cast_spell_fairy(
+        druid,
+        idx,
+        rolegame::game::event::FairyAction::Heal(druid),
+        Some(&mut turn),
+        &mut dice,
+    );
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::SpellCast { spell, .. } if spell == "Hada"))
+    );
+    assert_eq!(board.entity(druid).unwrap().vitality.body, 6);
+    assert!(
+        board.map.doors[0].secret,
+        "curar no debe revelar la puerta secreta"
+    );
+
+    // Elegir Buscar revela las puertas secretas visibles y no cura.
+    let mut board = Board::new(make_map());
+    let druid = hero_by_class(&board, "Druid");
+    give_spells(&mut board, druid, &["Hada"]);
+    let idx = spell_index(&board, druid, "Hada");
+    if let Some(e) = board.entity_mut(druid) {
+        e.vitality.body = 4;
+    }
+    let mut turn = turn_with(6);
+    let events = board.cast_spell_fairy(
+        druid,
+        idx,
+        rolegame::game::event::FairyAction::Search,
+        Some(&mut turn),
+        &mut dice,
+    );
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::SpellCast { spell, .. } if spell == "Hada"))
+    );
+    assert!(!board.map.doors[0].secret);
+    assert_eq!(board.entity(druid).unwrap().vitality.body, 4);
+}
+
+#[test]
+fn regresion_deshace_el_turno_del_heroe_y_lo_repite() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #########\n\
+         #1111#22#\n\
+         #1111#22#\n\
+         #########\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Elfo, dagger\n\
+         Enemy, 7, 1, 2, Goblin, Minion, -\n",
+    )
+    .unwrap();
+    let mut game = GameState::with_dice(map, Box::new(ScriptedDice::new(vec![])));
+    let elf = game.current_hero_id().unwrap();
+    let max_body = game.board.entity(elf).unwrap().vitality.max_body;
+    {
+        let e = game.board.entity_mut(elf).unwrap();
+        e.spells = vec![spell::by_name("Regresión").unwrap()];
+        e.spell_used = vec![false];
+    }
+    // Fuerza un nuevo turno del Elfo para que la instantánea de Regresión
+    // incluya ya el hechizo preparado.
+    game.apply(Action::EndTurn);
+    assert_eq!(game.current_hero_id(), Some(elf));
+    game.apply(Action::Cast {
+        spell: 0,
+        target: Some(elf),
+    });
+    game.apply(Action::ResolveCard);
+    assert!(game.board.entity(elf).unwrap().regression_pending);
+    // Simula resultados del turno: se mueve y pierde PC.
+    game.turn.pending_move = None;
+    game.turn.movement_total = 8;
+    game.turn.movement_remaining = 8;
+    game.apply(Action::Step(Direction::East));
+    assert_eq!(
+        game.board.entity(elf).unwrap().position,
+        Position::new(2, 1)
+    );
+    game.board.entity_mut(elf).unwrap().vitality.body = 1;
+    let events = game.apply(Action::EndTurn);
+    // Todos los resultados del primer turno se cancelan y repite turno.
+    let after = game.board.entity(elf).unwrap();
+    assert_eq!(after.position, Position::new(1, 1));
+    assert_eq!(after.vitality.body, max_body);
+    assert_eq!(game.current_hero_id(), Some(elf));
+    assert!(after.spell_used[0], "Regresión sigue consumida");
+    assert!(!after.regression_pending && !after.time_stop);
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::TurnEnded { hero, .. } if *hero == elf))
+    );
+}
+
+#[test]
+fn desaparecer_evita_ataques_enemigos_y_se_puede_cancelar() {
+    let map = Map::parse(
+        "[TILES]\n\
+         ######\n\
+         #1111#\n\
+         ######\n\
+         [ENTITIES]\n\
+         Hero, 2, 1, 1, Human, Elfo, dagger\n\
+         Enemy, 3, 1, 1, Orc, Warrior, -",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let hero = hero_by_class(&board, "Elfo");
+    let enemy = enemy_index(&board, 0);
+    give_spells(&mut board, hero, &["Desaparecer"]);
+    let idx = spell_index(&board, hero, "Desaparecer");
+    let mut turn = turn_with(6);
+    let mut dice = ScriptedDice::new(vec![]);
+    board.cast_spell(hero, idx, Some(hero), Some(&mut turn), &mut dice);
+    assert!(board.entity(hero).unwrap().vanish_active);
+    assert!(
+        !board.can_attack(enemy, hero),
+        "un Monstruo no puede atacar a un Héroe desaparecido"
+    );
+    let body = board.entity(hero).unwrap().vitality.body;
+    let mut dice = ScriptedDice::new(vec![DiceFace::Skull; 4]).with_fallback_face(DiceFace::Skull);
+    let events = board.attack_action(enemy, hero, None, &mut dice);
+    assert_eq!(board.entity(hero).unwrap().vitality.body, body);
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::Info(t) if t.contains("Desaparecer")))
+    );
+    // Cancelación voluntaria por parte del Héroe.
+    let events = board.cancel_vanish(hero);
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::Info(t) if t.contains("cancela Desaparecer")))
+    );
+    assert!(!board.entity(hero).unwrap().vanish_active);
+    assert!(board.can_attack(enemy, hero));
+}
+
+#[test]
+fn dormir_puede_romperse_de_inmediato_con_un_seis() {
+    let map = Map::parse(
+        "[TILES]\n\
+         ######\n\
+         #1111#\n\
+         ######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Elfo, dagger\n\
+         Enemy, 3, 1, 1, Orc, Warrior, -",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let hero = hero_by_class(&board, "Elfo");
+    let enemy = enemy_index(&board, 0);
+    give_spells(&mut board, hero, &["Dormir"]);
+    let idx = spell_index(&board, hero, "Dormir");
+    let mut turn = turn_with(6);
+    let mut dice = ScriptedDice::new(vec![]).with_fallback_d6(6);
+    let events = board.cast_spell(hero, idx, Some(enemy), Some(&mut turn), &mut dice);
+    assert!(!board.entity(enemy).unwrap().sleeping);
+    assert!(
+        events.iter().any(
+            |e| matches!(e, Event::SpellCast { text, .. } if text.contains("resiste el sueño"))
+        )
+    );
+    assert!(board.entity(hero).unwrap().spell_used[idx]);
+}
+
+#[test]
+fn atraves_de_la_roca_y_niebla_siguen_activos_al_empezar_el_turno_del_objetivo() {
+    let make_map = || {
+        Map::parse(
+            "[TILES]\n\
+             #########\n\
+             #1111#22#\n\
+             #1111#22#\n\
+             #########\n\
+             [ENTITIES]\n\
+             Hero, 1, 1, 1, Human, Elfo, dagger\n\
+             Hero, 2, 2, 1, Human, Barbarian, broad_sword\n\
+             Enemy, 7, 1, 2, Goblin, Minion, -",
+        )
+        .unwrap()
+    };
+    // A Través de la Roca sobre otro Héroe.
+    let mut game = GameState::with_dice(make_map(), Box::new(ScriptedDice::new(vec![])));
+    let elf = game.current_hero_id().unwrap();
+    let barbarian = hero_by_class(&game.board, "Barbarian");
+    {
+        let e = game.board.entity_mut(elf).unwrap();
+        e.spells = vec![spell::by_name("A Través de la Roca").unwrap()];
+        e.spell_used = vec![false];
+    }
+    game.apply(Action::Cast {
+        spell: 0,
+        target: Some(barbarian),
+    });
+    game.apply(Action::ResolveCard);
+    assert!(game.board.entity(barbarian).unwrap().phase_walls);
+    game.apply(Action::EndTurn);
+    assert_eq!(game.current_hero_id(), Some(barbarian));
+    assert!(
+        game.board.entity(barbarian).unwrap().phase_walls,
+        "A Través de la Roca debe durar hasta su siguiente movimiento"
+    );
+
+    // Niebla sobre otro Héroe.
+    let mut game = GameState::with_dice(make_map(), Box::new(ScriptedDice::new(vec![])));
+    let elf = game.current_hero_id().unwrap();
+    let barbarian = hero_by_class(&game.board, "Barbarian");
+    {
+        let e = game.board.entity_mut(elf).unwrap();
+        e.spells = vec![spell::by_name("Niebla").unwrap()];
+        e.spell_used = vec![false];
+    }
+    game.apply(Action::Cast {
+        spell: 0,
+        target: Some(barbarian),
+    });
+    game.apply(Action::ResolveCard);
+    game.apply(Action::EndTurn);
+    assert_eq!(game.current_hero_id(), Some(barbarian));
+    assert!(
+        game.board.entity(barbarian).unwrap().fog,
+        "Niebla debe seguir activa en el turno del objetivo"
+    );
+}
+
+#[test]
+fn rafaga_dobla_la_tirada_pendiente_si_se_lanza_antes_de_mover() {
+    let map = Map::parse(
+        "[TILES]\n\
+         ######\n\
+         #1111#\n\
+         ######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Elfo, dagger\n",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let hero = hero_by_class(&board, "Elfo");
+    give_spells(&mut board, hero, &["Ráfaga"]);
+    let idx = spell_index(&board, hero, "Ráfaga");
+    let mut turn = turn_with(6);
+    turn.pending_move = Some(2);
+    let mut dice = ScriptedDice::new(vec![]);
+    board.cast_spell(hero, idx, Some(hero), Some(&mut turn), &mut dice);
+    assert_eq!(turn.pending_move, Some(4));
+    assert!(!board.entity(hero).unwrap().double_move);
+}
+
+#[test]
+fn alas_oscuras_no_se_dispara_con_dano_de_trampa() {
+    let map = Map::parse(
+        "[TILES]\n\
+         ######\n\
+         #1^11#\n\
+         ######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Warlock, wand\n",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let hero = hero_by_class(&board, "Warlock");
+    give_spells(&mut board, hero, &["Alas Oscuras"]);
+    let body = board.entity(hero).unwrap().vitality.body;
+    let mut turn = turn_with(6);
+    let mut dice = ScriptedDice::new(vec![DiceFace::Skull]).with_fallback_face(DiceFace::Skull);
+    board.move_step(hero, Direction::East, &mut turn, &mut dice);
+    let after = board.entity(hero).unwrap();
+    assert_eq!(after.vitality.body, body - 1);
+    assert!(!after.spell_used[0]);
+    assert!(!after.dark_wings_teleport_pending);
+}

@@ -66,6 +66,46 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
             }
         }
         Modal::SpellTarget { kind, spell } => {
+            // El Hada (Druida) pide elegir entre curar 2 PC a un Héroe o Buscar.
+            if kind == CastKind::Spell
+                && matches!(
+                    cast_effect(game, kind, spell),
+                    Some(SpellEffect::FairyReveal)
+                )
+            {
+                let mut options: Vec<(String, crate::game::event::FairyAction)> = vec![(
+                    "Buscar (revelar trampas y puertas secretas visibles)".to_string(),
+                    crate::game::event::FairyAction::Search,
+                )];
+                for id in game.board.living_heroes() {
+                    if let Some(entity) = game.board.entity(id) {
+                        options.push((
+                            format!(
+                                "Restaurar 2 PC a {} (Cuerpo {}/{})",
+                                entity.name(),
+                                entity.vitality.body,
+                                entity.vitality.max_body
+                            ),
+                            crate::game::event::FairyAction::Heal(id),
+                        ));
+                    }
+                }
+                let names: Vec<String> = options.iter().map(|(name, _)| name.clone()).collect();
+                let mut picked: Option<usize> = None;
+                modal_list(ui, "Hada — elige una opción", &names, |_ui, i| {
+                    picked = Some(i);
+                });
+                if ui.modal == Modal::None
+                    && let Some(i) = picked
+                    && let Some((_, action)) = options.get(i)
+                {
+                    ui.push(crate::Action::CastFairy {
+                        spell,
+                        action: *action,
+                    });
+                }
+                return;
+            }
             // Las plegarias que piden decisiones adicionales abren su propio
             // selector en lugar de la lista de un solo objetivo.
             if kind == CastKind::Spell {

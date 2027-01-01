@@ -11,6 +11,7 @@ use crate::turn::HeroTurnState;
 struct CastResolution<'a> {
     light_allocations: Option<&'a [(EntityId, u8)]>,
     restore_choices: Option<&'a [(EntityId, bool)]>,
+    fairy_action: Option<crate::game::event::FairyAction>,
 }
 
 impl Board {
@@ -54,6 +55,7 @@ impl Board {
             CastResolution {
                 light_allocations: Some(allocations),
                 restore_choices: None,
+                fairy_action: None,
             },
             turn,
             dice,
@@ -76,6 +78,33 @@ impl Board {
             CastResolution {
                 light_allocations: None,
                 restore_choices: Some(choices),
+                fairy_action: None,
+            },
+            turn,
+            dice,
+        )
+    }
+
+    /// Hada (Druida): curar 2 PC a un Héroe o buscar/revelar.
+    pub fn cast_spell_fairy(
+        &mut self,
+        caster: EntityId,
+        spell_index: usize,
+        action: crate::game::event::FairyAction,
+        turn: Option<&mut HeroTurnState>,
+        dice: &mut dyn crate::dice::Dice,
+    ) -> Vec<Event> {
+        let target = match action {
+            crate::game::event::FairyAction::Heal(id) => id,
+            crate::game::event::FairyAction::Search => caster,
+        };
+        self.cast_spell_inner(
+            caster,
+            spell_index,
+            Some(target),
+            CastResolution {
+                fairy_action: Some(action),
+                ..Default::default()
             },
             turn,
             dice,
@@ -267,6 +296,12 @@ impl Board {
         };
         if !target_entity.is_alive() {
             events.push(Event::Info("El objetivo ya está derrotado.".into()));
+            return events;
+        }
+        if target_id != caster && target_entity.vanish_active {
+            events.push(Event::Info(
+                "Desaparecer: el Héroe no puede ser afectado por hechizos.".into(),
+            ));
             return events;
         }
 
@@ -593,7 +628,11 @@ impl Board {
                         ));
                         return events;
                     }
-                    if let Some(entity) = self.entity_mut(target_id) {
+                    if target_mind_immune {
+                        text = "el objetivo es inmune al sueño".into();
+                    } else if self.mind_break(target_id, dice) {
+                        text = "el monstruo resiste el sueño (saca un 6)".into();
+                    } else if let Some(entity) = self.entity_mut(target_id) {
                         entity.sleeping = true;
                         text = "duerme profundamente".into();
                     }
@@ -654,11 +693,12 @@ impl Board {
                     .living_heroes()
                     .into_iter()
                     .filter(|id| {
-                        *id == caster
-                            || caster_pos.is_some_and(|p| {
-                                self.entity(*id)
-                                    .is_some_and(|e| self.line_of_sight(p, e.position))
-                            })
+                        self.entity(*id).is_some_and(|e| !e.vanish_active)
+                            && (*id == caster
+                                || caster_pos.is_some_and(|p| {
+                                    self.entity(*id)
+                                        .is_some_and(|e| self.line_of_sight(p, e.position))
+                                }))
                     })
                     .collect();
                 let mut total = 0;
@@ -687,134 +727,186 @@ impl Board {
             SpellEffect::Gale => {
                 if !target_is_hero {
                     valid_target = false;
-                } else if let Some(entity) = self.entity_mut(target_id) {
-                    entity.double_move = true;
-                    text = "tirará el doble de dados al moverse".into();
+                } else {
+                    let mut doubled_now = false;
+                    if target_id == caster
+                        && let Some(t) = turn.as_deref_mut()
+                        && let Some(n) = t.pending_move
+                    {
+                        t.pending_move = Some(n.saturating_mul(2).min(8));
+                        doubled_now = true;
+                    }
+                    if let Some(entity) = self.entity_mut(target_id) {
+                        entity.double_move = !doubled_now;
+                        text = "tirará el doble de dados al moverse".into();
+                    }
                 }
             }
             SpellEffect::Mist => {
                 if !target_is_hero {
                     valid_target = false;
-                } else if let Some(entity) = self.entity_mut(target_id) {
-                    entity.fog = true;
-                    text = "se mueve sin ser visto entre monstruos".into();
+                } else {
+                    let defer = target_id == caster
+                        && turn
+                            .as_deref()
+                            .is_some_and(|t| (t.moved && t.movement_remaining == 0) || t.turn_over);
+                    if let Some(entity) = self.entity_mut(target_id) {
+                        entity.fog_deferred = defer;
+                        if !defer {
+                            entity.fog = true;
+                        }
+                        text = "se mueve sin ser visto entre monstruos".into();
+                    }
                 }
             }
             SpellEffect::PassWalls => {
                 if !target_is_hero {
                     valid_target = false;
-                } else if let Some(entity) = self.entity_mut(target_id) {
-                    entity.phase_walls = true;
-                    text = "atravesará paredes en su siguiente movimiento".into();
+                } else {
+                    let defer = target_id == caster
+                        && turn
+                            .as_deref()
+                            .is_some_and(|t| (t.moved && t.movement_remaining == 0) || t.turn_over);
+                    if let Some(entity) = self.entity_mut(target_id) {
+                        entity.phase_walls_deferred = defer;
+                        if !defer {
+                            entity.phase_walls = true;
+                        }
+                        text = "atravesará paredes en su siguiente movimiento".into();
+                    }
                 }
             }
             SpellEffect::FairyReveal => {
-                if !target_is_hero {
-                    valid_target = false;
-                } else if target_id != caster {
-                    // Hada: opción Restaurar hasta 2 Puntos Corporales a un Héroe.
-                    if let Some(entity) = self.entity_mut(target_id) {
-                        let before = entity.vitality.body;
-                        entity.heal(2);
-                        text = format!(
-                            "el Hada restaura {} Puntos Corporales a {}",
-                            entity.vitality.body - before,
-                            target_name
-                        );
-                    }
-                } else {
-                    let mut found = 0;
-                    for y in 0..self.map.height as i32 {
-                        for x in 0..self.map.width as i32 {
-                            if !self.map.is_visible(x, y) {
-                                continue;
-                            }
-                            match self.map.tile_at_mut(x, y) {
-                                Some(Tile::Trap {
-                                    discovered,
-                                    active: true,
-                                    ..
-                                })
-                                | Some(Tile::Pit {
-                                    discovered,
-                                    active: true,
-                                    ..
-                                }) if !*discovered => {
-                                    *discovered = true;
-                                    found += 1;
-                                }
-                                Some(Tile::SecretDoor { discovered, .. }) if !*discovered => {
-                                    *discovered = true;
-                                    found += 1;
-                                }
-                                _ => {}
-                            }
-                        }
-                    }
-                    // Revela trampas de muebles en zonas visibles.
-                    let mut reveal_furniture = Vec::new();
-                    for (i, furniture) in self.map.furniture.iter().enumerate() {
-                        let mut any_visible = false;
-                        for y in furniture.y..furniture.y + furniture.height as i32 {
-                            for x in furniture.x..furniture.x + furniture.width as i32 {
-                                if self.map.is_visible(x, y) {
-                                    any_visible = true;
-                                    break;
-                                }
-                            }
-                            if any_visible {
-                                break;
-                            }
-                        }
-                        if any_visible {
-                            reveal_furniture.push(i);
-                        }
-                    }
-                    for i in reveal_furniture {
-                        if let Some(furniture) = self.map.furniture.get_mut(i)
-                            && let Some(trap) = furniture.trap.as_mut()
-                            && trap.active
-                            && !trap.discovered
-                        {
-                            trap.discovered = true;
-                            found += 1;
-                        }
-                    }
-                    // Puertas secretas de borde visibles desde alguna de sus
-                    // dos casillas: pasan a ser puertas normales cerradas.
-                    let mut revealed_doors = Vec::new();
-                    for (i, door) in self.map.doors.iter().enumerate() {
-                        if !door.secret {
-                            continue;
-                        }
-                        let (nx, ny) = crate::map::Map::edge_neighbor(door.x, door.y, door.dir);
-                        if self.map.is_visible(door.x, door.y) || self.map.is_visible(nx, ny) {
-                            revealed_doors.push(i);
-                        }
-                    }
-                    for i in revealed_doors {
-                        if let Some(door) = self.map.doors.get_mut(i) {
-                            door.secret = false;
-                            door.was_secret = true;
-                            found += 1;
-                        }
-                    }
-                    if found == 0 {
-                        let healed = self
-                            .entity_mut(caster)
-                            .map(|e| {
-                                let before = e.vitality.body;
-                                e.heal(2);
-                                e.vitality.body - before
-                            })
-                            .unwrap_or(0);
-                        text = if healed > 0 {
-                            format!("el Hada restaura {healed} Puntos Corporales")
-                        } else {
-                            "el Hada no encuentra trampas ni puertas nuevas".into()
-                        };
+                let action = options.fairy_action.unwrap_or_else(|| {
+                    if target_id == caster {
+                        crate::game::event::FairyAction::Search
                     } else {
-                        text = format!("el Hada revela {found} trampas y puertas");
+                        crate::game::event::FairyAction::Heal(target_id)
+                    }
+                });
+                match action {
+                    crate::game::event::FairyAction::Heal(heal_id) => {
+                        if !self
+                            .entity(heal_id)
+                            .is_some_and(|e| e.is_hero() && e.is_alive())
+                        {
+                            valid_target = false;
+                        } else {
+                            let heal_name = self
+                                .entity(heal_id)
+                                .map(|e| e.name().to_string())
+                                .unwrap_or_default();
+                            if let Some(entity) = self.entity_mut(heal_id) {
+                                let before = entity.vitality.body;
+                                entity.heal(2);
+                                text = format!(
+                                    "el Hada restaura {} Puntos Corporales a {}",
+                                    entity.vitality.body - before,
+                                    heal_name
+                                );
+                            }
+                        }
+                    }
+                    crate::game::event::FairyAction::Search => {
+                        if !target_is_hero {
+                            valid_target = false;
+                        } else {
+                            let mut found = 0;
+                            for y in 0..self.map.height as i32 {
+                                for x in 0..self.map.width as i32 {
+                                    if !self.map.is_visible(x, y) {
+                                        continue;
+                                    }
+                                    let undetectable =
+                                        self.map.undetectable_traps.contains(&(x, y));
+                                    match self.map.tile_at_mut(x, y) {
+                                        Some(Tile::Trap {
+                                            kind,
+                                            discovered,
+                                            active: true,
+                                            ..
+                                        }) if !*discovered
+                                            && !undetectable
+                                            && *kind != crate::map::TrapType::WanderingMonster =>
+                                        {
+                                            *discovered = true;
+                                            found += 1;
+                                        }
+                                        Some(Tile::Pit {
+                                            discovered,
+                                            active: true,
+                                            ..
+                                        }) if !*discovered && !undetectable => {
+                                            *discovered = true;
+                                            found += 1;
+                                        }
+                                        Some(Tile::SecretDoor { discovered, .. })
+                                            if !*discovered =>
+                                        {
+                                            *discovered = true;
+                                            found += 1;
+                                        }
+                                        _ => {}
+                                    }
+                                }
+                            }
+                            // Revela trampas de muebles en zonas visibles.
+                            let mut reveal_furniture = Vec::new();
+                            for (i, furniture) in self.map.furniture.iter().enumerate() {
+                                let mut any_visible = false;
+                                for y in furniture.y..furniture.y + furniture.height as i32 {
+                                    for x in furniture.x..furniture.x + furniture.width as i32 {
+                                        if self.map.is_visible(x, y) {
+                                            any_visible = true;
+                                            break;
+                                        }
+                                    }
+                                    if any_visible {
+                                        break;
+                                    }
+                                }
+                                if any_visible {
+                                    reveal_furniture.push(i);
+                                }
+                            }
+                            for i in reveal_furniture {
+                                if let Some(furniture) = self.map.furniture.get_mut(i)
+                                    && let Some(trap) = furniture.trap.as_mut()
+                                    && trap.active
+                                    && !trap.discovered
+                                {
+                                    trap.discovered = true;
+                                    found += 1;
+                                }
+                            }
+                            // Puertas secretas de borde visibles desde alguna de sus
+                            // dos casillas: pasan a ser puertas normales cerradas.
+                            let mut revealed_doors = Vec::new();
+                            for (i, door) in self.map.doors.iter().enumerate() {
+                                if !door.secret {
+                                    continue;
+                                }
+                                let (nx, ny) =
+                                    crate::map::Map::edge_neighbor(door.x, door.y, door.dir);
+                                if self.map.is_visible(door.x, door.y)
+                                    || self.map.is_visible(nx, ny)
+                                {
+                                    revealed_doors.push(i);
+                                }
+                            }
+                            for i in revealed_doors {
+                                if let Some(door) = self.map.doors.get_mut(i) {
+                                    door.secret = false;
+                                    door.was_secret = true;
+                                    found += 1;
+                                }
+                            }
+                            text = if found == 0 {
+                                "el Hada no encuentra trampas ni puertas nuevas".into()
+                            } else {
+                                format!("el Hada revela {found} trampas y puertas")
+                            };
+                        }
                     }
                 }
             }
@@ -1217,6 +1309,7 @@ impl Board {
                             e.id != caster
                                 && e.is_alive()
                                 && !e.is_npc()
+                                && !e.vanish_active
                                 && cells.contains(&(e.position.x, e.position.y))
                         })
                         .map(|e| e.id)
@@ -1282,13 +1375,17 @@ impl Board {
                     valid_target = false;
                 } else if let Some(entity) = self.entity_mut(target_id) {
                     entity.time_stop = true;
-                    text = "Regresión: volverá a jugar su turno completo (sin gastar tu acción)"
-                        .into();
+                    entity.regression_pending = true;
+                    text =
+                        "Regresión: se deshará su turno y volverá a jugarlo (sin gastar tu acción)"
+                            .into();
                 }
             }
             SpellEffect::DeepSleep => {
                 if !target_is_enemy {
                     valid_target = false;
+                } else if target_mind_immune {
+                    text = "el objetivo es inmune al sueño".into();
                 } else {
                     let mind = self.entity(target_id).map(|e| e.vitality.mind).unwrap_or(0);
                     if !(1..=3).contains(&mind) {
@@ -2031,12 +2128,14 @@ impl Board {
             } else {
                 match spell.effect {
                     // El Rayo puede apuntarse contra cualquiera en línea recta.
-                    crate::game::TerrorEffect::Lightning => self
-                        .entity(target_id)
-                        .is_some_and(|t| t.is_alive() && target_id != caster),
+                    crate::game::TerrorEffect::Lightning => {
+                        self.entity(target_id).is_some_and(|t| {
+                            t.is_alive() && target_id != caster && !(t.is_hero() && t.vanish_active)
+                        })
+                    }
                     _ => self
                         .entity(target_id)
-                        .is_some_and(|t| t.is_alive() && t.is_hero()),
+                        .is_some_and(|t| t.is_alive() && t.is_hero() && !t.vanish_active),
                 }
             };
             let ok = is_valid_target
@@ -2126,13 +2225,16 @@ impl Board {
                 }
             }
             crate::game::TerrorEffect::Sleep => {
-                if let Some(entity) = self.entity_mut(target_id) {
-                    if entity.is_hero() && entity.is_paralysis_immune() {
-                        text = "las Sales Estimulantes lo protegen de la parálisis".into();
-                    } else {
-                        entity.sleeping = true;
-                        text = "duerme profundamente".into();
-                    }
+                let immune = self
+                    .entity(target_id)
+                    .is_some_and(|e| e.is_hero() && e.is_paralysis_immune());
+                if immune {
+                    text = "las Sales Estimulantes lo protegen de la parálisis".into();
+                } else if self.mind_break(target_id, dice) {
+                    text = "el Héroe resiste el sueño (saca un 6)".into();
+                } else if let Some(entity) = self.entity_mut(target_id) {
+                    entity.sleeping = true;
+                    text = "duerme profundamente".into();
                 }
             }
             crate::game::TerrorEffect::Fear => {
@@ -2164,11 +2266,16 @@ impl Board {
                     }
                 }
                 let absorbed = self.consume_fire_ring(target_id);
-                let damage = if absorbed { 0 } else { damage };
+                let mut damage = if absorbed { 0 } else { damage };
                 if absorbed {
                     text = "el Anillo de Fuego absorbe las llamas".into();
                 } else {
-                    if let Some(entity) = self.entity_mut(target_id) {
+                    if self.try_dark_wings_reaction(target_id, damage) {
+                        damage = 0;
+                    }
+                    if damage > 0
+                        && let Some(entity) = self.entity_mut(target_id)
+                    {
                         entity.take_damage(damage);
                     }
                     text = format!("{damage} de daño");
@@ -2241,10 +2348,16 @@ impl Board {
                     }
                     if let Some(victim) = self.entity_at(pos.x, pos.y).map(|e| e.id)
                         && victim != caster
-                        && let Some(entity) = self.entity_mut(victim)
                     {
-                        entity.take_damage(2);
-                        hit += 1;
+                        let vanished = self
+                            .entity(victim)
+                            .is_some_and(|e| e.is_hero() && e.vanish_active);
+                        if !vanished && !self.try_dark_wings_reaction(victim, 2) {
+                            if let Some(entity) = self.entity_mut(victim) {
+                                entity.take_damage(2);
+                            }
+                            hit += 1;
+                        }
                     }
                     pos = pos.offset(dx, dy);
                 }
@@ -2281,6 +2394,7 @@ impl Board {
                     .filter(|e| {
                         e.is_alive()
                             && e.id != caster
+                            && !(e.is_hero() && e.vanish_active)
                             && self.map.room_id_at(e.position.x, e.position.y) == caster_room
                     })
                     .map(|e| e.id)
@@ -2304,7 +2418,12 @@ impl Board {
                     if self.consume_fire_ring(id) {
                         continue;
                     }
-                    if let Some(entity) = self.entity_mut(id) {
+                    if self.try_dark_wings_reaction(id, damage) {
+                        damage = 0;
+                    }
+                    if damage > 0
+                        && let Some(entity) = self.entity_mut(id)
+                    {
                         entity.take_damage(damage);
                         total += damage;
                     }
@@ -2352,10 +2471,14 @@ impl Board {
                 } else {
                     2
                 };
-                if damage > 0
+                let mut applied = damage;
+                if self.try_dark_wings_reaction(target_id, applied) {
+                    applied = 0;
+                }
+                if applied > 0
                     && let Some(entity) = self.entity_mut(target_id)
                 {
-                    entity.take_damage(damage);
+                    entity.take_damage(applied);
                 }
                 text = format!(
                     "Canaliza el Terror: dado rojo {roll}{}{} -> {}",
@@ -2806,6 +2929,7 @@ impl Board {
                         .filter(|e| {
                             e.is_alive()
                                 && e.id != caster
+                                && !(e.is_hero() && e.vanish_active)
                                 && self.map.room_id_at(e.position.x, e.position.y) == caster_room
                         })
                         .map(|e| e.id)
@@ -2826,7 +2950,12 @@ impl Board {
                                 damage = damage.saturating_sub(1);
                             }
                         }
-                        if let Some(entity) = self.entity_mut(id) {
+                        if self.try_dark_wings_reaction(id, damage) {
+                            damage = 0;
+                        }
+                        if damage > 0
+                            && let Some(entity) = self.entity_mut(id)
+                        {
                             entity.take_damage(damage);
                             total = total.saturating_add(damage);
                         }
@@ -3030,6 +3159,7 @@ impl Board {
             target_pos,
             text,
         });
+        events.extend(self.resolve_dark_wings_teleports());
         events
     }
 

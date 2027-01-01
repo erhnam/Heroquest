@@ -4850,7 +4850,7 @@ impl Board {
                     }
                 }
                 // Trampilla: esquiva con escudo negro; si no, cae al otro extremo.
-                if let Some((tx, ty)) = self.map.trapdoor_at(to.x, to.y) {
+                if !vanished && let Some((tx, ty)) = self.map.trapdoor_at(to.x, to.y) {
                     let face = dice.face();
                     if face.is_black() {
                         events.push(Event::Info(format!(
@@ -5160,7 +5160,10 @@ impl Board {
             .into_iter()
             .filter_map(|id| {
                 let entity = self.entity(id)?;
-                if !entity.is_alive() || !area.contains(&(entity.position.x, entity.position.y)) {
+                if !entity.is_alive()
+                    || entity.vanish_active
+                    || !area.contains(&(entity.position.x, entity.position.y))
+                {
                     return None;
                 }
                 Some((
@@ -6883,6 +6886,57 @@ impl Board {
         } else {
             self.search_area(pa, 0).contains(&(pb.x, pb.y))
         }
+    }
+
+    /// Alas Oscuras (Bruja): al sufrir daño en el turno de un Monstruo,
+    /// anula ese daño y deja pendiente el teletransporte a una casilla visible.
+    /// Devuelve `true` si la reacción se ha activado.
+    pub fn try_dark_wings_reaction(&mut self, hero: EntityId, damage: u8) -> bool {
+        if damage == 0 {
+            return false;
+        }
+        let can = self.entity(hero).is_some_and(|e| {
+            e.is_hero()
+                && e.is_alive()
+                && crate::entity::hero::normalize_class(&e.identity.class) == "Warlock"
+                && e.has_unused_spell_effect(crate::entity::shared::spell::SpellEffect::DarkWings)
+        });
+        if !can {
+            return false;
+        }
+        if let Some(entity) = self.entity_mut(hero)
+            && let Some(i) = entity.spells.iter().enumerate().find_map(|(i, sp)| {
+                (sp.effect == crate::entity::shared::spell::SpellEffect::DarkWings
+                    && !entity.spell_used.get(i).copied().unwrap_or(true))
+                .then_some(i)
+            })
+            && let Some(used) = entity.spell_used.get_mut(i)
+        {
+            *used = true;
+        }
+        if let Some(entity) = self.entity_mut(hero) {
+            entity.dark_wings_teleport_pending = true;
+            entity.dark_wings = false;
+        }
+        true
+    }
+
+    /// El Héroe cancela voluntariamente Desaparecer.
+    pub fn cancel_vanish(&mut self, hero: EntityId) -> Vec<Event> {
+        let Some(actor) = self.entity(hero) else {
+            return Vec::new();
+        };
+        if !actor.is_hero() || !actor.is_alive() || !actor.vanish_active {
+            return Vec::new();
+        }
+        let name = actor.name().to_string();
+        if let Some(entity) = self.entity_mut(hero) {
+            entity.vanish_active = false;
+            entity.fog = false;
+        }
+        vec![Event::Info(format!(
+            "{name} cancela Desaparecer y vuelve a ser visible."
+        ))]
     }
 
     /// Resuelve el teletransporte de Alas Oscuras tras anular el daño.
@@ -9947,7 +10001,12 @@ impl Board {
                         "¡Parada con Escudo! El daño queda cancelado.".into(),
                     ));
                 }
-                if let Some(defender) = self.entity_mut(target_id) {
+                if damage > 0 && self.try_dark_wings_reaction(target_id, damage) {
+                    damage = 0;
+                }
+                if damage > 0
+                    && let Some(defender) = self.entity_mut(target_id)
+                {
                     defender.take_damage(damage);
                 }
                 let killed = self

@@ -254,6 +254,10 @@ pub fn poll(state: &mut UiState, game: &GameState, layout: &BoardLayout) -> Opti
     if is_key_pressed(KeyCode::Space) || is_key_pressed(KeyCode::Enter) {
         return Some(Action::EndTurn);
     }
+    if is_key_pressed(KeyCode::Backspace) && game.current_hero().is_some_and(|h| h.vanish_active) {
+        state.status = "Desaparecer cancelado: vuelves a ser visible.".to_string();
+        return Some(Action::CancelVanish);
+    }
     if is_key_pressed(KeyCode::L) {
         let has_alchemy = game.current_hero().is_some_and(|h| {
             !h.reagents.is_empty()

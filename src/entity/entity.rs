@@ -231,6 +231,9 @@ pub struct Entity {
     pub bandolier: bool,
     /// Detener el Tiempo: el héroe repite turno.
     pub time_stop: bool,
+    /// Regresión: al terminar su turno se deshacen sus resultados y lo repite.
+    #[serde(default)]
+    pub regression_pending: bool,
     /// Sueño Profundo: se despierta al sufrir daño (además del 6 por mente).
     pub deep_sleep: bool,
     /// Imagen Doble (Elfo): absorbe el próximo ataque que le alcance.
@@ -251,8 +254,14 @@ pub struct Entity {
     pub dominated_by: Option<EntityId>,
     /// Niebla: se mueve entre monstruos sin ser visto.
     pub fog: bool,
+    /// Niebla lanzada tras haber movido: se activa al comenzar su siguiente turno.
+    #[serde(default)]
+    pub fog_deferred: bool,
     /// A Través de la Roca: atraviesa paredes.
     pub phase_walls: bool,
+    /// A Través de la Roca lanzado tras haber movido: se activa en el siguiente turno.
+    #[serde(default)]
+    pub phase_walls_deferred: bool,
     /// Poción de Velocidad / Ráfaga: doble de dados al moverse.
     pub double_move: bool,
     /// Valentía / Cuento: dados extra el próximo ataque (0 = ninguno).
@@ -1170,6 +1179,18 @@ impl Entity {
                         restored += 1;
                     }
                 }
+                if self.is_hero()
+                    && crate::entity::hero::normalize_class(&self.identity.class) == "Knight"
+                    && !self.tenacity_available
+                {
+                    self.tenacity_available = true;
+                    restored += 1;
+                }
+                if self.monk_styles_exhausted.iter().any(|used| *used) {
+                    self.monk_styles_exhausted = [false; 4];
+                    self.monk_technique_used = false;
+                    restored += 1;
+                }
                 format!("recupera {restored} hechizos y habilidades")
             }
             PotionEffect::SpiderSteps => {
@@ -1449,25 +1470,6 @@ impl Entity {
             return;
         }
         if amount > 0 {
-            // Alas Oscuras reactivo (Bruja): al sufrir daño en el turno de un
-            // Monstruo, se activa sola si aún no se usó esta misión; anula el
-            // daño y deja pendiente el teletransporte a una casilla visible.
-            if self.is_hero()
-                && self.identity.class == "Warlock"
-                && self
-                    .has_unused_spell_effect(crate::entity::shared::spell::SpellEffect::DarkWings)
-            {
-                if let Some(i) = self.spells.iter().enumerate().find_map(|(i, sp)| {
-                    (sp.effect == crate::entity::shared::spell::SpellEffect::DarkWings
-                        && !self.spell_used.get(i).copied().unwrap_or(true))
-                    .then_some(i)
-                }) && let Some(used) = self.spell_used.get_mut(i)
-                {
-                    *used = true;
-                }
-                self.dark_wings_teleport_pending = true;
-                return;
-            }
             self.cold_damage_taken = 0;
             self.modifiers.retain(|m| m.label != "Celeridad");
             if self.dark_wings {

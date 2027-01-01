@@ -18,6 +18,7 @@ impl Board {
             }
         }
         events.extend(self.step_one_enemy(dice));
+        events.extend(self.resolve_dark_wings_teleports());
         events
     }
 
@@ -181,7 +182,11 @@ impl Board {
     /// Objetivos hostiles para los monstruos: Héroes vivos y mercenarios
     /// contratados vivos (los aliados animales siguen sin ser objetivo).
     fn enemy_combat_targets(&self) -> Vec<EntityId> {
-        let mut out = self.living_heroes();
+        let mut out: Vec<EntityId> = self
+            .living_heroes()
+            .into_iter()
+            .filter(|id| self.entity(*id).is_some_and(|e| !e.vanish_active))
+            .collect();
         out.extend(
             self.entities
                 .iter()
@@ -373,10 +378,11 @@ impl Board {
             let pos = self.position_of(enemy_id).unwrap_or(Position::new(0, 0));
             let room = self.map.room_id_at(pos.x, pos.y);
             let target = self.living_heroes().into_iter().find(|id| {
-                self.position_of(*id).is_some_and(|hp| {
-                    let hr = self.map.room_id_at(hp.x, hp.y);
-                    (hr == room || (hr == 0 && room == 0)) && self.line_of_sight(pos, hp)
-                })
+                self.entity(*id).is_some_and(|e| !e.vanish_active)
+                    && self.position_of(*id).is_some_and(|hp| {
+                        let hr = self.map.room_id_at(hp.x, hp.y);
+                        (hr == room || (hr == 0 && room == 0)) && self.line_of_sight(pos, hp)
+                    })
             });
             if let Some(target) = target {
                 let mut skulls = 0u8;
@@ -544,8 +550,10 @@ impl Board {
                 .living_heroes()
                 .into_iter()
                 .filter(|id| {
-                    self.position_of(*id)
-                        .is_some_and(|p| self.map.room_id_at(p.x, p.y) == enemy_room)
+                    self.entity(*id).is_some_and(|e| !e.vanish_active)
+                        && self
+                            .position_of(*id)
+                            .is_some_and(|p| self.map.room_id_at(p.x, p.y) == enemy_room)
                 })
                 .collect();
             if !victims.is_empty() {
@@ -556,7 +564,10 @@ impl Board {
                 for id in victims {
                     let faces = [dice.d6(), dice.d6()];
                     let reduction = faces.iter().filter(|v| **v >= 5).count() as u8;
-                    let damage = 2u8.saturating_sub(reduction);
+                    let mut damage = 2u8.saturating_sub(reduction);
+                    if self.try_dark_wings_reaction(id, damage) {
+                        damage = 0;
+                    }
                     if damage > 0
                         && let Some(hero) = self.entity_mut(id)
                     {
