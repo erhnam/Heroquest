@@ -1,8 +1,24 @@
+use crate::entity::shared::SpellEffect;
 use crate::game::{CastKind, GameState, Phase};
 use macroquad::prelude::*;
 
 use super::assets::Assets;
-use super::state::{DiceFaceView, DuelInfo, DuelSide, InputMode, Modal, UiState};
+use super::state::{
+    DiceFaceView, DuelInfo, DuelSide, InputMode, LightPickerState, Modal, RestorePickerState,
+    UiState,
+};
+
+fn cast_effect(game: &GameState, kind: CastKind, index: usize) -> Option<SpellEffect> {
+    let hero = game.board.entity(game.current_hero_id()?)?;
+    match kind {
+        CastKind::Spell => hero.spells.get(index).map(|s| s.effect),
+        CastKind::Scroll => hero
+            .scrolls
+            .get(index)
+            .and_then(|name| crate::entity::shared::spell::by_name(name))
+            .map(|s| s.effect),
+    }
+}
 
 /// Confirma la tirada de movimiento: adopta las caras y, si el camino se
 /// arrastró antes de tirar, el héroe lo anda justo después.
@@ -50,6 +66,75 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
             }
         }
         Modal::SpellTarget { kind, spell } => {
+            // Las plegarias que piden decisiones adicionales abren su propio
+            // selector en lugar de la lista de un solo objetivo.
+            if kind == CastKind::Spell {
+                match cast_effect(game, kind, spell) {
+                    Some(SpellEffect::PrayerLight) => {
+                        let targets: Vec<(crate::entity::EntityId, String)> = game
+                            .valid_cast_targets(kind, spell)
+                            .into_iter()
+                            .filter_map(|id| {
+                                game.board.entity(id).map(|e| (id, e.name().to_string()))
+                            })
+                            .collect();
+                        if targets.is_empty() {
+                            ui.status =
+                                "No hay enemigos visibles para Luz purificadora.".to_string();
+                            ui.close_modal();
+                            return;
+                        }
+                        let alloc = vec![0u8; targets.len()];
+                        ui.light_picker = Some(LightPickerState {
+                            spell,
+                            targets,
+                            alloc,
+                            row: 0,
+                        });
+                        ui.modal = Modal::PrayerLight;
+                        ui.modal_index = 0;
+                        ui.modal_scroll = 0;
+                        return;
+                    }
+                    Some(SpellEffect::PrayerRestore) => {
+                        let Some(hero_id) = game.current_hero_id() else {
+                            ui.close_modal();
+                            return;
+                        };
+                        let mut heroes = Vec::new();
+                        let mut mind = Vec::new();
+                        for ally in game.board.prayer_restore_allies(hero_id) {
+                            let Some(entity) = game.board.entity(ally) else {
+                                continue;
+                            };
+                            let body_missing = entity.vitality.body < entity.vitality.max_body;
+                            let mind_missing = entity.vitality.mind < entity.vitality.max_mind;
+                            if !body_missing && !mind_missing {
+                                continue;
+                            }
+                            heroes.push((ally, entity.name().to_string()));
+                            mind.push(!body_missing && mind_missing);
+                        }
+                        if heroes.is_empty() {
+                            ui.status = "Ningún héroe de tu habitación o pasillo tiene puntos que recuperar."
+                                .to_string();
+                            ui.close_modal();
+                            return;
+                        }
+                        ui.restore_picker = Some(RestorePickerState {
+                            spell,
+                            heroes,
+                            mind,
+                            row: 0,
+                        });
+                        ui.modal = Modal::PrayerRestore;
+                        ui.modal_index = 0;
+                        ui.modal_scroll = 0;
+                        return;
+                    }
+                    _ => {}
+                }
+            }
             let targets = game.valid_cast_targets(kind, spell);
             let mut names: Vec<String> = targets
                 .iter()
@@ -85,6 +170,12 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
                     });
                 }
             });
+        }
+        Modal::PrayerLight => {
+            draw_prayer_light(ui);
+        }
+        Modal::PrayerRestore => {
+            draw_prayer_restore(game, ui);
         }
         Modal::AbilityList => {
             let abilities = game.available_abilities();
@@ -2003,6 +2094,384 @@ fn holy_water_modal(game: &GameState, ui: &mut UiState) {
             ui.push(crate::Action::UseHolyWater { target });
         }
     });
+}
+
+/// Reparto de los 3 puntos de daño de Luz purificadora entre enemigos visibles.
+fn draw_prayer_light(ui: &mut UiState) {
+    let pal = super::theme::active();
+    let Some(mut picker) = ui.light_picker.take() else {
+        ui.close_modal();
+        return;
+    };
+    let rows = picker.targets.len();
+    if rows == 0 {
+        ui.close_modal();
+        return;
+    }
+    let width = (screen_width() - 48.0).min(640.0);
+    let row_h = 54.0;
+    let height = (rows as f32 * row_h + 232.0).clamp(260.0, screen_height() - 60.0);
+    let area = super::menu::modal_frame("Luz purificadora — reparte 3 puntos", width, height);
+    let mouse = mouse_position();
+    let mp = vec2(mouse.0, mouse.1);
+    let clicked = is_mouse_button_pressed(MouseButton::Left);
+    let moved = mouse_delta_position().length() > 0.1;
+    let used: u8 = picker.alloc.iter().sum();
+    let remaining = 3u8.saturating_sub(used);
+
+    super::menu::text(
+        &format!(
+            "Reparte exactamente 3 puntos de daño entre enemigos visibles · quedan {remaining}"
+        ),
+        area.x + 4.0,
+        area.y + 18.0,
+        16.0,
+        if remaining == 0 {
+            pal.gold_hi
+        } else {
+            pal.text
+        },
+    );
+
+    let list_top = area.y + 32.0;
+    let list_h = (area.h - 40.0 - 72.0).max(row_h);
+    let visible = ((list_h / row_h).floor() as usize).max(1);
+    picker.row = picker.row.min(rows.saturating_sub(1));
+    super::ui::wheel_scroll(&mut ui.modal_scroll, rows, visible);
+    if picker.row < ui.modal_scroll {
+        ui.modal_scroll = picker.row;
+    } else if picker.row >= ui.modal_scroll + visible {
+        ui.modal_scroll = picker.row + 1 - visible;
+    }
+    ui.modal_scroll = ui.modal_scroll.min(rows.saturating_sub(visible));
+
+    if is_key_pressed(KeyCode::Up) && picker.row > 0 {
+        picker.row -= 1;
+    }
+    if is_key_pressed(KeyCode::Down) && picker.row + 1 < rows {
+        picker.row += 1;
+    }
+    if is_key_pressed(KeyCode::Left) && picker.alloc[picker.row] > 0 {
+        picker.alloc[picker.row] -= 1;
+    }
+    if is_key_pressed(KeyCode::Right) && remaining > 0 {
+        picker.alloc[picker.row] += 1;
+    }
+    let used: u8 = picker.alloc.iter().sum();
+    let remaining = 3u8.saturating_sub(used);
+
+    for slot in 0..visible {
+        let i = ui.modal_scroll + slot;
+        if i >= rows {
+            break;
+        }
+        let r = Rect::new(area.x, list_top + slot as f32 * row_h, area.w, row_h - 6.0);
+        let hover = super::ui::point_in(r, mp);
+        if hover && moved {
+            picker.row = i;
+        }
+        let selected = i == picker.row;
+        super::ui::panel_public(r, hover, selected);
+        if selected {
+            draw_rectangle(r.x, r.y + 4.0, 3.0, r.h - 8.0, pal.gold);
+        }
+        let plus = Rect::new(r.x + r.w - 44.0, r.y + 8.0, 36.0, 32.0);
+        let minus = Rect::new(plus.x - 48.0, r.y + 8.0, 36.0, 32.0);
+        let name_w = (minus.x - r.x - 54.0).max(80.0);
+        super::menu::text(
+            &super::menu::ellipsis(&picker.targets[i].1, name_w, 18),
+            r.x + 14.0,
+            r.y + 29.0,
+            18.0,
+            if selected || hover {
+                pal.gold_hi
+            } else {
+                pal.text
+            },
+        );
+        super::menu::text_centered(
+            &picker.alloc[i].to_string(),
+            minus.x - 22.0,
+            r.y + 30.0,
+            20.0,
+            if picker.alloc[i] > 0 {
+                pal.gold_hi
+            } else {
+                pal.text_muted
+            },
+        );
+        let plus_hover = super::ui::point_in(plus, mp);
+        if super::ui::button(
+            plus,
+            "+",
+            super::ui::ButtonKind::Secondary,
+            plus_hover,
+            false,
+            remaining > 0,
+            clicked,
+        ) && remaining > 0
+        {
+            picker.alloc[i] += 1;
+            picker.row = i;
+        }
+        let minus_hover = super::ui::point_in(minus, mp);
+        if super::ui::button(
+            minus,
+            "−",
+            super::ui::ButtonKind::Secondary,
+            minus_hover,
+            false,
+            picker.alloc[i] > 0,
+            clicked,
+        ) && picker.alloc[i] > 0
+        {
+            picker.alloc[i] -= 1;
+            picker.row = i;
+        }
+    }
+
+    let btn_y = area.y + area.h - 52.0;
+    let cancel = Rect::new(area.x + 8.0, btn_y, 170.0, 42.0);
+    let confirm = Rect::new(area.x + area.w - 238.0, btn_y, 230.0, 42.0);
+    let used: u8 = picker.alloc.iter().sum();
+    let remaining = 3u8.saturating_sub(used);
+    let cancel_hover = super::ui::point_in(cancel, mp);
+    if super::ui::button(
+        cancel,
+        "Cancelar (Esc)",
+        super::ui::ButtonKind::Secondary,
+        cancel_hover,
+        false,
+        true,
+        clicked,
+    ) {
+        ui.close_modal();
+        return;
+    }
+    let confirm_hover = super::ui::point_in(confirm, mp);
+    let label = if remaining == 0 {
+        "Lanzar (Enter)".to_string()
+    } else {
+        format!("Faltan {remaining} punto(s)")
+    };
+    let confirm_pressed = super::ui::button(
+        confirm,
+        &label,
+        super::ui::ButtonKind::Primary,
+        confirm_hover,
+        false,
+        remaining == 0,
+        clicked,
+    );
+    if remaining == 0
+        && (confirm_pressed || is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::Space))
+    {
+        let allocations: Vec<(crate::entity::EntityId, u8)> = picker
+            .targets
+            .iter()
+            .zip(picker.alloc.iter())
+            .filter(|(_, amount)| **amount > 0)
+            .map(|((id, _), amount)| (*id, *amount))
+            .collect();
+        let spell = picker.spell;
+        ui.light_picker = None;
+        ui.close_modal();
+        ui.push(crate::Action::CastLight { spell, allocations });
+        return;
+    }
+    ui.light_picker = Some(picker);
+}
+
+/// Elección individual de Cuerpo o Mente para Restauración Divina.
+fn draw_prayer_restore(game: &GameState, ui: &mut UiState) {
+    let pal = super::theme::active();
+    let Some(mut picker) = ui.restore_picker.take() else {
+        ui.close_modal();
+        return;
+    };
+    let rows = picker.heroes.len();
+    if rows == 0 {
+        ui.close_modal();
+        return;
+    }
+    let width = (screen_width() - 48.0).min(640.0);
+    let row_h = 58.0;
+    let height = (rows as f32 * row_h + 210.0).clamp(240.0, screen_height() - 60.0);
+    let area =
+        super::menu::modal_frame("Restauración Divina — elige Cuerpo o Mente", width, height);
+    let mouse = mouse_position();
+    let mp = vec2(mouse.0, mouse.1);
+    let clicked = is_mouse_button_pressed(MouseButton::Left);
+    let moved = mouse_delta_position().length() > 0.1;
+
+    super::menu::text(
+        "Cada héroe afectado recupera 1 Cuerpo o 1 Mente (a tu elección).",
+        area.x + 4.0,
+        area.y + 18.0,
+        16.0,
+        pal.text,
+    );
+
+    let list_top = area.y + 32.0;
+    let list_h = (area.h - 40.0 - 66.0).max(row_h);
+    let visible = ((list_h / row_h).floor() as usize).max(1);
+    picker.row = picker.row.min(rows.saturating_sub(1));
+    super::ui::wheel_scroll(&mut ui.modal_scroll, rows, visible);
+    if picker.row < ui.modal_scroll {
+        ui.modal_scroll = picker.row;
+    } else if picker.row >= ui.modal_scroll + visible {
+        ui.modal_scroll = picker.row + 1 - visible;
+    }
+    ui.modal_scroll = ui.modal_scroll.min(rows.saturating_sub(visible));
+
+    if is_key_pressed(KeyCode::Up) && picker.row > 0 {
+        picker.row -= 1;
+    }
+    if is_key_pressed(KeyCode::Down) && picker.row + 1 < rows {
+        picker.row += 1;
+    }
+
+    for slot in 0..visible {
+        let i = ui.modal_scroll + slot;
+        if i >= rows {
+            break;
+        }
+        let (id, name) = &picker.heroes[i];
+        let Some(entity) = game.board.entity(*id) else {
+            continue;
+        };
+        let body_missing = entity.vitality.body < entity.vitality.max_body;
+        let mind_missing = entity.vitality.mind < entity.vitality.max_mind;
+        let r = Rect::new(area.x, list_top + slot as f32 * row_h, area.w, row_h - 6.0);
+        let hover = super::ui::point_in(r, mp);
+        if hover && moved {
+            picker.row = i;
+        }
+        let selected = i == picker.row;
+        super::ui::panel_public(r, hover, selected);
+        if selected {
+            draw_rectangle(r.x, r.y + 4.0, 3.0, r.h - 8.0, pal.gold);
+        }
+        let mind_btn = Rect::new(r.x + r.w - 126.0, r.y + 10.0, 114.0, 32.0);
+        let body_btn = Rect::new(mind_btn.x - 120.0, r.y + 10.0, 114.0, 32.0);
+        let text_w = (body_btn.x - r.x - 24.0).max(90.0);
+        super::menu::text(
+            &super::menu::ellipsis(name, text_w, 18),
+            r.x + 14.0,
+            r.y + 23.0,
+            18.0,
+            if selected || hover {
+                pal.gold_hi
+            } else {
+                pal.text
+            },
+        );
+        super::menu::text(
+            &format!(
+                "Cuerpo {}/{} · Mente {}/{}",
+                entity.vitality.body,
+                entity.vitality.max_body,
+                entity.vitality.mind,
+                entity.vitality.max_mind
+            ),
+            r.x + 14.0,
+            r.y + 42.0,
+            13.0,
+            pal.text_muted,
+        );
+        let body_hover = super::ui::point_in(body_btn, mp);
+        let body_selected = !picker.mind[i];
+        if super::ui::button(
+            body_btn,
+            "Cuerpo",
+            if body_selected {
+                super::ui::ButtonKind::Primary
+            } else {
+                super::ui::ButtonKind::Secondary
+            },
+            body_hover,
+            body_selected,
+            body_missing,
+            clicked,
+        ) && body_missing
+        {
+            picker.mind[i] = false;
+            picker.row = i;
+        }
+        let mind_hover = super::ui::point_in(mind_btn, mp);
+        let mind_selected = picker.mind[i];
+        if super::ui::button(
+            mind_btn,
+            "Mente",
+            if mind_selected {
+                super::ui::ButtonKind::Primary
+            } else {
+                super::ui::ButtonKind::Secondary
+            },
+            mind_hover,
+            mind_selected,
+            mind_missing,
+            clicked,
+        ) && mind_missing
+        {
+            picker.mind[i] = true;
+            picker.row = i;
+        }
+    }
+
+    // Flechas izquierda/derecha cambian la elección de la fila activa.
+    let active = picker.row.min(rows - 1);
+    if let Some((id, _)) = picker.heroes.get(active)
+        && let Some(entity) = game.board.entity(*id)
+    {
+        if is_key_pressed(KeyCode::Left) && entity.vitality.body < entity.vitality.max_body {
+            picker.mind[active] = false;
+        }
+        if is_key_pressed(KeyCode::Right) && entity.vitality.mind < entity.vitality.max_mind {
+            picker.mind[active] = true;
+        }
+    }
+
+    let btn_y = area.y + area.h - 50.0;
+    let cancel = Rect::new(area.x + 8.0, btn_y, 170.0, 42.0);
+    let confirm = Rect::new(area.x + area.w - 238.0, btn_y, 230.0, 42.0);
+    let cancel_hover = super::ui::point_in(cancel, mp);
+    if super::ui::button(
+        cancel,
+        "Cancelar (Esc)",
+        super::ui::ButtonKind::Secondary,
+        cancel_hover,
+        false,
+        true,
+        clicked,
+    ) {
+        ui.close_modal();
+        return;
+    }
+    let confirm_hover = super::ui::point_in(confirm, mp);
+    let confirm_pressed = super::ui::button(
+        confirm,
+        "Conceder (Enter)",
+        super::ui::ButtonKind::Primary,
+        confirm_hover,
+        false,
+        true,
+        clicked,
+    );
+    if confirm_pressed || is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::Space) {
+        let choices: Vec<(crate::entity::EntityId, bool)> = picker
+            .heroes
+            .iter()
+            .zip(picker.mind.iter())
+            .map(|((id, _), mind)| (*id, *mind))
+            .collect();
+        let spell = picker.spell;
+        ui.restore_picker = None;
+        ui.close_modal();
+        ui.push(crate::Action::CastRestore { spell, choices });
+        return;
+    }
+    ui.restore_picker = Some(picker);
 }
 
 /// Elegir un Monstruo visible para un artefacto dirigido.

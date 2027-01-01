@@ -815,6 +815,139 @@ fn barbara_se_normaliza_a_barbarian() {
 }
 
 #[test]
+fn restauracion_divina_deja_elegir_cuerpo_o_mente_a_cada_heroe_de_la_sala() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #########\n\
+         #111#222#\n\
+         #########\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, WarriorPriest, war_hammer\n\
+         Hero, 2, 1, 1, Human, Barbarian, broad_sword\n\
+         Hero, 5, 1, 2, Human, Dwarf, short_sword\n",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let priest = hero_by_class(&board, "WarriorPriest");
+    let ally = hero_by_class(&board, "Barbarian");
+    let other = hero_by_class(&board, "Dwarf");
+    let (priest_body_max, priest_mind_max, ally_body_max, ally_mind_max) = {
+        let p = board.entity(priest).unwrap();
+        let a = board.entity(ally).unwrap();
+        (
+            p.vitality.max_body,
+            p.vitality.max_mind,
+            a.vitality.max_body,
+            a.vitality.max_mind,
+        )
+    };
+    if let Some(e) = board.entity_mut(priest) {
+        e.vitality.body = priest_body_max - 1;
+        e.vitality.mind = priest_mind_max - 1;
+    }
+    if let Some(e) = board.entity_mut(ally) {
+        e.vitality.body = ally_body_max - 1;
+        e.vitality.mind = ally_mind_max;
+    }
+    let other_body_before = {
+        let e = board.entity_mut(other).unwrap();
+        e.vitality.body = e.vitality.max_body - 1;
+        e.vitality.body
+    };
+    give_spells(&mut board, priest, &["Restauración Divina"]);
+    let idx = spell_index(&board, priest, "Restauración Divina");
+    let mut turn = turn_with(6);
+    let mut dice = ScriptedDice::new(vec![]);
+    let choices = vec![(priest, true), (ally, false), (other, false)];
+    let events = board.cast_spell_restore(priest, idx, &choices, Some(&mut turn), &mut dice);
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::SpellCast { spell, text, .. } if spell == "Restauración Divina" && text.contains("Mente") && text.contains("Cuerpo")))
+    );
+    let p = board.entity(priest).unwrap();
+    assert_eq!(p.vitality.mind, priest_mind_max, "el sacerdote elige Mente");
+    assert_eq!(p.vitality.body, priest_body_max - 1, "su Cuerpo no cambia");
+    let a = board.entity(ally).unwrap();
+    assert_eq!(a.vitality.body, ally_body_max, "el aliado elige Cuerpo");
+    assert_eq!(a.vitality.mind, ally_mind_max);
+    assert_eq!(
+        board.entity(other).unwrap().vitality.body,
+        other_body_before,
+        "un héroe de otra habitación no se ve afectado"
+    );
+    assert!(turn.action_taken);
+}
+
+#[test]
+fn luz_purificadora_reparte_dano_entre_enemigos_visibles_y_no_muertos_sin_defensa() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 2, 2, 1, Human, WarriorPriest, war_hammer\n\
+         Enemy, 1, 2, 1, Orc, Warrior, -\n\
+         Enemy, 4, 2, 1, Zombie, Minion, -\n",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let priest = hero_by_class(&board, "WarriorPriest");
+    let orc = enemy_index(&board, 0);
+    let zombie = enemy_index(&board, 1);
+    if let Some(e) = board.entity_mut(orc) {
+        e.vitality.max_body = 5;
+        e.vitality.body = 5;
+    }
+    if let Some(e) = board.entity_mut(zombie) {
+        e.vitality.max_body = 5;
+        e.vitality.body = 5;
+    }
+    give_spells(&mut board, priest, &["Luz purificadora"]);
+    let idx = spell_index(&board, priest, "Luz purificadora");
+    let mut turn = turn_with(6);
+    let mut dice = ScriptedDice::new(vec![DiceFace::BlackShield, DiceFace::BlackShield]);
+
+    // Un reparto que no suma 3 no gasta la acción.
+    let bad = board.cast_spell_light(
+        priest,
+        idx,
+        &[(orc, 1), (zombie, 1)],
+        Some(&mut turn),
+        &mut dice,
+    );
+    assert!(
+        bad.iter()
+            .any(|e| matches!(e, Event::Info(t) if t.contains("exactamente 3")))
+    );
+    assert!(!turn.action_taken);
+
+    // 2 al orco (se defiende con 2 dados negros y bloquea todo) y 1 al
+    // zombi (no-muerto: no tira defensa, aunque hubiera escudos disponibles).
+    let events = board.cast_spell_light(
+        priest,
+        idx,
+        &[(orc, 2), (zombie, 1)],
+        Some(&mut turn),
+        &mut dice,
+    );
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::SpellCast { spell, .. } if spell == "Luz purificadora"))
+    );
+    assert_eq!(board.entity(orc).unwrap().vitality.body, 5);
+    assert_eq!(
+        board.entity(zombie).unwrap().vitality.body,
+        4,
+        "el no-muerto recibe el daño sin defenderse"
+    );
+    assert!(turn.action_taken);
+}
+
+#[test]
 fn victory_modal_draws_body_below_header() {
     // Regresión de maquetación: el cuerpo del modal de victoria no debe
     // comenzar encima de la línea dorada de cabecera.

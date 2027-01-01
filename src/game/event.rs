@@ -73,6 +73,18 @@ pub enum Action {
         spell: usize,
         target: Option<crate::entity::EntityId>,
     },
+    /// Restauración Divina: cada Héroe afectado elige Cuerpo (false) o Mente
+    /// (true) a recuperar.
+    CastRestore {
+        spell: usize,
+        choices: Vec<(crate::entity::EntityId, bool)>,
+    },
+    /// Luz purificadora: reparte exactamente 3 puntos de daño entre enemigos
+    /// visibles (entidad, puntos).
+    CastLight {
+        spell: usize,
+        allocations: Vec<(crate::entity::EntityId, u8)>,
+    },
     /// Genio: abrir una puerta concreta del tablero (dir 0/1 = borde, 2 = casilla).
     CastGenieDoor {
         x: i32,

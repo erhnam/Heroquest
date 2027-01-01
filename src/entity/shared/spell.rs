@@ -170,9 +170,9 @@ pub enum SpellEffect {
     PrayerHeal,
     /// Furia de Sigmar: +1 dado al próximo ataque (+1 extra contra no-muertos).
     PrayerFury,
-    /// Restauración Divina: los héroes de la sala recuperan 1 Cuerpo o Mente.
+    /// Restauración Divina: cada héroe de la sala o sección de pasillo recupera 1 Cuerpo o 1 Mente.
     PrayerRestore,
-    /// Luz purificadora: 3 daños a un enemigo visible; los no-muertos no defienden.
+    /// Luz purificadora: reparte 3 daños entre enemigos visibles; los no-muertos no defienden.
     PrayerLight,
     /// Rectitud de Sigmar: +1 defensa a los héroes de la sala mientras haya enemigos.
     PrayerRighteousness,
@@ -590,13 +590,13 @@ pub fn catalog() -> Vec<Spell> {
         ),
         Spell::new(
             "Restauración Divina",
-            "Todos los héroes de tu habitación o pasillo recuperan 1 Cuerpo o 1 Mente.",
+            "Todos los héroes de tu habitación o sección de pasillo (incluido tú) recuperan 1 Cuerpo o 1 Mente a elección de cada uno.",
             SpellElement::Prayer,
             SpellEffect::PrayerRestore,
         ),
         Spell::new(
             "Luz purificadora",
-            "3 puntos de daño a un enemigo visible; los no-muertos no pueden defenderse.",
+            "Reparte 3 puntos de daño entre uno o más enemigos visibles; se defienden normalmente salvo los no-muertos, que reciben el daño directamente.",
             SpellElement::Prayer,
             SpellEffect::PrayerLight,
         ),

@@ -17,6 +17,10 @@ pub enum Modal {
     AbilityTarget {
         spell: usize,
     },
+    /// Luz purificadora: repartir 3 puntos de daño entre enemigos visibles.
+    PrayerLight,
+    /// Restauración Divina: elegir Cuerpo o Mente para cada héroe afectado.
+    PrayerRestore,
     /// Bandeja de dados: el jugador tira y ve caer las caras reales.
     Dice,
     /// Historial de las últimas tiradas.
@@ -114,6 +118,25 @@ pub struct Toast {
 pub enum ArtifactTargetKind {
     Telekinesis,
     DedoAnillo,
+}
+
+/// Reparto pendiente de Luz purificadora en la interfaz gráfica.
+#[derive(Debug, Clone)]
+pub struct LightPickerState {
+    pub spell: usize,
+    pub targets: Vec<(crate::entity::EntityId, String)>,
+    pub alloc: Vec<u8>,
+    pub row: usize,
+}
+
+/// Elecciones Cuerpo/Mente pendientes de Restauración Divina.
+#[derive(Debug, Clone)]
+pub struct RestorePickerState {
+    pub spell: usize,
+    pub heroes: Vec<(crate::entity::EntityId, String)>,
+    /// `true` = Mente, `false` = Cuerpo.
+    pub mind: Vec<bool>,
+    pub row: usize,
 }
 
 /// Esquema de teclas para mover a los héroes.
@@ -445,6 +468,10 @@ pub struct UiState {
     pub prayer_selection: Vec<usize>,
     /// Grupos elementales marcados por el Mago.
     pub mage_selection: Vec<usize>,
+    /// Estado de reparto de Luz purificadora.
+    pub light_picker: Option<LightPickerState>,
+    /// Estado de elección de Restauración Divina.
+    pub restore_picker: Option<RestorePickerState>,
     /// Opciones de accesibilidad/velocidad.
     pub enemy_anim_dur: f32,
     pub high_contrast: bool,
@@ -525,6 +552,8 @@ impl Default for UiState {
             prayer_hero: None,
             prayer_selection: Vec::new(),
             mage_selection: Vec::new(),
+            light_picker: None,
+            restore_picker: None,
             enemy_anim_dur: 0.28,
             high_contrast: false,
             font_scale: 1.0,
@@ -577,6 +606,8 @@ impl UiState {
         self.shop_scroll = 0;
         self.sheet_scroll = 0;
         self.journal_scroll = 0;
+        self.light_picker = None;
+        self.restore_picker = None;
     }
 
     /// Añade una nota al diario de misión (sin duplicados).

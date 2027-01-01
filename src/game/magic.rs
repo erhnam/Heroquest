@@ -6,6 +6,13 @@ use crate::game::event::Event;
 use crate::map::Tile;
 use crate::turn::HeroTurnState;
 
+/// Decisiones adicionales que algunas plegarias piden antes de resolver.
+#[derive(Clone, Copy, Default)]
+struct CastResolution<'a> {
+    light_allocations: Option<&'a [(EntityId, u8)]>,
+    restore_choices: Option<&'a [(EntityId, bool)]>,
+}
+
 impl Board {
     /// Lanza un hechizo. Los hechizos son de un solo uso por misión.
     pub fn cast_spell(
@@ -13,6 +20,85 @@ impl Board {
         caster: EntityId,
         spell_index: usize,
         target: Option<EntityId>,
+        turn: Option<&mut HeroTurnState>,
+        dice: &mut dyn crate::dice::Dice,
+    ) -> Vec<Event> {
+        self.cast_spell_inner(
+            caster,
+            spell_index,
+            target,
+            CastResolution::default(),
+            turn,
+            dice,
+        )
+    }
+
+    /// Luz purificadora: reparte 3 puntos de daño entre enemigos visibles.
+    pub fn cast_spell_light(
+        &mut self,
+        caster: EntityId,
+        spell_index: usize,
+        allocations: &[(EntityId, u8)],
+        turn: Option<&mut HeroTurnState>,
+        dice: &mut dyn crate::dice::Dice,
+    ) -> Vec<Event> {
+        let Some(first) = allocations.first().map(|(id, _)| *id) else {
+            return vec![Event::Info(
+                "Luz purificadora debe repartir 3 puntos de daño entre enemigos visibles.".into(),
+            )];
+        };
+        self.cast_spell_inner(
+            caster,
+            spell_index,
+            Some(first),
+            CastResolution {
+                light_allocations: Some(allocations),
+                restore_choices: None,
+            },
+            turn,
+            dice,
+        )
+    }
+
+    /// Restauración Divina: cada héroe de la sala/pasillo elige Cuerpo o Mente.
+    pub fn cast_spell_restore(
+        &mut self,
+        caster: EntityId,
+        spell_index: usize,
+        choices: &[(EntityId, bool)],
+        turn: Option<&mut HeroTurnState>,
+        dice: &mut dyn crate::dice::Dice,
+    ) -> Vec<Event> {
+        self.cast_spell_inner(
+            caster,
+            spell_index,
+            Some(caster),
+            CastResolution {
+                light_allocations: None,
+                restore_choices: Some(choices),
+            },
+            turn,
+            dice,
+        )
+    }
+
+    /// Héroes vivos en la misma habitación o sección de pasillo que el lanzador.
+    pub fn prayer_restore_allies(&self, caster: EntityId) -> Vec<EntityId> {
+        if self.entity(caster).is_none() {
+            return Vec::new();
+        }
+        self.living_heroes()
+            .into_iter()
+            .filter(|id| self.same_room_or_corridor_section(caster, *id))
+            .collect()
+    }
+
+    fn cast_spell_inner(
+        &mut self,
+        caster: EntityId,
+        spell_index: usize,
+        target: Option<EntityId>,
+        options: CastResolution<'_>,
         mut turn: Option<&mut HeroTurnState>,
         dice: &mut dyn crate::dice::Dice,
     ) -> Vec<Event> {
@@ -213,6 +299,45 @@ impl Board {
         if !visible {
             events.push(Event::Info("El objetivo no está a la vista.".into()));
             return events;
+        }
+
+        // Luz purificadora: valida el reparto antes de consumir la acción.
+        let mut light_plan: Option<Vec<(EntityId, u8)>> = None;
+        if spell.effect == SpellEffect::PrayerLight {
+            let mut plan: Vec<(EntityId, u8)> = Vec::new();
+            match options.light_allocations {
+                Some(list) => {
+                    for (id, amount) in list {
+                        if *amount == 0 {
+                            continue;
+                        }
+                        if let Some((_, total)) = plan.iter_mut().find(|(eid, _)| eid == id) {
+                            *total = total.saturating_add(*amount);
+                        } else {
+                            plan.push((*id, *amount));
+                        }
+                    }
+                }
+                None => plan.push((target_id, 3)),
+            }
+            let total: u16 = plan.iter().map(|(_, amount)| u16::from(*amount)).sum();
+            if plan.is_empty() || total != 3 {
+                events.push(Event::Info(
+                    "Luz purificadora debe repartir exactamente 3 puntos de daño.".into(),
+                ));
+                return events;
+            }
+            let all_valid = plan.iter().all(|(id, _)| {
+                self.entity(*id)
+                    .is_some_and(|e| e.is_enemy() && e.is_alive() && self.can_see(caster, e.id))
+            });
+            if !all_valid {
+                events.push(Event::Info(
+                    "Luz purificadora solo puede repartirse entre enemigos visibles.".into(),
+                ));
+                return events;
+            }
+            light_plan = Some(plan);
         }
 
         let target_name = target_entity.name().to_string();
@@ -1214,61 +1339,96 @@ impl Board {
                 }
             }
             SpellEffect::PrayerRestore => {
-                let caster_pos = self.entity(caster).map(|e| e.position);
-                let room = caster_pos.map(|p| self.map.room_id_at(p.x, p.y));
-                let Some(room) = room else {
-                    return events;
-                };
-                let allies: Vec<EntityId> = self
-                    .living_heroes()
-                    .into_iter()
-                    .filter(|id| {
-                        self.entity(*id).is_some_and(|e| {
-                            self.map.room_id_at(e.position.x, e.position.y) == room
-                        })
-                    })
-                    .collect();
-                let mut restored = 0;
+                let allies = self.prayer_restore_allies(caster);
+                let explicit = options.restore_choices.unwrap_or(&[]);
+                let mut parts: Vec<String> = Vec::new();
                 for ally in allies {
-                    if let Some(entity) = self.entity_mut(ally) {
-                        if entity.vitality.body < entity.vitality.max_body {
-                            entity.vitality.body += 1;
-                            restored += 1;
-                        } else if entity.vitality.mind < entity.vitality.max_mind {
-                            entity.vitality.mind += 1;
-                            restored += 1;
+                    let Some((name, body_missing, mind_missing)) = self.entity(ally).map(|e| {
+                        (
+                            e.name().to_string(),
+                            e.vitality.body < e.vitality.max_body,
+                            e.vitality.mind < e.vitality.max_mind,
+                        )
+                    }) else {
+                        continue;
+                    };
+                    if !body_missing && !mind_missing {
+                        continue;
+                    }
+                    let want_mind = explicit
+                        .iter()
+                        .find(|(id, _)| *id == ally)
+                        .map(|(_, mind)| *mind)
+                        .unwrap_or(!body_missing);
+                    let applied = if let Some(entity) = self.entity_mut(ally) {
+                        if want_mind {
+                            if entity.vitality.mind < entity.vitality.max_mind {
+                                entity.vitality.mind += 1;
+                                true
+                            } else {
+                                false
+                            }
+                        } else {
+                            let before = entity.vitality.body;
+                            entity.heal(1);
+                            entity.vitality.body > before
                         }
+                    } else {
+                        false
+                    };
+                    if applied {
+                        let stat = if want_mind { "Mente" } else { "Cuerpo" };
+                        parts.push(format!("{name} +1 {stat}"));
                     }
                 }
-                text = format!("{restored} Puntos restaurados en la sala");
+                text = if parts.is_empty() {
+                    "no había puntos que restaurar".into()
+                } else {
+                    parts.join(", ")
+                };
             }
             SpellEffect::PrayerLight => {
                 if !target_is_enemy {
                     valid_target = false;
                 } else {
-                    let undead = matches!(
-                        crate::entity::enemy::normalize_race(&target_entity.identity.race).as_str(),
-                        "skeleton" | "zombie" | "mummy"
-                    );
-                    let defense = if undead {
-                        0
-                    } else {
-                        target_entity.defense_dice()
-                    };
-                    let blocks = if defense == 0 {
-                        0
-                    } else {
-                        crate::dice::roll_defense(dice, defense, target_is_hero)
-                    };
-                    let damage = 3u8.saturating_sub(blocks);
-                    if let Some(entity) = self.entity_mut(target_id) {
-                        entity.take_damage(damage);
+                    let plan = light_plan.take().unwrap_or_else(|| vec![(target_id, 3)]);
+                    let mut parts: Vec<String> = Vec::new();
+                    for (id, allocated) in plan {
+                        let Some(foe) = self.entity(id) else {
+                            continue;
+                        };
+                        if foe.only_spirit_blade {
+                            parts.push(format!("{} es inmune", foe.name()));
+                            continue;
+                        }
+                        let undead = crate::entity::enemy::is_undead_race(&foe.identity.race);
+                        let defense_dice = if undead { 0 } else { foe.defense_dice() };
+                        let faces = if defense_dice == 0 {
+                            Vec::new()
+                        } else {
+                            crate::dice::roll_defense_faces(dice, defense_dice, false)
+                        };
+                        let blocks = faces.iter().filter(|f| f.is_black()).count() as u8;
+                        let damage = allocated.saturating_sub(blocks);
+                        let name = foe.name().to_string();
+                        if let Some(entity) = self.entity_mut(id) {
+                            entity.take_damage(damage);
+                        }
+                        let killed = self.entity(id).is_some_and(|e| !e.is_alive());
+                        let detail = if undead {
+                            format!("{name} recibe {damage} sin defensa")
+                        } else if blocks > 0 {
+                            format!("{name} recibe {damage} ({blocks} bloqueado(s))")
+                        } else {
+                            format!("{name} recibe {damage}")
+                        };
+                        parts.push(if killed {
+                            format!("{detail}, ¡eliminado!")
+                        } else {
+                            detail
+                        });
                     }
-                    text = if undead {
-                        format!("la luz abrasa al no-muerto: {damage} de daño sin defensa")
-                    } else {
-                        format!("la luz inflige {damage} de daño")
-                    };
+                    text = parts.join("; ");
                 }
             }
             SpellEffect::PrayerRighteousness => {

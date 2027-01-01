@@ -212,6 +212,12 @@ pub struct PendingCast {
     pub caster: EntityId,
     pub kind: PendingCastKind,
     pub target: Option<EntityId>,
+    /// Reparto de daño pendiente de Luz purificadora (vacío para el resto).
+    #[serde(default)]
+    pub light_allocations: Vec<(EntityId, u8)>,
+    /// Elecciones Cuerpo/Mente pendientes de Restauración Divina.
+    #[serde(default)]
+    pub restore_choices: Vec<(EntityId, bool)>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -1063,6 +1069,51 @@ impl GameState {
         format!("Misión {}/{}", self.mission_index + 1, self.missions.len())
     }
 
+    /// Prepara la carta de un hechizo del Héroe activo antes de resolverlo.
+    /// Devuelve los eventos a publicar, o `None` si no procede (no hay héroe,
+    /// índice inválido o ya hay otra carta abierta).
+    fn begin_pending_spell_card(
+        &mut self,
+        spell_index: usize,
+        target: Option<EntityId>,
+        light_allocations: Vec<(EntityId, u8)>,
+        restore_choices: Vec<(EntityId, bool)>,
+    ) -> Option<Vec<Event>> {
+        if self.pending_cast.is_some() {
+            return None;
+        }
+        let caster = self.active_hero?;
+        let (name, title, text) = {
+            let entity = self.board.entity(caster)?;
+            let sp = entity.spells.get(spell_index)?;
+            let name = entity.name().to_string();
+            let title = crate::game::cartas::titulo_o(&sp.name, &sp.name).to_string();
+            let tipo = match sp.element {
+                crate::entity::shared::spell::SpellElement::Style
+                | crate::entity::shared::spell::SpellElement::Deed => "Habilidad",
+                _ => "Hechizo de Héroe",
+            };
+            let text =
+                crate::game::cartas::texto_o_tipo(&sp.name, tipo, &sp.description).to_string();
+            (name, title, text)
+        };
+        if let Some(reason) = self.cast_block_reason() {
+            return Some(vec![Event::Blocked {
+                hero: caster,
+                name,
+                reason,
+            }]);
+        }
+        self.pending_cast = Some(PendingCast {
+            caster,
+            kind: PendingCastKind::Spell(spell_index),
+            target,
+            light_allocations,
+            restore_choices,
+        });
+        Some(vec![Event::CardShown { name, title, text }])
+    }
+
     pub fn apply(&mut self, action: crate::game::Action) -> Vec<Event> {
         let mut events = Vec::new();
         // Mensaje de efecto modal: el efecto queda pausado hasta OK/Enter.
@@ -1164,35 +1215,30 @@ impl GameState {
                 return self.events.clone();
             }
             crate::game::Action::Cast { spell, target } => {
-                if self.pending_cast.is_none()
-                    && let Some(caster) = self.active_hero
-                    && let Some(entity) = self.board.entity(caster)
-                    && let Some(sp) = entity.spells.get(*spell)
+                if let Some(mut shown) =
+                    self.begin_pending_spell_card(*spell, *target, Vec::new(), Vec::new())
                 {
-                    let name = entity.name().to_string();
-                    if let Some(reason) = self.cast_block_reason() {
-                        events.push(Event::Blocked {
-                            hero: caster,
-                            name,
-                            reason,
-                        });
-                        self.commit(events);
-                        return self.events.clone();
-                    }
-                    let title = crate::game::cartas::titulo_o(&sp.name, &sp.name).to_string();
-                    let tipo = match sp.element {
-                        crate::entity::shared::spell::SpellElement::Style
-                        | crate::entity::shared::spell::SpellElement::Deed => "Habilidad",
-                        _ => "Hechizo de Héroe",
-                    };
-                    let text = crate::game::cartas::texto_o_tipo(&sp.name, tipo, &sp.description)
-                        .to_string();
-                    self.pending_cast = Some(PendingCast {
-                        caster,
-                        kind: PendingCastKind::Spell(*spell),
-                        target: *target,
-                    });
-                    events.push(Event::CardShown { name, title, text });
+                    events.append(&mut shown);
+                    self.commit(events);
+                    return self.events.clone();
+                }
+            }
+            crate::game::Action::CastLight { spell, allocations } => {
+                let target = allocations.first().map(|(id, _)| *id);
+                if let Some(mut shown) =
+                    self.begin_pending_spell_card(*spell, target, allocations.clone(), Vec::new())
+                {
+                    events.append(&mut shown);
+                    self.commit(events);
+                    return self.events.clone();
+                }
+            }
+            crate::game::Action::CastRestore { spell, choices } => {
+                let target = self.active_hero;
+                if let Some(mut shown) =
+                    self.begin_pending_spell_card(*spell, target, Vec::new(), choices.clone())
+                {
+                    events.append(&mut shown);
                     self.commit(events);
                     return self.events.clone();
                 }
@@ -1224,6 +1270,8 @@ impl GameState {
                         caster,
                         kind: PendingCastKind::Scroll(*scroll),
                         target: *target,
+                        light_allocations: Vec::new(),
+                        restore_choices: Vec::new(),
                     });
                     events.push(Event::CardShown {
                         name: caster_name,
@@ -1333,6 +1381,18 @@ impl GameState {
         let action = if matches!(action, crate::game::Action::ResolveCard) {
             if let Some(pending) = self.pending_cast.take() {
                 match pending.kind {
+                    PendingCastKind::Spell(spell) if !pending.light_allocations.is_empty() => {
+                        crate::game::Action::CastLight {
+                            spell,
+                            allocations: pending.light_allocations,
+                        }
+                    }
+                    PendingCastKind::Spell(spell) if !pending.restore_choices.is_empty() => {
+                        crate::game::Action::CastRestore {
+                            spell,
+                            choices: pending.restore_choices,
+                        }
+                    }
                     PendingCastKind::Spell(spell) => crate::game::Action::Cast {
                         spell,
                         target: pending.target,
@@ -1520,6 +1580,24 @@ impl GameState {
                     hero_id,
                     spell,
                     target,
+                    Some(&mut self.turn),
+                    &mut *self.dice,
+                ));
+            }
+            crate::game::Action::CastLight { spell, allocations } => {
+                events.extend(self.board.cast_spell_light(
+                    hero_id,
+                    spell,
+                    &allocations,
+                    Some(&mut self.turn),
+                    &mut *self.dice,
+                ));
+            }
+            crate::game::Action::CastRestore { spell, choices } => {
+                events.extend(self.board.cast_spell_restore(
+                    hero_id,
+                    spell,
+                    &choices,
                     Some(&mut self.turn),
                     &mut *self.dice,
                 ));
