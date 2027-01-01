@@ -1,3 +1,13 @@
+//! Render del tablero de juego.
+//!
+//! Arquitectura incremental (E6): la cámara (`layout_for_view`/`update_camera`)
+//! se calcula aparte; `draw` orquesta una capa estática cacheada en
+//! `RenderTarget` (fondo, suelo, niebla con memoria, muros, puertas y muebles)
+//! y una capa dinámica (resaltados, luz, haces, entidades, aros, FX y cursor).
+//! Los overlays de ficha viven en helpers por tipo (`draw_hero_overlays`,
+//! `draw_ally_overlays`, `draw_enemy_overlays`). Las primitivas compartidas
+//! con el editor y el resto de UI están en `assets` y `theme`.
+
 use crate::entity::{Entity, EntityType};
 use crate::game::{GameState, Phase};
 use crate::map::{Tile, TrapType};
@@ -169,6 +179,32 @@ fn tile_color(
         }
         None => palette.void,
     }
+}
+
+/// Color seguro de una casilla recordada: penumbra desaturada y sin
+/// distinguir trampas/fosos/puertas secretas del suelo o muro genérico.
+fn remembered_tile_color(
+    map: &crate::map::Map,
+    x: i32,
+    y: i32,
+    ux: usize,
+    uy: usize,
+    palette: &Palette,
+) -> Color {
+    if map.visible[uy][ux] {
+        return tile_color(map, x, y, ux, uy, palette);
+    }
+    let base = match map.tile_at(x, y) {
+        Some(Tile::Wall) | Some(Tile::Blocked) => palette.wall,
+        Some(Tile::Door { .. }) | Some(Tile::SecretDoor { .. }) => palette.door,
+        Some(Tile::Stairs)
+        | Some(Tile::Floor)
+        | Some(Tile::Trap { .. })
+        | Some(Tile::Pit { .. }) => checker(x, y, palette),
+        None => palette.void,
+    };
+    let grey = theme::desaturate(base, 0.75);
+    theme::mix(grey, palette.void, 0.68)
 }
 
 /// ¿La casilla debe mostrar debajo el arte de la ficha de habitación?
@@ -784,18 +820,15 @@ fn draw_floor_flashes(ui: &UiState, layout: &BoardLayout) {
     }
 }
 
-pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super::assets::Assets) {
-    let map = ui.pending_map.as_ref().unwrap_or(&game.board.map);
-    // Sacudida muy leve (hash/impactos), solo visual; nunca con reduce_motion.
-    let now = get_time();
-    let (shx, shy) = super::fx::shake_offset(ui, now);
-    let layout = &BoardLayout {
-        ox: layout.ox + shx,
-        oy: layout.oy + shy,
-        tile: layout.tile,
-    };
+fn draw_static_world(
+    game: &GameState,
+    ui: &UiState,
+    layout: &BoardLayout,
+    map: &crate::map::Map,
+    palette: &Palette,
+    assets: &super::assets::Assets,
+) {
     let tile = layout.tile;
-    let palette = theme::palette(ui.high_contrast, ui.colorblind);
     let board_w = map.width as f32 * tile;
     let board_h = map.height as f32 * tile;
     // Límites visibles para no dibujar celdas fuera de pantalla (culling).
@@ -910,8 +943,23 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
             let py = layout.oy + y as f32 * tile;
             let ux = x as usize;
             let uy = y as usize;
-            draw_rectangle(px, py, tile, tile, tile_color(map, x, y, ux, uy, &palette));
-            if map.is_visible(x, y)
+            let visible = map.is_visible(x, y);
+            let remembered = !visible
+                && ui
+                    .seen
+                    .get(uy)
+                    .and_then(|row| row.get(ux))
+                    .copied()
+                    .unwrap_or(false);
+            let base_color = if visible {
+                tile_color(map, x, y, ux, uy, palette)
+            } else if remembered {
+                remembered_tile_color(map, x, y, ux, uy, palette)
+            } else {
+                palette.void
+            };
+            draw_rectangle(px, py, tile, tile, base_color);
+            if (visible || remembered)
                 && map.tile_at(x, y).is_some_and(|t| tile_takes_room_art(*t))
                 && let Some(rt) = map.room_tile_at_cell(x, y)
             {
@@ -1037,6 +1085,12 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
                     }
                 }
             }
+            // Celdas recordadas: penumbra desaturada, sin iconos ni detalles
+            // que delaten trampas, puertas secretas o entes no activos.
+            if remembered {
+                let shade = theme::with_alpha(theme::mix(palette.void, palette.wall, 0.35), 0.72);
+                draw_rectangle(px, py, tile, tile, shade);
+            }
             // Cuadrícula tenue: solo cuando la casilla es suficientemente
             // grande; a tamaños pequeños el ruido tapa el dibujo.
             if tile >= 18.0 {
@@ -1066,11 +1120,6 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
         }
     }
 
-    // Orden de capas: fondo/mesa → suelo y arte de sala → resaltados de
-    // suelo → muros/puertas → escaleras/muebles → fichas → aros/estados → FX
-    // → cursor/hover. Los resaltados y flashes van antes del arte sólido.
-    draw_floor_highlights(game, ui, layout, map, &palette);
-
     // Muros y puertas de borde (modelo del tablero): se dibujan entre
     // casillas, así las salas conservan el tamaño exacto del plano.
     let wall_w = (tile * 0.11).max(2.0);
@@ -1085,10 +1134,34 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
                 if map.tile_at(nx, ny).is_none() {
                     continue;
                 }
+                let nb_visible = map.is_visible(nx, ny);
                 // El borde se dibuja si se ve cualquiera de las dos casillas:
                 // así la puerta aparece al asomarse al pasillo, al abrir una
                 // sala o al revelarse la habitación, pero no flota en la niebla.
-                if !here_visible && !map.is_visible(nx, ny) {
+                if !here_visible && !nb_visible {
+                    let here_seen = ui
+                        .seen
+                        .get(y as usize)
+                        .and_then(|r| r.get(x as usize))
+                        .copied()
+                        .unwrap_or(false);
+                    let nb_seen = ny >= 0
+                        && nx >= 0
+                        && ui
+                            .seen
+                            .get(ny as usize)
+                            .and_then(|r| r.get(nx as usize))
+                            .copied()
+                            .unwrap_or(false);
+                    if !(here_seen || nb_seen) {
+                        continue;
+                    }
+                    // Muro recordado en penumbra: sin revelar puertas ni
+                    // secretas ni el estado abierto/cerrado.
+                    if map.door_between(x, y, nx, ny).is_some() || map.edge_blocked(x, y, nx, ny) {
+                        let dark = theme::mix(wall_col, palette.void, 0.62);
+                        draw_wall_segment(px, py, tile, dir, wall_w, dark);
+                    }
                     continue;
                 }
                 if let Some(i) = map.door_between(x, y, nx, ny) {
@@ -1315,10 +1388,92 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
             }
         }
     }
+}
 
+/// Luz cálida muy suave en el suelo alrededor de los héroes visibles
+/// (viñeta sutil, sin glow moderno).
+fn draw_hero_lighting(
+    game: &GameState,
+    ui: &UiState,
+    layout: &BoardLayout,
+    map: &crate::map::Map,
+    palette: &Palette,
+) {
+    let tile = layout.tile;
+    let _ = ui;
+    for entity in &game.board.entities {
+        if !entity.is_hero() || !entity.is_alive() {
+            continue;
+        }
+        let (x, y) = (entity.position.x, entity.position.y);
+        if !map.is_visible(x, y) {
+            continue;
+        }
+        let cx = layout.ox + (x as f32 + 0.5) * tile;
+        let cy = layout.oy + (y as f32 + 0.5) * tile;
+        for i in 0..4 {
+            let r = tile * (0.55 + i as f32 * 0.42);
+            let alpha = 0.028 * (1.0 - i as f32 / 4.5);
+            draw_circle(cx, cy, r, theme::with_alpha(palette.amber, alpha));
+        }
+    }
+}
+
+/// Fade breve al revelar casillas nuevas (reduce_motion lo omite).
+fn draw_reveal_fades(ui: &UiState, layout: &BoardLayout, map: &crate::map::Map) {
+    if ui.reduce_motion {
+        return;
+    }
+    let now = get_time();
+    let tile = layout.tile;
+    let fade_dur = 0.35;
+    for (y, row) in ui.revealed_at.iter().enumerate() {
+        for (x, &at) in row.iter().enumerate() {
+            if at <= 0.0 {
+                continue;
+            }
+            let age = now - at;
+            if !(0.0..fade_dur).contains(&age) {
+                continue;
+            }
+            if !map.is_visible(x as i32, y as i32) {
+                continue;
+            }
+            let k = (1.0 - (age / fade_dur) as f32).clamp(0.0, 1.0);
+            let px = layout.ox + x as f32 * tile;
+            let py = layout.oy + y as f32 * tile;
+            draw_rectangle(
+                px,
+                py,
+                tile,
+                tile,
+                theme::with_alpha(theme::active().void, 0.62 * k),
+            );
+        }
+    }
+}
+
+fn draw_dynamic_world(
+    game: &GameState,
+    ui: &UiState,
+    layout: &BoardLayout,
+    map: &crate::map::Map,
+    palette: &Palette,
+    assets: &super::assets::Assets,
+) {
+    let view_top = super::toolbar::TOP_H;
+    let tile = layout.tile;
+    let now = get_time();
+    // Capa dinámica: resaltados de suelo, luz cálida, revelado, haces,
+    // entidades, estados/aros, FX y cursor. Nunca se cachea.
+    // Orden de capas: fondo/mesa → suelo y arte de sala → resaltados de
+    // suelo → muros/puertas → escaleras/muebles → fichas → aros/estados → FX
+    // → cursor/hover. Los resaltados y flashes van antes del arte sólido.
+    draw_floor_highlights(game, ui, layout, map, palette);
+    draw_hero_lighting(game, ui, layout, map, palette);
+    draw_reveal_fades(ui, layout, map);
     // Haces de hechizo: azul si lanza un héroe, morado si lanza Zargon.
     // El haz recorre la línea desde el lanzador hasta el objetivo.
-    let now = get_time();
     for fx in &ui.spell_fx {
         let age = (now - fx.t0) as f32;
         if age > fx.dur {
@@ -1618,6 +1773,227 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
         );
         draw_rectangle_lines(px, py, tile, tile, 3.0, palette.selection);
     }
+}
+
+/// Clave de invalidación de la capa estática: tamaño de ventana, zoom/paneo,
+/// tema, visibilidad, salas/puertas/trampas, muebles, `pending_map`, tablero,
+/// memoria `seen` y modo depuración.
+fn static_cache_key(
+    game: &GameState,
+    ui: &UiState,
+    layout: &BoardLayout,
+    map: &crate::map::Map,
+    palette: &Palette,
+    assets: &super::assets::Assets,
+) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    screen_width().to_bits().hash(&mut h);
+    screen_height().to_bits().hash(&mut h);
+    layout.ox.to_bits().hash(&mut h);
+    layout.oy.to_bits().hash(&mut h);
+    layout.tile.to_bits().hash(&mut h);
+    ui.high_contrast.hash(&mut h);
+    ui.colorblind.hash(&mut h);
+    ui.debug_revealed.hash(&mut h);
+    ui.pending_map.is_some().hash(&mut h);
+    assets.generation().hash(&mut h);
+    let _ = palette;
+    map.width.hash(&mut h);
+    map.height.hash(&mut h);
+    for row in &map.visible {
+        row.hash(&mut h);
+    }
+    for row in &ui.seen {
+        row.hash(&mut h);
+    }
+    for tile in &map.tiles {
+        hash_tile(tile, &mut h);
+    }
+    map.active_rooms.hash(&mut h);
+    for door in &map.doors {
+        door.x.hash(&mut h);
+        door.y.hash(&mut h);
+        door.dir.hash(&mut h);
+        door.open.hash(&mut h);
+        door.secret.hash(&mut h);
+        door.was_secret.hash(&mut h);
+        door.double.hash(&mut h);
+    }
+    for f in &map.furniture {
+        f.name.hash(&mut h);
+        f.x.hash(&mut h);
+        f.y.hash(&mut h);
+        f.width.hash(&mut h);
+        f.height.hash(&mut h);
+        f.rotation.hash(&mut h);
+        if let Some(t) = &f.trap {
+            t.active.hash(&mut h);
+            t.discovered.hash(&mut h);
+        }
+    }
+    for rt in &map.room_tiles {
+        rt.room.hash(&mut h);
+        rt.image.hash(&mut h);
+        rt.x.hash(&mut h);
+        rt.y.hash(&mut h);
+        rt.w.hash(&mut h);
+        rt.h.hash(&mut h);
+        rt.rotation.hash(&mut h);
+    }
+    for e in &map.entries {
+        e.hash(&mut h);
+    }
+    for l in &game.board.loot {
+        l.pos.x.hash(&mut h);
+        l.pos.y.hash(&mut h);
+        l.gold.hash(&mut h);
+    }
+    for p in &game.board.abrojos {
+        p.x.hash(&mut h);
+        p.y.hash(&mut h);
+    }
+    for ice in &game.board.ice_cells {
+        ice.x.hash(&mut h);
+        ice.y.hash(&mut h);
+        ice.skulls.hash(&mut h);
+    }
+    h.finish()
+}
+
+fn hash_tile<H: std::hash::Hasher>(tile: &Tile, h: &mut H) {
+    use std::hash::Hash;
+    std::mem::discriminant(tile).hash(h);
+    match tile {
+        Tile::Door { open } => open.hash(h),
+        Tile::SecretDoor { discovered, open } => {
+            discovered.hash(h);
+            open.hash(h);
+        }
+        Tile::Trap {
+            kind,
+            discovered,
+            active,
+            identified,
+        } => {
+            (*kind as u8).hash(h);
+            discovered.hash(h);
+            active.hash(h);
+            identified.hash(h);
+        }
+        Tile::Pit {
+            discovered,
+            active,
+            identified,
+        } => {
+            discovered.hash(h);
+            active.hash(h);
+            identified.hash(h);
+        }
+        Tile::Floor | Tile::Wall | Tile::Blocked | Tile::Stairs => {}
+    }
+}
+
+struct BoardStaticCache {
+    key: u64,
+    w: u32,
+    h: u32,
+    target: RenderTarget,
+}
+
+thread_local! {
+    static BOARD_STATIC_CACHE: std::cell::RefCell<Option<BoardStaticCache>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// Dibuja la capa estática en un `RenderTarget` cacheado (fallback: dibujo
+/// directo si no hay target disponible). Se evita rehacer el tablero grande
+/// cuando solo cambian fichas, FX o el cursor.
+fn static_cache_frame(
+    game: &GameState,
+    ui: &UiState,
+    layout: &BoardLayout,
+    map: &crate::map::Map,
+    palette: &Palette,
+    assets: &super::assets::Assets,
+) -> Option<Texture2D> {
+    let sw = screen_width().max(1.0);
+    let sh = screen_height().max(1.0);
+    // Render target a resolución física (DPI) para no perder nitidez; la
+    // cámara sigue trabajando en coordenadas lógicas de pantalla.
+    let dpi = screen_dpi_scale().max(1.0);
+    let w = (sw * dpi).round() as u32;
+    let h = (sh * dpi).round() as u32;
+    if w == 0 || h == 0 {
+        return None;
+    }
+    let key = static_cache_key(game, ui, layout, map, palette, assets);
+    let (target, needs_render) = BOARD_STATIC_CACHE.with(|cell| {
+        let mut opt = cell.borrow_mut();
+        let same_size = opt.as_ref().is_some_and(|c| c.w == w && c.h == h);
+        let needs_render = !same_size || opt.as_ref().is_none_or(|c| c.key != key);
+        if needs_render {
+            if same_size {
+                if let Some(c) = opt.as_mut() {
+                    c.key = key;
+                }
+            } else {
+                let rt = render_target(w, h);
+                rt.texture.set_filter(FilterMode::Linear);
+                *opt = Some(BoardStaticCache {
+                    key,
+                    w,
+                    h,
+                    target: rt,
+                });
+            }
+        }
+        (opt.as_ref().map(|c| c.target.clone()), needs_render)
+    });
+    let target = target?;
+    if needs_render {
+        let camera = Camera2D {
+            zoom: vec2(2.0 / sw, 2.0 / sh),
+            target: vec2(sw / 2.0, sh / 2.0),
+            render_target: Some(target.clone()),
+            ..Default::default()
+        };
+        set_camera(&camera);
+        clear_background(palette.void);
+        draw_static_world(game, ui, layout, map, palette, assets);
+        set_default_camera();
+    }
+    Some(target.texture)
+}
+
+pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super::assets::Assets) {
+    let map = ui.pending_map.as_ref().unwrap_or(&game.board.map);
+    // Sacudida muy leve (hash/impactos), solo visual; nunca con reduce_motion.
+    let now = get_time();
+    let (shx, shy) = super::fx::shake_offset(ui, now);
+    let layout = &BoardLayout {
+        ox: layout.ox + shx,
+        oy: layout.oy + shy,
+        tile: layout.tile,
+    };
+    let palette = theme::palette(ui.high_contrast, ui.colorblind);
+    // E6: capa estática separada de la dinámica y cacheada por clave.
+    if let Some(tex) = static_cache_frame(game, ui, layout, map, &palette, assets) {
+        draw_texture_ex(
+            &tex,
+            0.0,
+            0.0,
+            WHITE,
+            DrawTextureParams {
+                dest_size: Some(vec2(screen_width(), screen_height())),
+                flip_y: true,
+                ..Default::default()
+            },
+        );
+    } else {
+        draw_static_world(game, ui, layout, map, &palette, assets);
+    }
+    draw_dynamic_world(game, ui, layout, map, &palette, assets);
 }
 
 /// Puntero de espada (modo ataque): sustituye al puntero del sistema y se

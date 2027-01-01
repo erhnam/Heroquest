@@ -291,6 +291,9 @@ pub async fn run() {
     if !missing.is_empty() {
         eprintln!("PNG no encontrados (fallback a letras): {missing:?}");
     }
+    if std::env::var_os("ROLEGAME_ASSET_STATS").is_some() {
+        eprintln!("Assets: {:?}", assets.stats());
+    }
     // Arranca maximizado (ventana que ocupa la pantalla), sin pantalla completa.
     let (sw, sh) = macroquad::miniquad::window::screen_size();
     macroquad::window::request_new_screen_size((sw - 40.0).max(800.0), (sh - 90.0).max(600.0));
@@ -327,6 +330,8 @@ pub async fn run() {
         if let Some(next) = transition {
             screen = next;
         }
+        // Carga perezosa fuera del dibujo: el render solo encola rutas.
+        assets.preload_pending();
         next_frame().await
     }
 }

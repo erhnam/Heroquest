@@ -5,7 +5,7 @@
 //! no carga, el dibujado usa el glifo de letra anterior (fallback).
 
 use macroquad::prelude::*;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::io::Read;
 use std::sync::{Mutex, OnceLock};
@@ -471,7 +471,32 @@ pub struct Assets {
     lazy_failed: RefCell<HashSet<String>>,
     /// Texturas con contorno oscuro cálido horneado por CPU, cacheadas por ruta.
     outlined: RefCell<HashMap<String, Texture2D>>,
-    outline_failed: RefCell<HashSet<String>>,
+    /// Rutas pedidas durante el render que se cargarán fuera del draw.
+    pending: RefCell<Vec<String>>,
+    queued: RefCell<HashSet<String>>,
+    /// Contador de cargas perezosas resueltas (invalida cachés de render).
+    generation: Cell<u64>,
+}
+
+/// Estadísticas de carga (para documentar/medir el pipeline de assets).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct AssetStats {
+    pub preloaded: usize,
+    pub lazy_loaded: usize,
+    pub outlined: usize,
+    pub failed: usize,
+    pub pending: usize,
+}
+
+/// Filtro de muestreo por familia de assets: arte pintado con `Linear` y
+/// marcadores de token (iconos de cuadrícula pequeños) con `Nearest`.
+/// Nunca se aplica `Nearest` globalmente al arte pintado.
+pub fn filter_for_path(path: &str) -> FilterMode {
+    if path.starts_with("images/Markers/") {
+        FilterMode::Nearest
+    } else {
+        FilterMode::Linear
+    }
 }
 
 impl Assets {
@@ -673,8 +698,33 @@ impl Assets {
                 }
             }
         }
+        // Fondos, portada y arte de combate usado por menús/modales: se
+        // precargan aquí para que el primer frame ya tenga textura.
+        for path in [
+            "images/portada.png",
+            "images/portada.jpg",
+            "images/Tiles/Tablero.png",
+            "images/Combat/espada.png",
+            "images/Combat/espadas_cruzadas.png",
+            "images/Combat/mancha_sangre.png",
+            "images/Combat/marca_x.png",
+            "images/Items/Treasure.png",
+        ] {
+            let p: &'static str = path;
+            if !assets.tex.contains_key(p) && !assets.failed.contains(p) {
+                match load_texture(p).await {
+                    Ok(t) => {
+                        assets.tex.insert(p, t);
+                    }
+                    Err(_) => {
+                        assets.failed.insert(p);
+                    }
+                }
+            }
+        }
         // Los tiles de habitación (incluida la paleta completa del editor) se
-        // cargan bajo demanda en `get` para no precargar cientos de imágenes.
+        // cargan bajo demanda con cola fuera del render: en el primer frame
+        // sin textura se usa el fallback y se encola la carga para el siguiente.
         for path in [
             crate::gfx::assets::blank_die(),
             "images/Traps/Teletransporte_A.png",
@@ -875,35 +925,80 @@ impl Assets {
                 assets.outlined.borrow_mut().insert(path.to_string(), tex);
             }
         }
+        // Filtro por familia para todas las texturas precargadas.
+        for (path, tex) in &assets.tex {
+            tex.set_filter(filter_for_path(path));
+        }
         assets
     }
 
-    /// Textura con contorno oscuro cálido horneado; si no se pudo hornear
-    /// (textura ausente o sin imagen legible) devuelve la textura normal.
+    /// Versión de la caché de texturas: cambia cuando se resuelve una carga
+    /// perezosa, para invalidar la capa estática cacheada.
+    pub fn generation(&self) -> u64 {
+        self.generation.get()
+    }
+
+    /// Estadísticas de la caché (documentación/medición del pipeline).
+    pub fn stats(&self) -> AssetStats {
+        AssetStats {
+            preloaded: self.tex.len() + self.failed.len(),
+            lazy_loaded: self.lazy.borrow().len(),
+            outlined: self.outlined.borrow().len(),
+            failed: self.failed.len() + self.lazy_failed.borrow().len(),
+            pending: self.pending.borrow().len(),
+        }
+    }
+
+    /// Carga las rutas encoladas durante el render. Se llama una vez por
+    /// frame fuera de las funciones de dibujo (nunca dentro de `draw`).
+    pub fn preload_pending(&self) -> usize {
+        let batch: Vec<String> = {
+            let mut pending = self.pending.borrow_mut();
+            let take = pending.len().min(16);
+            pending.drain(0..take).collect()
+        };
+        let mut loaded = 0usize;
+        for path in batch {
+            self.queued.borrow_mut().remove(&path);
+            if self.is_loaded(&path) {
+                continue;
+            }
+            match load_lazy_texture(&path) {
+                Ok(tex) => {
+                    self.lazy.borrow_mut().insert(path, tex);
+                    loaded += 1;
+                }
+                Err(_) => {
+                    self.lazy_failed.borrow_mut().insert(path);
+                }
+            }
+        }
+        if loaded > 0 {
+            self.generation.set(self.generation.get().wrapping_add(1));
+        }
+        loaded
+    }
+
+    fn is_loaded(&self, path: &str) -> bool {
+        self.tex.contains_key(path)
+            || self.lazy.borrow().contains_key(path)
+            || self.failed.iter().any(|p| *p == path)
+            || self.lazy_failed.borrow().contains(path)
+    }
+
+    /// Textura con contorno oscuro cálido horneado; si no está horneada
+    /// (p. ej. textura cargada al vuelo) devuelve la textura normal sin leer
+    /// de disco durante el render.
     pub fn outlined(&self, path: &str) -> Option<Texture2D> {
         if let Some(tex) = self.outlined.borrow().get(path) {
             return Some(tex.clone());
         }
-        if self.outline_failed.borrow().contains(path)
-            || self.failed.iter().any(|p| *p == path)
-            || self.lazy_failed.borrow().contains(path)
-        {
-            return self.get(path);
-        }
-        // Camino perezoso (p. ej. ficha de habitación cargada al vuelo): se
-        // hornea una vez y queda cacheada.
-        if let Some(tex) = build_outline_texture(path) {
-            self.outlined
-                .borrow_mut()
-                .insert(path.to_string(), tex.clone());
-            return Some(tex);
-        }
-        self.outline_failed.borrow_mut().insert(path.to_string());
         self.get(path)
     }
 
-    /// Devuelve la textura de `path`: primero de la caché precargada, luego de
-    /// la caché perezosa; si falta en ambas, intenta cargarla del disco.
+    /// Devuelve la textura de `path` desde la caché (precargada o perezosa ya
+    /// resuelta). Si aún no está cargada, la encola para `preload_pending` y
+    /// devuelve `None`: nunca lee de disco durante el render.
     pub fn get(&self, path: &str) -> Option<Texture2D> {
         if let Some(tex) = self.tex.get(path) {
             return Some(tex.clone());
@@ -914,24 +1009,27 @@ impl Assets {
         if self.failed.iter().any(|p| *p == path) || self.lazy_failed.borrow().contains(path) {
             return None;
         }
-        let full = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(path);
-        let data = std::fs::read(path).or_else(|_| std::fs::read(&full));
-        let Ok(bytes) = data else {
-            self.lazy_failed.borrow_mut().insert(path.to_string());
-            return None;
-        };
-        let Ok(image) = Image::from_file_with_format(&bytes, None) else {
-            self.lazy_failed.borrow_mut().insert(path.to_string());
-            return None;
-        };
-        let tex = Texture2D::from_image(&image);
-        self.lazy.borrow_mut().insert(path.to_string(), tex.clone());
-        Some(tex)
+        if self.queued.borrow_mut().insert(path.to_string()) {
+            self.pending.borrow_mut().push(path.to_string());
+        }
+        None
     }
 
     pub fn missing(&self) -> Vec<&'static str> {
         self.failed.iter().copied().collect()
     }
+}
+
+/// Carga síncrona de una textura perezosa (fuera del render).
+fn load_lazy_texture(path: &str) -> Result<Texture2D, String> {
+    let full = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(path);
+    let bytes = std::fs::read(path)
+        .or_else(|_| std::fs::read(&full))
+        .map_err(|e| e.to_string())?;
+    let image = Image::from_file_with_format(&bytes, None).map_err(|e| e.to_string())?;
+    let tex = Texture2D::from_image(&image);
+    tex.set_filter(filter_for_path(path));
+    Ok(tex)
 }
 
 /// Lee los bytes de una imagen PNG/TGA desde disco (ruta relativa o raíz del
@@ -1015,7 +1113,9 @@ fn build_outline_texture(path: &str) -> Option<Texture2D> {
             *slot = *px;
         }
     }
-    Some(Texture2D::from_image(&out))
+    let tex = Texture2D::from_image(&out);
+    tex.set_filter(filter_for_path(path));
+    Some(tex)
 }
 
 /// Dibuja un PNG encajado en la casilla conservando proporción, o false.
@@ -1348,6 +1448,26 @@ mod outline_tests {
         }
         // Las esquinas lejanas siguen transparentes.
         assert_eq!(out[0][3], 0);
+    }
+
+    #[test]
+    fn texture_filter_is_chosen_per_asset_family() {
+        assert!(matches!(
+            filter_for_path("images/Markers/Token_A.png"),
+            FilterMode::Nearest
+        ));
+        assert!(matches!(
+            filter_for_path("images/Monsters/Goblin.png"),
+            FilterMode::Linear
+        ));
+        assert!(matches!(
+            filter_for_path("images/Tiles/Throne_room.png"),
+            FilterMode::Linear
+        ));
+        assert!(matches!(
+            filter_for_path("images/portada.png"),
+            FilterMode::Linear
+        ));
     }
 
     #[test]

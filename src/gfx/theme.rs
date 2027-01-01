@@ -282,6 +282,18 @@ pub fn lighten(color: Color, dr: f32, dg: f32, db: f32) -> Color {
     )
 }
 
+/// Desatura un color hacia su luminancia (0 = sin cambio, 1 = gris).
+pub fn desaturate(color: Color, amount: f32) -> Color {
+    let lum = color.r * 0.299 + color.g * 0.587 + color.b * 0.114;
+    let k = amount.clamp(0.0, 1.0);
+    Color::new(
+        color.r + (lum - color.r) * k,
+        color.g + (lum - color.g) * k,
+        color.b + (lum - color.b) * k,
+        color.a,
+    )
+}
+
 /// Mezcla lineal entre dos colores (incluido el alfa).
 pub fn mix(a: Color, b: Color, t: f32) -> Color {
     let t = t.clamp(0.0, 1.0);

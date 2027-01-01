@@ -378,6 +378,36 @@ pub fn ease_in_out(k: f32) -> f32 {
     k * k * (3.0 - 2.0 * k)
 }
 
+/// Actualiza la memoria `seen` y los instantes de primer revelado. Devuelve
+/// `true` si cambió algo. Se reinicia si cambian las dimensiones del mapa.
+pub fn sync_seen_grid(
+    seen: &mut Vec<Vec<bool>>,
+    revealed_at: &mut Vec<Vec<f64>>,
+    visible: &[Vec<bool>],
+    now: f64,
+    fade: bool,
+) -> bool {
+    let h = visible.len();
+    let w = visible.first().map(Vec::len).unwrap_or(0);
+    if seen.len() != h || seen.first().map(Vec::len) != Some(w) {
+        *seen = vec![vec![false; w]; h];
+        *revealed_at = vec![vec![0.0; w]; h];
+    } else if revealed_at.len() != h || revealed_at.first().map(Vec::len) != Some(w) {
+        *revealed_at = vec![vec![0.0; w]; h];
+    }
+    let mut changed = false;
+    for y in 0..h {
+        for x in 0..w {
+            if visible[y].get(x).copied().unwrap_or(false) && !seen[y][x] {
+                seen[y][x] = true;
+                revealed_at[y][x] = if fade { now } else { 0.0 };
+                changed = true;
+            }
+        }
+    }
+    changed
+}
+
 /// Avance de la barra de vida «fantasma»: al bajar la vida se queda un
 /// instante en el valor anterior y se vacía suavemente hacia el nuevo.
 pub fn step_hp_ghost(previous: Option<f32>, target: f32, reduce_motion: bool, dt: f32) -> f32 {
@@ -547,6 +577,11 @@ pub struct UiState {
     pub step_landed_at: HashMap<crate::entity::EntityId, f64>,
     /// Vida mostrada con retardo («fantasma») por entidad, en ratio 0..1.
     pub hp_ghost: HashMap<crate::entity::EntityId, f32>,
+    /// Memoria visual de casillas ya vistas (niebla con memoria).
+    pub seen: Vec<Vec<bool>>,
+    /// Momento en que cada casilla se reveló por primera vez (fade breve).
+    pub revealed_at: Vec<Vec<f64>>,
+    seen_pending: bool,
     last_hero: Option<crate::entity::EntityId>,
 }
 
@@ -633,6 +668,9 @@ impl Default for UiState {
             facing_left: HashSet::new(),
             step_landed_at: HashMap::new(),
             hp_ghost: HashMap::new(),
+            seen: Vec::new(),
+            revealed_at: Vec::new(),
+            seen_pending: false,
             last_hero: None,
         }
     }
@@ -876,6 +914,9 @@ impl UiState {
         self.hp_ghost.clear();
         self.fx.clear();
         self.enemy_gap_until = 0.0;
+        self.seen.clear();
+        self.revealed_at.clear();
+        self.seen_pending = false;
         self.status_prev.clear();
         self.status_changed_at = 0.0;
         self.status_last_sync();
@@ -897,6 +938,33 @@ impl UiState {
             self.status_changed_at = now;
         }
         let reduce = self.reduce_motion;
+        // Niebla con memoria: usa la foto pendiente si existe para no
+        // adelantar casillas antes de confirmar la tirada; al cambiarla se
+        // reinicia el fade de revelado (invalidación de pending_map).
+        let pending_now = self.pending_map.is_some();
+        if pending_now != self.seen_pending {
+            self.seen_pending = pending_now;
+            for row in &mut self.revealed_at {
+                row.fill(0.0);
+            }
+        }
+        if let Some(pm) = &self.pending_map {
+            sync_seen_grid(
+                &mut self.seen,
+                &mut self.revealed_at,
+                &pm.visible,
+                now,
+                !reduce,
+            );
+        } else {
+            sync_seen_grid(
+                &mut self.seen,
+                &mut self.revealed_at,
+                &game.board.map.visible,
+                now,
+                !reduce,
+            );
+        }
         let mut seen: HashSet<crate::entity::EntityId> = HashSet::new();
         for entity in &game.board.entities {
             if entity.is_npc() {
@@ -1023,6 +1091,31 @@ mod tests {
             fast.enemy_anim.map(|a| a.id),
             Some(crate::entity::EntityId(2))
         );
+    }
+
+    #[test]
+    fn seen_memory_persists_and_resets_on_dimension_change() {
+        let mut seen = Vec::new();
+        let mut at = Vec::new();
+        let vis1 = vec![vec![true, false], vec![false, true]];
+        assert!(sync_seen_grid(&mut seen, &mut at, &vis1, 5.0, true));
+        assert!(seen[0][0] && seen[1][1] && !seen[0][1]);
+        assert_eq!(at[0][0], 5.0);
+        // Ocultar una casilla no borra la memoria.
+        let vis2 = vec![vec![false, false], vec![false, true]];
+        assert!(!sync_seen_grid(&mut seen, &mut at, &vis2, 6.0, true));
+        assert!(seen[0][0], "la casilla recordada sigue en penumbra");
+        // Un mapa de otro tamaño invalida la memoria y el fade.
+        let vis3 = vec![vec![true; 3]; 3];
+        assert!(sync_seen_grid(&mut seen, &mut at, &vis3, 7.0, true));
+        assert_eq!(seen.len(), 3);
+        assert_eq!(at[2][2], 7.0);
+        assert!(!seen.iter().flatten().any(|s| !s));
+        // Con reduce_motion el revelado no guarda instante de fade.
+        let mut seen2 = Vec::new();
+        let mut at2 = Vec::new();
+        sync_seen_grid(&mut seen2, &mut at2, &vis1, 8.0, false);
+        assert_eq!(at2[0][0], 0.0);
     }
 
     #[test]
