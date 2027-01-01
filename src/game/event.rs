@@ -73,6 +73,12 @@ pub enum Action {
         spell: usize,
         target: Option<crate::entity::EntityId>,
     },
+    /// Genio: abrir una puerta concreta del tablero (dir 0/1 = borde, 2 = casilla).
+    CastGenieDoor {
+        x: i32,
+        y: i32,
+        dir: u8,
+    },
     /// Lanzar un pergamino (nombres de hechizo del héroe): vale para
     /// cualquier héroe, un solo uso (se tacha tras lanzar).
     CastScroll {

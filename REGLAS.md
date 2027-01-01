@@ -578,7 +578,7 @@ El motor los soporta todos de forma extensible en `src/entity/hero/hero.rs`
 | Caballero | 7 | 2 | 3 | Espada Corta (2) + Escudo | 2 hazañas (1/misión) + Tenacidad pasiva | 1. Parada con Escudo (cancela daño a adyacente) · 2. Reto del Caballero (el errante va a por él) · 3. Tenacidad (sobrevive a 0 con 1 PC) |
 | Pícara | 5 | 4 | 2 | Daga (1) | 0 + Bandolera de serie | Movilidad (atraviesa monstruos); 1/turno Oportunidad (+1 junto a héroe) y Ambidiestra (extra con Daga) |
 | Sacerdote Guerrero | 6 | 4 | 2 | Martillo de Guerra (3, contundente) | 3 de 7 Plegarias | Elige 3 plegarias por misión; solo armas contundentes y sin cascos |
-| Monje | 7 | 4 | 3 | Sin armas (+1 dado) | 7 Estilos (1 mente c/u, reutilizables) | ¡Tú eres el arma! (+1 dado sin armas) + Estilos: Contraataque, Senda, Sísmico, Piel de Piedra, Puños de Fuego, Patada, Manos Curativas |
+| Monje | 6 | 4 | 3 | Sin armas (+1 dado) | 8 Técnicas en 4 Estilos (se agotan por estilo; 1 técnica/turno) | Aire: Ojo de la Tormenta/Dragón Volador · Tierra: Hablar con la Piedra/Fuerza de Montaña · Agua: Torrente Giratorio/Marejada · Fuego: Espíritu Ardiente/Toque de Infierno Infinito (Fuego exige agotar Aire, Tierra y Agua) |
 | Bardo | 5 | 4 | 2 | Estoque (2, diagonal) | 3 (Cuento, Cuna, Curativa) | Ligero: +1 defensa sin escudo ni metal; Cuento (aliado +1), Cuna (duerme), Curativa (2 a visibles) |
 | Druida | 6 | 4 | 2 | Daga (1) | 3 (Cambio, Fuerza Vital, Hada) | Sin armaduras de metal; Cambio (+1 ataque/defensa adyacente), Fuerza Vital (cura 4), Hada (revela trampas/puertas) |
 | Bruja | 4 | 5 | 2 | Varita (3 a distancia) | 3 (Forma, Miedo, Alas) | Cuenta como Mago para equipo; Forma (+1 ataque, ignora fosos), Miedo (enemigo a 1 dado), Alas (anula daño) |

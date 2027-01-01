@@ -3085,16 +3085,31 @@ impl Board {
             .filter(|id| *id != defender)
             .find(|id| {
                 self.entity(*id).is_some_and(|e| {
-                    e.parry_ready
-                        && e.armor_items
-                            .iter()
-                            .any(|i| matches!(i.as_str(), "shield" | "escudo_alba"))
+                    e.is_alive()
+                        && (e.parry_ready
+                            || (e.is_hero()
+                                && e.identity.class == "Knight"
+                                && e.has_unused_spell_effect(
+                                    crate::entity::shared::spell::SpellEffect::ShieldParry,
+                                )))
+                        && e.armor_items.iter().any(|i| {
+                            matches!(i.as_str(), "shield" | "escudo_alba" | "escudo_pinchos")
+                        })
                         && e.position.is_orthogonal_adjacent(&def_pos)
                 })
             });
         if let Some(id) = parrier {
             if let Some(e) = self.entity_mut(id) {
-                e.parry_ready = false;
+                if e.parry_ready {
+                    e.parry_ready = false;
+                } else if let Some(idx) = e.spells.iter().enumerate().find_map(|(i, sp)| {
+                    (sp.effect == crate::entity::shared::spell::SpellEffect::ShieldParry
+                        && !e.spell_used.get(i).copied().unwrap_or(true))
+                    .then_some(i)
+                }) && let Some(used) = e.spell_used.get_mut(idx)
+                {
+                    *used = true;
+                }
             }
             return true;
         }
@@ -4083,6 +4098,7 @@ impl Board {
         let mut cloak_used = false;
         let air_walk = actor.air_walk;
         let fog = actor.fog;
+        let vanished = actor.vanish_active;
         let in_trapdoor = actor.in_trapdoor;
         let agile_terrain =
             actor.abilities.agile || actor.spider_steps || actor.ignores_wild_terrain();
@@ -4488,6 +4504,7 @@ impl Board {
         // la esquiva y la trampa queda descubierta para el resto.
         if !flies
             && !air_walk
+            && !vanished
             && self
                 .entity(hero)
                 .is_some_and(|e| e.identity.class.eq_ignore_ascii_case("Explorer"))
@@ -4560,7 +4577,7 @@ impl Board {
         match tile {
             Tile::Trap {
                 kind, active: true, ..
-            } if !flies && !air_walk && !matches!(kind, TrapType::PendulumArea) => {
+            } if !flies && !air_walk && !vanished && !matches!(kind, TrapType::PendulumArea) => {
                 // Al pisarla se identifica: ahora sí se sabe de cuál se trata.
                 if let Some(Tile::Trap {
                     discovered,
@@ -4573,7 +4590,7 @@ impl Board {
                 }
                 events.extend(self.trigger_trap_on_enter(hero, &name, to, kind, turn, dice));
             }
-            Tile::Pit { active: true, .. } => {
+            Tile::Pit { active: true, .. } if !vanished => {
                 if let Some(Tile::Pit {
                     discovered,
                     identified,
@@ -6854,6 +6871,151 @@ impl Board {
 
     /// Delthrak: buscar tesoro en una sala con Estanque de Agua optando por
     /// recuperar 1 PC en lugar de robar carta.
+    /// ¿Dos entidades están en la misma habitación o en el mismo tramo de pasillo?
+    pub fn same_room_or_corridor_section(&self, a: EntityId, b: EntityId) -> bool {
+        let (Some(pa), Some(pb)) = (self.position_of(a), self.position_of(b)) else {
+            return false;
+        };
+        let ra = self.map.room_id_at(pa.x, pa.y);
+        let rb = self.map.room_id_at(pb.x, pb.y);
+        if ra > 0 || rb > 0 {
+            ra > 0 && ra == rb
+        } else {
+            self.search_area(pa, 0).contains(&(pb.x, pb.y))
+        }
+    }
+
+    /// Resuelve el teletransporte de Alas Oscuras tras anular el daño.
+    pub fn resolve_dark_wings_teleports(&mut self) -> Vec<Event> {
+        let ids: Vec<EntityId> = self
+            .entities
+            .iter()
+            .filter(|e| e.is_hero() && e.is_alive() && e.dark_wings_teleport_pending)
+            .map(|e| e.id)
+            .collect();
+        let mut events = Vec::new();
+        for id in ids {
+            let Some(from) = self.position_of(id) else {
+                continue;
+            };
+            if let Some(e) = self.entity_mut(id) {
+                e.dark_wings_teleport_pending = false;
+                e.dark_wings = false;
+            }
+            let enemies: Vec<Position> = self
+                .living_enemies()
+                .into_iter()
+                .filter_map(|e| self.position_of(e))
+                .collect();
+            let mut best: Option<(Position, i32)> = None;
+            for y in 0..self.map.height as i32 {
+                for x in 0..self.map.width as i32 {
+                    let pos = Position::new(x, y);
+                    if pos == from
+                        || !self.map.is_visible(x, y)
+                        || !self.map.is_walkable(x, y)
+                        || self.blocking_furniture_at(x, y).is_some()
+                        || self
+                            .entities
+                            .iter()
+                            .any(|e| e.is_alive() && e.id != id && e.position == pos)
+                    {
+                        continue;
+                    }
+                    let safety = enemies
+                        .iter()
+                        .map(|e| pos.manhattan(e))
+                        .min()
+                        .unwrap_or(999);
+                    if best.is_none_or(|(_, bes)| safety > bes) {
+                        best = Some((pos, safety));
+                    }
+                }
+            }
+            let name = self
+                .entity(id)
+                .map(|e| e.name().to_string())
+                .unwrap_or_default();
+            if let Some((to, _)) = best {
+                if let Some(e) = self.entity_mut(id) {
+                    e.position = to;
+                }
+                events.push(Event::Info(format!(
+                    "¡Alas Oscuras! {name} anula el daño y vuela hasta ({},{}).",
+                    to.x, to.y
+                )));
+            } else {
+                events.push(Event::Info(format!(
+                    "¡Alas Oscuras! {name} anula el daño, pero no hay casilla libre visible."
+                )));
+            }
+        }
+        if !events.is_empty() {
+            events.extend(
+                self.update_visibility()
+                    .into_iter()
+                    .map(|room| Event::RoomRevealed { room }),
+            );
+        }
+        events
+    }
+
+    /// Retira Justicia/Rectitud de Sigmar si el sacerdote ya no ve enemigos o
+    /// el Héroe salió de su habitación/pasillo.
+    pub fn refresh_sigmar_buffs(&mut self) {
+        let ids: Vec<EntityId> = self
+            .entities
+            .iter()
+            .filter(|e| e.is_hero() && (e.sigmar_attack || e.sigmar_defense))
+            .map(|e| e.id)
+            .collect();
+        for id in ids {
+            let (ca, cd) = match self.entity(id) {
+                Some(e) => (e.sigmar_attack_caster, e.sigmar_defense_caster),
+                None => continue,
+            };
+            let check = |caster: Option<EntityId>| -> bool {
+                let Some(cid) = caster else { return false };
+                self.entity(cid)
+                    .is_some_and(|c| c.is_alive() && c.is_hero())
+                    && !self.visible_enemies(cid).is_empty()
+                    && self.same_room_or_corridor_section(cid, id)
+            };
+            let atk_ok = check(ca);
+            let def_ok = check(cd);
+            if let Some(e) = self.entity_mut(id) {
+                if !atk_ok {
+                    e.sigmar_attack = false;
+                    e.sigmar_attack_caster = None;
+                }
+                if !def_ok {
+                    e.sigmar_defense = false;
+                    e.sigmar_defense_caster = None;
+                }
+            }
+        }
+    }
+
+    /// Frenar termina si el lanzador muere o el Monstruo sale de su Línea de Visión.
+    pub fn expire_slows(&mut self) {
+        let expired: Vec<EntityId> = self
+            .entities
+            .iter()
+            .filter_map(|e| {
+                let caster = e.slowed_by?;
+                let keep =
+                    self.entity(caster).is_some_and(|c| c.is_alive()) && self.can_see(caster, e.id);
+                (!keep).then_some(e.id)
+            })
+            .collect();
+        for id in expired {
+            if let Some(entity) = self.entity_mut(id) {
+                entity.slowed_by = None;
+                entity.modifiers.retain(|m| m.label != "Frenar");
+            }
+        }
+    }
+
     pub fn search_treasure_pool(&mut self, hero: EntityId, turn: &mut HeroTurnState) -> Vec<Event> {
         let mut events = Vec::new();
         let Some(actor) = self.entity(hero) else {
@@ -6863,6 +7025,12 @@ impl Board {
         let origin = actor.position;
         let in_pit = actor.in_pit;
         if !actor.is_alive() || !actor.is_hero() {
+            return events;
+        }
+        if actor.vanish_active {
+            events.push(Event::SearchResult(
+                "Desaparecer: solo puedes moverte y abrir puertas.".into(),
+            ));
             return events;
         }
         if !turn.can_take_search_action() {
@@ -6933,6 +7101,14 @@ impl Board {
         let Some(actor) = self.entity(hero) else {
             return events;
         };
+        if actor.vanish_active {
+            events.push(Event::Blocked {
+                hero,
+                name: actor.name().to_string(),
+                reason: "Desaparecer: solo puedes moverte y abrir puertas.".into(),
+            });
+            return events;
+        }
         if !turn.can_take_action() {
             events.push(Event::Blocked {
                 hero,
@@ -7279,6 +7455,12 @@ impl Board {
             ));
             return events;
         }
+        if actor.vanish_active {
+            events.push(Event::SearchResult(
+                "Desaparecer: solo puedes moverte y abrir puertas.".into(),
+            ));
+            return events;
+        }
         if let Some(blocked) = self.sharing_blocked(hero) {
             if let Event::Blocked { reason, .. } = blocked {
                 events.push(Event::SearchResult(reason));
@@ -7425,6 +7607,12 @@ impl Board {
         if !turn.can_take_search_action() {
             events.push(Event::SearchResult(
                 "Ya has realizado tu acción este turno; podrás buscar en el siguiente.".into(),
+            ));
+            return events;
+        }
+        if actor.vanish_active {
+            events.push(Event::SearchResult(
+                "Desaparecer: solo puedes moverte y abrir puertas.".into(),
             ));
             return events;
         }
@@ -8956,6 +9144,12 @@ impl Board {
             ));
             return events;
         }
+        if actor.vanish_active {
+            events.push(Event::SearchResult(
+                "Desaparecer: solo puedes moverte y abrir puertas.".into(),
+            ));
+            return events;
+        }
         if let Some(blocked) = self.sharing_blocked(hero) {
             if let Event::Blocked { reason, .. } = blocked {
                 events.push(Event::SearchResult(reason));
@@ -9605,13 +9799,28 @@ impl Board {
             .room_id_at(searcher.position.x, searcher.position.y);
         let challenger = self.living_heroes().into_iter().find(|id| {
             self.entity(*id).is_some_and(|e| {
-                e.challenge_armed
+                e.is_alive()
                     && self.map.room_id_at(e.position.x, e.position.y) == searcher_room
+                    && (e.challenge_armed
+                        || (e.is_hero()
+                            && e.identity.class == "Knight"
+                            && e.has_unused_spell_effect(
+                                crate::entity::shared::spell::SpellEffect::KnightChallenge,
+                            )))
             })
         });
         if let Some(cid) = challenger {
             if let Some(e) = self.entity_mut(cid) {
-                e.challenge_armed = false;
+                if e.challenge_armed {
+                    e.challenge_armed = false;
+                } else if let Some(idx) = e.spells.iter().enumerate().find_map(|(i, sp)| {
+                    (sp.effect == crate::entity::shared::spell::SpellEffect::KnightChallenge
+                        && !e.spell_used.get(i).copied().unwrap_or(true))
+                    .then_some(i)
+                }) && let Some(used) = e.spell_used.get_mut(idx)
+                {
+                    *used = true;
+                }
             }
             target_id = cid;
             events.push(Event::Info(
@@ -9794,7 +10003,7 @@ impl Board {
         out
     }
 
-    fn search_area(&self, origin: Position, room: u32) -> Vec<(i32, i32)> {
+    pub(crate) fn search_area(&self, origin: Position, room: u32) -> Vec<(i32, i32)> {
         // Reglas: solo se busca en la MISMA habitación o pasillo donde está
         // el Héroe. No se cuentan habitaciones contiguas aunque estén
         // visibles a través de una puerta abierta.

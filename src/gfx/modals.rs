@@ -51,22 +51,22 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
         }
         Modal::SpellTarget { kind, spell } => {
             let targets = game.valid_cast_targets(kind, spell);
-            let names: Vec<String> = targets
+            let mut names: Vec<String> = targets
                 .iter()
                 .filter_map(|id| game.board.entity(*id).map(|e| e.name().to_string()))
                 .collect();
+            let entity_count = names.len();
+            let doors = game.genie_door_targets(kind, spell);
+            for (_, _, _, label) in &doors {
+                names.push(label.clone());
+            }
             let title = match kind {
                 CastKind::Spell => "Objetivo del hechizo (C)",
                 CastKind::Scroll => "Objetivo del pergamino (C)",
             };
             modal_list(ui, title, &names, |ui, i| {
-                if game
-                    .valid_cast_targets(kind, spell)
-                    .get(i)
-                    .copied()
-                    .is_some()
-                {
-                    let target = game.valid_cast_targets(kind, spell)[i];
+                if i < entity_count {
+                    let target = targets[i];
                     match kind {
                         CastKind::Spell => ui.push(crate::Action::Cast {
                             spell,
@@ -77,6 +77,12 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
                             target: Some(target),
                         }),
                     }
+                } else if let Some((x, y, dir, _)) = doors.get(i - entity_count) {
+                    ui.push(crate::Action::CastGenieDoor {
+                        x: *x,
+                        y: *y,
+                        dir: *dir,
+                    });
                 }
             });
         }
@@ -762,8 +768,8 @@ fn draw_game_over(game: &GameState, ui: &mut UiState) {
     let mp = vec2(mouse.0, mouse.1);
     let clicked = is_mouse_button_pressed(MouseButton::Left);
     let guarded = get_time() < ui.modal_guard_until;
-    super::menu::text_centered(body, area.x + area.w / 2.0, area.y + 4.0, 22.0, accent);
-    let mut y = area.y + 34.0;
+    super::menu::text_centered(body, area.x + area.w / 2.0, area.y + 26.0, 22.0, accent);
+    let mut y = area.y + 58.0;
     for line in &wrapped {
         if y > area.y + area.h - 146.0 {
             break;

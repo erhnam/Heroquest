@@ -737,7 +737,9 @@ pub(crate) fn class_deny_reason(entity: &crate::entity::Entity, item: &ShopItem)
     match class {
         "Rogue" => {
             let weapon_ok = match &item.effect {
-                ShopEffect::Weapon(w) => matches!(w.name.as_str(), "Daga" | "Ballesta"),
+                ShopEffect::Weapon(w) => {
+                    matches!(w.name.as_str(), "Daga" | "Ballesta" | "Espada Corta")
+                }
                 _ => false,
             };
             let other_ok = matches!(
@@ -748,14 +750,14 @@ pub(crate) fn class_deny_reason(entity: &crate::entity::Entity, item: &ShopItem)
                     | ShopEffect::Abrojos
                     | ShopEffect::SmokeBomb
                     | ShopEffect::ReagentCase
-            ) || matches!(&item.effect, ShopEffect::Armor(p) if matches!(*p, "bracers"))
+            ) || matches!(&item.effect, ShopEffect::Armor(p) if matches!(*p, "bracers" | "wild_bracers"))
                 || item_name.contains("poción")
                 || item.name.to_lowercase().starts_with("poción");
             if weapon_ok || other_ok {
                 None
             } else {
                 Some(format!(
-                    "{name} solo puede llevar dagas, honda, ballesta y cuero."
+                    "{name} no puede usar armaduras metálicas ni escudos; además solo lleva dagas, ballesta, espada corta, brazales o cuero."
                 ))
             }
         }
@@ -812,7 +814,10 @@ pub(crate) fn class_deny_reason(entity: &crate::entity::Entity, item: &ShopItem)
         },
         "Druid" => match &item.effect {
             ShopEffect::Armor(piece)
-                if matches!(*piece, "helmet" | "mail" | "plate" | "borin" | "gauntlets") =>
+                if matches!(
+                    *piece,
+                    "helmet" | "mail" | "plate" | "borin" | "gauntlets" | "hierro_frio"
+                ) =>
             {
                 Some(format!("{name} no puede usar armaduras de metal."))
             }

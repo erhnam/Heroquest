@@ -78,6 +78,17 @@ impl Weapon {
     pub fn is_metal(&self) -> bool {
         !matches!(self.name.as_str(), "Bastón" | "Staff")
     }
+
+    /// ¿Arma de madera? (Madera Torcida: báculos, arcos y ballestas).
+    pub fn is_wooden(&self) -> bool {
+        let name = self.name.to_lowercase();
+        name.contains("bastón")
+            || name.contains("baston")
+            || name.contains("báculo")
+            || name.contains("baculo")
+            || name.contains("arco")
+            || name.contains("ballesta")
+    }
 }
 
 pub fn dagger() -> Weapon {

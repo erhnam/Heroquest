@@ -257,15 +257,31 @@ pub struct Entity {
     pub double_move: bool,
     /// Valentía / Cuento: dados extra el próximo ataque (0 = ninguno).
     pub valour: u8,
+    /// Valentía base: el efecto se rompe si el Héroe no ve Monstruos.
+    #[serde(default)]
+    pub valour_breaks_no_los: bool,
+    /// Desaparecer (Elfo): el Héroe se mueve sin ser visto y no puede
+    /// atacar, buscar, desactivar, lanzar hechizos ni activar trampas.
+    #[serde(default)]
+    pub vanish_active: bool,
+    /// Fuego Hipnótico: turnos paralizado (sin mover, atacar ni defender).
+    #[serde(default)]
+    pub paralyzed_turns: u8,
     /// Furia de Sigmar: +1 dado al próximo ataque (+1 extra contra no-muertos).
     #[serde(default)]
     pub furia_sigmar: bool,
     /// Justicia de Sigmar: +1 dado de ataque mientras el sacerdote vea enemigos.
     #[serde(default)]
     pub sigmar_attack: bool,
+    /// Sacerdote que mantiene Justicia de Sigmar sobre este Héroe.
+    #[serde(default)]
+    pub sigmar_attack_caster: Option<EntityId>,
     /// Rectitud de Sigmar: +1 dado de defensa mientras el sacerdote vea enemigos.
     #[serde(default)]
     pub sigmar_defense: bool,
+    /// Sacerdote que mantiene Rectitud de Sigmar sobre este Héroe.
+    #[serde(default)]
+    pub sigmar_defense_caster: Option<EntityId>,
     /// Inmune al aturdimiento (criaturas con nombre propio o grandes).
     #[serde(default)]
     pub stun_immune: bool,
@@ -276,10 +292,16 @@ pub struct Entity {
     pub rock_skin: bool,
     /// Forma Demoníaca (Bruja): +1 ataque e ignora fosos hasta sufrir daño.
     pub demon_form: bool,
+    /// Frenar (Elfo): lanzador que mantiene el monstruo a 1 casilla y -1 dado.
+    #[serde(default)]
+    pub slowed_by: Option<EntityId>,
     /// Forma de Oso (Druida): +1 ataque/defensa adyacente hasta sufrir daño.
     pub bear_form: bool,
-    /// Alas Oscuras: anula el próximo daño sufrido.
+    /// Alas Oscuras: anula el próximo daño sufrido (lanzamiento manual antiguo).
     pub dark_wings: bool,
+    /// Alas Oscuras reactivo: debe resolverse el teletransporte tras anular el daño.
+    #[serde(default)]
+    pub dark_wings_teleport_pending: bool,
     /// Defensa ya tirada contra el Oso Polar este turno (el héroe solo tira
     /// una vez por turno contra él).
     pub bear_ward: Option<u8>,
@@ -463,7 +485,10 @@ pub struct Entity {
 impl Entity {
     /// ¿Está el héroe paralizado o aturdido y puede despertarlo un aliado?
     pub fn is_paralyzed_or_stunned(&self) -> bool {
-        self.stunned_turns > 0 || self.sleeping || self.mind_locked_by.is_some()
+        self.stunned_turns > 0
+            || self.paralyzed_turns > 0
+            || self.sleeping
+            || self.mind_locked_by.is_some()
     }
 
     /// ¿No puede moverse ni esquivar (parálisis, aturdimiento, enredado,
@@ -485,6 +510,7 @@ impl Entity {
     /// Disipa parálisis/aturdimiento (Sales Estimulantes).
     pub fn clear_paralysis(&mut self) {
         self.stunned_turns = 0;
+        self.paralyzed_turns = 0;
         self.sleeping = false;
         self.mind_locked_by = None;
         self.mind_lock_break_pending = false;
@@ -611,7 +637,7 @@ impl Entity {
         } else {
             0
         };
-        let form = i32::from(self.demon_form) + i32::from(self.bear_form);
+        let form = i32::from(self.demon_form);
         let girdle = i32::from(
             self.armor_items.iter().any(|i| i == "girdle")
                 && self.weapon.as_ref().is_some_and(|w| !w.is_ranged()),
@@ -645,6 +671,7 @@ impl Entity {
             || self.carrying_mine_gold
             || self.off_balance
             || self.ice_fallen
+            || self.paralyzed_turns > 0
         {
             return 0;
         }
@@ -674,11 +701,13 @@ impl Entity {
             let has_shield = self
                 .armor_items
                 .iter()
-                .any(|i| matches!(i.as_str(), "shield" | "escudo_alba"));
-            let has_metal = self
-                .armor_items
-                .iter()
-                .any(|i| matches!(i.as_str(), "helmet" | "mail" | "plate" | "borin"));
+                .any(|i| matches!(i.as_str(), "shield" | "escudo_alba" | "escudo_pinchos"));
+            let has_metal = self.armor_items.iter().any(|i| {
+                matches!(
+                    i.as_str(),
+                    "helmet" | "mail" | "plate" | "borin" | "hierro_frio"
+                )
+            });
             if !has_shield && !has_metal {
                 bonus += 1;
             }
@@ -910,6 +939,12 @@ impl Entity {
             .any(|i| matches!(i.as_str(), "plate" | "hierro_frio"))
     }
 
+    /// ¿La armadura pesada le reduce el movimiento? El Caballero ignora esta
+    /// restricción (su carta: «La Armadura no restringe tu velocidad»).
+    pub fn armor_slows_movement(&self) -> bool {
+        self.has_plate() && !(self.is_hero() && self.identity.class == "Knight")
+    }
+
     /// ¿Las Raquetas de Nieve anulan el Hielo Resbaladizo?
     pub fn ignores_slippery_ice(&self) -> bool {
         self.artifacts.iter().any(|a| a == "raquetas_nieve")
@@ -934,7 +969,12 @@ impl Entity {
     pub fn movement_points(&self) -> u32 {
         let bonus = i32::from(self.abilities.movement_bonus)
             + self.modifier_sum(|m| i32::from(m.movement_bonus));
-        (self.fixed_movement as i32 + bonus).max(0) as u32
+        let base = (self.fixed_movement as i32 + bonus).max(0) as u32;
+        if self.slowed_by.is_some() && base > 0 {
+            base.min(1)
+        } else {
+            base
+        }
     }
 
     pub fn can_open_doors(&self) -> bool {
@@ -1029,6 +1069,7 @@ impl Entity {
         }
         let potion = self.potions.remove(index);
         let (text, roll) = self.apply_potion_effect_with_roll(&potion.effect, dice);
+        let _ = self.recover_druid_form_if_full();
         Some((potion.name, text, roll))
     }
 
@@ -1277,7 +1318,12 @@ impl Entity {
             .iter()
             .enumerate()
             .filter(|(i, s)| {
-                !s.element.is_ability() && !self.spell_used.get(*i).copied().unwrap_or(true)
+                // Alas Oscuras es una reacción automática de la Bruja.
+                !(s.element.is_ability()
+                    || self.spell_used.get(*i).copied().unwrap_or(true)
+                    || (self.is_hero()
+                        && self.identity.class == "Warlock"
+                        && s.effect == crate::entity::shared::spell::SpellEffect::DarkWings))
             })
             .collect()
     }
@@ -1345,6 +1391,43 @@ impl Entity {
         !self.available_spells().is_empty()
     }
 
+    /// ¿Tiene este Héroe un hechizo de ese efecto aún sin usar?
+    pub fn has_unused_spell_effect(
+        &self,
+        effect: crate::entity::shared::spell::SpellEffect,
+    ) -> bool {
+        self.spells
+            .iter()
+            .enumerate()
+            .any(|(i, sp)| sp.effect == effect && !self.spell_used.get(i).copied().unwrap_or(true))
+    }
+
+    /// Recupera el uso de un hechizo propio con ese efecto (si estaba usado).
+    pub fn recover_spell_effect(
+        &mut self,
+        effect: crate::entity::shared::spell::SpellEffect,
+    ) -> Option<String> {
+        let idx = self.spells.iter().enumerate().find_map(|(i, sp)| {
+            (sp.effect == effect && self.spell_used.get(i).copied().unwrap_or(false)).then_some(i)
+        })?;
+        if let Some(used) = self.spell_used.get_mut(idx) {
+            *used = false;
+        }
+        self.spells.get(idx).map(|sp| sp.name.clone())
+    }
+
+    /// Druida: Cambio de Forma se recupera al volver a los Puntos Corporales máximos.
+    pub fn recover_druid_form_if_full(&mut self) -> Option<String> {
+        if self.is_hero()
+            && self.identity.class == "Druid"
+            && self.vitality.body >= self.vitality.max_body
+        {
+            self.recover_spell_effect(crate::entity::shared::spell::SpellEffect::BearForm)
+        } else {
+            None
+        }
+    }
+
     pub fn take_damage(&mut self, amount: u8) {
         if self.dormant {
             return;
@@ -1366,16 +1449,30 @@ impl Entity {
             return;
         }
         if amount > 0 {
+            // Alas Oscuras reactivo (Bruja): al sufrir daño en el turno de un
+            // Monstruo, se activa sola si aún no se usó esta misión; anula el
+            // daño y deja pendiente el teletransporte a una casilla visible.
+            if self.is_hero()
+                && self.identity.class == "Warlock"
+                && self
+                    .has_unused_spell_effect(crate::entity::shared::spell::SpellEffect::DarkWings)
+            {
+                if let Some(i) = self.spells.iter().enumerate().find_map(|(i, sp)| {
+                    (sp.effect == crate::entity::shared::spell::SpellEffect::DarkWings
+                        && !self.spell_used.get(i).copied().unwrap_or(true))
+                    .then_some(i)
+                }) && let Some(used) = self.spell_used.get_mut(i)
+                {
+                    *used = true;
+                }
+                self.dark_wings_teleport_pending = true;
+                return;
+            }
             self.cold_damage_taken = 0;
             self.modifiers.retain(|m| m.label != "Celeridad");
             if self.dark_wings {
                 // Alas Oscuras: el daño se anula una vez.
                 self.dark_wings = false;
-                return;
-            }
-            // Imagen Doble: la copia absorbe el ataque y desaparece.
-            if self.mirror_image {
-                self.mirror_image = false;
                 return;
             }
             // La Piel de Roca y las formas se rompen al sufrir daño.
@@ -1384,11 +1481,6 @@ impl Entity {
             self.demon_form = false;
             self.bear_form = false;
             self.spider_steps = false;
-            // El Sueño Profundo se rompe al sufrir daño.
-            if self.deep_sleep {
-                self.sleeping = false;
-                self.deep_sleep = false;
-            }
         }
         self.vitality.lose_body(amount);
         // Jefes por fases (Gruzbella): al caer a 0 Cuerpo pasan a la
@@ -1412,7 +1504,7 @@ impl Entity {
             && self
                 .armor_items
                 .iter()
-                .any(|i| matches!(i.as_str(), "shield" | "escudo_alba"))
+                .any(|i| matches!(i.as_str(), "shield" | "escudo_alba" | "escudo_pinchos"))
         {
             self.tenacity_available = false;
             self.vitality.body = 1;
@@ -1421,6 +1513,7 @@ impl Entity {
 
     pub fn heal(&mut self, amount: u8) {
         self.vitality.heal_body(amount);
+        let _ = self.recover_druid_form_if_full();
     }
 
     /// Aplica daño a los Puntos Mentales absorbiendo primero con la Esfera

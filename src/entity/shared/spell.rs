@@ -105,6 +105,9 @@ pub enum SpellEffect {
     Genie,
     /// Tempestad heroica: el monstruo pierde su siguiente turno.
     Stun,
+    /// Frenar (Elfo): movimiento a 1 casilla y -1 ataque/defensa mientras
+    /// el monstruo siga en la línea de visión del lanzador.
+    Slow,
     /// Ráfaga: el héroe tira el doble de dados al moverse.
     Gale,
     /// Niebla: se mueve entre monstruos sin ser visto.
@@ -117,19 +120,21 @@ pub enum SpellEffect {
     ShieldParry,
     /// Reto del Caballero: el próximo errante va a por él.
     KnightChallenge,
-    /// Desaparecer (Elfo): invisible y doble movimiento.
+    /// Desaparecer (Elfo): invisible; se mueve sin ser visto si saca 8 o
+    /// menos en sus dados rojos y falla con 9-12.
     Vanish,
-    /// Detener el Tiempo (Elfo): el héroe repite turno.
+    /// Detener el Tiempo (Elfo): el héroe objetivo juega otro turno.
     TimeStop,
-    /// Fuego Hipnótico (Elfo): mind-dados; con blanco, hipnotiza.
+    /// Fuego Hipnótico (Elfo): toda figura de la sala/pasillo tira 1 Dado
+    /// Rojo; si supera su Mente queda paralizada 3 turnos.
     HypnoticFire,
-    /// Madera Torcida (Elfo): destruye arma de madera (ataque a 1).
+    /// Madera Torcida (Elfo): inutiliza un arma de madera (ataque a 1).
     WarpWood,
-    /// Regresión (Elfo): -1 ataque y defensa hasta fin de misión.
+    /// Regresión (Elfo): el Héroe objetivo repite su turno por completo.
     Regression,
-    /// Sueño Profundo (Elfo): duerme; despierta con daño o 6 por mente.
+    /// Sueño Profundo (Elfo): duerme hasta el siguiente turno de Zargon.
     DeepSleep,
-    /// Imagen Doble (Elfo): la copia absorbe el próximo ataque.
+    /// Imagen Doble (Elfo): con 1-3 en 1 Dado Rojo la imagen recibe el ataque.
     MirrorImage,
     /// Contraataque de Aire: el próximo ataque recibido se responde con 3 dados.
     CounterAir,
@@ -312,7 +317,7 @@ pub fn catalog() -> Vec<Spell> {
         ),
         Spell::new(
             "Valentía",
-            "+2 Dados el próximo ataque. Se rompe si no hay monstruos a la vista.",
+            "La próxima vez que el Héroe ataque podrá tirar 2 Dados extra. Se rompe cuando no hay Monstruos en su Línea de Visión.",
             SpellElement::Fire,
             SpellEffect::Valour(2),
         ),
@@ -337,7 +342,7 @@ pub fn catalog() -> Vec<Spell> {
         ),
         Spell::new(
             "Genio",
-            "Ataca a un monstruo visible con 5 Dados de Combate.",
+            "Abre cualquier Puerta del Tablero o ataca a un Monstruo visible con 5 Dados de Combate.",
             SpellElement::Air,
             SpellEffect::Genie,
         ),
@@ -376,7 +381,7 @@ pub fn catalog() -> Vec<Spell> {
         ),
         Spell::new(
             "A Través de la Roca",
-            "Atraviesa paredes en su siguiente movimiento.",
+            "El Héroe objetivo puede atravesar paredes en su siguiente movimiento.",
             SpellElement::Earth,
             SpellEffect::PassWalls,
         ),
@@ -415,14 +420,14 @@ pub fn catalog() -> Vec<Spell> {
         ),
         Spell::new(
             "Alas Oscuras",
-            "Anula el próximo daño sufrido (el teletransporte se resuelve como movimiento libre).",
+            "Lanza este Hechizo en el turno de un Monstruo después de sufrir daño: reduce ese daño a cero y muévete a cualquier casilla desocupada que puedas ver.",
             SpellElement::Dark,
             SpellEffect::DarkWings,
         ),
         // Naturaleza (Druida)
         Spell::new(
             "Cambio de Forma",
-            "+1 ataque y defensa adyacente hasta sufrir daño.",
+            "+1 defensa y +1 ataque contra Monstruos adyacentes hasta sufrir daño. Se recupera al volver a los PC máximos.",
             SpellElement::Nature,
             SpellEffect::BearForm,
         ),
@@ -434,7 +439,7 @@ pub fn catalog() -> Vec<Spell> {
         ),
         Spell::new(
             "Hada",
-            "Revela trampas y puertas secretas visibles.",
+            "Restaura hasta 2 Puntos Corporales a un Héroe o revela trampas y puertas secretas visibles.",
             SpellElement::Nature,
             SpellEffect::FairyReveal,
         ),
@@ -524,50 +529,49 @@ pub fn catalog() -> Vec<Spell> {
         // docs/fuentes/expansiones-07-11.md §08.1.4).
         Spell::new(
             "Desaparecer",
-            "Invisible y doble movimiento hasta tu próximo turno.",
+            "El Héroe objetivo se mueve sin ser visto si saca 8 o menos en sus Dados Rojos de Movimiento; con 9-12 el efecto termina. Solo puede moverse y abrir puertas.",
             SpellElement::Elven,
             SpellEffect::Vanish,
         ),
         Spell::new(
             "Detener el Tiempo",
-            "Juegas dos turnos seguidos (1/misión).",
+            "El Héroe objetivo juega otro turno inmediatamente después de su turno normal.",
             SpellElement::Elven,
             SpellEffect::TimeStop,
         ),
         Spell::new(
             "Frenar",
-            "El monstruo pierde su siguiente turno.",
+            "Reduce el movimiento de un Monstruo a 1 casilla y le quita 1 dado al atacar o defender mientras siga en tu Línea de Visión.",
             SpellElement::Elven,
-            SpellEffect::Stun,
+            SpellEffect::Slow,
         ),
         Spell::new(
             "Fuego Hipnótico",
-            "1 dado por mente del objetivo; con blanco, hipnotizado.",
+            "Toda figura de la sala o pasillo (salvo el lanzador) tira 1 Dado Rojo; si supera su Mente queda paralizada 3 turnos.",
             SpellElement::Elven,
             SpellEffect::HypnoticFire,
         ),
         Spell::new(
             "Madera Torcida",
-            "Destruye un arma de madera (ataque a 1).",
+            "Inutiliza un arma de madera (báculo, arco o ballesta): el Monstruo queda con Ataque 1.",
             SpellElement::Elven,
             SpellEffect::WarpWood,
         ),
         Spell::new(
             "Regresión",
-            "-1 ataque y defensa al objetivo hasta fin de misión.",
+            "El Héroe objetivo puede volver a jugar su turno por completo. Lanzarlo no cuenta como tu acción.",
             SpellElement::Elven,
             SpellEffect::Regression,
         ),
         Spell::new(
             "Sueño Profundo",
-            "Duerme; despierta con daño o 6 por mente.",
+            "Duerme a un Monstruo de 1 a 3 Puntos Mentales hasta el siguiente turno de Zargon; no puede defenderse mientras duerme.",
             SpellElement::Elven,
             SpellEffect::DeepSleep,
-        )
-        .not_undead(),
+        ),
         Spell::new(
             "Imagen Doble",
-            "Crea una copia que absorbe el próximo ataque que te alcance.",
+            "Crea una imagen del Héroe objetivo; si un ataque tiene éxito, tira 1 Dado Rojo y con 1-3 la imagen sufre el ataque. Se rompe cuando el Héroe no ve Monstruos.",
             SpellElement::Elven,
             SpellEffect::MirrorImage,
         ),

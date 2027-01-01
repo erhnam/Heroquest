@@ -24,6 +24,14 @@ impl Board {
         let caster_is_hero = caster_entity.is_hero();
         let mut second_spell_with_wand = false;
         if caster_is_hero {
+            if caster_entity.vanish_active {
+                events.push(Event::Blocked {
+                    hero: caster,
+                    name: caster_name.clone(),
+                    reason: "Desaparecer: solo puedes moverte y abrir puertas.".into(),
+                });
+                return events;
+            }
             let can_act = turn.as_ref().map(|t| t.can_take_action()).unwrap_or(false);
             if !can_act {
                 let wand_second = turn.as_ref().is_some_and(|t| !t.turn_over && !t.must_leave)
@@ -148,10 +156,9 @@ impl Board {
             | SpellEffect::Genie
             | SpellEffect::Stun
             | SpellEffect::Sleep
+            | SpellEffect::Slow
             | SpellEffect::Cower
-            | SpellEffect::HypnoticFire
             | SpellEffect::WarpWood
-            | SpellEffect::Regression
             | SpellEffect::DeepSleep
             | SpellEffect::FlyingKick
             | SpellEffect::MonkBlazingSpirit
@@ -387,6 +394,7 @@ impl Board {
                     valid_target = false;
                 } else if let Some(entity) = self.entity_mut(target_id) {
                     entity.valour = bonus;
+                    entity.valour_breaks_no_los = spell.element == SpellElement::Fire;
                     text = format!("+{bonus} dados el próximo ataque");
                 }
             }
@@ -423,6 +431,25 @@ impl Board {
                 } else if let Some(entity) = self.entity_mut(target_id) {
                     entity.stunned_turns = entity.stunned_turns.saturating_add(1);
                     text = "pierde su siguiente turno".into();
+                }
+            }
+            SpellEffect::Slow => {
+                if !target_is_enemy {
+                    valid_target = false;
+                } else if target_resistant {
+                    text = "el objetivo resiste la magia".into();
+                } else if let Some(entity) = self.entity_mut(target_id) {
+                    entity.slowed_by = Some(caster);
+                    entity.modifiers.retain(|m| m.label != "Frenar");
+                    entity.add_modifier(
+                        crate::entity::shared::Modifier::new(
+                            "Frenar",
+                            crate::entity::shared::Duration::Mission,
+                        )
+                        .attack_bonus(-1)
+                        .defense_bonus(-1),
+                    );
+                    text = "Frenar: movimiento 1 y -1 dado al atacar/defender mientras siga a la vista".into();
                 }
             }
             SpellEffect::Sleep => {
@@ -470,7 +497,8 @@ impl Board {
                     valid_target = false;
                 } else if let Some(entity) = self.entity_mut(target_id) {
                     entity.bear_form = true;
-                    text = "+1 ataque y defensa hasta sufrir daño".into();
+                    text = "+1 defensa y +1 ataque contra Monstruos adyacentes hasta sufrir daño"
+                        .into();
                 }
             }
             SpellEffect::DarkWings => {
@@ -478,7 +506,7 @@ impl Board {
                     valid_target = false;
                 } else if let Some(entity) = self.entity_mut(target_id) {
                     entity.dark_wings = true;
-                    text = "anulará el próximo daño sufrido".into();
+                    text = "Alas Oscuras responde al sufrir daño: lo anula y teletransporta".into();
                 }
             }
             SpellEffect::HealMajor => {
@@ -548,7 +576,7 @@ impl Board {
                 }
             }
             SpellEffect::PassWalls => {
-                if target_id != caster {
+                if !target_is_hero {
                     valid_target = false;
                 } else if let Some(entity) = self.entity_mut(target_id) {
                     entity.phase_walls = true;
@@ -556,8 +584,19 @@ impl Board {
                 }
             }
             SpellEffect::FairyReveal => {
-                if target_id != caster {
+                if !target_is_hero {
                     valid_target = false;
+                } else if target_id != caster {
+                    // Hada: opción Restaurar hasta 2 Puntos Corporales a un Héroe.
+                    if let Some(entity) = self.entity_mut(target_id) {
+                        let before = entity.vitality.body;
+                        entity.heal(2);
+                        text = format!(
+                            "el Hada restaura {} Puntos Corporales a {}",
+                            entity.vitality.body - before,
+                            target_name
+                        );
+                    }
                 } else {
                     let mut found = 0;
                     for y in 0..self.map.height as i32 {
@@ -635,7 +674,23 @@ impl Board {
                             found += 1;
                         }
                     }
-                    text = format!("el Hada revela {found} trampas y puertas");
+                    if found == 0 {
+                        let healed = self
+                            .entity_mut(caster)
+                            .map(|e| {
+                                let before = e.vitality.body;
+                                e.heal(2);
+                                e.vitality.body - before
+                            })
+                            .unwrap_or(0);
+                        text = if healed > 0 {
+                            format!("el Hada restaura {healed} Puntos Corporales")
+                        } else {
+                            "el Hada no encuentra trampas ni puertas nuevas".into()
+                        };
+                    } else {
+                        text = format!("el Hada revela {found} trampas y puertas");
+                    }
                 }
             }
             // --- Estilos Elementales del Monje (HQ21) ---
@@ -980,9 +1035,9 @@ impl Board {
             SpellEffect::ShieldParry => {
                 let has_shield = self.entity(caster).is_some_and(|e| {
                     e.is_hero()
-                        && e.armor_items
-                            .iter()
-                            .any(|i| matches!(i.as_str(), "shield" | "escudo_alba"))
+                        && e.armor_items.iter().any(|i| {
+                            matches!(i.as_str(), "shield" | "escudo_alba" | "escudo_pinchos")
+                        })
                 });
                 if target_id != caster || !target_is_hero {
                     valid_target = false;
@@ -1005,45 +1060,80 @@ impl Board {
                 }
             }
             SpellEffect::Vanish => {
-                if target_id != caster || !target_is_hero {
+                if !target_is_hero {
                     valid_target = false;
                 } else if let Some(entity) = self.entity_mut(target_id) {
+                    entity.vanish_active = true;
                     entity.fog = true;
-                    entity.double_move = true;
-                    text = "invisible y veloz hasta tu próximo turno".into();
+                    text = "Desaparecer: invisible hasta que falle la tirada de movimiento (9-12) o lo cancele".into();
                 }
             }
             SpellEffect::TimeStop => {
-                if target_id != caster || !target_is_hero {
+                if !target_is_hero {
                     valid_target = false;
                 } else if let Some(entity) = self.entity_mut(target_id) {
                     entity.time_stop = true;
-                    text = "jugarás dos turnos seguidos".into();
+                    text = "jugará otro turno inmediatamente después del suyo".into();
                 }
             }
             SpellEffect::HypnoticFire => {
-                if !target_is_enemy {
+                if target_id != caster || !target_is_hero {
                     valid_target = false;
                 } else {
-                    let mind = self.entity(target_id).map(|e| e.vitality.mind).unwrap_or(0);
-                    let whites: u8 = (0..mind).map(|_| u8::from(dice.face().is_white())).sum();
-                    if whites == 0 {
-                        text = "el monstruo resiste la hipnosis".into();
-                    } else if let Some(entity) = self.entity_mut(target_id) {
-                        entity.hypnotized = true;
-                        text = "hipnotizado: no ataca ni defiende".into();
+                    let Some(cpos) = self.entity(caster).map(|e| e.position) else {
+                        return events;
+                    };
+                    let room = self.map.room_id_at(cpos.x, cpos.y);
+                    let cells = self.search_area(cpos, room);
+                    let targets: Vec<EntityId> = self
+                        .entities
+                        .iter()
+                        .filter(|e| {
+                            e.id != caster
+                                && e.is_alive()
+                                && !e.is_npc()
+                                && cells.contains(&(e.position.x, e.position.y))
+                        })
+                        .map(|e| e.id)
+                        .collect();
+                    let mut affected = 0u8;
+                    let mut details = Vec::new();
+                    for id in targets {
+                        let (name, mind) = match self.entity(id) {
+                            Some(e) => (e.name().to_string(), e.vitality.mind),
+                            None => continue,
+                        };
+                        let roll = dice.d6();
+                        if roll > mind {
+                            if let Some(e) = self.entity_mut(id) {
+                                e.paralyzed_turns = e.paralyzed_turns.max(3);
+                            }
+                            affected = affected.saturating_add(1);
+                            details.push(format!(
+                                "{name} (dado {roll} > Mente {mind}, paralizado 3 turnos)"
+                            ));
+                        } else {
+                            details.push(format!("{name} (dado {roll} <= Mente {mind})"));
+                        }
                     }
+                    text = if details.is_empty() {
+                        "no hay otras figuras en la sala o pasillo".into()
+                    } else {
+                        format!(
+                            "Fuego Hipnótico paraliza a {affected} figura(s): {}",
+                            details.join(", ")
+                        )
+                    };
                 }
             }
             SpellEffect::WarpWood => {
                 if !target_is_enemy {
                     valid_target = false;
                 } else {
-                    let wooden = self.entity(target_id).is_some_and(|e| {
-                        e.weapon.as_ref().is_some_and(|w| {
-                            matches!(w.name.as_str(), "Bastón" | "Arco" | "Ballesta")
-                        })
-                    });
+                    let wooden = self
+                        .entity(target_id)
+                        .and_then(|e| e.weapon.as_ref())
+                        .is_some_and(|w| w.is_wooden());
                     if !wooden {
                         events.push(Event::Info(
                             "El objetivo no empuña un arma de madera.".into(),
@@ -1051,57 +1141,52 @@ impl Board {
                         return events;
                     }
                     if let Some(entity) = self.entity_mut(target_id) {
+                        let weapon_name = entity
+                            .weapon
+                            .as_ref()
+                            .map(|w| w.name.clone())
+                            .unwrap_or_default();
                         entity.weapon = None;
                         entity.combat.attack = 1;
-                        text = "su arma de madera se parte".into();
+                        text = format!("{weapon_name} se tuerce y queda inutilizada");
                     }
                 }
             }
             SpellEffect::Regression => {
-                if !target_is_enemy {
+                if !target_is_hero {
                     valid_target = false;
                 } else if let Some(entity) = self.entity_mut(target_id) {
-                    entity.add_modifier(
-                        crate::entity::shared::Modifier::new(
-                            "Regresión",
-                            crate::entity::shared::Duration::Mission,
-                        )
-                        .attack_bonus(-1)
-                        .defense_bonus(-1),
-                    );
-                    text = "-1 ataque y defensa hasta fin de misión".into();
+                    entity.time_stop = true;
+                    text = "Regresión: volverá a jugar su turno completo (sin gastar tu acción)"
+                        .into();
                 }
             }
             SpellEffect::DeepSleep => {
                 if !target_is_enemy {
                     valid_target = false;
                 } else {
-                    let undead = matches!(
-                        crate::entity::enemy::normalize_race(
-                            &self.entity(target_id).unwrap().identity.race
-                        )
-                        .as_str(),
-                        "skeleton" | "zombie" | "mummy"
-                    );
-                    if undead {
+                    let mind = self.entity(target_id).map(|e| e.vitality.mind).unwrap_or(0);
+                    if !(1..=3).contains(&mind) {
                         events.push(Event::Info(
-                            "No funciona contra Momias, Zombis o Esqueletos.".into(),
+                            "Sueño Profundo solo afecta a Monstruos de 1 a 3 Puntos Mentales."
+                                .into(),
                         ));
                         return events;
                     }
                     if let Some(entity) = self.entity_mut(target_id) {
                         entity.sleeping = true;
                         entity.deep_sleep = true;
-                        text = "duerme profundamente".into();
+                        text = "duerme profundamente hasta el siguiente turno de Zargon".into();
                     }
                 }
             }
             SpellEffect::MirrorImage => {
-                if target_id != caster || !target_is_hero {
+                if !target_is_hero {
                     valid_target = false;
                 } else if let Some(entity) = self.entity_mut(target_id) {
                     entity.mirror_image = true;
-                    text = "una copia te protege del próximo ataque".into();
+                    text = "una imagen protectora le acompañará hasta que deje de ver monstruos"
+                        .into();
                 }
             }
             SpellEffect::PrayerHeal => {
@@ -1187,49 +1272,41 @@ impl Board {
                 }
             }
             SpellEffect::PrayerRighteousness => {
-                let caster_pos = self.entity(caster).map(|e| e.position);
-                let room = caster_pos.map(|p| self.map.room_id_at(p.x, p.y));
-                if let Some(room) = room {
+                if !target_is_hero {
+                    valid_target = false;
+                } else {
                     let allies: Vec<EntityId> = self
                         .living_heroes()
                         .into_iter()
-                        .filter(|id| {
-                            self.entity(*id).is_some_and(|e| {
-                                self.map.room_id_at(e.position.x, e.position.y) == room
-                            })
-                        })
+                        .filter(|id| self.same_room_or_corridor_section(caster, *id))
                         .collect();
                     for ally in allies {
                         if let Some(entity) = self.entity_mut(ally) {
                             entity.sigmar_defense = true;
+                            entity.sigmar_defense_caster = Some(caster);
                         }
                     }
-                    text = "los héroes de la sala defienden con +1 dado".into();
-                } else {
-                    valid_target = false;
+                    text = "los héroes de la sala/pasillo defienden con +1 dado mientras veas enemigos".into();
                 }
             }
             SpellEffect::PrayerJustice => {
-                let caster_pos = self.entity(caster).map(|e| e.position);
-                let room = caster_pos.map(|p| self.map.room_id_at(p.x, p.y));
-                if let Some(room) = room {
+                if !target_is_hero {
+                    valid_target = false;
+                } else {
                     let allies: Vec<EntityId> = self
                         .living_heroes()
                         .into_iter()
-                        .filter(|id| {
-                            self.entity(*id).is_some_and(|e| {
-                                self.map.room_id_at(e.position.x, e.position.y) == room
-                            })
-                        })
+                        .filter(|id| self.same_room_or_corridor_section(caster, *id))
                         .collect();
                     for ally in allies {
                         if let Some(entity) = self.entity_mut(ally) {
                             entity.sigmar_attack = true;
+                            entity.sigmar_attack_caster = Some(caster);
                         }
                     }
-                    text = "los héroes de la sala atacan con +1 dado".into();
-                } else {
-                    valid_target = false;
+                    text =
+                        "los héroes de la sala/pasillo atacan con +1 dado mientras veas enemigos"
+                            .into();
                 }
             }
             SpellEffect::PrayerOration => {
@@ -1566,13 +1643,33 @@ impl Board {
                 if !matches!(spell.effect, SpellEffect::MonkTide) {
                     turn.take_action();
                 }
-            } else if !matches!(spell.effect, SpellEffect::PrayerFury) {
-                // Furia de Sigmar permite atacar en el mismo turno.
+            } else if !matches!(
+                spell.effect,
+                SpellEffect::PrayerFury | SpellEffect::Regression
+            ) {
+                // Furia de Sigmar permite atacar este turno; Regresión no
+                // cuenta como acción.
                 turn.take_action();
             }
         }
         if target_id != caster {
             self.grant_direct_loot(caster, target_id, &mut events);
+        }
+        if target_is_enemy
+            && self.entity(target_id).is_some_and(|t| !t.is_alive())
+            && caster_is_hero
+            && self
+                .entity(caster)
+                .is_some_and(|e| e.is_hero() && e.identity.class == "Warlock")
+        {
+            let recovered = self.entity_mut(caster).and_then(|e| {
+                e.recover_spell_effect(crate::entity::shared::spell::SpellEffect::DemonForm)
+            });
+            if let Some(spell_name) = recovered {
+                events.push(Event::Info(format!(
+                    "{caster_name} recupera {spell_name} al reducir a 0 a un Monstruo."
+                )));
+            }
         }
         if caster_is_hero
             && self
@@ -1590,6 +1687,7 @@ impl Board {
             target_pos: Some(target_pos),
             text,
         });
+        events.extend(self.resolve_dark_wings_teleports());
         events
     }
 }
@@ -2859,5 +2957,127 @@ impl Board {
             placed += 1;
         }
         placed
+    }
+
+    /// Genio abre una puerta cerrada concreta del tablero. `dir` 0/1 indica
+    /// borde (x,y) y `dir` 2 una loseta Door en (x,y).
+    pub fn cast_genie_door(
+        &mut self,
+        caster: EntityId,
+        x: i32,
+        y: i32,
+        dir: u8,
+        turn: &mut HeroTurnState,
+    ) -> Vec<Event> {
+        let mut events = Vec::new();
+        let Some(actor) = self.entity(caster) else {
+            return events;
+        };
+        let caster_name = actor.name().to_string();
+        if !actor.is_alive() || !actor.is_hero() {
+            return events;
+        }
+        if actor.vanish_active {
+            events.push(Event::Blocked {
+                hero: caster,
+                name: caster_name,
+                reason: "Desaparecer: solo puedes moverte y abrir puertas.".into(),
+            });
+            return events;
+        }
+        if !turn.can_take_action() {
+            events.push(Event::Blocked {
+                hero: caster,
+                name: caster_name,
+                reason: "Ya has realizado tu acción.".into(),
+            });
+            return events;
+        }
+        if let Some(blocked) = self.sharing_blocked(caster) {
+            events.push(blocked);
+            return events;
+        }
+        let Some(spell_index) = self.entity(caster).and_then(|e| {
+            e.spells.iter().enumerate().find_map(|(i, sp)| {
+                (matches!(sp.effect, crate::entity::shared::SpellEffect::Genie)
+                    && !e.spell_used.get(i).copied().unwrap_or(true))
+                .then_some(i)
+            })
+        }) else {
+            events.push(Event::Info(
+                "El Genio ya ha sido usado o no está disponible.".into(),
+            ));
+            return events;
+        };
+        let opened_pos = if dir <= 1 {
+            let (nx, ny) = crate::map::Map::edge_neighbor(x, y, dir);
+            let Some(idx) = self.map.door_between(x, y, nx, ny) else {
+                events.push(Event::Info("No hay ninguna puerta cerrada ahí.".into()));
+                return events;
+            };
+            if self.map.doors[idx].open {
+                events.push(Event::Info("Esa puerta ya está abierta.".into()));
+                return events;
+            }
+            let was_secret = self.map.doors[idx].secret;
+            self.map.doors[idx].secret = false;
+            if was_secret {
+                self.map.doors[idx].was_secret = true;
+            }
+            self.map.doors[idx].open = true;
+            let pos = Position::new(nx, ny);
+            events.push(Event::DoorOpened {
+                by: caster,
+                name: caster_name.clone(),
+                pos,
+                secret: was_secret,
+            });
+            pos
+        } else {
+            match self.map.tile_at(x, y).copied() {
+                Some(crate::map::Tile::Door { open: false }) => {}
+                _ => {
+                    events.push(Event::Info("No hay ninguna puerta cerrada ahí.".into()));
+                    return events;
+                }
+            }
+            if let Some(crate::map::Tile::Door { open }) = self.map.tile_at_mut(x, y) {
+                *open = true;
+            }
+            let pos = Position::new(x, y);
+            events.push(Event::DoorOpened {
+                by: caster,
+                name: caster_name.clone(),
+                pos,
+                secret: false,
+            });
+            pos
+        };
+        if let Some(entity) = self.entity_mut(caster)
+            && let Some(used) = entity.spell_used.get_mut(spell_index)
+        {
+            *used = true;
+        }
+        turn.take_action();
+        for room in self.reveal_area(opened_pos, true) {
+            events.push(Event::RoomRevealed { room });
+        }
+        events.extend(
+            self.update_visibility()
+                .into_iter()
+                .map(|room| Event::RoomRevealed { room }),
+        );
+        events.insert(
+            0,
+            Event::SpellCast {
+                caster,
+                caster_name,
+                spell: "Genio".into(),
+                target_name: None,
+                target_pos: Some(opened_pos),
+                text: "El Genio abre la puerta".into(),
+            },
+        );
+        events
     }
 }

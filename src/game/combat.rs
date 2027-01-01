@@ -127,6 +127,14 @@ impl Board {
         if attacker_entity.is_npc() {
             return events;
         }
+        if attacker_entity.vanish_active {
+            events.push(Event::Blocked {
+                hero: attacker,
+                name: attacker_entity.name().to_string(),
+                reason: "Desaparecer: solo puedes moverte y abrir puertas.".into(),
+            });
+            return events;
+        }
         let attacker_name = attacker_entity.name().to_string();
         let attacker_is_hero = attacker_entity.is_hero();
         let attacker_dominated = attacker_entity.dominated;
@@ -532,8 +540,35 @@ impl Board {
                 break;
             }
             let attack_dice = {
-                let valour = self.entity(attacker).map(|e| e.valour).unwrap_or(0);
+                let mut valour = self.entity(attacker).map(|e| e.valour).unwrap_or(0);
+                if valour > 0
+                    && self
+                        .entity(attacker)
+                        .is_some_and(|e| e.valour_breaks_no_los)
+                    && self.visible_enemies(attacker).is_empty()
+                {
+                    valour = 0;
+                    if let Some(entity) = self.entity_mut(attacker) {
+                        entity.valour = 0;
+                        entity.valour_breaks_no_los = false;
+                    }
+                    events.push(Event::Info(
+                        "Valentía se rompe: no hay Monstruos en tu Línea de Visión.".into(),
+                    ));
+                }
                 let mut dice_count = self.entity(attacker).map(|e| e.attack_dice()).unwrap_or(1);
+                // Cambio de Forma (Druida): +1 ataque solo contra un Monstruo adyacente.
+                if self
+                    .entity(attacker)
+                    .is_some_and(|e| e.is_hero() && e.identity.class == "Druid" && e.bear_form)
+                    && self.entity(target).is_some_and(|t| t.is_enemy())
+                    && self
+                        .position_of(attacker)
+                        .zip(self.position_of(target))
+                        .is_some_and(|(a, t)| a.is_orthogonal_adjacent(&t))
+                {
+                    dice_count = dice_count.saturating_add(1);
+                }
                 // Cráneo de Zafiros: 2 dados contra cualquier monstruo en la
                 // línea de visión (a distancia).
                 if self
@@ -586,13 +621,10 @@ impl Board {
                 // Valentía/Cuento: +N dados este ataque (se consume siempre).
                 // Si al atacar no hay monstruos visibles, el hechizo se rompe.
                 if valour > 0 {
-                    let no_visible = self
-                        .entity(attacker)
-                        .is_some_and(|e| e.is_hero() && self.visible_enemies(attacker).is_empty());
-                    let _ = no_visible;
                     dice_count = dice_count.saturating_add(valour);
                     if let Some(entity) = self.entity_mut(attacker) {
                         entity.valour = 0;
+                        entity.valour_breaks_no_los = false;
                     }
                 }
                 // Ataque de Oportunidad (Pícara, 1/turno): +1 dado si el
@@ -904,6 +936,37 @@ impl Board {
                         }
                     })
                     .count() as u8;
+                // Cuento Inspirador (Bardo): recupera si otro Héroe visible
+                // saca 2 o más Escudos Blancos al defenderse.
+                if defender_is_hero && faces.iter().filter(|f| f.is_white()).count() >= 2 {
+                    let bards: Vec<EntityId> = self
+                        .living_heroes()
+                        .into_iter()
+                        .filter(|id| {
+                            *id != target
+                                && self.can_see(*id, target)
+                                && self
+                                    .entity(*id)
+                                    .is_some_and(|e| e.is_hero() && e.identity.class == "Bard")
+                        })
+                        .collect();
+                    for bid in bards {
+                        let recovered = self.entity_mut(bid).and_then(|e| {
+                            e.recover_spell_effect(
+                                crate::entity::shared::spell::SpellEffect::Valour(1),
+                            )
+                        });
+                        if let Some(spell_name) = recovered {
+                            let bname = self
+                                .entity(bid)
+                                .map(|e| e.name().to_string())
+                                .unwrap_or_default();
+                            events.push(Event::Info(format!(
+                                "¡{bname} recupera {spell_name} al ver 2 Escudos Blancos!"
+                            )));
+                        }
+                    }
+                }
                 (faces, blocks)
             };
             let (mut damage, mut stunned) = if blunt {
@@ -935,6 +998,25 @@ impl Board {
                 events.push(Event::Info(
                     "¡Parada con Escudo! El daño queda cancelado.".into(),
                 ));
+            }
+            // Imagen Doble (Elfo): si el ataque tiene éxito, tira 1 Dado
+            // Rojo; con 1-3 la imagen recibe el ataque y el Héroe no sufre daño.
+            if damage > 0 && self.entity(target).is_some_and(|t| t.mirror_image) {
+                let roll = dice.d6();
+                let absorbed = roll <= 3;
+                if absorbed {
+                    damage = 0;
+                    stunned = false;
+                }
+                events.push(Event::DungeonRedRoll {
+                    title: format!("Imagen Doble de {defender_name}"),
+                    faces: vec![roll],
+                    result: if absorbed {
+                        "1-3: la imagen recibe el ataque; el Héroe no sufre daño.".into()
+                    } else {
+                        "4-6: el ataque alcanza al Héroe.".into()
+                    },
+                });
             }
             // Poción de Fuerza Gélida: doble daño en el próximo ataque con arma.
             let frost_attack = self
@@ -1013,6 +1095,7 @@ impl Board {
                 }
             }
             let phase_before = self.entity(target).map(|e| e.phase_index).unwrap_or(0);
+            let target_was_enemy = self.entity(target).is_some_and(|t| t.is_enemy());
             if let Some(defender) = self.entity_mut(target) {
                 defender.take_damage(damage);
             }
@@ -1095,6 +1178,25 @@ impl Board {
                     self.last_killer = Some(attacker);
                 }
                 self.grant_direct_loot(attacker, target, &mut events);
+                if target_was_enemy
+                    && attacker_is_hero
+                    && self
+                        .entity(attacker)
+                        .is_some_and(|e| e.is_hero() && e.identity.class == "Warlock")
+                {
+                    let recovered = self.entity_mut(attacker).and_then(|e| {
+                        e.recover_spell_effect(crate::entity::shared::spell::SpellEffect::DemonForm)
+                    });
+                    if let Some(spell_name) = recovered {
+                        let aname = self
+                            .entity(attacker)
+                            .map(|e| e.name().to_string())
+                            .unwrap_or_default();
+                        events.push(Event::Info(format!(
+                            "¡{aname} recupera {spell_name} al reducir a 0 a un Monstruo!"
+                        )));
+                    }
+                }
             }
 
             events.push(Event::AttackResolved {
@@ -1187,10 +1289,31 @@ impl Board {
                 (faces, blocks)
             };
             let damage = attack_hits.saturating_sub(defense_blocks);
+            let target_was_enemy = self.entity(target).is_some_and(|t| t.is_enemy());
             if let Some(defender) = self.entity_mut(target) {
                 defender.take_damage(damage);
             }
             let killed = self.entity(target).map(|t| !t.is_alive()).unwrap_or(true);
+            if killed
+                && target_was_enemy
+                && attacker_is_hero
+                && self
+                    .entity(attacker)
+                    .is_some_and(|e| e.is_hero() && e.identity.class == "Warlock")
+            {
+                let recovered = self.entity_mut(attacker).and_then(|e| {
+                    e.recover_spell_effect(crate::entity::shared::spell::SpellEffect::DemonForm)
+                });
+                if let Some(spell_name) = recovered {
+                    let aname = self
+                        .entity(attacker)
+                        .map(|e| e.name().to_string())
+                        .unwrap_or_default();
+                    events.push(Event::Info(format!(
+                        "¡{aname} recupera {spell_name} al reducir a 0 a un Monstruo!"
+                    )));
+                }
+            }
             if killed {
                 if attacker_is_hero {
                     self.last_killer = Some(attacker);
@@ -1245,6 +1368,7 @@ impl Board {
                 }
             }
         }
+        events.extend(self.resolve_dark_wings_teleports());
         events
     }
 

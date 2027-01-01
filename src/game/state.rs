@@ -1533,6 +1533,12 @@ impl GameState {
                     &mut *self.dice,
                 ));
             }
+            crate::game::Action::CastGenieDoor { x, y, dir } => {
+                events.extend(
+                    self.board
+                        .cast_genie_door(hero_id, x, y, dir, &mut self.turn),
+                );
+            }
             crate::game::Action::EquipWeapon { weapon } => {
                 events.extend(self.board.equip_weapon(hero_id, weapon));
             }
@@ -1717,6 +1723,34 @@ impl GameState {
                         (turn, move_faces, rolled)
                     };
                     self.turn = turn;
+                    // Desaparecer: con 9-12 en los Dados Rojos de Movimiento
+                    // el efecto termina; con 8 o menos sigue invisible.
+                    let roll_sum: u8 = if !rolled_faces.is_empty() {
+                        rolled_faces.iter().sum()
+                    } else if !move_faces.is_empty() {
+                        move_faces.iter().sum()
+                    } else {
+                        self.turn.movement_total
+                    };
+                    let vanished_ended = self.board.entity_mut(hero_id).is_some_and(|e| {
+                        if e.vanish_active && roll_sum > 8 {
+                            e.vanish_active = false;
+                            e.fog = false;
+                            true
+                        } else {
+                            false
+                        }
+                    });
+                    if vanished_ended {
+                        let hero_name = self
+                            .board
+                            .entity(hero_id)
+                            .map(|e| e.name().to_string())
+                            .unwrap_or_default();
+                        events.push(Event::Info(format!(
+                            "Desaparecer termina: {hero_name} obtiene {roll_sum} en los Dados Rojos de Movimiento (9-12)."
+                        )));
+                    }
                     if rolled_faces.len() == 3
                         && rolled_faces[0] == rolled_faces[1]
                         && rolled_faces[1] == rolled_faces[2]
@@ -2318,8 +2352,49 @@ impl GameState {
     }
 
     fn start_hero_turn(&mut self, id: EntityId, events: &mut Vec<Event>) {
+        // Frenar termina si el Monstruo sale de la línea de visión del lanzador.
+        self.board.expire_slows();
+        self.board.refresh_sigmar_buffs();
         // Aliados animales cuyo dueño cayó siguen la misión con un Héroe vivo.
         events.extend(self.board.adopt_orphan_animal_allies());
+        // Valentía se rompe sin monstruos a la vista; Imagen Doble también.
+        for hero_id in self.board.living_heroes() {
+            let no_los = self.board.visible_enemies(hero_id).is_empty();
+            if !no_los {
+                continue;
+            }
+            let name = self
+                .board
+                .entity(hero_id)
+                .map(|e| e.name().to_string())
+                .unwrap_or_default();
+            let (broke_valour, broke_image) = self
+                .board
+                .entity_mut(hero_id)
+                .map(|e| {
+                    let v = e.valour_breaks_no_los && e.valour > 0;
+                    if v {
+                        e.valour = 0;
+                        e.valour_breaks_no_los = false;
+                    }
+                    let m = e.mirror_image;
+                    if m {
+                        e.mirror_image = false;
+                    }
+                    (v, m)
+                })
+                .unwrap_or((false, false));
+            if broke_valour {
+                events.push(Event::Info(format!(
+                    "Valentía se rompe: {name} no tiene Monstruos en su Línea de Visión."
+                )));
+            }
+            if broke_image {
+                events.push(Event::Info(format!(
+                    "Imagen Doble se rompe: {name} no ve ningún Monstruo."
+                )));
+            }
+        }
         // Si el lanzador murió, los hechizos mentales que mantenía terminan.
         let mind_lock_caster_dead = self
             .board
@@ -2398,6 +2473,12 @@ impl GameState {
             if monk_recovers {
                 entity.monk_styles_exhausted = [false; 4];
             }
+            if let Some(spell_name) = entity.recover_druid_form_if_full() {
+                let hero_name = entity.name().to_string();
+                events.push(Event::Info(format!(
+                    "{hero_name} recupera {spell_name} al volver a sus Puntos Corporales iniciales."
+                )));
+            }
         }
         // Reglas de agua al comenzar el turno (chimenea azul).
         events.extend(self.board.start_hero_water(id));
@@ -2424,7 +2505,7 @@ impl GameState {
             entity.phase_walls = true;
             entity.shadow_walk_ready = true;
         } else {
-            entity.fog = false;
+            entity.fog = entity.vanish_active;
         }
         if !entity.shadow_walk {
             entity.phase_walls = false;
@@ -2435,7 +2516,7 @@ impl GameState {
         let in_trapdoor = entity.in_trapdoor;
         // Movimiento: Coraza = 1 dado; Botas Élficas = +1 dado rojo para
         // una elfa; Velocidad/Ráfaga = doble.
-        let mut dice_count: u8 = if entity.unconscious() || entity.has_plate() {
+        let mut dice_count: u8 = if entity.unconscious() || entity.armor_slows_movement() {
             1
         } else {
             2
@@ -2449,7 +2530,7 @@ impl GameState {
         if water_move_bonus && !entity.unconscious() {
             dice_count = dice_count.saturating_add(1);
         }
-        if entity.double_move && !entity.unconscious() && !entity.has_plate() {
+        if entity.double_move && !entity.unconscious() && !entity.armor_slows_movement() {
             entity.double_move = false;
             dice_count = dice_count.saturating_mul(2);
         }
@@ -2475,12 +2556,16 @@ impl GameState {
                 "{name} está paralizado por veneno: no puede moverse este turno (sí actuar)."
             )));
         }
+        let mut paralyzed_turn = false;
+        if entity.paralyzed_turns > 0 {
+            entity.paralyzed_turns = entity.paralyzed_turns.saturating_sub(1);
+            skip_turn = true;
+            paralyzed_turn = true;
+        }
         if entity.stunned_turns > 0 {
-            if let Some(entity) = self.board.entity_mut(id) {
-                entity.stunned_turns = entity.stunned_turns.saturating_sub(1);
-                if entity.mind_locked_by.is_some() {
-                    entity.mind_lock_break_pending = true;
-                }
+            entity.stunned_turns = entity.stunned_turns.saturating_sub(1);
+            if entity.mind_locked_by.is_some() {
+                entity.mind_lock_break_pending = true;
             }
             skip_turn = true;
         }
@@ -2488,6 +2573,8 @@ impl GameState {
             self.turn.end_turn();
             let label = if self.board.entity(id).is_some_and(|e| e.sleeping) {
                 Event::HeroAsleep { hero: id, name }
+            } else if paralyzed_turn {
+                Event::HeroStunned { hero: id, name }
             } else if self.board.entity(id).is_some_and(|e| e.dominated) {
                 Event::Info(format!("{name} está bajo el control de Zargon."))
             } else {
@@ -3652,6 +3739,16 @@ impl GameState {
             entity.demon_form = false;
             entity.bear_form = false;
             entity.dark_wings = false;
+            entity.slowed_by = None;
+            entity.paralyzed_turns = 0;
+            entity.vanish_active = false;
+            entity.mirror_image = false;
+            entity.valour_breaks_no_los = false;
+            entity.sigmar_attack = false;
+            entity.sigmar_attack_caster = None;
+            entity.sigmar_defense = false;
+            entity.sigmar_defense_caster = None;
+            entity.dark_wings_teleport_pending = false;
         }
         let mut deck = TreasureDeck::from_pool(&self.card_pool);
         deck.shuffle(&mut *self.dice);
@@ -4153,6 +4250,10 @@ impl GameState {
                 "Tenacidad: una vez por misión, si vas a caer a 0 PC te quedas con 1.".to_string(),
                 "Parada con Escudo y Reto del Caballero se lanzan desde C.".to_string(),
             ],
+            "Warlock" => vec![
+                "Alas Oscuras (reacción automática, 1/misión): al sufrir daño en el turno de un Monstruo lo anulas y vuelas a una casilla visible libre.".to_string(),
+                "Forma Demoníaca se recupera al reducir a 0 los Puntos Corporales de un Monstruo.".to_string(),
+            ],
             "Explorer" => vec![
                 "Danza de combate: puedes moverte antes y después de tu acción si te quedan movimientos.".to_string(),
                 format!(
@@ -4409,10 +4510,9 @@ impl GameState {
             | SpellEffect::Fireball
             | SpellEffect::Genie
             | SpellEffect::Stun
+            | SpellEffect::Slow
             | SpellEffect::Sleep
-            | SpellEffect::HypnoticFire
             | SpellEffect::WarpWood
-            | SpellEffect::Regression
             | SpellEffect::DeepSleep
             | SpellEffect::FlyingKick
             | SpellEffect::PrayerLight
@@ -4451,6 +4551,7 @@ impl GameState {
             | SpellEffect::KnightChallenge
             | SpellEffect::Vanish
             | SpellEffect::TimeStop
+            | SpellEffect::Regression
             | SpellEffect::MirrorImage
             | SpellEffect::FairyReveal
             | SpellEffect::MonkStormEye
@@ -4544,6 +4645,7 @@ impl GameState {
                     })
                     .collect()
             }
+            SpellEffect::HypnoticFire => vec![hero_id],
             SpellEffect::RangerVolley => self
                 .board
                 .living_enemies()
@@ -4743,6 +4845,56 @@ impl GameState {
     }
 
     /// Objetivos válidos para una entrada del menú de lanzamiento.
+    /// Puertas cerradas que el Genio puede abrir (opciones extra del menú de objetivo).
+    pub fn genie_door_targets(&self, kind: CastKind, index: usize) -> Vec<(i32, i32, u8, String)> {
+        if kind != CastKind::Spell {
+            return Vec::new();
+        }
+        let Some(hero_id) = self.active_hero else {
+            return Vec::new();
+        };
+        let Some(hero) = self.board.entity(hero_id) else {
+            return Vec::new();
+        };
+        let Some(spell) = hero.spells.get(index) else {
+            return Vec::new();
+        };
+        if spell.effect != crate::entity::shared::SpellEffect::Genie
+            || hero.spell_used.get(index).copied().unwrap_or(true)
+        {
+            return Vec::new();
+        }
+        let mut out = Vec::new();
+        for door in &self.board.map.doors {
+            if !door.open && !door.secret {
+                let (nx, ny) = crate::map::Map::edge_neighbor(door.x, door.y, door.dir);
+                out.push((
+                    door.x,
+                    door.y,
+                    door.dir,
+                    format!(
+                        "Abrir puerta entre ({},{}) y ({},{})",
+                        door.x, door.y, nx, ny
+                    ),
+                ));
+            }
+        }
+        for y in 0..self.board.map.height as i32 {
+            for x in 0..self.board.map.width as i32 {
+                if matches!(
+                    self.board.map.tile_at(x, y),
+                    Some(crate::map::Tile::Door { open: false })
+                ) && !out
+                    .iter()
+                    .any(|(ox, oy, od, _)| *ox == x && *oy == y && *od == 2)
+                {
+                    out.push((x, y, 2, format!("Abrir puerta en ({x},{y})")));
+                }
+            }
+        }
+        out
+    }
+
     pub fn valid_cast_targets(&self, kind: CastKind, index: usize) -> Vec<EntityId> {
         let Some(hero_id) = self.active_hero else {
             return Vec::new();
@@ -4826,6 +4978,9 @@ impl GameState {
     }
 
     fn commit(&mut self, events: Vec<Event>) {
+        let mut events = events;
+        self.board.refresh_sigmar_buffs();
+        events.extend(self.board.resolve_dark_wings_teleports());
         if self.suppress_stats_once {
             self.suppress_stats_once = false;
         } else {

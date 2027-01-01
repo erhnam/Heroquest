@@ -136,6 +136,8 @@ impl Board {
                 && e.is_alive()
                 && e.abilities.break_magic
                 && (e.stunned_turns > 0
+                    || e.paralyzed_turns > 0
+                    || e.slowed_by.is_some()
                     || e.sleeping
                     || e.cowering
                     || e.hypnotized
@@ -150,6 +152,8 @@ impl Board {
         let entity = self.entity_mut(enemy_id)?;
         entity.abilities.break_magic = false;
         entity.stunned_turns = 0;
+        entity.paralyzed_turns = 0;
+        entity.slowed_by = None;
         entity.sleeping = false;
         entity.cowering = false;
         entity.hypnotized = false;
@@ -189,9 +193,15 @@ impl Board {
 
     fn act_enemy_inner(&mut self, enemy_id: EntityId, dice: &mut dyn Dice) -> Vec<Event> {
         let mut events = Vec::new();
+        self.expire_slows();
         if let Some(message) = self.try_break_magic(enemy_id) {
             events.push(Event::Info(message));
         }
+        let deep_sleep = self.entity(enemy_id).is_some_and(|e| e.deep_sleep);
+        let paralyzed = self
+            .entity(enemy_id)
+            .map(|e| e.paralyzed_turns)
+            .unwrap_or(0);
         let (
             alive,
             active,
@@ -219,6 +229,28 @@ impl Board {
             None => return events,
         };
         if !alive || !active || dormant || wake_on_hit {
+            return events;
+        }
+        // Sueño Profundo: dura hasta el siguiente turno de Zargon; al
+        // comenzar ese turno el Monstruo despierta y actúa con normalidad.
+        if deep_sleep {
+            if let Some(e) = self.entity_mut(enemy_id) {
+                e.sleeping = false;
+                e.deep_sleep = false;
+            }
+            events.push(Event::Info(format!(
+                "{name} despierta al comenzar el turno de Zargon."
+            )));
+        }
+        // Fuego Hipnótico: paralizado 3 turnos (no mueve, ataca ni defiende).
+        if paralyzed > 0 {
+            if let Some(e) = self.entity_mut(enemy_id) {
+                e.paralyzed_turns = e.paralyzed_turns.saturating_sub(1);
+            }
+            events.push(Event::MonsterStunned {
+                enemy: enemy_id,
+                name,
+            });
             return events;
         }
         // Hipnotizado: no actúa hasta el próximo turno de Zargon (se consume).
