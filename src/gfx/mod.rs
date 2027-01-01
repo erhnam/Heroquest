@@ -1,6 +1,8 @@
 pub mod assets;
 pub mod audio;
+pub mod dice_tray;
 pub mod editor;
+pub mod fx;
 pub mod input;
 pub mod item_icons;
 pub mod map;
@@ -246,22 +248,17 @@ fn install_fonts() {
 pub async fn run() {
     install_fonts();
     // Pantalla de carga breve mientras Macroquad decodifica los PNG.
-    clear_background(Color::new(0.051, 0.043, 0.071, 1.0));
+    let pal = theme::CLASSIC;
+    clear_background(pal.void);
     let (sw, sh) = (screen_width(), screen_height());
-    draw_rectangle(
-        sw * 0.5 - 190.0,
-        sh * 0.5 - 70.0,
-        380.0,
-        140.0,
-        Color::new(0.133, 0.106, 0.173, 1.0),
-    );
+    draw_rectangle(sw * 0.5 - 190.0, sh * 0.5 - 70.0, 380.0, 140.0, pal.panel);
     draw_rectangle_lines(
         sw * 0.5 - 190.0,
         sh * 0.5 - 70.0,
         380.0,
         140.0,
         2.0,
-        Color::new(0.851, 0.706, 0.353, 1.0),
+        pal.gold,
     );
     let loading = "HEROQUEST";
     let lw = measure_text(loading, None, 42, 1.0).width;
@@ -270,7 +267,7 @@ pub async fn run() {
         sw * 0.5 - lw / 2.0,
         sh * 0.5 - 8.0,
         42.0,
-        Color::new(0.957, 0.871, 0.604, 1.0),
+        pal.gold_hi,
     );
     let sub = "Preparando la mazmorra…";
     let sw2 = measure_text(sub, None, 20, 1.0).width;
@@ -279,7 +276,7 @@ pub async fn run() {
         sw * 0.5 - sw2 / 2.0,
         sh * 0.5 + 32.0,
         20.0,
-        Color::new(0.914, 0.847, 0.706, 1.0),
+        pal.parchment,
     );
     next_frame().await;
     let assets = assets::Assets::load().await;
@@ -293,6 +290,9 @@ pub async fn run() {
     let missing = assets.missing();
     if !missing.is_empty() {
         eprintln!("PNG no encontrados (fallback a letras): {missing:?}");
+    }
+    if std::env::var_os("ROLEGAME_ASSET_STATS").is_some() {
+        eprintln!("Assets: {:?}", assets.stats());
     }
     // Arranca maximizado (ventana que ocupa la pantalla), sin pantalla completa.
     let (sw, sh) = macroquad::miniquad::window::screen_size();
@@ -315,7 +315,8 @@ pub async fn run() {
                     && game.ui.modal == Modal::None
         );
         macroquad::input::show_mouse(!custom_cursor);
-        clear_background(Color::new(0.10, 0.10, 0.14, 1.0));
+        ui::begin_frame(get_time(), 0.0, false);
+        clear_background(theme::active().bg);
         let transition: Option<Screen> = match &mut screen {
             Screen::Menu(m) => start_frame(m, &assets),
             Screen::Profiles(p) => profiles_frame(p, &assets),
@@ -329,6 +330,8 @@ pub async fn run() {
         if let Some(next) = transition {
             screen = next;
         }
+        // Carga perezosa fuera del dibujo: el render solo encola rutas.
+        assets.preload_pending();
         next_frame().await
     }
 }
@@ -1223,27 +1226,42 @@ fn draw_objective_plate(game: &GameState, ui_state: &UiState) {
     );
 }
 
-/// Avisos breves no bloqueantes en la esquina inferior izquierda.
+/// Avisos breves no bloqueantes en la esquina inferior izquierda, con
+/// entrada/salida suave (sin desplazar ni bloquear clics del tablero).
 fn draw_toasts(ui: &UiState) {
     if ui.toasts.is_empty() || ui.modal != Modal::None {
         return;
     }
     let pal = theme::palette(ui.high_contrast, ui.colorblind);
+    let now = get_time();
+    let reduce = ui.reduce_motion;
     let max_w = (screen_width() * 0.42).clamp(240.0, 520.0);
     let mut y = screen_height() - 98.0;
     for toast in ui.toasts.iter().rev() {
         let lines = menu::wrap_all(&toast.text, max_w - 28.0, 15);
         let shown: Vec<String> = lines.into_iter().take(3).collect();
         let h = shown.len() as f32 * 20.0 + 14.0;
+        let (fade, slide) = if reduce {
+            (1.0, 0.0)
+        } else {
+            let in_k = ((now - toast.born_at) / 0.16).clamp(0.0, 1.0) as f32;
+            let out_k = ((toast.until - now) / 0.22).clamp(0.0, 1.0) as f32;
+            let k = in_k.min(out_k);
+            (k, (1.0 - in_k) * -18.0)
+        };
         y -= h;
         if y < toolbar::TOP_H + 40.0 {
             break;
         }
-        let r = Rect::new(10.0, y, max_w, h);
+        if fade <= 0.001 {
+            y -= 6.0;
+            continue;
+        }
+        let r = Rect::new(10.0 + slide, y, max_w, h);
         ui::beveled_panel(
             r,
-            pal.panel,
-            if toast.danger { pal.danger } else { pal.bronze },
+            theme::with_alpha(pal.panel, fade),
+            theme::with_alpha(if toast.danger { pal.danger } else { pal.bronze }, fade),
             false,
         );
         draw_rectangle(
@@ -1251,7 +1269,7 @@ fn draw_toasts(ui: &UiState) {
             r.y + 1.0,
             3.0,
             r.h - 2.0,
-            if toast.danger { pal.danger } else { pal.gold },
+            theme::with_alpha(if toast.danger { pal.danger } else { pal.gold }, fade),
         );
         for (i, line) in shown.iter().enumerate() {
             menu::text(
@@ -1259,7 +1277,7 @@ fn draw_toasts(ui: &UiState) {
                 r.x + 14.0,
                 r.y + 20.0 + i as f32 * 20.0,
                 15.0,
-                pal.text,
+                theme::with_alpha(pal.text, fade),
             );
         }
         y -= 6.0;
@@ -1267,6 +1285,7 @@ fn draw_toasts(ui: &UiState) {
 }
 
 /// Banda inferior con el mensaje de estado, con hasta dos líneas y elipsis.
+/// Al cambiar el texto hace un crossfade breve (estático con reduce_motion).
 fn draw_status_plate(ui_state: &UiState) {
     if ui_state.status.trim().is_empty() {
         return;
@@ -1302,6 +1321,28 @@ fn draw_status_plate(ui_state: &UiState) {
     let rect = Rect::new(10.0, y, w, h);
     ui::beveled_panel(rect, pal.panel, pal.bronze, false);
     draw_rectangle(rect.x + 1.0, rect.y + 1.0, 3.0, rect.h - 2.0, pal.gold);
+    // Crossfade del texto anterior si acaba de cambiar.
+    let k = if ui_state.reduce_motion {
+        1.0
+    } else {
+        state::anim_progress(get_time(), ui_state.status_changed_at, 0.14)
+    };
+    if k < 1.0 && !ui_state.status_prev.trim().is_empty() {
+        let prev_lines = menu::wrap_all(&ui_state.status_prev, inner_max, base);
+        let prev_shown: Vec<String> = prev_lines.into_iter().take(2).collect();
+        for (i, line) in prev_shown.iter().enumerate() {
+            let line = menu::ellipsis(line, inner_max, base);
+            let d = measure_text(&line, None, px.round() as u16, 1.0);
+            let cy = rect.y + 6.0 + line_h * (i as f32 + 0.5);
+            draw_text(
+                &line,
+                rect.x + 14.0,
+                cy + d.height * 0.5 - px * 0.16,
+                px,
+                theme::with_alpha(pal.text_muted, 1.0 - k),
+            );
+        }
+    }
     for (i, line) in shown.iter().enumerate() {
         let d = measure_text(line, None, px.round() as u16, 1.0);
         let cy = rect.y + 6.0 + line_h * (i as f32 + 0.5);
@@ -1310,7 +1351,7 @@ fn draw_status_plate(ui_state: &UiState) {
             rect.x + 14.0,
             cy + d.height * 0.5 - px * 0.16,
             px,
-            pal.text,
+            theme::with_alpha(pal.text, k),
         );
     }
 }
@@ -1364,6 +1405,7 @@ fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen
             screen.game.board.update_visibility();
             screen.ui.debug_revealed = false;
             screen.ui.debug_coords = false;
+            screen.ui.clear_visual_memory();
             screen.ui.status =
                 "Depuración desactivada: el panel vuelve a mostrar solo objetivo y controles."
                     .to_string();
@@ -1387,6 +1429,7 @@ fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen
             screen.ui.effect_notice_text = None;
             screen.game.board.debug_reveal_all();
             screen.game.board.update_visibility();
+            screen.ui.clear_visual_memory();
             screen.ui.debug_revealed = true;
             screen.ui.debug_coords = true;
             screen.ui.status =
@@ -1453,6 +1496,7 @@ fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen
         ui.map_zoom = 1.0;
         ui.map_pan = (0.0, 0.0);
         ui.map_pan_drag_last = None;
+        ui.clear_visual_memory();
         if let Some(intro) = game.board.map.intro.clone() {
             ui.notices.push_back(intro);
             ui.modal = Modal::Notice;
@@ -1523,6 +1567,7 @@ fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen
                 screen.ui.map_zoom = 1.0;
                 screen.ui.map_pan = (0.0, 0.0);
                 screen.ui.map_pan_drag_last = None;
+                screen.ui.clear_visual_memory();
                 screen.ui.status = "Partida cargada.".to_string();
             }
             Err(err) => screen.ui.status = format!("No se pudo cargar: {err}"),
@@ -1579,6 +1624,7 @@ fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen
                     ui.map_pan_drag_last = None;
                     game.board.intangible_furniture = ui.intangible_furniture;
                     ui.last_mission = Some(game.mission_index);
+                    ui.clear_visual_memory();
                     ui.status = "Acción deshecha.".to_string();
                     dirty = true;
                 }
@@ -1672,6 +1718,8 @@ fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen
         ui.dead_ghosts.clear();
     }
     ui.snap_to_hero(game);
+    ui.sync_ui_animations(game, get_time(), get_frame_time());
+    ui::begin_frame(get_time(), ui.modal_opened_at, ui.reduce_motion);
     map::draw(game, ui, &layout, assets);
     toolbar::draw(game, ui, assets);
     toolbar::draw_hero_bar(game, ui, assets);

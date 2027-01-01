@@ -29,10 +29,15 @@ pub fn request_move_roll(game: &GameState, ui: &mut UiState) {
         let faces: Vec<u8> = (0..pending)
             .map(|_| macroquad::rand::gen_range(1, 7) as u8)
             .collect();
+        let dur = if ui.reduce_motion {
+            0.0
+        } else {
+            ui.dice_roll_duration
+        };
         ui.move_tray = Some(super::state::MoveTray {
             faces,
             rolling: true,
-            land_at: get_time() + 0.9,
+            land_at: get_time() + dur,
         });
         ui.modal = Modal::MoveChoice;
     } else {
@@ -448,10 +453,15 @@ fn adjust_move_dice(game: &GameState, ui: &mut UiState, delta: i8) {
         let faces = (0..next)
             .map(|_| macroquad::rand::gen_range(1, 7) as u8)
             .collect();
+        let dur = if ui.reduce_motion {
+            0.0
+        } else {
+            ui.dice_roll_duration
+        };
         ui.move_tray = Some(super::state::MoveTray {
             faces,
             rolling: true,
-            land_at: get_time() + 0.5,
+            land_at: get_time() + dur,
         });
     }
 }
@@ -552,12 +562,7 @@ pub fn poll(game: &GameState, ui: &mut UiState) -> Option<Action> {
 }
 
 fn mix(a: Color, b: Color, t: f32) -> Color {
-    Color::new(
-        a.r + (b.r - a.r) * t,
-        a.g + (b.g - a.g) * t,
-        a.b + (b.b - a.b) * t,
-        a.a + (b.a - a.a) * t,
-    )
+    theme::mix(a, b, t)
 }
 
 fn darken(c: Color, f: f32) -> Color {
@@ -769,7 +774,7 @@ pub fn draw(game: &GameState, ui: &UiState, assets: &super::assets::Assets) {
             BAR_TOP + 11.0,
             1.0,
             BAR_INNER_H - 22.0,
-            Color::new(pal.bronze.r, pal.bronze.g, pal.bronze.b, 0.65),
+            theme::with_alpha(pal.bronze, 0.65),
         );
     }
 
@@ -883,18 +888,15 @@ pub fn draw(game: &GameState, ui: &UiState, assets: &super::assets::Assets) {
 /// Iconos vectoriales de la barra (sin depender de fuentes ni emojis).
 fn icon(id: &str, cx: f32, cy: f32, s: f32, color: Color) {
     let h = s / 2.0;
+    let pal = theme::active();
+    let inkish = theme::mix(pal.void, pal.panel, 0.45);
     match id {
         // Dado con pips.
         "mover" => {
             draw_rectangle(cx - h, cy - h, s, s, color);
-            draw_rectangle_lines(cx - h, cy - h, s, s, 2.0, Color::new(0.12, 0.10, 0.14, 1.0));
+            draw_rectangle_lines(cx - h, cy - h, s, s, 2.0, inkish);
             for (dx, dy) in [(-0.24, -0.24), (0.24, 0.24), (0.0, 0.0)] {
-                draw_circle(
-                    cx + dx * s,
-                    cy + dy * s,
-                    s * 0.09,
-                    Color::new(0.12, 0.10, 0.14, 1.0),
-                );
+                draw_circle(cx + dx * s, cy + dy * s, s * 0.09, inkish);
             }
         }
         // Varita con chispa.
@@ -938,7 +940,7 @@ fn icon(id: &str, cx: f32, cy: f32, s: f32, color: Color) {
                     cx - h * 0.1,
                     cy - h * 0.58 + i as f32 * s * 0.18,
                     1.5,
-                    Color::new(0.15, 0.13, 0.18, 1.0),
+                    inkish,
                 );
             }
         }
@@ -959,7 +961,7 @@ fn icon(id: &str, cx: f32, cy: f32, s: f32, color: Color) {
             let (bw, bh) = (s * 0.62, s * 0.78);
             let (bx, by) = (cx - bw / 2.0, cy - bh / 2.0);
             draw_rectangle(bx, by, bw, bh, color);
-            draw_rectangle_lines(bx, by, bw, bh, 1.5, Color::new(0.15, 0.13, 0.18, 1.0));
+            draw_rectangle_lines(bx, by, bw, bh, 1.5, inkish);
             // Solapa.
             draw_line(
                 bx + bw * 0.15,
@@ -967,7 +969,7 @@ fn icon(id: &str, cx: f32, cy: f32, s: f32, color: Color) {
                 bx + bw * 0.85,
                 by + bh * 0.35,
                 2.0,
-                Color::new(0.15, 0.13, 0.18, 1.0),
+                inkish,
             );
             // Asa superior.
             draw_line(cx - h * 0.22, by, cx - h * 0.22, by - h * 0.16, 2.0, color);
@@ -1071,7 +1073,7 @@ fn icon(id: &str, cx: f32, cy: f32, s: f32, color: Color) {
                 vec2(cx, cy + h * 0.88),
                 color,
             );
-            let dark = Color::new(0.0, 0.0, 0.0, 0.35);
+            let dark = theme::with_alpha(pal.void, 0.35);
             draw_line(cx, cy - h * 0.55, cx, cy + h * 0.55, 1.5, dark);
             draw_line(
                 cx - h * 0.38,
@@ -1086,7 +1088,7 @@ fn icon(id: &str, cx: f32, cy: f32, s: f32, color: Color) {
         "golpe" => {
             draw_circle(cx, cy - h * 0.08, s * 0.33, color);
             draw_rectangle(cx - s * 0.17, cy + h * 0.15, s * 0.34, s * 0.26, color);
-            let dark = Color::new(0.10, 0.08, 0.12, 0.85);
+            let dark = theme::with_alpha(pal.void, 0.85);
             draw_circle(cx - s * 0.13, cy - h * 0.10, s * 0.075, dark);
             draw_circle(cx + s * 0.13, cy - h * 0.10, s * 0.075, dark);
             draw_line(
@@ -1109,9 +1111,15 @@ fn icon(id: &str, cx: f32, cy: f32, s: f32, color: Color) {
         // Moneda de oro.
         "oro" => {
             draw_circle(cx, cy, s * 0.38, color);
-            let rim = Color::new(0.35, 0.25, 0.08, 0.85);
+            let rim = theme::with_alpha(theme::mix(pal.gold, pal.wood_dark, 0.45), 0.85);
             draw_circle_lines(cx, cy, s * 0.38, 1.5, rim);
-            draw_circle_lines(cx, cy, s * 0.25, 1.2, Color::new(0.35, 0.25, 0.08, 0.65));
+            draw_circle_lines(
+                cx,
+                cy,
+                s * 0.25,
+                1.2,
+                theme::with_alpha(theme::mix(pal.gold, pal.wood_dark, 0.45), 0.65),
+            );
             draw_line(cx - s * 0.08, cy, cx + s * 0.08, cy, 2.0, rim);
         }
         // Pinchos de trampa.
@@ -1329,7 +1337,7 @@ fn draw_hero_plaque(
         rect.y + 1.0,
         (rect.w - 4.0).max(0.0),
         1.0,
-        Color::new(pal.gold_hi.r, pal.gold_hi.g, pal.gold_hi.b, 0.22),
+        theme::with_alpha(pal.gold_hi, 0.22),
     );
     let cy = rect.y + rect.h * 0.5;
     let mut x = rect.x + st.pad;
@@ -1360,7 +1368,7 @@ fn draw_hero_plaque(
                 st.pip_w,
                 st.pip_h,
                 1.0,
-                Color::new(pal.bronze.r, pal.bronze.g, pal.bronze.b, 0.55),
+                theme::with_alpha(pal.bronze, 0.55),
             );
         }
     }
@@ -1376,11 +1384,14 @@ pub fn draw_hero_bar(game: &GameState, ui: &UiState, assets: &super::assets::Ass
     super::ui::beveled_panel(bar, pal.panel, pal.bronze, false);
     let cy = y + h * 0.5;
     let left = x0 + 10.0;
-    let right = x1 - 10.0;
-    let avail = (right - left).max(1.0);
+    let right_full = x1 - 10.0;
+    let zargon = game.has_pending_enemy_phase()
+        || game.phase == Phase::EnemyTurn
+        || ui.enemy_anim.is_some()
+        || !ui.enemy_queue.is_empty();
 
     let Some(hero) = game.current_hero() else {
-        let zargon = game.has_pending_enemy_phase() || game.phase == Phase::EnemyTurn;
+        let avail = (right_full - left).max(1.0);
         let (label, color) = if zargon {
             (
                 "Turno de Zargon: los monstruos se mueven y atacan…",
@@ -1401,6 +1412,15 @@ pub fn draw_hero_bar(game: &GameState, ui: &UiState, assets: &super::assets::Ass
         );
         return;
     };
+    // Reserva una placa clara de fase de Zargon cuando está activa, sin
+    // solaparse con las estadísticas del héroe.
+    let badge_w = if zargon {
+        176.0_f32.min(((right_full - left) * 0.34).max(0.0))
+    } else {
+        0.0
+    };
+    let right = right_full - if zargon { badge_w + 8.0 } else { 0.0 };
+    let avail = (right - left).max(1.0);
 
     let total = game.turn.movement_total.max(1);
     let left_move = game.turn.movement_remaining.min(total);
@@ -1562,6 +1582,52 @@ pub fn draw_hero_bar(game: &GameState, ui: &UiState, assets: &super::assets::Ass
             let fitted = fit_text(note, remaining, px);
             let d = measure_text(&fitted, None, px.round() as u16, 1.0);
             draw_text(&fitted, x, cy + d.height * 0.5 - px * 0.16, px, pal.amber);
+        }
+    }
+
+    // Placa de fase «TURNO DE ZARGON» con el monstruo activo (si se conoce).
+    if zargon && badge_w > 40.0 {
+        let badge = Rect::new(right_full - badge_w, y + 4.0, badge_w, h - 8.0);
+        super::ui::beveled_panel(badge, pal.panel_hi, pal.amber, true);
+        draw_rectangle(badge.x + 2.0, badge.y + 2.0, 3.0, badge.h - 4.0, pal.amber);
+        let pulse = if ui.reduce_motion {
+            0.0
+        } else {
+            (get_time() as f32 * 3.5).sin() * 0.5 + 0.5
+        };
+        let dot_x = badge.x + 14.0;
+        let dot_y = badge.y + badge.h * 0.5;
+        draw_circle(
+            dot_x,
+            dot_y,
+            (badge.h * 0.16).clamp(2.5, 4.5),
+            theme::with_alpha(pal.amber, 0.55 + 0.45 * pulse),
+        );
+        let px = scaled_px(12.0, menu::font_scale().clamp(0.8, 1.6));
+        let active_name = ui
+            .enemy_anim
+            .map(|a| a.id)
+            .or_else(|| ui.enemy_queue.front().map(|s| s.id))
+            .and_then(|id| game.board.entity(id))
+            .map(|e| e.name().to_string());
+        let tx = dot_x + 10.0;
+        let max_w = (badge.x + badge.w - tx - 4.0).max(10.0);
+        if let Some(name) = active_name {
+            let title = fit_text("TURNO DE ZARGON", max_w, px);
+            draw_text(&title, tx, badge.y + badge.h * 0.42, px, pal.gold_hi);
+            let small = scaled_px(10.0, menu::font_scale().clamp(0.8, 1.6));
+            let sub = fit_text(&name, max_w, small);
+            draw_text(&sub, tx, badge.y + badge.h * 0.78, small, pal.text);
+        } else {
+            let title = fit_text("TURNO DE ZARGON", max_w, px);
+            let d = measure_text(&title, None, px.round() as u16, 1.0);
+            draw_text(
+                &title,
+                tx,
+                badge.y + badge.h * 0.5 + d.height * 0.5 - px * 0.16,
+                px,
+                pal.gold_hi,
+            );
         }
     }
 }

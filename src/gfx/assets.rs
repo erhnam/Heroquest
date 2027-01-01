@@ -5,7 +5,7 @@
 //! no carga, el dibujado usa el glifo de letra anterior (fallback).
 
 use macroquad::prelude::*;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::io::Read;
 use std::sync::{Mutex, OnceLock};
@@ -458,6 +458,9 @@ pub fn furniture_png_footprint(name: &str) -> Option<(u32, u32)> {
     Some(((w / OBJECT_TILE_PX).max(1), (h / OBJECT_TILE_PX).max(1)))
 }
 
+/// Margen (px) que se añade alrededor de cada textura con contorno horneado.
+pub const OUTLINE_PAD: u32 = 2;
+
 /// Caché de texturas. Las imágenes fijas se precargan al arrancar; los tiles
 /// de habitación de la paleta se cargan bajo demanda y se reutilizan.
 #[derive(Default)]
@@ -466,6 +469,34 @@ pub struct Assets {
     failed: HashSet<&'static str>,
     lazy: RefCell<HashMap<String, Texture2D>>,
     lazy_failed: RefCell<HashSet<String>>,
+    /// Texturas con contorno oscuro cálido horneado por CPU, cacheadas por ruta.
+    outlined: RefCell<HashMap<String, Texture2D>>,
+    /// Rutas pedidas durante el render que se cargarán fuera del draw.
+    pending: RefCell<Vec<String>>,
+    queued: RefCell<HashSet<String>>,
+    /// Contador de cargas perezosas resueltas (invalida cachés de render).
+    generation: Cell<u64>,
+}
+
+/// Estadísticas de carga (para documentar/medir el pipeline de assets).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct AssetStats {
+    pub preloaded: usize,
+    pub lazy_loaded: usize,
+    pub outlined: usize,
+    pub failed: usize,
+    pub pending: usize,
+}
+
+/// Filtro de muestreo por familia de assets: arte pintado con `Linear` y
+/// marcadores de token (iconos de cuadrícula pequeños) con `Nearest`.
+/// Nunca se aplica `Nearest` globalmente al arte pintado.
+pub fn filter_for_path(path: &str) -> FilterMode {
+    if path.starts_with("images/Markers/") {
+        FilterMode::Nearest
+    } else {
+        FilterMode::Linear
+    }
 }
 
 impl Assets {
@@ -667,8 +698,33 @@ impl Assets {
                 }
             }
         }
+        // Fondos, portada y arte de combate usado por menús/modales: se
+        // precargan aquí para que el primer frame ya tenga textura.
+        for path in [
+            "images/portada.png",
+            "images/portada.jpg",
+            "images/Tiles/Tablero.png",
+            "images/Combat/espada.png",
+            "images/Combat/espadas_cruzadas.png",
+            "images/Combat/mancha_sangre.png",
+            "images/Combat/marca_x.png",
+            "images/Items/Treasure.png",
+        ] {
+            let p: &'static str = path;
+            if !assets.tex.contains_key(p) && !assets.failed.contains(p) {
+                match load_texture(p).await {
+                    Ok(t) => {
+                        assets.tex.insert(p, t);
+                    }
+                    Err(_) => {
+                        assets.failed.insert(p);
+                    }
+                }
+            }
+        }
         // Los tiles de habitación (incluida la paleta completa del editor) se
-        // cargan bajo demanda en `get` para no precargar cientos de imágenes.
+        // cargan bajo demanda con cola fuera del render: en el primer frame
+        // sin textura se usa el fallback y se encola la carga para el siguiente.
         for path in [
             crate::gfx::assets::blank_die(),
             "images/Traps/Teletransporte_A.png",
@@ -852,11 +908,97 @@ impl Assets {
                 }
             }
         }
+        // Contornos horneados en CPU una sola vez (héroes, monstruos y
+        // muebles): el render solo consulta la caché, sin shaders por sprite.
+        let outline_paths: Vec<&'static str> = assets
+            .tex
+            .keys()
+            .copied()
+            .filter(|p| {
+                p.starts_with("images/Monsters/")
+                    || p.starts_with("images/Heroes/")
+                    || p.starts_with("images/Furniture/")
+            })
+            .collect();
+        for path in outline_paths {
+            if let Some(tex) = build_outline_texture(path) {
+                assets.outlined.borrow_mut().insert(path.to_string(), tex);
+            }
+        }
+        // Filtro por familia para todas las texturas precargadas.
+        for (path, tex) in &assets.tex {
+            tex.set_filter(filter_for_path(path));
+        }
         assets
     }
 
-    /// Devuelve la textura de `path`: primero de la caché precargada, luego de
-    /// la caché perezosa; si falta en ambas, intenta cargarla del disco.
+    /// Versión de la caché de texturas: cambia cuando se resuelve una carga
+    /// perezosa, para invalidar la capa estática cacheada.
+    pub fn generation(&self) -> u64 {
+        self.generation.get()
+    }
+
+    /// Estadísticas de la caché (documentación/medición del pipeline).
+    pub fn stats(&self) -> AssetStats {
+        AssetStats {
+            preloaded: self.tex.len() + self.failed.len(),
+            lazy_loaded: self.lazy.borrow().len(),
+            outlined: self.outlined.borrow().len(),
+            failed: self.failed.len() + self.lazy_failed.borrow().len(),
+            pending: self.pending.borrow().len(),
+        }
+    }
+
+    /// Carga las rutas encoladas durante el render. Se llama una vez por
+    /// frame fuera de las funciones de dibujo (nunca dentro de `draw`).
+    pub fn preload_pending(&self) -> usize {
+        let batch: Vec<String> = {
+            let mut pending = self.pending.borrow_mut();
+            let take = pending.len().min(16);
+            pending.drain(0..take).collect()
+        };
+        let mut loaded = 0usize;
+        for path in batch {
+            self.queued.borrow_mut().remove(&path);
+            if self.is_loaded(&path) {
+                continue;
+            }
+            match load_lazy_texture(&path) {
+                Ok(tex) => {
+                    self.lazy.borrow_mut().insert(path, tex);
+                    loaded += 1;
+                }
+                Err(_) => {
+                    self.lazy_failed.borrow_mut().insert(path);
+                }
+            }
+        }
+        if loaded > 0 {
+            self.generation.set(self.generation.get().wrapping_add(1));
+        }
+        loaded
+    }
+
+    fn is_loaded(&self, path: &str) -> bool {
+        self.tex.contains_key(path)
+            || self.lazy.borrow().contains_key(path)
+            || self.failed.iter().any(|p| *p == path)
+            || self.lazy_failed.borrow().contains(path)
+    }
+
+    /// Textura con contorno oscuro cálido horneado; si no está horneada
+    /// (p. ej. textura cargada al vuelo) devuelve la textura normal sin leer
+    /// de disco durante el render.
+    pub fn outlined(&self, path: &str) -> Option<Texture2D> {
+        if let Some(tex) = self.outlined.borrow().get(path) {
+            return Some(tex.clone());
+        }
+        self.get(path)
+    }
+
+    /// Devuelve la textura de `path` desde la caché (precargada o perezosa ya
+    /// resuelta). Si aún no está cargada, la encola para `preload_pending` y
+    /// devuelve `None`: nunca lee de disco durante el render.
     pub fn get(&self, path: &str) -> Option<Texture2D> {
         if let Some(tex) = self.tex.get(path) {
             return Some(tex.clone());
@@ -867,24 +1009,113 @@ impl Assets {
         if self.failed.iter().any(|p| *p == path) || self.lazy_failed.borrow().contains(path) {
             return None;
         }
-        let full = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(path);
-        let data = std::fs::read(path).or_else(|_| std::fs::read(&full));
-        let Ok(bytes) = data else {
-            self.lazy_failed.borrow_mut().insert(path.to_string());
-            return None;
-        };
-        let Ok(image) = Image::from_file_with_format(&bytes, None) else {
-            self.lazy_failed.borrow_mut().insert(path.to_string());
-            return None;
-        };
-        let tex = Texture2D::from_image(&image);
-        self.lazy.borrow_mut().insert(path.to_string(), tex.clone());
-        Some(tex)
+        if self.queued.borrow_mut().insert(path.to_string()) {
+            self.pending.borrow_mut().push(path.to_string());
+        }
+        None
     }
 
     pub fn missing(&self) -> Vec<&'static str> {
         self.failed.iter().copied().collect()
     }
+}
+
+/// Carga síncrona de una textura perezosa (fuera del render).
+fn load_lazy_texture(path: &str) -> Result<Texture2D, String> {
+    let full = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(path);
+    let bytes = std::fs::read(path)
+        .or_else(|_| std::fs::read(&full))
+        .map_err(|e| e.to_string())?;
+    let image = Image::from_file_with_format(&bytes, None).map_err(|e| e.to_string())?;
+    let tex = Texture2D::from_image(&image);
+    tex.set_filter(filter_for_path(path));
+    Ok(tex)
+}
+
+/// Lee los bytes de una imagen PNG/TGA desde disco (ruta relativa o raíz del
+/// proyecto) y la decodifica en CPU.
+fn read_image_cpu(path: &str) -> Option<Image> {
+    let full = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(path);
+    let data = std::fs::read(path).or_else(|_| std::fs::read(&full)).ok()?;
+    Image::from_file_with_format(&data, None).ok()
+}
+
+/// Genera los píxeles RGBA con margen y contorno oscuro alrededor de las
+/// zonas opacas (`alpha > 28`). Función pura para poder probarla sin GPU.
+#[allow(clippy::too_many_arguments)]
+fn outline_rgba(
+    w: u32,
+    h: u32,
+    src: &[[u8; 4]],
+    pad: u32,
+    radius: i32,
+    outline: [u8; 4],
+) -> Vec<[u8; 4]> {
+    let pw = w + pad * 2;
+    let ph = h + pad * 2;
+    let mut out = vec![[0u8; 4]; (pw * ph) as usize];
+    let opaque = |sx: i32, sy: i32| -> Option<u8> {
+        if sx < 0 || sy < 0 || sx >= w as i32 || sy >= h as i32 {
+            return None;
+        }
+        let px = src[sy as usize * w as usize + sx as usize];
+        (px[3] > 28).then_some(px[3])
+    };
+    for py in 0..ph {
+        for px in 0..pw {
+            let sx = px as i32 - pad as i32;
+            let sy = py as i32 - pad as i32;
+            if let Some(alpha) = opaque(sx, sy) {
+                let src_px = src[sy as usize * w as usize + sx as usize];
+                out[py as usize * pw as usize + px as usize] =
+                    [src_px[0], src_px[1], src_px[2], alpha];
+                continue;
+            }
+            let mut best = 0u8;
+            for dy in -radius..=radius {
+                for dx in -radius..=radius {
+                    let d = dx.abs().max(dy.abs());
+                    if d == 0 || d > radius {
+                        continue;
+                    }
+                    if let Some(a) = opaque(sx + dx, sy + dy) {
+                        let strength = if d <= 1 { 210 } else { 120 };
+                        let a = (a as u16 * strength as u16 / 255) as u8;
+                        best = best.max(a);
+                    }
+                }
+            }
+            if best > 0 {
+                out[py as usize * pw as usize + px as usize] =
+                    [outline[0], outline[1], outline[2], best];
+            }
+        }
+    }
+    out
+}
+
+/// Construye la textura con contorno horneado en CPU a partir del PNG.
+fn build_outline_texture(path: &str) -> Option<Texture2D> {
+    let img = read_image_cpu(path)?;
+    let (w, h) = (img.width() as u32, img.height() as u32);
+    if w == 0 || h == 0 {
+        return None;
+    }
+    let src = img.get_image_data();
+    // Contorno cálido oscuro (marrón tinta) para separar la ficha del suelo.
+    let pixels = outline_rgba(w, h, src, OUTLINE_PAD, 2, [30, 20, 14, 255]);
+    let pw = (w + OUTLINE_PAD * 2) as u16;
+    let ph = (h + OUTLINE_PAD * 2) as u16;
+    let mut out = Image::gen_image_color(pw, ph, Color::new(0.0, 0.0, 0.0, 0.0));
+    {
+        let dst = out.get_image_data_mut();
+        for (slot, px) in dst.iter_mut().zip(pixels.iter()) {
+            *slot = *px;
+        }
+    }
+    let tex = Texture2D::from_image(&out);
+    tex.set_filter(filter_for_path(path));
+    Some(tex)
 }
 
 /// Dibuja un PNG encajado en la casilla conservando proporción, o false.
@@ -916,6 +1147,102 @@ pub fn draw_fit(assets: &Assets, path: &str, px: f32, py: f32, w: f32, h: f32) -
     } else {
         false
     }
+}
+
+/// Dibuja un sprite con contorno horneado (si existe) encajado en un
+/// rectángulo, conservando su tamaño de arte original y admitiendo espejo
+/// horizontal para la orientación de paso.
+#[allow(clippy::too_many_arguments)]
+pub fn draw_fit_outlined(
+    assets: &Assets,
+    path: &str,
+    px: f32,
+    py: f32,
+    w: f32,
+    h: f32,
+    flip_x: bool,
+    tint: Color,
+) -> bool {
+    let (tex, pad) = match assets.outlined(path) {
+        Some(t) => (t, OUTLINE_PAD as f32),
+        None => match assets.get(path) {
+            Some(t) => (t, 0.0),
+            None => return false,
+        },
+    };
+    let (tw, th) = (tex.width(), tex.height());
+    let base_w = (tw - pad * 2.0).max(1.0);
+    let base_h = (th - pad * 2.0).max(1.0);
+    if tw <= 0.0 || th <= 0.0 || w <= 0.0 || h <= 0.0 {
+        return false;
+    }
+    // El tamaño se calcula con el arte sin el margen para que el sprite con
+    // contorno ocupe la misma casilla que el original.
+    let s = (w / base_w).min(h / base_h);
+    let (dw, dh) = (tw * s, th * s);
+    draw_texture_ex(
+        &tex,
+        px + (w - dw) / 2.0,
+        py + (h - dh) / 2.0,
+        tint,
+        DrawTextureParams {
+            dest_size: Some(vec2(dw, dh)),
+            flip_x,
+            ..Default::default()
+        },
+    );
+    true
+}
+
+/// Igual que `draw_furniture_oriented` pero con contorno horneado para
+/// muebles pequeños (ocupación de una casilla).
+#[allow(clippy::too_many_arguments)]
+pub fn draw_furniture_oriented_outlined(
+    assets: &Assets,
+    path: &str,
+    px: f32,
+    py: f32,
+    fw: f32,
+    fh: f32,
+    quarter_turns: u8,
+    tint: Color,
+) -> bool {
+    let (tex, pad) = match assets.outlined(path) {
+        Some(t) => (t, OUTLINE_PAD as f32),
+        None => match assets.get(path) {
+            Some(t) => (t, 0.0),
+            None => return false,
+        },
+    };
+    let (tw, th) = (tex.width(), tex.height());
+    let base_w = (tw - pad * 2.0).max(1.0);
+    let base_h = (th - pad * 2.0).max(1.0);
+    if tw <= 0.0 || th <= 0.0 || fw <= 0.0 || fh <= 0.0 {
+        return false;
+    }
+    let q = quarter_turns % 4;
+    let (uw, uh) = if q.is_multiple_of(2) {
+        (fw, fh)
+    } else {
+        (fh, fw)
+    };
+    let scale = (uw / base_w).min(uh / base_h);
+    let (dw, dh) = (tw * scale, th * scale);
+    let cx = px + fw / 2.0;
+    let cy = py + fh / 2.0;
+    draw_texture_ex(
+        &tex,
+        cx - dw / 2.0,
+        cy - dh / 2.0,
+        tint,
+        DrawTextureParams {
+            dest_size: Some(vec2(dw, dh)),
+            rotation: q as f32 * std::f32::consts::FRAC_PI_2,
+            pivot: Some(vec2(cx, cy)),
+            ..Default::default()
+        },
+    );
+    true
 }
 
 /// Dibuja un mueble/objeto como bloque completo: su huella real es `fw × fh`
@@ -1096,5 +1423,63 @@ pub fn draw_furniture(
         true
     } else {
         false
+    }
+}
+
+#[cfg(test)]
+mod outline_tests {
+    use super::*;
+
+    #[test]
+    fn outline_adds_padding_and_dark_border_without_touching_sprite() {
+        // Un único píxel opaco en el centro de una imagen 3x3.
+        let mut src = vec![[0u8; 4]; 9];
+        src[4] = [200, 100, 50, 255];
+        let out = outline_rgba(3, 3, &src, 1, 1, [30, 20, 14, 255]);
+        let pw = 5usize;
+        // El píxel original se conserva en (2,2) del lienzo con margen.
+        assert_eq!(out[2 * pw + 2], [200, 100, 50, 255]);
+        // Los vecinos inmediatos reciben contorno oscuro.
+        for idx in [pw + 2, 3 * pw + 2, 2 * pw + 1, 2 * pw + 3] {
+            assert_eq!(out[idx][0], 30);
+            assert_eq!(out[idx][1], 20);
+            assert_eq!(out[idx][2], 14);
+            assert!(out[idx][3] > 0);
+        }
+        // Las esquinas lejanas siguen transparentes.
+        assert_eq!(out[0][3], 0);
+    }
+
+    #[test]
+    fn texture_filter_is_chosen_per_asset_family() {
+        assert!(matches!(
+            filter_for_path("images/Markers/Token_A.png"),
+            FilterMode::Nearest
+        ));
+        assert!(matches!(
+            filter_for_path("images/Monsters/Goblin.png"),
+            FilterMode::Linear
+        ));
+        assert!(matches!(
+            filter_for_path("images/Tiles/Throne_room.png"),
+            FilterMode::Linear
+        ));
+        assert!(matches!(
+            filter_for_path("images/portada.png"),
+            FilterMode::Linear
+        ));
+    }
+
+    #[test]
+    fn outline_extends_into_padding_at_image_edges() {
+        let mut src = vec![[0u8; 4]; 4];
+        src[0] = [10, 20, 30, 255];
+        let out = outline_rgba(2, 2, &src, 1, 1, [30, 20, 14, 255]);
+        let pw = 4usize;
+        // El píxel original está en (1,1) y el margen superior/izquierdo se
+        // rellena con contorno.
+        assert_eq!(out[pw + 1], [10, 20, 30, 255]);
+        assert!(out[0][3] > 0);
+        assert_eq!(out[0][0], 30);
     }
 }

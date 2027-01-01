@@ -1,7 +1,7 @@
 use crate::Action;
 use crate::game::Event;
 use macroquad::prelude::Color;
-use std::collections::VecDeque;
+use std::collections::{HashMap, HashSet, VecDeque};
 
 /// Ventana modal abierta (bloquea el input del tablero).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -110,6 +110,7 @@ pub enum PendingExit {
 #[derive(Debug, Clone)]
 pub struct Toast {
     pub text: String,
+    pub born_at: f64,
     pub until: f64,
     pub danger: bool,
 }
@@ -377,6 +378,57 @@ pub fn ease_in_out(k: f32) -> f32 {
     k * k * (3.0 - 2.0 * k)
 }
 
+/// Actualiza la memoria `seen` y los instantes de primer revelado. Devuelve
+/// `true` si cambió algo. Se reinicia si cambian las dimensiones del mapa.
+pub fn sync_seen_grid(
+    seen: &mut Vec<Vec<bool>>,
+    revealed_at: &mut Vec<Vec<f64>>,
+    visible: &[Vec<bool>],
+    now: f64,
+    fade: bool,
+) -> bool {
+    let h = visible.len();
+    let w = visible.first().map(Vec::len).unwrap_or(0);
+    if seen.len() != h || seen.first().map(Vec::len) != Some(w) {
+        *seen = vec![vec![false; w]; h];
+        *revealed_at = vec![vec![0.0; w]; h];
+    } else if revealed_at.len() != h || revealed_at.first().map(Vec::len) != Some(w) {
+        *revealed_at = vec![vec![0.0; w]; h];
+    }
+    let mut changed = false;
+    for y in 0..h {
+        for x in 0..w {
+            if visible[y].get(x).copied().unwrap_or(false) && !seen[y][x] {
+                seen[y][x] = true;
+                revealed_at[y][x] = if fade { now } else { 0.0 };
+                changed = true;
+            }
+        }
+    }
+    changed
+}
+
+/// Avance de la barra de vida «fantasma»: al bajar la vida se queda un
+/// instante en el valor anterior y se vacía suavemente hacia el nuevo.
+pub fn step_hp_ghost(previous: Option<f32>, target: f32, reduce_motion: bool, dt: f32) -> f32 {
+    let target = target.clamp(0.0, 1.0);
+    let Some(prev) = previous else {
+        return target;
+    };
+    if reduce_motion || prev <= target {
+        return target;
+    }
+    (prev - dt * 0.75).max(target)
+}
+
+/// Progreso 0..1 de una animación de duración fija desde `start`.
+pub fn anim_progress(now: f64, start: f64, duration: f64) -> f32 {
+    if duration <= 0.0 {
+        return 1.0;
+    }
+    ((now - start) / duration).clamp(0.0, 1.0) as f32
+}
+
 /// Instantánea para deshacer la última acción del jugador (Z).
 pub struct UndoEntry {
     pub data: crate::game::SaveData,
@@ -414,6 +466,8 @@ pub struct UiState {
     pub enemy_queue: VecDeque<EnemyStep>,
     /// Deslizamiento enemigo en curso.
     pub enemy_anim: Option<EnemyAnim>,
+    /// Pequeña pausa antes de pasar al siguiente monstruo de la cola.
+    pub enemy_gap_until: f64,
     /// Pasos de héroes por animar (uno por vez, con deslizamiento).
     pub hero_queue: VecDeque<EnemyStep>,
     /// Deslizamiento de héroe en curso.
@@ -474,6 +528,8 @@ pub struct UiState {
     pub restore_picker: Option<RestorePickerState>,
     /// Opciones de accesibilidad/velocidad.
     pub enemy_anim_dur: f32,
+    /// Duración configurable de la animación de la bandeja de dados (~0.9 s).
+    pub dice_roll_duration: f64,
     pub high_contrast: bool,
     pub font_scale: f32,
     pub colorblind: bool,
@@ -486,6 +542,8 @@ pub struct UiState {
     pub intangible_furniture: bool,
     pub options_index: usize,
     pub spell_fx: Vec<SpellFx>,
+    /// Efectos tipados derivados de eventos (texto flotante, impactos...).
+    pub fx: Vec<super::fx::Fx>,
     /// No abrir la bandeja de dados antes de esta hora: deja ver el haz de
     /// hechizo antes de que el resultado tape el tablero.
     pub dice_gate_until: f64,
@@ -506,6 +564,24 @@ pub struct UiState {
     /// Foto visual del mapa anterior a la acción cuyas tiradas están en
     /// pantalla: evita descubrir trampas o cambios antes de tirar/aceptar.
     pub pending_map: Option<crate::map::Map>,
+    /// Momento de apertura del modal actual (para fade/escala de 120 ms).
+    pub modal_opened_at: f64,
+    anim_modal: Modal,
+    /// Texto de estado anterior y momento del cambio (crossfade de la placa).
+    pub status_prev: String,
+    pub status_changed_at: f64,
+    anim_status: String,
+    /// Última dirección horizontal de paso por entidad (`true` = izquierda).
+    pub facing_left: HashSet<crate::entity::EntityId>,
+    /// Momento de aterrizaje del último paso (squash breve de la ficha).
+    pub step_landed_at: HashMap<crate::entity::EntityId, f64>,
+    /// Vida mostrada con retardo («fantasma») por entidad, en ratio 0..1.
+    pub hp_ghost: HashMap<crate::entity::EntityId, f32>,
+    /// Memoria visual de casillas ya vistas (niebla con memoria).
+    pub seen: Vec<Vec<bool>>,
+    /// Momento en que cada casilla se reveló por primera vez (fade breve).
+    pub revealed_at: Vec<Vec<f64>>,
+    seen_pending: bool,
     last_hero: Option<crate::entity::EntityId>,
 }
 
@@ -555,6 +631,7 @@ impl Default for UiState {
             light_picker: None,
             restore_picker: None,
             enemy_anim_dur: 0.28,
+            dice_roll_duration: 0.9,
             high_contrast: false,
             font_scale: 1.0,
             colorblind: false,
@@ -566,10 +643,12 @@ impl Default for UiState {
             intangible_furniture: false,
             options_index: 0,
             spell_fx: Vec::new(),
+            fx: Vec::new(),
             dice_gate_until: 0.0,
             pending_drag: Vec::new(),
             enemy_queue: VecDeque::new(),
             enemy_anim: None,
+            enemy_gap_until: 0.0,
             hero_queue: VecDeque::new(),
             hero_anim: None,
             drag_path: Vec::new(),
@@ -581,6 +660,17 @@ impl Default for UiState {
             pending_commit: Vec::new(),
             pending_commit_silent: false,
             pending_map: None,
+            modal_opened_at: 0.0,
+            anim_modal: Modal::None,
+            status_prev: String::new(),
+            status_changed_at: 0.0,
+            anim_status: "C: hechizos | H: habilidades | F1: ayuda.".to_string(),
+            facing_left: HashSet::new(),
+            step_landed_at: HashMap::new(),
+            hp_ghost: HashMap::new(),
+            seen: Vec::new(),
+            revealed_at: Vec::new(),
+            seen_pending: false,
             last_hero: None,
         }
     }
@@ -652,11 +742,13 @@ impl UiState {
                 ttl: 0.35,
                 color: Color::new(0.45, 0.80, 1.0, 0.85),
             });
+            self.step_landed_at.insert(anim.id, now);
             self.hero_anim = None;
         }
         if self.hero_anim.is_none() {
             while let Some(step) = self.hero_queue.pop_front() {
                 if step.from != step.to {
+                    self.remember_facing(step.id, step.from, step.to);
                     self.hero_anim = Some(EnemyAnim {
                         id: step.id,
                         from: step.from,
@@ -694,6 +786,14 @@ impl UiState {
                     Color::new(1.0, 0.25, 0.20, 1.0)
                 },
             });
+            self.step_landed_at.insert(anim.id, now);
+            let next_is_other = self
+                .enemy_queue
+                .front()
+                .is_some_and(|step| step.id != anim.id);
+            if next_is_other && !self.reduce_motion && self.enemy_anim_dur >= 0.2 {
+                self.enemy_gap_until = now + 0.12;
+            }
             self.enemy_anim = None;
             self.enemy_steps_done += 1;
             // Si ya se han dado los pasos previos de la tirada pendiente, no
@@ -708,11 +808,15 @@ impl UiState {
             }
         }
         if self.enemy_anim.is_none() {
+            if now < self.enemy_gap_until {
+                return;
+            }
             while let Some(step) = self.enemy_queue.pop_front() {
                 if step.from == step.to {
                     self.enemy_steps_done += 1;
                     continue;
                 }
+                self.remember_facing(step.id, step.from, step.to);
                 self.enemy_anim = Some(EnemyAnim {
                     id: step.id,
                     from: step.from,
@@ -731,16 +835,18 @@ impl UiState {
         if text.trim().is_empty() {
             return;
         }
+        let now = macroquad::time::get_time();
         if let Some(last) = self.toasts.last_mut()
             && last.text == text
-            && last.until > macroquad::time::get_time()
+            && last.until > now
         {
-            last.until = macroquad::time::get_time() + 3.2;
+            last.until = now + 3.2;
             return;
         }
         self.toasts.push(Toast {
             text,
-            until: macroquad::time::get_time() + 3.2,
+            born_at: now,
+            until: now + 3.2,
             danger,
         });
         if self.toasts.len() > 4 {
@@ -769,6 +875,11 @@ impl UiState {
     pub fn tick_anims(&mut self, dt: f32) {
         let now = macroquad::time::get_time();
         self.spell_fx.retain(|fx| now - fx.t0 < fx.dur as f64);
+        self.fx.retain(|fx| now - fx.t0 < fx.dur as f64);
+        if self.fx.len() > super::fx::MAX_FX {
+            let excess = self.fx.len() - super::fx::MAX_FX;
+            self.fx.drain(0..excess);
+        }
         for anim in &mut self.anims {
             anim.ttl -= dt;
         }
@@ -777,6 +888,100 @@ impl UiState {
             let excess = self.anims.len() - 64;
             self.anims.drain(0..excess);
         }
+    }
+
+    fn remember_facing(&mut self, id: crate::entity::EntityId, from: (i32, i32), to: (i32, i32)) {
+        if to.0 < from.0 {
+            self.facing_left.insert(id);
+        } else if to.0 > from.0 {
+            self.facing_left.remove(&id);
+        }
+    }
+
+    /// Monstruo activo de Zargon: el que se desliza, el siguiente en cola o
+    /// el que está embistiendo. Solo presentacional.
+    pub fn active_enemy_id(&self, now: f64) -> Option<crate::entity::EntityId> {
+        self.enemy_anim
+            .map(|a| a.id)
+            .or_else(|| self.enemy_queue.front().map(|s| s.id))
+            .or_else(|| super::fx::lunge_attacker(self, now))
+    }
+
+    /// Borra la memoria visual ligada a una partida (carga, deshacer, F2...).
+    pub fn clear_visual_memory(&mut self) {
+        self.facing_left.clear();
+        self.step_landed_at.clear();
+        self.hp_ghost.clear();
+        self.fx.clear();
+        self.enemy_gap_until = 0.0;
+        self.seen.clear();
+        self.revealed_at.clear();
+        self.seen_pending = false;
+        self.status_prev.clear();
+        self.status_changed_at = 0.0;
+        self.status_last_sync();
+    }
+
+    fn status_last_sync(&mut self) {
+        self.anim_status = self.status.clone();
+    }
+
+    /// Sincroniza el reloj de UI con cambios de modal/estado y avanza la barra
+    /// de vida fantasma (sin tocar nunca el estado de reglas).
+    pub fn sync_ui_animations(&mut self, game: &crate::game::GameState, now: f64, dt: f32) {
+        if self.modal != self.anim_modal {
+            self.anim_modal = self.modal;
+            self.modal_opened_at = now;
+        }
+        if self.status != self.anim_status {
+            self.status_prev = std::mem::replace(&mut self.anim_status, self.status.clone());
+            self.status_changed_at = now;
+        }
+        let reduce = self.reduce_motion;
+        // Niebla con memoria: usa la foto pendiente si existe para no
+        // adelantar casillas antes de confirmar la tirada; al cambiarla se
+        // reinicia el fade de revelado (invalidación de pending_map).
+        let pending_now = self.pending_map.is_some();
+        if pending_now != self.seen_pending {
+            self.seen_pending = pending_now;
+            for row in &mut self.revealed_at {
+                row.fill(0.0);
+            }
+        }
+        if let Some(pm) = &self.pending_map {
+            sync_seen_grid(
+                &mut self.seen,
+                &mut self.revealed_at,
+                &pm.visible,
+                now,
+                !reduce,
+            );
+        } else {
+            sync_seen_grid(
+                &mut self.seen,
+                &mut self.revealed_at,
+                &game.board.map.visible,
+                now,
+                !reduce,
+            );
+        }
+        let mut seen: HashSet<crate::entity::EntityId> = HashSet::new();
+        for entity in &game.board.entities {
+            if entity.is_npc() {
+                continue;
+            }
+            let target = if entity.vitality.max_body > 0 {
+                entity.vitality.body as f32 / entity.vitality.max_body as f32
+            } else {
+                0.0
+            };
+            let shown = step_hp_ghost(self.hp_ghost.get(&entity.id).copied(), target, reduce, dt);
+            self.hp_ghost.insert(entity.id, shown);
+            seen.insert(entity.id);
+        }
+        self.hp_ghost.retain(|id, _| seen.contains(id));
+        // Pasos con aterrizaje antiguo: no hace falta conservarlos más tiempo.
+        self.step_landed_at.retain(|_, t| now - *t < 1.0);
     }
 
     /// El cursor sigue al héroe cuando cambia el turno.
@@ -829,6 +1034,106 @@ mod tests {
             "el paso posterior al ataque no debe empezar antes de los dados"
         );
         assert_eq!(ui.enemy_queue.len(), 1, "la retirada sigue esperando");
+    }
+
+    #[test]
+    fn enemy_steps_pause_briefly_between_monsters() {
+        let mut ui = UiState {
+            enemy_anim_dur: 0.28,
+            ..Default::default()
+        };
+        ui.enemy_queue.push_back(EnemyStep {
+            id: crate::entity::EntityId(1),
+            from: (1, 1),
+            to: (2, 1),
+        });
+        ui.enemy_queue.push_back(EnemyStep {
+            id: crate::entity::EntityId(2),
+            from: (5, 5),
+            to: (6, 5),
+        });
+        ui.tick_enemy(10.0);
+        assert_eq!(
+            ui.enemy_anim.map(|a| a.id),
+            Some(crate::entity::EntityId(1))
+        );
+        // Termina el primer monstruo: no arranca el segundo en el mismo tick.
+        ui.tick_enemy(10.3);
+        assert!(ui.enemy_anim.is_none());
+        assert!(ui.enemy_busy(), "la cola sigue pendiente");
+        // Antes de la pausa sigue esperando.
+        ui.tick_enemy(10.35);
+        assert!(ui.enemy_anim.is_none());
+        // Pasada la pausa arranca el segundo.
+        ui.tick_enemy(10.45);
+        assert_eq!(
+            ui.enemy_anim.map(|a| a.id),
+            Some(crate::entity::EntityId(2))
+        );
+        // Con fast_zargon (animación corta) no hay pausa.
+        let mut fast = UiState {
+            enemy_anim_dur: 0.10,
+            ..Default::default()
+        };
+        fast.enemy_queue.push_back(EnemyStep {
+            id: crate::entity::EntityId(1),
+            from: (1, 1),
+            to: (2, 1),
+        });
+        fast.enemy_queue.push_back(EnemyStep {
+            id: crate::entity::EntityId(2),
+            from: (5, 5),
+            to: (6, 5),
+        });
+        fast.tick_enemy(10.0);
+        fast.tick_enemy(10.11);
+        assert_eq!(
+            fast.enemy_anim.map(|a| a.id),
+            Some(crate::entity::EntityId(2))
+        );
+    }
+
+    #[test]
+    fn seen_memory_persists_and_resets_on_dimension_change() {
+        let mut seen = Vec::new();
+        let mut at = Vec::new();
+        let vis1 = vec![vec![true, false], vec![false, true]];
+        assert!(sync_seen_grid(&mut seen, &mut at, &vis1, 5.0, true));
+        assert!(seen[0][0] && seen[1][1] && !seen[0][1]);
+        assert_eq!(at[0][0], 5.0);
+        // Ocultar una casilla no borra la memoria.
+        let vis2 = vec![vec![false, false], vec![false, true]];
+        assert!(!sync_seen_grid(&mut seen, &mut at, &vis2, 6.0, true));
+        assert!(seen[0][0], "la casilla recordada sigue en penumbra");
+        // Un mapa de otro tamaño invalida la memoria y el fade.
+        let vis3 = vec![vec![true; 3]; 3];
+        assert!(sync_seen_grid(&mut seen, &mut at, &vis3, 7.0, true));
+        assert_eq!(seen.len(), 3);
+        assert_eq!(at[2][2], 7.0);
+        assert!(!seen.iter().flatten().any(|s| !s));
+        // Con reduce_motion el revelado no guarda instante de fade.
+        let mut seen2 = Vec::new();
+        let mut at2 = Vec::new();
+        sync_seen_grid(&mut seen2, &mut at2, &vis1, 8.0, false);
+        assert_eq!(at2[0][0], 0.0);
+    }
+
+    #[test]
+    fn hp_ghost_drains_and_respects_reduce_motion() {
+        assert_eq!(step_hp_ghost(None, 0.5, false, 0.1), 0.5);
+        let g = step_hp_ghost(Some(1.0), 0.25, false, 0.5);
+        assert!((g - 0.625).abs() < 1e-6);
+        assert_eq!(step_hp_ghost(Some(1.0), 0.25, true, 0.5), 0.25);
+        // Al curar (objetivo mayor) el fantasma sube de inmediato.
+        assert_eq!(step_hp_ghost(Some(0.4), 0.8, false, 0.1), 0.8);
+    }
+
+    #[test]
+    fn anim_progress_clamps_and_handles_zero_duration() {
+        assert_eq!(anim_progress(5.0, 5.0, 0.0), 1.0);
+        assert_eq!(anim_progress(5.0, 5.0, 1.0), 0.0);
+        assert_eq!(anim_progress(5.5, 5.0, 1.0), 0.5);
+        assert_eq!(anim_progress(9.0, 5.0, 1.0), 1.0);
     }
 
     #[test]

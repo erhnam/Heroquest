@@ -3,6 +3,7 @@ use macroquad::prelude::*;
 use macroquad::ui::{hash, root_ui, widgets::Window};
 
 use super::state::UiState;
+use super::theme;
 
 /// Líneas cortas para el registro. Solo lo relevante: turnos, bloqueos,
 /// puertas, ataques, descubrimientos y confirmaciones ya se ven en el mapa,
@@ -646,10 +647,11 @@ pub fn push_spell_fx(ui: &mut UiState, game: &GameState, events: &[Event]) {
                 })
             })
             .unwrap_or(from);
+        let pal = theme::palette(ui.high_contrast, ui.colorblind);
         let color = if caster_entity.is_hero() {
-            Color::new(0.30, 0.65, 1.0, 1.0)
+            pal.spell_hero
         } else {
-            Color::new(0.80, 0.30, 1.0, 1.0)
+            pal.spell_enemy
         };
         let now = macroquad::time::get_time();
         ui.spell_fx.push(super::state::SpellFx {
@@ -664,54 +666,210 @@ pub fn push_spell_fx(ui: &mut UiState, game: &GameState, events: &[Event]) {
     }
 }
 
-/// Convierte eventos del motor en flashes sobre el tablero.
+/// Convierte eventos ya resueltos en efectos tipados sobre el tablero
+/// (texto flotante, impactos, anillos, muertes y embestidas). Es solo
+/// presentacional: no altera el estado de reglas ni el RNG.
 pub fn push_events(ui: &mut UiState, game: &GameState, events: &[Event]) {
+    use super::fx;
+    let pal = theme::palette(ui.high_contrast, ui.colorblind);
+    let now = macroquad::time::get_time();
+    let pos_of =
+        |id: crate::entity::EntityId| game.board.entity(id).map(|e| (e.position.x, e.position.y));
     for event in events {
-        let (cell, color) = match event {
-            Event::AttackResolved { defender, .. } => {
-                match game
-                    .board
-                    .entity(*defender)
-                    .map(|e| (e.position.x, e.position.y))
-                {
-                    Some(cell) => (cell, RED),
-                    None => continue,
+        match event {
+            Event::AttackResolved {
+                attacker,
+                defender,
+                damage,
+                killed,
+                stunned,
+                defender_is_hero,
+                ..
+            } => {
+                let Some(tpos) = pos_of(*defender) else {
+                    continue;
+                };
+                let apos = pos_of(*attacker).unwrap_or(tpos);
+                fx::push_lunge(ui, *attacker, apos, tpos, pal.attack, now);
+                if *damage > 0 {
+                    fx::push_float(ui, tpos, format!("-{damage} PC"), pal.danger, now);
+                    fx::push_impact(ui, tpos, pal.enemy, now);
+                }
+                if *stunned {
+                    fx::push_float(ui, tpos, "¡Aturdido!", pal.amber, now);
+                }
+                if *killed {
+                    let grave = if *defender_is_hero {
+                        "¡Ha caído!"
+                    } else {
+                        "¡Derrotado!"
+                    };
+                    fx::push_death(ui, tpos, pal.enemy, now);
+                    fx::push_float(ui, tpos, grave, pal.danger, now);
+                    fx::push_shake(ui, 0.8, now);
                 }
             }
-            Event::Moved { to, .. } => ((to.x, to.y), GREEN),
-            // El paso enemigo destella al llegar, no al resolverse (animado).
-            Event::MonsterMoved { .. } => continue,
-            Event::TrapTriggered { pos, .. } => ((pos.x, pos.y), RED),
-            Event::DoorOpened { pos, .. } => ((pos.x, pos.y), YELLOW),
-            Event::SpellCast { caster, .. } => {
-                match game
-                    .board
-                    .entity(*caster)
-                    .map(|e| (e.position.x, e.position.y))
-                {
-                    Some(cell) => (cell, MAGENTA),
-                    None => continue,
+            Event::TrapTriggered {
+                pos,
+                damage,
+                dodged,
+                ..
+            } => {
+                let cell = (pos.x, pos.y);
+                fx::push_float(
+                    ui,
+                    cell,
+                    if *dodged { "¡Esquivada!" } else { "¡Trampa!" },
+                    pal.trap_danger,
+                    now,
+                );
+                if *damage > 0 {
+                    fx::push_float(ui, cell, format!("-{damage} PC"), pal.danger, now);
+                    fx::push_impact(ui, cell, pal.trap_danger, now);
+                }
+                if !*dodged {
+                    fx::push_shake(ui, 0.6, now);
                 }
             }
-            Event::WanderingMonster { pos, .. }
-            | Event::SecretDoorDiscovered { pos }
-            | Event::Teleported { to: pos, .. } => ((pos.x, pos.y), ORANGE),
-            Event::MonstersSummoned { caster, .. } => {
-                match game
-                    .board
-                    .entity(*caster)
-                    .map(|e| (e.position.x, e.position.y))
-                {
-                    Some(cell) => (cell, PURPLE),
-                    None => continue,
+            Event::TrapDisarmed { pos, .. } => {
+                let cell = (pos.x, pos.y);
+                fx::push_float(ui, cell, "¡Desarmada!", pal.gold_hi, now);
+                fx::push_ring(ui, cell, pal.gold, now);
+            }
+            Event::TrapDisarmFailed { pos, damage, .. } => {
+                let cell = (pos.x, pos.y);
+                if *damage > 0 {
+                    fx::push_float(ui, cell, format!("-{damage} PC"), pal.danger, now);
+                }
+                fx::push_float(ui, cell, "¡Fallo!", pal.trap_danger, now);
+                fx::push_impact(ui, cell, pal.trap_danger, now);
+            }
+            Event::DoorOpened { pos, .. } => {
+                fx::push_ring(ui, (pos.x, pos.y), pal.gold, now);
+            }
+            Event::SecretDoorDiscovered { pos } => {
+                let cell = (pos.x, pos.y);
+                fx::push_float(ui, cell, "¡Puerta secreta!", pal.secret, now);
+                fx::push_ring(ui, cell, pal.secret, now);
+            }
+            Event::SpellCast {
+                caster,
+                spell,
+                target_pos,
+                text,
+                ..
+            } => {
+                let is_hero = game.board.entity(*caster).is_some_and(|e| e.is_hero());
+                let color = if is_hero {
+                    pal.spell_hero
+                } else {
+                    pal.spell_enemy
+                };
+                let to = target_pos
+                    .map(|p| (p.x, p.y))
+                    .or_else(|| pos_of(*caster))
+                    .unwrap_or((0, 0));
+                fx::push_ring(ui, to, color, now);
+                if let Some(label) = fx::restore_label(text) {
+                    fx::push_float(ui, to, label, pal.heal, now);
+                } else if spell.chars().count() <= 16 {
+                    fx::push_float(ui, to, format!("¡{spell}!"), color, now);
                 }
             }
-            _ => continue,
-        };
-        ui.anims.push(super::state::Anim {
-            cell,
-            ttl: 0.8,
-            color,
-        });
+            Event::HeroStunned { hero, .. } => {
+                if let Some(cell) = pos_of(*hero) {
+                    fx::push_float(ui, cell, "¡Aturdido!", pal.amber, now);
+                }
+            }
+            Event::MonsterStunned { enemy, .. } => {
+                if let Some(cell) = pos_of(*enemy) {
+                    fx::push_float(ui, cell, "¡Aturdido!", pal.amber, now);
+                }
+            }
+            Event::HeroAsleep { hero, .. } => {
+                if let Some(cell) = pos_of(*hero) {
+                    fx::push_float(ui, cell, "¡Dormido!", pal.arcane, now);
+                }
+            }
+            Event::MonsterAsleep { enemy, .. } => {
+                if let Some(cell) = pos_of(*enemy) {
+                    fx::push_float(ui, cell, "¡Dormido!", pal.arcane, now);
+                }
+            }
+            Event::HeroDied { hero, .. } => {
+                if let Some(cell) = pos_of(*hero) {
+                    fx::push_death(ui, cell, pal.danger, now);
+                    fx::push_float(ui, cell, "¡Ha caído!", pal.danger, now);
+                    fx::push_shake(ui, 0.9, now);
+                }
+            }
+            Event::EnemyDied { enemy, .. } => {
+                if let Some(cell) = pos_of(*enemy) {
+                    fx::push_death(ui, cell, pal.enemy, now);
+                    fx::push_float(ui, cell, "¡Derrotado!", pal.enemy, now);
+                    fx::push_shake(ui, 0.7, now);
+                }
+            }
+            Event::MonstersSummoned { caster, count, .. } => {
+                if let Some(cell) = pos_of(*caster) {
+                    fx::push_ring(ui, cell, pal.secret, now);
+                    fx::push_float(ui, cell, format!("¡{count} invocados!"), pal.secret, now);
+                }
+            }
+            Event::WanderingMonster { pos, .. } => {
+                fx::push_ring(ui, (pos.x, pos.y), pal.amber, now);
+            }
+            Event::Teleported { to, .. } => {
+                fx::push_ring(ui, (to.x, to.y), pal.arcane, now);
+            }
+            Event::GoldFound { hero, amount, .. } => {
+                if let Some(cell) = pos_of(*hero)
+                    && *amount > 0
+                {
+                    fx::push_float(ui, cell, format!("+{amount} oro"), pal.gold, now);
+                }
+            }
+            Event::LootTaken {
+                hero,
+                gold,
+                potions,
+                keys,
+                weapon,
+                ..
+            } => {
+                if let Some(cell) = pos_of(*hero) {
+                    if *gold > 0 {
+                        fx::push_float(ui, cell, format!("+{gold} oro"), pal.gold, now);
+                    } else if weapon.is_some() {
+                        fx::push_float(ui, cell, "¡Arma!", pal.gold_hi, now);
+                    } else if !potions.is_empty() {
+                        fx::push_float(ui, cell, "¡Poción!", pal.heal, now);
+                    } else if !keys.is_empty() {
+                        fx::push_float(ui, cell, "¡Llave!", pal.gold_hi, now);
+                    }
+                }
+            }
+            Event::HazardDrawn {
+                hero, damage, card, ..
+            } => {
+                if let Some(cell) = pos_of(*hero)
+                    && card.is_none()
+                {
+                    if *damage > 0 {
+                        fx::push_float(ui, cell, format!("-{damage} PC"), pal.danger, now);
+                        fx::push_impact(ui, cell, pal.trap_danger, now);
+                    } else {
+                        fx::push_float(ui, cell, "¡Peligro!", pal.amber, now);
+                    }
+                }
+            }
+            Event::PotionDrunk { hero, text, .. } => {
+                if let Some(cell) = pos_of(*hero) {
+                    let label = fx::restore_label(text).unwrap_or_else(|| "¡Poción!".to_string());
+                    fx::push_float(ui, cell, label, pal.heal, now);
+                }
+            }
+            _ => {}
+        }
     }
 }
