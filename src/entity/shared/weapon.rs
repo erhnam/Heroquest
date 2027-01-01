@@ -244,11 +244,69 @@ pub fn lanza_reina_hielo() -> Weapon {
     Weapon::new("Lanza de la Reina de Hielo", 2, true, AttackType::Melee, 1)
 }
 
+/// ¿Puede una clase empuñar un arma según las restricciones de su carta?
+pub fn class_weapon_allowed(class: &str, weapon_name: &str) -> bool {
+    let class = crate::entity::hero::normalize_class(class);
+    let lower = weapon_name.trim().to_lowercase();
+    match class.as_str() {
+        "Rogue" => matches!(
+            lower.as_str(),
+            "daga"
+                | "daga mágica arrojadiza"
+                | "daga magica arrojadiza"
+                | "ballesta"
+                | "espada corta"
+        ),
+        "Monk" => matches!(
+            lower.as_str(),
+            "daga"
+                | "daga mágica arrojadiza"
+                | "daga magica arrojadiza"
+                | "ballesta"
+                | "hacha de mano"
+                | "hacha pequeña"
+                | "espada corta"
+                | "bastón"
+                | "baston"
+        ),
+        "WarriorPriest" => {
+            by_name(weapon_name).is_some_and(|w| {
+                w.blunt
+                    || matches!(
+                        w.name.as_str(),
+                        "Bastón" | "Báculo Mágico" | "Báculo Ancestral"
+                    )
+            }) || lower.contains("martillo")
+                || lower.contains("maza")
+                || lower.contains("bast")
+                || lower.contains("bácul")
+                || lower.contains("bacul")
+        }
+        _ => true,
+    }
+}
+
 /// Restricciones de clase/raza para empuñar armas concretas.
 pub fn deny_reason(entity: &crate::entity::Entity, weapon_name: &str) -> Option<String> {
     let name = entity.name();
     let is_mage = matches!(entity.identity.class.as_str(), "Mage" | "Warlock");
-    match weapon_name.trim() {
+    if is_mage
+        && matches!(
+            weapon_name.trim(),
+            "Espada Corta"
+                | "Espada Ancha"
+                | "Espada Larga"
+                | "Hacha Enana"
+                | "Hacha de Batalla"
+                | "Estoque"
+                | "Ballesta"
+                | "Filo del Espíritu"
+                | "Azote de Orcos"
+        )
+    {
+        return Some(format!("{name} no puede usar {weapon_name}."));
+    }
+    let special = match weapon_name.trim() {
         "Bastón del Mago" if !is_mage => Some(format!(
             "{name} no puede usar el Bastón del Mago: solo el Mago."
         )),
@@ -270,6 +328,22 @@ pub fn deny_reason(entity: &crate::entity::Entity, weapon_name: &str) -> Option<
         {
             Some(format!("{name} no puede usar {weapon_name}."))
         }
+        _ => None,
+    };
+    if special.is_some() {
+        return special;
+    }
+    if class_weapon_allowed(&entity.identity.class, weapon_name) {
+        return None;
+    }
+    match crate::entity::hero::normalize_class(&entity.identity.class).as_str() {
+        "Rogue" => Some(format!(
+            "{name} solo puede usar dagas, ballesta o espada corta."
+        )),
+        "Monk" => Some(format!(
+            "{name} solo puede empuñar dagas, ballestas, hachas de mano, espadas cortas o bastones."
+        )),
+        "WarriorPriest" => Some(format!("{name} solo puede usar armas contundentes.")),
         _ => None,
     }
 }

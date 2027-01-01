@@ -77,7 +77,12 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
                     "Buscar (revelar trampas y puertas secretas visibles)".to_string(),
                     crate::game::event::FairyAction::Search,
                 )];
+                let caster = game.current_hero_id();
                 for id in game.board.living_heroes() {
+                    let visible = caster.is_none_or(|c| c == id || game.board.can_see(c, id));
+                    if !visible {
+                        continue;
+                    }
                     if let Some(entity) = game.board.entity(id) {
                         options.push((
                             format!(

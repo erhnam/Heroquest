@@ -926,6 +926,7 @@ impl Board {
                 ));
             }
             let lethal_hit = lethal_attack && attack_hits > 0;
+            let mut inspiration_events = Vec::new();
             let (defense_faces, defense_blocks) = if attack_hits == 0
                 || defender_asleep
                 || countering
@@ -953,36 +954,12 @@ impl Board {
                 if self.entity(target).is_some_and(|e| e.is_hero())
                     && faces.iter().filter(|f| f.is_white()).count() >= 2
                 {
-                    let bards: Vec<EntityId> = self
-                        .living_heroes()
-                        .into_iter()
-                        .filter(|id| {
-                            *id != target
-                                && self.can_see(*id, target)
-                                && self
-                                    .entity(*id)
-                                    .is_some_and(|e| e.is_hero() && e.identity.class == "Bard")
-                        })
-                        .collect();
-                    for bid in bards {
-                        let recovered = self.entity_mut(bid).and_then(|e| {
-                            e.recover_spell_effect(
-                                crate::entity::shared::spell::SpellEffect::Valour(1),
-                            )
-                        });
-                        if let Some(spell_name) = recovered {
-                            let bname = self
-                                .entity(bid)
-                                .map(|e| e.name().to_string())
-                                .unwrap_or_default();
-                            events.push(Event::Info(format!(
-                                "¡{bname} recupera {spell_name} al ver 2 Escudos Blancos!"
-                            )));
-                        }
-                    }
+                    let recovered = self.trigger_inspiration_recovery(target, &faces);
+                    inspiration_events.extend(recovered);
                 }
                 (faces, blocks)
             };
+            events.append(&mut inspiration_events);
             let (mut damage, mut stunned) = if blunt {
                 // Primero se bloquean los escudos blancos (daño) y luego los
                 // negros (aturdimiento).
@@ -1001,8 +978,9 @@ impl Board {
                     "¡Golpe Letal! {attacker_name} inflige 2 Puntos de Cuerpo a {defender_name} sin que pueda pararlo."
                 )));
             }
-            // Parada con Escudo: un Caballero adyacente cancela el daño (1/misión).
-            let parried = if lethal_hit {
+            // Parada con Escudo: un Caballero adyacente cancela el daño
+            // (1/misión; solo en el turno de un enemigo).
+            let parried = if lethal_hit || !self.entity(attacker).is_some_and(|e| e.is_enemy()) {
                 false
             } else {
                 self.try_parry(target, damage)

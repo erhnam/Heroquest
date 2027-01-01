@@ -1260,3 +1260,123 @@ fn alas_oscuras_no_se_dispara_con_dano_de_trampa() {
     assert!(!after.spell_used[0]);
     assert!(!after.dark_wings_teleport_pending);
 }
+
+#[test]
+fn restricciones_de_armas_y_armaduras_por_clase() {
+    use rolegame::entity::hero::new_hero;
+    use rolegame::entity::shared::weapon::deny_reason;
+    use rolegame::game::shop;
+    let pos = Position::new(1, 1);
+    let rogue = new_hero("Human", "Rogue", None, pos, 1);
+    assert!(deny_reason(&rogue, "Arco").is_some());
+    assert!(deny_reason(&rogue, "Espada Ancha").is_some());
+    assert!(deny_reason(&rogue, "Daga").is_none());
+    assert!(deny_reason(&rogue, "Espada Corta").is_none());
+    let monk = new_hero("Human", "Monk", None, pos, 1);
+    assert!(deny_reason(&monk, "Espada Ancha").is_some());
+    assert!(deny_reason(&monk, "Hacha de Mano").is_none());
+    assert!(deny_reason(&monk, "Bastón").is_none());
+    let priest = new_hero("Human", "WarriorPriest", None, pos, 1);
+    assert!(deny_reason(&priest, "Daga").is_some());
+    assert!(deny_reason(&priest, "Martillo de Guerra").is_none());
+    assert!(deny_reason(&priest, "Bastón").is_none());
+
+    // Armaduras no metálicas permitidas; metálicas/escudos no.
+    let mut rogue = new_hero("Human", "Rogue", None, pos, 1);
+    rogue.gold = 1000;
+    assert!(shop::apply_purchase(&mut rogue, &shop::armor_item("gauntlets").unwrap()).is_ok());
+    assert!(shop::apply_purchase(&mut rogue, &shop::armor_item("helmet").unwrap()).is_err());
+    assert!(shop::apply_purchase(&mut rogue, &shop::armor_item("shield").unwrap()).is_err());
+    let mut druid = new_hero("Human", "Druid", None, pos, 1);
+    druid.gold = 1000;
+    assert!(shop::apply_purchase(&mut druid, &shop::armor_item("gauntlets").unwrap()).is_ok());
+    assert!(shop::apply_purchase(&mut druid, &shop::armor_item("helmet").unwrap()).is_err());
+    assert!(shop::apply_purchase(&mut druid, &shop::armor_item("plate").unwrap()).is_err());
+}
+
+#[test]
+fn equipar_arma_prohibida_se_rechaza() {
+    let map = Map::parse(
+        "[TILES]\n\
+         ######\n\
+         #1111#\n\
+         ######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Monk, -\n",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let hero = hero_by_class(&board, "Monk");
+    if let Some(e) = board.entity_mut(hero) {
+        e.weapons.push(weapon::broad_sword());
+        e.weapons.push(weapon::dagger());
+    }
+    let events = board.equip_weapon(hero, 0);
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::Info(t) if t.contains("solo puede empuñar")))
+    );
+    assert!(board.entity(hero).unwrap().weapon.is_none());
+    board.equip_weapon(hero, 1);
+    assert_eq!(
+        board.entity(hero).unwrap().weapon.as_ref().unwrap().name,
+        "Daga"
+    );
+}
+
+#[test]
+fn picara_ambidiestra_ataca_con_daga_una_vez_por_turno() {
+    let map = Map::parse(
+        "[TILES]\n\
+         ######\n\
+         #1111#\n\
+         ######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Rogue, dagger\n\
+         Enemy, 2, 1, 1, Orc, Warrior, -\n",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let rogue = hero_by_class(&board, "Rogue");
+    let enemy = enemy_index(&board, 0);
+    if let Some(e) = board.entity_mut(enemy) {
+        e.vitality.body = 30;
+        e.vitality.max_body = 30;
+    }
+    let mut dice = ScriptedDice::new(vec![DiceFace::Skull; 20]).with_fallback_face(DiceFace::Skull);
+    let mut turn = turn_with(6);
+    let events = board.attack_action(rogue, enemy, Some(&mut turn), &mut dice);
+    let attacks: Vec<&Event> = events
+        .iter()
+        .filter(|e| matches!(e, Event::AttackResolved { .. }))
+        .collect();
+    assert_eq!(attacks.len(), 2, "ataque principal + Ambidiestra");
+    assert!(attacks.iter().any(|e| matches!(
+        e,
+        Event::AttackResolved { attacker_name, .. } if attacker_name.contains("Ambidiestra")
+    )));
+    assert!(board.entity(rogue).unwrap().offhand_used);
+
+    // En el mismo turno no vuelve a dispararse.
+    let mut turn2 = turn_with(6);
+    let events = board.attack_action(rogue, enemy, Some(&mut turn2), &mut dice);
+    assert_eq!(
+        events
+            .iter()
+            .filter(|e| matches!(e, Event::AttackResolved { .. }))
+            .count(),
+        1
+    );
+    // Al comenzar un nuevo turno vuelve a estar disponible.
+    board.entity_mut(rogue).unwrap().start_turn_effects();
+    let mut turn3 = turn_with(6);
+    let events = board.attack_action(rogue, enemy, Some(&mut turn3), &mut dice);
+    assert_eq!(
+        events
+            .iter()
+            .filter(|e| matches!(e, Event::AttackResolved { .. }))
+            .count(),
+        2
+    );
+}

@@ -922,8 +922,9 @@ impl Board {
                                 .into_iter()
                                 .filter(|id| {
                                     self.entity(*id).is_some_and(|e| {
-                                        e.position.is_orthogonal_adjacent(&p)
-                                            || e.position.is_diagonal(&p)
+                                        !e.dormant
+                                            && (e.position.is_orthogonal_adjacent(&p)
+                                                || e.position.is_diagonal(&p))
                                     })
                                 })
                                 .collect()
@@ -1039,8 +1040,9 @@ impl Board {
                             .living_enemies()
                             .into_iter()
                             .filter(|id| {
-                                self.entity(*id)
-                                    .is_some_and(|e| e.position == Position::new(x, y))
+                                self.entity(*id).is_some_and(|e| {
+                                    !e.dormant && e.position == Position::new(x, y)
+                                })
                             })
                             .collect();
                         for foe in here {

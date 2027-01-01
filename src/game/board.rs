@@ -11,31 +11,6 @@ use crate::map::{
 use crate::turn::HeroTurnState;
 use std::collections::HashSet;
 
-/// Armas que el Mago no puede recibir ni llevar.
-const MAGE_FORBIDDEN_WEAPONS: &[&str] = &[
-    "Espada Corta",
-    "Espada Ancha",
-    "Espada Larga",
-    "Hacha Enana",
-    "Hacha de Batalla",
-    "Estoque",
-    "Ballesta",
-    "Filo del Espíritu",
-    "Azote de Orcos",
-];
-
-/// Armaduras de metal que el Mago no puede llevar.
-const MAGE_FORBIDDEN_ARMOR: &[&str] = &[
-    "helmet",
-    "shield",
-    "escudo_alba",
-    "escudo_pinchos",
-    "hierro_frio",
-    "mail",
-    "plate",
-    "girdle",
-];
-
 /// Botín que deja un héroe muerto: oro, pociones y arma. Otro héroe puede
 /// recogerlo gratis con la acción Recoger (no consume acción).
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -3068,6 +3043,47 @@ impl Board {
     /// Parada con Escudo: si el defensor es un héroe y un Caballero aliado
     /// adyacente tiene la parada preparada (y lleva escudo), cancela el daño.
     /// Consume la parada. Devuelve true si paró el golpe.
+    /// Cuento Inspirador (Bardo): recupera el hechizo si otro Héroe visible
+    /// saca 2 o más Escudos Blancos al defenderse.
+    pub fn trigger_inspiration_recovery(
+        &mut self,
+        defender: EntityId,
+        faces: &[crate::dice::DiceFace],
+    ) -> Vec<Event> {
+        let mut events = Vec::new();
+        if faces.iter().filter(|f| f.is_white()).count() < 2
+            || !self.entity(defender).is_some_and(|e| e.is_hero())
+        {
+            return events;
+        }
+        let bards: Vec<EntityId> = self
+            .living_heroes()
+            .into_iter()
+            .filter(|id| {
+                *id != defender
+                    && self.can_see(*id, defender)
+                    && self
+                        .entity(*id)
+                        .is_some_and(|e| e.is_hero() && e.identity.class == "Bard")
+            })
+            .collect();
+        for bid in bards {
+            let recovered = self.entity_mut(bid).and_then(|e| {
+                e.recover_spell_effect(crate::entity::shared::spell::SpellEffect::Valour(1))
+            });
+            if let Some(spell_name) = recovered {
+                let bname = self
+                    .entity(bid)
+                    .map(|e| e.name().to_string())
+                    .unwrap_or_default();
+                events.push(Event::Info(format!(
+                    "¡{bname} recupera {spell_name} al ver 2 Escudos Blancos!"
+                )));
+            }
+        }
+        events
+    }
+
     pub fn try_parry(&mut self, defender: EntityId, damage: u8) -> bool {
         if damage == 0 {
             return false;
@@ -5225,6 +5241,7 @@ impl Board {
                 )
             };
             events.push(Event::Info(detail));
+            events.extend(self.trigger_inspiration_recovery(victim, &defense_faces));
         }
         (trigger_damage, events)
     }
@@ -7754,6 +7771,10 @@ impl Board {
             events.push(Event::Info("Esa arma no está en tu equipo.".into()));
             return events;
         };
+        if let Some(reason) = crate::entity::shared::weapon::deny_reason(entity, &weapon.name) {
+            events.push(Event::Info(reason));
+            return events;
+        }
         entity.weapon = Some(weapon.clone());
         entity.combat.attack = weapon.attack_dice;
         let two_handed = matches!(weapon.name.as_str(), "Bastón" | "Hacha de Batalla");
@@ -7799,7 +7820,7 @@ impl Board {
                 "{name} se quita {display} (guardada en la mochila)."
             )));
         } else {
-            if let Some(reason) = crate::game::shop::armor_conflict(entity, &piece) {
+            if let Some(reason) = crate::game::shop::armor_deny_reason(entity, &piece) {
                 events.push(Event::Info(reason));
                 return events;
             }
@@ -7879,7 +7900,6 @@ impl Board {
         let Some(source) = self.entity(from) else {
             return Err("Héroe de origen no disponible.".into());
         };
-        let target_is_mage = self.entity(to).is_some_and(crate::game::shop::is_mage);
         match slot {
             InventorySlot::Potion(i) => {
                 if i >= source.potions.len() {
@@ -7902,19 +7922,19 @@ impl Board {
                 let Some(weapon) = weapon else {
                     return Err("Esa arma ya no está.".into());
                 };
-                if target_is_mage && MAGE_FORBIDDEN_WEAPONS.contains(&weapon.name.as_str()) {
-                    return Err("El Mago no puede llevar esa arma.".into());
+                if let Some(target) = self.entity(to)
+                    && let Some(reason) =
+                        crate::entity::shared::weapon::deny_reason(target, &weapon.name)
+                {
+                    return Err(reason);
                 }
             }
             InventorySlot::Armor(i) => {
                 let Some((piece, _)) = source.armor_item_at(i) else {
                     return Err("Esa armadura ya no está.".into());
                 };
-                if target_is_mage && MAGE_FORBIDDEN_ARMOR.contains(&piece) {
-                    return Err("El Mago no puede llevar esa armadura.".into());
-                }
                 if let Some(target) = self.entity(to)
-                    && let Some(reason) = crate::game::shop::armor_conflict(target, piece)
+                    && let Some(reason) = crate::game::shop::armor_deny_reason(target, piece)
                 {
                     return Err(reason);
                 }
@@ -8024,7 +8044,6 @@ impl Board {
             .entity(from)
             .map(|e| e.name().to_string())
             .unwrap_or_default();
-        let target_is_mage = self.entity(to).is_some_and(crate::game::shop::is_mage);
 
         // Nombre del objeto para el mensaje.
         let item_name: String;
@@ -8082,11 +8101,14 @@ impl Board {
                     return events;
                 };
                 item_name = weapon.name.clone();
-                if target_is_mage && MAGE_FORBIDDEN_WEAPONS.contains(&weapon.name.as_str()) {
+                if let Some(reason) = self
+                    .entity(to)
+                    .and_then(|e| crate::entity::shared::weapon::deny_reason(e, &weapon.name))
+                {
                     if let Some(entity) = self.entity_mut(from) {
                         entity.weapons.insert(i.min(entity.weapons.len()), weapon);
                     }
-                    events.push(Event::Info("El Mago no puede llevar esa arma.".into()));
+                    events.push(Event::Info(reason));
                     return events;
                 }
                 if let Some(entity) = self.entity_mut(to) {
@@ -8121,17 +8143,10 @@ impl Board {
                     .map(|item| item.name)
                     .unwrap_or_else(|| piece.clone());
                 item_name = display.clone();
-                if target_is_mage && MAGE_FORBIDDEN_ARMOR.contains(&piece.as_str()) {
-                    if let Some(entity) = self.entity_mut(from) {
-                        entity.restore_armor_item(i, piece, was_worn);
-                    }
-                    events.push(Event::Info("El Mago no puede llevar esa armadura.".into()));
-                    return events;
-                }
-                let conflict = self
+                let denied = self
                     .entity(to)
-                    .and_then(|e| crate::game::shop::armor_conflict(e, &piece));
-                if let Some(reason) = conflict {
+                    .and_then(|e| crate::game::shop::armor_deny_reason(e, &piece));
+                if let Some(reason) = denied {
                     if let Some(entity) = self.entity_mut(from) {
                         entity.restore_armor_item(i, piece, was_worn);
                     }
