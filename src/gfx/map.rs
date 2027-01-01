@@ -786,6 +786,14 @@ fn draw_floor_flashes(ui: &UiState, layout: &BoardLayout) {
 
 pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super::assets::Assets) {
     let map = ui.pending_map.as_ref().unwrap_or(&game.board.map);
+    // Sacudida muy leve (hash/impactos), solo visual; nunca con reduce_motion.
+    let now = get_time();
+    let (shx, shy) = super::fx::shake_offset(ui, now);
+    let layout = &BoardLayout {
+        ox: layout.ox + shx,
+        oy: layout.oy + shy,
+        tile: layout.tile,
+    };
     let tile = layout.tile;
     let palette = theme::palette(ui.high_contrast, ui.colorblind);
     let board_w = map.width as f32 * tile;
@@ -1393,6 +1401,40 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
         }
     }
 
+    // Monstruo activo del turno de Zargon: aro ámbar pulsante + rombos para
+    // que se vea quién actúa sin depender solo del color.
+    if let Some(id) = ui.active_enemy_id(now)
+        && let Some(enemy) = game.board.entity(id)
+        && enemy.is_enemy()
+        && enemy.active
+        && enemy.is_alive()
+        && map.is_visible(enemy.position.x, enemy.position.y)
+    {
+        let cx = layout.ox + (enemy.position.x as f32 + 0.5) * tile;
+        let cy = layout.oy + (enemy.position.y as f32 + 0.5) * tile;
+        let pulse = if ui.reduce_motion {
+            0.0
+        } else {
+            (now as f32 * 4.0).sin() * 0.5 + 0.5
+        };
+        let color = palette.amber;
+        draw_token_ring(
+            cx,
+            cy,
+            tile * (0.47 + 0.015 * pulse),
+            2.6 + 0.5 * pulse,
+            color,
+        );
+        for (dx, dy) in [(-1.0, 0.0), (1.0, 0.0), (0.0, -1.0), (0.0, 1.0)] {
+            draw_diamond_marker(
+                cx + dx * tile * 0.48,
+                cy + dy * tile * 0.48,
+                (tile * 0.062).max(2.0),
+                color,
+            );
+        }
+    }
+
     // Aros de objetivo de ataque por encima de las fichas, para que el
     // objetivo válido se lea claro sin quedar tapado por el arte.
     if game.phase == Phase::HeroTurn {
@@ -1462,6 +1504,10 @@ pub fn draw(game: &GameState, ui: &UiState, layout: &BoardLayout, assets: &super
             palette.debug_gold,
         );
     }
+
+    // Efectos tipados (textos flotantes, impactos, anillos, muertes) por
+    // encima de fichas y aros, por debajo de cursor y tooltips.
+    super::fx::draw(ui, layout, now);
 
     // Indicador de zoom/desplazamiento del mapa.
     draw_map_view_pill(ui);
@@ -1980,6 +2026,16 @@ fn draw_entity(
         air = (std::f32::consts::PI * raw).sin();
         py -= air * tile * 0.05;
     }
+    // Embestida breve del atacante hacia su objetivo (FX de ataque).
+    let (lunge_x, lunge_y) = super::fx::lunge_offset(
+        ui,
+        entity.id,
+        (entity.position.x, entity.position.y),
+        tile,
+        get_time(),
+    );
+    px += lunge_x;
+    py += lunge_y;
     let cx = px + tile / 2.0;
     let cy = py + tile / 2.0;
     let flip_x = ui.facing_left.contains(&entity.id);

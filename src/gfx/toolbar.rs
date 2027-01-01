@@ -29,10 +29,15 @@ pub fn request_move_roll(game: &GameState, ui: &mut UiState) {
         let faces: Vec<u8> = (0..pending)
             .map(|_| macroquad::rand::gen_range(1, 7) as u8)
             .collect();
+        let dur = if ui.reduce_motion {
+            0.0
+        } else {
+            ui.dice_roll_duration
+        };
         ui.move_tray = Some(super::state::MoveTray {
             faces,
             rolling: true,
-            land_at: get_time() + 0.9,
+            land_at: get_time() + dur,
         });
         ui.modal = Modal::MoveChoice;
     } else {
@@ -448,10 +453,15 @@ fn adjust_move_dice(game: &GameState, ui: &mut UiState, delta: i8) {
         let faces = (0..next)
             .map(|_| macroquad::rand::gen_range(1, 7) as u8)
             .collect();
+        let dur = if ui.reduce_motion {
+            0.0
+        } else {
+            ui.dice_roll_duration
+        };
         ui.move_tray = Some(super::state::MoveTray {
             faces,
             rolling: true,
-            land_at: get_time() + 0.5,
+            land_at: get_time() + dur,
         });
     }
 }
@@ -1374,11 +1384,14 @@ pub fn draw_hero_bar(game: &GameState, ui: &UiState, assets: &super::assets::Ass
     super::ui::beveled_panel(bar, pal.panel, pal.bronze, false);
     let cy = y + h * 0.5;
     let left = x0 + 10.0;
-    let right = x1 - 10.0;
-    let avail = (right - left).max(1.0);
+    let right_full = x1 - 10.0;
+    let zargon = game.has_pending_enemy_phase()
+        || game.phase == Phase::EnemyTurn
+        || ui.enemy_anim.is_some()
+        || !ui.enemy_queue.is_empty();
 
     let Some(hero) = game.current_hero() else {
-        let zargon = game.has_pending_enemy_phase() || game.phase == Phase::EnemyTurn;
+        let avail = (right_full - left).max(1.0);
         let (label, color) = if zargon {
             (
                 "Turno de Zargon: los monstruos se mueven y atacan…",
@@ -1399,6 +1412,15 @@ pub fn draw_hero_bar(game: &GameState, ui: &UiState, assets: &super::assets::Ass
         );
         return;
     };
+    // Reserva una placa clara de fase de Zargon cuando está activa, sin
+    // solaparse con las estadísticas del héroe.
+    let badge_w = if zargon {
+        176.0_f32.min(((right_full - left) * 0.34).max(0.0))
+    } else {
+        0.0
+    };
+    let right = right_full - if zargon { badge_w + 8.0 } else { 0.0 };
+    let avail = (right - left).max(1.0);
 
     let total = game.turn.movement_total.max(1);
     let left_move = game.turn.movement_remaining.min(total);
@@ -1560,6 +1582,52 @@ pub fn draw_hero_bar(game: &GameState, ui: &UiState, assets: &super::assets::Ass
             let fitted = fit_text(note, remaining, px);
             let d = measure_text(&fitted, None, px.round() as u16, 1.0);
             draw_text(&fitted, x, cy + d.height * 0.5 - px * 0.16, px, pal.amber);
+        }
+    }
+
+    // Placa de fase «TURNO DE ZARGON» con el monstruo activo (si se conoce).
+    if zargon && badge_w > 40.0 {
+        let badge = Rect::new(right_full - badge_w, y + 4.0, badge_w, h - 8.0);
+        super::ui::beveled_panel(badge, pal.panel_hi, pal.amber, true);
+        draw_rectangle(badge.x + 2.0, badge.y + 2.0, 3.0, badge.h - 4.0, pal.amber);
+        let pulse = if ui.reduce_motion {
+            0.0
+        } else {
+            (get_time() as f32 * 3.5).sin() * 0.5 + 0.5
+        };
+        let dot_x = badge.x + 14.0;
+        let dot_y = badge.y + badge.h * 0.5;
+        draw_circle(
+            dot_x,
+            dot_y,
+            (badge.h * 0.16).clamp(2.5, 4.5),
+            theme::with_alpha(pal.amber, 0.55 + 0.45 * pulse),
+        );
+        let px = scaled_px(12.0, menu::font_scale().clamp(0.8, 1.6));
+        let active_name = ui
+            .enemy_anim
+            .map(|a| a.id)
+            .or_else(|| ui.enemy_queue.front().map(|s| s.id))
+            .and_then(|id| game.board.entity(id))
+            .map(|e| e.name().to_string());
+        let tx = dot_x + 10.0;
+        let max_w = (badge.x + badge.w - tx - 4.0).max(10.0);
+        if let Some(name) = active_name {
+            let title = fit_text("TURNO DE ZARGON", max_w, px);
+            draw_text(&title, tx, badge.y + badge.h * 0.42, px, pal.gold_hi);
+            let small = scaled_px(10.0, menu::font_scale().clamp(0.8, 1.6));
+            let sub = fit_text(&name, max_w, small);
+            draw_text(&sub, tx, badge.y + badge.h * 0.78, small, pal.text);
+        } else {
+            let title = fit_text("TURNO DE ZARGON", max_w, px);
+            let d = measure_text(&title, None, px.round() as u16, 1.0);
+            draw_text(
+                &title,
+                tx,
+                badge.y + badge.h * 0.5 + d.height * 0.5 - px * 0.16,
+                px,
+                pal.gold_hi,
+            );
         }
     }
 }

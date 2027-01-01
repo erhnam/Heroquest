@@ -436,6 +436,8 @@ pub struct UiState {
     pub enemy_queue: VecDeque<EnemyStep>,
     /// Deslizamiento enemigo en curso.
     pub enemy_anim: Option<EnemyAnim>,
+    /// Pequeña pausa antes de pasar al siguiente monstruo de la cola.
+    pub enemy_gap_until: f64,
     /// Pasos de héroes por animar (uno por vez, con deslizamiento).
     pub hero_queue: VecDeque<EnemyStep>,
     /// Deslizamiento de héroe en curso.
@@ -496,6 +498,8 @@ pub struct UiState {
     pub restore_picker: Option<RestorePickerState>,
     /// Opciones de accesibilidad/velocidad.
     pub enemy_anim_dur: f32,
+    /// Duración configurable de la animación de la bandeja de dados (~0.9 s).
+    pub dice_roll_duration: f64,
     pub high_contrast: bool,
     pub font_scale: f32,
     pub colorblind: bool,
@@ -508,6 +512,8 @@ pub struct UiState {
     pub intangible_furniture: bool,
     pub options_index: usize,
     pub spell_fx: Vec<SpellFx>,
+    /// Efectos tipados derivados de eventos (texto flotante, impactos...).
+    pub fx: Vec<super::fx::Fx>,
     /// No abrir la bandeja de dados antes de esta hora: deja ver el haz de
     /// hechizo antes de que el resultado tape el tablero.
     pub dice_gate_until: f64,
@@ -590,6 +596,7 @@ impl Default for UiState {
             light_picker: None,
             restore_picker: None,
             enemy_anim_dur: 0.28,
+            dice_roll_duration: 0.9,
             high_contrast: false,
             font_scale: 1.0,
             colorblind: false,
@@ -601,10 +608,12 @@ impl Default for UiState {
             intangible_furniture: false,
             options_index: 0,
             spell_fx: Vec::new(),
+            fx: Vec::new(),
             dice_gate_until: 0.0,
             pending_drag: Vec::new(),
             enemy_queue: VecDeque::new(),
             enemy_anim: None,
+            enemy_gap_until: 0.0,
             hero_queue: VecDeque::new(),
             hero_anim: None,
             drag_path: Vec::new(),
@@ -740,6 +749,13 @@ impl UiState {
                 },
             });
             self.step_landed_at.insert(anim.id, now);
+            let next_is_other = self
+                .enemy_queue
+                .front()
+                .is_some_and(|step| step.id != anim.id);
+            if next_is_other && !self.reduce_motion && self.enemy_anim_dur >= 0.2 {
+                self.enemy_gap_until = now + 0.12;
+            }
             self.enemy_anim = None;
             self.enemy_steps_done += 1;
             // Si ya se han dado los pasos previos de la tirada pendiente, no
@@ -754,6 +770,9 @@ impl UiState {
             }
         }
         if self.enemy_anim.is_none() {
+            if now < self.enemy_gap_until {
+                return;
+            }
             while let Some(step) = self.enemy_queue.pop_front() {
                 if step.from == step.to {
                     self.enemy_steps_done += 1;
@@ -818,6 +837,11 @@ impl UiState {
     pub fn tick_anims(&mut self, dt: f32) {
         let now = macroquad::time::get_time();
         self.spell_fx.retain(|fx| now - fx.t0 < fx.dur as f64);
+        self.fx.retain(|fx| now - fx.t0 < fx.dur as f64);
+        if self.fx.len() > super::fx::MAX_FX {
+            let excess = self.fx.len() - super::fx::MAX_FX;
+            self.fx.drain(0..excess);
+        }
         for anim in &mut self.anims {
             anim.ttl -= dt;
         }
@@ -836,11 +860,22 @@ impl UiState {
         }
     }
 
+    /// Monstruo activo de Zargon: el que se desliza, el siguiente en cola o
+    /// el que está embistiendo. Solo presentacional.
+    pub fn active_enemy_id(&self, now: f64) -> Option<crate::entity::EntityId> {
+        self.enemy_anim
+            .map(|a| a.id)
+            .or_else(|| self.enemy_queue.front().map(|s| s.id))
+            .or_else(|| super::fx::lunge_attacker(self, now))
+    }
+
     /// Borra la memoria visual ligada a una partida (carga, deshacer, F2...).
     pub fn clear_visual_memory(&mut self) {
         self.facing_left.clear();
         self.step_landed_at.clear();
         self.hp_ghost.clear();
+        self.fx.clear();
+        self.enemy_gap_until = 0.0;
         self.status_prev.clear();
         self.status_changed_at = 0.0;
         self.status_last_sync();
@@ -931,6 +966,63 @@ mod tests {
             "el paso posterior al ataque no debe empezar antes de los dados"
         );
         assert_eq!(ui.enemy_queue.len(), 1, "la retirada sigue esperando");
+    }
+
+    #[test]
+    fn enemy_steps_pause_briefly_between_monsters() {
+        let mut ui = UiState {
+            enemy_anim_dur: 0.28,
+            ..Default::default()
+        };
+        ui.enemy_queue.push_back(EnemyStep {
+            id: crate::entity::EntityId(1),
+            from: (1, 1),
+            to: (2, 1),
+        });
+        ui.enemy_queue.push_back(EnemyStep {
+            id: crate::entity::EntityId(2),
+            from: (5, 5),
+            to: (6, 5),
+        });
+        ui.tick_enemy(10.0);
+        assert_eq!(
+            ui.enemy_anim.map(|a| a.id),
+            Some(crate::entity::EntityId(1))
+        );
+        // Termina el primer monstruo: no arranca el segundo en el mismo tick.
+        ui.tick_enemy(10.3);
+        assert!(ui.enemy_anim.is_none());
+        assert!(ui.enemy_busy(), "la cola sigue pendiente");
+        // Antes de la pausa sigue esperando.
+        ui.tick_enemy(10.35);
+        assert!(ui.enemy_anim.is_none());
+        // Pasada la pausa arranca el segundo.
+        ui.tick_enemy(10.45);
+        assert_eq!(
+            ui.enemy_anim.map(|a| a.id),
+            Some(crate::entity::EntityId(2))
+        );
+        // Con fast_zargon (animación corta) no hay pausa.
+        let mut fast = UiState {
+            enemy_anim_dur: 0.10,
+            ..Default::default()
+        };
+        fast.enemy_queue.push_back(EnemyStep {
+            id: crate::entity::EntityId(1),
+            from: (1, 1),
+            to: (2, 1),
+        });
+        fast.enemy_queue.push_back(EnemyStep {
+            id: crate::entity::EntityId(2),
+            from: (5, 5),
+            to: (6, 5),
+        });
+        fast.tick_enemy(10.0);
+        fast.tick_enemy(10.11);
+        assert_eq!(
+            fast.enemy_anim.map(|a| a.id),
+            Some(crate::entity::EntityId(2))
+        );
     }
 
     #[test]

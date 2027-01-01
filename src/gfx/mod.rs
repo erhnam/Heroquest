@@ -1,6 +1,8 @@
 pub mod assets;
 pub mod audio;
+pub mod dice_tray;
 pub mod editor;
+pub mod fx;
 pub mod input;
 pub mod item_icons;
 pub mod map;

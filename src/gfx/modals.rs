@@ -3,6 +3,7 @@ use crate::game::{CastKind, GameState, Phase};
 use macroquad::prelude::*;
 
 use super::assets::Assets;
+use super::dice_tray;
 use super::state::{
     DiceFaceView, DuelInfo, DuelSide, InputMode, LightPickerState, Modal, RestorePickerState,
     UiState,
@@ -394,21 +395,37 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
             let row_w = per as f32 * (die + 10.0) - 10.0;
             let sx = area.x + (area.w - row_w) / 2.0;
             let grid_y = tray_rect.y + TRAY_PAD;
+            let roll_dur = if ui.reduce_motion {
+                0.0
+            } else {
+                ui.dice_roll_duration
+            };
+            let roll_elapsed = (now - (land_at - roll_dur)).max(0.0);
+            let flash = if landed {
+                dice_tray::flash_factor(ui.reduce_motion, now, land_at)
+            } else {
+                0.0
+            };
             for (i, value) in faces.iter().enumerate() {
-                let shown: u8 = if rolling && !landed {
-                    macroquad::rand::gen_range(1, 7)
+                let path = if rolling && !landed {
+                    dice_tray::cycling_path(true, i, roll_elapsed)
                 } else {
-                    *value
+                    crate::gfx::assets::red_die(*value).unwrap_or("images/dice/red_1.png")
                 };
-                let path = format!("images/dice/red_{shown}.png");
                 let col = i % per_row;
                 let row = i / per_row;
                 let dx = sx + col as f32 * (die + 10.0);
                 let dy = grid_y + row as f32 * (die + 10.0);
-                let (scale, bounce) =
-                    tray_die_motion(ui.reduce_motion, rolling, landed, now, land_at, 0.9, i);
-
-                draw_tray_die(assets, path.as_str(), dx, dy, die, scale, bounce);
+                let motion = dice_tray::die_motion(
+                    ui.reduce_motion,
+                    rolling,
+                    landed,
+                    now,
+                    land_at,
+                    roll_dur,
+                    i,
+                );
+                dice_tray::draw_die(assets, path, dx, dy, die, &motion, flash);
             }
             let mut y = tray_rect.y + tray_h + DICE_GAP;
 
@@ -417,12 +434,20 @@ pub fn draw(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
                 commit = true;
             }
             y += OK_H + OK_GAP;
+            let hint = if landed {
+                let total: u32 = faces.iter().map(|v| *v as u32).sum();
+                format!(
+                    "Total: {total} pasos · Ajusta los dados en la barra superior · Enter: continuar"
+                )
+            } else {
+                "Ajusta los dados en la barra superior · Enter: tirar / continuar".to_string()
+            };
             super::menu::text_centered(
-                "Ajusta los dados en la barra superior · Enter: tirar / continuar",
+                &hint,
                 area.x + area.w / 2.0,
                 y + 13.0,
                 13.0,
-                super::menu::MUTED,
+                super::theme::active().text_muted,
             );
             if landed && (is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::Space)) {
                 commit = true;
@@ -1369,91 +1394,6 @@ fn draw_felt_tray(rect: Rect) {
     );
 }
 
-fn draw_tray_die(
-    assets: &Assets,
-    path: &str,
-    x: f32,
-    y: f32,
-    size: f32,
-    scale: f32,
-    bounce_y: f32,
-) {
-    let s = size * scale;
-    let px = x + (size - s) / 2.0;
-    let py = y + (size - s) / 2.0 + bounce_y;
-    draw_rectangle(
-        px + 4.0,
-        py + 6.0,
-        s - 2.0,
-        s - 2.0,
-        super::theme::with_alpha(super::theme::active().void, 0.34),
-    );
-    draw_rectangle(
-        px - 2.0,
-        py - 2.0,
-        s + 4.0,
-        s + 4.0,
-        super::theme::with_alpha(super::theme::active().gold, 0.72),
-    );
-    draw_rectangle(
-        px - 1.0,
-        py - 1.0,
-        s + 2.0,
-        s + 2.0,
-        super::theme::active().wood_dark,
-    );
-    if let Some(tex) = assets.get(path) {
-        draw_texture_ex(
-            &tex,
-            px,
-            py,
-            WHITE,
-            DrawTextureParams {
-                dest_size: Some(vec2(s, s)),
-                ..Default::default()
-            },
-        );
-    } else {
-        draw_rectangle(px, py, s, s, super::theme::active().parchment);
-        draw_rectangle_lines(px, py, s, s, 1.5, super::theme::active().bronze);
-    }
-    draw_rectangle(
-        px + 2.0,
-        py + 2.0,
-        s - 4.0,
-        1.2,
-        super::theme::with_alpha(super::theme::active().text, 0.16),
-    );
-}
-
-/// Rebote breve de los dados al rodar y asentamiento al caer. Con
-/// `reduce_motion` los dados quedan quietos.
-#[allow(clippy::too_many_arguments)]
-fn tray_die_motion(
-    reduce_motion: bool,
-    rolling: bool,
-    landed: bool,
-    now: f64,
-    land_at: f64,
-    duration: f64,
-    index: usize,
-) -> (f32, f32) {
-    if reduce_motion || !rolling {
-        return (1.0, 0.0);
-    }
-    if !landed {
-        let start = land_at - duration.max(0.0);
-        let t = (now - start).max(0.0) as f32 + index as f32 * 0.045;
-        let bounce = -((t * 13.0).sin().abs()) * 3.2;
-        (1.0, bounce)
-    } else if now < land_at + 0.18 {
-        let k = (((now - land_at) / 0.18) as f32).clamp(0.0, 1.0);
-        (1.0 + 0.10 * (1.0 - k), 0.0)
-    } else {
-        (1.0, 0.0)
-    }
-}
-
 /// Botón principal de las bandejas y cartas: dorado cuando está habilitado,
 /// apagado cuando espera, y siempre dibujado en el mismo rectángulo que su
 /// zona de clic.
@@ -1882,13 +1822,22 @@ fn draw_dice_tray(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
         return;
     };
     let now = get_time();
-    let roll_duration: f64 = if ui.reduce_motion { 0.0 } else { 0.9 };
+    let roll_duration: f64 = if ui.reduce_motion {
+        0.0
+    } else {
+        ui.dice_roll_duration
+    };
     let rolling = ui.dice_rolling;
 
     let defense_slots = roll.faces2.len().max(roll.faces2_slots);
     let has_defense_row = defense_slots > 0 || !roll.faces2.is_empty();
     let n: usize = roll.faces.len() + if has_defense_row { defense_slots } else { 0 };
     let needs_roll = n > 0;
+    let has_combat = roll
+        .faces
+        .iter()
+        .chain(roll.faces2.iter())
+        .any(|f| matches!(f, DiceFaceView::Combat(_)));
     let rows_data: Vec<(&[DiceFaceView], usize)> = if n == 0 {
         Vec::new()
     } else if has_defense_row {
@@ -1946,6 +1895,9 @@ fn draw_dice_tray(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
     if tray_h > 0.0 {
         body_h += tray_h + SECTION_GAP;
     }
+    if has_combat {
+        body_h += 20.0;
+    }
     body_h += RESULT_H + RESULT_GAP;
     body_h += OK_H + OK_GAP + HINT_H;
 
@@ -1972,6 +1924,14 @@ fn draw_dice_tray(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
         let tray_rect = Rect::new(area.x + 8.0, y, area.w - 16.0, tray_h);
         draw_felt_tray(tray_rect);
         let mut ry = tray_rect.y + TRAY_PAD;
+        let mut die_index = 0usize;
+        let roll_start = ui.dice_land_at - roll_duration;
+        let roll_elapsed = (now - roll_start).max(0.0);
+        let flash = if landed {
+            dice_tray::flash_factor(ui.reduce_motion, now, ui.dice_land_at)
+        } else {
+            0.0
+        };
         for (ri, (faces, len)) in rows_data.iter().enumerate() {
             let len = *len;
             if rows_data.len() > 1 {
@@ -2011,28 +1971,11 @@ fn draw_dice_tray(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
             let sx = area.x + (area.w - row_w) / 2.0;
             let rows_here = len.div_ceil(per_row).max(1);
             for i in 0..len {
+                let is_red = matches!(faces.get(i), Some(DiceFaceView::Red(_)));
                 let shown: Option<&str> = if !rolling {
                     Some(crate::gfx::assets::blank_die())
                 } else if !landed {
-                    match faces.get(i) {
-                        Some(DiceFaceView::Combat(_)) | None => Some(
-                            [
-                                "images/dice/skull.png",
-                                "images/dice/white_shield.png",
-                                "images/dice/black_shield.png",
-                            ][macroquad::rand::gen_range(0, 3)],
-                        ),
-                        Some(DiceFaceView::Red(_)) => {
-                            Some(match macroquad::rand::gen_range(1, 7) {
-                                1 => "images/dice/red_1.png",
-                                2 => "images/dice/red_2.png",
-                                3 => "images/dice/red_3.png",
-                                4 => "images/dice/red_4.png",
-                                5 => "images/dice/red_5.png",
-                                _ => "images/dice/red_6.png",
-                            })
-                        }
-                    }
+                    Some(dice_tray::cycling_path(is_red, die_index + i, roll_elapsed))
                 } else if let Some(face) = faces.get(i) {
                     face.png()
                 } else {
@@ -2043,19 +1986,20 @@ fn draw_dice_tray(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
                 let dx = sx + col as f32 * (die + 10.0);
                 let dy = ry + row as f32 * (die + 10.0);
                 if let Some(path) = shown {
-                    let (scale, bounce) = tray_die_motion(
+                    let motion = dice_tray::die_motion(
                         ui.reduce_motion,
                         rolling,
                         landed,
                         now,
                         ui.dice_land_at,
                         roll_duration,
-                        i,
+                        die_index + i,
                     );
-                    draw_tray_die(assets, path, dx, dy, die, scale, bounce);
+                    dice_tray::draw_die(assets, path, dx, dy, die, &motion, flash);
                 }
             }
             ry += rows_here as f32 * (die + 10.0) - 10.0;
+            die_index += len;
             if ri + 1 < rows_data.len() {
                 ry += ROW_GAP;
             }
@@ -2063,9 +2007,34 @@ fn draw_dice_tray(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
         y += tray_h + SECTION_GAP;
     }
 
+    if has_combat {
+        if landed && let Some(label) = dice_tray::counts_label(&roll.faces, &roll.faces2) {
+            super::menu::text_centered(
+                &label,
+                area.x + area.w / 2.0,
+                y + 14.0,
+                14.0,
+                super::theme::active().gold_hi,
+            );
+        }
+        y += 20.0;
+    }
+
     if landed {
         let result = super::menu::ellipsis(&roll.result, area.w - 52.0, 19);
         let rr = Rect::new(area.x + 8.0, y, area.w - 16.0, RESULT_H);
+        let rf = dice_tray::flash_factor(ui.reduce_motion, now, ui.dice_land_at);
+        if rf > 0.01 {
+            let grow = (1.0 - rf) * 5.0;
+            draw_rectangle_lines(
+                rr.x - grow,
+                rr.y - grow,
+                rr.w + grow * 2.0,
+                rr.h + grow * 2.0,
+                2.0,
+                super::theme::with_alpha(super::theme::active().gold_hi, rf * 0.7),
+            );
+        }
         draw_rectangle(
             rr.x + 1.5,
             rr.y + 2.0,
@@ -2093,7 +2062,11 @@ fn draw_dice_tray(game: &mut GameState, ui: &mut UiState, assets: &Assets) {
             rr.w,
             rr.h,
             1.0,
-            super::theme::with_alpha(super::theme::active().bronze, 0.9),
+            super::theme::mix(
+                super::theme::active().bronze,
+                super::theme::active().gold_hi,
+                rf,
+            ),
         );
         super::menu::text_centered(
             &result,
