@@ -563,7 +563,7 @@ pub fn draw(game: &GameState, ui: &mut UiState) {
                         .iter()
                         .filter(|s| s.element.is_ability())
                         .count();
-                    let abilities_left = hero.available_abilities().len();
+                    let abilities_left = game.available_abilities().len();
                     if abilities_total > 0 {
                         ui.label(
                             None,

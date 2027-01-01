@@ -1036,7 +1036,7 @@ pub(super) fn open_ready_modal(game: &GameState, ui: &mut UiState) {
 
 /// Resuelve una acción (o la fase de Zargon aplazada) y reparte los eventos
 /// entre la bandeja de dados, el registro y las animaciones enemigas.
-fn resolve_batch(game: &mut GameState, ui: &mut UiState, action: Option<crate::Action>) {
+fn resolve_batch(game: &mut GameState, ui: &mut UiState, action: Option<crate::Action>) -> bool {
     // Foto de los enemigos vivos antes de resolver: los que mueran se
     // mantienen dibujados hasta que el jugador vea su tirada.
     let before: Vec<_> = game
@@ -1077,10 +1077,23 @@ fn resolve_batch(game: &mut GameState, ui: &mut UiState, action: Option<crate::A
         .as_ref()
         .is_some_and(|a| matches!(a, crate::Action::ResolveCard));
     let visual_map_before = game.board.map.clone();
+    let step_hero_before = match &action {
+        Some(crate::Action::Step(_)) => game.current_hero().map(|h| (h.id, h.position)),
+        _ => None,
+    };
     let events = match action {
         Some(action) => game.apply(action),
         None => game.run_pending_enemy_phase(),
     };
+    // Una evasión de trampa que deja al héroe en su casilla (Exploradora /
+    // Amazona) no debe consumir los pasos restantes de un arrastre: el
+    // siguiente Step volvería a intentar entrar en la misma casilla.
+    let stop_queued_steps = step_hero_before.is_some_and(|(id, pos)| {
+        game.board.entity(id).is_some_and(|e| e.position == pos)
+            && events
+                .iter()
+                .any(|e| matches!(e, Event::TrapTriggered { dodged: true, .. }))
+    });
     audio::play_events(&events);
     // El haz de hechizo se crea ya, antes de la bandeja de dados y de la fase
     // de Zargon, para que se vea llegar antes de que el objetivo desaparezca.
@@ -1175,6 +1188,7 @@ fn resolve_batch(game: &mut GameState, ui: &mut UiState, action: Option<crate::A
     if ui.dice_queue.is_empty() {
         open_ready_modal(game, ui);
     }
+    stop_queued_steps
 }
 
 /// Placa superior del objetivo, sin solaparse con el indicador de zoom.
@@ -1578,7 +1592,11 @@ fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen
     // 2. Motor puro. Los eventos con tiradas van a la bandeja de dados y su
     // registro/flash se difiere hasta verlos caer. Los pasos enemigos se
     // encolan para animarlos uno por vez.
+    let mut stop_steps = false;
     for action in pending {
+        if stop_steps && matches!(action, crate::Action::Step(_)) {
+            continue;
+        }
         if matches!(game.phase, Phase::HeroTurn)
             && let Ok(data) = game.snapshot()
         {
@@ -1590,7 +1608,9 @@ fn game_frame(screen: &mut GameScreen, assets: &assets::Assets) -> Option<Screen
                 ui.undo_stack.remove(0);
             }
         }
-        resolve_batch(game, ui, Some(action));
+        if resolve_batch(game, ui, Some(action)) {
+            stop_steps = true;
+        }
         dirty = true;
     }
 

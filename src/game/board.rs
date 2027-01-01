@@ -2501,9 +2501,9 @@ impl Board {
                     events.push(Event::Info(format!(
                         "El muro cede: se abre un paso entre ({x},{y}) y ({nx},{ny})."
                     )));
-                    for room in self.reveal_area(Position::new(*x, *y), true) {
-                        events.push(Event::RoomRevealed { room });
-                    }
+                    // La nueva abertura solo revela lo que ya ven los héroes:
+                    // no se revela desde la casilla de la pared (podría estar
+                    // en una zona lejana y destapar salas ocultas).
                     events.extend(
                         self.update_visibility()
                             .into_iter()
@@ -3258,7 +3258,6 @@ impl Board {
     /// cerrada) u ocupada por una miniatura viva, y la recta cruza de verdad
     /// su interior (celda encogida: rozar esquina o borde no cuenta).
     #[allow(clippy::too_many_arguments)]
-    #[allow(clippy::too_many_arguments)]
     fn los_cell_blocked(
         &self,
         x: i32,
@@ -3570,6 +3569,12 @@ impl Board {
         }
         for &(x, y, dir) in &self.map.open_passages {
             let (nx, ny) = Map::edge_neighbor(x, y, dir);
+            // Solo activa salas si la abertura ya es visible desde algún
+            // héroe; un paso abierto en una zona lejana no debe destapar
+            // habitaciones ocultas.
+            if !self.map.is_visible(x, y) && !self.map.is_visible(nx, ny) {
+                continue;
+            }
             let ra = self.map.room_id_at(x, y);
             let rb = self.map.room_id_at(nx, ny);
             if ra > 0 {
@@ -5959,6 +5964,7 @@ impl Board {
         while remaining_steps > 0 && attempts < steps.saturating_add(4) {
             attempts += 1;
             let before = turn.movement_remaining;
+            let pos_before = self.entity(hero).map(|e| e.position);
             let step_events = self.move_step(hero, dir, turn, dice);
             let blocked = step_events
                 .iter()
@@ -5977,7 +5983,12 @@ impl Board {
                 .iter()
                 .any(|e| matches!(e, Event::TrapTriggered { dodged: true, .. }));
             events.extend(step_events);
-            if crossed_door || evaded_trap {
+            // Solo detiene el movimiento múltiple la evasión que deja al
+            // héroe en la casilla anterior (Exploradora/Amazona). Otras
+            // trampas esquivadas (lanza, enredadera...) sí dejan avanzar.
+            let stayed_after_evade =
+                evaded_trap && self.entity(hero).map(|e| e.position) == pos_before;
+            if crossed_door || stayed_after_evade {
                 break;
             }
             if blocked {

@@ -127,7 +127,7 @@ pub const HERO_ARCHETYPES: &[HeroArchetype] = &[
         body: 6,
         mind: 5,
         defense: 2,
-        special: "Ataque Múltiple, Tiro Preciso y Golpe Letal (1/misión cada uno) · Arco Élfico (ignora aliados en la línea de tiro) · Máscara Sagrada.",
+        special: "Ataque Múltiple (3 veces a uno o a 3 objetivos), Tiro Preciso y Golpe Letal (1/misión cada uno) · Arco Élfico · Máscara Sagrada.",
     },
 ];
 
@@ -221,6 +221,9 @@ pub fn starting_spells(class: &str) -> Vec<Spell> {
         "Ranger" => {
             let mut spells = Vec::new();
             if let Some(s) = spell::by_name("Ataque Múltiple") {
+                spells.push(s);
+            }
+            if let Some(s) = spell::by_name("Ataque Múltiple (3 objetivos)") {
                 spells.push(s);
             }
             if let Some(s) = spell::by_name("Golpe Letal") {

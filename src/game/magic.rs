@@ -69,9 +69,16 @@ impl Board {
             events.push(Event::Info("Ese hechizo no existe.".into()));
             return events;
         };
+        let volley_ability = matches!(
+            spell.effect,
+            SpellEffect::RangerVolley | SpellEffect::RangerVolleyMulti
+        );
         let already_used = self
             .entity(caster)
-            .and_then(|e| e.spell_used.get(spell_index).copied())
+            .map(|e| {
+                e.spell_used.get(spell_index).copied().unwrap_or(true)
+                    || (volley_ability && e.ranger_volley_used())
+            })
             .unwrap_or(true);
         // Los Estilos del Monje no se marcan como usados: se controlan por
         // Estilo Elemental agotado / una técnica por turno.
@@ -150,7 +157,8 @@ impl Board {
             | SpellEffect::MonkBlazingSpirit
             | SpellEffect::MonkInfernalTouch
             | SpellEffect::PrayerLight
-            | SpellEffect::RangerVolley => match target {
+            | SpellEffect::RangerVolley
+            | SpellEffect::RangerVolleyMulti => match target {
                 Some(id) => id,
                 None => {
                     events.push(Event::Info(format!("{} necesita un objetivo.", spell.name)));
@@ -175,16 +183,19 @@ impl Board {
             .unwrap_or(false);
         let weapon_ability = matches!(
             spell.effect,
-            SpellEffect::RangerVolley | SpellEffect::RangerLethal
+            SpellEffect::RangerVolley | SpellEffect::RangerVolleyMulti | SpellEffect::RangerLethal
         );
         let visible = same_position
             || self
                 .entity(caster)
                 .map(|c| {
-                    let bow_los = spell.effect == SpellEffect::RangerVolley
-                        && c.weapon
-                            .as_ref()
-                            .is_some_and(|w| w.name.eq_ignore_ascii_case("Arco Élfico"));
+                    let bow_los = matches!(
+                        spell.effect,
+                        SpellEffect::RangerVolley | SpellEffect::RangerVolleyMulti
+                    ) && c
+                        .weapon
+                        .as_ref()
+                        .is_some_and(|w| w.name.eq_ignore_ascii_case("Arco Élfico"));
                     if bow_los {
                         self.line_of_sight_ignoring_allies(c.position, target_entity.position)
                     } else {
@@ -1419,7 +1430,32 @@ impl Board {
                 }
             }
             SpellEffect::RangerVolley => {
-                if !target_is_enemy {
+                if !target_is_enemy || !self.can_attack(caster, target_id) {
+                    valid_target = false;
+                } else {
+                    // Un solo adversario: 3 ataques; solo se defiende del primero.
+                    let mut attacks = 0u8;
+                    for i in 0..3 {
+                        if !self.entity(target_id).is_some_and(|e| e.is_alive()) {
+                            break;
+                        }
+                        let mut tmp = HeroTurnState::default();
+                        let evs = if i == 0 {
+                            self.attack_action(caster, target_id, Some(&mut tmp), dice)
+                        } else {
+                            self.attack_action_no_defense(caster, target_id, Some(&mut tmp), dice)
+                        };
+                        attacks += evs
+                            .iter()
+                            .filter(|ev| matches!(ev, Event::AttackResolved { .. }))
+                            .count() as u8;
+                        events.extend(evs);
+                    }
+                    text = format!("Ataque Múltiple: {attacks} ataque(s) al mismo objetivo");
+                }
+            }
+            SpellEffect::RangerVolleyMulti => {
+                if !target_is_enemy || !self.can_attack(caster, target_id) {
                     valid_target = false;
                 } else {
                     let candidates: Vec<EntityId> = self
@@ -1427,54 +1463,35 @@ impl Board {
                         .into_iter()
                         .filter(|enemy| self.can_attack(caster, *enemy))
                         .collect();
+                    if candidates.len() < 3 {
+                        events.push(Event::Info(
+                            "Ataque Múltiple (3 objetivos): necesitas al menos 3 enemigos atacables."
+                                .into(),
+                        ));
+                        return events;
+                    }
+                    let mut chosen = vec![target_id];
+                    for id in candidates {
+                        if chosen.len() >= 3 {
+                            break;
+                        }
+                        if !chosen.contains(&id) {
+                            chosen.push(id);
+                        }
+                    }
                     let mut attacks = 0u8;
-                    if candidates.len() >= 3 {
-                        let mut chosen = vec![target_id];
-                        for id in candidates {
-                            if chosen.len() >= 3 {
-                                break;
-                            }
-                            if !chosen.contains(&id) {
-                                chosen.push(id);
-                            }
-                        }
-                        for foe in chosen {
-                            if self.entity(foe).is_some_and(|e| e.is_alive()) {
-                                let mut tmp = HeroTurnState::default();
-                                let evs = self.attack_action(caster, foe, Some(&mut tmp), dice);
-                                attacks += evs
-                                    .iter()
-                                    .filter(|ev| matches!(ev, Event::AttackResolved { .. }))
-                                    .count() as u8;
-                                events.extend(evs);
-                            }
-                        }
-                        text = format!("Ataque Múltiple a {attacks} objetivo(s) distinto(s)");
-                    } else {
-                        // Un solo adversario: 3 ataques; solo se defiende del primero.
-                        for i in 0..3 {
-                            if !self.entity(target_id).is_some_and(|e| e.is_alive()) {
-                                break;
-                            }
+                    for foe in chosen {
+                        if self.entity(foe).is_some_and(|e| e.is_alive()) {
                             let mut tmp = HeroTurnState::default();
-                            let evs = if i == 0 {
-                                self.attack_action(caster, target_id, Some(&mut tmp), dice)
-                            } else {
-                                self.attack_action_no_defense(
-                                    caster,
-                                    target_id,
-                                    Some(&mut tmp),
-                                    dice,
-                                )
-                            };
+                            let evs = self.attack_action(caster, foe, Some(&mut tmp), dice);
                             attacks += evs
                                 .iter()
                                 .filter(|ev| matches!(ev, Event::AttackResolved { .. }))
                                 .count() as u8;
                             events.extend(evs);
                         }
-                        text = format!("Ataque Múltiple: {attacks} ataque(s) al mismo objetivo");
                     }
+                    text = format!("Ataque Múltiple a {attacks} objetivo(s) distinto(s)");
                 }
             }
             SpellEffect::RangerLethal => {
@@ -1519,7 +1536,19 @@ impl Board {
                 entity.vitality.mind = entity.vitality.mind.saturating_sub(spell.mind_cost);
             }
         } else if let Some(entity) = self.entity_mut(caster) {
-            if ring_recast {
+            if volley_ability {
+                // Ataque Múltiple y su variante de 3 objetivos comparten el
+                // único uso por misión.
+                for (i, s) in entity.spells.iter().enumerate() {
+                    if matches!(
+                        s.effect,
+                        SpellEffect::RangerVolley | SpellEffect::RangerVolleyMulti
+                    ) && let Some(used) = entity.spell_used.get_mut(i)
+                    {
+                        *used = true;
+                    }
+                }
+            } else if ring_recast {
                 entity.ring_spell = Some(spell_index);
                 entity.ring_spell_extra_used = true;
             } else if let Some(used) = entity.spell_used.get_mut(spell_index) {

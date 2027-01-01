@@ -4175,7 +4175,7 @@ impl GameState {
                         "automático, disponible"
                     }
                 ),
-                "Ataque Múltiple y Golpe Letal se activan desde H (1/misión cada uno).".to_string(),
+                "Ataque Múltiple (3 veces a un objetivo o a 3 objetivos distintos) y Golpe Letal se activan desde H (1/misión cada uno).".to_string(),
                 format!(
                     "Máscara Sagrada: busca puertas secretas con enemigos presentes; {} (1/misión, tecla Y: atraviesa enemigos este turno).",
                     if hero.sacred_mask_used {
@@ -4550,6 +4550,19 @@ impl GameState {
                 .into_iter()
                 .filter(|enemy| self.board.can_attack(hero_id, *enemy))
                 .collect(),
+            SpellEffect::RangerVolleyMulti => {
+                let enemies: Vec<_> = self
+                    .board
+                    .living_enemies()
+                    .into_iter()
+                    .filter(|enemy| self.board.can_attack(hero_id, *enemy))
+                    .collect();
+                if enemies.len() >= 3 {
+                    enemies
+                } else {
+                    Vec::new()
+                }
+            }
             SpellEffect::RangerLethal => vec![hero_id],
         }
     }
@@ -4599,29 +4612,46 @@ impl GameState {
         let Some(id) = self.active_hero else {
             return Vec::new();
         };
-        self.board
-            .entity(id)
-            .map(|hero| {
-                hero.available_abilities()
-                    .into_iter()
-                    .map(|(index, spell)| {
-                        (
-                            index,
-                            spell.name.clone(),
-                            format!(
-                                "[{}] {}",
-                                spell.element.name(),
-                                crate::game::cartas::texto_o_tipo(
-                                    &spell.name,
-                                    Self::tipo_carta_lanzable(spell),
-                                    &spell.description,
-                                )
-                            ),
+        let Some(hero) = self.board.entity(id) else {
+            return Vec::new();
+        };
+        let abilities: Vec<(usize, String, String)> = hero
+            .available_abilities()
+            .into_iter()
+            .map(|(index, spell)| {
+                (
+                    index,
+                    spell.name.clone(),
+                    format!(
+                        "[{}] {}",
+                        spell.element.name(),
+                        crate::game::cartas::texto_o_tipo(
+                            &spell.name,
+                            Self::tipo_carta_lanzable(spell),
+                            &spell.description,
                         )
-                    })
-                    .collect()
+                    ),
+                )
             })
-            .unwrap_or_default()
+            .collect();
+        abilities
+            .into_iter()
+            .filter(|(index, _, _)| {
+                let effect = self
+                    .board
+                    .entity(id)
+                    .and_then(|h| h.spells.get(*index))
+                    .map(|s| s.effect);
+                if matches!(
+                    effect,
+                    Some(crate::entity::shared::SpellEffect::RangerVolleyMulti)
+                ) {
+                    self.valid_ability_targets(*index).len() >= 3
+                } else {
+                    true
+                }
+            })
+            .collect()
     }
 
     /// Objetivos válidos para una habilidad (mismo sistema que hechizos).

@@ -849,6 +849,12 @@ fn ranger_bow_abilities_and_sacred_mask() {
     assert!(bow.is_ranged());
     assert!(ranger.artifacts.iter().any(|a| a == "mascara_sagrada"));
     assert!(ranger.spells.iter().any(|s| s.name == "Ataque Múltiple"));
+    assert!(
+        ranger
+            .spells
+            .iter()
+            .any(|s| s.name == "Ataque Múltiple (3 objetivos)")
+    );
     assert!(ranger.spells.iter().any(|s| s.name == "Golpe Letal"));
     assert_eq!(normalize_class("Ranger"), "Ranger");
 
@@ -1054,6 +1060,208 @@ fn ranger_bow_abilities_and_sacred_mask() {
         Position::new(3, 1),
         "atraviesa al enemigo y sigue camino"
     );
+}
+
+// El movimiento múltiple no se corta al esquivar una trampa que sí deja
+// avanzar (lanza), pero sí al evadir un foso sin entrar (Exploradora/Amazona).
+#[test]
+fn move_steps_keeps_going_after_dodged_spear_and_stops_after_in_place_evasion() {
+    let map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #1^111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    let mut turn = turn_with(6);
+    let mut dice = ScriptedDice::new(vec![DiceFace::WhiteShield]);
+    let events = board.move_steps(hero, Direction::East, 3, &mut turn, &mut dice);
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::TrapTriggered { dodged: true, .. }))
+    );
+    assert_eq!(
+        board.entity(hero).unwrap().position,
+        Position::new(4, 1),
+        "tras esquivar la lanza sigue avanzando los pasos restantes"
+    );
+
+    let map = Map::parse(
+        "[TILES]\n\
+         ######\n\
+         #1P11#\n\
+         ######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Explorer, short_sword",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    let mut turn = turn_with(6);
+    let mut dice = ScriptedDice::new(vec![DiceFace::WhiteShield]);
+    let events = board.move_steps(hero, Direction::East, 3, &mut turn, &mut dice);
+    assert_eq!(
+        events
+            .iter()
+            .filter(|e| matches!(e, Event::TrapTriggered { dodged: true, .. }))
+            .count(),
+        1,
+        "no debe reintentar el foso con los pasos encolados"
+    );
+    assert_eq!(
+        board.entity(hero).unwrap().position,
+        Position::new(1, 1),
+        "la evasión en el sitio detiene el movimiento múltiple"
+    );
+    assert_eq!(turn.movement_remaining, 5);
+}
+
+// Ataque Múltiple (3 objetivos) ataca una vez a tres enemigos distintos,
+// comparte el uso por misión con la variante de un solo objetivo y rechaza
+// objetivos fuera de alcance sin gastar la habilidad.
+#[test]
+fn ranger_multi_target_volley_shared_use_and_range_validation() {
+    let volley_map = Map::parse(
+        "[TILES]\n\
+         #######\n\
+         #11111#\n\
+         #11111#\n\
+         #11111#\n\
+         #11111#\n\
+         #######\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Elf, Ranger, arco_elfico\n\
+         Enemy, 5, 1, 1, Goblin, Minion, -\n\
+         Enemy, 4, 3, 1, Goblin, Minion, -\n\
+         Enemy, 2, 4, 1, Goblin, Minion, -",
+    )
+    .unwrap();
+    let mut board = Board::new(volley_map);
+    let hero = hero_id(&board);
+    let enemies = board.living_enemies();
+    let multi_idx = board
+        .entity(hero)
+        .unwrap()
+        .spells
+        .iter()
+        .position(|s| s.name == "Ataque Múltiple (3 objetivos)")
+        .unwrap();
+    let single_idx = board
+        .entity(hero)
+        .unwrap()
+        .spells
+        .iter()
+        .position(|s| s.name == "Ataque Múltiple")
+        .unwrap();
+    let mut turn = turn_with(6);
+    let mut dice = ScriptedDice::new(vec![]).with_fallback_face(DiceFace::Skull);
+    let events = board.cast_spell(
+        hero,
+        multi_idx,
+        Some(enemies[0]),
+        Some(&mut turn),
+        &mut dice,
+    );
+    assert_eq!(
+        events
+            .iter()
+            .filter(|e| matches!(e, Event::AttackResolved { .. }))
+            .count(),
+        3
+    );
+    for enemy in &enemies {
+        assert_eq!(board.entity(*enemy).unwrap().vitality.body, 0);
+    }
+    assert!(board.entity(hero).unwrap().ranger_volley_used());
+    assert!(
+        board
+            .entity(hero)
+            .unwrap()
+            .available_abilities()
+            .iter()
+            .all(|(_, s)| s.name != "Ataque Múltiple" && s.name != "Ataque Múltiple (3 objetivos)")
+    );
+    // La otra variante ya no se puede usar en la misma misión.
+    let mut turn = turn_with(6);
+    let events = board.cast_spell(
+        hero,
+        single_idx,
+        Some(enemies[0]),
+        Some(&mut turn),
+        &mut dice,
+    );
+    assert!(
+        !events
+            .iter()
+            .any(|e| matches!(e, Event::AttackResolved { .. }))
+    );
+
+    // Objetivo fuera del alcance de 6 casillas: no gasta la habilidad.
+    let far_map = Map::parse(
+        "[TILES]\n\
+         ############\n\
+         #1111111111#\n\
+         ############\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Elf, Ranger, arco_elfico\n\
+         Enemy, 9, 1, 1, Goblin, Minion, -",
+    )
+    .unwrap();
+    let mut board = Board::new(far_map);
+    let hero = hero_id(&board);
+    let enemy = enemy_id(&board);
+    let volley_idx = board
+        .entity(hero)
+        .unwrap()
+        .spells
+        .iter()
+        .position(|s| s.name == "Ataque Múltiple")
+        .unwrap();
+    let mut turn = turn_with(6);
+    let events = board.cast_spell(hero, volley_idx, Some(enemy), Some(&mut turn), &mut dice);
+    assert!(
+        !events
+            .iter()
+            .any(|e| matches!(e, Event::AttackResolved { .. }))
+    );
+    assert!(!board.entity(hero).unwrap().spell_used[volley_idx]);
+    assert!(turn.can_take_action());
+}
+
+// La Poción de Sabiduría Ancestral recupera también las habilidades nuevas
+// que no se guardan en `spell_used`.
+#[test]
+fn wisdom_potion_restores_new_ability_flags() {
+    use rolegame::entity::shared::potion::wisdom_potion;
+    let map = Map::parse(
+        "[TILES]\n\
+         ####\n\
+         #11#\n\
+         ####\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Elf, Ranger, arco_elfico",
+    )
+    .unwrap();
+    let mut board = Board::new(map);
+    let hero = hero_id(&board);
+    if let Some(entity) = board.entity_mut(hero) {
+        entity.potions.push(wisdom_potion());
+        entity.jaguar_reflex_used = true;
+        entity.precise_shot_used = true;
+        entity.sacred_mask_used = true;
+    }
+    let mut turn = turn_with(6);
+    let mut dice = ScriptedDice::new(vec![]);
+    board.drink_potion(hero, 0, &mut turn, &mut dice);
+    let entity = board.entity(hero).unwrap();
+    assert!(!entity.jaguar_reflex_used);
+    assert!(!entity.precise_shot_used);
+    assert!(!entity.sacred_mask_used);
 }
 
 // Flujo de partida: el estado avanza de héroe en héroe y detecta victoria.

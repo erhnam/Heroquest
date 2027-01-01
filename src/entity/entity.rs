@@ -1118,6 +1118,17 @@ impl Entity {
                         restored += 1;
                     }
                 }
+                // Habilidades de un solo uso que no viven en `spells`.
+                for flag in [
+                    &mut self.jaguar_reflex_used,
+                    &mut self.precise_shot_used,
+                    &mut self.sacred_mask_used,
+                ] {
+                    if *flag {
+                        *flag = false;
+                        restored += 1;
+                    }
+                }
                 format!("recupera {restored} hechizos y habilidades")
             }
             PotionEffect::SpiderSteps => {
@@ -1271,6 +1282,17 @@ impl Entity {
             .collect()
     }
 
+    /// ¿Ya se usó esta misión alguna de las variantes de Ataque Múltiple?
+    pub fn ranger_volley_used(&self) -> bool {
+        self.spells.iter().enumerate().any(|(i, s)| {
+            matches!(
+                s.effect,
+                crate::entity::shared::SpellEffect::RangerVolley
+                    | crate::entity::shared::SpellEffect::RangerVolleyMulti
+            ) && self.spell_used.get(i).copied().unwrap_or(false)
+        })
+    }
+
     /// Habilidades activas (Hazañas del Caballero, Estilos del Monje).
     /// Los Estilos cuestan mente y se reutilizan: siempre se listan.
     pub fn available_abilities(&self) -> Vec<(usize, &Spell)> {
@@ -1285,6 +1307,14 @@ impl Entity {
                     return s
                         .monk_style()
                         .is_some_and(|style| self.monk_style_available(style));
+                }
+                if matches!(
+                    s.effect,
+                    crate::entity::shared::SpellEffect::RangerVolley
+                        | crate::entity::shared::SpellEffect::RangerVolleyMulti
+                ) && self.ranger_volley_used()
+                {
+                    return false;
                 }
                 s.element.is_ability()
                     && (s.mind_cost > 0 || !self.spell_used.get(*i).copied().unwrap_or(true))

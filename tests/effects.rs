@@ -1056,3 +1056,39 @@ fn open_passage_effect_breaks_room_wall_without_door() {
         Some(Position::new(3, 1))
     );
 }
+
+#[test]
+fn open_passage_does_not_reveal_or_activate_distant_rooms() {
+    let map = Map::parse(
+        "[TILES]\n\
+         ###############\n\
+         #1111#33334444#\n\
+         #1111#33334444#\n\
+         ###############\n\
+         [ENTITIES]\n\
+         Hero, 1, 1, 1, Human, Barbarian, broad_sword\n\
+         [DOORS]\n\
+         [EFFECT]\n\
+         id = paso_lejano\n\
+         trigger = inicio\n\
+         accion = paso:9,1,E\n",
+    )
+    .unwrap();
+    let game = GameState::with_dice(map, Box::new(ScriptedDice::new(vec![])));
+    assert!(
+        !game.board.map.edge_blocked(9, 1, 10, 1),
+        "el paso se abre en el mapa"
+    );
+    assert!(
+        !game.board.map.active_rooms.get(3).copied().unwrap_or(false),
+        "la sala 3 lejana no debe activarse"
+    );
+    assert!(
+        !game.board.map.active_rooms.get(4).copied().unwrap_or(false),
+        "la sala 4 lejana no debe activarse"
+    );
+    assert!(
+        !game.board.map.is_visible(6, 1),
+        "las salas lejanas no deben revelarse sin línea de visión"
+    );
+}

@@ -11009,17 +11009,14 @@ fn draw_grid(ed: &EditorState, assets: &Assets) {
                 | Some(EffectAction::ClearBlocked { x, y })
                 | Some(EffectAction::OpenDoor { x, y, .. }) => Some((*x, *y)),
                 Some(EffectAction::OpenPassage { x, y, dir }) => {
-                    let (nx, ny) = crate::map::Map::edge_neighbor(*x, *y, *dir);
                     let (px, py) = (ox + *x as f32 * tile, oy + *y as f32 * tile);
                     let thick = (tile * 0.16).max(3.0);
                     let color = crate::gfx::theme::active().gold;
-                    let (ex, ey) = (ox + nx as f32 * tile, oy + ny as f32 * tile);
                     if *dir == 0 {
                         draw_rectangle(px + tile - thick / 2.0, py, thick, tile, color);
                     } else {
                         draw_rectangle(px, py + tile - thick / 2.0, tile, thick, color);
                     }
-                    let _ = (ex, ey);
                     None
                 }
                 Some(EffectAction::RevealRoom(room)) => {

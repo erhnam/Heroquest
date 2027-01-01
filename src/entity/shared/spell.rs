@@ -212,9 +212,12 @@ pub enum SpellEffect {
     Calidez,
     /// Rayo Mortífero (pergamino): 2 daños en línea recta hasta pared/puerta.
     LightningLine,
-    /// Elfa Exploradora — Ataque Múltiple: 3 ataques a un enemigo o a 3
-    /// enemigos distintos en línea de visión; solo el primero se defiende.
+    /// Elfa Exploradora — Ataque Múltiple: 3 ataques a un mismo enemigo;
+    /// solo se defiende del primero.
     RangerVolley,
+    /// Elfa Exploradora — Ataque Múltiple (3 objetivos): un ataque a cada uno
+    /// de 3 enemigos distintos en línea de visión.
+    RangerVolleyMulti,
     /// Elfa Exploradora — Golpe Letal: el próximo ataque cuerpo a cuerpo
     /// inflige 2 Puntos de Cuerpo sin que puedan pararlo.
     RangerLethal,
@@ -501,9 +504,15 @@ pub fn catalog() -> Vec<Spell> {
         // Habilidades de la Elfa Exploradora (Ranger), 1 uso por misión.
         Spell::new(
             "Ataque Múltiple",
-            "Ataca 3 veces a un mismo adversario (solo se defiende del primer ataque) o una vez a cada uno de 3 objetivos diferentes en línea de visión. Una vez por misión.",
+            "Ataca 3 veces a un mismo adversario; solo se defiende del primer ataque. Una vez por misión.",
             SpellElement::Deed,
             SpellEffect::RangerVolley,
+        ),
+        Spell::new(
+            "Ataque Múltiple (3 objetivos)",
+            "Ataca una vez a cada uno de 3 objetivos diferentes en línea de visión. Una vez por misión.",
+            SpellElement::Deed,
+            SpellEffect::RangerVolleyMulti,
         ),
         Spell::new(
             "Golpe Letal",
