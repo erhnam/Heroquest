@@ -702,7 +702,6 @@ impl Assets {
         // precargan aquí para que el primer frame ya tenga textura.
         for path in [
             "images/portada.png",
-            "images/portada.jpg",
             "images/Tiles/Tablero.png",
             "images/Combat/espada.png",
             "images/Combat/espadas_cruzadas.png",

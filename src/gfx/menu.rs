@@ -268,10 +268,7 @@ fn cover_source_rect(tw: f32, th: f32, w: f32, h: f32) -> Rect {
 /// para no cortar el logo. Se usa la copia PNG de `images/portada.jpg`
 /// porque Macroquad solo decodifica PNG/TGA.
 fn cover_backdrop(assets: &Assets, w: f32, h: f32) -> bool {
-    let Some(tex) = assets
-        .get("images/portada.png")
-        .or_else(|| assets.get("images/portada.jpg"))
-    else {
+    let Some(tex) = assets.get("images/portada.png") else {
         backdrop(assets, w, h);
         return false;
     };
